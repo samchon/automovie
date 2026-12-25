@@ -99,12 +99,30 @@ export function contourLoftComposition(
       return { ...node, children: node.children.map(seed) };
     if (node.middle !== undefined) return node;
     const b: Float64Array = node.solid.bounds;
+    const sx: number = b[3]! - b[0]!;
+    const sy: number = b[4]! - b[1]!;
+    const sz: number = b[5]! - b[2]!;
+    const maxAbs: number = Math.max(
+      Math.abs(b[0]!),
+      Math.abs(b[1]!),
+      Math.abs(b[2]!),
+      Math.abs(b[3]!),
+      Math.abs(b[4]!),
+      Math.abs(b[5]!),
+    );
+    const span: number = Math.max(
+      sx,
+      sy,
+      sz,
+      16 * Number.EPSILON * maxAbs,
+      Number.MIN_VALUE * 64,
+    );
     return {
       ...node,
       middle: {
-        x: b[3]! + 1 + 0.13 * (b[3]! - b[0]! + 1),
-        y: b[1]! + 0.37 * (b[4]! - b[1]! + 1),
-        z: b[2]! + 0.29 * (b[5]! - b[2]! + 1),
+        x: b[3]! + span + 0.13 * (sx + span),
+        y: b[1]! + 0.37 * (sy + span),
+        z: b[2]! + 0.29 * (sz + span),
         turns: 0,
       },
     };

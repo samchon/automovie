@@ -29,17 +29,22 @@ export function preparePlantingMesh(
   props: IAutoMovieMeshPlanting.IProps,
 ): IAutoMovieResult<IPreparedPlantingMesh, IAutoMovieGeometryError, null> {
   const { plant, detail }: IAutoMovieMeshPlanting.IProps = props;
-  if (detail.tolerance <= 0)
+  if (!Number.isFinite(detail.tolerance) || detail.tolerance <= 0)
     return refuseGeometry("mesh", "a plant's drawing tolerance must be positive", {
       path: "$input.detail.tolerance",
       value: detail.tolerance,
     });
-  if (detail.ringSpacing !== undefined && detail.ringSpacing <= 0)
+  if (
+    detail.ringSpacing !== undefined &&
+    (!Number.isFinite(detail.ringSpacing) || detail.ringSpacing <= 0)
+  )
     return refuseGeometry("mesh", "a plant's ring spacing must be positive", {
       path: "$input.detail.ringSpacing",
       value: detail.ringSpacing,
     });
-  const limbs: IPlantingLimb[] = limbPlanting(plant, detail);
+  const limbed = limbPlanting(plant, detail);
+  if (!limbed.success) return limbed;
+  const limbs: IPlantingLimb[] = limbed.value;
   const kept: IKeptPlantingOrgan[] = plant.organs.map(
     (organ: IAutoMoviePlantingGrownOrgan): IKeptPlantingOrgan =>
       keepPlantingOrgan(organ, detail),

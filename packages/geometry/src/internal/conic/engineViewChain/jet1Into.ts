@@ -8,6 +8,7 @@ import type { IChainFieldInput1 } from "./IChainFieldInput1";
 import type { IPreparedChainJet1 } from "./IPreparedChainJet1";
 import { evaluateChainJet1AtHit } from "./evaluateChainJet1AtHit";
 import { prepareChainJet1 } from "./prepareChainJet1";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;
 type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
@@ -51,7 +52,7 @@ export function jet1Into(
     if (phaseOffset < 0) phaseOffset += TWO_PI;
     const p: number = first + phaseOffset;
     cursor = locateCompiledArc(spanStart, count, p, cursor);
-    if (!solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p)))
+    if (!solveCompiledArcRay(compiled, cursor, p, cosBinary64(p), sinBinary64(p)))
       return false;
     if (!evaluateChainJet1AtHit(pieces, out, offset + 2)) return false;
     out[offset] = CHAIN_RAY_HIT.x;

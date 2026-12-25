@@ -159,10 +159,28 @@ function settleSkin(
     )
       continue;
     const ob: Float64Array = other.solid.bounds;
+    const osx: number = ob[3]! - ob[0]!;
+    const osy: number = ob[4]! - ob[1]!;
+    const osz: number = ob[5]! - ob[2]!;
+    const oMaxAbs: number = Math.max(
+      Math.abs(ob[0]!),
+      Math.abs(ob[1]!),
+      Math.abs(ob[2]!),
+      Math.abs(ob[3]!),
+      Math.abs(ob[4]!),
+      Math.abs(ob[5]!),
+    );
+    const oSpan: number = Math.max(
+      osx,
+      osy,
+      osz,
+      16 * Number.EPSILON * oMaxAbs,
+      Number.MIN_VALUE * 64,
+    );
     const middle = {
-      x: ob[3]! + 1 + 0.13 * (ob[3]! - ob[0]! + 1),
-      y: ob[1]! + 0.37 * (ob[4]! - ob[1]! + 1),
-      z: ob[2]! + 0.29 * (ob[5]! - ob[2]! + 1),
+      x: ob[3]! + oSpan + 0.13 * (osx + oSpan),
+      y: ob[1]! + 0.37 * (osy + oSpan),
+      z: ob[2]! + 0.29 * (osz + oSpan),
       turns: 0,
     };
     nearJoins.push({

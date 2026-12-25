@@ -30,6 +30,18 @@ export interface IRelationKinematics {
   canPrune(drivers: readonly IRelationKinematics.IDriver[]): boolean;
 
   /**
+   * Return the subset of `drivers` whose motion can actually alter the point
+   * geometry of `first` or `second`. A driver whose every axis rotates points
+   * that lie identically on its axis (such as concentric spheres on the same
+   * pivot) is provably invariant and collapses to rest.
+   */
+  filterActiveDrivers(
+    first: IRelationThing,
+    second: IRelationThing | null,
+    drivers: readonly IRelationKinematics.IDriver[],
+  ): readonly IRelationKinematics.IDriver[];
+
+  /**
    * Fast O(1) certified lower bound on the Euclidean separation between `first`
    * and `second` across the full travel of every joint carrying either thing,
    * using cached per-thing swept AABBs. Returns `-Infinity` when boxes overlap
@@ -39,10 +51,10 @@ export interface IRelationKinematics {
 
   /**
    * Certified lower bound on the Euclidean separation between `first` and
-   * `second` over every pose whose driver coordinates lie in `intervals`
-   * (with unassigned drivers in `drivers` at `null` -> full end/inner bounds).
-   * Returns a strictly positive lower bound when provably disjoint, or
-   * `-Infinity` when envelopes overlap or cannot be certified.
+   * `second` over every pose whose driver coordinates match `assigned` (with
+   * unassigned drivers or unassigned axes of a driver using their end/inner
+   * intervals). Returns a strictly positive lower bound when provably disjoint,
+   * or `-Infinity` when envelopes overlap or cannot be certified.
    */
   apartLowerBound(
     first: IRelationThing,
@@ -65,16 +77,20 @@ export interface IRelationKinematics {
 }
 
 export namespace IRelationKinematics {
-  /** One independent driving joint with its precomputed end rows and inner poses. */
+  /** One independent driving joint with per-axis end lists and inner poses (O(axes) storage). */
   export interface IDriver {
     readonly id: string;
-    /** Lexicographic Cartesian combinations of each axis's rest and range ends. */
-    readonly rows: readonly (readonly number[])[];
-    /** Per-axis `[lo, hi]` interval covering `rows`. */
+    /** Ordered distinct end values per axis (`[0, ...range]`), never expanded into `3^axes`. */
+    readonly axisEnds: readonly (readonly number[])[];
+    /** All-zero rest row of length `axisEnds.length`. */
+    readonly zeroRow: readonly number[];
+    /** Per-axis `[lo, hi]` interval covering `axisEnds`. */
     readonly endIntervals: readonly (readonly [number, number])[];
-    /** Per-axis `[lo, hi]` interval covering both `rows` and `inner`. */
+    /** Per-axis `[lo, hi]` interval covering both `axisEnds` and `innerRows`. */
     readonly fullIntervals: readonly (readonly [number, number])[];
     /** Single-axis interior sample rows (all other axes at `0`), in `relationStates` order. */
     readonly innerRows: readonly (readonly number[])[];
+    /** True when every generated end and inner coordinate is finite and within declared range. */
+    readonly finiteSamples: boolean;
   }
 }

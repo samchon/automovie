@@ -1,5 +1,6 @@
 import { half } from "./half";
 import type { Inverse } from "./types/Inverse";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Invert a phase to its nearest-end native parameter.
@@ -14,8 +15,8 @@ export function inverse(
 ): Inverse | null {
   if (phi < 0 || phi > Math.PI / 2) return null;
 
-  const A: number = a * Math.sin(phi);
-  const B: number = b * Math.cos(phi);
+  const A: number = a * sinBinary64(phi);
+  const B: number = b * cosBinary64(phi);
   const w: number = r / (1 - r);
   const reverse: boolean = phi === Math.PI / 2 || A > B;
   const t: number =

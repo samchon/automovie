@@ -19,6 +19,7 @@ import { evaluateFastWindingMultipole } from "../fast-winding/evaluateFastWindin
 import { refitFastWindingNodes } from "../fast-winding/refitFastWindingNodes";
 import { signedSolidAngleTriangle } from "../fast-winding/signedSolidAngleTriangle";
 import { STRIDE } from "./STRIDE";
+import { createWindingVertexTable } from "./createWindingVertexTable";
 import { meshSurfaceRounding } from "./meshSurfaceRounding";
 import { onTriangle } from "./onTriangle";
 
@@ -212,7 +213,12 @@ export function createMeshWindingQuery(
   const p: ArrayLike<number> = mesh.positions;
   const rounding: number = meshSurfaceRounding(p);
   const rawTriCount: number = indices.length / 3;
+  // Preflight table & buffer capacities BEFORE any large allocation (prevents signed <<= 1 wrap past 2^30).
+  const initialTableNeed: number = rawTriCount * 4;
+  createWindingVertexTable.checkedCapacity(initialTableNeed);
   const maxEntries: number = rawTriCount * STRIDE;
+  if (!Number.isSafeInteger(maxEntries))
+    throw new RangeError("Mesh winding buffer exceeds representable capacity.");
   const buffer: Float64Array = new Float64Array(maxEntries);
   const keptIndices: Int32Array = new Int32Array(indices.length);
   let minX: number = Infinity;
@@ -227,80 +233,16 @@ export function createMeshWindingQuery(
   // Scale-invariant exact binary64 coordinate welding + open-addressed half-edge
   // balance table to detect closed shells for O(1) AABB exterior rejection without
   // falsely collapsing sub-micrometre open meshes.
-  const f64View: Float64Array = new Float64Array(1);
-  const u32View: Uint32Array = new Uint32Array(f64View.buffer);
-  let vCap: number = 16;
-  while (vCap < rawTriCount * 4) vCap <<= 1;
-  let vMask: number = vCap - 1;
-  let vSlots: Int32Array = new Int32Array(vCap).fill(-1);
-  let vCapArr: number = Math.max(16, rawTriCount * 2);
-  let vertX: Float64Array = new Float64Array(vCapArr);
-  let vertY: Float64Array = new Float64Array(vCapArr);
-  let vertZ: Float64Array = new Float64Array(vCapArr);
-  let vertCount: number = 0;
-
-  function hashCoord(value: number): number {
-    f64View[0] = value === 0 ? 0 : value;
-    return Math.imul(u32View[0]!, 0x9e3779b1) ^ Math.imul(u32View[1]!, 0x85ebca6b);
-  }
-
-  function hashVertex(x: number, y: number, z: number): number {
-    return (
-      Math.imul(hashCoord(x), 73856093) ^
-      Math.imul(hashCoord(y), 19349663) ^
-      Math.imul(hashCoord(z), 83492791)
-    );
-  }
-
-  function growVertArrays(need: number): void {
-    const next: number = Math.max(need, vCapArr * 2);
-    const nx: Float64Array = new Float64Array(next);
-    const ny: Float64Array = new Float64Array(next);
-    const nz: Float64Array = new Float64Array(next);
-    nx.set(vertX);
-    ny.set(vertY);
-    nz.set(vertZ);
-    vertX = nx;
-    vertY = ny;
-    vertZ = nz;
-    vCapArr = next;
-  }
-
-  function rehashVerts(): void {
-    vCap <<= 1;
-    vMask = vCap - 1;
-    vSlots = new Int32Array(vCap).fill(-1);
-    for (let id: number = 0; id < vertCount; ++id) {
-      let slot: number = hashVertex(vertX[id]!, vertY[id]!, vertZ[id]!) & vMask;
-      while (vSlots[slot] !== -1) slot = (slot + 1) & vMask;
-      vSlots[slot] = id;
-    }
-  }
+  const vertTable = createWindingVertexTable(
+    initialTableNeed,
+    Math.max(16, rawTriCount * 2),
+  );
 
   function exactVertexId(rawX: number, rawY: number, rawZ: number): number {
-    const x: number = rawX === 0 ? 0 : rawX;
-    const y: number = rawY === 0 ? 0 : rawY;
-    const z: number = rawZ === 0 ? 0 : rawZ;
-    if (vertCount * 2 >= vCap) rehashVerts();
-    let slot: number = hashVertex(x, y, z) & vMask;
-    for (;;) {
-      const id: number = vSlots[slot]!;
-      if (id === -1) {
-        const nid: number = vertCount++;
-        if (nid >= vCapArr) growVertArrays(nid + 1);
-        vertX[nid] = x;
-        vertY[nid] = y;
-        vertZ[nid] = z;
-        vSlots[slot] = nid;
-        return nid;
-      }
-      if (vertX[id] === x && vertY[id] === y && vertZ[id] === z) return id;
-      slot = (slot + 1) & vMask;
-    }
+    return vertTable.intern(rawX, rawY, rawZ);
   }
 
-  let eCap: number = 16;
-  while (eCap < rawTriCount * 4) eCap <<= 1;
+  let eCap: number = createWindingVertexTable.checkedCapacity(initialTableNeed);
   let eMask: number = eCap - 1;
   let eSlots: Int32Array = new Int32Array(eCap).fill(-1);
   let eCapArr: number = Math.max(16, rawTriCount * 2);
@@ -325,7 +267,7 @@ export function createMeshWindingQuery(
   }
 
   function rehashEdges(): void {
-    eCap <<= 1;
+    eCap = createWindingVertexTable.checkedCapacity(eCap * 2);
     eMask = eCap - 1;
     eSlots = new Int32Array(eCap).fill(-1);
     for (let id: number = 0; id < edgeCount; ++id) {

@@ -37,7 +37,7 @@ export function prepareSegment(
     // from the remaining search, including the shared edge of two segments.
     let low: number = 0;
     let high: number = final;
-    if (hint !== undefined && hint >= 0 && hint <= final) {
+    if (hint !== undefined && Number.isInteger(hint) && hint >= 0 && hint <= final) {
       if (hint > 0 && !before(hint, t)) {
         if (hint === 1 || !before(1, t)) return 0;
         low = 1;

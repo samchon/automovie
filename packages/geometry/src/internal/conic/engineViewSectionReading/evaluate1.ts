@@ -8,6 +8,7 @@ import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewC
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 import * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const evaluate = AutoMovieGeometryConicOperations.evaluate;
@@ -149,7 +150,7 @@ export function evaluate1(
   }
 
   // lift(reading) first-order normal shape derivative only
-  const length: number = Math.hypot(px0, py0);
+  const length: number = hypotBinary64(px0, py0);
   const ex: number = px0 / length;
   const ey: number = py0 / length;
   const nx: number = ty0;

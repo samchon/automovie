@@ -3,6 +3,7 @@ import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovie
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { curvatureProduct } from "./curvatureProduct";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Remove the material clock by the normal shape-derivative formula. */
 export function lift(
@@ -11,7 +12,7 @@ export function lift(
   const [x, y]: readonly [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] = reading.point;
   const tx: readonly [number, number, number] = reading.tangent[0];
   const ty: readonly [number, number, number] = reading.tangent[1];
-  const length: number = Math.hypot(x[0], y[0]);
+  const length: number = hypotBinary64(x[0], y[0]);
   const ex: number = x[0] / length;
   const ey: number = y[0] / length;
   const nx: number = ty[0];

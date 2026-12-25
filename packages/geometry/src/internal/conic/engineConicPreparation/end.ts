@@ -8,6 +8,7 @@ import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieC
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { norm } from "../engineConicArcField/norm";
 import { weight } from "../engineConicArcField/weight";
+import { atan2Binary64 } from "../../binary64/binary64Operations";
 
 /**
  * Apply the G2 end formula to this preparation's own curvature.
@@ -89,7 +90,7 @@ export function end<T>(
     ops.divide(elevated, root),
     one,
   ];
-  const angle: number = Math.atan2(
+  const angle: number = atan2Binary64(
     ops.value(height),
     ops.value(ops.subtract(a, deficit)),
   );

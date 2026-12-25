@@ -2,6 +2,7 @@ import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConic
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 import { guide } from "./guide";
 import { half } from "./half";
+import { cosBinary64, hypotBinary64, logBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /** Locate the ray of a phase once, for both numeric and source readers. */
 export function locate(
@@ -12,8 +13,8 @@ export function locate(
 ): IAutoMovieConicArc.IRay | null {
   if (phi < 0 || phi > Math.PI / 2) return null;
 
-  const A: number = a * Math.sin(phi);
-  const B: number = b * Math.cos(phi);
+  const A: number = a * sinBinary64(phi);
+  const B: number = b * cosBinary64(phi);
   const w: number = r / (1 - r);
   const reverse: boolean = phi === Math.PI / 2 || A > B;
   const t: number =
@@ -65,7 +66,7 @@ export function locate(
     const c1y: number = (n1y - normPy * D1) / denominator;
     const c2x: number = (n2x - 2 * c1x * D1 - normPx * D2) / denominator;
     const c2y: number = (n2y - 2 * c1y * D1 - normPy * D2) / denominator;
-    const rho: number = Math.hypot(normPx, normPy);
+    const rho: number = hypotBinary64(normPx, normPy);
     const rho2: number = rho * rho;
     const rt: number = (normPx * c1x + normPy * c1y) / rho;
     const pt: number = (normPx * c1y - normPy * c1x) / rho2;
@@ -87,15 +88,15 @@ export function locate(
     ? [0 - tanY, 0 - tanX]
     : [tanX, tanY];
 
-  const v: number = Math.hypot(x * t * (s + w * t), y * s * (t + w * s));
+  const v: number = hypotBinary64(x * t * (s + w * t), y * s * (t + w * s));
   const logCurvature: number =
-    Math.log(x) +
-    Math.log(y) +
-    Math.log(w) +
-    3 * Math.log(denominator) -
-    Math.log(2) -
-    3 * Math.log(v) -
-    Math.log(scale);
+    logBinary64(x) +
+    logBinary64(y) +
+    logBinary64(w) +
+    3 * logBinary64(denominator) -
+    logBinary64(2) -
+    3 * logBinary64(v) -
+    logBinary64(scale);
 
   return {
     point,

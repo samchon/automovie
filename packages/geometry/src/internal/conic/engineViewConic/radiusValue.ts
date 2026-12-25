@@ -2,6 +2,7 @@ import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConic
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import { half } from "../engineConicArc/half";
 import { locate as hermiteLocate } from "../engineConicHermite/locate";
+import { cosBinary64, hypotBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 const TURN: number = 2 * Math.PI;
 const QUARTER: number = Math.PI / 2;
@@ -44,8 +45,8 @@ export function radiusValue(
   const a: number = arc.extents[0];
   const b: number = arc.extents[1];
   const r: number = arc.shoulder;
-  const A: number = a * Math.sin(local);
-  const B: number = b * Math.cos(local);
+  const A: number = a * sinBinary64(local);
+  const B: number = b * cosBinary64(local);
   const w: number = r / (1 - r);
   const reverse: boolean = local === QUARTER || A > B;
   const t: number = local === QUARTER ? 0 : half(reverse ? B / A : A / B, w);
@@ -65,5 +66,5 @@ export function radiusValue(
   const D: number = left + t * t;
   const c0: number = ((gx * left) / D) * gauge;
   const c1: number = ((gy * right) / D) * gauge;
-  return Math.hypot(c0, c1) * scale;
+  return hypotBinary64(c0, c1) * scale;
 }

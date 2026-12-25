@@ -6,6 +6,7 @@ import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { direction } from "./direction";
 import { logSum } from "./logSum";
 import { polarGeometry } from "./polarGeometry";
+import { logBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Read the numeric phase geometry of a shared projective reading.
@@ -21,24 +22,24 @@ export function ray(
   const directionValue: IAutoMovieConicHermiteField.IDirection<number> =
     direction(NUMBER, patch, reading, position);
   let logCurvature: number;
-  if (position === "first") logCurvature = Math.log(patch.curvature);
+  if (position === "first") logCurvature = logBinary64(patch.curvature);
   else if (position === "last")
     logCurvature =
-      Math.log(2 / 3) +
-      Math.log(patch.weights[3]!) +
-      Math.log(patch.weights[1]!) -
-      2 * Math.log(patch.weights[2]!) +
-      Math.log(patch.deficit) +
-      Math.log(patch.height) +
-      Math.log(patch.points[1]![1]) +
-      Math.log(patch.points[2]![0]) -
+      logBinary64(2 / 3) +
+      logBinary64(patch.weights[3]!) +
+      logBinary64(patch.weights[1]!) -
+      2 * logBinary64(patch.weights[2]!) +
+      logBinary64(patch.deficit) +
+      logBinary64(patch.height) +
+      logBinary64(patch.points[1]![1]) +
+      logBinary64(patch.points[2]![0]) -
       3 * directionValue.logSpeed;
   else {
     const area: number =
-      Math.log(patch.deficit) +
-      Math.log(patch.height) +
-      Math.log(patch.points[1]![1]);
-    const small: number = Math.log(patch.points[2]![0]);
+      logBinary64(patch.deficit) +
+      logBinary64(patch.height) +
+      logBinary64(patch.points[1]![1]);
+    const small: number = logBinary64(patch.points[2]![0]);
     const determinants: number[] = [];
     for (let missing: number = 0; missing < 4; missing++) {
       const indices: number[] = [0, 1, 2, 3].filter(
@@ -51,7 +52,7 @@ export function ray(
         reading.logs[i]! +
           reading.logs[j]! +
           reading.logs[k]! +
-          Math.log((j - i) * (k - i) * (k - j)) +
+          logBinary64((j - i) * (k - i) * (k - j)) +
           area +
           (missing === 0 || missing === 3 ? small : 0),
       );

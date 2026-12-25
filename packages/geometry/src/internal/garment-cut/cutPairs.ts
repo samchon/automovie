@@ -23,6 +23,12 @@ export function cutPairs(
     (least, { run }) => Math.min(least, run.spacing ?? Infinity),
     Infinity,
   );
+  // Per-call sorted index of existing station parameters per run (avoids O(S^2) scans).
+  const sortedKeysByRun: Map<ICutSide["spans"][number]["run"], number[]> =
+    new Map();
+  const sortedBreaksA: readonly number[] = [...a.breaks].sort((x, y) => x - y);
+  const sortedBreaksB: readonly number[] = [...b.breaks].sort((x, y) => x - y);
+
   for (const [notch, distance] of a.marks) {
     const other: number | undefined = b.marks.get(notch) ??
       (mark ? distance : undefined);
@@ -48,8 +54,8 @@ export function cutPairs(
       throw new RangeError(`Notches out of order on ${id}`);
     const length: number = Math.max(da, db);
     const [own, others] = [
-      shares(a.breaks, left.a, da, length),
-      shares(b.breaks, left.b, db, length),
+      shares(sortedBreaksA, left.a, da, length),
+      shares(sortedBreaksB, left.b, db, length),
     ];
     // As `_match_to_fractions` of the source: corners of the two sides that lie this near
     // each other are one, since two stations there would hold a sliver of cloth.
@@ -58,10 +64,25 @@ export function cutPairs(
       leastStep(own) / 2,
       leastStep(others) / 2,
     );
-    const stops: [a: number, b: number][] = own.map((t) =>
-      [t, others.find((other) => Math.abs(other - t) < tolerance) ?? t]);
+    const matchedOthers: Set<number> = new Set();
+    const stops: [a: number, b: number][] = [];
+    let otherCursor: number = 0;
+    for (const t of own) {
+      while (
+        otherCursor < others.length &&
+        others[otherCursor]! <= t - tolerance
+      )
+        ++otherCursor;
+      const candidate: number | undefined = others[otherCursor];
+      if (candidate !== undefined && Math.abs(candidate - t) < tolerance) {
+        stops.push([t, candidate]);
+        matchedOthers.add(candidate);
+      } else {
+        stops.push([t, t]);
+      }
+    }
     for (const t of others)
-      if (!stops.some((stop) => stop[1] === t)) stops.push([t, t]);
+      if (!matchedOthers.has(t)) stops.push([t, t]);
     // Subdivide each interval between compulsory corners independently. A
     // separate grid across the whole seam can land arbitrarily near a corner.
     stops.sort((x, y): number => x[0] - y[0]);
@@ -96,20 +117,28 @@ export function cutPairs(
 
   /** Shares of a stretch at which one side has a corner, both ends included. */
   function shares(
-    breaks: readonly number[],
+    sortedBreaks: readonly number[],
     start: number,
     stretch: number,
     length: number,
   ): number[] {
     const found: number[] = [0];
-    for (
-      const t of
-      breaks.map((at) => (at - start) / stretch).sort((x, y) => x - y)
-    )
-      if ((t -
-        found.at(-1)!) * length > near && (1 -
-        t) * length > near)
+    // Binary search for the first break strictly inside `(start, start + stretch)`.
+    let lo: number = 0;
+    let hi: number = sortedBreaks.length;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >>> 1;
+      if (sortedBreaks[mid]! <= start) lo = mid + 1;
+      else hi = mid;
+    }
+    const end: number = start + stretch;
+    for (let idx: number = lo; idx < sortedBreaks.length; ++idx) {
+      const at: number = sortedBreaks[idx]!;
+      if (at >= end) break;
+      const t: number = (at - start) / stretch;
+      if ((t - found.at(-1)!) * length > near && (1 - t) * length > near)
         found.push(t);
+    }
     found.push(1);
     return found;
   }
@@ -119,6 +148,17 @@ export function cutPairs(
       (least, t, k) => k ? Math.min(least, t - row[k - 1]!) : least,
       Infinity,
     );
+  }
+
+  function getSortedRunKeys(
+    run: ICutSide["spans"][number]["run"],
+  ): number[] {
+    let keys: number[] | undefined = sortedKeysByRun.get(run);
+    if (!keys) {
+      keys = Array.from(run.stations.keys()).sort((x, y) => x - y);
+      sortedKeysByRun.set(run, keys);
+    }
+    return keys;
   }
 
   function station(
@@ -135,11 +175,26 @@ export function cutPairs(
         part.start) /
         (part.end -
         part.start));
-      for (const t of run.stations.keys())
-        if (Math.abs(t - at) * run.length <= near) {
-          at = t;
-          break;
-        }
+      const keys: number[] = getSortedRunKeys(run);
+      // Binary search for insertion position in sorted `keys`; check adjacent neighbours.
+      let lo: number = 0;
+      let hi: number = keys.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (keys[mid]! < at) lo = mid + 1;
+        else hi = mid;
+      }
+      let matched: number | undefined;
+      if (lo > 0 && Math.abs(keys[lo - 1]! - at) * run.length <= near)
+        matched = keys[lo - 1]!;
+      else if (lo < keys.length && Math.abs(keys[lo]! - at) * run.length <= near)
+        matched = keys[lo]!;
+      if (matched !== undefined) {
+        at = matched;
+      } else {
+        if (lo === keys.length) keys.push(at);
+        else keys.splice(lo, 0, at);
+      }
       if (notch) run.notches.push({ id: notch, at });
       const vertex: { index: number } = run.stations.get(at) ?? { index: -1 };
       run.stations.set(at, vertex);

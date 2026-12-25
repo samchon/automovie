@@ -23,6 +23,7 @@ import type { IRelationPlaced } from "./IRelationPlaced";
 import type { IRelationThing } from "./IRelationThing";
 import { prepareRelationApart } from "./prepareRelationApart";
 import { prepareRelationKinematics } from "./prepareRelationKinematics";
+import { prepareRelationThings } from "./prepareRelationThings";
 import { relationCarrier } from "./relationCarrier";
 import { relationInside } from "./relationInside";
 import { relationMetres } from "./relationMetres";
@@ -30,7 +31,6 @@ import { relationMotion } from "./relationMotion";
 import { relationNames } from "./relationNames";
 import { relationOn } from "./relationOn";
 import { searchRelationWorst } from "./searchRelationWorst";
-import { relationThing } from "./relationThing";
 
 /**
  * Tell every declared relation that the built model breaks, once for each
@@ -49,11 +49,11 @@ export function checkModelRelations(
   if (!relations.length) return;
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
-  const kinematics: IRelationKinematics = prepareRelationKinematics(
-    record,
-    state,
-    pose,
-  );
+  let kinematicsCache: IRelationKinematics | undefined;
+  const getKinematics = (): IRelationKinematics =>
+    (kinematicsCache ??= prepareRelationKinematics(record, state, pose));
+  const resolveThing: (thing: IAutoMovieModelRelation.Thing) => IRelationThing =
+    prepareRelationThings(record);
   const parts: Set<string> = new Set(
     record.features.map(({ source }) => source.path[0]),
   );
@@ -87,7 +87,7 @@ export function checkModelRelations(
           null,
           a.reach,
           () => (posed) => above(a.thing, posed, least),
-          (drivers, assigned, includeInner) => {
+          (kinematics, drivers, assigned, includeInner) => {
             const height: number = kinematics.aboveLowerBound(
               a.thing,
               drivers,
@@ -101,25 +101,39 @@ export function checkModelRelations(
       return;
     }
     if (relation.type === "apart") {
-      const seen: Set<string> = new Set();
-      const firstKeyed = first.map(({ thing }) => ({
-        thing,
-        key: JSON.stringify(thing),
-      }));
-      const secondKeyed = relation.from.flatMap(names).map(({ thing }) => ({
-        thing,
-        key: JSON.stringify(thing),
-      }));
+      // Linear-memory O(N + M) deduplication of unordered pairs (never retains N*(N-1)/2 pair strings).
+      const firstUnique: { readonly thing: IAutoMovieModelRelation.Thing; readonly key: string }[] = [];
+      const firstIndex: Map<string, number> = new Map();
+      for (const { thing } of first) {
+        const key: string = JSON.stringify(thing);
+        if (firstIndex.has(key)) continue;
+        firstIndex.set(key, firstUnique.length);
+        firstUnique.push({ thing, key });
+      }
+      const secondUnique: { readonly thing: IAutoMovieModelRelation.Thing; readonly key: string }[] = [];
+      const secondSet: Set<string> = new Set();
+      for (const { thing } of relation.from.flatMap(names)) {
+        const key: string = JSON.stringify(thing);
+        if (secondSet.has(key)) continue;
+        secondSet.add(key);
+        secondUnique.push({ thing, key });
+      }
       const hasExplicitPoses: boolean = Boolean(relation.poses?.length);
-      for (const { thing, key: one } of firstKeyed)
-        for (const { thing: other, key: two } of secondKeyed) {
-          const pair: string = one < two ? `${one},${two}` : `${two},${one}`;
-          if (one === two || seen.has(pair)) continue;
-          seen.add(pair);
+      for (let i: number = 0; i < firstUnique.length; ++i) {
+        const { thing, key: one } = firstUnique[i]!;
+        const oneInSecond: boolean = secondSet.has(one);
+        for (let j: number = 0; j < secondUnique.length; ++j) {
+          const { thing: other, key: two } = secondUnique[j]!;
+          if (one === two) continue;
+          if (oneInSecond) {
+            const prior: number | undefined = firstIndex.get(two);
+            if (prior !== undefined && prior < i) continue;
+          }
           const a = findByKey(one, thing);
           const b = findByKey(two, other);
           const near: number = weldDistance(Math.max(a.reach, b.reach));
           if (!hasExplicitPoses) {
+            const kinematics: IRelationKinematics = getKinematics();
             kinematics.ensureRest();
             const fastSep: number = kinematics.fullSweptApart(a.thing, b.thing);
             if (fastSep !== -Infinity && least - fastSep <= near) continue;
@@ -131,7 +145,7 @@ export function checkModelRelations(
             b.thing,
             Math.max(a.reach, b.reach),
             () => prepareRelationApart(a.thing, b.thing, least),
-            (drivers, assigned, includeInner) => {
+            (kinematics, drivers, assigned, includeInner) => {
               const sep: number = kinematics.apartLowerBound(
                 a.thing,
                 b.thing,
@@ -143,6 +157,7 @@ export function checkModelRelations(
             },
           );
         }
+      }
       return;
     }
     const carriers: readonly IRelationName[] = names(relation.of);
@@ -204,7 +219,7 @@ export function checkModelRelations(
   ): { readonly thing: IRelationThing; readonly reach: number } {
     let found = things.get(key);
     if (!found) {
-      const resolved: IRelationThing = relationThing(record, thing);
+      const resolved: IRelationThing = resolveThing(thing);
       found = { thing: resolved, reach: reach(resolved) };
       things.set(key, found);
     }
@@ -220,6 +235,7 @@ export function checkModelRelations(
     prepareMeasure: () => (posed: ILinePose, near: number) => IRelationMiss,
     bound:
       | ((
+          kinematics: IRelationKinematics,
           drivers: readonly IRelationKinematics.IDriver[],
           assigned: ReadonlyMap<string, readonly number[]>,
           includeInner: boolean,
@@ -238,19 +254,23 @@ export function checkModelRelations(
         if (!worst || miss.missing > worst.miss.missing) worst = { miss, at };
       }
     } else {
+      const kinematics: IRelationKinematics = getKinematics();
       kinematics.ensureRest();
-      const drivers: readonly IRelationKinematics.IDriver[] =
+      const allDrivers: readonly IRelationKinematics.IDriver[] =
         kinematics.collectDrivers(a, b);
-      const prunable: boolean = bound !== null && kinematics.canPrune(drivers);
+      const prunable: boolean = bound !== null && kinematics.canPrune(allDrivers);
+      const activeDrivers: readonly IRelationKinematics.IDriver[] = prunable
+        ? kinematics.filterActiveDrivers(a, b, allDrivers)
+        : allDrivers;
       const upperBound = prunable
         ? (
             assigned: ReadonlyMap<string, readonly number[]>,
             includeInner: boolean,
-          ): number => bound!(drivers, assigned, includeInner)
+          ): number => bound!(kinematics, activeDrivers, assigned, includeInner)
         : null;
       let measure: ((posed: ILinePose, near: number) => IRelationMiss) | undefined;
       worst = searchRelationWorst(
-        drivers,
+        activeDrivers,
         near,
         (at) => {
           measure ??= prepareMeasure();

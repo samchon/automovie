@@ -5,6 +5,7 @@ import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieVie
 import { radialJet } from "../engineConicArc/radialJet";
 import { locate as hermiteLocate } from "../engineConicHermite/locate";
 import { read } from "../engineViewConic/read";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 const QUARTER: number = Math.PI / 2;
 const SAMPLES_PER_QUARTER: number = 96;
@@ -12,8 +13,8 @@ const FAULT_COS: Float64Array = new Float64Array(SAMPLES_PER_QUARTER + 1);
 const FAULT_SIN: Float64Array = new Float64Array(SAMPLES_PER_QUARTER + 1);
 for (let k: number = 0; k <= SAMPLES_PER_QUARTER; ++k) {
   const angle: number = (k * Math.PI) / 192;
-  FAULT_COS[k] = Math.cos(angle);
-  FAULT_SIN[k] = Math.sin(angle);
+  FAULT_COS[k] = cosBinary64(angle);
+  FAULT_SIN[k] = sinBinary64(angle);
 }
 
 /** Read a section's geometry fault, or `null`. */

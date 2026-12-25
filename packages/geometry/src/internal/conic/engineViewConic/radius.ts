@@ -4,6 +4,7 @@ import { guide } from "../engineConicArc/guide";
 import { half } from "../engineConicArc/half";
 import { read } from "./read";
 import { unread } from "./unread";
+import { cosBinary64, hypotBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Read the conic or G2-end source at a periodic angle.
@@ -44,8 +45,8 @@ export function radius(
   const a: number = arc.extents[0];
   const b: number = arc.extents[1];
   const r: number = arc.shoulder;
-  const A: number = a * Math.sin(local);
-  const B: number = b * Math.cos(local);
+  const A: number = a * sinBinary64(local);
+  const B: number = b * cosBinary64(local);
   const w: number = r / (1 - r);
   const reverse: boolean = local === quarter || A > B;
   const t: number = local === quarter ? 0 : half(reverse ? B / A : A / B, w);
@@ -83,7 +84,7 @@ export function radius(
   const rho: number =
     maxC > 1e-150 && maxC < 1e150
       ? Math.sqrt(c0 * c0 + c1 * c1)
-      : Math.hypot(c0, c1);
+      : hypotBinary64(c0, c1);
   const rho2: number = rho * rho;
   const rt: number = (c0 * c1x + c1 * c1y) / rho;
   const pt: number = (c0 * c1y - c1 * c1x) / rho2;

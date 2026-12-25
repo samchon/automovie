@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { ILoftComposition } from "./ILoftComposition";
+import { contourLoftComposition } from "./contourLoftComposition";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { shareLoftSkin } from "./shareLoftSkin";
+import { windLoftSolid } from "./windLoftSolid";
 
 /** Width of the round of every join here. */
 const WIDTH: number = 8;
@@ -202,4 +204,68 @@ test("skips graph construction and Dijkstra on single or AABB-disjoint parts wit
   assert.equal(triReads, 0);
   assert.ok(settledPart.holds!.every((h) => h === 1));
   assert.ok(settledPart.folds!.every((f) => f === 0));
+});
+
+test("keeps scale-aware exterior seeds accurate on a tiny +-2^-60 closed box", () => {
+  const s: number = 2 ** -60;
+  const ring = (y: number): AutoMovieVector3Tuple[] => [
+    [-s, y, -s],
+    [s, y, -s],
+    [s, y, s],
+    [-s, y, s],
+  ];
+  const tiny: ILoftComposition.IPart = {
+    type: "part",
+    name: "tiny",
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail: 0.5 * s,
+      rows: [ring(-s), ring(0), ring(s)],
+      start: [0, -s, 0],
+      end: [0, s, 0],
+    }),
+  };
+  // Unseeded dipole query vs scale-aware seeded query both give winding 1 at center, 0 outside.
+  const b = tiny.solid.bounds;
+  const span: number = Math.max(b[3]! - b[0]!, b[4]! - b[1]!, b[5]! - b[2]!);
+  const seeded = {
+    solid: tiny.solid,
+    root: 0,
+    middle: {
+      x: b[3]! + span + 0.13 * (b[3]! - b[0]! + span),
+      y: b[1]! + 0.37 * (b[4]! - b[1]! + span),
+      z: b[2]! + 0.29 * (b[5]! - b[2]! + span),
+      turns: 0,
+    },
+  };
+  assert.equal(windLoftSolid(seeded, 0, 0, 0), 1);
+  assert.equal(windLoftSolid(seeded, 2 * s, 0, 0), 0);
+  assert.equal(windLoftSolid({ solid: tiny.solid, root: 0 }, 0, 0, 0), 1);
+  assert.equal(windLoftSolid({ solid: tiny.solid, root: 0 }, 2 * s, 0, 0), 0);
+
+  // Contouring the tiny box produces a valid non-empty closed mesh with positive volume.
+  const meshed = contourLoftComposition(tiny);
+  assert.ok(meshed.indices.length > 0);
+  assert.ok(meshed.positions.length > 0);
+  let volume6: number = 0;
+  for (let i: number = 0; i < meshed.indices.length; i += 3) {
+    const a: number = 3 * meshed.indices[i]!;
+    const bb: number = 3 * meshed.indices[i + 1]!;
+    const c: number = 3 * meshed.indices[i + 2]!;
+    const ax: number = meshed.positions[a]! / s;
+    const ay: number = meshed.positions[a + 1]! / s;
+    const az: number = meshed.positions[a + 2]! / s;
+    const bx: number = meshed.positions[bb]! / s;
+    const by: number = meshed.positions[bb + 1]! / s;
+    const bz: number = meshed.positions[bb + 2]! / s;
+    const cx: number = meshed.positions[c]! / s;
+    const cy: number = meshed.positions[c + 1]! / s;
+    const cz: number = meshed.positions[c + 2]! / s;
+    volume6 +=
+      ax * (by * cz - bz * cy) +
+      ay * (bz * cx - bx * cz) +
+      az * (bx * cy - by * cx);
+  }
+  assert.ok(volume6 > 0, `expected positive closed volume, got ${volume6}`);
 });

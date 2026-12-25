@@ -5,6 +5,7 @@ import { AD } from "../engineConicFieldJet/AD";
 import type { Own } from "./Own";
 import { build } from "./build";
 import { policy } from "./policy";
+import { atan2Binary64 } from "../../binary64/binary64Operations";
 
 const LOG_EMPTY_OWN: readonly number[] = [];
 
@@ -415,7 +416,7 @@ function endStationOnly(
   const p1y0: number = reg[S_P1Y * 3]!;
   const p2x0: number = reg[S_P2X * 3]!;
   const p2y0: number = reg[S_P2Y * 3]!;
-  const angle: number = Math.atan2(height0, a0 - deficit0);
+  const angle: number = atan2Binary64(height0, a0 - deficit0);
   const validPatch: boolean =
     native0 > 0 &&
     deficit0 > 0 &&

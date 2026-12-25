@@ -9,6 +9,7 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { ICompiledChainSection } from "./ICompiledChainSection";
 import { chainEndpointCurvature } from "./chainEndpointCurvature";
 import { cross } from "./cross";
+import { atan2Binary64 } from "../../binary64/binary64Operations";
 
 /** Prepare a chain's arcs, or return its fault naming the arc and premise. */
 export function of(
@@ -55,9 +56,9 @@ export function of(
   const phases: Float64Array = data === undefined
     ? new Float64Array(K)
     : data.subarray(-K);
-  phases[0] = Math.atan2(input.points[0]![1], input.points[0]![0]);
+  phases[0] = atan2Binary64(input.points[0]![1], input.points[0]![0]);
   for (let j: number = 1; j < K; ++j) {
-    let phi: number = Math.atan2(input.points[j]![1], input.points[j]![0]);
+    let phi: number = atan2Binary64(input.points[j]![1], input.points[j]![0]);
     while (phi <= phases[j - 1]!) phi += 2 * Math.PI;
     phases[j] = phi;
   }

@@ -233,6 +233,14 @@ describe("Shewchuk adaptive-precision predicates", (): void => {
         exactOrient2dSign(ax, ay, bx, by, cx, cy),
       );
     }
+
+    // Extreme binary64 exponents (underflow s = 2^-600, overflow s = 2^+600) and signed zeros.
+    for (const s of [2 ** -600, 2 ** 600, Number.MIN_VALUE * 4]) {
+      assert.equal(signOf(orient2d(0, 0, s, 0, 0, s)), 1, `ccw at ${s}`);
+      assert.equal(signOf(orient2d(0, 0, 0, s, s, 0)), -1, `cw at ${s}`);
+      assert.equal(signOf(orient2d(-0, -0, s, -0, -0, s)), 1, `signed zero at ${s}`);
+      assert.equal(orient2d(0, 0, s, s, 2 * s, 2 * s), 0, `collinear at ${s}`);
+    }
   });
 
   test("orient3d matches exact sign on normal, coplanar and 2^-52-perturbed inputs", (): void => {

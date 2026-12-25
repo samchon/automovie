@@ -11,6 +11,7 @@ import { ITERATIONS } from "./ITERATIONS";
 import type { Measured } from "./Measured";
 import { completed } from "./completed";
 import { range } from "./range";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Solve the source section of a requested girth, or its reach diagnostic. */
 export function solve(
@@ -55,7 +56,7 @@ export function solve(
             producer,
             level: 2,
             contract: "girth in reach",
-            detail: `girth ${girth} mm outside the reach ${lo} to ${hi} mm of the box ${W} by ${D} mm (rhombus ${2 * Math.hypot(W, D)} mm, rectangle ${2 * (W + D)} mm); the section is the shoulder ${end}`,
+            detail: `girth ${girth} mm outside the reach ${lo} to ${hi} mm of the box ${W} by ${D} mm (rhombus ${2 * hypotBinary64(W, D)} mm, rectangle ${2 * (W + D)} mm); the section is the shoulder ${end}`,
           },
         ],
       };

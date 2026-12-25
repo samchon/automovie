@@ -182,7 +182,10 @@ describe("searchRelationWorst and swept-envelope culling", () => {
     const drivers = kinematics.collectDrivers(a, b);
     assert.equal(drivers.length, 16);
     assert.equal(
-      drivers.reduce((prod, d) => prod * d.rows.length, 1),
+      drivers.reduce(
+        (prod, d) => prod * d.axisEnds.reduce((acc, ends) => acc * ends.length, 1),
+        1,
+      ),
       3 ** 16,
     );
 
@@ -473,5 +476,340 @@ describe("searchRelationWorst and swept-envelope culling", () => {
     ]);
     assert.equal(found.length, 1);
     assert.match(found[0]!.reason, /Coordinate outside travel on follow/);
+  });
+
+  it("declines certification when a large slider pivot (Y=2^54) swamps poseModel rounding", () => {
+    const pivotY: number = 2 ** 54;
+    const base: IModelRecord = buildRecord({
+      parts: [
+        { id: "moving", shape: { type: "sphere", radius: 0.125 } },
+        { id: "fixed", shape: { type: "sphere", radius: 0.125 } },
+      ],
+      connections: [
+        { parent: { part: null, offset: { y: 3.5 } }, child: { part: "moving" } },
+        { parent: { part: null, offset: { y: -0.5 } }, child: { part: "fixed" } },
+      ],
+      joints: [
+        {
+          id: "slide",
+          kind: "slider",
+          axis: { x: 0, y: 1, z: 0 },
+          at: { part: null, offset: { y: 0 } },
+          reverse: 3,
+          carries: ["moving"],
+        },
+      ],
+    });
+    // Place the slider frame origin at Y = 2^54 (matching `poseModel`'s `((2^54 - 3) - 2^54) = -4`).
+    const hugePivotRecord: IModelRecord = {
+      ...base,
+      joints: base.joints.map((joint) =>
+        joint.id === "slide"
+          ? {
+              ...joint,
+              rest: {
+                ...joint.rest,
+                translation: { x: 0, y: pivotY, z: 0 },
+              },
+            }
+          : joint,
+      ),
+    };
+    const moving: IRelationThing = relationThing(hugePivotRecord, "moving");
+    const fixed: IRelationThing = relationThing(hugePivotRecord, "fixed");
+    const kinematics = prepareRelationKinematics(
+      hugePivotRecord,
+      modelState(hugePivotRecord),
+      poseModel(hugePivotRecord),
+    );
+    const drivers = kinematics.collectDrivers(moving, fixed);
+
+    // Both apart bounds must decline certification; above lower bound must enclose actual -0.625.
+    assert.equal(kinematics.fullSweptApart(moving, fixed), -Infinity);
+    assert.equal(
+      kinematics.apartLowerBound(moving, fixed, drivers, new Map(), true),
+      -Infinity,
+    );
+    assert.equal(
+      kinematics.apartLowerBound(
+        moving,
+        fixed,
+        drivers,
+        new Map([["slide", [-3]]]),
+        false,
+      ),
+      -Infinity,
+    );
+    const aboveBound: number = kinematics.aboveLowerBound(
+      moving,
+      drivers,
+      new Map(),
+      true,
+    );
+    assert.ok(aboveBound <= -0.625, `expected above bound <= -0.625, got ${aboveBound}`);
+
+    const apartActual = runCheck(hugePivotRecord, [
+      { type: "apart", things: ["moving"], from: ["fixed"] },
+    ]);
+    const apartExplicit = runCheck(hugePivotRecord, [
+      {
+        type: "apart",
+        things: ["moving"],
+        from: ["fixed"],
+        poses: [[], [{ joint: "slide", at: [-3] }]],
+      },
+    ]);
+    assert.equal(apartActual.length, 1);
+    assert.equal(apartActual[0]!.reason, apartExplicit[0]!.reason);
+
+    const aboveActual = runCheck(hugePivotRecord, [
+      { type: "above", things: ["moving"] },
+    ]);
+    const aboveExplicit = runCheck(hugePivotRecord, [
+      {
+        type: "above",
+        things: ["moving"],
+        poses: [[], [{ joint: "slide", at: [-3] }]],
+      },
+    ]);
+    assert.equal(aboveActual.length, 1);
+    assert.equal(aboveActual[0]!.reason, aboveExplicit[0]!.reason);
+  });
+
+  it("accounts for nonzero rest of inactive table followers in canPrune and rejects overflowing inner ranges", () => {
+    const base: IModelRecord = buildRecord({
+      parts: [
+        box("partA", 0.05, 0.05, 0.05),
+        box("partB", 0.05, 0.05, 0.05),
+        box("partT", 0.05, 0.05, 0.05),
+        box("partF", 0.05, 0.05, 0.05),
+      ],
+      connections: [
+        { parent: { part: null, offset: { x: -5, y: 10 } }, child: { part: "partA" } },
+        { parent: { part: null, offset: { x: 5, y: 10 } }, child: { part: "partB" } },
+        { parent: { part: null, offset: { x: 10, y: 10 } }, child: { part: "partT" } },
+        { parent: { part: null, offset: { x: 15, y: 10 } }, child: { part: "partF" } },
+      ],
+      joints: [
+        { id: "A", kind: "hinge", at: { part: null, offset: { x: -5, y: 10 } }, travel: 2, reverse: 2, carries: ["partA"] },
+        { id: "B", kind: "hinge", at: { part: null, offset: { x: 5, y: 10 } }, travel: 1, reverse: 1, carries: ["partB"] },
+        { id: "T", kind: "hinge", at: { part: null, offset: { x: 10, y: 10 } }, travel: 10, reverse: 10, carries: ["partT"] },
+        { id: "F", kind: "hinge", at: { part: null, offset: { x: 15, y: 10 } }, travel: 9, reverse: 9, carries: ["partF"] },
+      ],
+    });
+    // Inactive table T(B) rests at 8 (midpoint of (-1,7)..(1,9)), so F = A + T hits 10 > 9 at A = +2.
+    const withTable: IModelRecord = {
+      ...base,
+      laws: [
+        {
+          id: "T",
+          reversible: false,
+          terms: [
+            {
+              type: "table",
+              id: "B",
+              table: [
+                { leader: -1, follower: 7 },
+                { leader: 1, follower: 9 },
+              ],
+            },
+          ],
+        },
+        {
+          id: "F",
+          reversible: false,
+          terms: [
+            { type: "ratio", id: "A", ratio: 1 },
+            { type: "ratio", id: "T", ratio: 1 },
+          ],
+        },
+      ],
+    };
+    const kinematics = prepareRelationKinematics(
+      withTable,
+      modelState(withTable),
+      poseModel(withTable),
+    );
+    const partA = relationThing(withTable, "partA");
+    const drivers = kinematics.collectDrivers(partA, null);
+    assert.equal(kinematics.canPrune(drivers), false);
+    const aboveFound = runCheck(withTable, [{ type: "above", things: ["partA"] }]);
+    assert.equal(aboveFound.length, 1);
+    assert.match(aboveFound[0]!.reason, /Coordinate outside travel on F/);
+
+    // Opposite finite extremes overflow `(most - least) * part` in generated inner rows -> canPrune must be false.
+    const overflowRecord: IModelRecord = {
+      ...base,
+      joints: base.joints.map((j) =>
+        j.id === "A"
+          ? {
+              ...j,
+              axes: [{ ...j.axes[0]!, range: [-1e308, 1e308] as const }],
+            }
+          : j,
+      ),
+    };
+    const overflowKin = prepareRelationKinematics(
+      overflowRecord,
+      modelState(overflowRecord),
+      poseModel(overflowRecord),
+    );
+    const overflowDrivers = overflowKin.collectDrivers(
+      relationThing(overflowRecord, "partA"),
+      null,
+    );
+    assert.equal(overflowKin.canPrune(overflowDrivers), false);
+  });
+
+  it("deduplicates leaders per joint on a Fibonacci law DAG in DFS first-seen order", () => {
+    const count: number = 24;
+    const parts: IAutoMovieModelElement[] = [box("base", 0.1, 0.1, 0.1)];
+    const connections: IAutoMovieModelConnection[] = [
+      { parent: { part: null }, child: { part: "base" } },
+    ];
+    const joints: IAutoMovieModelJoint[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      const partId: string = `p${i}`;
+      parts.push(box(partId, 0.05, 0.05, 0.05));
+      connections.push({
+        parent: { part: null, offset: { x: i * 0.2 } },
+        child: { part: partId },
+      });
+      joints.push({
+        id: `J${i}`,
+        kind: "hinge",
+        at: { part: null, offset: { x: i * 0.2 } },
+        travel: 10,
+        reverse: 10,
+        carries: [partId],
+      });
+    }
+    const base: IModelRecord = buildRecord({ parts, connections, joints });
+    const laws: NonNullable<IModelRecord["laws"]>[number][] = [];
+    for (let i: number = 2; i < count; ++i) {
+      laws.push({
+        id: `J${i}`,
+        reversible: false,
+        terms: [
+          { type: "ratio", id: `J${i - 1}`, ratio: 0.5 },
+          { type: "ratio", id: `J${i - 2}`, ratio: 0.5 },
+        ],
+      });
+    }
+    const dagRecord: IModelRecord = { ...base, laws };
+    const kinematics = prepareRelationKinematics(
+      dagRecord,
+      modelState(dagRecord),
+      poseModel(dagRecord),
+    );
+    const tip = relationThing(dagRecord, `p${count - 1}`);
+    const drivers = kinematics.collectDrivers(tip, null);
+    assert.deepEqual(
+      drivers.map((d) => d.id),
+      ["J1", "J0"],
+    );
+  });
+
+  it("collapses concentric invariant sphere rotations to a single rest evaluation and prunes below depth 1", () => {
+    // N = 6 coincident concentric spheres rotating on the same pivot (3^6 + 42 = 771 naive states).
+    const parts: IAutoMovieModelElement[] = [
+      { id: "fixed", shape: { type: "sphere", radius: 0.1 } },
+      { id: "ball", shape: { type: "sphere", radius: 0.05 } },
+    ];
+    const connections: IAutoMovieModelConnection[] = [
+      { parent: { part: null }, child: { part: "fixed" } },
+      { parent: { part: null }, child: { part: "ball" } },
+    ];
+    const joints: IAutoMovieModelJoint[] = [];
+    for (let i: number = 0; i < 6; ++i) {
+      joints.push({
+        id: `spin${i}`,
+        kind: "hinge",
+        axis:
+          i % 3 === 0
+            ? { x: 1, y: 0, z: 0 }
+            : i % 3 === 1
+              ? { x: 0, y: 1, z: 0 }
+              : { x: 0, y: 0, z: 1 },
+        at: { part: null },
+        rides: i === 0 ? null : `spin${i - 1}`,
+        travel: 45,
+        reverse: 45,
+        carries: i === 5 ? ["ball"] : [],
+      });
+    }
+    const record: IModelRecord = buildRecord({ parts, connections, joints });
+    const a = relationThing(record, "ball");
+    const b = relationThing(record, "fixed");
+    const kinematics = prepareRelationKinematics(
+      record,
+      modelState(record),
+      poseModel(record),
+    );
+    const allDrivers = kinematics.collectDrivers(a, b);
+    assert.equal(allDrivers.length, 6);
+    const activeDrivers = kinematics.filterActiveDrivers(a, b, allDrivers);
+    assert.equal(activeDrivers.length, 0);
+
+    let evaluations: number = 0;
+    const measure = prepareRelationApart(a, b, 0);
+    const worst = searchRelationWorst(
+      activeDrivers,
+      weldDistance(1),
+      (at) => {
+        ++evaluations;
+        return measure(kinematics.poseOf(at));
+      },
+      null,
+    );
+    assert.equal(evaluations, 1);
+    assert.ok(worst !== undefined && worst.miss.missing > 0.14);
+
+    // Separately verify partial pruning below depth 1 skips the pruned prefix and preserves first-worst tie.
+    const d0 = {
+      id: "d0",
+      axisEnds: [[0, -1, 1]],
+      zeroRow: [0],
+      endIntervals: [[-1, 1] as const],
+      fullIntervals: [[-1, 1] as const],
+      innerRows: [],
+      finiteSamples: true,
+    };
+    const d1 = {
+      id: "d1",
+      axisEnds: [[0, -1, 1]],
+      zeroRow: [0],
+      endIntervals: [[-1, 1] as const],
+      fullIntervals: [[-1, 1] as const],
+      innerRows: [],
+      finiteSamples: true,
+    };
+    const visited: string[] = [];
+    const partialWorst = searchRelationWorst(
+      [d0, d1],
+      0,
+      (at) => {
+        const key: string = `${at.d0![0]},${at.d1![0]}`;
+        visited.push(key);
+        // Tie at (-1, 0) and (1, -1) with missing = 5; (-1, 0) must win.
+        const missing: number =
+          key === "-1,0" || key === "1,-1" ? 5 : 1;
+        return { missing, reason: "test" };
+      },
+      (assigned) => {
+        // Root is unbounded (Infinity), d0=0 is pruned (0 <= near), d0=-1 and d0=1 descend.
+        if (!assigned.has("d0")) return Infinity;
+        return assigned.get("d0")![0] === 0 ? 0 : Infinity;
+      },
+    );
+    assert.deepEqual(visited, [
+      "-1,0",
+      "-1,-1",
+      "-1,1",
+      "1,0",
+      "1,-1",
+      "1,1",
+    ]);
+    assert.deepEqual(partialWorst?.at, { d0: [-1], d1: [0] });
   });
 });

@@ -6,6 +6,7 @@ import type {
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import type { IPreparedConicJet1 } from "./IPreparedConicJet1";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -92,7 +93,7 @@ export function evaluate1ConicPrepared(
     ty0 = 0 - tmpT0;
   }
 
-  const length: number = Math.hypot(px0, py0);
+  const length: number = hypotBinary64(px0, py0);
   const ex: number = px0 / length;
   const ey: number = py0 / length;
   const nx: number = ty0;

@@ -5,10 +5,11 @@ import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracket
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { projective } from "../engineConicHermiteField/projective";
 import type { Located } from "./Located";
+import { atan2Binary64, expBinary64, logBinary64 } from "../../binary64/binary64Operations";
 
-const LN3: number = Math.log(3);
-const LOG_RANGE: number = Math.log(Number.MAX_VALUE) -
-  Math.log(Number.MIN_VALUE);
+const LN3: number = logBinary64(3);
+const LOG_RANGE: number = logBinary64(Number.MAX_VALUE) -
+  logBinary64(Number.MIN_VALUE);
 
 /**
  * Invert an angle on the patch, with its exact endpoint and residual policy.
@@ -19,10 +20,10 @@ export function locateReading(
 ): Located | null {
   if (angle < 0 || angle > patch.angle) return null;
 
-  const w0: number = Math.log(patch.weights[0]!);
-  const w1: number = Math.log(patch.weights[1]!);
-  const w2: number = Math.log(patch.weights[2]!);
-  const w3: number = Math.log(patch.weights[3]!);
+  const w0: number = logBinary64(patch.weights[0]!);
+  const w1: number = logBinary64(patch.weights[1]!);
+  const w2: number = logBinary64(patch.weights[2]!);
+  const w3: number = logBinary64(patch.weights[3]!);
 
   if (angle === 0 || angle === patch.angle) {
     const position: "first" | "last" = angle === 0 ? "first" : "last";
@@ -61,15 +62,15 @@ export function locateReading(
     const baseY: number =
       r0 === maximum ? p0y : r1 === maximum ? p1y : r2 === maximum ? p2y : p3y;
     const normSum: number =
-      Math.exp(r0 - maximum) +
-      Math.exp(r1 - maximum) +
-      Math.exp(r2 - maximum) +
-      Math.exp(r3 - maximum);
-    const normalizer: number = maximum + Math.log(normSum);
-    const pr0: number = Math.exp(r0 - normalizer);
-    const pr1: number = Math.exp(r1 - normalizer);
-    const pr2: number = Math.exp(r2 - normalizer);
-    const pr3: number = Math.exp(r3 - normalizer);
+      expBinary64(r0 - maximum) +
+      expBinary64(r1 - maximum) +
+      expBinary64(r2 - maximum) +
+      expBinary64(r3 - maximum);
+    const normalizer: number = maximum + logBinary64(normSum);
+    const pr0: number = expBinary64(r0 - normalizer);
+    const pr1: number = expBinary64(r1 - normalizer);
+    const pr2: number = expBinary64(r2 - normalizer);
+    const pr3: number = expBinary64(r3 - normalizer);
     let x: number = baseX;
     let y: number = baseY;
     x = x + pr0 * (p0x - baseX);
@@ -80,7 +81,7 @@ export function locateReading(
     y = y + pr2 * (p2y - baseY);
     x = x + pr3 * (p3x - baseX);
     y = y + pr3 * (p3y - baseY);
-    return Math.atan2(height * y, extent - deficit * x);
+    return atan2Binary64(height * y, extent - deficit * x);
   }
 
   if (angleAt(-span) > angle || angle > angleAt(span)) return null;
@@ -98,7 +99,7 @@ export function locateReading(
     clock,
   );
   const residual: number = Math.abs(
-    Math.atan2(reading.point[1], reading.point[0]) - angle,
+    atan2Binary64(reading.point[1], reading.point[0]) - angle,
   );
   const floor: number =
     128 *

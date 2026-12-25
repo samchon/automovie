@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createMeshWindingQuery } from "./createMeshWindingQuery";
+import { createWindingVertexTable } from "./createWindingVertexTable";
 
 const CUBE_INDICES: number[] = [
   0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4,
@@ -364,5 +365,41 @@ describe("createMeshWindingQuery", () => {
     const insideCube = query([-9.5, 0.5, 0.5]);
     near(insideCube.winding, 1);
     assert.deepEqual([insideCube.surface, insideCube.inside], [false, true]);
+  });
+
+  test("rejects hash table capacities past 2^30 before allocation and mixes dyadic high bits within 8V probes", () => {
+    assert.equal(createWindingVertexTable.checkedCapacity(0), 16);
+    assert.equal(createWindingVertexTable.checkedCapacity(0x40000000), 0x40000000);
+    assert.throws(() => createWindingVertexTable.checkedCapacity(0x40000001), RangeError);
+    assert.throws(() => createWindingVertexTable.checkedCapacity(2 ** 31), RangeError);
+
+    // 256 disjoint triangles at x = 1 + k / 256, yz = (0,0), (1,0), (0,1) -> 768 distinct vertices.
+    // All binary64 low words are 0 and high words step by 4096; avalanche mixing keeps probes <= 8V.
+    const count: number = 256;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const table = createWindingVertexTable(count * 4, count * 3);
+    for (let k: number = 0; k < count; ++k) {
+      const x: number = 1 + k / 256;
+      const base: number = k * 3;
+      positions.push(x, 0, 0, x, 1, 0, x, 0, 1);
+      indices.push(base, base + 1, base + 2);
+      table.intern(x, 0, 0);
+      table.intern(x, 1, 0);
+      table.intern(x, 0, 1);
+    }
+    assert.equal(table.count, 768);
+    assert.ok(table.probes <= 8 * 768, `expected <= ${8 * 768} probes, got ${table.probes}`);
+
+    // Verify full winding query matches direct per-triangle solid angle on this 256-triangle mesh.
+    const query = createMeshWindingQuery(mesh(positions, indices));
+    const probe: readonly number[] = [0.5, 0.25, 0.25];
+    let brute: number = 0;
+    for (let k: number = 0; k < count; ++k) {
+      const x: number = 1 + k / 256;
+      brute += createMeshWindingQuery(mesh([x, 0, 0, x, 1, 0, x, 0, 1], [0, 1, 2]))(probe).winding;
+    }
+    const actual = query(probe);
+    assert.ok(Math.abs(actual.winding - brute) < 1e-6, `${actual.winding} vs ${brute}`);
   });
 });

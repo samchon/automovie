@@ -11,10 +11,15 @@ import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { AutoMovieGeometrySweep } from "../../geometry/sweep/AutoMovieGeometrySweep";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import * as AutoMovieGeometryMeshSweepOperations from "../../operations/AutoMovieGeometryMeshSweepOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { IPlantingLimb } from "./IPlantingLimb";
 
 const chordShares = AutoMovieGeometryMeshSweepOperations.chordShares;
 const meshSweep = AutoMovieGeometrySweep.meshSweep;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+
+/** Largest safe XYZ/index buffer length admitted by wood mesh allocation. */
+const MAX_BUFFER_ELEMENTS: number = 0x0fffffff;
 import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
 const normalize = AutoMovieGeometryVector3.normalize;
 const subtract = AutoMovieGeometryVector3.subtract;
@@ -33,6 +38,21 @@ export function meshPlantingWood(
   limbs: readonly IPlantingLimb[],
   count: Pick<IAutoMoviePlantingMeshPlan.IPart, "vertices" | "triangles">,
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
+  if (
+    !Number.isSafeInteger(count.vertices) ||
+    count.vertices < 0 ||
+    !Number.isSafeInteger(count.triangles) ||
+    count.triangles < 0 ||
+    !Number.isSafeInteger(3 * count.vertices) ||
+    !Number.isSafeInteger(3 * count.triangles) ||
+    3 * count.vertices > MAX_BUFFER_ELEMENTS ||
+    3 * count.triangles > MAX_BUFFER_ELEMENTS
+  )
+    return refuseGeometry(
+      "mesh",
+      "planned wood mesh size exceeds representable buffer capacity",
+      { path: "$input.detail", value: count },
+    );
   const positions: number[] = new Array<number>(3 * count.vertices);
   const normals: number[] = new Array<number>(3 * count.vertices);
   const uvs: number[] = new Array<number>(2 * count.vertices);

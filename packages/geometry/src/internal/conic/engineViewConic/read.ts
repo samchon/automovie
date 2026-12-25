@@ -6,6 +6,7 @@ import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { locate as hermiteLocate } from "../engineConicHermite/locate";
 import type { Selection } from "./Selection";
 import { selectPiece } from "./selectPiece";
+import { logBinary64 } from "../../binary64/binary64Operations";
 
 /** Locate a periodic polar query's quarter and source piece. */
 export function read(
@@ -51,7 +52,7 @@ export function read(
     ray = {
       ...ray,
       radial: [arc.extents[0], 0, arc.guides[0]],
-      logCurvature: Math.log(arc.curvatures[0]),
+      logCurvature: logBinary64(arc.curvatures[0]),
     };
   return {
     ...ray,

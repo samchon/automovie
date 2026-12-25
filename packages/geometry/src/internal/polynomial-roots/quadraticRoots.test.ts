@@ -57,4 +57,17 @@ describe("quadraticRoots", (): void => {
       assert.ok(Math.abs(roots[0]! * roots[1]! - c / a) <= Math.abs(c / a) * 1e-14);
     }
   });
+
+  test("preserves exact roots at extreme binary64 coefficient scales and 1-ULP near double roots", (): void => {
+    for (const scale of [2 ** 600, 2 ** -600]) {
+      assert.deepEqual(sorted(1 * scale, -3 * scale, 2 * scale), [1, 2]);
+    }
+    // Double root at t = 1: t^2 - 2t + 1. Perturb c by 1 ULP below and above.
+    const u: number = Number.EPSILON;
+    assert.deepEqual(quadraticRoots(1, -2, 1), [1]);
+    assert.deepEqual(quadraticRoots(1, -2, 1 + u), []);
+    const split: number[] = sorted(1, -2, 1 - u);
+    assert.equal(split.length, 2);
+    assert.ok(split[0]! < 1 && split[1]! > 1);
+  });
 });

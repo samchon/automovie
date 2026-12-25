@@ -57,10 +57,12 @@ interface IWorldAxis {
   readonly unit: "m" | "deg";
   /** World translation vector (for `"m"`) or unit rotation axis (for `"deg"`). */
   readonly vector: IAutoMovieVector3;
-  /** World rotation pivot (used for `"deg"`). */
+  /** World joint frame origin (used for both `"deg"` pivot and `"m"` poseModel rounding scale). */
   readonly pivot: IAutoMovieVector3;
   /** Default `[lo, hi]` covering rest + ends + inner (`range ?? [0, 360]`). */
   readonly fullRange: readonly [number, number];
+  /** True when all generated end and inner coordinates of this axis stay finite. */
+  readonly finiteSamples: boolean;
 }
 
 /** Right-handed orthonormal frame for directional swept-interval checks. */
@@ -109,6 +111,7 @@ export function prepareRelationKinematics(
         Math.min(0, rLo, rHi),
         Math.max(0, rLo, rHi),
       ];
+      const finiteSamples: boolean = areAxisSamplesFinite(axis.range);
       if (axis.unit === "deg") {
         const len: number = vectorLength(worldDir);
         if (len === 0 || !Number.isFinite(len)) continue;
@@ -123,6 +126,7 @@ export function prepareRelationKinematics(
           },
           pivot: frame.translation,
           fullRange,
+          finiteSamples,
         });
       } else {
         axes.push({
@@ -132,26 +136,39 @@ export function prepareRelationKinematics(
           vector: worldDir,
           pivot: frame.translation,
           fullRange,
+          finiteSamples,
         });
       }
     }
     jointAxes.set(joint.id, axes);
   }
 
-  // Precompute transitive root leaders for every joint ID.
+  // Deduplicated transitive root leaders in DFS first-seen order at each joint
+  // (avoids exponential path blowup on diamond / Fibonacci law DAGs).
   const leaderCache: Map<string, readonly string[]> = new Map();
   function leaders(id: string): readonly string[] {
     const cached: readonly string[] | undefined = leaderCache.get(id);
     if (cached) return cached;
     const law = lawsById.get(id);
-    const resolved: readonly string[] = law
-      ? lawLeaders(law).flatMap(leaders)
-      : [id];
+    if (!law) {
+      const single: readonly string[] = [id];
+      leaderCache.set(id, single);
+      return single;
+    }
+    const seen: Set<string> = new Set();
+    const resolved: string[] = [];
+    for (const parent of lawLeaders(law)) {
+      for (const root of leaders(parent)) {
+        if (seen.has(root)) continue;
+        seen.add(root);
+        resolved.push(root);
+      }
+    }
     leaderCache.set(id, resolved);
     return resolved;
   }
 
-  // Precompute which root leaders each law depends on (for law-safety & unconditional checks).
+  // Precompute which root leaders each law depends on (each entry is deduplicated).
   const lawAffectedLeaders: Map<string, Set<string>> = new Map();
   const allLawLeaders: Set<string> = new Set();
   for (const law of record.laws ?? []) {
@@ -173,12 +190,11 @@ export function prepareRelationKinematics(
   }
   for (const law of record.laws ?? []) visitLaw(law.id);
 
-  // Call-scoped lazy caches (never module-level).
+  // Call-scoped lazy caches (plain Maps, never module-level, never WeakMap).
   let cachedRestState: IAutoMovieModelReader.IState | undefined;
   let cachedRestPose: ILinePose | undefined;
   const singleDriverPoses: Map<string, ILinePose> = new Map();
-  const fullSweepCache: WeakMap<IRelationThing, IThingSweep | null> =
-    new WeakMap();
+  const fullSweepCache: Map<IRelationThing, IThingSweep | null> = new Map();
   const driverCache: Map<string, IRelationKinematics.IDriver> = new Map();
 
   function ensureRest(): IAutoMovieModelReader.IState {
@@ -220,38 +236,53 @@ export function prepareRelationKinematics(
     const cached: IRelationKinematics.IDriver | undefined = driverCache.get(id);
     if (cached) return cached;
     const { axes } = jointById.get(id)!;
-    let rows: readonly number[][] = [[]];
+    const axisEnds: (readonly number[])[] = [];
+    const zeroRow: number[] = [];
     const endIntervals: [number, number][] = [];
     const fullIntervals: [number, number][] = [];
     const innerRows: (readonly number[])[] = [];
+    let finiteSamples: boolean = true;
     for (const [index, { range }] of axes.entries()) {
       const [least, most]: readonly [number, number] = range ?? CIRCLE;
-      for (let part: number = 1; part < PARTS && most > least; ++part)
+      for (let part: number = 1; part < PARTS && most > least; ++part) {
+        const value: number = least + ((most - least) * part) / PARTS;
+        if (
+          !Number.isFinite(value) ||
+          (range !== null && (value < range[0] || value > range[1]))
+        )
+          finiteSamples = false;
         innerRows.push(
-          axes.map((_, axis) =>
-            axis === index ? least + ((most - least) * part) / PARTS : 0,
-          ),
+          axes.map((_, axis) => (axis === index ? value : 0)),
         );
+      }
       const ends: readonly number[] = [...new Set([0, ...(range ?? [])])];
-      rows = rows.flatMap((row) => ends.map((end) => [...row, end]));
+      axisEnds.push(ends);
+      zeroRow.push(0);
       let eLo: number = 0;
       let eHi: number = 0;
       for (const end of ends) {
+        if (
+          !Number.isFinite(end) ||
+          (range !== null && (end < range[0] || end > range[1]))
+        )
+          finiteSamples = false;
         if (end < eLo) eLo = end;
         if (end > eHi) eHi = end;
       }
       endIntervals.push([eLo, eHi]);
-      fullIntervals.push([
-        Math.min(0, eLo, least, most),
-        Math.max(0, eHi, least, most),
-      ]);
+      const fLo: number = Math.min(0, eLo, least, most);
+      const fHi: number = Math.max(0, eHi, least, most);
+      if (!Number.isFinite(fLo) || !Number.isFinite(fHi)) finiteSamples = false;
+      fullIntervals.push([fLo, fHi]);
     }
     const driver: IRelationKinematics.IDriver = {
       id,
-      rows,
+      axisEnds,
+      zeroRow,
       endIntervals,
       fullIntervals,
       innerRows,
+      finiteSamples,
     };
     driverCache.set(id, driver);
     return driver;
@@ -276,10 +307,12 @@ export function prepareRelationKinematics(
 
   function canPrune(drivers: readonly IRelationKinematics.IDriver[]): boolean {
     for (const driver of drivers) {
+      if (!driver.finiteSamples) return false;
       for (const [lo, hi] of driver.fullIntervals)
         if (!Number.isFinite(lo) || !Number.isFinite(hi)) return false;
     }
     if (!lawsById.size) return true;
+    const rest: IAutoMovieModelReader.IState = ensureRest();
     const driverSet: Set<string> = new Set(drivers.map(({ id }) => id));
     const driverMap: Map<string, IRelationKinematics.IDriver> = new Map(
       drivers.map((driver) => [driver.id, driver]),
@@ -304,10 +337,13 @@ export function prepareRelationKinematics(
         if (term.type !== "ratio" || term.times !== undefined) return false;
         const { ratio } = term;
         if (!Number.isFinite(ratio)) return false;
+        // Inactive leaders (including inactive table followers) retain their actual rest coordinate, not 0.
+        const restVal: number = rest[term.id]?.[0] ?? 0;
+        if (!Number.isFinite(restVal)) return false;
         const leaderInterval: readonly [number, number] =
           intervals.get(term.id) ??
           driverMap.get(term.id)?.fullIntervals[0] ??
-          [0, 0];
+          [restVal, restVal];
         const a: number = leaderInterval[0] * ratio;
         const b: number = leaderInterval[1] * ratio;
         if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
@@ -328,8 +364,89 @@ export function prepareRelationKinematics(
   }
 
   /**
+   * Filter out drivers that are provably geometrically invariant on every body of
+   * `first` and `second` (e.g., rotations about a pivot on which a sphere's center
+   * lies identically, with no active descendant moving it off that axis).
+   */
+  function filterActiveDrivers(
+    first: IRelationThing,
+    second: IRelationThing | null,
+    drivers: readonly IRelationKinematics.IDriver[],
+  ): readonly IRelationKinematics.IDriver[] {
+    if (!drivers.length) return drivers;
+    const driverSet: Set<string> = new Set(drivers.map(({ id }) => id));
+    const bodies: readonly IRelationBody[] = second
+      ? [...first.bodies, ...second.bodies]
+      : first.bodies;
+    const rest: IAutoMovieModelReader.IState = ensureRest();
+
+    const active: IRelationKinematics.IDriver[] = [];
+    for (const driver of drivers) {
+      // Never drop a driver that participates in a law (may move followers).
+      if (allLawLeaders.has(driver.id)) {
+        active.push(driver);
+        continue;
+      }
+      if (!isDriverGeometricallyInvariant(driver.id, bodies, driverSet, rest))
+        active.push(driver);
+    }
+    return active;
+  }
+
+  function isDriverGeometricallyInvariant(
+    driverId: string,
+    bodies: readonly IRelationBody[],
+    driverSet: ReadonlySet<string>,
+    rest: IAutoMovieModelReader.IState,
+  ): boolean {
+    const axes: readonly IWorldAxis[] = jointAxes.get(driverId) ?? [];
+    // If a joint has no active world axes (e.g. zero axis vector), it moves nothing.
+    for (const axis of axes) {
+      if (axis.unit !== "deg") return false;
+    }
+    for (const body of bodies) {
+      const idx: number = body.joints.indexOf(driverId);
+      if (idx < 0) continue;
+      // Only certify invariance for rigid part solids (flat site normals rotate with frame).
+      if (body.carrier.type !== "part" || !body.points.length) return false;
+      for (const axis of axes) {
+        // Every rest point of `body` must lie identically on `(axis.pivot, axis.vector)`.
+        for (const p of body.points) {
+          if (!pointOnLineExact(p, axis.pivot, axis.vector)) return false;
+        }
+        // Every descendant joint strictly after `driverId` must keep those points on that line.
+        for (let k: number = idx + 1; k < body.joints.length; ++k) {
+          const childId: string = body.joints[k]!;
+          const childRest: readonly number[] | undefined = rest[childId];
+          const childActive: boolean =
+            driverSet.has(childId) ||
+            lawsById.has(childId) ||
+            Boolean(childRest && childRest.some((v) => v !== 0));
+          if (!childActive) continue;
+          const childAxes: readonly IWorldAxis[] = jointAxes.get(childId) ?? [];
+          for (const cAxis of childAxes) {
+            if (cAxis.unit !== "deg") return false;
+            // A sphere centered at a single point `p` stays fixed under ANY rotation
+            // whose axis passes through `p`; multi-point bodies require the exact same line.
+            if (body.points.length === 1) {
+              if (!pointOnLineExact(body.points[0]!, cAxis.pivot, cAxis.vector))
+                return false;
+            } else {
+              if (!pointOnLineExact(cAxis.pivot, axis.pivot, axis.vector))
+                return false;
+              const c: IAutoMovieVector3 = cross(axis.vector, cAxis.vector);
+              if (c.x !== 0 || c.y !== 0 || c.z !== 0) return false;
+            }
+          }
+        }
+      }
+    }
+    return true;
+  }
+
+  /**
    * Build the certified `[lo, hi]` interval map for every joint coordinate
-   * given the current partial driver assignment.
+   * given the current partial driver assignment (supports partial axis prefix on a driver).
    */
   function resolveJointIntervals(
     drivers: readonly IRelationKinematics.IDriver[],
@@ -340,12 +457,24 @@ export function prepareRelationKinematics(
     const map: Map<string, readonly (readonly [number, number])[]> = new Map();
     for (const driver of drivers) {
       const fixed: readonly number[] | undefined = assigned.get(driver.id);
-      if (fixed) map.set(driver.id, fixed.map((v) => [v, v] as const));
-      else
-        map.set(
-          driver.id,
-          includeInner ? driver.fullIntervals : driver.endIntervals,
-        );
+      const fallback = includeInner ? driver.fullIntervals : driver.endIntervals;
+      if (!fixed) {
+        map.set(driver.id, fallback);
+      } else if (fixed.length === fallback.length) {
+        map.set(driver.id, fixed.map((v) => [v, v] as const));
+      } else {
+        // Partial axis assignment within one multi-axis driver.
+        const merged: (readonly [number, number])[] = [];
+        for (let k: number = 0; k < fallback.length; ++k) {
+          if (k < fixed.length) {
+            const v: number = fixed[k]!;
+            merged.push([v, v]);
+          } else {
+            merged.push(fallback[k]!);
+          }
+        }
+        map.set(driver.id, merged);
+      }
     }
     if (lawsById.size) {
       const driverSet: Set<string> = new Set(drivers.map(({ id }) => id));
@@ -388,8 +517,8 @@ export function prepareRelationKinematics(
 
   /**
    * Compute or fetch the unconditional full-travel swept AABB of a thing
-   * (valid whenever `record.laws` does not affect any joint carrying the thing
-   * and every carrying joint rests at zero).
+   * (valid whenever `record.laws` does not affect any joint carrying the thing,
+   * all carrying joints have finite sample coordinates, and all rest at zero).
    */
   function getFullSweep(thing: IRelationThing): IThingSweep | null {
     if (fullSweepCache.has(thing)) return fullSweepCache.get(thing)!;
@@ -406,12 +535,14 @@ export function prepareRelationKinematics(
     let thingBox: IBox | null = null;
     for (const body of thing.bodies) {
       if (!isBodyEnvelopeSupported(body)) return null;
-      // Only cache unconditionally when no joint in body.joints participates in a law
-      // (neither as follower nor as leader) and all joints rest at 0.
+      // Only cache unconditionally when no joint in body.joints participates in a law,
+      // all generated end/inner samples are finite, and all joints rest at 0.
       for (const jId of body.joints) {
         if (lawsById.has(jId) || allLawLeaders.has(jId)) return null;
         const restRow = rest[jId];
         if (restRow && restRow.some((v) => v !== 0)) return null;
+        const axes = jointAxes.get(jId);
+        if (axes && axes.some((a) => !a.finiteSamples)) return null;
       }
       const coreBox: IBox | null = sweepBodyBox(
         body,
@@ -560,10 +691,46 @@ export function prepareRelationKinematics(
     poseOf,
     collectDrivers,
     canPrune,
+    filterActiveDrivers,
     fullSweptApart,
     apartLowerBound,
     aboveLowerBound,
   };
+}
+
+/** Check whether all end and inner sample coordinates for one axis stay finite and in range. */
+function areAxisSamplesFinite(
+  range: readonly [number, number] | null,
+): boolean {
+  const [least, most]: readonly [number, number] = range ?? CIRCLE;
+  if (!Number.isFinite(least) || !Number.isFinite(most)) return false;
+  for (let part: number = 1; part < PARTS && most > least; ++part) {
+    const value: number = least + ((most - least) * part) / PARTS;
+    if (
+      !Number.isFinite(value) ||
+      (range !== null && (value < range[0] || value > range[1]))
+    )
+      return false;
+  }
+  return true;
+}
+
+/** Exact test that `point` lies on the line `(pivot, unitAxis)` with zero perpendicular offset. */
+function pointOnLineExact(
+  point: IAutoMovieVector3,
+  pivot: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
+): boolean {
+  const vx: number = point.x - pivot.x;
+  const vy: number = point.y - pivot.y;
+  const vz: number = point.z - pivot.z;
+  if (vx === 0 && vy === 0 && vz === 0) return true;
+  const axial: number = vx * axis.x + vy * axis.y + vz * axis.z;
+  return (
+    vx - axial * axis.x === 0 &&
+    vy - axial * axis.y === 0 &&
+    vz - axial * axis.z === 0
+  );
 }
 
 /**
@@ -695,6 +862,9 @@ function centroidOf(thing: IRelationThing): IAutoMovieVector3 | null {
  *
  * Applies elementary axis transforms in leaf-to-root order matching `poseModel.ts`:
  * `delta = (F_0 * L_0 * F_0^-1) * ... * (F_{m-1} * L_{m-1} * F_{m-1}^-1)`.
+ * Because `poseModel.ts` composes through every joint frame origin `F_j.translation`
+ * even for prismatic sliders (`(origin + slide) - origin`), every step's outward
+ * error accounts for `axis.pivot` magnitude as well as point and travel magnitude.
  */
 function sweepBodyBox(
   body: IRelationBody,
@@ -734,12 +904,20 @@ function sweepBodyBox(
       return null;
 
   // Apply leading exact fixed transforms directly to points (no AABB wrapping loss)
-  // until the first non-degenerate interval step is encountered.
+  // until the first non-degenerate interval step is encountered, tracking the
+  // largest joint-frame origin scale touched so rounding matches `poseModel.ts`.
   let box: IBox | null = null;
   let stepIndex: number = 0;
+  let maxFixedScale: number = 1;
   for (; stepIndex < steps.length; ++stepIndex) {
     const { axis, lo, hi } = steps[stepIndex]!;
     if (lo !== hi) break;
+    maxFixedScale = Math.max(
+      maxFixedScale,
+      Math.abs(axis.pivot.x),
+      Math.abs(axis.pivot.y),
+      Math.abs(axis.pivot.z),
+    );
     const vec: IAutoMovieVector3 = basis
       ? projectVector(axis.vector, basis)
       : axis.vector;
@@ -747,6 +925,12 @@ function sweepBodyBox(
       const dx: number = lo * vec.x;
       const dy: number = lo * vec.y;
       const dz: number = lo * vec.z;
+      maxFixedScale = Math.max(
+        maxFixedScale,
+        Math.abs(dx),
+        Math.abs(dy),
+        Math.abs(dz),
+      );
       currentPoints = currentPoints.map((p) => ({
         x: p.x + dx,
         y: p.y + dy,
@@ -766,10 +950,12 @@ function sweepBodyBox(
   }
 
   if (stepIndex === steps.length) {
-    // All steps were fixed (or static): enclose the transformed points with rounding margin.
+    // All steps were fixed (or static): enclose transformed points with rounding margin
+    // scaled by both point magnitude and all touched joint-frame origins.
     box = pointsToBox(
       currentPoints,
       steps.length > 0 || basis !== null ? steps.length + 1 : 0,
+      maxFixedScale,
     );
     return box;
   }
@@ -779,7 +965,15 @@ function sweepBodyBox(
   // then subsequent outer steps operate on the 8 corners of the enclosing AABB.
   {
     const { axis, lo, hi } = steps[stepIndex]!;
-    box = sweepPointsStep(currentPoints, axis, lo, hi, basis, stepIndex + 1);
+    box = sweepPointsStep(
+      currentPoints,
+      axis,
+      lo,
+      hi,
+      basis,
+      stepIndex + 1,
+      maxFixedScale,
+    );
     if (!box) return null;
     ++stepIndex;
   }
@@ -787,7 +981,7 @@ function sweepBodyBox(
   for (; stepIndex < steps.length; ++stepIndex) {
     const { axis, lo, hi } = steps[stepIndex]!;
     const corners: readonly IAutoMovieVector3[] = boxCorners(box);
-    box = sweepPointsStep(corners, axis, lo, hi, basis, 1);
+    box = sweepPointsStep(corners, axis, lo, hi, basis, 1, 1);
     if (!box) return null;
   }
 
@@ -825,10 +1019,24 @@ function sweepPointsStep(
   hi: number,
   basis: IBasis | null,
   errMultiplier: number,
+  priorScale: number,
 ): IBox | null {
   const vec: IAutoMovieVector3 = basis
     ? projectVector(axis.vector, basis)
     : axis.vector;
+  const piv: IAutoMovieVector3 = basis
+    ? projectVector(axis.pivot, basis)
+    : axis.pivot;
+  const pivScale: number = Math.max(
+    priorScale,
+    Math.abs(axis.pivot.x),
+    Math.abs(axis.pivot.y),
+    Math.abs(axis.pivot.z),
+    Math.abs(piv.x),
+    Math.abs(piv.y),
+    Math.abs(piv.z),
+    1,
+  );
   let minX: number = Infinity;
   let maxX: number = -Infinity;
   let minY: number = Infinity;
@@ -844,13 +1052,13 @@ function sweepPointsStep(
     const dMinZ: number = Math.min(lo * vec.z, hi * vec.z);
     const dMaxZ: number = Math.max(lo * vec.z, hi * vec.z);
     const moveScale: number = Math.max(
+      pivScale,
       Math.abs(dMinX),
       Math.abs(dMaxX),
       Math.abs(dMinY),
       Math.abs(dMaxY),
       Math.abs(dMinZ),
       Math.abs(dMaxZ),
-      1,
     );
     for (const p of points) {
       const scale: number = Math.max(
@@ -874,15 +1082,6 @@ function sweepPointsStep(
       if (hz > maxZ) maxZ = hz;
     }
   } else {
-    const piv: IAutoMovieVector3 = basis
-      ? projectVector(axis.pivot, basis)
-      : axis.pivot;
-    const pivScale: number = Math.max(
-      Math.abs(piv.x),
-      Math.abs(piv.y),
-      Math.abs(piv.z),
-      1,
-    );
     for (const p of points) {
       const vx: number = p.x - piv.x;
       const vy: number = p.y - piv.y;
@@ -992,6 +1191,7 @@ function angleInSpan(
 function pointsToBox(
   points: readonly IAutoMovieVector3[],
   stepCount: number,
+  minScale: number,
 ): IBox | null {
   let minX: number = Infinity;
   let maxX: number = -Infinity;
@@ -999,7 +1199,7 @@ function pointsToBox(
   let maxY: number = -Infinity;
   let minZ: number = Infinity;
   let maxZ: number = -Infinity;
-  let scale: number = 1;
+  let scale: number = Math.max(minScale, 1);
   for (const p of points) {
     if (p.x < minX) minX = p.x;
     if (p.x > maxX) maxX = p.x;

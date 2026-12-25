@@ -3,6 +3,7 @@ import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieC
 import type { IAutoMovieConicHermiteField } from "../../../geometry/curve/IAutoMovieConicHermiteField";
 import { norm } from "../engineConicArcField/norm";
 import { logSum } from "./logSum";
+import { logBinary64 } from "../../binary64/binary64Operations";
 
 /** Unit tangent from positive projective pair sums. */
 export function direction<T>(
@@ -36,7 +37,7 @@ export function direction<T>(
     for (let j: number = i + 1; j < 4; j++) {
       const coefficient: T = ops.add(
         ops.add(reading.logs[i]!, reading.logs[j]!),
-        ops.constant(Math.log(j - i)),
+        ops.constant(logBinary64(j - i)),
       );
       const dx: T = ops.subtract(patch.points[j]![0], patch.points[i]![0]);
       const dy: T = ops.subtract(patch.points[j]![1], patch.points[i]![1]);
