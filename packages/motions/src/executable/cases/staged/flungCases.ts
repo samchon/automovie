@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeArrow, AutoMovieArchetypeBall, AutoMovieArchetypeCoin, AutoMovieArchetypeDiscus, AutoMovieArchetypeVase } from "@automovie/archetypes";
+import { AutoMovieArchetypeBall, AutoMovieArchetypeCoin, AutoMovieArchetypeDiscus, AutoMovieArchetypeStageShaftToken, AutoMovieArchetypeVase } from "@automovie/archetypes";
 import type { IAutoMovieModelDeclaration, IAutoMovieStagingBody } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -39,7 +39,7 @@ function thrown({ ahead, up, seconds, spins = 0, from = {} }: { readonly ahead: 
   });
 }
 
-const arrow = () => AutoMovieArchetypeArrow.create({ location: STAGE_LOCATION, id: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1);
+const arrow = () => AutoMovieArchetypeStageShaftToken.create({ location: STAGE_LOCATION, id: "arrow", kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1);
 const coin = () => AutoMovieArchetypeCoin.create({ location: STAGE_LOCATION, id: "coin", ...AutoMovieArchetypeCoin.REFERENCE });
 const ball = () => AutoMovieArchetypeBall.create({ location: STAGE_LOCATION, id: "ball", kind: "basketball" }, 1);
 const puck = () => AutoMovieArchetypeBall.create({ location: STAGE_LOCATION, id: "puck", kind: "puck" }, 3);

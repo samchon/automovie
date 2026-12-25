@@ -296,7 +296,6 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
 /** Complete only the measurements absent from a catalogue entry. */
 const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeAircraft: AIR_INPUTS.aircraft,
-  AutoMovieArchetypeArrow: PROJECTILE_INPUTS.arrow,
   AutoMovieArchetypeAxillaryCrutch: MOBILITY_INPUTS.AxillaryCrutch,
   AutoMovieArchetypeCanoePaddle: { gripSetback: 0.24 },
   AutoMovieArchetypeCrutch: MOBILITY_INPUTS.Crutch,

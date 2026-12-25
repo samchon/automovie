@@ -4,7 +4,6 @@ import { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/A
 import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 import { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
 import { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
-import { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
 import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
@@ -458,45 +457,12 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "carried-arrow": {
-    create: () =>
-      AutoMovieArchetypeArrow.create(
-        {
-          ...PROJECTILE_INPUTS.arrow,
-        },
-        1,
-      ),
-    promises: [
-      {
-        name: "the arrow stands from its nock at the origin to its point at its length",
-        read: {
-          type: "distance",
-          from: { at: {} },
-          to: { site: "point" },
-          along: "y",
-        },
-        equals: { read: { type: "dimension", id: "length" } },
-        within: 1e-9,
-      },
-      {
-        name: "the nock socket faces down along -Y",
-        read: { type: "angle", from: { site: "nock", axis: "y" }, to: "y" },
-        equals: 180,
-        within: 1e-6,
-      },
-      {
-        name: "the point faces up along +Y",
-        read: { type: "angle", from: { site: "point", axis: "y" }, to: "y" },
-        equals: 0,
-        within: 1e-6,
-      },
-    ],
-  },
   "carried-arrow-of-its-own-sizes": {
     create: () =>
-      AutoMovieArchetypeArrow.create(
+      AutoMovieArchetypeStageShaftToken.create(
         {
-          model: "specimen",
+          kind: "arrow",
+          sizes: "specimen",
           length: 0.71,
           diameter: 0.006,
           mass: 0.024,
@@ -521,13 +487,16 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-arrow-headed": {
     create: () =>
-      AutoMovieArchetypeArrow.create(
+      AutoMovieArchetypeStageShaftToken.create(
         {
+          kind: "arrow",
           model: "az472",
           length: 0.8,
           diameter: 0.012,
           pinch: 0.02,
-          head: { length: 0.07, width: 0.016, mass: 0.012 },
+          head: 0.07,
+          headWidth: 0.016,
+          headMass: 0.012,
           fletching: { length: 0.18, height: 0.013, place: 0.05, mass: 0.003 },
         },
         1,
@@ -538,7 +507,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "point" },
+          to: { site: "tip" },
           along: "y",
         },
         equals: 0.8,
@@ -1396,6 +1365,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "distance", from: { at: {} }, to: { site: "nock" } },
         equals: 0,
         within: 1e-9,
+      },
+      {
+        name: "the nock socket faces down along -Y",
+        read: { type: "angle", from: { site: "nock", axis: "y" }, to: "y" },
+        equals: 180,
+        within: 1e-6,
+      },
+      {
+        name: "the tip faces up along +Y",
+        read: { type: "angle", from: { site: "tip", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
       },
     ],
   },

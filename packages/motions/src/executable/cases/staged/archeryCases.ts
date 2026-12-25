@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeArrow, AutoMovieArchetypeBow, AutoMovieArchetypeStageQuiver } from "@automovie/archetypes";
+import { AutoMovieArchetypeBow, AutoMovieArchetypeStageQuiver, AutoMovieArchetypeStageShaftToken } from "@automovie/archetypes";
 import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -49,7 +49,7 @@ export function archeryCases(): readonly IStagedCase[] {
 /** The arrow comes out of the quiver at the right hip while the left hand keeps the bow. */
 function takesArrow(): IStagedCase {
   const slot = onPart("quiver", "slot1");
-  const point = onPart("arrow", "point");
+  const point = onPart("arrow", "tip");
   return companyCase("archery-quiver-draw", {
     seconds: 3.2, persons: ARCHER,
     things: () => [...equipment(), inHand.loose(AutoMovieArchetypeStageQuiver.create({ location: here(), id: "quiver", length: TUBE, diameter: 0.09, wall: 0.003, slots: 12, mass: 0.65 }, 1))],
@@ -171,7 +171,7 @@ function fullDraw(anchor: string, metres: number): readonly IAutoMovieStagingSta
 function equipment(): readonly IPlacedModel[] {
   return [
     inHand.loose(AutoMovieArchetypeBow.create({ location: here(), id: "bow", kind: "horseBow", model: "warrior", depth: 0.032, nockHeight: 0.01, riserLength: 0.25 }, 1), [{ of: "string", value: 0 }]),
-    inHand.loose(AutoMovieArchetypeArrow.create({ location: here(), id: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1)),
+    inHand.loose(AutoMovieArchetypeStageShaftToken.create({ location: here(), id: "arrow", kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1)),
   ];
 }
 

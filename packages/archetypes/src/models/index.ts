@@ -1,6 +1,5 @@
 export * from "./AutoMovieArchetypeFamilies";
 export * from "./animals";
-export * from "./archery";
 export * from "./architecture";
 export * from "./core";
 export * from "./furniture";
