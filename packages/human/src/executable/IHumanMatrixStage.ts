@@ -19,7 +19,7 @@ export interface IHumanMatrixStage {
   readonly size: number;
 
   /**
-   * Fit the shadow of the key lamp to a sphere about the centre.
+   * Fit the shadows of the lamps to a sphere about the centre.
    *
    * @param radius Radius in which a pose may cast its shadow, metres. At first half of `size`.
    */

@@ -27,7 +27,7 @@ export interface IHumanCaptureFigure {
   /** Gives the pose in which one place of this person lies on another. */
   readonly touch: (touch: IHumanCaptureTouch) => readonly IAutoMovieRigPose.IValue[];
 
-  /** Let the key lamp cast shadows within a sphere about the centre, metres. */
+  /** Let the lamps cast shadows within a sphere about the centre, metres. */
   readonly light?: (radius: number) => void;
   readonly dispose: () => void;
 }

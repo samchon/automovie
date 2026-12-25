@@ -12,7 +12,10 @@ import type { IHumanMatrixStage } from "./IHumanMatrixStage";
  * stage turns it to face the camera's +Z.
  *
  * The lights are a daylight sky over a pale floor, a key over the camera's left
- * that casts the figure's shadow, a weak fill and two lamps behind the figure.
+ * that casts the figure's shadow, a weak fill and two lamps behind the figure. Those cast
+ * shadows too, so that they light only what they reach and not the flank of the nose through
+ * the head. The filter of the shadows is the soft one, under which light comes through an
+ * ear and the wing of the nose.
  * Their sum passes display white on a pale surface, so the response keeps unit
  * exposure and compresses highlights instead of clipping them. The light of the sky and
  * the floor is held back in the hollows of the figure as it stands, so no colour of the
@@ -43,14 +46,17 @@ export function createHumanMatrixStage(
   const box: THREE.Box3 = new THREE.Box3().setFromObject(root);
   const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
   const size: number = box.getSize(new THREE.Vector3()).length();
-  const [key]: THREE.DirectionalLight[] = LAMPS.map(([color, intensity, x, y, z]: (typeof LAMPS)[number]): THREE.DirectionalLight => {
+  const lamps: readonly THREE.DirectionalLight[] = LAMPS.map(([color, intensity, x, y, z]: (typeof LAMPS)[number]): THREE.DirectionalLight => {
     const lamp: THREE.DirectionalLight = new THREE.DirectionalLight(color, intensity);
     lamp.target.position.copy(centre);
     lamp.position.set(x, y, z).normalize().multiplyScalar(LAMP * size / 2).add(centre);
     scene.add(lamp, lamp.target);
     return lamp;
   });
-  const light = (radius: number): void => castKeyShadow(key!, centre, radius);
+  const light = (radius: number): void =>
+    LAMPS.forEach(([, , , , , shade]: (typeof LAMPS)[number], i: number): void => {
+      if (shade > 0) castShadow(lamps[i]!, centre, radius, shade);
+    });
   light(size / 2);
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
     35,
@@ -74,6 +80,7 @@ export function createHumanMatrixStage(
       shading: (): IAutoMovieFilmShading => ({ occlusion: { radius: HOLLOW } }),
       beforeDraw: (renderer: THREE.WebGLRenderer): void => {
         renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = AutoMovieRenderSceneShadow.prepareFilter("soft");
       },
     },
   };
@@ -89,12 +96,12 @@ const LAMP: number = 3;
 const TEXELS: number = 2048;
 
 /**
- * Let the key lamp cast the shadow of whatever lies in a sphere.
+ * Let a lamp cast the shadow of whatever lies in a sphere.
  *
  * The biases are the source's, in texels of the map and in shares of its depth, so
  * a small person has as fine a shadow as a tall one.
  */
-function castKeyShadow(lamp: THREE.DirectionalLight, centre: THREE.Vector3, radius: number): void {
+function castShadow(lamp: THREE.DirectionalLight, centre: THREE.Vector3, radius: number, shade: number): void {
   const shadow: THREE.DirectionalLightShadow = lamp.shadow;
   lamp.castShadow = true;
   lamp.position.sub(centre).setLength(LAMP * radius).add(centre);
@@ -110,13 +117,16 @@ function castKeyShadow(lamp: THREE.DirectionalLight, centre: THREE.Vector3, radi
   shadow.mapSize.set(TEXELS, TEXELS);
   shadow.normalBias = 1.426 * 2 * radius / TEXELS;
   shadow.bias = -0.83 / TEXELS;
-  shadow.intensity = 0.76;
+  shadow.intensity = shade;
 }
 
-/** Key, fill, edge and back lamp: colour, intensity and direction toward the lamp. */
-const LAMPS: readonly (readonly [number, number, number, number, number])[] = [
-  [0xfff1e8, 2.3, -2.45, 3.2, 3.25],
-  [0xe3f1ff, 0.38, 3.4, 0.9, 2.85],
-  [0xfff6fa, 2.2, 2.2, 1.4, -3.3],
-  [0xf1f3ff, 1.1, -2, 2, -2.9],
+/**
+ * Key, fill, edge and back lamp: colour, intensity, direction toward the lamp and the share of
+ * its light that its shadow takes. The two behind the figure are ours to shade; the fill has none.
+ */
+const LAMPS: readonly (readonly [number, number, number, number, number, number])[] = [
+  [0xfff1e8, 2.3, -2.45, 3.2, 3.25, 0.76],
+  [0xe3f1ff, 0.38, 3.4, 0.9, 2.85, 0],
+  [0xfff6fa, 2.2, 2.2, 1.4, -3.3, 1],
+  [0xf1f3ff, 1.1, -2, 2, -2.9, 1],
 ];
