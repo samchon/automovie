@@ -33,6 +33,7 @@ const LAWS = {
   stackGap: scaled(1, quantity<Dimension>("wallThickness")),
   gatherWidth: scaled(0.6, quantity<Dimension>("slotLength")),
   fanWidth: scaled(0.76, quantity<Dimension>("slotLength")),
+  fanHeight: scaled(0.5, quantity<Dimension>("tipHeight")),
   tipWidth: scaled(0.4, quantity<Dimension>("slotLength")),
   fanSway: scaled(0.25, quantity<Dimension>("slotWidth")),
   tipSway: scaled(0.1, quantity<Dimension>("slotWidth")),
@@ -113,7 +114,7 @@ export function createTissueBoxArchetype(
     [stackTop, fanned, 0],
     [difference(height, wall), gathered, 0],
     [height, gathered, 0],
-    [sum(height, scaled(0.5, tipHeight)), fanned, quantity<Dimension>("fanSway")],
+    [sum(height, quantity<Dimension>("fanHeight")), fanned, quantity<Dimension>("fanSway")],
     [tip, quantity<Dimension>("tipWidth"), tipSway],
   ] as const satisfies readonly (readonly [Bind, Bind, Bind])[];
   /** The next tissue flat on the stack, its later sections toward the front. */
@@ -174,6 +175,7 @@ export function createTissueBoxArchetype(
       stackGap: "The stack lies loose in the box.",
       gatherWidth: "The tissue is gathered in the slot.",
       fanWidth: "The tissue spreads on either side of the slot.",
+      fanHeight: "The tissue spreads above the slot.",
       tipWidth: "The fingers take the tissue's tip.",
       fanSway: "The free tissue hangs over to the front.",
       tipSway: "The tissue's tip stands off the slot's middle.",
@@ -202,14 +204,19 @@ export function createTissueBoxArchetype(
       },
       constraints: [
         {
-          terms: { [form.length]: 1, slotLength: -1, wallThickness: -4 },
+          terms: { [form.length]: 1, slotLength: -1, wallThickness: -2 },
           minimum: 0,
           reason: "The slot lies inside the top.",
         },
         {
-          terms: { [form.width]: 1, slotWidth: -1, wallThickness: -4 },
+          terms: { [form.width]: 1, slotWidth: -1, wallThickness: -2 },
           minimum: 0,
           reason: "The slot lies inside the top.",
+        },
+        {
+          terms: { tipHeight: 1, fanHeight: -1 },
+          minimum: 0,
+          reason: "The tissue spreads below its tip.",
         },
         {
           terms: { height: 1, wallThickness: -2, stackHeight: -1 },

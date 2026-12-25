@@ -103,6 +103,7 @@ export namespace AutoMovieArchetypeTissueBox {
    * - `stackHeight`: the tissues left in the box, `stackGap` from its boards.
    * - `gatherWidth`: the standing tissue in the slot.
    * - `fanWidth`: the same tissue where it spreads under and over the slot.
+   * - `fanHeight`: how high over the top it is spread; without a `sheet`.
    * - `tipWidth`: its tip.
    * - `fanSway`, `tipSway`: how far the spread part and the tip stand toward `+Z`
    *   off the slot's middle.
@@ -112,6 +113,7 @@ export namespace AutoMovieArchetypeTissueBox {
     | "stackGap"
     | "gatherWidth"
     | "fanWidth"
+    | "fanHeight"
     | "tipWidth"
     | "fanSway"
     | "tipSway";
@@ -185,7 +187,7 @@ export namespace AutoMovieArchetypeTissueBox {
     /**
      * What was measured of the tissue, its warp upward. With it the part above the
      * slot is a limp sheet `fanWidth` wide that falls over; without it, the tissue
-     * stands stiff in the form that `fanSway`, `tipWidth` and `tipSway` give.
+     * stands stiff in the form that `fanHeight`, `fanSway`, `tipWidth` and `tipSway` give.
      */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
