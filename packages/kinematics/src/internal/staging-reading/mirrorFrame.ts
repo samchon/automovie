@@ -55,8 +55,10 @@ export function mirrorFrame(
       const carried: IMirroredFrame = inner("frame", frame.frame);
       const from: IMirroredFrame = inner("from", frame.from);
       const to: IMirroredFrame = inner("to", frame.to);
+      // The carrier delta acts on the left of `frame`, so the output's local
+      // axes keep `frame`'s reflection state and commute with `offset`.
       return {
-        turned: carried.turned && from.turned && to.turned,
+        turned: carried.turned,
         frame: {
           ...frame,
           frame: carried.frame,
