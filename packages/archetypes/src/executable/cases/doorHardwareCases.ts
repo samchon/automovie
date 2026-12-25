@@ -1,3 +1,4 @@
+import { DOOR_BUILD } from "../../internal/building-openings/DOOR_BUILD";
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -74,7 +75,7 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["latch-bolt"], align: { x: "min" } },
           along: "x",
         },
-        equals: -0.0127,
+        equals: -DOOR_BUILD.latchBolt.throw,
         within: 1e-9,
       },
       {

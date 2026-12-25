@@ -1,3 +1,4 @@
+import { VESSEL_BUILDS } from "../../internal/container-geometry/VESSEL_BUILDS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
@@ -257,7 +258,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["handle"], align: { x: "max" } },
           along: "x",
         },
-        equals: 0.18,
+        equals: VESSEL_BUILDS.saucepan.handle,
         within: 1e-9,
       },
     ],

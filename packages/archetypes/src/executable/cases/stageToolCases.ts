@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { THROWERS_BANDS } from "../../internal/handheld-accessories/THROWERS_BANDS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
@@ -107,10 +109,10 @@ const SPUR_PROMISES: readonly IArchetypePromise[] = [
 ];
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** One pound, kilograms. */
-const POUND: number = 0.45359237;
+const POUND: number = AutoMovieArchetypeUnits.POUND;
 
 /** A staff tool: how long it is, what it weighs and how thick its staff is. */
 function staffPromises(
@@ -235,13 +237,13 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "Finney's sling is 1.78 m long",
         read: { type: "dimension", id: "length" },
-        equals: 1.78,
+        equals: THROWERS_BANDS.sling.length!.value,
         within: 1e-9,
       },
       {
         name: "Finney's sling has a 4 cm pouch",
         read: { type: "dimension", id: "pouchWidth" },
-        equals: 0.04,
+        equals: THROWERS_BANDS.sling.pouchWidth!.value,
         within: 1e-9,
       },
       {
@@ -274,7 +276,7 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "it is its stated length",
         read: { type: "extent", along: "y" },
-        equals: 1.6,
+        equals: OWN_LONG_TOOL_INPUTS.spongeRammer.length,
         within: 1e-9,
       },
     ],
@@ -305,7 +307,7 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "it is its stated length",
         read: { type: "extent", along: "y" },
-        equals: 1.2,
+        equals: OWN_LONG_TOOL_INPUTS.trailHandspike.length,
         within: 1e-9,
       },
     ],

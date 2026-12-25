@@ -64,7 +64,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("lip", "y", 0),
       { name: "the skirt covers the author's share of the lid's height", read: { type: "extent", parts: ["lidSkirt"], along: "y" }, equals: 0.006, within: 1e-9 },
-      { name: "the skirt fits round the rim of its cup", read: { type: "size", site: "body", of: "aperture" }, equals: 0.09 + 2 * 0.0012, within: 1e-9 },
+      { name: "the skirt fits round the rim of its cup", read: { type: "size", site: "body", of: "aperture" }, equals: 0.09 + 2 * R.takeawayLid.wallThickness, within: 1e-9 },
       { name: "a straw goes through the middle", read: { type: "crossings", from: { site: "lidRim", offset: { y: 0.02 } }, to: { site: "lidRim", offset: { y: -0.02 } } }, equals: 0 },
     ],
   },

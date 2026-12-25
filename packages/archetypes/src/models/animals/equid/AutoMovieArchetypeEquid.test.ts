@@ -21,8 +21,8 @@ test("changes body size independently of its measured mass", () => {
     const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
     assert.equal(model.id, "individual");
     assert.equal(model.archetype, "equid");
-    assert.ok(Math.abs(model.properties!.mass - 640) <= 1e-9);
-    assert.ok(Math.abs(model.dimensions.girth! - 2.04 * scale) <= 1e-9);
+    assert.ok(Math.abs(model.properties!.mass - horse.mass) <= 1e-9);
+    assert.ok(Math.abs(model.dimensions.girth! - horse.girth * scale) <= 1e-9);
   }
 });
 
@@ -51,5 +51,5 @@ test("only the measured mare supplies a nursing site below the barrel", () => {
   const trunk = requireArchetypeFixture(reader.read({
     type: "extent", state: {}, parts: ["trunk"], along: { x: 0, y: 1, z: 0 },
   }));
-  assert.ok(Math.abs(trunk.min - udder.frame.translation.y - 0.15) <= 1e-9);
+  assert.ok(Math.abs(trunk.min - udder.frame.translation.y - EQUID_INPUTS.mare.udder.drop) <= 1e-9);
 });

@@ -1,3 +1,4 @@
+import { FOOD_PORTION_SIZES } from "../../../internal/handheld-accessories/FOOD_PORTION_SIZES";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -87,8 +88,8 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
-    assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.12) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.08) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(reader, "y").size - 0.02) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "x").size - FOOD_PORTION_SIZES.steak.width) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "z").size - FOOD_PORTION_SIZES.steak.depth) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "y").size - FOOD_PORTION_SIZES.steak.height) <= 1e-12);
   });
 });

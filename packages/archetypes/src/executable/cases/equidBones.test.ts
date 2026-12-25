@@ -1,3 +1,4 @@
+import { HORSE_LENGTHS } from "../../internal/quadruped-anatomy/HORSE_LENGTHS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieTransform } from "@automovie/interface";
@@ -65,7 +66,7 @@ for (const [name, family, input, index] of [
           : AutoMovieGeometryTransform.compose(worldFrame(entry.parent), entry.rest);
       };
       const span = worldFrame("leftForeHumerus").translation.z - worldFrame("leftHindFemur").translation.z;
-      assert.ok(Math.abs(span - withersHeight * 0.813) < 1e-6);
+      assert.ok(Math.abs(span - withersHeight * HORSE_LENGTHS.trunk) < 1e-6);
     }
   });
 }

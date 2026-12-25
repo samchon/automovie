@@ -440,7 +440,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the hood passes over the seat at its reach above the line it turns about",
         read: { type: "extent", along: "y", parts: ["hoodFoot", "hoodMiddle", "hoodLip"], end: "max" },
-        equals: 0.9 + 0.3 + 0.8 - 0.016,
+        equals: CART_INPUTS.rickshaw.seatHeight + 0.3 + 0.8 - 0.016,
         within: 0.005,
       },
       {

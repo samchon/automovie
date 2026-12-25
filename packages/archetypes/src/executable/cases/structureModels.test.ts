@@ -1,3 +1,4 @@
+import { DECK_GUARD } from "../../internal/vehicle-structures/DECK_GUARD";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -47,14 +48,14 @@ describe("a deck", (): void => {
 
   test("states a walking surface between its stanchions and a toprail at 1 m", (): void => {
     const surface = site("top");
-    near(surface.width!, 1.4 - 2 * 0.06, "width");
+    near(surface.width!, 1.4 - 2 * DECK_GUARD.breadth, "width");
     near(surface.depth!, 4, "depth");
     near(archetypeExtent(reader, "x", ["stanchion-left-0"]).low, 0.64, "left inner face", 1e-12);
     near(archetypeExtent(reader, "x", ["stanchion-right-0"]).high, -0.64, "right inner face", 1e-12);
     const rail = site("leftRail");
     near(rail.frame.translation.y + rail.aperture! / 2, 1, "toprail top");
-    const opening: number = 1 - 0.034 - archetypeExtent(reader, "y", ["rail-left-2"]).high;
-    assert.ok(opening > 0 && opening <= 0.38, `opening ${opening}`);
+    const opening: number = 1 - DECK_GUARD.toprail - archetypeExtent(reader, "y", ["rail-left-2"]).high;
+    assert.ok(opening > 0 && opening <= DECK_GUARD.opening, `opening ${opening}`);
   });
 
   test("reports no length and a beam no wider than its two stanchions, each by its name", (): void => {

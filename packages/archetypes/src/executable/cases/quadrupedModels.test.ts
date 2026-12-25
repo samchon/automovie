@@ -1,3 +1,4 @@
+import { CAT_SPECIES } from "../../internal/quadruped-anatomy/CAT_SPECIES";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -242,7 +243,7 @@ describe("a cat", (): void => {
     const black = requireArchetypeFixture(
       cat({ colors: { coat: "#222222", tail: "#222222" } }),
     );
-    assert.equal(black.model.dimensions.mass, 4.5);
+    assert.equal(black.model.dimensions.mass, CAT_SPECIES.cohorts.adult.bareMass);
     assert.deepEqual(paths(cat({ build: { withers: 0.2 } })), ["fixed.mass"]);
     assert.ok(cat({ mass: 2, build: { withers: 0.2 } }).success);
   });

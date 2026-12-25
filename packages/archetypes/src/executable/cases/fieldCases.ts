@@ -1,3 +1,8 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { FIELD_GOAL_BANDS } from "../../internal/field-and-court/FIELD_GOAL_BANDS";
+import { PUTTING_GREEN_HOLE } from "../../internal/field-and-court/PUTTING_GREEN_HOLE";
+import { TENNIS_NET_BANDS } from "../../internal/field-and-court/TENNIS_NET_BANDS";
+import { VOLLEYBALL_NET_CLASSES } from "../../internal/field-and-court/VOLLEYBALL_NET_CLASSES";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
@@ -21,7 +26,7 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 const DEGREE: number = Math.PI / 180;
 
@@ -146,7 +151,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["post-left"], align: { x: "min" } },
           along: "x",
         },
-        equals: 7.32,
+        equals: FIELD_GOAL_BANDS.footballGoal.width!.value,
         within: 1e-12,
       },
       {
@@ -274,7 +279,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the hole is 4.25 in across",
         read: { type: "extent", parts: ["cupBottom"], along: "x" },
-        equals: 4.25 * INCH,
+        equals: PUTTING_GREEN_HOLE.diameter,
         within: 1e-9,
       },
     ],
@@ -296,13 +301,13 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the panels span the posts, 0.914 m outside the doubles court on each side",
         read: { type: "extent", parts: ["net-left", "net-right"], along: "x" },
-        equals: 10.97 + 2 * 0.914,
+        equals: 10.97 + 2 * TENNIS_NET_BANDS.offset!.value,
         within: 1e-9,
       },
       {
         name: "the net's lowest point is the 0.914 m centre height",
         read: { type: "distance", from: { at: {} }, to: { site: "top" }, along: "y" },
-        equals: 0.914,
+        equals: TENNIS_NET_BANDS.height!.value,
         within: 1e-9,
       },
       // What stops the ball rises with the cord to the posts.
@@ -360,7 +365,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["net"], align: { y: "max" } },
           along: "y",
         },
-        equals: 2.43,
+        equals: VOLLEYBALL_NET_CLASSES.men.height,
         within: 1e-9,
       },
       {

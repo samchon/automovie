@@ -1,3 +1,5 @@
+import { ELEVATOR_BANDS } from "../../internal/passenger-conveyance/ELEVATOR_BANDS";
+import { ADA_RANGES } from "../../internal/building-access/ADA_RANGES";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -50,9 +52,9 @@ describe("a lift car", (): void => {
       const { reader, sites } = elevator(seed);
       const entrance = sites.find(({ id }) => id === "entrance")!;
       const width: number = entrance.width!;
-      assert.ok(width >= 1.049 && width <= 1.065, `${seed} width ${width}`);
+      assert.ok(width >= ELEVATOR_BANDS.door.minimum && width <= ELEVATOR_BANDS.door.maximum, `${seed} width ${width}`);
       const call: number = sites.find(({ id }) => id === "call")!.frame.translation.y;
-      assert.ok(call >= 0.38 && call <= 1.22, `${seed} call ${call}`);
+      assert.ok(call >= ADA_RANGES.reach.low && call <= ADA_RANGES.reach.high, `${seed} call ${call}`);
       const roof = requireArchetypeFixture(reader.read({
         type: "extent",
         parts: ["roof"],

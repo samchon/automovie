@@ -1,3 +1,4 @@
+import { BIRD_BUILD } from "../../internal/bird-geometry/BIRD_BUILD";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { CHAIN_INPUTS } from "./internal/CHAIN_INPUTS";
 import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
@@ -98,7 +99,7 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
         along: "z",
       },
       // At 30 degrees off the vertical, with the round leg's own breadth.
-      equals: (0.0581 + 0.0317) / 2 + 2 * 0.012 * 0.33 * Math.cos(Math.PI / 6),
+      equals: (BIRD_BUILD.tibiotarsus + BIRD_BUILD.tarsometatarsus) / 2 + 2 * BIRD_BUILD.legRadius * 0.33 * Math.cos(Math.PI / 6),
       within: 2e-4,
     },
   ]),
@@ -202,7 +203,7 @@ function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> 
             to: { site: `${side}Wrist` },
             along: "x",
           },
-          equals: sign * (0.0454 + 0.0549),
+          equals: sign * (BIRD_BUILD.humerus + BIRD_BUILD.ulna),
           within: 1e-12,
         },
         {

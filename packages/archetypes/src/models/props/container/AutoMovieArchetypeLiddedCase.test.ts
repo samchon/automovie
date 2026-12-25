@@ -1,3 +1,4 @@
+import { LIDDED_CASE_MODELS } from "../../../internal/container-geometry/LIDDED_CASE_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { nclose, vclose } from "@automovie/config";
@@ -136,10 +137,10 @@ describe("AutoMovieArchetypeLiddedCase", () => {
   it("keeps the second maker's board gauge, clear span and mass together", () => {
     const model = create({ model: "flyht120" });
     const cavity = model.affordances.find(({ id }) => id === "inside")!;
-    assert.ok(nclose(cavity.width!, 1.2, 1e-12));
-    assert.ok(nclose(cavity.depth!, 0.4, 1e-12));
-    assert.ok(nclose(cavity.frame.translation.y, 0.01, 1e-12));
-    assert.ok(nclose(model.properties!.mass, 25.6, 1e-12));
+    assert.ok(nclose(cavity.width!, LIDDED_CASE_MODELS.flyht120.width - 2 * LIDDED_CASE_MODELS.flyht120.wall, 1e-12));
+    assert.ok(nclose(cavity.depth!, LIDDED_CASE_MODELS.flyht120.depth - 2 * LIDDED_CASE_MODELS.flyht120.wall, 1e-12));
+    assert.ok(nclose(cavity.frame.translation.y, LIDDED_CASE_MODELS.flyht120.wall, 1e-12));
+    assert.ok(nclose(model.properties!.mass, LIDDED_CASE_MODELS.flyht120.mass, 1e-12));
   });
 
   it("takes a case of an author's own size and reports boards that leave no room", () => {

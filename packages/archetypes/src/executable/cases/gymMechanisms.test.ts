@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { TRAMPOLINE_BANDS } from "../../internal/training-apparatus/TRAMPOLINE_BANDS";
 import { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
 import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
@@ -85,7 +87,7 @@ test("loop rotation carries the outer cable edge and leaves the handles fixed", 
   const rest = contacts(reader, {});
   const end = contacts(reader, { ropeTurn: [180] });
   // Half the maker's 3/32 in cable lies over its middle line.
-  near(rest("cordTop").translation.y, 0.9 + (3 / 64) * 0.0254);
+  near(rest("cordTop").translation.y, 0.9 + (3 / 64) * AutoMovieArchetypeUnits.INCH);
   near(end("cordTop").translation.y, -rest("cordTop").translation.y);
   for (const grip of ["leftGrip", "rightGrip"]) assert.deepEqual(end(grip), rest(grip));
   assert.ok(!compiler.model.compile(AutoMovieArchetypeJumpRope.create({
@@ -168,13 +170,13 @@ test("handholds and physical supports must fit the measured apparatus", () => {
 test("the mat sizes preserve the manufacturer's paired measurements", () => {
   for (const [size, length, width] of [["74in", 74, 24], ["73.2in", 73.2, 24.3]] as const) {
     const { reader } = prepare(AutoMovieArchetypeExerciseMat.create({ kind: "gym", size }, 1));
-    near(archetypeExtent(reader, "x").size, width * 0.0254);
-    near(archetypeExtent(reader, "z").size, length * 0.0254);
+    near(archetypeExtent(reader, "x").size, width * AutoMovieArchetypeUnits.INCH);
+    near(archetypeExtent(reader, "z").size, length * AutoMovieArchetypeUnits.INCH);
   }
   for (const [size, length, mass] of [["71in", 71, 3.4], ["85in", 85, 4.3]] as const) {
     const declaration = AutoMovieArchetypeExerciseMat.create({ kind: "yoga", size }, 1);
     const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
-    near(model.dimensions.length!, length * 0.0254);
+    near(model.dimensions.length!, length * AutoMovieArchetypeUnits.INCH);
     near(model.properties!.mass, mass);
   }
 });
@@ -184,7 +186,7 @@ test("the regulation frame includes the rail diameter outside the bed", () => {
     const { reader } = prepare(AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline, railRadius }, 1));
     near(archetypeExtent(reader, "x").size, 2.91);
     near(archetypeExtent(reader, "z").size, 5.05);
-    near(archetypeExtent(reader, "y", ["bed"]).high, 1.155);
+    near(archetypeExtent(reader, "y", ["bed"]).high, TRAMPOLINE_BANDS.height!.value);
   }
 });
 
@@ -218,9 +220,9 @@ test("the two measured pole masses are part of each sled's unloaded weight", () 
   for (const [model, pounds] of [["Slice", 65], ["Echo Dog", 87]] as const) {
     const declaration = AutoMovieArchetypeSled.create({ ...GYM_INPUTS.sled, model });
     const result = requireArchetypeFixture(compiler.model.compile(declaration)).model;
-    near(result.masses.leftPole!, 2.3);
-    near(result.masses.rightPole!, 2.3);
-    near(result.masses.base!, pounds * 0.45359237 - 4.6);
+    near(result.masses.leftPole!, GYM_INPUTS.sled.poleMass);
+    near(result.masses.rightPole!, GYM_INPUTS.sled.poleMass);
+    near(result.masses.base!, pounds * AutoMovieArchetypeUnits.POUND - 2 * GYM_INPUTS.sled.poleMass);
   }
 });
 
@@ -230,7 +232,7 @@ test("each wooden arm contact follows the mounted specimen's top rim", () => {
     const at = contacts(reader, {});
     for (const id of ["armLeft", "armRight", "armMiddle"]) {
       near(at(id).translation.y, archetypeExtent(reader, "y", [id]).high);
-      near(at(id).translation.y, shoulder + 0.025 - (id === "armMiddle" ? 0.24 : 0));
+      near(at(id).translation.y, shoulder + GYM_INPUTS.woodenDummy.armRadius - (id === "armMiddle" ? GYM_INPUTS.woodenDummy.upperDrop : 0));
     }
   }
 });

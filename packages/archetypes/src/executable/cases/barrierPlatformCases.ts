@@ -1,9 +1,10 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One foot, metres. */
-const FOOT: number = 0.3048;
+const FOOT: number = AutoMovieArchetypeUnits.FOOT;
 
 const FLOOR: number = AutoMovieArchetypeRailCarriage.REFERENCE.floor;
 

@@ -1,3 +1,4 @@
+import { CAT_SPECIES } from "../../internal/quadruped-anatomy/CAT_SPECIES";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
 import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
@@ -180,13 +181,13 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the head's radius is that of a circle its 23.04 cm tape runs round (Madrigal-Valverde et al. 2025, Table 6)",
         read: { type: "dimension", id: "headRadius" },
-        equals: 0.2304 / (2 * Math.PI),
+        equals: CAT_SPECIES.cohorts.adult.girths!.head! / (2 * Math.PI),
         within: 1e-6,
       },
       {
         name: "it weighs the reference sample's 4.5 kg",
         read: { type: "mass" },
-        equals: 4.5,
+        equals: CAT_SPECIES.cohorts.adult.bareMass,
         within: 1e-6,
       },
     ],

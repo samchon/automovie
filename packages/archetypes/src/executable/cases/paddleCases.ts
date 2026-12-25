@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { DOUBLE_SCULL_BANDS } from "../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
 import { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
@@ -5,7 +7,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
 
-const IN: number = 0.0254;
+const IN: number = AutoMovieArchetypeUnits.INCH;
 
 const SCULL: AutoMovieArchetypeDoubleScull.IParams = {
 };
@@ -259,7 +261,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the shell and four sculls weigh the whole",
         read: { type: "dimension", id: "mass" },
-        equals: { read: { type: "dimension", id: "hullMass" }, plus: 4 * 1.41 },
+        equals: { read: { type: "dimension", id: "hullMass" }, plus: 4 * DOUBLE_SCULL_BANDS.oarMass.value },
         within: 1e-9,
       },
     ],
@@ -271,7 +273,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the author's whole weight leaves the shell what the sculls do not weigh",
         read: { type: "dimension", id: "hullMass" },
-        equals: 40 - 4 * 1.41,
+        equals: 40 - 4 * DOUBLE_SCULL_BANDS.oarMass.value,
         within: 1e-9,
       },
       {

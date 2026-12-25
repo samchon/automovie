@@ -1,3 +1,4 @@
+import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
@@ -26,7 +27,7 @@ test("weighs a full G17 its magazine's 237 g more than an empty one", (): void =
       }),
     ),
   );
-  assert.ok(nclose(empty.model.properties!.mass, 0.708, 1e-9));
+  assert.ok(nclose(empty.model.properties!.mass, HANDGUN_MODELS.fullSize.g17.mass, 1e-9));
   assert.ok(nclose(loaded.model.properties!.mass, 0.945, 1e-9));
 });
 

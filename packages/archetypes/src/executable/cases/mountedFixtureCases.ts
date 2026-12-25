@@ -1,3 +1,7 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { BAR_REFERENCE } from "../../internal/mounted-fixtures/BAR_REFERENCE";
+import { BIN_MODELS } from "../../internal/street-fixtures/BIN_MODELS";
+import { DIAL_BUILD } from "../../internal/mounted-fixtures/DIAL_BUILD";
 import { MIRROR_INPUTS } from "./internal/MIRROR_INPUTS";
 import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
 import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";
@@ -25,7 +29,7 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
 /** An inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** What rounding leaves of a stated size or a placed part, metres. */
 const PLACED: number = 1e-6;
@@ -516,13 +520,13 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the seat is as wide as the swing says",
         read: { type: "size", site: "seat", of: "width" },
-        equals: 0.45,
+        equals: SWING_INPUTS.seatWidth,
         within: 1e-12,
       },
       {
         name: "the seat is as deep as the swing says",
         read: { type: "size", site: "seat", of: "depth" },
-        equals: 0.17,
+        equals: SWING_INPUTS.seatDepth,
         within: 1e-12,
       },
       // The chains are gripped the swing's grip height above the seat, at its
@@ -654,7 +658,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
               {
                 name: `${support} reaches the wall 38 mm behind the bar's back face`,
                 read: { type: "extent", parts: [support], along: "z" },
-                equals: 0.038 + 0.02,
+                equals: BAR_REFERENCE.gap + 0.02,
               },
             ],
           ),
@@ -863,13 +867,13 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the handle is 400 mm wide",
         read: { type: "size", site: "grip", of: "length" },
-        equals: 0.4,
+        equals: BIN_MODELS.wheelieBin["240L"].handle,
       },
       ...placedAt("lid", { x: 0, y: 1.06, z: -0.33 }),
       {
         name: "the bin weighs 12.5 kg",
         read: { type: "mass" },
-        equals: 12.5,
+        equals: BIN_MODELS.wheelieBin["240L"].mass,
       },
     ],
   },
@@ -999,7 +1003,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the dumpster weighs 505 lb",
         read: { type: "mass" },
-        equals: 505 * 0.45359237,
+        equals: 505 * AutoMovieArchetypeUnits.POUND,
       },
     ],
   },
@@ -1164,7 +1168,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "a dial turned a quarter carries its bar round",
         read: { type: "extent", parts: ["bar"], along: "x" },
-        equals: 0.94 * 0.06,
+        equals: DIAL_BUILD.barLength * 0.06,
         within: 1e-6,
       },
     ],

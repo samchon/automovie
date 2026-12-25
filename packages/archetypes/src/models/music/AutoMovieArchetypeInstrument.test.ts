@@ -198,7 +198,7 @@ describe("AutoMovieArchetypeInstrument.createDrumstick", (): void => {
     assert.ok(Math.abs(along.low) <= 1e-12);
     assert.ok(Math.abs(along.high - 16 * INCH) <= 1e-9);
     assert.ok(Math.abs(archetypeExtent(reader, "x", ["shaft"]).size - 0.565 * INCH) <= 1e-9);
-    assert.ok(Math.abs(stick.model.properties!.mass - 0.05) <= 1e-12);
+    assert.ok(Math.abs(stick.model.properties!.mass - DRUMSTICK_INPUTS.mass) <= 1e-12);
   });
 
   test("lands the bead's +Z tangent point, held round the shaft's own axis", (): void => {

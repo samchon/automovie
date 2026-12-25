@@ -1,3 +1,4 @@
+import { PERCUSSION_LOCK_SIZES } from "../../internal/firearm-geometry/PERCUSSION_LOCK_SIZES";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -25,7 +26,7 @@ test("seats the cap on the nipple's top, a centimetre ahead of the breech", (): 
   assert.ok(
     Math.abs(archetypeExtent(READER, "y", ["nipple"]).high - socket.y) <= 1e-15,
   );
-  assert.ok(Math.abs(socket.z - (length - barrel + 0.01)) <= 1e-15);
+  assert.ok(Math.abs(socket.z - (length - barrel + PERCUSSION_LOCK_SIZES.nippleAhead)) <= 1e-15);
 });
 
 test("starts the fore-stock under the barrel's rear, the barrel its length to the muzzle", (): void => {

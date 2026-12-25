@@ -135,7 +135,7 @@ describe("a transit bus", (): void => {
     for (const { id: door, station, pole } of TRANSIT_BUS.doorways) {
       const z: number = station + pole * (TRANSIT_BUS.door.leaf + beyondDoor);
       const rail = bus.affordance(`${door}GrabRail`);
-      near(rail.aperture!, 1.375 * INCH, `${door} diameter`);
+      near(rail.aperture!, TRANSIT_BUS.pole.diameter, `${door} diameter`);
       near(rail.length!, 95 * INCH, `${door} length`);
       near(rail.frame.translation.x, -across, `${door} x`);
       near(rail.frame.translation.y, FLOOR + (95 * INCH) / 2, `${door} y`);
@@ -162,7 +162,7 @@ describe("a transit bus", (): void => {
   test("steers both front wheels about one centre and turns within the maker's 44 ft", (): void => {
     const rear: number = -bus.affordance("rearLeftSpin").frame.translation.z;
     const wheelbase: number = bus.affordance("frontLeftSpin").frame.translation.z + rear;
-    near(wheelbase, 283.75 * INCH, "wheelbase");
+    near(wheelbase, TRANSIT_BUS.axle.wheelbase, "wheelbase");
     for (const [spin, steer] of [
       ["frontLeftSpin", "frontLeftWheel"],
       ["frontRightSpin", "frontRightWheel"],
@@ -262,8 +262,8 @@ describe("a rail carriage", (): void => {
     near(
       platform.model.properties!.mass,
       2400 *
-        (11 * 0.3048) *
-        (75 * 0.3048) *
+        (11 * AutoMovieArchetypeUnits.FOOT) *
+        (75 * AutoMovieArchetypeUnits.FOOT) *
         AutoMovieArchetypeRailCarriage.REFERENCE.floor,
       "mass",
       1e-6,

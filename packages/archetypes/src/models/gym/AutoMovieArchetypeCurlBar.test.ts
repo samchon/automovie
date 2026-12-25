@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -14,7 +15,7 @@ const discs = { load: 10, stack: 0.05, disc: 0.28 };
 describe("AutoMovieArchetypeCurlBar", (): void => {
   test("is as long and as heavy as its maker states, bare and loaded", (): void => {
     const bare = prepareArchetype(AutoMovieArchetypeCurlBar.create({ ...bar }));
-    assert.ok(Math.abs(archetypeExtent(bare.reader, "x").size - 54.5 * 0.0254) <= 1e-9, "54.5 inches");
+    assert.ok(Math.abs(archetypeExtent(bare.reader, "x").size - 54.5 * AutoMovieArchetypeUnits.INCH) <= 1e-9, "54.5 inches");
     assertNear(bare.model.properties!.mass, bar.mass, "bare");
     const loaded = prepareArchetype(AutoMovieArchetypeCurlBar.create({ ...bar, discs }));
     assertNear(loaded.model.properties!.mass, bar.mass + 2 * discs.load, "loaded");

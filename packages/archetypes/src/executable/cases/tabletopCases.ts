@@ -1,3 +1,4 @@
+import { TABLEWARE_MODELS } from "../../internal/tableware-geometry/TABLEWARE_MODELS";
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
@@ -279,7 +280,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the default platter is 27 cm long, its long side along X",
         read: { type: "extent", along: "x" },
-        equals: 0.27,
+        equals: TABLEWARE_MODELS.platter.serving27.length,
         within: 1e-9,
       },
     ],

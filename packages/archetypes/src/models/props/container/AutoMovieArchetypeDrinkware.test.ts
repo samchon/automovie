@@ -1,3 +1,4 @@
+import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieModelReader,
@@ -151,7 +152,7 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
     }),
   );
   close(archetypeExtent(stock.reader, "y").size, 0.2229, "oi30416 height");
-  close(stock.model.properties!.mass, 0.205, "oi30416 mass");
+  close(stock.model.properties!.mass, DRINKWARE_MODELS.beerBottle.oi30416.mass, "oi30416 mass");
   close(
     stationerySite(stock.model, "mouth").frame.translation.y,
     0.2229,
@@ -162,7 +163,7 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
     AutoMovieArchetypeDrinkware.create({ ...impactBottle(1) }),
   );
   close(archetypeExtent(specimen.reader, "y").size, 0.246, "specimen height");
-  close(specimen.model.properties!.mass, 0.285, "specimen mass without its beer");
+  close(specimen.model.properties!.mass, DRINKWARE_MODELS.beerBottle.oi30242.mass, "specimen mass without its beer");
 
   const mug = prepareStationery(
     AutoMovieArchetypeDrinkware.create({ ...MUG_INPUTS }),

@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,7 +8,7 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
-const INCH = 0.0254;
+const INCH = AutoMovieArchetypeUnits.INCH;
 /** The maker's cables, 10 and 11 ft, and handles, inches. */
 const CABLES = { "10ft": 120, "11ft": 132 } as const;
 const HANDLES = { "SR-1": 6.75, "SR-1S": 5.25, "SR-1L": 7.5 } as const;

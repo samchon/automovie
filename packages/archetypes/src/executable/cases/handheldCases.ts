@@ -1,3 +1,5 @@
+import { RADIO_MODELS } from "../../internal/handheld-electronics/RADIO_MODELS";
+import { REMOTE_BUILD } from "../../internal/handheld-electronics/REMOTE_BUILD";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
@@ -203,7 +205,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["antenna", "channelKnob", "volumeKnob"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0.1277,
+        equals: RADIO_MODELS.nimh1400.height,
         within: 1e-9,
       },
     ],
@@ -225,7 +227,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "button" },
           along: "y",
         },
-        equals: { read: { type: "dimension", id: "height" }, times: 0.75 },
+        equals: { read: { type: "dimension", id: "height" }, times: REMOTE_BUILD.button.y },
         within: 1e-9,
       },
     ],

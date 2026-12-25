@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -9,7 +10,7 @@ import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** The sides of a boat, the left one toward +X. */
 const SIDES = [

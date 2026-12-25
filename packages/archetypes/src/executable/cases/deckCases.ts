@@ -1,3 +1,4 @@
+import { DECK_GUARD } from "../../internal/vehicle-structures/DECK_GUARD";
 import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
@@ -49,7 +50,7 @@ export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["rail-left-1"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0.23,
+        equals: DECK_GUARD.lowest,
         within: 1e-12,
       },
       {

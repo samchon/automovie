@@ -1,3 +1,6 @@
+import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
+import { KERB_BANDS } from "../../internal/street-fixtures/KERB_BANDS";
+import { STREET_FIXTURE_MODELS } from "../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { SMALL_CONE } from "./internal/SMALL_CONE";
 import { STREET_INPUTS } from "./internal/STREET_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -151,12 +154,12 @@ describe("a step and a kerb", (): void => {
     const top = kerb.model.affordances.find(({ id }) => id === "top")!;
     near(top.frame.translation.y, 0.12, "top", 1e-12);
     near(top.frame.translation.z, 0.0625, "middle", 1e-12);
-    near(top.width!, 0.915, "width", 1e-12);
-    near(top.depth!, 0.125, "depth", 1e-12);
+    near(top.width!, archetypeRange(KERB_BANDS.kerb.length!).minimum, "width", 1e-12);
+    near(top.depth!, archetypeRange(KERB_BANDS.kerb.depth!).minimum, "depth", 1e-12);
     const edge = kerb.model.affordances.find(({ id }) => id === "edge")!;
     near(edge.frame.translation.y, 0.12, "edge height", 1e-12);
-    near(edge.frame.translation.z, 0.125, "edge front", 1e-12);
-    near(edge.length!, 0.915, "edge length", 1e-12);
+    near(edge.frame.translation.z, archetypeRange(KERB_BANDS.kerb.depth!).minimum, "edge front", 1e-12);
+    near(edge.length!, archetypeRange(KERB_BANDS.kerb.length!).minimum, "edge length", 1e-12);
     const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({
       kind: "kerb",
       height: 0,
@@ -228,8 +231,8 @@ describe("a traffic cone", (): void => {
   test("offers a handle at its top", (): void => {
     for (const seed of [0, 9]) {
       const cone = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeTrafficCone.create({ ...(seed === 0 ? SMALL_CONE : { ...STREET_INPUTS.trafficCone, model: "cone 28 in" as const }) }, seed)));
-      near(size(cone, "x", ["base"]), seed === 0 ? SMALL_CONE.base : 13.4 * INCH, "base");
-      near(size(cone, "x", ["cone-1"]), seed === 0 ? SMALL_CONE.foot : 9.8 * INCH, "foot");
+      near(size(cone, "x", ["base"]), seed === 0 ? SMALL_CONE.base : STREET_FIXTURE_MODELS.trafficCone["cone 28 in"].figures.base, "base");
+      near(size(cone, "x", ["cone-1"]), seed === 0 ? SMALL_CONE.foot : STREET_FIXTURE_MODELS.trafficCone["cone 28 in"].figures.foot, "foot");
       near(cone.model.properties!.mass, seed === 0 ? SMALL_CONE.mass : 7 * AutoMovieArchetypeUnits.POUND, "mass", 1e-9);
       near(
         cone.model.affordances.find(({ id }) => id === "top")!.frame.translation.y,

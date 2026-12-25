@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { AIR_INPUTS } from "./internal/AIR_INPUTS";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -19,7 +20,7 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the rectangular wing preserves the handbook area at the type span",
         read: { type: "extent", parts: ["wing"], along: "z" },
-        equals: (174 * 0.3048 ** 2) / 11,
+        equals: (174 * AutoMovieArchetypeUnits.FOOT ** 2) / 11,
       },
       {
         name: "the propeller hub stands 38 in and 11.25 in above the ground",
@@ -29,7 +30,7 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "propeller" },
           along: "y",
         },
-        equals: (38 + 11.25) * 0.0254,
+        equals: (38 + 11.25) * AutoMovieArchetypeUnits.INCH,
       },
       {
         name: "the propeller turns about the body's length",

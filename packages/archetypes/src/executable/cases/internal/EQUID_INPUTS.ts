@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeHorse } from "../../../models/animals/equid/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeMule } from "../../../models/animals/domestic/AutoMovieArchetypeMule";
 import type { AutoMovieArchetypeEquid } from "../../../models/animals/equid/AutoMovieArchetypeEquid";
@@ -31,7 +32,7 @@ export const EQUID_INPUTS = {
   mare: { ...horse, udder: { station: 0.3, drop: 0.15 } },
   // University of Minnesota Extension, Estimating actual and ideal bodyweight
   // of adult horses, pony row (53 animals), inches and pounds.
-  pony: { ...horse, withersHeight: 51 * 0.0254, girth: 64 * 0.0254, mass: 722 * 0.45359237 },
+  pony: { ...horse, withersHeight: 51 * AutoMovieArchetypeUnits.INCH, girth: 64 * AutoMovieArchetypeUnits.INCH, mass: 722 * AutoMovieArchetypeUnits.POUND },
   // López-Yáñez et al. 2025, Rev Mex Cienc Pecu 16 (Supl 4), Table 1.
   donkey: { ...horse, withersHeight: 1.1262, girth: 1.212, mass: 151.4 },
   mule: { ...horse, ...AutoMovieArchetypeMule.MEASURES.female },
@@ -63,7 +64,7 @@ export const EQUID_INPUTS = {
       lead,
       pack: {
         along: 0.5842, across: 0.635, thickness: 0.04,
-        padMass: 95 * 0.45359237 / 2, segments: 6, strap: 0.012,
+        padMass: 95 * AutoMovieArchetypeUnits.POUND / 2, segments: 6, strap: 0.012,
         croupClearance: 0.1,
       },
     },

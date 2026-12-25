@@ -1,3 +1,4 @@
+import { PALETTE_SIZES } from "../../internal/handheld-accessories/PALETTE_SIZES";
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { WRIST_INPUTS } from "./internal/WRIST_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
@@ -549,7 +550,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "grip" },
           along: "x",
         },
-        equals: 0.04,
+        equals: PALETTE_SIZES.palette.inset,
         within: 1e-9,
       },
       THUMB_PASSES,

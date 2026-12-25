@@ -1,3 +1,4 @@
+import { UNDERWEAR_CUTS } from "../../internal/underwear/UNDERWEAR_CUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieGarmentFabric,
@@ -184,16 +185,17 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         assert.ok(lower.success, lower.success ? "" : JSON.stringify(lower.errors));
         assert.ok(upper.success, upper.success ? "" : JSON.stringify(upper.errors));
         const fitted = set === close;
+        const cuts = UNDERWEAR_CUTS[fitted ? "close" : "block"];
         // The seat, 1.0 m, is wider than the hips, 0.96 m.
-        assert.equal(lower.value.solution.girth, 1 / (fitted ? 1.25 : 1.15));
-        assert.equal(lower.value.solution.thigh, 0.55 * (1 / (fitted ? 1.25 : 1.4)));
-        assert.equal(lower.value.solution.height, fitted ? (0.35 - 0.2) * (1 / 1.18) : 0.3 - 0.2);
-        assert.equal(upper.value.solution.chestWidth, (fitted ? 1 / 1.3 : 1.02) / 4);
+        assert.equal(lower.value.solution.girth, cuts.boxerBriefs.hips);
+        assert.equal(lower.value.solution.thigh, 0.55 * cuts.boxerBriefs.leg);
+        assert.equal(lower.value.solution.height, fitted ? (0.35 - 0.2) * Number(cuts.boxerBriefs.height) : 0.3 - 0.2);
+        assert.equal(upper.value.solution.chestWidth, cuts.bra.chest / 4);
         assert.equal(upper.value.solution.slopeAngle, 20);
-        assert.equal(upper.value.solution.shoulder, 0.42 * 0.5 * (fitted ? 1 / 1.3 : 1));
-        assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * (fitted ? 0.15 : 0.1));
+        assert.equal(upper.value.solution.shoulder, 0.42 * 0.5 * cuts.bra.shoulder);
+        assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * cuts.bra.bandHeight);
         // The block shortens the way to the armpit by 2 % for its depth and half of 5 % for the biceps.
-        assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * (fitted ? 1.1 : 1 - 0.02 - 0.05 / 2));
+        assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * cuts.bra.underarm);
         if (fitted) {
           const underbust = 0.42 - 0.42 / 6;
           assert.equal(upper.value.solution.bustDrop, (underbust - 0.28) * 0.5);
@@ -221,7 +223,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       assert.ok(bra?.success, JSON.stringify(bra));
       assert.equal(boxer.value.solution.girth, 1.0 * 0.8);
       // A figure that the author leaves out stays the block's.
-      assert.equal(boxer.value.solution.thigh, 0.55 * (1 / 1.4));
+      assert.equal(boxer.value.solution.thigh, 0.55 * UNDERWEAR_CUTS.block.boxerBriefs.leg);
       // 100 mm from the hips, 200 mm below the waist, to the thigh, and a fifth of it above them.
       assert.ok(Math.abs(boxer.value.holds[0]!.level! - (0.02 - 0.2)) < 1e-12);
       assert.equal(bra.value.solution.chestWidth, 0.9 / 4);

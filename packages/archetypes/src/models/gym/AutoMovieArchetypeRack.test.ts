@@ -30,8 +30,8 @@ describe("AutoMovieArchetypeRack", (): void => {
       const x = archetypeExtent(rack.reader, "x", [id]);
       return (x.low + x.high) / 2;
     };
-    assert.ok(Math.abs(centre("upright-left") - centre("upright-right") - 1.1) <= 1e-12, "the uprights a width apart");
-    assert.ok(Math.abs((rest.width ?? 0) - 1.1) <= 1e-12, "the bar spans between them");
+    assert.ok(Math.abs(centre("upright-left") - centre("upright-right") - GYM_INPUTS.rack.width) <= 1e-12, "the uprights a width apart");
+    assert.ok(Math.abs((rest.width ?? 0) - GYM_INPUTS.rack.width) <= 1e-12, "the bar spans between them");
     for (const side of ["left", "right"]) {
       assert.ok(Math.abs(centre(`hook-${side}`) - centre(`upright-${side}`)) <= 1e-12, `${side} hook on its upright`);
       assert.ok(archetypeExtent(rack.reader, "y", [`hook-${side}`]).high < 1.3, `${side} lip under the bar's axis`);

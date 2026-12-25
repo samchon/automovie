@@ -1,3 +1,6 @@
+import { HAMMER_THROW_REFERENCE } from "../../internal/sport-implements/HAMMER_THROW_REFERENCE";
+import { JAVELIN_REFERENCE } from "../../internal/sport-implements/JAVELIN_REFERENCE";
+import { SHOT_REFERENCE } from "../../internal/sport-implements/SHOT_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 import { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
@@ -118,7 +121,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["handle"], align: { y: "min" } },
           along: "y",
         },
-        equals: 1.215,
+        equals: HAMMER_THROW_REFERENCE.men.length,
         within: 1e-12,
       },
       {
@@ -181,7 +184,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["handle"], align: { y: "min" } },
           along: "y",
         },
-        equals: 1.195,
+        equals: HAMMER_THROW_REFERENCE.women.length,
         within: 1e-12,
       },
     ],
@@ -203,7 +206,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the men's javelin weighs the admission 0.8 kg",
         read: { type: "mass" },
-        equals: 0.8,
+        equals: JAVELIN_REFERENCE.men.mass,
         within: 1e-9,
       },
     ],
@@ -312,7 +315,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the men's shot weighs the admission 7.26 kg",
         read: { type: "mass" },
-        equals: 7.26,
+        equals: SHOT_REFERENCE.men.mass,
         within: 1e-9,
       },
     ],

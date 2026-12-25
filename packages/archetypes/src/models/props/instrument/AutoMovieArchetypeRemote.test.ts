@@ -1,3 +1,4 @@
+import { REMOTE_MODELS } from "../../../internal/handheld-electronics/REMOTE_MODELS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
@@ -14,11 +15,11 @@ describe("AutoMovieArchetypeRemote", (): void => {
   test("preserves Siri Remote measurements over 200 seeds", () => {
     for (let seed = 0; seed < 200; ++seed) {
       const { reader, model } = prepareStationery(AutoMovieArchetypeRemote.create({ }, seed));
-      assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.035) <= 1e-12);
-      assert.ok(Math.abs(archetypeExtent(reader, "y").size - 0.136) <= 1e-12);
-      assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.00925) <= 1e-12);
+      assert.ok(Math.abs(archetypeExtent(reader, "x").size - REMOTE_MODELS.siri.width) <= 1e-12);
+      assert.ok(Math.abs(archetypeExtent(reader, "y").size - REMOTE_MODELS.siri.height) <= 1e-12);
+      assert.ok(Math.abs(archetypeExtent(reader, "z").size - REMOTE_MODELS.siri.thickness) <= 1e-12);
       // The parts' shares of the whole are added up again.
-      assert.ok(Math.abs(model.properties!.mass - 0.0696) <= 1e-12);
+      assert.ok(Math.abs(model.properties!.mass - REMOTE_MODELS.siri.mass) <= 1e-12);
     }
   });
 

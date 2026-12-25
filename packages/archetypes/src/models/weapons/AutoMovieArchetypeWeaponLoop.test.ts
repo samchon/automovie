@@ -1,3 +1,4 @@
+import { WEAPON_LOOP_MODELS } from "../../internal/costume-fittings/WEAPON_LOOP_MODELS";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
@@ -86,8 +87,8 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
         3,
       ),
     );
-    near(bore(built, "x"), 1.5 * AutoMovieArchetypeUnits.INCH, "opening across X");
-    near(bore(built, "z"), 1.5 * AutoMovieArchetypeUnits.INCH, "opening across Z");
+    near(bore(built, "x"), WEAPON_LOOP_MODELS.belt.rothco.aperture, "opening across X");
+    near(bore(built, "z"), WEAPON_LOOP_MODELS.belt.rothco.aperture, "opening across Z");
     const walls = archetypeExtent(built.reader, "y", WALLS);
     near(walls.low, 0, "walls on the origin");
     near(walls.size, built.model.dimensions.length!, "walls' height");

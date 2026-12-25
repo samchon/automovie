@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { MOTORCYCLE_REFERENCE } from "../../internal/vehicle-structures/MOTORCYCLE_REFERENCE";
 import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -121,7 +123,7 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "one looks through the front wheel between its hub and its 17 in rim",
         read: { type: "gap", from: ["wheel-front-hub"], to: ["wheel-front-rim"] },
-        equals: (17 * 0.0254) / 2 - 0.025 - 0.05,
+        equals: (17 * AutoMovieArchetypeUnits.INCH) / 2 - MOTORCYCLE_REFERENCE.both.rimDepth! - 0.05,
         within: 2e-3,
       },
     ],

@@ -1,3 +1,4 @@
+import { TORCH_MODELS } from "../../internal/practical-lighting/TORCH_MODELS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
 import { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
@@ -275,19 +276,19 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the Maglite 2-Cell D LED is 254 mm long",
         read: { type: "extent", along: "y" },
-        equals: 0.254,
+        equals: TORCH_MODELS.twoCellD.length,
         within: 1e-9,
       },
       {
         name: "the Maglite 2-Cell D LED weighs 674 g",
         read: { type: "mass" },
-        equals: 0.674,
+        equals: TORCH_MODELS.twoCellD.mass,
         within: 1e-9,
       },
       {
         name: "its head is 57 mm across",
         read: { type: "extent", parts: ["head"], along: "x" },
-        equals: 0.057,
+        equals: TORCH_MODELS.twoCellD.headDiameter,
         within: 1e-9,
       },
     ],
@@ -302,19 +303,19 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the Maglite 3-Cell D LED is 313 mm long",
         read: { type: "extent", along: "y" },
-        equals: 0.313,
+        equals: TORCH_MODELS.threeCellD.length,
         within: 1e-9,
       },
       {
         name: "the Maglite 3-Cell D LED weighs 856 g",
         read: { type: "mass" },
-        equals: 0.856,
+        equals: TORCH_MODELS.threeCellD.mass,
         within: 1e-9,
       },
       {
         name: "its head is 57 mm across",
         read: { type: "extent", parts: ["head"], along: "x" },
-        equals: 0.057,
+        equals: TORCH_MODELS.threeCellD.headDiameter,
         within: 1e-9,
       },
     ],

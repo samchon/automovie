@@ -1,3 +1,4 @@
+import { SMOKING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/SMOKING_PROP_DRAW_MODELS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -69,7 +70,7 @@ describe("AutoMovieArchetypeLighter", (): void => {
     assert.ok(grip !== undefined && wheel !== undefined);
     assert.ok(Math.abs((grip.length ?? 0) - body.size) <= 1e-12);
     assert.ok(Math.abs(grip.frame.translation.y - body.size / 2) <= 1e-12);
-    assert.equal(grip.aperture, 0.015);
+    assert.equal(grip.aperture, SMOKING_PROP_DRAW_MODELS.lighter.J26.diameter);
     assert.equal(wheel.travel, 90);
   });
 });

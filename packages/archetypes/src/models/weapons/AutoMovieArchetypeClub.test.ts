@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -51,7 +52,7 @@ function select(
 
 test("reports the oversize barrel, a handle wider than its barrel and a massless baton", () => {
   for (const [kind, field, value] of [
-    ["bat", "diameter", 2 * 2.61 * 0.0254],
+    ["bat", "diameter", 2 * 2.61 * AutoMovieArchetypeUnits.INCH],
     ["bat", "handleDiameter", 0.07],
     ["baton", "mass", 0],
   ] as const) {

@@ -1,3 +1,4 @@
+import { SHAVING_RAZOR_BUILD } from "../../internal/handheld-accessories/SHAVING_RAZOR_BUILD";
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
@@ -868,7 +869,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the fifth blade is there",
         read: { type: "extent", along: "x", parts: ["blade-4"] },
-        equals: { read: { type: "dimension", id: "headWidth" }, times: 0.92 },
+        equals: { read: { type: "dimension", id: "headWidth" }, times: SHAVING_RAZOR_BUILD.bladeLength },
         within: 1e-9,
       },
     ],

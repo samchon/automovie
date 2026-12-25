@@ -1,3 +1,5 @@
+import { archetypeRange } from "../../../internal/test/archetypes/archetypeRange";
+import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { SANITARY_INPUTS } from "../../../executable/cases/internal/SANITARY_INPUTS";
 import assert from "node:assert/strict";
@@ -46,9 +48,9 @@ test("keeps the bath bottom below the overflow by the authored freeboard", () =>
   )).model;
   const floor = bath.affordances.find(({ id }) => id === "bottom")!;
   const rim = bath.affordances.find(({ id }) => id === "edge")!;
-  assert.ok(Math.abs(rim.frame.translation.y - floor.frame.translation.y - 0.28) < 1e-9);
+  assert.ok(Math.abs(rim.frame.translation.y - floor.frame.translation.y - SANITARY_INPUTS.bathtub.wellDepth) < 1e-9);
   assert.equal(bath.dimensions.waterDepth, 0.229);
-  assert.ok(Math.abs(bath.properties!.mass - 140.6) < 1e-9);
+  assert.ok(Math.abs(bath.properties!.mass - archetypeRange(SANITARY_BANDS.bathtub.mass!).minimum) < 1e-9);
   const result = compiler.model.compile(
     AutoMovieArchetypeBathtub.create({ wellDepth: 0.229 }, 4),
   );

@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { EXERCISE_MAT_SIZES } from "../../internal/training-apparatus/EXERCISE_MAT_SIZES";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -28,8 +30,8 @@ describe("AutoMovieArchetypeExerciseMat", (): void => {
       AutoMovieArchetypeExerciseMat.create({ kind: "yoga", size: "71in", thickness: 0.004 }, 1),
     );
     assertNear(model.dimensions.thickness!, 0.004, "the author's thickness");
-    assertNear(model.dimensions.length!, 71 * 0.0254, "the catalogue's length");
-    assertNear(model.properties!.mass, 3.4, "the catalogue's weight");
+    assertNear(model.dimensions.length!, 71 * AutoMovieArchetypeUnits.INCH, "the catalogue's length");
+    assertNear(model.properties!.mass, EXERCISE_MAT_SIZES.yoga["71in"].mass, "the catalogue's weight");
   });
 
   test("rests a rolled mat on the floor, to be gripped round its middle", (): void => {

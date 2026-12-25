@@ -1,3 +1,6 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { CRICKET_BAT_REFERENCE } from "../../internal/sport-implements/CRICKET_BAT_REFERENCE";
+import { FIELD_HOCKEY_STICK_REFERENCE } from "../../internal/sport-implements/FIELD_HOCKEY_STICK_REFERENCE";
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
@@ -155,7 +158,7 @@ const swordCarrier = (
   });
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** What an ice hockey stick of the rule's greatest sizes and an ordinary lie keeps. */
 const ICE_STICK_PROMISES: readonly IArchetypePromise[] = [
@@ -356,13 +359,13 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the bat stands at the Law's length with the blade's toe on the floor",
         read: { type: "extent", along: "y" },
-        equals: 0.9652,
+        equals: CRICKET_BAT_REFERENCE.length!,
         within: 1e-9,
       },
       {
         name: "the blade is cut at the Law's width",
         read: { type: "extent", parts: ["blade"], along: "x" },
-        equals: 0.108,
+        equals: CRICKET_BAT_REFERENCE.width!,
         within: 1e-9,
       },
     ],
@@ -591,7 +594,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the stick is the rule's 1.05 m long",
         read: { type: "extent", along: "y" },
-        equals: 1.05,
+        equals: FIELD_HOCKEY_STICK_REFERENCE.length!,
         within: 1e-9,
       },
       {

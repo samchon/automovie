@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { BOWLING_PIN_FIGURES } from "../../internal/ball-equipment/BOWLING_PIN_FIGURES";
 import { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
 import { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
@@ -11,7 +13,7 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** An author's own small pin for a children's lane. */
 const ownPin = (changes: Partial<AutoMovieArchetypeBowlingPin.ICreateParams>) =>
@@ -44,7 +46,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the belly is 4.766 in across",
         read: { type: "extent", along: "x" },
-        equals: 4.766 * INCH,
+        equals: BOWLING_PIN_FIGURES.bellyDiameter,
         within: 1e-12,
       },
       {
@@ -55,7 +57,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "belly" },
           along: "y",
         },
-        equals: 4.5 * INCH,
+        equals: BOWLING_PIN_FIGURES.bellyHeight,
         within: 1e-12,
       },
       MASS_PROMISE,

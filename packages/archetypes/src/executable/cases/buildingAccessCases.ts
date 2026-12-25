@@ -1,3 +1,4 @@
+import { STAIRS_BUILD } from "../../internal/building-access/STAIRS_BUILD";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
 import { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
@@ -70,7 +71,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["post-high-left"] },
           along: "z",
         },
-        equals: 0.305,
+        equals: STAIRS_BUILD.extension,
         within: 1e-9,
       },
     ],

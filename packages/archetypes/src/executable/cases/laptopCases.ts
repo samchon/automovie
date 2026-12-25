@@ -1,3 +1,6 @@
+import { KEY_PITCH } from "../../internal/handheld-electronics/KEY_PITCH";
+import { LAPTOP_BUILD } from "../../internal/handheld-electronics/LAPTOP_BUILD";
+import { LAPTOP_MODELS } from "../../internal/handheld-electronics/LAPTOP_MODELS";
 import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { KEYBOARD_INPUTS } from "./internal/KEYBOARD_INPUTS";
@@ -138,7 +141,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the palm rest lies in front of the key field",
         read: { type: "distance", from: { site: "keys" }, to: { site: "palmRestSteady" }, along: "z" },
-        equals: (5 * 0.01905 + PALM_REST.depth) / 2,
+        equals: (5 * KEY_PITCH + PALM_REST.depth) / 2,
       },
       {
         name: "the palm rest sits left of the trackpad",
@@ -156,7 +159,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the trackpad lies in front of the home row",
         read: { type: "distance", from: { site: "homeRow" }, to: { site: "trackpad" }, along: "z" },
-        equals: (5 * 0.01905 + PALM_REST.depth) / 2,
+        equals: (5 * KEY_PITCH + PALM_REST.depth) / 2,
       },
       {
         name: "the power button faces up out of the deck",
@@ -167,7 +170,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the power button travels 20 percent of the base thickness",
         read: { type: "size", site: "powerButton", of: "travel" },
-        equals: { read: { type: "dimension", id: "height" }, times: 0.2 },
+        equals: { read: { type: "dimension", id: "height" }, times: LAPTOP_BUILD.power.travel },
       },
     ],
   },
@@ -190,7 +193,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the trackpad stays in front of the home row while the lid opens",
         read: { type: "distance", from: { site: "homeRow" }, to: { site: "trackpad" }, along: "z" },
-        equals: (5 * 0.01905 + PALM_REST.depth) / 2,
+        equals: (5 * KEY_PITCH + PALM_REST.depth) / 2,
       },
     ],
   },
@@ -200,7 +203,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the home row keeps its place before any palm rest",
         read: { type: "distance", from: { at: {} }, to: { site: "homeRow" }, along: "z" },
-        equals: 0.215 / 2 - KEYBOARD_INPUTS.laptop.margin - (5 * 0.01905) / 2,
+        equals: LAPTOP_MODELS.air13.depth / 2 - KEYBOARD_INPUTS.laptop.margin - (5 * KEY_PITCH) / 2,
       },
     ],
   },

@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -8,7 +9,7 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
 
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 test("holds the pistol's butt at the chosen ride above the belt, the mouth below it by what stands out", (): void => {
   for (const [model, ride] of [
     ["midRide", 0],

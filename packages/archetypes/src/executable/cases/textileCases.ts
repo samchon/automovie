@@ -1,3 +1,4 @@
+import { HAND_TOOL_DRAW_MODELS } from "../../internal/hand-tool-geometry/HAND_TOOL_DRAW_MODELS";
 import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
@@ -437,7 +438,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the hand closes around the measured diameter",
         read: { type: "size", site: "grip", of: "aperture" },
-        equals: 0.0275,
+        equals: TEXTILE_INPUTS.cloth.flag.staffDiameter,
         within: 1e-9,
       },
       {
@@ -524,7 +525,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the tip ends the straight edge, one width of the blade before its end",
         read: { type: "distance", from: { site: "face" }, to: { site: "tip" }, along: "y" },
-        equals: 0.125 / 2 - 0.017,
+        equals: HAND_TOOL_DRAW_MODELS.knife.eichenlaub.blade / 2 - HAND_TOOL_DRAW_MODELS.knife.eichenlaub.bladeWidth,
         within: 1e-9,
       },
       {

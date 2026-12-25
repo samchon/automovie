@@ -1,3 +1,5 @@
+import { TRAY_MODELS } from "../../internal/tableware-geometry/TRAY_MODELS";
+import { POUR_VESSEL_MODELS } from "../../internal/container-geometry/POUR_VESSEL_MODELS";
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { CUP_INPUTS } from "./internal/CUP_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
@@ -105,13 +107,13 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the tray is IKEA's 520 mm wide (SMULA)",
         read: { type: "extent", along: "x" },
-        equals: 0.52,
+        equals: TRAY_MODELS.smula.width,
         within: 1e-9,
       },
       {
         name: "the tray is 350 mm deep",
         read: { type: "extent", along: "z" },
-        equals: 0.35,
+        equals: TRAY_MODELS.smula.depth,
         within: 1e-9,
       },
       {
@@ -436,7 +438,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "a named jug has its maker's height",
         read: { type: "extent", along: "y" },
-        equals: 0.21,
+        equals: POUR_VESSEL_MODELS.pitcher.alcoa.fixed.height,
       },
       {
         name: "and that maker's mass",

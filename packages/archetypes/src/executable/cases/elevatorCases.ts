@@ -1,3 +1,4 @@
+import { ELEVATOR_REFERENCE } from "../../internal/passenger-conveyance/ELEVATOR_REFERENCE";
 import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { facingPromise } from "./internal/facingPromise";
@@ -23,7 +24,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             to: { parts: ["side-left"], align: { x: "min" } },
             along: "x",
           },
-          equals: 2.03,
+          equals: ELEVATOR_REFERENCE.width!,
           within: PLACED,
         },
         {
@@ -34,7 +35,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             to: { parts: ["leftDoor-leaf"], align: { z: "min" } },
             along: "z",
           },
-          equals: 1.37,
+          equals: ELEVATOR_REFERENCE.depth!,
           within: PLACED,
         },
         {
@@ -45,7 +46,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             to: { parts: ["return-left"], align: { z: "min" } },
             along: "z",
           },
-          equals: 1.295,
+          equals: ELEVATOR_REFERENCE.returnDepth!,
           within: PLACED,
         },
         {
@@ -145,7 +146,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the open leaf stays behind the wall that carries the call button",
         read: { type: "gap", from: ["leftDoor-leaf"], to: ["landing-left"] },
-        equals: 0.01,
+        equals: ELEVATOR_REFERENCE.leafGap!,
         within: PLACED,
       },
     ],

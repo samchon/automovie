@@ -1,3 +1,6 @@
+import { GATE_BUILD } from "../../internal/building-openings/GATE_BUILD";
+import { GATE_BANDS } from "../../internal/building-openings/GATE_BANDS";
+import { WINDOW_BUILD } from "../../internal/building-openings/WINDOW_BUILD";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
@@ -64,7 +67,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the two wings leave their authored gap in the middle of the lane",
         read: { type: "gap", from: ["wing-left"], to: ["wing-right"] },
-        equals: 0.01,
+        equals: GATE_BUILD.wing.gap,
         within: 1e-6,
       },
     ],
@@ -117,7 +120,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "another arm then lies level across the lane",
         read: { type: "extent", parts: ["arm-hanging-2"], along: "y" },
-        equals: 0.032,
+        equals: GATE_BANDS.turnstile.arm!.value,
         within: 1e-3,
       },
       {
@@ -317,7 +320,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "five panels cover the opening but for one joint",
         read: { type: "extent", parts: [0, 1, 2, 3, 4].map((k) => `panel-${k}`), along: "y" },
-        equals: 2.13 - 0.004,
+        equals: BUILDING_INPUTS.sectionalDoor.height - 0.004,
         within: 1e-9,
       },
       {
@@ -429,7 +432,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the frame stands on the hole's foot",
         read: { type: "extent", along: "y" },
         // The opening and the head of its frame.
-        equals: 1.05 + 0.1,
+        equals: 1.05 + WINDOW_BUILD.frame,
         within: 1e-9,
       },
       {

@@ -40,13 +40,13 @@ test("grounds the shaft, mounts a square or round head on its front and grips it
     const panel = archetypeExtent(reader, "y", ["panel"]);
     const shaftX = archetypeExtent(reader, "x", ["shaft"]);
     const panelZ = archetypeExtent(reader, "z", ["panel"]);
-    close(panel.size, 0.53, `${kind} head height`);
-    close(archetypeExtent(reader, "x", ["panel"]).size, 0.53, `${kind} head width`);
-    close(panelZ.size, 0.016, `${kind} face depth`);
+    close(panel.size, TEXTILE_INPUTS.standard.headSpan, `${kind} head height`);
+    close(archetypeExtent(reader, "x", ["panel"]).size, TEXTILE_INPUTS.standard.headSpan, `${kind} head width`);
+    close(panelZ.size, TEXTILE_INPUTS.standard.faceDepth, `${kind} face depth`);
     close(panelZ.low, archetypeExtent(reader, "z", ["shaft"]).high, `${kind} head on the shaft's front`);
     close(shaft.low, 0, `${kind} grounded`);
-    close(shaft.high, 1.7, `${kind} length`);
-    close(shaftX.size, 0.036, `${kind} shaft`);
+    close(shaft.high, TEXTILE_INPUTS.standard.length, `${kind} length`);
+    close(shaftX.size, TEXTILE_INPUTS.standard.shaftDiameter, `${kind} shaft`);
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(grip);
     close(grip.aperture!, shaftX.size, `${kind} grip aperture`);

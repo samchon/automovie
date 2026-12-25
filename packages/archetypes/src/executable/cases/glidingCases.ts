@@ -1,3 +1,8 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { ICE_SKATE_REFERENCE } from "../../internal/sport-implements/ICE_SKATE_REFERENCE";
+import { RUNNER_SLED_MODELS } from "../../internal/sport-implements/RUNNER_SLED_MODELS";
+import { SKI_REFERENCE } from "../../internal/sport-implements/SKI_REFERENCE";
+import { SNOWBOARD_REFERENCE } from "../../internal/sport-implements/SNOWBOARD_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/AutoMovieArchetypeIceSkate";
 import { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
@@ -17,10 +22,10 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** One pound, kilograms. */
-const POUND: number = 0.45359237;
+const POUND: number = AutoMovieArchetypeUnits.POUND;
 
 /** An author's own longboard with three fins, its rider set back. */
 const ownSurfboard = (
@@ -189,13 +194,13 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the runner is the size guide's 0.263 m long",
         read: { type: "extent", parts: ["runner"], along: "z" },
-        equals: 0.263,
+        equals: ICE_SKATE_REFERENCE.blade,
         within: 1e-12,
       },
       {
         name: "the boot is the size guide's 0.252 m long",
         read: { type: "extent", parts: ["boot"], along: "z" },
-        equals: 0.252,
+        equals: ICE_SKATE_REFERENCE.foot,
         within: 1e-12,
       },
       {
@@ -217,7 +222,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["runner"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0.003 ** 2 / (8 * 0.0127),
+        equals: SPORT_INPUTS.iceSkate.thickness ** 2 / (8 * ICE_SKATE_REFERENCE.hollow),
         within: 1e-9,
       },
       ...(["ankle-shell", "quarter"] as const).map((part) => ({
@@ -338,7 +343,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["deck"], align: { y: "max" } },
           along: "y",
         },
-        equals: 6.5 * INCH,
+        equals: RUNNER_SLED_MODELS.flexibleFlyer54.height,
         within: 1e-9,
       },
     ],
@@ -594,7 +599,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the ski weighs the 175 cm ski's 1840 g for each metre",
         read: { type: "mass" },
-        equals: (1.84 / 1.75) * 1.63,
+        equals: SKI_REFERENCE.linearMass * 1.63,
         within: 1e-9,
       },
       {
@@ -827,7 +832,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the board is the read 1.54 m long, tip to tail",
         read: { type: "extent", along: "z" },
-        equals: 1.54,
+        equals: SNOWBOARD_REFERENCE.length,
         within: 1e-12,
       },
       {

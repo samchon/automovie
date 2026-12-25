@@ -1,3 +1,4 @@
+import { HOLSTER_BLADE_FIT } from "../../internal/wearable-geometry/HOLSTER_BLADE_FIT";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
@@ -131,8 +132,8 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     const dagger = dimensions({ kind: "sheath", blade: "dagger", width, ...sheath });
     const knife = dimensions({ kind: "sheath", blade: "knife", width, ...sheath });
     // A blade of 12 in and one of 7 in, each in a sheath 15 mm longer.
-    near(dagger.length!, 0.3048 + 0.015, "a rondel dagger's sheath");
-    near(knife.length!, 0.1778 + 0.015, "a utility knife's sheath");
+    near(dagger.length!, 0.3048 + HOLSTER_BLADE_FIT.length, "a rondel dagger's sheath");
+    near(knife.length!, 0.1778 + HOLSTER_BLADE_FIT.length, "a utility knife's sheath");
     near(
       dimensions({ kind: "sheath", blade: "knife", width, length: own, ...sheath }).length!,
       own,

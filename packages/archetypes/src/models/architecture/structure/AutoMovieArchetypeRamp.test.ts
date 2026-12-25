@@ -1,3 +1,4 @@
+import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieModelPlace,
@@ -80,7 +81,7 @@ test("stands the landing on the floor at the top of the run, level with the rise
   const far: number = Math.max(...landing.map(({ z }) => z));
   assert.ok(Math.abs(near0 - RUN) <= 1e-12);
   // ADA 405.7.3: a landing 60 in (1525 mm) long.
-  assert.ok(Math.abs(far - near0 - 1.525) <= 1e-12, `${far - near0}`);
+  assert.ok(Math.abs(far - near0 - RAMP_BUILD.landing) <= 1e-12, `${far - near0}`);
   near(site(ramp, "landing").frame.translation, { x: 0, y: 0.6, z: (near0 + far) / 2 });
 });
 

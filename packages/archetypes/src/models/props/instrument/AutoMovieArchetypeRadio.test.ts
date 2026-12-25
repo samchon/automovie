@@ -1,3 +1,4 @@
+import { RADIO_MODELS } from "../../../internal/handheld-electronics/RADIO_MODELS";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -24,10 +25,10 @@ describe("AutoMovieArchetypeRadio", (): void => {
     for (const [model, depth, mass] of MODELS)
       for (const seed of [undefined, 5]) {
         const radio = prepareStationery(AutoMovieArchetypeRadio.create({ model }, seed));
-        assert.ok(Math.abs(archetypeExtent(radio.reader, "x").size - 0.0615) <= 1e-12, `${model} ${seed} width`);
+        assert.ok(Math.abs(archetypeExtent(radio.reader, "x").size - RADIO_MODELS[model].width) <= 1e-12, `${model} ${seed} width`);
         // The sheet's height is the case's, without the antenna and the knobs.
-        assert.ok(Math.abs(archetypeExtent(radio.reader, "y", ["body", "facePlate"]).size - 0.1277) <= 1e-12, `${model} ${seed} height`);
-        assert.ok(archetypeExtent(radio.reader, "y", ["antenna"]).low >= 0.1277 - 1e-12, `${model} ${seed} the antenna over the case`);
+        assert.ok(Math.abs(archetypeExtent(radio.reader, "y", ["body", "facePlate"]).size - RADIO_MODELS[model].height) <= 1e-12, `${model} ${seed} height`);
+        assert.ok(archetypeExtent(radio.reader, "y", ["antenna"]).low >= RADIO_MODELS[model].height - 1e-12, `${model} ${seed} the antenna over the case`);
         assert.ok(Math.abs(archetypeExtent(radio.reader, "z").size - depth) <= 1e-12, `${model} ${seed} depth`);
         assert.ok(Math.abs(radio.model.properties!.mass - mass) <= 1e-12, `${model} ${seed} mass`);
       }

@@ -1,3 +1,5 @@
+import { RACKET_REFERENCE } from "../../internal/racquet-geometry/RACKET_REFERENCE";
+import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { MICROPHONE_INPUTS } from "./internal/MICROPHONE_INPUTS";
@@ -129,14 +131,14 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the block stands on its bristles",
         read: { type: "extent", along: "y", parts: ["bristles"] },
-        equals: 0.07,
+        equals: OWN_LONG_TOOL_INPUTS.broom.bristle,
         within: 1e-9,
       },
       {
         name: "every tuft reaches from the floor to the block",
         each: "tuftA-",
         read: { type: "extent", along: "y", parts: ["$"] },
-        equals: 0.07,
+        equals: OWN_LONG_TOOL_INPUTS.broom.bristle,
         within: 1e-9,
       },
       {
@@ -222,7 +224,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the ball meets the strings within the frame, a string ahead of its middle",
         read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "z" },
-        equals: 0.0013,
+        equals: RACKET_REFERENCE.tennis.stringGauge,
         within: 1e-9,
       },
       {
@@ -286,7 +288,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the frame is the 230 mm wide the law allows",
         read: { type: "extent", along: "x", parts: ["head"] },
-        equals: 0.23,
+        equals: RACKET_REFERENCE.badminton.headWidth,
         within: 1e-9,
       },
       {
@@ -433,7 +435,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the selected s154 bat is 35.2 in long",
         read: { type: "extent", along: "y" },
-        equals: 35.2 * 0.0254,
+        equals: CLUB_BUILD_MODELS.bat.s154.length,
         within: 1e-9,
       },
       {

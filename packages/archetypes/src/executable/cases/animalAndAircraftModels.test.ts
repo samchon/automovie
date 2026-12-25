@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { FISH_BANDS } from "../../internal/fish-geometry/FISH_BANDS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AIR_INPUTS } from "./internal/AIR_INPUTS";
@@ -47,7 +49,7 @@ describe("an aircraft and a helicopter", (): void => {
         sites: ["propeller"],
       }),
     );
-    const expectedChord: number = (174 * 0.3048 ** 2) / 11;
+    const expectedChord: number = (174 * AutoMovieArchetypeUnits.FOOT ** 2) / 11;
     near(model.dimensions.length!, 8.28, "length", 1e-9);
     near(model.dimensions.span!, 11, "span", 1e-9);
     near(model.dimensions.height!, 2.72, "height", 1e-9);
@@ -60,7 +62,7 @@ describe("an aircraft and a helicopter", (): void => {
     near(archetypeExtent(reader, "z", ["wing"]).size, expectedChord, "chord", 1e-9);
     const hub = model.affordances.find(({ id }) => id === "propeller")!.frame.translation;
     near(hub.x, 0, "hub across");
-    assert.ok(hub.z > 65 * 0.0254, "hub behind the nose wheel");
+    assert.ok(hub.z > 65 * AutoMovieArchetypeUnits.INCH, "hub behind the nose wheel");
     assert.ok(reader.read({ type: "pose", state: { propeller: [7200] } }).success);
   });
 
@@ -112,7 +114,7 @@ describe("wild animals' hinges", (): void => {
     const fish = requireArchetypeFixture(compiler.model.compile(
       AutoMovieArchetypeFish.create({ ...CHAIN_INPUTS.fish }),
     ));
-    near(fish.model.dimensions.length!, (0.254 + 0.381) / 2, "trout");
+    near(fish.model.dimensions.length!, (FISH_BANDS.length.minimum + FISH_BANDS.length.maximum) / 2, "trout");
     assert.deepEqual(fish.model.affordances.find(({ id }) => id === "segment5")!.parts, [
       "segment-5",
       "caudal-fin",
@@ -120,7 +122,7 @@ describe("wild animals' hinges", (): void => {
     const snake = requireArchetypeFixture(compiler.model.compile(
       AutoMovieArchetypeSnake.create({ ...CHAIN_INPUTS.snake }),
     ));
-    near(snake.model.dimensions.length!, 0.99, "snake");
+    near(snake.model.dimensions.length!, CHAIN_INPUTS.snake.length, "snake");
     assert.ok(snake.model.dimensions.mass! > 0);
     for (const [chain, count, bend] of [[fish, 5, 45], [snake, 11, 90]] as const) {
       const reader = requireArchetypeFixture(compiler.model.prepare(chain, {

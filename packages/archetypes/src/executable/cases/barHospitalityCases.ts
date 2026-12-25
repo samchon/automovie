@@ -1,3 +1,4 @@
+import { BAR_HOSPITALITY_BUILD } from "../../internal/bar-hospitality/BAR_HOSPITALITY_BUILD";
 import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -45,7 +46,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "width"), spanPromise("z", "depth", ["head"]),
       facingPromise("cupTray", "y", 0), facingPromise("groupHead", "y", 180), facingPromise("portafilterGrip", "y", 0), facingPromise("brewButton", "z", 0),
-      { name: "a cup stands under the spouts", read: { type: "distance", from: { site: "cupTray" }, to: { parts: ["spoutLeft"], align: { y: "min" } }, along: "y" }, least: 0.07 },
+      { name: "a cup stands under the spouts", read: { type: "distance", from: { site: "cupTray" }, to: { parts: ["spoutLeft"], align: { y: "min" } }, along: "y" }, least: BAR_HOSPITALITY_BUILD.espressoMachine.cupRoom },
       { name: "the basket holds coffee under the group", read: { type: "crossings", from: { site: "groupHead", offset: { y: 0.001 } }, to: { site: "groupHead", offset: { y: 0.018 } } }, equals: 0 },
       { name: "the locked handle points to the front", read: { type: "angle", from: { site: "portafilterGrip", axis: "x" }, to: "z" }, equals: 0, within: 1e-6 },
       { name: "the wand hangs above the tray", read: { type: "distance", from: { site: "cupTray" }, to: { parts: ["wand"], align: { y: "min" } }, along: "y" }, least: 0 },

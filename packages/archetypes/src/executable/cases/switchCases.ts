@@ -137,7 +137,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["face"], align: { z: "max" } },
           along: "z",
         },
-        equals: 0.006 - 0.002,
+        equals: MOUNTED_FIXTURE_INPUTS.switch.button.faceDepth - MOUNTED_FIXTURE_INPUTS.switch.button.travel,
         within: 1e-9,
       },
       {
@@ -164,7 +164,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "upper" },
           along: "z",
         },
-        equals: -0.5 * 0.105 * Math.sin(TILT),
+        equals: -0.5 * MOUNTED_FIXTURE_INPUTS.switch.rocker.size * Math.sin(TILT),
         within: 1e-9,
       },
       {
@@ -191,7 +191,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "upper" },
           along: "z",
         },
-        equals: 0.5 * 0.105 * Math.sin(TILT),
+        equals: 0.5 * MOUNTED_FIXTURE_INPUTS.switch.rocker.size * Math.sin(TILT),
         within: 1e-9,
       },
     ],

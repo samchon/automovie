@@ -1,3 +1,4 @@
+import { LAPTOP_MODELS } from "../../../internal/handheld-electronics/LAPTOP_MODELS";
 import { KEYBOARD_INPUTS } from "../../../executable/cases/internal/KEYBOARD_INPUTS";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
@@ -62,7 +63,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
     near(hinge.frame.translation, { x: 0, y: deck.y.high, z: deck.z.low }, "the hinge line");
     near(AutoMovieGeometryQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 }, "against X");
     const open = requireArchetypeFixture(shut.reader.read({ type: "pose", state: { hinge: [hinge.travel!] } }));
-    assert.ok(Math.abs(archetypeExtent(shut.reader, "y").size - 0.0113) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(shut.reader, "y").size - LAPTOP_MODELS.air13.closedHeight) <= 1e-12);
     assert.equal(shut.model.masses.lid, KEYBOARD_INPUTS.laptop.lidMass);
     const keys = stationerySite(shut.model, "keys");
     for (const key of shut.model.affordances.filter(({ id }) => id.length === 1))

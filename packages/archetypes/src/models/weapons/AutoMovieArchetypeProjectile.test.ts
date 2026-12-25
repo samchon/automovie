@@ -1,3 +1,5 @@
+import { PROJECTILE_FLIGHT } from "../../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
+import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
 import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
@@ -52,7 +54,7 @@ describe("stage stone and projectile declarations", (): void => {
       const body = built.model.affordances.find(({ id }) => id === "body")!;
       assert.ok(Math.abs(body.frame.translation.y - diameter / 2) <= 1e-9);
       assert.ok(Math.abs(body.aperture! - diameter) <= 1e-9);
-      assert.equal(built.model.restitution, 0.3);
+      assert.equal(built.model.restitution, PROJECTILE_FLIGHT.ground);
       assert.equal(built.model.drag, null);
       assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
     }
@@ -99,10 +101,10 @@ describe("stage stone and projectile declarations", (): void => {
         pinch: 0.03,
       }),
     );
-    assert.ok(Math.abs(archetypeExtent(nmm.reader, "y").high - 0.36) <= 1e-9);
+    assert.ok(Math.abs(archetypeExtent(nmm.reader, "y").high - PROJECTILE_MODELS.bolt.nmm11461.length) <= 1e-9);
     assert.ok(Math.abs(nmm.model.properties!.mass - 0.068) <= 1e-12);
     // Steel head is denser than ash shaft, shifting centre of mass above midpoint.
-    assert.ok(nmm.model.properties!.centerOfMass.y > 0.18);
+    assert.ok(nmm.model.properties!.centerOfMass.y > PROJECTILE_MODELS.bolt.nmm11461.length / 2);
     assert.deepEqual(inspectArchetypeModel(compiler, nmm.publication), []);
 
     const met = build(
@@ -113,8 +115,8 @@ describe("stage stone and projectile declarations", (): void => {
         pinch: 0.03,
       }),
     );
-    assert.ok(Math.abs(archetypeExtent(met.reader, "y").high - 0.437) <= 1e-9);
-    assert.ok(Math.abs(met.model.properties!.mass - 0.074) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(met.reader, "y").high - PROJECTILE_MODELS.bolt.met33754.length) <= 1e-9);
+    assert.ok(Math.abs(met.model.properties!.mass - PROJECTILE_MODELS.bolt.met33754.mass) <= 1e-12);
     assert.deepEqual(inspectArchetypeModel(compiler, met.publication), []);
   });
 
@@ -178,7 +180,7 @@ describe("stage stone and projectile declarations", (): void => {
       AutoMovieArchetypeStageRoundProp.create({ model: "sixPounder" }),
     );
     const shotDiameter = shot.model.dimensions.diameter!;
-    assert.equal(shot.model.drag?.coefficient, 0.47);
+    assert.equal(shot.model.drag?.coefficient, PROJECTILE_FLIGHT.sphere);
     assert.ok(
       Math.abs(
         shot.model.drag!.area -

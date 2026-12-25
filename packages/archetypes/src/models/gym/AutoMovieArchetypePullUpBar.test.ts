@@ -1,3 +1,5 @@
+import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
+import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -77,7 +79,7 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
       const { model, site, reader } = prepareArchetype(declaration);
       const sag = model.dimensions.sag!;
       if ("sag" in params) assertNear(sag, params.sag, "the author's sag");
-      else assert.ok(sag >= 0.08 && sag <= 0.1, `${sag}`);
+      else assert.ok(sag >= archetypeRange(PULL_UP_BAR_BANDS.horizontalBar.sag!).minimum && sag <= archetypeRange(PULL_UP_BAR_BANDS.horizontalBar.sag!).maximum, `${sag}`);
       assert.deepEqual(declaration.rig!.channels, [
         { id: "barSag", unit: "m", range: { least: 0, most: { dimension: "sag" } }, rest: 0 },
       ]);

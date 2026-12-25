@@ -1,3 +1,5 @@
+import { FOOD_SIZES } from "../../../internal/handheld-accessories/FOOD_SIZES";
+import { FOOD_MODELS } from "../../../internal/handheld-accessories/FOOD_MODELS";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieModelPublication,
@@ -77,20 +79,20 @@ describe("AutoMovieArchetypeFood", (): void => {
     });
     const half = archetypeExtent(reader, "x", ["half"]);
     const torn = archetypeExtent(reader, "x", ["torn"]);
-    assert.ok(Math.abs(half.low + 0.15) <= 1e-12 && Math.abs(half.high) <= 1e-12);
-    assert.ok(Math.abs(torn.low) <= 1e-12 && Math.abs(torn.high - 0.15) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(reader, "y").high - 0.08) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.11) <= 1e-12);
+    assert.ok(Math.abs(half.low + ACCESSORY_INPUTS.food.bread.length / 2) <= 1e-12 && Math.abs(half.high) <= 1e-12);
+    assert.ok(Math.abs(torn.low) <= 1e-12 && Math.abs(torn.high - ACCESSORY_INPUTS.food.bread.length / 2) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "y").high - ACCESSORY_INPUTS.food.bread.height) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "z").size - ACCESSORY_INPUTS.food.bread.width) <= 1e-12);
     const hold = publication.model.affordances.find(({ id }) => id === "hold");
     const tear = publication.model.affordances.find(({ id }) => id === "tear");
     const bite = publication.model.affordances.find(({ id }) => id === "bite");
     assert.ok(hold !== undefined && tear !== undefined && bite !== undefined);
-    assert.ok(Math.abs(hold.frame.translation.x + 0.075) <= 1e-12);
-    assert.ok(Math.abs(tear.frame.translation.x - 0.075) <= 1e-12);
+    assert.ok(Math.abs(hold.frame.translation.x + ACCESSORY_INPUTS.food.bread.length / 4) <= 1e-12);
+    assert.ok(Math.abs(tear.frame.translation.x - ACCESSORY_INPUTS.food.bread.length / 4) <= 1e-12);
     assert.deepEqual(tear.parts, ["torn"]);
     assert.equal(tear.travel, ACCESSORY_INPUTS.food.bread.tearTravel);
-    assert.ok(Math.abs(bite.frame.translation.x + 0.15) <= 1e-12);
-    assert.equal(publication.model.properties!.mass, 0.6);
+    assert.ok(Math.abs(bite.frame.translation.x + ACCESSORY_INPUTS.food.bread.length / 2) <= 1e-12);
+    assert.equal(publication.model.properties!.mass, ACCESSORY_INPUTS.food.bread.mass);
   });
 
   test("lays the drumstick's meat on the floor and grips its 30 mm bare knuckle at the +X end", (): void => {
@@ -121,13 +123,13 @@ describe("AutoMovieArchetypeFood", (): void => {
       kind: "apple",
       model: "medium",
     });
-    const d: number = 3 * 0.0254;
+    const d: number = 3 * AutoMovieArchetypeUnits.INCH;
     const flesh = archetypeExtent(reader, "y", ["flesh"]);
     assert.ok(
       Math.abs(flesh.low) <= 1e-12 && Math.abs(flesh.high - d) <= 1e-12,
     );
-    assert.ok(Math.abs(archetypeExtent(reader, "y").high - (d + 0.015)) <= 1e-12);
-    assert.equal(publication.model.properties!.mass, 0.182);
+    assert.ok(Math.abs(archetypeExtent(reader, "y").high - (d + FOOD_SIZES.apple.stalkLength!)) <= 1e-12);
+    assert.equal(publication.model.properties!.mass, FOOD_MODELS.apple.medium.mass);
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     const bite = publication.model.affordances.find(({ id }) => id === "bite");
     assert.ok(grip !== undefined && bite !== undefined);

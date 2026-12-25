@@ -1,3 +1,4 @@
+import { WET_FLOOR_FRICTION } from "../../../internal/floor-hazard-patch/WET_FLOOR_FRICTION";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -54,8 +55,8 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
         const read = (against: "rubber" | "leather" | "wood") =>
           compiler.model.product(model, { type: "friction", part, against });
         const rubber = requireArchetypeFixture(read("rubber"));
-        assert.equal(rubber.static, 0.7);
-        assert.equal(rubber.kinetic, 0.5);
+        assert.equal(rubber.static, WET_FLOOR_FRICTION[0]!.static);
+        assert.equal(rubber.kinetic, WET_FLOOR_FRICTION[0]!.kinetic);
         const leather = requireArchetypeFixture(read("leather"));
         assert.equal(leather.static, friction.static);
         assert.equal(leather.kinetic, friction.kinetic);

@@ -1,3 +1,4 @@
+import { POTTERY_WHEEL_SIZE } from "../../../internal/handheld-accessories/POTTERY_WHEEL_SIZE";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -57,7 +58,7 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     assert.ok(
       raise !== undefined && outside !== undefined && inside !== undefined,
     );
-    assert.equal(raise.travel, 0.1);
+    assert.equal(raise.travel, POTTERY_WHEEL_SIZE.rise);
     assert.ok(raise.parts !== undefined, "the raise states what it carries");
     // The hollow wall is published as the cells of its ring.
     assert.deepEqual(

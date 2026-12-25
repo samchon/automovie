@@ -1,3 +1,4 @@
+import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
@@ -24,8 +25,8 @@ test("takes the Kar 98k's printed length and barrel whole", (): void => {
   const sight = publication.model.affordances.find(
     (site) => site.id === "sight",
   )!.frame.translation;
-  assert.ok(nclose(muzzle.z, 43.5 * 0.0254, 1e-9));
-  assert.ok(nclose(muzzle.z - sight.z, 23.4 * 0.0254, 1e-9));
+  assert.ok(nclose(muzzle.z, LONG_GUN_MODELS.rifle.kar98k.length, 1e-9));
+  assert.ok(nclose(muzzle.z - sight.z, LONG_GUN_MODELS.rifle.kar98k.barrel, 1e-9));
 });
 
 test("ends every receiver where the barrel starts, the barrel its drawn length to the muzzle", (): void => {

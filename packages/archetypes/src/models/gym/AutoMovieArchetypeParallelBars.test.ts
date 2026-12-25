@@ -1,3 +1,4 @@
+import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -46,8 +47,8 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
         assertNear(size.top!, low.top, "the author's upper edge");
         assertNear(size.length!, low.length, "the author's length");
       } else {
-        assert.ok(size.top! >= 1.99 && size.top! <= 2.01, `${size.top}`);
-        assert.ok(size.length! >= 3.49 && size.length! <= 3.51, `${size.length}`);
+        assert.ok(size.top! >= PARALLEL_BARS_BANDS.parallelBars.top!.minimum && size.top! <= PARALLEL_BARS_BANDS.parallelBars.top!.maximum, `${size.top}`);
+        assert.ok(size.length! >= PARALLEL_BARS_BANDS.parallelBars.length!.minimum && size.length! <= PARALLEL_BARS_BANDS.parallelBars.length!.maximum, `${size.length}`);
       }
     }
   });

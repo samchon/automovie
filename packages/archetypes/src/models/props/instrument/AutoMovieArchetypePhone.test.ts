@@ -1,3 +1,4 @@
+import { PHONE_MODELS } from "../../../internal/handheld-electronics/PHONE_MODELS";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -17,14 +18,16 @@ describe("AutoMovieArchetypePhone", (): void => {
       // The parts' shares of the whole are added up again.
       assert.ok(Math.abs(model.properties!.mass - mass) <= 1e-12);
       seen.add(mass);
-      const [width, height] = mass === 0.17 ? [0.0716, 0.1476] : [0.0778, 0.1609];
+      const [width, height] = mass === PHONE_MODELS.iphone16.mass
+        ? [PHONE_MODELS.iphone16.width, PHONE_MODELS.iphone16.height]
+        : [PHONE_MODELS.iphone16Plus.width, PHONE_MODELS.iphone16Plus.height];
       assert.ok(Math.abs(archetypeExtent(reader, "x").size - width) <= 1e-12);
       assert.ok(Math.abs(archetypeExtent(reader, "y").size - height) <= 1e-12);
-      assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.0078) <= 1e-12);
+      assert.ok(Math.abs(archetypeExtent(reader, "z").size - PHONE_MODELS.iphone16.thickness) <= 1e-12);
     }
-    assert.deepEqual(seen, new Set([0.17, 0.199]));
+    assert.deepEqual(seen, new Set([PHONE_MODELS.iphone16.mass, PHONE_MODELS.iphone16Plus.mass]));
     const fixed = prepareStationery(AutoMovieArchetypePhone.create({ model: "iphone16Plus" }));
-    assert.equal(fixed.model.dimensions.mass, 0.199);
+    assert.equal(fixed.model.dimensions.mass, PHONE_MODELS.iphone16Plus.mass);
   });
   test("centres the glass on the front inside its edges and the lens high on the back, looking out", (): void => {
     for (const seed of [1, 2, 3]) {

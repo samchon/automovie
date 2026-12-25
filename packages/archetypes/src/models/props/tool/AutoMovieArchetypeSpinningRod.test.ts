@@ -13,12 +13,12 @@ describe("AutoMovieArchetypeSpinningRod", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSpinningRod.create(FISHING_INPUTS.rod)));
     const rod = publication.model;
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
-    assert.ok(Math.abs(archetypeExtent(reader, "y", ["rod"]).high - 2.1) <= 1e-12, "the blank's length");
-    assert.ok(Math.abs(rod.affordances.find(({ id }) => id === "tip")!.frame.translation.y - 2.1) <= 1e-12, "the tip at its end");
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["rod"]).high - FISHING_INPUTS.rod.length) <= 1e-12, "the blank's length");
+    assert.ok(Math.abs(rod.affordances.find(({ id }) => id === "tip")!.frame.translation.y - FISHING_INPUTS.rod.length) <= 1e-12, "the tip at its end");
     const grip = rod.affordances.find(({ id }) => id === "grip")!;
-    assert.ok(grip.length !== undefined && grip.length > 0 && grip.length < 2.1, "a butt grip shorter than the blank");
+    assert.ok(grip.length !== undefined && grip.length > 0 && grip.length < FISHING_INPUTS.rod.length, "a butt grip shorter than the blank");
     assert.ok(Math.abs(grip.frame.translation.y - grip.length / 2) <= 1e-12, "at the middle of the run up from the butt");
-    assert.ok(Math.abs((rod.properties?.mass ?? 0) - 0.4) <= 1e-12);
+    assert.ok(Math.abs((rod.properties?.mass ?? 0) - FISHING_INPUTS.rod.mass) <= 1e-12);
     const faulty = compiler.model.compile(AutoMovieArchetypeSpinningRod.create({
       ...FISHING_INPUTS.rod, length: FISHING_INPUTS.rod.maximumLength + 0.5,
     }));
@@ -34,7 +34,7 @@ describe("AutoMovieArchetypeSpinningRod", (): void => {
     const line = archetypeExtent(reader, "y", ["line-rod"]);
     const last = archetypeExtent(reader, "y", ["guide-5"]);
     const first = archetypeExtent(reader, "y", ["guide-0"]);
-    assert.ok(Math.abs(last.high - 2.1) <= 1e-12, "the last guide at the tip");
+    assert.ok(Math.abs(last.high - FISHING_INPUTS.rod.length) <= 1e-12, "the last guide at the tip");
     assert.ok(Math.abs(line.high - (last.low + last.high) / 2) <= 1e-9, "the line ends in it");
     assert.ok(Math.abs(line.low - (first.low + first.high) / 2) <= 1e-9, "and starts in the first");
     assert.ok(first.low > archetypeExtent(reader, "y", ["spool"]).high, "beyond the spool");

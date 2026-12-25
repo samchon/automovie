@@ -1,3 +1,4 @@
+import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -66,7 +67,7 @@ test("weighs the read arrows and gives a circular drag area only where a drag co
   const westminster = build(
     arrow({ model: "westminster", pinch: 0.03, dragCoefficient: 1.5 }, 1),
   );
-  assert.ok(Math.abs(westminster.model.properties!.mass - 0.05) <= 1e-12);
+  assert.ok(Math.abs(westminster.model.properties!.mass - PROJECTILE_MODELS.arrow.westminster.mass) <= 1e-12);
   const drag = westminster.model.drag;
   assert.ok(drag !== null);
   assert.equal(drag.coefficient, 1.5);
@@ -78,7 +79,7 @@ test("weighs the read arrows and gives a circular drag area only where a drag co
   const az472 = build(
     arrow({ model: "az472", diameter: 0.012, pinch: 0.03 }, 2),
   );
-  assert.ok(Math.abs(az472.model.properties!.mass - 0.0625) <= 1e-12);
+  assert.ok(Math.abs(az472.model.properties!.mass - PROJECTILE_MODELS.arrow.az472.mass) <= 1e-12);
   assert.equal(az472.model.drag, null);
 });
 

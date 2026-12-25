@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { LIGHT_BANDS } from "../../../internal/practical-lighting/LIGHT_BANDS";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -264,7 +266,7 @@ test("responds to authored lantern fount and wire dimensions and keeps contacts 
   const grip = stationerySite(lantern.model, "grip");
   const hook = stationerySite(lantern.model, "hook");
   const light = stationerySite(lantern.model, "light");
-  const bailTop: number = 16 * 0.0254;
+  const bailTop: number = 16 * AutoMovieArchetypeUnits.INCH;
   assert.ok(Math.abs(fountExtent.high - fount) <= 1e-12, "fount uses authored height");
   assert.ok(Math.abs(globeExtent.low - fount) <= 1e-12, "globe sits on fount");
   assert.ok(Math.abs((grip.aperture ?? 0) - wire) <= 1e-12, "grip aperture uses authored wire");
@@ -611,8 +613,8 @@ test("holds a standing lamp by its free stem and stands a wick out of the candle
 test("keeps sourced floor-lamp shade mass and authored table-lamp and pendant masses", (): void => {
   const floor = prepareStationery(OWN.floorLamp(1));
   assert.ok(floor.model.properties !== null);
-  assert.ok(Math.abs(floor.model.properties.mass - (3.06 + 0.49)) <= 1e-9);
-  assert.equal(floor.model.dimensions.shadeMass, 0.49);
+  assert.ok(Math.abs(floor.model.properties.mass - LIGHT_BANDS.floorLamp.mass!.value) <= 1e-9);
+  assert.equal(floor.model.dimensions.shadeMass, LIGHT_BANDS.floorLamp.shadeMass!.value);
 
   const table = prepareStationery(
     AutoMovieArchetypeStandingLamp.create({

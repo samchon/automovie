@@ -1,3 +1,4 @@
+import { BANKNOTE } from "../../../internal/handheld-accessories/BANKNOTE";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -20,7 +21,7 @@ describe("AutoMovieArchetypeBanknote", (): void => {
       const extent = archetypeExtent(reader, axis);
       assert.ok(Math.abs(extent.low - low) <= 1e-12 && Math.abs(extent.high - high) <= 1e-12, axis);
     }
-    assert.equal(note.properties?.mass, 0.001);
+    assert.equal(note.properties?.mass, BANKNOTE.mass);
   });
 
   test("stacks one note's base on another's top face under its scene id", (): void => {

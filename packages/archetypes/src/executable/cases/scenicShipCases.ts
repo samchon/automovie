@@ -170,7 +170,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the lowest sail ends 2.6 m over the deck",
         read: { type: "extent", along: "y", parts: ["sail-0-0"], end: "min" },
-        equals: 2.5 + 2.6,
+        equals: WATERCRAFT_INPUTS.scenicShip.squareSail.freeboard + 2.6,
         within: 1e-9,
       },
       {

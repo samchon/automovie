@@ -1,3 +1,4 @@
+import { KAYAK_BANDS } from "../../internal/watercraft-geometry/KAYAK_BANDS";
 import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
@@ -13,13 +14,13 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the hull is 3.66 m long",
         read: { type: "extent", along: "z" },
-        equals: 3.66,
+        equals: KAYAK_BANDS.length!.value,
         within: 1e-9,
       },
       {
         name: "the hull is 0.74 m across the beam",
         read: { type: "extent", along: "x" },
-        equals: 0.74,
+        equals: KAYAK_BANDS.beam!.value,
         within: 1e-9,
       },
       {

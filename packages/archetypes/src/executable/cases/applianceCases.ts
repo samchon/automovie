@@ -1,3 +1,7 @@
+import { MICROWAVE_BUILD } from "../../internal/cabinet-and-appliance/MICROWAVE_BUILD";
+import { ATM_BUILD } from "../../internal/cabinet-and-appliance/ATM_BUILD";
+import { RANGE_BUILD } from "../../internal/cabinet-and-appliance/RANGE_BUILD";
+import { WASHER_BUILD } from "../../internal/cabinet-and-appliance/WASHER_BUILD";
 import { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
 import { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
@@ -110,7 +114,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "fingers pass between the bar and the door",
         read: { type: "gap", from: ["handle"], to: ["door-leaf"] },
-        equals: 0.035 - 0.007,
+        equals: MICROWAVE_BUILD.handle.stand - MICROWAVE_BUILD.handle.radius,
         within: 1e-6,
       },
       {
@@ -299,7 +303,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "key5" },
           along: "y",
         },
-        equals: 0.786,
+        equals: ATM_BUILD.keypad.height,
         within: 1e-9,
       },
       {
@@ -310,7 +314,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "key5" },
           along: "z",
         },
-        equals: -0.089,
+        equals: -ATM_BUILD.keypad.depth,
         within: 1e-9,
       },
       {
@@ -321,7 +325,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "key1" },
           along: "x",
         },
-        equals: -0.019,
+        equals: -ATM_BUILD.keypad.pitch,
         within: 1e-9,
       },
       {
@@ -342,7 +346,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "cardReader" },
           along: "z",
         },
-        equals: -0.152,
+        equals: -ATM_BUILD.slots.cardReader.depth,
         within: 1e-9,
       },
     ],
@@ -705,7 +709,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         // The height less plinth, fascia and the gap under the fascia.
-        equals: 0.9 - 0.1 - 0.1 - 0.003,
+        equals: 0.9 - RANGE_BUILD.plinth - RANGE_BUILD.fascia - RANGE_BUILD.gap,
         within: 1e-6,
       },
       {
@@ -763,7 +767,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["knob-mark-2"], align: { x: "min" } },
           along: "x",
         },
-        equals: -0.018,
+        equals: -RANGE_BUILD.knob.radius,
         within: 1e-6,
       },
       {
@@ -774,7 +778,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["knob-mark-1"], align: { y: "max" } },
           along: "y",
         },
-        equals: 0.018,
+        equals: RANGE_BUILD.knob.radius,
         within: 1e-6,
       },
     ],
@@ -931,7 +935,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "drumSeat" },
           along: "y",
         },
-        equals: 0.003,
+        equals: WASHER_BUILD.sheet,
         within: 1e-6,
       },
     ],

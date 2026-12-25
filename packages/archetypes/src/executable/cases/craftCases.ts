@@ -205,7 +205,7 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the stated length is the footprint's",
         read: { type: "extent", along: "z" },
-        equals: 0.27,
+        equals: WEARABLE_INPUTS.laceUpShoe.length,
         within: 1e-9,
       },
       placed("leftLaceMouth", "x", { least: 0.005 }),

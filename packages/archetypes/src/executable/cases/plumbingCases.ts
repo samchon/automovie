@@ -1,3 +1,5 @@
+import { BEER_TAP_BANDS } from "../../internal/plumbing-fixtures/BEER_TAP_BANDS";
+import { VALVE_MODELS } from "../../internal/plumbing-fixtures/VALVE_MODELS";
 import { PLUMBING_INPUTS } from "./internal/PLUMBING_INPUTS";
 import { SANITARY_INPUTS } from "./internal/SANITARY_INPUTS";
 import { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
@@ -634,7 +636,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "leftSpout" },
           along: "x",
         },
-        equals: 5.5 * INCH,
+        equals: BEER_TAP_BANDS.spacing.value,
         within: 1e-3,
       },
       {
@@ -878,7 +880,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "wheel" },
           along: "y",
         },
-        equals: 0.61,
+        equals: VALVE_MODELS["4in"].height,
         within: 1e-9,
       },
     ],
@@ -894,12 +896,12 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the 6 in valve's height comes from its row",
         read: { type: "dimension", id: "height" },
-        equals: 0.789,
+        equals: VALVE_MODELS["6in"].height,
       },
       {
         name: "the 6 in valve's wheel comes from its row",
         read: { type: "dimension", id: "wheel" },
-        equals: 0.305,
+        equals: VALVE_MODELS["6in"].wheel,
       },
     ],
   },

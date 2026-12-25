@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
 import { FIREARM_SIEGE_INPUTS } from "./internal/FIREARM_SIEGE_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
@@ -867,7 +868,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [
       // The ball lies at the bottom of the 9 in barrel behind a 12 mm plug.
-      partReaches("rounds", "z", "min", 0.397 - 9 * 0.0254 + 0.012 + 0.25 * 0.0141),
+      partReaches("rounds", "z", "min", 0.397 - 9 * AutoMovieArchetypeUnits.INCH + 0.012 + 0.25 * 0.0141),
       partReaches("rounds", "x", "max", 0.00675),
       {
         name: "the bore is open down to the ball",
@@ -970,9 +971,9 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-siege-engine-mangonel": {
     create: () => mangonel(),
     promises: [
-      ...placedAt("arm", { x: 0, y: 12 * 0.3048, z: 0 }),
-      ...placedAt("pouch", { x: 0, y: 12 * 0.3048 + 0.2, z: (96 / 7) * 0.3048 }),
-      partReaches("arm", "z", "min", (-16 / 7) * 0.3048),
+      ...placedAt("arm", { x: 0, y: 12 * AutoMovieArchetypeUnits.FOOT, z: 0 }),
+      ...placedAt("pouch", { x: 0, y: 12 * AutoMovieArchetypeUnits.FOOT + 0.2, z: (96 / 7) * AutoMovieArchetypeUnits.FOOT }),
+      partReaches("arm", "z", "min", (-16 / 7) * AutoMovieArchetypeUnits.FOOT),
     ],
   },
   "implement-siege-engine-mangonel-thrown": {
@@ -1091,7 +1092,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "crossings",
           from: { site: "muzzle", offset: { y: 0.1 } },
-          to: { site: "muzzle", offset: { y: -57.4 * 0.0254 } },
+          to: { site: "muzzle", offset: { y: -57.4 * AutoMovieArchetypeUnits.INCH } },
         },
         most: 0,
       },
@@ -1100,14 +1101,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "crossings",
           from: { site: "muzzle", offset: { y: 0.1 } },
-          to: { site: "muzzle", offset: { y: -58 * 0.0254 } },
+          to: { site: "muzzle", offset: { y: -58 * AutoMovieArchetypeUnits.INCH } },
         },
         least: 1,
       },
       {
         name: "the stated share of the handspike stands behind the trail",
         read: { type: "size", site: "handspike", of: "length" },
-        equals: 0.7 * 53 * 0.0254,
+        equals: 0.7 * 53 * AutoMovieArchetypeUnits.INCH,
         within: 1e-9,
       },
     ],

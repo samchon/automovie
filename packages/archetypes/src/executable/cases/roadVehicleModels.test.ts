@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -515,7 +516,7 @@ describe("a motorcycle's seating and models", (): void => {
   // Honda UK's CB500 Hornet and PCX125 pages, Yamaha's 2019 MT-07 factsheet.
   test("builds each read model whole over 200 seeds", (): void => {
     const tyre = (width: number, aspect: number, rim: number): number =>
-      rim * 0.0254 + (2 * width * aspect) / 100000;
+      rim * AutoMovieArchetypeUnits.INCH + (2 * width * aspect) / 100000;
     for (const [kind, models] of [
       [
         "motorcycle",

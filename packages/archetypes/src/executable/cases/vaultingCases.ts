@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { partReaches } from "./internal/partReaches";
@@ -9,7 +10,7 @@ import { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMo
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 const highJumpMat = (
   change: Partial<AutoMovieArchetypeLandingMat.IParams>,

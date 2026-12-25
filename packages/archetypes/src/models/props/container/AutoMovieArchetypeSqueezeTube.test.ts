@@ -1,3 +1,4 @@
+import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
 import { CARE_INPUTS } from "../../../executable/cases/internal/CARE_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -18,7 +19,7 @@ describe("AutoMovieArchetypeSqueezeTube", (): void => {
       assert.ok(Math.abs(archetypeExtent(tube.reader, "x", ["body"]).size - width) <= 1e-12);
       const body = archetypeExtent(tube.reader, "z", ["body"]);
       const cap = archetypeExtent(tube.reader, "z", ["cap"]);
-      assert.ok(Math.abs(cap.low - body.high) <= 1e-12 && Math.abs(cap.size - 0.015) <= 1e-12);
+      assert.ok(Math.abs(cap.low - body.high) <= 1e-12 && Math.abs(cap.size - CARE_INPUTS.tube.capLength) <= 1e-12);
       const knob = stationerySite(tube.model, "cap");
       assert.ok(Math.abs(knob.frame.translation.z - (cap.low + cap.high) / 2) <= 1e-12);
       assert.equal(knob.travel, 720);
@@ -32,7 +33,7 @@ describe("AutoMovieArchetypeSqueezeTube", (): void => {
     const grip = stationerySite(tube.model, "grip");
     assert.ok(Math.abs((grip.length ?? 0) - body.size) <= 1e-12);
     assert.ok(Math.abs(grip.frame.translation.z - body.size / 2) <= 1e-12);
-    assert.equal(grip.aperture, 0.025);
+    assert.equal(grip.aperture, GROOMING_PROP_DRAW_MODELS.tube.alltub25.width);
   });
 
   test("builds an author's own tube, whose barrel gives only where it was measured", (): void => {

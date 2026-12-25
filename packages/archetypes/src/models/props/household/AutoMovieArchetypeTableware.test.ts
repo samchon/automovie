@@ -1,3 +1,5 @@
+import { TABLEWARE_MODELS } from "../../../internal/tableware-geometry/TABLEWARE_MODELS";
+import { TABLEWARE_REFERENCE } from "../../../internal/tableware-geometry/TABLEWARE_REFERENCE";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -25,9 +27,9 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
     }),
   );
   near(archetypeExtent(sidePlate.reader, "y").low, 0, "sidePlate resting");
-  near(archetypeExtent(sidePlate.reader, "x").size, 0.2, "sidePlate diameter");
-  near(archetypeExtent(sidePlate.reader, "y").size, 0.02, "sidePlate height");
-  near(sidePlate.model.properties!.mass, 0.41, "sidePlate mass");
+  near(archetypeExtent(sidePlate.reader, "x").size, TABLEWARE_MODELS.plate.sidePlate.diameter, "sidePlate diameter");
+  near(archetypeExtent(sidePlate.reader, "y").size, TABLEWARE_MODELS.plate.sidePlate.height, "sidePlate height");
+  near(sidePlate.model.properties!.mass, TABLEWARE_MODELS.plate.sidePlate.mass, "sidePlate mass");
   const plateTop = stationerySite(sidePlate.model, "top");
   near(plateTop.frame.translation.y, 0.004, "sidePlate floor height");
   assert.ok((plateTop.extent?.length ?? 0) >= 3, "sidePlate top extent");
@@ -38,12 +40,12 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   );
   near(
     stationerySite(sidePlate.model, "leftRim").frame.translation.x,
-    0.1,
+    TABLEWARE_MODELS.plate.sidePlate.diameter / 2,
     "sidePlate leftRim x",
   );
   near(
     stationerySite(sidePlate.model, "rightRim").frame.translation.x,
-    -0.1,
+    -TABLEWARE_MODELS.plate.sidePlate.diameter / 2,
     "sidePlate rightRim x",
   );
   near(
@@ -60,10 +62,10 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   );
   near(
     archetypeExtent(dinnerPlate.reader, "x").size,
-    0.27,
+    TABLEWARE_MODELS.plate.dinnerPlate.diameter,
     "dinnerPlate diameter",
   );
-  near(dinnerPlate.model.properties!.mass, 0.77, "dinnerPlate mass");
+  near(dinnerPlate.model.properties!.mass, TABLEWARE_MODELS.plate.dinnerPlate.mass, "dinnerPlate mass");
 
   const platter = prepareStationery(
     AutoMovieArchetypeTableware.create({
@@ -72,18 +74,18 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
     }),
   );
   near(archetypeExtent(platter.reader, "y").low, 0, "platter resting");
-  near(archetypeExtent(platter.reader, "x").size, 0.338, "platter length");
-  near(archetypeExtent(platter.reader, "z").size, 0.24, "platter width");
-  near(archetypeExtent(platter.reader, "y").size, 0.031, "platter height");
-  near(platter.model.properties!.mass, 0.965, "platter mass");
+  near(archetypeExtent(platter.reader, "x").size, TABLEWARE_MODELS.platter.loft34.length, "platter length");
+  near(archetypeExtent(platter.reader, "z").size, TABLEWARE_MODELS.platter.loft34.width, "platter width");
+  near(archetypeExtent(platter.reader, "y").size, TABLEWARE_MODELS.platter.loft34.height, "platter height");
+  near(platter.model.properties!.mass, TABLEWARE_MODELS.platter.loft34.mass, "platter mass");
   near(
     stationerySite(platter.model, "underside").width!,
-    0.338 - 0.3 * 0.24,
+    TABLEWARE_MODELS.platter.loft34.length - 0.3 * TABLEWARE_MODELS.platter.loft34.width,
     "platter underside width",
   );
   near(
     stationerySite(platter.model, "underside").depth!,
-    0.7 * 0.24,
+    0.7 * TABLEWARE_MODELS.platter.loft34.width,
     "platter underside depth",
   );
 
@@ -91,9 +93,9 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
     AutoMovieArchetypeTableware.create({ kind: "saucer" }),
   );
   near(archetypeExtent(saucer.reader, "y").low, 0, "saucer resting");
-  near(archetypeExtent(saucer.reader, "x").size, 0.12, "saucer diameter");
-  near(archetypeExtent(saucer.reader, "y").size, 0.014, "saucer height");
-  near(saucer.model.properties!.mass, 0.106, "saucer mass");
+  near(archetypeExtent(saucer.reader, "x").size, TABLEWARE_REFERENCE.saucer.diameter, "saucer diameter");
+  near(archetypeExtent(saucer.reader, "y").size, TABLEWARE_REFERENCE.saucer.height, "saucer height");
+  near(saucer.model.properties!.mass, TABLEWARE_REFERENCE.saucer.mass, "saucer mass");
   near(
     stationerySite(saucer.model, "top").frame.translation.y,
     0.004,

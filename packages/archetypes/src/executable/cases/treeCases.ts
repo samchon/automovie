@@ -1,9 +1,10 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
 
 /** Breast height, where a trunk's diameter is taken: 4.5 ft, in metres. */
-const BREAST_HEIGHT: number = 4.5 * 0.3048;
+const BREAST_HEIGHT: number = 4.5 * AutoMovieArchetypeUnits.FOOT;
 
 /** A tree on the ground with its trunk's face offered at breast height. */
 function treeOf(kind: AutoMovieArchetypeTree.IParams["kind"]): IArchetypeCase {

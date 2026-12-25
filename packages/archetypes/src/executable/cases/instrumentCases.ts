@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { CYMBAL_INPUTS } from "./internal/CYMBAL_INPUTS";
 import { DRUMSTICK_INPUTS } from "./internal/DRUMSTICK_INPUTS";
@@ -72,7 +73,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the 16-inch plate spans its diameter",
         read: { type: "extent", parts: ["plate"], along: "x" },
-        equals: 16 * 0.0254,
+        equals: 16 * AutoMovieArchetypeUnits.INCH,
         within: 1e-9,
       },
       {
@@ -110,7 +111,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the 5A stick runs its 16-inch length along +Y from the butt",
         read: { type: "extent", along: "y" },
-        equals: 16 * 0.0254,
+        equals: 16 * AutoMovieArchetypeUnits.INCH,
         within: 1e-9,
       },
       {
@@ -522,19 +523,19 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the piano is as wide as its author states",
         read: { type: "extent", along: "x" },
-        equals: 1.53,
+        equals: INSTRUMENT_INPUTS.uprightPiano.width,
         within: 1e-9,
       },
       {
         name: "the piano is as high as its author states",
         read: { type: "extent", along: "y" },
-        equals: 1.21,
+        equals: INSTRUMENT_INPUTS.uprightPiano.height,
         within: 1e-9,
       },
       {
         name: "the white keys end where the piano's stated depth does",
         read: { type: "distance", from: { at: {} }, to: { parts: ["whiteKeyBoth6"], align: { z: "max" } }, along: "z" },
-        equals: 0.61,
+        equals: INSTRUMENT_INPUTS.uprightPiano.depth,
         within: 1e-9,
       },
       {
@@ -575,7 +576,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "five octaves and a key lie side by side",
         read: { type: "extent", parts: ["whiteKeyRight1", "whiteKeyWhole61"], along: "x" },
         // 36 sevenths of an octave of 0.165 m, less the gap of 1 mm.
-        equals: (36 * 0.165) / 7 - 0.001,
+        equals: (36 * INSTRUMENT_INPUTS.uprightPiano.octave) / 7 - 0.001,
         within: 1e-9,
       },
       {

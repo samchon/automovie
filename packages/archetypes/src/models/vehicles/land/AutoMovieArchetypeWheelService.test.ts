@@ -1,3 +1,4 @@
+import { WHEEL_SERVICE_SIZE } from "../../../internal/wheel-service/WHEEL_SERVICE_SIZE";
 import assert from "node:assert/strict";
 import { vclose } from "@automovie/config";
 import { describe, test } from "vitest";
@@ -91,7 +92,7 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     const pilot = stationerySite(hub.model, "fastenerMount");
     const lift = stationerySite(hub.model, "liftPoint");
     assert.ok(Math.abs(mount.frame.translation.x) <= 1e-9);
-    assert.ok(Math.abs(mount.frame.translation.y - 0.32) <= 1e-9);
+    assert.ok(Math.abs(mount.frame.translation.y - WHEEL_SERVICE_SIZE.radius) <= 1e-9);
     assert.ok(pilot.frame.translation.x > mount.frame.translation.x);
     assert.ok(lift.frame.translation.y < mount.frame.translation.y);
     assert.ok(vclose(axis(hub, "mount", "y"), { x: 1, y: 0, z: 0 }, 1e-9));

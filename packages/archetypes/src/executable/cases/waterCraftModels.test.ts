@@ -1,3 +1,9 @@
+import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { KAYAK_BANDS } from "../../internal/watercraft-geometry/KAYAK_BANDS";
+import { DINGHY_BANDS } from "../../internal/watercraft-geometry/DINGHY_BANDS";
+import { DOUBLE_SCULL_BANDS } from "../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
+import { KAYAK_PADDLE_BANDS } from "../../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -31,9 +37,9 @@ describe("hulls of one published size", (): void => {
       const kayak = requireArchetypeFixture(
         compiler.model.compile(AutoMovieArchetypeKayak.create({ }, seed)),
       ).model;
-      near(kayak.dimensions.length!, 3.66, "kayak length", 1e-12);
-      near(kayak.dimensions.beam!, 0.74, "kayak beam", 1e-12);
-      near(kayak.dimensions.cockpitWidth!, 0.56, "cockpit", 1e-12);
+      near(kayak.dimensions.length!, KAYAK_BANDS.length!.value, "kayak length", 1e-12);
+      near(kayak.dimensions.beam!, KAYAK_BANDS.beam!.value, "kayak beam", 1e-12);
+      near(kayak.dimensions.cockpitWidth!, KAYAK_BANDS.cockpitWidth!.value, "cockpit", 1e-12);
       assert.deepEqual(
         new Set(kayak.affordances.map(({ id }) => id)),
         new Set(["seat", "leftFoot", "rightFoot", "leftFootSlide", "rightFootSlide"]),
@@ -48,8 +54,8 @@ describe("hulls of one published size", (): void => {
           ),
         ),
       ).model;
-      assert.equal(dinghy.dimensions.length, 3.64);
-      assert.equal(dinghy.dimensions.beam, 1.42);
+      assert.equal(dinghy.dimensions.length, DINGHY_BANDS.length!.value);
+      assert.equal(dinghy.dimensions.beam, DINGHY_BANDS.beam!.value);
       near(
         dinghy.affordances.find(({ id }) => id === "rudder")!.frame.translation.z,
         -1.82,
@@ -59,7 +65,7 @@ describe("hulls of one published size", (): void => {
       const scull = requireArchetypeFixture(
         compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ }, seed)),
       ).model;
-      assert.equal(scull.dimensions.length, 9.4);
+      assert.equal(scull.dimensions.length, DOUBLE_SCULL_BANDS.length.value);
       assert.equal(scull.dimensions.oarLength, 2.9);
     }
   });
@@ -97,7 +103,7 @@ describe("a kayak paddle", (): void => {
       const length: number = requireArchetypeFixture(
         compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ gripSpacing: 0.54 }, seed)),
       ).model.dimensions.length!;
-      assert.ok(length >= 2.2 && length <= 2.6, `${length}`);
+      assert.ok(length >= archetypeRange(KAYAK_PADDLE_BANDS.length!).minimum && length <= archetypeRange(KAYAK_PADDLE_BANDS.length!).maximum, `${length}`);
     }
   });
 });
@@ -147,7 +153,7 @@ describe("a wheelchair", (): void => {
       near(arm.x, sign * 0.205, `${id} x`);
       near(arm.z, 0.435 / 2, `${id} z`);
     }
-    near(chair.affordances.find((site) => site.id === "leftSpin")!.frame.translation.y, 12 * 0.0254, "axle");
+    near(chair.affordances.find((site) => site.id === "leftSpin")!.frame.translation.y, 12 * AutoMovieArchetypeUnits.INCH, "axle");
   });
 
   test("gives a handrim only to a self-propelled chair", (): void => {

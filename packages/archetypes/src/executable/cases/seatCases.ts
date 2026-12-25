@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
 import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -265,8 +266,8 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...disc("stool", 0.43, 0.3),
   ...disc("stool", 0.457, 0.35),
-  ...disc("barStool", 1.067 - 12 * 0.0254, 0.3),
-  ...disc("barStool", 1.067 - 10 * 0.0254, 0.35),
+  ...disc("barStool", 1.067 - 12 * AutoMovieArchetypeUnits.INCH, 0.3),
+  ...disc("barStool", 1.067 - 10 * AutoMovieArchetypeUnits.INCH, 0.35),
   "seat-breakaway-chair": {
     create: () =>
       AutoMovieArchetypeSeat.create(

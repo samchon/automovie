@@ -1,3 +1,5 @@
+import { GATE_BANDS } from "../../internal/building-openings/GATE_BANDS";
+import { GATE_BUILD } from "../../internal/building-openings/GATE_BUILD";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { vclose } from "@automovie/config";
 import type {
@@ -207,17 +209,17 @@ describe("a gate", (): void => {
       near(site(gate.model.affordances, "passage").height!, cabinet, "passage height");
       if (kind === "turnstile") {
         const [low, high] = span(gate.reader, "y", ["arm"]);
-        near((low + high) / 2, 0.838, "arm height");
-        near(high - low, 0.032, "arm diameter");
+        near((low + high) / 2, GATE_BANDS.turnstile.barrier!.value, "arm height");
+        near(high - low, GATE_BANDS.turnstile.arm!.value, "arm diameter");
         near(
           span(gate.reader, "x", ["arm"])[1] - span(gate.reader, "x", ["cabinet-right"])[1],
-          0.416,
+          GATE_BANDS.turnstile.reach!.value,
           "arm length",
         );
       } else {
         const [low, high] = span(gate.reader, "y", ["wing-left", "wing-right"]);
-        near(low, 0.2, "wing foot");
-        near(high, 0.94, "wing top");
+        near(low, GATE_BUILD.wing.foot, "wing foot");
+        near(high, GATE_BANDS.speedGate.barrier!.value, "wing top");
       }
     });
 

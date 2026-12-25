@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { FIELD_GUN_CARRIAGE } from "../../internal/firearm-geometry/FIELD_GUN_CARRIAGE";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
@@ -13,8 +15,8 @@ import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
-const POUND: number = 0.45359237;
-const INCH: number = 0.0254;
+const POUND: number = AutoMovieArchetypeUnits.POUND;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 function near(actual: number, expected: number, label: string): void {
   assert.ok(
@@ -206,7 +208,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   test("stands the trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, weighing piece and carriage", (): void => {
     const { publication, reader } = buildGun();
     const trunnions = affordance(publication, "elevation").frame.translation;
-    near(trunnions.y, 43.1 * INCH, "trunnions' height");
+    near(trunnions.y, FIELD_GUN_CARRIAGE.trunnionHeight, "trunnions' height");
     near(trunnions.z, -0.5 * INCH, "trunnions behind the axle");
     const part = assemblyParts(publication);
     for (const wheel of ["wheel-left", "wheel-right"]) {
@@ -253,7 +255,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const { publication } = buildGun();
     const vent = affordance(publication, "vent");
     const lean: number = (80 * Math.PI) / 180;
-    near(vent.frame.translation.y, (43.1 + 10.3 / 2) * INCH, "on the breech's top");
+    near(vent.frame.translation.y, FIELD_GUN_CARRIAGE.trunnionHeight + (10.3 / 2) * INCH, "on the breech's top");
     near(
       vent.frame.translation.z,
       (34.91 -

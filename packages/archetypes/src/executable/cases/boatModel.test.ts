@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IAutoMovieModelPublication } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -62,9 +63,9 @@ describe("a boat's catalogue hulls", (): void => {
   });
 
   for (const [kind, draft] of [
-    ["rowboat", 5 * 0.0254],
-    ["canoe", 4 * 0.0254],
-    ["launch", 18 * 0.0254],
+    ["rowboat", 5 * AutoMovieArchetypeUnits.INCH],
+    ["canoe", 4 * AutoMovieArchetypeUnits.INCH],
+    ["launch", 18 * AutoMovieArchetypeUnits.INCH],
   ] as const)
     test(`stands a ${kind} at its cited draft and reports one that sinks deeper`, (): void => {
       // A canoe's seat height is drawn; any value of its band leaves the draft alone.
@@ -74,7 +75,7 @@ describe("a boat's catalogue hulls", (): void => {
         ...(kind === "canoe" && {
           model: "prospector16" as const,
           layup: "fiberglass" as const,
-          seatHeight: 8 * 0.0254,
+          seatHeight: 8 * AutoMovieArchetypeUnits.INCH,
         }),
       };
       const { affordances, dimensions } = requireArchetypeFixture(

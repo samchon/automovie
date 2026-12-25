@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { GLOVE_REFERENCE } from "../../internal/wearable-geometry/GLOVE_REFERENCE";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
 import { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
@@ -10,7 +12,7 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** The avoirdupois ounce, kilograms. */
 const OUNCE: number = 0.028349523125;
@@ -112,13 +114,13 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the surface is as wide as the box",
         read: { type: "size", site: "top", of: "width" },
-        equals: 0.7,
+        equals: GYM_INPUTS.plyo.width,
         within: 1e-9,
       },
       {
         name: "the surface is as deep as the box",
         read: { type: "size", site: "top", of: "depth" },
-        equals: 0.55,
+        equals: GYM_INPUTS.plyo.depth,
         within: 1e-9,
       },
     ],
@@ -219,7 +221,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
           parts: ["index", "middle", "ring", "little"],
           along: "x",
         },
-        equals: 7.75 * INCH,
+        equals: GLOVE_REFERENCE.fielder.width,
         within: 1e-9,
       },
       {
@@ -263,7 +265,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "pocket" },
           along: "x",
         },
-        equals: (-7.75 * INCH) / 4,
+        equals: (-GLOVE_REFERENCE.fielder.width) / 4,
         within: 1e-9,
       },
       {
@@ -275,7 +277,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the web leaves 3 1/2 in between the palm and the thumb at the crotch",
         read: { type: "extent", parts: ["crotch"], along: "x" },
-        equals: 3.5 * INCH,
+        equals: GLOVE_REFERENCE.fielder.webBottom,
         within: 1e-9,
       },
       MASS_PROMISE,
@@ -387,7 +389,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the mitt is the 15 1/2 in the rules allow from top to bottom",
         read: { type: "extent", along: "z" },
-        equals: 15.5 * INCH,
+        equals: GLOVE_REFERENCE.catcher.length,
         within: 1e-9,
       },
       {

@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -9,8 +10,8 @@ import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetyp
 import { AutoMovieArchetypeSled } from "./AutoMovieArchetypeSled";
 
 const gym = GYM_INPUTS.sled;
-const INCH = 0.0254;
-const POUND = 0.45359237;
+const INCH = AutoMovieArchetypeUnits.INCH;
+const POUND = AutoMovieArchetypeUnits.POUND;
 /** The maker's two sleds. */
 const SLICE = { length: 27.5 * INCH, width: 22.75 * INCH, height: 37.25 * INCH, mass: 65 * POUND } as const;
 const ECHO_DOG = { length: 36.5 * INCH, width: 25 * INCH, height: 37.5 * INCH, mass: 87 * POUND } as const;

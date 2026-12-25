@@ -1,3 +1,8 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { TABLE_TENNIS_TABLE_REFERENCE } from "../../internal/racquet-geometry/TABLE_TENNIS_TABLE_REFERENCE";
+import { VOLLEYBALL_NET_CLASSES } from "../../internal/field-and-court/VOLLEYBALL_NET_CLASSES";
+import { PADEL_COURT_REFERENCE } from "../../internal/sport-implements/PADEL_COURT_REFERENCE";
+import { SQUASH_COURT_REFERENCE } from "../../internal/sport-implements/SQUASH_COURT_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeBowlingLane } from "../../models/sport/court/AutoMovieArchetypeBowlingLane";
 import { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
@@ -16,7 +21,7 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** One foot, metres. */
 const FOOT: number = 12 * INCH;
@@ -325,7 +330,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           from: { site: "end" },
           to: { site: "far" },
         },
-        equals: 2.74,
+        equals: TABLE_TENNIS_TABLE_REFERENCE.length,
         within: 1e-9,
       },
       {
@@ -408,7 +413,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["net"], align: { y: "max" } },
           along: "y",
         },
-        equals: 2.43,
+        equals: VOLLEYBALL_NET_CLASSES.men.height,
         within: 1e-9,
       },
       {
@@ -465,7 +470,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["netBand"], align: { y: "max" } },
           along: "y",
         },
-        equals: 0.92,
+        equals: PADEL_COURT_REFERENCE.netEnd,
         within: 1e-12,
       },
       partReaches("leftNetPost", "x", "max", 5),
@@ -578,7 +583,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["leftWall"], align: { x: "min" } },
           along: "x",
         },
-        equals: 6.4,
+        equals: SQUASH_COURT_REFERENCE.width,
         within: 1e-12,
       },
       {
@@ -589,7 +594,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["frontWall"], align: { y: "max" } },
           along: "y",
         },
-        equals: 4.57,
+        equals: SQUASH_COURT_REFERENCE.front,
         within: 1e-12,
       },
       {
@@ -600,7 +605,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["tin"], align: { y: "max" } },
           along: "y",
         },
-        equals: 0.48,
+        equals: SQUASH_COURT_REFERENCE.tin,
         within: 1e-12,
       },
       ...placedAt("t", { x: 0, y: 0, z: 9.75 / 2 - 5.44 }),

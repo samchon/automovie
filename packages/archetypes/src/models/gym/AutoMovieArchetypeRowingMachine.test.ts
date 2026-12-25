@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,7 +11,7 @@ import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachi
 
 const gym = { ...GYM_INPUTS.rower, legs: "standard" } as const;
 /** The maker's machine on its standard legs: a seat 14 in high, 57 lb in all. */
-const STANDARD = { seatHeight: 14 * 0.0254, mass: 57 * 0.45359237 } as const;
+const STANDARD = { seatHeight: 14 * AutoMovieArchetypeUnits.INCH, mass: 57 * AutoMovieArchetypeUnits.POUND } as const;
 /** An author's own short machine for a child, low and closed, on no maker's legs. */
 const short = {
   legs: "specimen", length: 1.7, width: 0.5, seatHeight: 0.28, mass: 18, chain: 0.004,

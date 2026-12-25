@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
@@ -99,7 +100,7 @@ function near(actual: number, expected: number, label: string): void {
  * The New Jersey section: a 24 in base under a 3 in curb, the slope breaking
  * 13 in above the ground at 10 in across, and a 6 in top 32 in high.
  */
-const IN: number = 0.0254;
+const IN: number = AutoMovieArchetypeUnits.INCH;
 
 describe("the Jersey barrier's section", (): void => {
   for (const seed of [undefined, 1, 2, 3, 4, 5])

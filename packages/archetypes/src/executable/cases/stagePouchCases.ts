@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeStagePouch } from "../../models/weapons/AutoMovieArchetypeStagePouch";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -29,7 +30,7 @@ function inTin(site: string): IArchetypePromise {
       to: { parts: ["box"], align: { y: "max" } },
       along: "y",
     },
-    equals: 2.7 * 0.0254,
+    equals: 2.7 * AutoMovieArchetypeUnits.INCH,
     within: 1e-9,
   };
 }
