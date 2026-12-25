@@ -1,9 +1,11 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySurfaceGapOperations,
+} from "@automovie/geometry";
 
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { placePoint } from "./placePoint";
-import { surfaceTriangle } from "./surfaceTriangle";
 
 /**
  * Find the two nearest triangles of two surfaces by walking both trees together.
@@ -24,8 +26,9 @@ export function searchSurfaces(
   places: Float64Array,
   within: number,
   touch: number,
-  { separation, found }: IClearanceWorkspace,
+  { separation, triangles: [triangleA, triangleB], found }: IClearanceWorkspace,
 ): number {
+  const { fillSurfaceGapTriangle } = AutoMovieGeometrySurfaceGapOperations;
   const ballsA: Float64Array = placeBalls(a, atA), ballsB: Float64Array = placeBalls(b, atB);
   const cornersA: number = SURFACE_TREE_HEADER +
     8 * a[0]!, cornersB: number = SURFACE_TREE_HEADER +
@@ -47,16 +50,18 @@ export function searchSurfaces(
         9 * b[fromB +
         6]!;
       for (let one: number = firstA; one < firstA + 9 * countA; one += 9) {
-        const triangle: Separation.ISeparationCore = surfaceTriangle(a, one);
+        fillSurfaceGapTriangle(triangleA, a, one, null, 0);
         for (
           let other: number = firstB;
           other < firstB + 9 * countB;
           other += 9
-        )
+        ) {
+          fillSurfaceGapTriangle(triangleB, b, other, null, 0);
           if (
-            Separation.separateCores(triangle, places, atA, surfaceTriangle(b, other), places, atB, Math.min(within, least), separation, found)
+            Separation.separateCores(triangleA, places, atA, triangleB, places, atB, Math.min(within, least), separation, found)
           )
             least = found.distance;
+        }
       }
       return;
     }
