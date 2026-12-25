@@ -12,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { SAME } from "../internal/loose-simulation/SAME";
 import { simulateLoose } from "../internal/loose-simulation/simulateLoose";
 import type { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
@@ -615,6 +616,13 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Restitution that was taken. */
     readonly restitution: number;
   }
+
+  /**
+   * Seconds within which two instants of {@link simulate} count as one.
+   *
+   * Compare the events of two answers with it: what moved by more happened at another instant.
+   */
+  export const SAME_INSTANT: number = SAME;
 
   /**
    * Step everything that has its own mechanics through time.
