@@ -43,9 +43,15 @@ const stateOf = ({ bodies }: IAutoMovieResolvedStaging, apart: Partial<IAutoMovi
   relations: [],
 });
 
+function withArm<Value>(work: (timed: AutoMovieKinematicsStepPlaying.ITimed) => Value): Value {
+  const previous = { ...STAGE, bodies: [placeBody("arm", RIG, {}, true), ...STAGE.bodies.slice(1)] };
+  const earlier = withTimed(previous, ({ staging }) => stateOf(staging, {}));
+  return withTimed(STAGE, work, earlier);
+}
+
 /** Work on the staging that goes on from the state. */
 const goOn = <Value>(work: (timed: AutoMovieKinematicsStepPlaying.ITimed) => Value): Value =>
-  withTimed(STAGE, (timed) => work({ ...timed, staging: continueStaging(timed.staging, stateOf(timed.staging, { parted: [OFF], opened: [LOOP] })) }));
+  withArm((timed) => work({ ...timed, staging: continueStaging(timed.staging, stateOf(timed.staging, { parted: [OFF], opened: [LOOP] })) }));
 
 describe("A thing that goes on after it came apart", (): void => {
   test("what is off and what let go is handed on, also without a loose part, and nothing where all holds", (): void => {
@@ -53,7 +59,7 @@ describe("A thing that goes on after it came apart", (): void => {
       const { loose, values } = staging.bodies[0]!.start!;
       assert.deepEqual([loose?.parted, loose?.opened, loose?.frames, loose?.velocities, [...values]], [[OFF], [LOOP], FRAMES, SPEEDS, [10, 20]]);
     });
-    withTimed(STAGE, ({ staging }) => assert.equal(continueStaging(staging, stateOf(staging, {})).bodies[0]!.start!.loose, undefined));
+    withArm(({ staging }) => assert.equal(continueStaging(staging, stateOf(staging, {})).bodies[0]!.start!.loose, undefined));
   });
 
   test("a loop that let go binds no pose any more, and every other rig stays the same", (): void => {
@@ -64,7 +70,7 @@ describe("A thing that goes on after it came apart", (): void => {
       assert.notEqual(engaged.bodies[0]!.rig.digest, staging.bodies[0]!.rig.digest);
       assert.equal(engaged.bodies[1], staging.bodies[1]);
     });
-    withTimed(STAGE, ({ staging }) => {
+    withArm(({ staging }) => {
       assert.equal(engageBodies(staging, null, openedOf(staging, null)), staging);
       assert.deepEqual([...openedOf(staging, stateOf(staging, { opened: [LOOP] }))], [["arm", [LOOP]]]);
     });

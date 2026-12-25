@@ -32,12 +32,15 @@ const stateOf = ({ bodies }: IAutoMovieResolvedStaging): IAutoMovieStagedState =
   })),
   relations: [],
 });
-/** The drive in which no body states where it begins. */
+/** The path places the cart, the previous motion places the box and the crate has a start. */
 const open = (): IAutoMovieStaging => {
   const drive: IAutoMovieStaging = createDrive([]);
-  return { ...drive, bodies: drive.bodies.map(({ start: _start, ...body }) => body) };
+  return { ...drive, bodies: drive.bodies.map(({ start, ...body }) => body.id === "crate" ? { ...body, start } : body) };
 };
-const readOf = (staging: IAutoMovieStaging, work: (staging: IAutoMovieResolvedStaging) => void): void => withTimed(staging, (timed) => work(timed.staging));
+const readOf = (staging: IAutoMovieStaging, work: (staging: IAutoMovieResolvedStaging) => void): void => {
+  const earlier = withTimed(createDrive([]), (timed) => stateOf(timed.staging));
+  withTimed(staging, (timed) => work(timed.staging), earlier);
+};
 
 describe("A staging that goes on from an earlier motion", (): void => {
   test("a body without a start begins where it was, with the speeds that it had", (): void => {
@@ -53,7 +56,7 @@ describe("A staging that goes on from an earlier motion", (): void => {
   });
 
   test("a body takes its loose parts over as they were, and one without any gets none", (): void => {
-    withTimed(open(), ({ staging }) => {
+    readOf(open(), (staging) => {
       const loose ={ loose: [Float32Array.of(3, 0.5, 0)], looseSpeeds: [Float32Array.of(0, 0, 2)], cells: [null], rest: [Float64Array.of(0, -0.6, 0)], memory: [Float64Array.of(7)] };
       const corded: IAutoMovieResolvedStaging = {
         ...staging,

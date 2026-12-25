@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -20,12 +21,16 @@ import { read } from "../read";
  *
  * The services answer only while `work` runs, because their records belong to one request.
  */
-export function withTimed<Value>(staging: IAutoMovieStaging, work: (timed: AutoMovieKinematicsStepPlaying.ITimed) => Value): Value {
+export function withTimed<Value>(
+  staging: IAutoMovieStaging,
+  work: (timed: AutoMovieKinematicsStepPlaying.ITimed) => Value,
+  continues?: IAutoMovieStagedState,
+): Value {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
   const answer: Value = read(db, (context) => {
     const passes = register(context);
-    const declared = valueOf(AutoMovieKinematicsStagingOpening.read({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+    const declared = valueOf(AutoMovieKinematicsStagingOpening.read({ passes, staging, ...(continues && { continues }), rig: () => { throw new Error("Every body states its rig in place."); } }));
     const ways = valueOf(AutoMovieKinematicsWayLaying.lay({ passes, ...declared }));
     return work(valueOf(AutoMovieKinematicsTimeSetting.set({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } })));
   });
