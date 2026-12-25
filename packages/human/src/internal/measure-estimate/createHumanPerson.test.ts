@@ -1,4 +1,4 @@
-import { PEOPLE, nclose } from "@automovie/config";
+import { nclose } from "@automovie/config";
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { completeHumanMeasures } from "../model/completeHumanMeasures";
+import { PEOPLE } from "../test/people/PEOPLE";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 
 const { fromRecord } = AutoMovieHumanParameters;

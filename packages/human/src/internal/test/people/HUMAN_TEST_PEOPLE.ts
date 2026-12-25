@@ -1,7 +1,6 @@
-import { PEOPLE } from "@automovie/config";
-
 import { createHumanPerson } from "../../measure-estimate/createHumanPerson";
 import type { IHumanTestPerson } from "./IHumanTestPerson";
+import { PEOPLE } from "./PEOPLE";
 
 const person = (name: keyof typeof PEOPLE): IHumanTestPerson => {
   const { massKg, parameters } = createHumanPerson(PEOPLE[name]);

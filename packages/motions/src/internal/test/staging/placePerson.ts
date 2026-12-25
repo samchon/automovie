@@ -1,29 +1,29 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { PEOPLE } from "@automovie/config";
 import { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieHumanInput, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IPlacedModel } from "./IPlacedModel";
-import { assure } from "./assure";
 import { turnedBy } from "../../statement/turnedBy";
+import type { IPlacedModel } from "./IPlacedModel";
+import { STAGED_PEOPLE } from "./STAGED_PEOPLE";
+import { assure } from "./assure";
 
 /**
  * One of the known people who stands with hanging arms and faces +Z.
  *
- * @param props.person Name of the person in `PEOPLE`.
+ * @param props.person Name of the person in `STAGED_PEOPLE`.
  * @param props.at The ground below the hips.
  * @param props.facing Degrees by which the person is turned about the vertical.
  * @param props.values Coordinates that differ from standing at rest.
  */
 export function placePerson(props: {
   readonly id: string;
-  readonly person: keyof typeof PEOPLE;
+  readonly person: keyof typeof STAGED_PEOPLE;
   readonly at: IAutoMovieVector3;
   readonly facing?: number;
   readonly values?: readonly IAutoMovieStagingValue[];
 }): IPlacedModel {
   const { id, person, at, facing = 0, values = [] } = props;
-  const declaration: IAutoMovieHumanInput = { type: "human", id, ...AutoMovieHumanParameters.fromRecord(PEOPLE[person]) };
+  const declaration: IAutoMovieHumanInput = { type: "human", id, ...AutoMovieHumanParameters.fromRecord(STAGED_PEOPLE[person]) };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const rig = compiler.model.product(declaration, { type: "rig" });
   compiler.close();
