@@ -42,15 +42,21 @@ export namespace AutoMovieArchetypeMattress {
    *   middle with `+Y` up; the seat runs the `length` and reaches half the
    *   `width` in.
    *
-   * It has no lift grips: it lies flat on the floor, so no finger gets under it,
-   * and it is too thick for a hand to close round. Two people who carry it tip it
-   * up first by the edge at `leftSide` or `rightSide`.
+   * - `frontLeftGrip`, `frontRightGrip`: with a stated `footLift`, where a flat hand
+   *   lifts its foot edge from below, near the corners on `+X` and `-X`, `+Y` down and
+   *   `+Z` in under it. They go along as the edge bends up.
+   *
+   * It is too thick for a hand to close round, and on a floor no finger gets under it.
+   * Two people who carry it tip it up first by the edge at `leftSide` or `rightSide`.
    */
-  export type Affordance = "leftSide" | "rightSide" | "top";
+  export type Affordance = "leftSide" | "rightSide" | "top" | "frontLeftGrip" | "frontRightGrip";
 
   /**
    * Optional ID, thickness in metres, mass in kilograms, how it gives, and a UK
    * catalogue size or a specimen's own width and length.
+   *
+   * `footLift` is how far a hand can bend its foot edge up, metres: the channel `footLift`
+   * does so from 0 to 1, while the rest lies. Absent, the mattress is stiff.
    */
   export type IParams = Pick<
     AutoMovieArchetypeBed.IMattressParams,
@@ -64,5 +70,5 @@ export namespace AutoMovieArchetypeMattress {
     | "mass"
     | "squeeze"
     | "color"
-  >;
+  > & { readonly footLift?: number };
 }

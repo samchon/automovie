@@ -16,6 +16,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
@@ -55,7 +56,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
  * whoever plays the case, and what stands in the room is where it is.
  *
  * A towel, a cover and a sheet are cloth that the hands take and lead. The linen on its board and the cloth on the mirror stay flat. The back of the jacket keeps its form, since the hanger
- * bears it by its shoulders, and its fronts and sleeves are limp. The mattress is lifted as one piece and gives way under a load. Water leaves the rose of the can while it is tipped, and ends at the soil.
+ * bears it by its shoulders, and its fronts and sleeves are limp. A mattress gives way under a load, and its foot edge bends up in a hand. Water leaves the rose of the can while it is tipped, and ends at the soil.
  */
 export function houseworkCases(): readonly IStagedCase[] {
   return [
@@ -174,22 +175,18 @@ function makesBed(): IStagedCase {
   });
 }
 
-/** One hand lifts the near edge of a mattress while the other one brings the hem of the sheet below it, lets go and pushes it farther in. */
+/** One hand bends the foot edge of a mattress up while the other one brings the hem of the sheet below it, lets go and pushes it farther in. */
 function tucksCorner(): IStagedCase {
-  const [near, half, thickness, degrees] = [0.36, { x: 0.95, z: 0.45 }, 0.18, 6.5];
-  const [mattress, hem, palm] = [onPart("mattress"), onPart("sheet", "hem"), onPart("a", "rightPalm")];
-  // It turns about the lower edge at its far side.
-  const tilted = (angle: number): IAutoMovieFrameReference => {
-    const up = inclined(AXES.up, AXES.ahead, angle);
-    return outAt({ x: 0, y: BED + half.z * up.z, z: near + 2 * half.z - half.z * up.y }, up, AXES.left);
-  };
+  const [near, half, thickness] = [0.36, { x: 0.45, z: 0.95 }, 0.18];
+  const [hem, palm] = [onPart("sheet", "hem"), onPart("a", "rightPalm")];
+  const lifted = (when: number, value: number) => ({ when, values: [{ of: "footLift", value }] as const });
   const below = (z: number): IAutoMovieFrameReference => outAt({ x: -0.12, y: BED + 0.03, z }, AXES.up, AXES.ahead);
   const lies = { x: 0, y: BED, z: near + half.z } as const;
-  // It lies across the way with its left side to the person, and a palm goes below that side.
-  const [pushed, edge] = [at("brings hem/arrival3", 0.1), outAt({ x: half.z - 0.05, y: 0, z: 0.2 }, AXES.down, AXES.right, mattress)];
+  // Its foot is toward the person, so its right corner is at their left.
+  const [pushed, edge] = [at("brings hem/arrival3", 0.1), onPart("mattress", "frontRightGrip")];
   return companyCase("housework-tuck-corner", {
     seconds: 0.3 + 0.9 + 0.5 + 1.8 + 0.8 + 0.4,
-    things: () => [lying(AutoMovieArchetypeMattress.create({ location: here(), id: "mattress", sizes: "specimen", width: 2 * half.z, length: 2 * half.x, thickness, mass: 14, squeeze: GIVES.mattress }), { at: lies, facing: 90 })],
+    things: () => [lying(AutoMovieArchetypeMattress.create({ location: here(), id: "mattress", sizes: "specimen", width: 2 * half.x, length: 2 * half.z, thickness, mass: 14, squeeze: GIVES.mattress, footLift: 0.125 }), { at: lies, facing: 180 })],
     boxes: [
       // The base of the bed is a plain box, narrower than the mattress, so a hand reaches below the edge.
       // The models of a bed have their own mattress as one piece with the base, which no hand can lift.
@@ -197,9 +194,9 @@ function tucksCorner(): IStagedCase {
       softThing.cloth({ id: "sheet", width: 0.6, length: 0.7, matter: "linen", at: { x: -0.12, y: BED + thickness + 0.002, z: near - 0.2 + 0.35 }, sites: { hem: [4, 0] } }),
     ],
     does: () => [
-      thingStays("mattress", at("lifts/begin")),
-      ...steadies("left lifts", "left", BEGIN, { a: edge, b: facing(onPart("a", "leftPalm")), hold: nearly(40) }, 0.8, "lifts/arrival2", 0.4),
-      propAct.leads("lifts", at(STAGE_START.id, 1.2), mattress, [[tilted(degrees), 0.5], [tilted(degrees), 1.8], [tilted(0), 0.4]]),
+      thingStays("mattress"),
+      ...steadies("left lifts", "left", BEGIN, { a: edge, b: facing(onPart("a", "leftPalm")), hold: nearly(40) }, 0.8, "lifts/key4", 0.4),
+      AutoMovieMotionPosture.play({ id: "lifts", location: here(), from: STAGE_START, body: "mattress", pace: { type: "keyed" }, keys: [lifted(0, 0), lifted(1.2, 0), lifted(0.5, 1), lifted(1.8, 1), lifted(0.4, 0)] }),
       // The hem hangs before the edge with its upper side to the person, so the fingers come to it from above.
       ...takesMatter({ id: "brings hem", side: "right", site: hem, from: BEGIN, reaches: 1.1, fingers: AXES.back, places: [[outAt({ x: -0.12, y: BED + 0.03, z: near - 0.04 }, AXES.up, AXES.back), 0.3], [outAt({ x: -0.12, y: BED + 0.03, z: near + 0.12 }, AXES.up, AXES.back), 0.4]], until: pushed }),
       propAct.leads("tucks", pushed, facing(palm), [[below(near - 0.02), 0.35], [below(near + 0.12), 0.35], [below(near - 0.02), 0.3]], nearly(30)), propAct.home(at("tucks/arrival2"), "right", 0.7),

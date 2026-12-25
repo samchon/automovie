@@ -2,13 +2,15 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
+import { scaled } from "../authored-measures/scaled";
+import { bentByShare } from "../bending-parts/bentByShare";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { MATTRESS_COLOR } from "./MATTRESS_COLOR";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 
-/** A mattress resting directly on the floor. */
+/** A mattress resting directly on the floor. With a stated `footLift` its foot edge bends up. */
 export function createMattressArchetype(
   params: AutoMovieArchetypeMattress.IParams,
   seed?: number,
@@ -20,6 +22,15 @@ export function createMattressArchetype(
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
   const mass = { dimension: "mass" } as const;
+  const lift = bentByShare<AutoMovieArchetypeBed.Dimension>({
+    name: "footLift",
+    part: "mattress",
+    about: { x: 1, y: 0, z: 0 },
+    sag: params.footLift,
+    start: scaled(1 - FLAP, length),
+    length: scaled(FLAP, length),
+    held: "first",
+  });
 
   return {
     type: "model",
@@ -41,8 +52,37 @@ export function createMattressArchetype(
         child: { part: "mattress", align: { y: "min" } },
       },
     ],
-    sites: touching(declareBedSites("mattress", width, length)),
-    rig: { symmetries: sidesAlike([["leftSide", "rightSide"]]) },
+    sites: touching([
+      ...declareBedSites("mattress", width, length),
+      ...(params.footLift === undefined ? [] : CORNERS).map(([id, side, inward]) => ({
+        id,
+        at: {
+          part: "mattress",
+          align: { x: side, y: "min", z: "max" },
+          offset: { x: inward * INSET.side, z: -INSET.end },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+        },
+      } as const)),
+    ]),
+    ...(lift.bends === undefined ? {} : { bends: lift.bends }),
+    rig: {
+      ...lift.rig,
+      symmetries: sidesAlike([
+        ["leftSide", "rightSide"],
+        ...(params.footLift === undefined ? [] : [["frontLeftGrip", "frontRightGrip"]] as const),
+      ]),
+    },
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }
+
+/** The share of the length that bends as the foot edge is lifted, an estimate. */
+const FLAP: number = 0.4;
+
+/** Metres from the side and from the foot end to the middle of a hand under a corner, chosen. */
+const INSET = { side: 0.25, end: 0.05 } as const;
+
+const CORNERS = [
+  ["frontLeftGrip", "max", -1],
+  ["frontRightGrip", "min", 1],
+] as const;

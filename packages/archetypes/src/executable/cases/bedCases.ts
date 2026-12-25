@@ -409,6 +409,27 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "bed-mattress-foot-lifted": {
+    create: () =>
+      AutoMovieArchetypeMattress.create({
+        sizes: "specimen",
+        width: 0.9,
+        length: 1.9,
+        thickness: 0.18,
+        mass: 14,
+        footLift: 0.125,
+      }),
+    state: { footLift: 1 },
+    promises: [
+      stands("the rest of the mattress stays on the floor", { parts: ["mattress"], align: { y: "min" } }, 0),
+      ...["frontLeftGrip", "frontRightGrip"].map((site): IArchetypePromise => ({
+        name: `${site} comes up with the foot edge`,
+        read: { type: "distance", from: { at: { y: 0 } }, to: { site }, along: "y" },
+        least: 0.09,
+        most: 0.125,
+      })),
+    ],
+  },
   "bed-mattress-specimen-of-a-catalogue-size": {
     create: () =>
       AutoMovieArchetypeMattress.create({
