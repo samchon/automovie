@@ -456,33 +456,38 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     type: "garment",
     id,
     name: id,
-    density: 0.2,
-    spacing: 0.25,
-    pieces: [
-      {
-        id: "panel",
-        grain: { x: 0, y: 1 },
-        placement: { translation: { x: 0, y: 0, z }, turn: {} },
-        runs: [
-          { id: "top", from: { x: 0, y: 0 }, allowance: 0 },
-          { id: "right", from: { x: 0.5, y: 0 }, allowance: 0 },
-          { id: "bottom", from: { x: 0.5, y: 0.5 }, allowance: 0 },
-          { id: "left", from: { x: 0, y: 0.5 }, allowance: 0 },
-        ],
+    density: layer.fabric.density,
+    spacing: 0.1,
+    pieces: (["front", "back"] as const).map((pieceId) => ({
+      id: pieceId,
+      grain: { x: 0, y: 1 },
+      placement: {
+        translation: { x: 0, y: 0, z: pieceId === "front" ? z : -z },
+        turn: { y: pieceId === "front" ? 0 : 180 },
       },
-    ],
-    seams: [],
-    folds: [{ id: "crease", piece: "panel", points: [{ x: 0, y: 0.25 }, { x: 0.5, y: 0.25 }], degrees: 15 }],
+      runs: [
+        { id: "waist", from: { x: 0.15, y: 0 }, allowance: 0, opening: "waist" },
+        { id: "left", from: { x: -0.15, y: 0 }, allowance: 0 },
+        { id: "hem", from: { x: -0.15, y: -0.2 }, allowance: 0, opening: "hem" },
+        { id: "right", from: { x: 0.15, y: -0.2 }, allowance: 0 },
+      ],
+    })),
+    seams: ([["left", "right"], ["right", "left"]] as const).map(([a, b]) => ({
+      id: a,
+      a: [{ panel: "front", edge: a, from: 0, to: 1 }],
+      b: [{ panel: "back", edge: b, from: 1, to: 0 }],
+    })),
   });
   let wearCalls: number = 0;
   const wearSpy = vi.spyOn(AutoMoviePhysicsGarment, "wear").mockImplementation((given, support) => {
     ++wearCalls;
-    const count: number = given.topology!.masses.length;
-    const positions: Float64Array = new Float64Array(3 * count);
-    for (let i: number = 0; i < count; ++i) {
-      positions[3 * i] = support.at.x + 0.01 * i;
-      positions[3 * i + 1] = support.at.y;
-      positions[3 * i + 2] = support.at.z + support.clearance;
+    const topology = given.topology!;
+    const positions: Float64Array = new Float64Array(3 * topology.masses.length);
+    for (const [row, id] of topology.particles.entries()) {
+      const flat = topology.flat[row]!;
+      positions[3 * id] = support.at.x + flat.x;
+      positions[3 * id + 1] = support.at.y + flat.y;
+      positions[3 * id + 2] = support.at.z + support.clearance;
     }
     return {
       success: true,
@@ -559,7 +564,9 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     const first = compiler.model.product(makeDressing(), { type: "fit" });
     const equal = compiler.model.product(makeDressing(), { type: "fit" });
     const recolored = compiler.model.product(makeDressing({ color: "#145c78" }), { type: "fit" });
-    assert.ok(first.success && equal.success && recolored.success);
+    assert.ok(first.success, first.success ? "" : JSON.stringify(first.errors));
+    assert.ok(equal.success, equal.success ? "" : JSON.stringify(equal.errors));
+    assert.ok(recolored.success, recolored.success ? "" : JSON.stringify(recolored.errors));
     assert.equal(layerExecutions.length, 1);
     assert.equal(wearCalls, 2);
     // Distinct fit/update closures per request and distinct display colours.
@@ -603,7 +610,7 @@ test("reuses a detached complete diagnostic report and draw separately from good
     indices: [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0],
     joints: {},
   };
-  const outer = { ...layer, id: "outer", at: { x: 0, y: 0, z: 1.5 }, color: "#00ff00" };
+  const outer = { ...layer, id: "outer", at: { x: 0, y: 0, z: 1.02 }, clearance: 0.03, color: "#00ff00" };
   const placed = placeDressingLayers(surface, [layer, outer], [cut, cut], {});
   assert.ok(placed.success);
   let clearanceCalls: number = 0;
@@ -676,7 +683,8 @@ test("reuses a detached complete diagnostic report and draw separately from good
 
   // One vertex edit reruns clearance once per layer.
   const editedSkin: number[] = [...skinA];
-  editedSkin[2] = 1.001;
-  fit.value.update(editedSkin, [new Float32Array(9), new Float32Array(9)], false);
+  editedSkin[11] = -0.001;
+  const edited = fit.value.update(editedSkin, [new Float32Array(9), new Float32Array(9)], false);
+  assert.equal(edited.success, false);
   assert.equal(clearanceCalls, 8);
 });
