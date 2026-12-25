@@ -278,7 +278,7 @@ describe("a car", (): void => {
           return [min, max];
         };
         const van: boolean = spec.kind === "van";
-        const load = car.model.affordances.find((site) => site.id === (van ? "cargo" : "bed"))!;
+        const load = car.model.affordances.find((site) => site.id === (van ? "cargo" : "inside"))!;
         near(
           load.frame.translation.z + load.depth! / 2,
           span(van ? "bulkhead" : "cab-back")[0],

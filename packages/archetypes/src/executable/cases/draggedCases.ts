@@ -92,7 +92,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the load beds over the whole measured bed",
-        read: { type: "size", site: "bed", of: "depth" },
+        read: { type: "size", site: "inside", of: "depth" },
         equals: { read: { type: "extent", parts: ["bed"], along: "z" } },
         within: 1e-9,
       },
@@ -103,7 +103,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the bed spans the sledge's width",
-        read: { type: "size", site: "bed", of: "width" },
+        read: { type: "size", site: "inside", of: "width" },
         equals: { read: { type: "dimension", id: "width" } },
       },
       {
@@ -111,7 +111,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "bed" },
+          to: { site: "inside" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },

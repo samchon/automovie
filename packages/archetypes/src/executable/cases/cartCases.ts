@@ -217,16 +217,16 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-wagon-army-1882": {
     create: () => AutoMovieArchetypeCart.create({ kind: "wagon", ...WAGON_BODY }),
     promises: [
-      stands("the bed is centred across the wagon", "bed", "x", 0),
+      stands("the bed is centred across the wagon", "inside", "x", 0),
       {
         name: "the bed is 3 ft 6 in wide inside",
-        read: { type: "size", site: "bed", of: "width" },
+        read: { type: "size", site: "inside", of: "width" },
         equals: 42 * IN,
         within: 1e-9,
       },
       {
         name: "the bed is 10 ft long inside",
-        read: { type: "size", site: "bed", of: "depth" },
+        read: { type: "size", site: "inside", of: "depth" },
         equals: 120 * IN,
         within: 1e-9,
       },
@@ -235,7 +235,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "bed" },
+          to: { site: "inside" },
           along: "y",
         },
         least: 29 * IN,

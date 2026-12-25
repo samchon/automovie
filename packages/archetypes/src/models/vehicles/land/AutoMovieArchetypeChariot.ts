@@ -49,8 +49,8 @@ export namespace AutoMovieArchetypeChariot {
 
   /**
    * The carts' shared affordance ids, documented on
-   * `AutoMovieArchetypeCart.Affordance`. A chariot has `coupling`, `floor`,
-   * `rim`, `leftSpin` and `rightSpin`.
+   * `AutoMovieArchetypeCart.Affordance`. A chariot has `coupling`, `inside`,
+   * `edge`, `leftSpin` and `rightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

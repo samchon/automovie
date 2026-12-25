@@ -125,20 +125,20 @@ describe("a lift of the stock elevator", (): void => {
   test("stands the car and each landing with floor and sill surfaces at the rest stop", (): void => {
     const place = compile(lift());
     const display = requireArchetypeFixture(environmentCompiler.environment.display(place));
-    for (const part of [
-      "cab",
-      "stops/lobby/landing",
-      "stops/deck/landing",
-      "stops/roof/landing",
-    ])
+    for (const [part, expected] of [
+      ["cab", ["inside", "sillEdge"]],
+      ["stops/lobby/landing", ["floor", "sill"]],
+      ["stops/deck/landing", ["floor", "sill"]],
+      ["stops/roof/landing", ["floor", "sill"]],
+    ] as const)
       assert.deepEqual(
-        ["floor", "sill"].map(
+        expected.map(
           (site) =>
             display
               .find(({ placement }) => placement === `yard/lift/${part}`)
               ?.model.affordances?.find(({ id }) => id === site)?.id,
         ),
-        ["floor", "sill"],
+        expected,
         part,
       );
     const deck = environmentAnchor(place, "lift", "stops", "deck");

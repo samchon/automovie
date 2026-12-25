@@ -469,7 +469,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the shaft is as thick as its author states",
-        read: { type: "size", site: "shaft", of: "aperture" },
+        read: { type: "size", site: "shaftGrip", of: "aperture" },
         equals: 0.006,
         within: 1e-9,
       },

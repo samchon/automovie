@@ -84,7 +84,7 @@ describe("a boat's catalogue hulls", (): void => {
       assert.ok(Math.abs(dimensions.draft! - draft) < 1e-12);
       // The floorboards lie on the bottom board, whose underside is the keel.
       const { bottom, floor } = AutoMovieArchetypeBoat.SIZES;
-      const top = affordances.find(({ id }) => id === "floor")!.frame.translation.y;
+      const top = affordances.find(({ id }) => id === "inside")!.frame.translation.y;
       assert.ok(
         Math.abs(top - (bottom + floor.thickness - draft)) < 1e-9,
         `floor top ${top}`,

@@ -62,7 +62,7 @@ describe("AutoMovieArchetypeStageJacket", (): void => {
       const exit = jacket.affordances.find(({ id }) => id === side + "SleeveExit")!.frame.translation;
       assert.equal(exit.y, -sleeveLength);
       const through = requireArchetypeFixture(reader.read({
-        type: "direction", state: {}, from: { site: side + "SleeveOpening", axis: "z" },
+        type: "direction", state: {}, from: { site: side + "SleeveMouth", axis: "z" },
       }));
       assert.ok(Math.abs(through.unit.y + 1) <= 1e-15);
       const seam = box(jacket, side + "-side");

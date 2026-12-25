@@ -268,7 +268,7 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: sleeveDepth,
             },
-            ...sheetOf(params.sheet, "y", [`${side}SleeveOpening`]),
+            ...sheetOf(params.sheet, "y", [`${side}SleeveMouth`]),
           }),
         ),
         ...["back", "front"].map(
@@ -281,7 +281,7 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: wall,
             },
-            ...sheetOf(params.sheet, "y", [`${side}SleeveOpening`]),
+            ...sheetOf(params.sheet, "y", [`${side}SleeveMouth`]),
           }),
         ),
       ]),
