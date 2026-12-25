@@ -14,6 +14,8 @@ import { AutoMovieGeometryConstruction } from "../../geometry/construction/AutoM
 
 import { AutoMovieGeometryViewLoft } from "../../geometry/loft/AutoMovieGeometryViewLoft";
 
+import { ConstructionChecks } from "../test/engine/construction/ConstructionChecks";
+import { ConstructionRead } from "../test/engine/construction/ConstructionRead";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import { ConstructionSplitCompose } from "../test/engine/construction/ConstructionSplitCompose";
 import type {
@@ -124,6 +126,26 @@ describe("realizeConstruction identity", (): void => {
     ];
   }
 
+  /** A fill may move vertices but must keep every chart and directed edge. */
+  function checkFill(
+    probe: IAutoMovieGeometryRealization.IRealization,
+    real: IAutoMovieGeometryRealization.IRealization,
+  ): void {
+    const { coordinates, indices, positions } = real.mesh;
+    assert.deepEqual(indices, probe.mesh.indices);
+    assert.deepEqual(coordinates, probe.mesh.coordinates);
+    const directed: Set<number> = new Set();
+    const vertices: number = positions.length / 3;
+    for (let i: number = 0; i < indices.length; i += 3)
+      for (let k: number = 0; k < 3; ++k) {
+        const a: number = indices[i + k]!;
+        const b: number = indices[i + (k + 1) % 3]!;
+        assert.ok(a >= 0 && a < vertices && a !== b);
+        directed.add(a * vertices + b);
+      }
+    assert.equal(directed.size, indices.length);
+  }
+
   test("merge with fair and fills", (): void => {
     const probe: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
@@ -142,10 +164,11 @@ describe("realizeConstruction identity", (): void => {
         { name: "made", root: mergeRoot(), fills },
         { chord: 1e-3 },
       );
+    checkFill(probe, real);
     assert.deepEqual(identity(real), {
       positions: [
         3363,
-        "baf37d64d6de70f183bb6008c7e4c549fab7d4969dc5a26cd2b6410cc6da4bd8",
+        "1a7031625519c36f1384418354dcb538340cde7a122725ba539b208674d2ef6d",
       ],
       indices: [
         6156,
@@ -153,7 +176,7 @@ describe("realizeConstruction identity", (): void => {
       ],
       coordinates: [
         3363,
-        "ff1f50338a2b32ebcb87d4ce72d45bb74c72dc623b21a23386c36364658ebe99",
+        "aaaec6878cad597e748e78bf7ba6254ca92c4fa6c1bb7e095b76b5c750d0106d",
       ],
       owners: ["beam", "post", "blend.post"],
       diagnostics:
@@ -167,10 +190,15 @@ describe("realizeConstruction identity", (): void => {
         { name: "made", root: ConstructionShapes.assembly(1, "left") },
         { chord: 1e-3 },
       );
+    // Each chart recovers its vertex within a billionth of the beam radius.
+    assert.deepEqual(
+      ConstructionChecks.same(real.mesh, ConstructionRead.surfaces(real), 1e-9 * 0.03, 1e-3),
+      [],
+    );
     assert.deepEqual(identity(real), {
       positions: [
         6843,
-        "40da7b3ebd2e60b1685f9fbff942db86f0f2cbf0432bbc3cba3132d756c3e18e",
+        "bb123e882bc74f182486f7a1b6e591ffccb96a64dd22b0a31a58ed4bf56f6bd6",
       ],
       indices: [
         12744,
@@ -178,7 +206,7 @@ describe("realizeConstruction identity", (): void => {
       ],
       coordinates: [
         6843,
-        "d512afc95b863669384928d709259139c79e3294edab40d1977950394cae3958",
+        "89b6ef006bf44837ca6f1175c8e716e6ef3054cef4e13562d6dd16fb64ad05ca",
       ],
       owners: [
         "beam",
@@ -263,18 +291,19 @@ describe("realizeConstruction identity", (): void => {
         },
         { chord: 1e-3 },
       );
+    checkFill(probe, real);
     assert.deepEqual(identity(real), {
       positions: [
         6444,
-        "c46998620ce6c8abde6d7dbdedeab753c9fefc4e03273ef4a7cdbfd5270a6c3a",
+        "9b5ae999befe4547bb69c2f6b9257e320b23e85e38866d2187e311f87c9a4304",
       ],
       indices: [
         12036,
-        "67cf17fe4cdcb811c9587c4be90ece93ba50e310880de2c1a7be523a9bcecf63",
+        "cdac778b58b7c1b040dc5e1e01b220d11b0d7930700cf108a2342d589b8be415",
       ],
       coordinates: [
         6444,
-        "b62207f5833fe6218fb9b8e33c7f50e1b3bc83586df955f93a168c9683c55daa",
+        "780065e100f40cae283477f97178e835564a22ac071c16373b854f9899efc8f6",
       ],
       owners: ["trunk", "band.f.0", "band.f.1", "f.0", "f.1", "f.2"],
       diagnostics:
