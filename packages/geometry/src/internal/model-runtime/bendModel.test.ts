@@ -841,7 +841,7 @@ describe("bendModel", (): void => {
           }
           samplePoints.push({ x: sx / count, y: sy / count, z: sz / count });
         } else {
-          assert.ok(part.transform !== undefined);
+          assert.ok(part.transform !== null && part.transform !== undefined);
           samplePoints.push(part.transform.translation);
         }
       }
