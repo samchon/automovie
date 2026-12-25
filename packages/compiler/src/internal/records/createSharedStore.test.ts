@@ -67,11 +67,21 @@ describe("Caller-owned bounded shared invariant store", (): void => {
         assert.deepEqual(b0.value, a0.value);
         assert.deepEqual(takeRuns(), ["digest-a:0"]);
 
-        // Exact comparison distinguishes -0 from +0.
+        // Exact comparison distinguishes -0 from +0, and changing input back hits original.
         const neg0 = read(second.db, (context) => second.pure(context, { input: -0 }));
         assert.ok(neg0.success);
         assert.equal(neg0.value.sign, -1);
         assert.deepEqual(takeRuns(), ["digest-a:-0"]);
+
+        const one = read(second.db, (context) => second.pure(context, { input: 1 }));
+        assert.ok(one.success);
+        assert.deepEqual(one.value, { sign: 1, doubled: 2 });
+        assert.deepEqual(takeRuns(), ["digest-a:1"]);
+
+        const backTo0 = read(second.db, (context) => second.pure(context, { input: 0 }));
+        assert.ok(backTo0.success);
+        assert.deepEqual(backTo0.value, a0.value);
+        assert.deepEqual(takeRuns(), []);
 
         // Changing code version (compilerDigest) misses and stores under its own partition.
         const c0 = read(otherCode.db, (context) => otherCode.pure(context, { input: 0 }));
@@ -150,7 +160,7 @@ describe("Caller-owned bounded shared invariant store", (): void => {
     }
   });
 
-  test("Salsa durability tiers validate untouched asset subgraphs in O(1) across volatile edits", (): void => {
+  test("Salsa durability tiers validate untouched asset subgraphs in O(1) and invalidate on asset root reordering", (): void => {
     const verified: string[] = [];
     const executed: string[] = [];
     const db = createDatabase({
@@ -163,26 +173,41 @@ describe("Caller-owned bounded shared invariant store", (): void => {
       const asset = query(db, "asset", (context) =>
         context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.value,
       );
+      const modelOrder = query(db, "modelOrder", (context) =>
+        context.index("model").map((member) => member.id),
+      );
       const volatile = query(db, "volatile", (context) => {
         const shape = asset(context, "");
         const seq = context.member("sequence", "play")?.field("name")?.value ?? "";
         return `${shape?.type ?? "none"}:${seq}`;
       });
-      assert.ok(db.submit("", [box(1), sequence("play", "one")]).success);
+      const boxA = { ...box(1), id: "box" };
+      const boxB = { ...box(2), id: "boxB" };
+      assert.ok(db.submit("", [boxA, boxB, sequence("play", "one")]).success);
       assert.equal(read(db, (context) => volatile(context, "")), "box:one");
+      assert.deepEqual(read(db, (context) => modelOrder(context, "")), ["box", "boxB"]);
       verified.length = 0;
       executed.length = 0;
 
-      // Editing a low-durability sequence skips verifying the high-durability asset query.
+      // Editing a low-durability sequence skips verifying high-durability asset queries.
       assert.ok(db.submit("", { update: [sequence("play", "two")] }).success);
       assert.equal(read(db, (context) => volatile(context, "")), "box:two");
+      assert.deepEqual(read(db, (context) => modelOrder(context, "")), ["box", "boxB"]);
       assert.ok(!verified.includes("asset"));
+      assert.ok(!verified.includes("modelOrder"));
       assert.deepEqual(executed, ["volatile"]);
 
-      // Editing the high-durability model invalidates and recomputes both.
+      // Reordering high-durability roots invalidates high-durability index queries.
       verified.length = 0;
       executed.length = 0;
-      assert.ok(db.submit("", { update: [box(3)] }).success);
+      assert.ok(db.submit("", [boxB, boxA, sequence("play", "two")]).success);
+      assert.deepEqual(read(db, (context) => modelOrder(context, "")), ["boxB", "box"]);
+      assert.ok(executed.includes("modelOrder"));
+
+      // Editing a high-durability model invalidates and recomputes asset.
+      verified.length = 0;
+      executed.length = 0;
+      assert.ok(db.submit("", { update: [{ ...box(3), id: "box" }] }).success);
       assert.equal(read(db, (context) => volatile(context, "")), "box:two");
       assert.ok(executed.includes("asset"));
     } finally {

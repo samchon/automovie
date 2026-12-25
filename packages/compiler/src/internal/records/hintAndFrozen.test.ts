@@ -6,9 +6,10 @@ import { box } from "../test/box";
 import { read } from "../test/read";
 import { sequence } from "../test/sequence";
 import { createDatabase } from "./createDatabase";
+import { createSharedStore } from "./createSharedStore";
 
 describe("Record hint separation, O(1) kept keying and frozen projections", (): void => {
-  test("key excludes optimization hints from cache identity while passing live hints on cache miss", (): void => {
+  test("key excludes optimization hints from cache identity, passes live hints on miss, and forbids declaration reads", (): void => {
     const db = createDatabase();
     const seenHints: (string | null)[] = [];
     const compute = db.register<
@@ -21,6 +22,16 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       execute(_context, { input }) {
         seenHints.push(input.hint);
         return { success: true, value: { result: input.x * 10 } };
+      },
+    });
+    const impureProjected = db.register<{ readonly id: string; readonly hint: string }, string, never>({
+      name: "impureProjected",
+      key: ({ id }) => id,
+      execute(context, { input }) {
+        return {
+          success: true,
+          value: context.member("sequence", input.id)?.field("name")?.value ?? "",
+        };
       },
     });
     try {
@@ -36,29 +47,52 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       const record = [...db.store.records.values()].find((one) => one.query.name === "hinted");
       assert.ok(record !== undefined);
       assert.deepEqual(record.key.input, { x: 2, hint: null });
+
+      // Projected keys are forbidden on non-invariant queries that read declarations.
+      assert.ok(db.submit("", [sequence("s", "alpha")]).success);
+      assert.throws(
+        () => read(db, (context) => impureProjected(context, { input: { id: "s", hint: "h" } })),
+        /projected key/,
+      );
     } finally {
       db.close();
     }
   });
 
-  test("frozen plain queries return zero-copy frozen views while non-frozen queries remain isolated copies", (): void => {
+  test("frozen plain queries return zero-copy frozen views and still isolate answers containing TypedArrays", (): void => {
     const db = createDatabase();
-    const frozenQuery = db.register<number, { readonly nested: readonly number[] }, never>({
-      name: "frozen.out",
+    const frozenPure = db.register<number, { readonly nested: readonly number[] }, never>({
+      name: "frozen.pure",
       frozen: true,
       execute: (_context, { input }) => ({ success: true, value: { nested: [input, input + 1] } }),
+    });
+    const frozenWithTypedArray = db.register<number, { readonly data: Float64Array }, never>({
+      name: "frozen.typed",
+      frozen: true,
+      execute: (_context, { input }) => ({
+        success: true,
+        value: { data: Float64Array.of(input, input + 1) },
+      }),
     });
     const mutableQuery = db.register<number, { value: number }, never>({
       name: "mutable.out",
       execute: (_context, { input }) => ({ success: true, value: { value: input } }),
     });
     try {
-      const a = read(db, (context) => frozenQuery(context, { input: 3 }));
-      const b = read(db, (context) => frozenQuery(context, { input: 3 }));
+      const a = read(db, (context) => frozenPure(context, { input: 3 }));
+      const b = read(db, (context) => frozenPure(context, { input: 3 }));
       assert.ok(a.success && b.success);
       assert.equal(a.value, b.value);
       assert.ok(Object.isFrozen(a.value));
       assert.ok(Object.isFrozen(a.value.nested));
+
+      // Answers containing TypedArrays are not deeply immutable, so caller mutation stays isolated.
+      const t1 = read(db, (context) => frozenWithTypedArray(context, { input: 4 }));
+      assert.ok(t1.success);
+      t1.value.data[0] = 999;
+      const t2 = read(db, (context) => frozenWithTypedArray(context, { input: 4 }));
+      assert.ok(t2.success);
+      assert.equal(t2.value.data[0], 4);
 
       const m1 = read(db, (context) => mutableQuery(context, { input: 5 }));
       assert.ok(m1.success);
@@ -71,17 +105,63 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
     }
   });
 
-  test("kept answers carry monotonic handle ids and cached O(1) version strings", (): void => {
+  test("shareable opaque invariant queries share across sessions via IAutoMovieCompilerSharedStore", (): void => {
+    const shared = createSharedStore();
+    let builds: number = 0;
+    const open = () => {
+      const db = createDatabase({ shared });
+      const build = db.register<string, { readonly read: () => string }, never>({
+        name: "opaque.shared",
+        opaque: true,
+        shareable: true,
+        execute: (_context, { input }) => {
+          ++builds;
+          return { success: true, value: { read: () => `built:${input}` } };
+        },
+      });
+      return { db, build };
+    };
+    const first = open();
+    const second = open();
+    try {
+      const a = read(first.db, (context) => first.build(context, { input: "tree" }));
+      const b = read(second.db, (context) => second.build(context, { input: "tree" }));
+      assert.ok(a.success && b.success);
+      assert.equal(a.value, b.value);
+      assert.equal(b.value.read(), "built:tree");
+      assert.equal(builds, 1);
+    } finally {
+      first.db.close();
+      second.db.close();
+      shared.close();
+    }
+  });
+
+  test("kept answers carry monotonic handle ids and cached O(1) version strings matching equal unkept inputs", (): void => {
     const db = createDatabase();
+    let consumeCalls: number = 0;
     const makeSmall = db.register<number, { readonly n: number }, never>({
       name: "small",
       execute: (_context, { input }) => ({ success: true, value: { n: input } }),
     });
     const consume = db.register<{ readonly n: number }, number, never>({
       name: "consume",
-      execute: (_context, { input }) => ({ success: true, value: input.n + 1 }),
+      execute: (_context, { input }) => {
+        ++consumeCalls;
+        return { success: true, value: input.n + 1 };
+      },
     });
-    const outer = db.register<number, { readonly id1: number; readonly id2: number; readonly same: boolean }, never>({
+    const outer = db.register<
+      number,
+      {
+        readonly id1: number;
+        readonly id2: number;
+        readonly v1: string;
+        readonly v2: string;
+        readonly matched: boolean;
+      },
+      never
+    >({
       name: "outer",
       execute(context, { input }) {
         const s1 = makeSmall(context, { input }).value!;
@@ -92,7 +172,13 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
         const c2 = consume(context, { input: { n: input } }).value!;
         return {
           success: true,
-          value: { id1: k1.id, id2: k2.id, same: c1 === c2 && k1.version === k1.version },
+          value: {
+            id1: k1.id,
+            id2: k2.id,
+            v1: k1.version,
+            v2: k2.version,
+            matched: c1 === c2,
+          },
         };
       },
     });
@@ -100,7 +186,10 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       const res = read(db, (context) => outer(context, { input: 7 }));
       assert.ok(res.success);
       assert.ok(res.value.id2 > res.value.id1);
-      assert.equal(res.value.same, true);
+      assert.ok(res.value.v1.startsWith("content:sha256:"));
+      assert.notEqual(res.value.v1, res.value.v2);
+      assert.equal(res.value.matched, true);
+      assert.equal(consumeCalls, 1);
     } finally {
       db.close();
     }

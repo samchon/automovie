@@ -47,17 +47,5 @@ export namespace IAutoMovieStagingDemand {
 
     /** Declared coordinate names read on this body, or absent for all coordinates. */
     readonly channels?: readonly string[];
-
-    /**
-     * First second on the staging clock at which this body is read.
-     * Absent, the start of the staging.
-     */
-    readonly from?: number;
-
-    /**
-     * Last second on the staging clock at which this body is read.
-     * Absent, the end of the staging (or `horizon` if set).
-     */
-    readonly to?: number;
   }
 }

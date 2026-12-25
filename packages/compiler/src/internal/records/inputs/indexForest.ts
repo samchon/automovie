@@ -23,12 +23,15 @@ export function indexForest(
     }
     group.set(member.id, member);
   }
+  const priorKeys: readonly string[] = [...previous.roots.keys()];
+  let index: number = 0;
   for (const [key, root] of roots) {
     const before: IRoot | undefined = previous.roots.get(key);
-    if (before !== root) {
+    if (before !== root || priorKeys[index] !== key) {
       changed.push(root);
       if (before !== undefined) changed.push(before);
     }
+    ++index;
     bytes += root.bytes;
     append(root.node);
     for (const child of root.children) append(child);

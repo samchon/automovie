@@ -177,9 +177,11 @@ export function registerPasses(
       )
         return canonical;
       const normalized: readonly string[] = [...new Set(props.keep)].sort();
+      const isClean: boolean =
+        canonical.success && (canonical.warnings?.length ?? 0) === 0;
       return admitKeep(context, {
         rig: stripped,
-        digest: canonical.value.digest,
+        digest: isClean ? canonical.value.digest : "",
         keep: normalized,
       });
     },

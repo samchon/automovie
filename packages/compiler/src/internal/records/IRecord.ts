@@ -48,6 +48,9 @@ export interface IRecord {
   /** How many edges of other records name it. */
   readers: number;
 
+  /** Whether the stored answer was certified deeply immutable and may return without cloning. */
+  frozen: boolean;
+
   /** Whether it is being tested or run. */
   busy: boolean;
 

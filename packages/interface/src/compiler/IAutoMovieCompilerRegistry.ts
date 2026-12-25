@@ -75,15 +75,17 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly equals?: (before: Value, after: Value) => boolean;
     /**
-     * Project the input to the canonical cache key that determines the answer,
-     * excluding pure optimization hints (such as warm-starts or incremental diff
-     * bases) that never change the answer. Absent, the whole input is the key.
+     * Project the input of an invariant query (`edges.length === 0`) to a canonical
+     * cache key, excluding pure optimization hints or substituting compact digests.
+     * Queries that supply `key` must read no declarations (throws if any declaration
+     * or non-invariant query is read during execution). Absent, the whole input is the key.
      */
     readonly key?: (key: Key) => unknown;
     /**
      * Freeze plain answers in place and return them directly to outermost callers
-     * without cloning. Safe for read-only compiled data; callers that mutate
-     * returned objects must leave this false.
+     * without cloning when the entire answer is deeply immutable (contains no
+     * `Map`, `ArrayBuffer`, or `ArrayBufferView`). Answers holding mutable binary
+     * views or maps are still cloned at the outermost boundary.
      */
     readonly frozen?: boolean;
     /**

@@ -29,7 +29,9 @@ export function acceptAnswer(
     ? equalObjects(query, before, fresh.answer)
     : equalValues(before, fresh.answer)))
     return before;
-  if (!query.opaque && query.frozen) freezePlain(fresh.answer);
+  record.frozen = !query.opaque && query.frozen
+    ? freezePlain(fresh.answer)
+    : false;
   if (!query.opaque && fresh.answer.value !== null && typeof fresh.answer.value === "object"
       && !store.kept.has(fresh.answer.value))
     keepValue(store, fresh.answer.value, fresh.owners);

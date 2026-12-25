@@ -72,6 +72,13 @@ export interface IAutoMovieCompilerStaging {
   /**
    * Prepare a reusable load reader for a staging so repeated timestamp queries evaluate
    * relation loads directly without re-entering staging compilation.
+   *
+   * The returned reader covers the compiled motion's interval on the staging clock
+   * (capped by `demand.horizon` when supplied), returns `null` entries for relations
+   * that are inactive at a queried second (including outside the interval or at infinite
+   * bounds), and retains the compiled snapshot from when it was prepared across later
+   * edits or session close. Each `read({ second, side })` is equivalent to calling
+   * `loads({ ...request, second, side })` on that snapshot.
    */
   prepareLoads(
     request: IAutoMovieCompilerStaging.IRequest,
@@ -164,7 +171,14 @@ export namespace IAutoMovieCompilerStaging {
     readonly demand?: IAutoMovieStagingDemand;
   }
 
-  /** Reusable reader for relation loads at arbitrary seconds of a prepared staging. */
+  /**
+   * Reusable reader for relation loads at arbitrary seconds of a prepared staging.
+   *
+   * Covers the compiled motion's interval on the staging clock, returns `null` for
+   * inactive relations (including outside the interval or at `±Infinity`), and retains
+   * its compiled snapshot across later session edits or close. Equivalent to calling
+   * `loads()` on that snapshot.
+   */
   export interface ILoadReader {
     /** Read what each relation of the motion bears at `second`, or `null` when inactive. */
     read(props: {

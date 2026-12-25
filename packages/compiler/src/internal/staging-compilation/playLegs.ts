@@ -276,7 +276,7 @@ export function playLegs(props: {
           Array.from(AutoMovieKinematicsStagingNaming.bodiesOfRequest(request)),
         ),
       ]);
-      const preservedMeasured = last === null
+      const preservedMeasured = last === null && writeEnd === undefined
         ? looseBodies.size === 0
           ? answer.value.measured
           : answer.value.measured.filter(

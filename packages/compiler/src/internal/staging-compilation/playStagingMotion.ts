@@ -67,7 +67,7 @@ export function playStagingMotion(
     },
     write: (timed, movement, loose, end) =>
       AutoMovieKinematicsMovementWriting.write(timed, movement, {
-        name: end === undefined ? timed.staging.staging.id : null,
+        name: timed.staging.staging.id,
         loose,
         ...(end === undefined ? {} : { end }),
       }),

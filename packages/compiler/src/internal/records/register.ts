@@ -47,7 +47,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
     noteAsked(request, record);
     if (frame.edges && record.edges.length)
       note(frame, record);
-    return (frame.edges || query.opaque || query.frozen ? answer : structuredClone(answer)) as
+    return (frame.edges || query.opaque || record.frozen ? answer : structuredClone(answer)) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }

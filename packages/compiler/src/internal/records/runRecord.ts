@@ -95,6 +95,10 @@ export function runRecord(
         return record.query.execute(request.context, liveKey);
       },
     );
+    if (record.query.key !== undefined && edges.length > 0)
+      throw new Error(
+        `Compiler query "${record.query.name}" uses a projected key and must read no declarations`,
+      );
     return keepAnswer(request, record, place, {
       answer,
       edges,

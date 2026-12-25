@@ -74,6 +74,9 @@ export function reportPlayed(
   };
   const { staging, schedule } = timed;
 
+  const hasPath: boolean = staging.statements.some(
+    ({ statement }) => statement.type === "path",
+  );
   const isLaid: boolean =
     loose.length === 0 &&
     played.movement.corrections.length === 0 &&
@@ -82,7 +85,7 @@ export function reportPlayed(
     ? { success: true, value: motion }
     : needsLaid(timed, played.movement, loose)
       ? writeLaid(timed, played.movement)
-      : { success: true, value: null };
+      : { success: true, value: hasPath ? motion : null };
   findings.push(...AutoMovieKinematicsFindingPlacing.read(bare));
 
   const reportProps: AutoMovieKinematicsStagingReporting.IProps & {
