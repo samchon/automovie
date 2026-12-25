@@ -1,6 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieFrameMass, IAutoMovieInstantReference } from "@automovie/interface";
 
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { bodyOf } from "../statement/bodyOf";

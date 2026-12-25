@@ -1,6 +1,6 @@
 import type { IAutoMovieNumberLength } from "@automovie/interface";
 
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { onPart } from "../statement/onPart";
 
 /**

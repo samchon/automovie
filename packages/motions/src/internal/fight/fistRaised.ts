@@ -1,6 +1,6 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrip } from "../../templates/interaction/handling/AutoMovieMotionGrip";
 import { UNSTATED } from "../statement/UNSTATED";

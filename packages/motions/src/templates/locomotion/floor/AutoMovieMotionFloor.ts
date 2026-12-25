@@ -6,7 +6,7 @@ import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { floorWays } from "../../../internal/whole-body/floorWays";
 import { timed } from "../../../internal/whole-body/timed";
 import { underFeet } from "../../../internal/whole-body/underFeet";
-import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 

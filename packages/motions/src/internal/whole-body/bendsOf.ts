@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { IShown } from "../expression/IShown";
 import { bodyOf } from "../statement/bodyOf";
 import { WITHIN } from "./WITHIN";

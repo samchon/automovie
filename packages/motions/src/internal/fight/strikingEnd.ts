@@ -1,6 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieFrameReference } from "@automovie/interface";
 
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
 import { turnedBy } from "../statement/turnedBy";

@@ -23,7 +23,7 @@ import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { sized } from "../../../internal/whole-body/sized";
 import { squareTo } from "../../../internal/whole-body/squareTo";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
-import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";

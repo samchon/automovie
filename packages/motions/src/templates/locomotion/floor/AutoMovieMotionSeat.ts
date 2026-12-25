@@ -13,7 +13,7 @@ import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { underFeet } from "../../../internal/whole-body/underFeet";
-import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";

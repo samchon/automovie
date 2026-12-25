@@ -1,3 +1,5 @@
+export * from "./IAutoMovieMotionBody";
+export * from "./PERSON_PARTS";
 export * from "./activity";
 export * from "./archery";
 export * from "./carrier";

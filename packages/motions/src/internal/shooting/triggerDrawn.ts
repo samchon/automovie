@@ -1,6 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieStagingNumber } from "@automovie/interface";
 
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { AutoMovieMotionShooting } from "../../templates/archery/AutoMovieMotionShooting";
 import { facing } from "../statement/facing";
 import { onPart } from "../statement/onPart";

@@ -10,7 +10,7 @@ import { beat } from "../../internal/whole-body/beat";
 import { limbsOf } from "../../internal/whole-body/limbsOf";
 import { standsOn } from "../../internal/whole-body/standsOn";
 import { tilted } from "../../internal/whole-body/tilted";
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../IAutoMovieMotionBody";
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";

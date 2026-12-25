@@ -1,6 +1,6 @@
 import type { IAutoMovieNumberLength } from "@automovie/interface";
 
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { sized } from "./sized";
 
 /** The spans of a body with arms and legs that places are counted in, so that a child and a tall person share one table. */

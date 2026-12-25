@@ -9,7 +9,7 @@ import { lasts as staying } from "../../../internal/statement/lasts";
 import { meets } from "../../../internal/statement/meets";
 import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import type { AutoMovieMotionSocial } from "./AutoMovieMotionSocial";
