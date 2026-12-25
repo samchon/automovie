@@ -184,6 +184,7 @@ export function stepFrame(
       span.meshes !== null;
     let strikes: boolean = false;
     let tookStartupHalf: boolean = false;
+    let solvedStepLoose: boolean = false;
     let step: ILooseStep;
     if (skipStepLoose) {
       const places: Float64Array = one.ties.length > 0 ? state.places.slice() : state.places;
@@ -344,6 +345,7 @@ export function stepFrame(
         }
       }
       if (budget.left < 0) return null;
+      solvedStepLoose = read !== null;
       step = read ?? standStep(one, state, begin, stop);
       if (!read)
         fault ??= { value: stop - begin, reason: "a step had no answer, so everything stood for it", passes: false };
@@ -432,7 +434,7 @@ export function stepFrame(
           [...nowLocked].some((coordinate) => !prevLocked.has(coordinate));
       }
       if (
-        !skipStepLoose &&
+        solvedStepLoose &&
         !switchedLocks &&
         before.step > 0 &&
         !step.state.jumped &&

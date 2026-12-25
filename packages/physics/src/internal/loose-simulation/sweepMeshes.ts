@@ -593,6 +593,7 @@ export function sweepMeshes(
       way: Math.max(step.way, closes, farthest),
       missed: Math.max(missing, cut),
       loads: [...step.loads, ...loads, ...touches.map(({ load }) => load)],
+      meshLoadStart: step.loads.length,
       state: {
         ...state,
         ...kept,
