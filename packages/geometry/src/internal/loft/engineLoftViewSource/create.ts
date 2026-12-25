@@ -25,7 +25,13 @@ export function create(
   const findings: IAutoMovieViewOutline.IError[] = [];
   const first: number | undefined = part.stations[0];
   const last: number | undefined = part.stations[part.stations.length - 1];
-  if (first === undefined || last === undefined || last <= first)
+  if (
+    first === undefined ||
+    last === undefined ||
+    !Number.isFinite(first) ||
+    !Number.isFinite(last) ||
+    last <= first
+  )
     return {
       success: false,
       value: null,

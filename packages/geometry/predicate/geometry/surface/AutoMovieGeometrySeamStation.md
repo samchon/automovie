@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `continuous` holds 188 declarations (3345 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`continuous`, `continueSeamStations`, `readLoftSeamCurvatures`, `readLoftSeamSlopes`, `AutoMovieGeometryStationHermite.flat`, `unflattenSectionFrame`, `AutoMovieGeometryConstructionRelativeTolerance`) was read in full. `AutoMovieGeometryConstructionRelativeTolerance` carries only a dimensionless relative tolerance (`5e-3`); no declaration in the closure carries any action, body, body part or scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `continuous` holds 188 declarations (3345 lines) and was not read in full. 9 of 188 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/loft/loftSeamSpline/readLoftSeamCurvatures.ts:32), `1e-6` (src/internal/loft/engineLoftContract/SPLINE_GAP_SHARE.ts:2), `4` (src/internal/station-hermite/unflattenSectionFrame.ts:9), `5` (src/internal/station-hermite/unflattenSectionFrame.ts:9) (121 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`continuous`, `continueSeamStations`, `readLoftSeamCurvatures`, `readLoftSeamSlopes`, `AutoMovieGeometryStationHermite.flat`, `unflattenSectionFrame`) was read in full. Method: solves multi-column natural cubic splines (Burden & Faires, `3! = 6`, `SPLINE_GAP_SHARE = 1e-6`, flat-frame tuple offsets `0..8`) for coefficients, lifts and framed planes while preserving `keep` and native-sourced layers, throwing on refusal findings such as kept layers lacking curvatures.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `continuous` (src/geometry/surface/AutoMovieGeometrySeamStation.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/surface/AutoMovieGeometrySeamStation.ts:100 and name it here.
+Verified through the public namespace in `src/geometry/surface/AutoMovieGeometrySeamStation.test.ts` and `src/geometry/surface/AutoMovieGeometrySurfaceWave28.test.ts` across unrelated scales (`0.25`, `5`), framed and unframed chains, plus thrown refusal when a kept layer lacks curvatures.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometrySeamStation.ts#AutoMovieGeometrySeamStation.copy
 

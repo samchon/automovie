@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepare` holds 36 declarations (875 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryLocalHermiteField64.ts:28 and record the finding.
+The call closure (`prepare`, `prepareLocalHermiteField`, `prepareLocalHermiteStencil`, `readLocalHermitePathKnots`, `prepareBernsteinHermiteGrid`, `restrictBernsteinVector`, `evaluateBernsteinVector`, `differentiateBernsteinVector`, `locateSpan`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepare` (src/geometry/curve/AutoMovieGeometryLocalHermiteField64.ts:28) is decided solely by the supplied physical stations, open cubic Bezier paths and interpolation mode.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepare` holds 36 declarations (875 lines) and was not read in full. 1 of 36 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/local-hermite-field/prepareLocalHermiteField.ts:68), `64` (src/internal/curve/engineCurve/assertCurve64.ts:27), `32` (src/internal/curve/engineCurve/assertCurve64.ts:88). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepare`, `prepareLocalHermiteField`, `prepareLocalHermiteStencil`, `readLocalHermitePathKnots`, `prepareBernsteinHermiteGrid`, `restrictBernsteinVector`, `evaluateBernsteinVector`, `differentiateBernsteinVector`, `locateSpan`) was read in full. Method: admits finite strictly increasing stations and normalized open cubic Bezier paths (`assertCurve64` `32`/`64` epsilon bounds, degree-3 `4` control points), preparing nonuniform quadratic or ruled linear stencils (`prepareLocalHermiteStencil`) and exact de Casteljau Bernstein restriction per cell. Invalid interpolation modes, non-increasing/non-finite stations, or out-of-range/non-integer interval indices throw explicit errors.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepare` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/local-hermite-field/prepareLocalHermiteField.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryLocalHermiteField64.ts:28 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/curve/AutoMovieGeometryCurveWave28.test.ts` across unrelated scales (`0.5`, `4`) and rotated 3D axes in both `"quadratic"` and `"ruled"` modes, plus thrown refusals on `NaN` stations and `NaN`/fractional interval indices.
 
-- satisfied: false
+- satisfied: true

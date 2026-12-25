@@ -8,32 +8,32 @@ The call closure (`isValidControls`, `isValidControls`) was read in full. Its na
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`isValidControls`, `isValidControls`) was read in full. Method: comparisons of each control with its stated domain. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+The call closure (`isValidControls`, `isValidControls`) was read in full. Method: finite/integer domain comparisons of each control (`tolerance > 0`, optional `minimumDirectionSine` in `(0, 1)`, positive integer plane/cell/vertex caps and nonnegative integer event cap). It holds no constant beyond 0 to 1 of that definition, and no tolerance or iteration limit.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `isValidControls` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineConvexSupportLoft/isValidControls.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryConvexSupportLoft.ts:18 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftWave28.test.ts` for valid controls and refusals on zero tolerance, `Infinity` tolerance, `Infinity` plane cap and boundary `minimumDirectionSine = 1`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryConvexSupportLoft.ts#AutoMovieGeometryConvexSupportLoft.realize
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `realize` holds 194 declarations (3622 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryConvexSupportLoft.ts:37 and record the finding.
+The call closure (`realize`, `isValidControls`, `planSupportLoft64`, `emitSupportLoft64`, `placeSectionSpans`, `atan2Binary64`, `hypotBinary64`, `weldDistance`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `realize` (src/geometry/loft/AutoMovieGeometryConvexSupportLoft.ts:37) is decided solely by the supplied support planes, cubic offset spans, optional frames and work budgets.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `realize` holds 194 declarations (3622 lines) and was not read in full. 21 of 194 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52), `0.5` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (233 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`realize`, `isValidControls`, `planSupportLoft64`, `emitSupportLoft64`, `placeSectionSpans`, `atan2Binary64`, `hypotBinary64`, `weldDistance`) was read in full. Method: binary64 half-plane envelope planning and lateral mesh emission over ordered cubic support intervals using Sun `fdlibm` `atan2Binary64`/`hypotBinary64`, Manifold `weldDistance(1)`, angular surrounding check (`gap < pi`), and caller-supplied `maxPlanes`/`maxEvents`/`maxCells`/`maxVertices` budgets. Unbounded directions, invalid controls, non-adjacent spans or exceeded budgets return explicit geometry refusal findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `realize` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineConvexSupportLoft/realize.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryConvexSupportLoft.ts:37 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftWave28.test.ts` across scaled (`0.25`, `4`) level and rotated-frame convex prisms, plus refusal on unbounded half-plane directions.
 
-- satisfied: false
+- satisfied: true

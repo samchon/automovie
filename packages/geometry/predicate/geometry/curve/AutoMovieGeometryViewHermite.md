@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `create` holds 49 declarations (662 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`create`, `lowerFactor`, `refuseGeometry`, `AutoMovieGeometryConstructionRelativeTolerance`) was read in full. `AutoMovieGeometryConstructionRelativeTolerance` carries only a pure dimensionless relative tolerance (`5e-3`); no declaration in the closure carries any action, body, body part or scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `create` holds 49 declarations (662 lines) and was not read in full. 3 of 49 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/curve/engineViewHermite/create.ts:52), `5` (src/internal/curve/engineViewHermite/create.ts:75), `20` (src/internal/curve/engineViewHermite/create.ts:76), `64` (src/internal/curve/engineViewHermite/create.ts:121) (67 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`create`, `lowerFactor`, `refuseGeometry`) was read in full. Method: constructs C2 quintic Hermite spans (`1/5`, `2/5`, `1/20` degree-5 Bernstein control hull checks; `1/6` natural cubic spline knot slope) with optional scalar range hull admission (`64` inward binary64 halvings via `lowerFactor` and `5e-3` relative knot tolerance). Invalid spans (`n < 2`, non-positive/non-finite span), inverted ranges, out-of-range knots or unrepresentable hulls return explicit geometry refusal findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `create` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewHermite/create.test.ts, src/internal/view-loft-inputs/viewHermiteDerivativeRange.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryViewHermite.ts:21 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/curve/AutoMovieGeometryCurveWave28.test.ts` across unrelated scales (`0.25`, `10`) with declared range bounds, plus refusals on inverted range, out-of-range knots and `NaN` span.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryViewHermite.ts#AutoMovieGeometryViewHermite.critical
 

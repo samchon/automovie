@@ -97,10 +97,11 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       values.length >= 2 &&
       values.every(
         (v: number, i: number): boolean =>
-          i === 0 ||
-          (v > values[i - 1]! &&
-            v - values[i - 1]! >=
-              AutoMovieGeometryLoftContract.splineGap(values)),
+          Number.isFinite(v) &&
+          (i === 0 ||
+            (v > values[i - 1]! &&
+              v - values[i - 1]! >=
+                AutoMovieGeometryLoftContract.splineGap(values))),
       )
     );
   }

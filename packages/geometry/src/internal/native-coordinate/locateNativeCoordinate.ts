@@ -60,8 +60,11 @@ export function locateNativeCoordinate(
       value: best,
     };
   }
-  if (target < Math.min(firstCoordinate, lastCoordinate) ||
-    target > Math.max(firstCoordinate, lastCoordinate))
+  if (
+    !Number.isFinite(target) ||
+    target < Math.min(firstCoordinate, lastCoordinate) ||
+    target > Math.max(firstCoordinate, lastCoordinate)
+  )
     return refusal("Native coordinate target is outside the selected original half's reach.");
   if (firstCoordinate === lastCoordinate)
     return refusal("Native coordinate half has no monotone nonzero reach.");

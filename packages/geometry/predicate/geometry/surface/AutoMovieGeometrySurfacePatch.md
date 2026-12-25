@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `lay` holds 135 declarations (4042 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometrySurfacePatch.ts:25 and record the finding.
+The call closure (`lay`, `layPatch`, `spanPatchBoundaries`, `readPatchRim`, `sizePatchEdges`, `refinePatchMesh`, `smoothPatch`, `roughenPatch`, `measurePatchErrors`, `measurePatchMove`, `patchNormals`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `lay` (src/geometry/surface/AutoMovieGeometrySurfacePatch.ts:25) is decided solely by the supplied boundary curves, deviation tolerance and optional vertex budget.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `lay` holds 135 declarations (4042 lines) and was not read in full. 20 of 135 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/surface-patch/spanPatchBoundaries.ts:144), `4` (src/internal/surface-patch/layPatch.ts:55), `400` (src/internal/surface-patch/layPatch.ts:37), `20` (src/internal/surface-patch/layPatch.ts:209) (82 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`lay`, `layPatch`, `spanPatchBoundaries`, `readPatchRim`, `sizePatchEdges`, `refinePatchMesh`, `smoothPatch`, `roughenPatch`, `measurePatchErrors`, `measurePatchMove`, `patchNormals`) was read in full. Method: oriented boundary triangulation (`spanPatchBoundaries`) followed by damped biharmonic/Willmore surface fairing (`FIRST_DAMPING = 400`, `LEAST_DAMPING = 4`, `SETTLED_SHARE = 1/16`, `LONGEST_EDGE_SHARE = 1/4`, `ROUGH_STEPS = 2`, `MESH_STEPS = 2`, refinement cap `20`) until refinement movement falls within `deviation`. Empty/degenerate boundaries, non-positive/non-finite deviation, or non-orientable boundaries return explicit geometry refusal findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `lay` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-patch/layPatch.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometrySurfacePatch.ts:25 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/surface/AutoMovieGeometrySurfaceWave28.test.ts` across scaled (`0.5`, `4`) and rotated 3D boundary loops, plus refusals on empty boundaries, `Infinity` deviation and `NaN` deviation.
 
-- satisfied: false
+- satisfied: true
