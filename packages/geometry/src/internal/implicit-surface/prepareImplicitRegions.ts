@@ -368,10 +368,61 @@ export function prepareImplicitRegions(
     // Derived from FCL's k-DOP interval overlap test:
     // https://github.com/flexible-collision-library/fcl/blob/be0f1b9b7ef219cecf5f5611c5a79e8577580e13/include/fcl/math/bv/kDOP-inl.h
     const slabs: Float64Array = new Float64Array(6 * regionCount);
+    const skinBounds: Float64Array = new Float64Array(6 * regionCount);
+    const skinBounded: Uint8Array = new Uint8Array(regionCount);
+    const entryIndexOf: Int32Array = new Int32Array(restExcess.length).fill(-1);
 
     const bounded: Uint8Array = new Uint8Array(regionCount);
     const candidates: number[][] = regions.map((): number[] => []);
     const gap: number = 2 * clearance;
+
+    function ensureSkinBounds(r: number, positions: ArrayLike<number>): void {
+      if (skinBounded[r]) return;
+      skinBounded[r] = 1;
+      const list: Int32Array = lists[r]!;
+      let minX: number = Infinity, minY: number = Infinity, minZ: number = Infinity;
+      let maxX: number = -Infinity, maxY: number = -Infinity, maxZ: number = -Infinity;
+      for (let i: number = 0; i < list.length; ++i) {
+        const v3: number = 3 * list[i]!;
+        const px: number = positions[v3]!;
+        const py: number = positions[v3 + 1]!;
+        const pz: number = positions[v3 + 2]!;
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
+      }
+      const start: number = 6 * r;
+      skinBounds[start] = minX;
+      skinBounds[start + 1] = minY;
+      skinBounds[start + 2] = minZ;
+      skinBounds[start + 3] = maxX;
+      skinBounds[start + 4] = maxY;
+      skinBounds[start + 5] = maxZ;
+    }
+
+    /** World-axis AABB fast reject before OBB local-frame projections. */
+    function separatesWorld(
+      a: number,
+      b: number,
+      positions: ArrayLike<number>,
+    ): boolean {
+      if (!lists[a]!.length || !lists[b]!.length) return false;
+      ensureSkinBounds(a, positions);
+      ensureSkinBounds(b, positions);
+      const ao: number = 6 * a;
+      const bo: number = 6 * b;
+      return (
+        skinBounds[ao + 3]! + gap < skinBounds[bo]! ||
+        skinBounds[bo + 3]! + gap < skinBounds[ao]! ||
+        skinBounds[ao + 4]! + gap < skinBounds[bo + 1]! ||
+        skinBounds[bo + 4]! + gap < skinBounds[ao + 1]! ||
+        skinBounds[ao + 5]! + gap < skinBounds[bo + 2]! ||
+        skinBounds[bo + 5]! + gap < skinBounds[ao + 2]!
+      );
+    }
 
     function bound(r: number, positions: ArrayLike<number>): void {
       const m: number = 9 * r;
@@ -745,11 +796,17 @@ export function prepareImplicitRegions(
       for (const r of needed) {
         candidates[r]!.length = 0;
         bounded[r] = 0;
+        skinBounded[r] = 0;
         refitted[r] = 0;
       }
       for (const a of needed)
         for (const b of active[a]!) {
-          if (b < a || separates(a, b, positions) || separates(b, a, positions))
+          if (
+            b < a ||
+            separatesWorld(a, b, positions) ||
+            separates(a, b, positions) ||
+            separates(b, a, positions)
+          )
             continue;
           candidates[a]!.push(b);
           candidates[b]!.push(a);
@@ -773,7 +830,6 @@ export function prepareImplicitRegions(
           cap: number;
           budget: number;
         }[] = [];
-        const entryByVert: Map<number, number> = new Map();
         // By disconnected partner: how deep each vertex lies in it, NaN until
         // the second pass measures one that lies outside.
         const depthByPartner: Map<number, Map<number, number>> = new Map();
@@ -910,7 +966,7 @@ export function prepareImplicitRegions(
             if (localBudget > budget) budget = localBudget;
           }
           if (invaders.length > 0 || hasRim) {
-            entryByVert.set(v, activeEntries.length);
+            entryIndexOf[v] = activeEntries.length;
             activeEntries.push({
               v,
               x0,
@@ -954,7 +1010,7 @@ export function prepareImplicitRegions(
                   const w: number = selfTris[t + k]!;
                   let depth: number | undefined = depths.get(w);
                   if (depth === undefined) continue;
-                  const entry = activeEntries[entryByVert.get(w)!]!;
+                  const entry = activeEntries[entryIndexOf[w]!]!;
                   if (Number.isNaN(depth)) {
                     depth =
                       depthOf(w, r, entry.x0, entry.y0, entry.z0, positions);
@@ -1044,7 +1100,11 @@ export function prepareImplicitRegions(
           placed[v] = moves.length;
           moves.push(x - x0, y - y0, z - z0);
         }
-        if (moves.length === 3) continue;
+        if (moves.length === 3) {
+          for (let i: number = 0; i < activeEntries.length; ++i)
+            entryIndexOf[activeEntries[i]!.v] = -1;
+          continue;
+        }
         if (selfTris === undefined) selfTris = index.regionTrisOf(self);
         const smoother: ContactSmoother | null = smootherOf(self, selfTris);
         if (smoother !== null) {
@@ -1054,13 +1114,16 @@ export function prepareImplicitRegions(
             if (placed[v] !== 0) activeVerts.push(v);
           }
           const againstAll: readonly number[] = candidates[self]!;
+          const seamMaps: Map<number, number>[] = [];
+          for (let i: number = 0; i < againstAll.length; ++i) {
+            const distances: Map<number, number> | null =
+              index.geodesicToPartner(self, againstAll[i]!);
+            if (distances !== null) seamMaps.push(distances);
+          }
           const seamLimitOf = (v: number): number => {
             let cap: number = Infinity;
-            for (let i: number = 0; i < againstAll.length; ++i) {
-              const distances: Map<number, number> | null =
-                index.geodesicToPartner(self, againstAll[i]!);
-              if (distances === null) continue;
-              const d: number | undefined = distances.get(v);
+            for (let i: number = 0; i < seamMaps.length; ++i) {
+              const d: number | undefined = seamMaps[i]!.get(v);
               if (d !== undefined && 0.5 * d < cap) cap = 0.5 * d;
             }
             return cap;
@@ -1121,11 +1184,13 @@ export function prepareImplicitRegions(
           const dy: number = moves[offset + 1]!;
           const dz: number = moves[offset + 2]!;
           if (dx === 0 && dy === 0 && dz === 0) continue;
-          const entryIdx: number | undefined = entryByVert.get(v);
+          const entryIdx: number = entryIndexOf[v]!;
           const budget: number =
-            entryIdx !== undefined ? activeEntries[entryIdx]!.budget : Infinity;
+            entryIdx >= 0 ? activeEntries[entryIdx]!.budget : Infinity;
           visit(v, dx, dy, dz, self, budget, candidates[self]!);
         }
+        for (let i: number = 0; i < activeEntries.length; ++i)
+          entryIndexOf[activeEntries[i]!.v] = -1;
       }
     }
 

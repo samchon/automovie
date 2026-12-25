@@ -66,8 +66,12 @@ export function reduceMesh(
   // Marks of the vertices around one vertex, or of two, by the number of the reading.
   const around: Int32Array = new Int32Array(count);
   const beyond: Int32Array = new Int32Array(count);
+  const ringMark: Int32Array = new Int32Array(count);
   let reading: number = 0;
+  let ringId: number = 0;
   const weights: Float64Array = new Float64Array(3);
+  const pointsBuf: number[] = [];
+  const ringBuf: number[] = [];
 
   // Waiting steps: the vertex to take, the one it goes to or -1, and the count of its changes.
   const heap: IIndexMinHeap = createIndexMinHeap();
@@ -129,19 +133,18 @@ export function reduceMesh(
     // The last two faces of a tetrahedron would coincide.
     if (shared !== 2 || own === 3 && others === 3) return null;
     const fresh: number[] = [];
-    for (const f of stars[from]!) {
-      const [a, b, c]: [number, number, number] = [
-        faces[3 * f]!,
-        faces[3 * f + 1]!,
-        faces[3 * f + 2]!,
-      ];
+    const fromStar: readonly number[] = stars[from]!;
+    for (let s: number = 0; s < fromStar.length; ++s) {
+      const f: number = fromStar[s]!;
+      const f3: number = 3 * f;
+      const a: number = faces[f3]!;
+      const b: number = faces[f3 + 1]!;
+      const c: number = faces[f3 + 2]!;
       if (a === to || b === to || c === to) continue;
-      const [p, q, r]: [number, number, number] = [
-        a === from ? to : a,
-        b === from ? to : b,
-        c === from ? to : c,
-      ];
-      if (turns(normal(a, b, c), normal(p, q, r))) return null;
+      const p: number = a === from ? to : a;
+      const q: number = b === from ? to : b;
+      const r: number = c === from ? to : c;
+      if (faceTurns(a, b, c, p, q, r)) return null;
       fresh.push(p, q, r);
     }
     return fresh;
@@ -206,96 +209,150 @@ export function reduceMesh(
 
   /** Whether new faces in the place of a vertex and the source's surface under them keep within the error of each other. */
   function holds(from: number, fresh: readonly number[]): boolean {
-    const points: number[] = [from];
-    for (const f of stars[from]!)
-      for (
-      let v: number = heads[f]!;
-      v >= 0;
-      v = nexts[v]!
-    )
-      points.push(v);
-    if (!points.every((v) => {
-      for (let i: number = 0; i < fresh.length; i += 3)
-        if (
-        measure(v, fresh[i]!, fresh[i + 1]!, fresh[i + 2]!) <= limit
-      )
-        return true;
-      return false;
-    })) return false;
-    for (let i: number = 0; i < fresh.length; i += 3) {
-      const corners: readonly number[] = fresh.slice(i, i + 3);
-      if (!meets(corners, points)) return false;
+    pointsBuf.length = 0;
+    pointsBuf.push(from);
+    const fromStar: readonly number[] = stars[from]!;
+    for (let s: number = 0; s < fromStar.length; ++s)
+      for (let v: number = heads[fromStar[s]!]!; v >= 0; v = nexts[v]!)
+        pointsBuf.push(v);
+    const pCount: number = pointsBuf.length;
+    const fLen: number = fresh.length;
+    for (let p: number = 0; p < pCount; ++p) {
+      const v: number = pointsBuf[p]!;
+      let covered: boolean = false;
+      for (let i: number = 0; i < fLen; i += 3) {
+        if (measure(v, fresh[i]!, fresh[i + 1]!, fresh[i + 2]!) <= limit) {
+          covered = true;
+          break;
+        }
+      }
+      if (!covered) return false;
+    }
+    for (let i: number = 0; i < fLen; i += 3) {
+      const fa: number = fresh[i]!;
+      const fb: number = fresh[i + 1]!;
+      const fc: number = fresh[i + 2]!;
+      if (!meetsTri(fa, fb, fc, pCount)) return false;
       for (let k: number = 0; k < 3; ++k) {
-        const [a, b]: [number, number] = [corners[k]!, corners[(k + 1) % 3]!];
+        const a: number = k === 0 ? fa : k === 1 ? fb : fc;
+        const b: number = k === 0 ? fb : k === 1 ? fc : fa;
         // An edge around the hole stood before.
-        if (
-          a < b &&
-          fresh.some((v, at) => v === b && fresh[at % 3 === 2 ? at - 2 : at + 1] === a) &&
-          !meets([a, b], points)
-        )
-          return false;
+        if (a < b) {
+          let sharedEdge: boolean = false;
+          for (let j: number = 0; j < fLen; j += 3) {
+            if (
+              (fresh[j] === b && fresh[j + 1] === a) ||
+              (fresh[j + 1] === b && fresh[j + 2] === a) ||
+              (fresh[j + 2] === b && fresh[j] === a)
+            ) {
+              sharedEdge = true;
+              break;
+            }
+          }
+          if (sharedEdge && !meetsEdge(a, b, pCount)) return false;
+        }
       }
     }
     return true;
   }
 
-  /** Whether the middle of some vertices lies within the error of the source's faces around the nearest vertex. */
-  function meets(
-    corners: readonly number[],
-    points: readonly number[],
-  ): boolean {
-    const middle = (axis: number): number => corners.reduce((sum, v) => sum + positions[3 * v + axis]!, 0) /
-      corners.length;
-    const [x, y, z]: [number, number, number] = [
-      middle(0),
-      middle(1),
-      middle(2),
-    ];
-    let least: number = Infinity;
-    let nearest: number = -1;
-    for (const list of [corners, points])
-      for (const v of list) {
-        const [dx, dy, dz]: [number, number, number] = [
-          positions[3 * v]! - x,
-          positions[3 * v + 1]! - y,
-          positions[3 * v + 2]! - z,
-        ];
-        const square: number = dx * dx + dy * dy + dz * dz;
-        if (square >= least) continue;
-        least = square;
-        nearest = v;
-      }
-    return roots[nearest]!.some(
-      (f) => distance(x, y, z, source[3 * f]!, source[3 * f + 1]!, source[3 * f + 2]!) <= limit,
-    );
+  /** Whether the middle of a triangle lies within the error of the source's faces around the nearest vertex. */
+  function meetsTri(a: number, b: number, c: number, pCount: number): boolean {
+    const a3: number = 3 * a, b3: number = 3 * b, c3: number = 3 * c;
+    const x: number = (positions[a3]! + positions[b3]! + positions[c3]!) / 3;
+    const y: number = (positions[a3 + 1]! + positions[b3 + 1]! + positions[c3 + 1]!) / 3;
+    const z: number = (positions[a3 + 2]! + positions[b3 + 2]! + positions[c3 + 2]!) / 3;
+    let dx: number = positions[a3]! - x, dy: number = positions[a3 + 1]! - y, dz: number = positions[a3 + 2]! - z;
+    let least: number = dx * dx + dy * dy + dz * dz;
+    let nearest: number = a;
+    dx = positions[b3]! - x; dy = positions[b3 + 1]! - y; dz = positions[b3 + 2]! - z;
+    let sq: number = dx * dx + dy * dy + dz * dz;
+    if (sq < least) { least = sq; nearest = b; }
+    dx = positions[c3]! - x; dy = positions[c3 + 1]! - y; dz = positions[c3 + 2]! - z;
+    sq = dx * dx + dy * dy + dz * dz;
+    if (sq < least) { least = sq; nearest = c; }
+    for (let p: number = 0; p < pCount; ++p) {
+      const v: number = pointsBuf[p]!;
+      const v3: number = 3 * v;
+      dx = positions[v3]! - x; dy = positions[v3 + 1]! - y; dz = positions[v3 + 2]! - z;
+      sq = dx * dx + dy * dy + dz * dz;
+      if (sq < least) { least = sq; nearest = v; }
+    }
+    const nearRoots: readonly number[] = roots[nearest]!;
+    for (let r: number = 0; r < nearRoots.length; ++r) {
+      const f3: number = 3 * nearRoots[r]!;
+      if (distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) <= limit)
+        return true;
+    }
+    return false;
+  }
+
+  /** Whether the middle of an edge lies within the error of the source's faces around the nearest vertex. */
+  function meetsEdge(a: number, b: number, pCount: number): boolean {
+    const a3: number = 3 * a, b3: number = 3 * b;
+    const x: number = (positions[a3]! + positions[b3]!) / 2;
+    const y: number = (positions[a3 + 1]! + positions[b3 + 1]!) / 2;
+    const z: number = (positions[a3 + 2]! + positions[b3 + 2]!) / 2;
+    let dx: number = positions[a3]! - x, dy: number = positions[a3 + 1]! - y, dz: number = positions[a3 + 2]! - z;
+    let least: number = dx * dx + dy * dy + dz * dz;
+    let nearest: number = a;
+    dx = positions[b3]! - x; dy = positions[b3 + 1]! - y; dz = positions[b3 + 2]! - z;
+    let sq: number = dx * dx + dy * dy + dz * dz;
+    if (sq < least) { least = sq; nearest = b; }
+    for (let p: number = 0; p < pCount; ++p) {
+      const v: number = pointsBuf[p]!;
+      const v3: number = 3 * v;
+      dx = positions[v3]! - x; dy = positions[v3 + 1]! - y; dz = positions[v3 + 2]! - z;
+      sq = dx * dx + dy * dy + dz * dz;
+      if (sq < least) { least = sq; nearest = v; }
+    }
+    const nearRoots: readonly number[] = roots[nearest]!;
+    for (let r: number = 0; r < nearRoots.length; ++r) {
+      const f3: number = 3 * nearRoots[r]!;
+      if (distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) <= limit)
+        return true;
+    }
+    return false;
   }
 
   /** Put new faces in the place of a vertex. */
   function replace(from: number, to: number, fresh: readonly number[]): void {
     const star: readonly number[] = stars[from]!;
-    const points: number[] = [from];
-    const ring: Set<number> = new Set();
-    for (const f of star) {
-      for (let v: number = heads[f]!; v >= 0; v = nexts[v]!) points.push(v);
+    pointsBuf.length = 0;
+    pointsBuf.push(from);
+    ringBuf.length = 0;
+    ++ringId;
+    for (let s: number = 0; s < star.length; ++s) {
+      const f: number = star[s]!;
+      for (let v: number = heads[f]!; v >= 0; v = nexts[v]!) pointsBuf.push(v);
       heads[f] = -1;
-      for (let k: number = 3 * f; k < 3 * f + 3; ++k)
-        if (faces[k] !== from) {
-          ring.add(faces[k]!);
-          const list: number[] = stars[faces[k]!]!;
+      for (let k: number = 3 * f; k < 3 * f + 3; ++k) {
+        const fv: number = faces[k]!;
+        if (fv !== from) {
+          if (ringMark[fv] !== ringId) {
+            ringMark[fv] = ringId;
+            ringBuf.push(fv);
+          }
+          const list: number[] = stars[fv]!;
           list.splice(list.indexOf(f), 1);
         }
+      }
     }
-    for (const [i, f] of star.entries())
+    for (let i: number = 0; i < star.length; ++i) {
+      const f: number = star[i]!;
       for (let k: number = 0; k < 3; ++k) {
         const v: number = fresh[3 * i + k] ?? -1;
         faces[3 * f + k] = v;
         if (v >= 0) stars[v]!.push(f);
       }
+    }
     stars[from] = [];
-    for (const v of points) {
+    const fLen: number = fresh.length;
+    for (let p: number = 0; p < pointsBuf.length; ++p) {
+      const v: number = pointsBuf[p]!;
       let least: number = Infinity;
       let face: number = -1;
-      for (let i: number = 0; i < fresh.length; i += 3) {
+      for (let i: number = 0; i < fLen; i += 3) {
         const square: number = measure(
           v,
           fresh[i]!,
@@ -310,16 +367,57 @@ export function reduceMesh(
       heads[face] = v;
     }
     // The vertex's planes go to the one it stands on, or in equal parts to those around its hole.
-    const heirs: readonly number[] = to < 0 ? [...ring] : [to];
-    for (const v of heirs)
+    if (to < 0) {
+      const share: number = 1 / ringBuf.length;
+      const fromOff: number = QUADRIC * from;
+      for (let r: number = 0; r < ringBuf.length; ++r) {
+        const toOff: number = QUADRIC * ringBuf[r]!;
+        for (let k: number = 0; k < QUADRIC; ++k)
+          quadrics[toOff + k]! += quadrics[fromOff + k]! * share;
+      }
+    } else {
+      const fromOff: number = QUADRIC * from;
+      const toOff: number = QUADRIC * to;
       for (let k: number = 0; k < QUADRIC; ++k)
-        quadrics[QUADRIC * v +
-        k]! += quadrics[QUADRIC * from +
-        k]! / heirs.length;
-    for (const v of ring) {
+        quadrics[toOff + k]! += quadrics[fromOff + k]!;
+    }
+    for (let r: number = 0; r < ringBuf.length; ++r) {
+      const v: number = ringBuf[r]!;
       ++changes[v]!;
       wait(v, -Infinity, -1);
     }
+  }
+
+  /** Whether replacing triangle (a, b, c) with (p, q, r) turns its normal too far or degenerates it. */
+  function faceTurns(
+    a: number,
+    b: number,
+    c: number,
+    p: number,
+    q: number,
+    r: number,
+  ): boolean {
+    const a3: number = 3 * a, b3: number = 3 * b, c3: number = 3 * c;
+    const ax: number = positions[a3]!, ay: number = positions[a3 + 1]!, az: number = positions[a3 + 2]!;
+    const u1x: number = positions[b3]! - ax, u1y: number = positions[b3 + 1]! - ay, u1z: number = positions[b3 + 2]! - az;
+    const v1x: number = positions[c3]! - ax, v1y: number = positions[c3 + 1]! - ay, v1z: number = positions[c3 + 2]! - az;
+    const n1x: number = u1y * v1z - u1z * v1y;
+    const n1y: number = u1z * v1x - u1x * v1z;
+    const n1z: number = u1x * v1y - u1y * v1x;
+
+    const p3: number = 3 * p, q3: number = 3 * q, r3: number = 3 * r;
+    const px: number = positions[p3]!, py: number = positions[p3 + 1]!, pz: number = positions[p3 + 2]!;
+    const u2x: number = positions[q3]! - px, u2y: number = positions[q3 + 1]! - py, u2z: number = positions[q3 + 2]! - pz;
+    const v2x: number = positions[r3]! - px, v2y: number = positions[r3 + 1]! - py, v2z: number = positions[r3 + 2]! - pz;
+    const n2x: number = u2y * v2z - u2z * v2y;
+    const n2y: number = u2z * v2x - u2x * v2z;
+    const n2z: number = u2x * v2y - u2y * v2x;
+
+    return n1x * n2x + n1y * n2y + n1z * n2z <=
+      TURN * Math.sqrt(
+        (n1x * n1x + n1y * n1y + n1z * n1z) *
+        (n2x * n2x + n2y * n2y + n2z * n2z),
+      );
   }
 
   /** Squared distance of a vertex from a face. */
