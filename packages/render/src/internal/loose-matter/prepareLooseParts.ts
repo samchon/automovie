@@ -169,12 +169,11 @@ function prepareMatter(
     [null, baseState],
   ]);
 
-  const fallbackMaterial: THREE.Material | null = model === undefined
-    ? plainMaterial(id, own)
-    : null;
+  const initialMaterial: THREE.Material =
+    materialOf(model) ?? plainMaterial(id, own);
   const mesh: THREE.Mesh = new THREE.Mesh(
     new THREE.BufferGeometry(),
-    materialOf(model) ?? fallbackMaterial!,
+    initialMaterial,
   );
   mesh.name = `${id}#loose`;
   mesh.userData[LOOSE_MATTER] = true;
@@ -393,15 +392,16 @@ function cutOrigins(
     let best: number = 3 * i;
     if (weights[3 * i + 1]! > weights[best]!) best = 3 * i + 1;
     if (weights[3 * i + 2]! > weights[best]!) best = 3 * i + 2;
-    next[i] = previous[points[best]!] ?? points[best]!;
+    const originIndex: number = points[best]!;
+    next[i] = previous[originIndex] ?? originIndex;
   }
   return next;
 }
 
 function slotMaterial({ mesh, index }: IMaterialSlot): THREE.Material {
-  return Array.isArray(mesh.material)
-    ? (mesh.material[index] ?? mesh.material[0]!)
-    : mesh.material;
+  if (!Array.isArray(mesh.material)) return mesh.material;
+  const selected: THREE.Material | undefined = mesh.material[index];
+  return selected !== undefined ? selected : mesh.material[0]!;
 }
 
 function materialOf(mesh: THREE.Mesh | undefined): THREE.Material | undefined {
