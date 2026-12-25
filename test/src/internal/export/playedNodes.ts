@@ -6,11 +6,10 @@ import type {
 import * as THREE from "three";
 
 import type { IPlayedModel } from "./IPlayedModel";
-import { playedFrames } from "./playedFrames";
 
 /**
  * Place every moving frame of a model in the world: the root first, then each
- * link or part in the order of `playedFrames`.
+ * link or part in the order of its `frames`.
  *
  * The chain is composed here from the local values, apart from the package that
  * moves the model and from the exporter.
@@ -29,7 +28,7 @@ export function playedNodes(
         ],
       ),
     );
-    return [root, ...playedFrames(played.model).map((
+    return [root, ...played.frames.map((
       id: string,
     ): THREE.Matrix4 => {
       const { transform }: IAutoMovieModelPart = parts.get(id)!;

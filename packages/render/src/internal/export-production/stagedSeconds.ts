@@ -5,8 +5,8 @@ import type {
 
 /**
  * Every second of a staged motion at which the law of a movement can change: the knots
- * of its curves in every pass, the ends of what places a body, and when it comes and
- * goes. Both ends of the interval are among them.
+ * of its curves in every pass, the ends of what places a body, when it comes and goes, the
+ * ends of every relation and the declared moments. Both ends of the interval are among them.
  *
  * All curves count, not only those of one body, because a held body moves with its
  * holder.
@@ -28,6 +28,11 @@ export function stagedSeconds(
       times
     )
       add(time + pass * length);
+  }
+  for (const { second } of motion.instants) if (second !== null) add(second);
+  for (const { interval } of motion.relations) {
+    add(interval.start);
+    add(interval.end);
   }
   for (const { exists, placements } of motion.bodies)
     for (

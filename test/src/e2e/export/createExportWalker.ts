@@ -17,7 +17,7 @@ import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
 import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
 import { sdkStage } from "../../fixtures/e2e-template-sdk/internal/sdkStage";
 import { sdkWalk } from "../../fixtures/e2e-template-sdk/internal/sdkWalk";
-import { playStaged } from "../../internal/export/playStaged";
+import { drawPlayed } from "../../internal/export/drawPlayed";
 import type { IExportPlay } from "./IExportPlay";
 import { exportPolygonMesh } from "./exportPolygonMesh";
 import { prepareExportPlay } from "./prepareExportPlay";
@@ -90,7 +90,7 @@ export function createExportWalker(
   // The links come from the motion itself, apart from the drawn model and the recipient's binding.
   return prepareExportPlay(
     "walking person",
-    playStaged({ played: take, body: subject, model }),
+    drawPlayed({ played: take, body: subject, model }),
     recipient,
     (seconds: number): number[] => {
       const sample: IAutoMovieStagedSampleBody = take.read(seconds, seconds >= take.motion.interval.end ? "left" : "right").bodies[number]!;

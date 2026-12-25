@@ -17,7 +17,7 @@ import { exportFrameError } from "./exportFrameError";
  * The rigid displacement of the model is folded into each child of its root group. A
  * part deeper in a hierarchy, as a file has it, is placed by all the nodes above it. A
  * skinned surface follows its joints and a rigid attachment follows its parent, so
- * neither gets a second copy.
+ * neither gets a second copy. A part whose size an output of the model moves has a scale.
  *
  * @param errors Takes what of the hierarchy the drawn model does not have.
  * @param hides Tells whether nothing of the model is there now. Given, every rigid part
@@ -31,6 +31,9 @@ export function listExportTracks(
   slides: ReadonlySet<string> = new Set(),
 ): readonly IExportTrack[] {
   const tracks: IExportTrack[] = [];
+  const sized: ReadonlySet<string> = new Set(
+    (model.outputs ?? []).flatMap(({ to }): readonly string[] => to.type === "scale" ? [to.part] : []),
+  );
   const position: THREE.Vector3 = new THREE.Vector3();
   const rotation: THREE.Quaternion = new THREE.Quaternion();
   for (const part of model.parts) {
@@ -40,6 +43,11 @@ export function listExportTracks(
       if (object === undefined || !holds(object))
         errors.push(exportFrameError("parts." + part.id, part.id, "a rigid part of the drawn model"));
       else root("part", part.id, object);
+    } else if (sized.has(part.id) && (part.geometry.type !== "mesh" || !part.geometry.mesh.skin)) {
+      const object: THREE.Object3D | undefined = target.parts.get(part.id);
+      if (object === undefined)
+        errors.push(exportFrameError("parts." + part.id, part.id, "a rigid part of the drawn model"));
+      else bind("part", part.id, "scale", (): number[] => object.scale.toArray());
     }
     if (part.geometry.type !== "mesh") continue;
     const { targets } = part.geometry.mesh;
@@ -136,8 +144,14 @@ export function listExportTracks(
     bind(kind, name, "rotation", (): number[] =>
       rotation.multiplyQuaternions(target.object.quaternion, object.quaternion).normalize().toArray(),
     );
-    if (hides)
-      bind(kind, name, "scale", (): number[] => hides() ? [0, 0, 0] : object.scale.toArray());
+    if (hides || resizes(kind, name))
+      bind(
+        kind,
+        name,
+        "scale",
+        (): number[] => hides?.() ? [0, 0, 0] : object.scale.toArray(),
+        resizes(kind, name) ? "sampled" : "STEP",
+      );
   }
 
   /** Place a node in the model through the nodes above it. */
@@ -173,7 +187,12 @@ export function listExportTracks(
     bind(kind, name, "scale", (): number[] => {
       read();
       return hides?.() ? [0, 0, 0] : size.toArray();
-    });
+    }, resizes(kind, name) ? "sampled" : "STEP");
+  }
+
+  /** Whether an output of the model moves the size of a node. */
+  function resizes(kind: "joint" | "part", name: string): boolean {
+    return kind === "part" && sized.has(name);
   }
 
   function bind(
@@ -181,8 +200,9 @@ export function listExportTracks(
     name: string,
     path: IExportTrack["path"],
     read: IExportTrack["read"],
+    interpolation: IExportTrack["interpolation"] = "sampled",
   ): void {
-    tracks.push({ source: [...source, kind, name], path, read });
+    tracks.push({ source: [...source, kind, name], path, read, interpolation });
   }
 }
 

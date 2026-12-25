@@ -1,13 +1,12 @@
 import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
-  IAutoMovieModel,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieRenderPreparedModel } from "@automovie/render";
 import * as THREE from "three";
 
-import { playedFrames } from "./playedFrames";
+import type { IPlayedModel } from "./IPlayedModel";
 
 /**
  * Measure how far each frame of a model carries its surface.
@@ -16,13 +15,13 @@ import { playedFrames } from "./playedFrames";
  * bound to several frames counts for each of them.
  *
  * @returns Metres from the frame's origin to the farthest vertex it carries at
- *   rest, in the order of `playedFrames`. Zero for a frame that carries nothing.
+ *   rest, in the order of its `frames`. Zero for a frame that carries nothing.
  */
 export function playedRadii(
-  model: IAutoMovieModel,
+  { model, frames }: Pick<IPlayedModel, "model" | "frames">,
 ): ReadonlyMap<string, number> {
   const radii: Map<string, number> = new Map(
-    playedFrames(model).map((frame: string): [string, number] => [frame, 0]),
+    frames.map((frame: string): [string, number] => [frame, 0]),
   );
   const origins: Map<string, IAutoMovieVector3> = new Map();
   const point: THREE.Vector3 = new THREE.Vector3();

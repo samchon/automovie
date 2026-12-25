@@ -1,10 +1,11 @@
-import type { IAutoMovieExportSource } from "@automovie/interface";
+import { AutoMovieRenderExport } from "@automovie/render";
 import type * as THREE from "three";
 
+import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import type { IPlayedModel } from "../../internal/export/IPlayedModel";
-import { deliverPlayed } from "../../internal/export/deliverPlayed";
+import type { drawPlayed } from "../../internal/export/drawPlayed";
 import { exportProbes } from "../../internal/export/exportProbes";
-import type { playStaged } from "../../internal/export/playStaged";
+import { findExportedFrames } from "../../internal/export/findExportedFrames";
 import { playedNodes } from "../../internal/export/playedNodes";
 import { playedRadii } from "../../internal/export/playedRadii";
 import type { IExportPlay } from "./IExportPlay";
@@ -17,11 +18,10 @@ import type { IExportPlay } from "./IExportPlay";
  */
 export function prepareExportPlay(
   name: string,
-  played: playStaged.IPlayed,
+  played: drawPlayed.IDrawn,
   recipient: string,
   skin: (seconds: number, frame: IPlayedModel.IFrame) => readonly number[],
 ): IExportPlay {
-  const clip: IAutoMovieExportSource.IClip = played.clip();
   const probes: number[] = exportProbes(played.times);
   const nodes: number[][][] = [];
   const vertices: number[] = [];
@@ -39,12 +39,16 @@ export function prepareExportPlay(
     bound: BOUND,
     probes,
     times: played.times,
-    tracks: clip.channels!.length,
+    tracks: played.tracks,
     nodes,
-    radii: [...playedRadii(played.model).values()],
+    radii: [...playedRadii(played).values()],
     vertices,
-    deliver: (format: "glb" | "gltf"): ReturnType<IExportPlay["deliver"]> =>
-      deliverPlayed(played, clip, BOUND, format, recipient),
+    async deliver(format: "glb" | "gltf"): ReturnType<IExportPlay["deliver"]> {
+      const { files, report } = await deliverExport(AutoMovieRenderExport.performance({
+        ...played.performance, format, recipient, request: { surfaceTolerance: BOUND },
+      }));
+      return { files, pointers: findExportedFrames(report, played) };
+    },
   };
 }
 

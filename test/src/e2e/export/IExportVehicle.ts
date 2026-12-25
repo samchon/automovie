@@ -1,4 +1,4 @@
-import type { deliverPlayed } from "../../internal/export/deliverPlayed";
+import type { IExportPlay } from "./IExportPlay";
 
 /** A driven vehicle, where its parts are, and its files. */
 export interface IExportVehicle {
@@ -18,7 +18,7 @@ export interface IExportVehicle {
   readonly wheels: readonly IExportVehicle.IWheel[];
 
   /** Write the files, with the node of each part in the order of `parts`. */
-  deliver(format: "glb" | "gltf"): ReturnType<typeof deliverPlayed>;
+  deliver(format: "glb" | "gltf"): ReturnType<IExportPlay["deliver"]>;
 }
 
 /** The parts of {@link IExportVehicle}. */

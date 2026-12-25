@@ -9,6 +9,12 @@ export interface IPlayedModel {
   /** The model at rest. */
   readonly model: IAutoMovieModel;
 
+  /**
+   * What moves it: the ids of the links of its rig in order, or of the parts of a model without
+   * one. A part with a skin is no frame of its own, since the frames of its skin move it.
+   */
+  readonly frames: readonly string[];
+
   /** Seconds from its first pose to its last. */
   readonly duration: number;
 

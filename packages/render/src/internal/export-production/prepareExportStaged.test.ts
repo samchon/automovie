@@ -114,5 +114,9 @@ describe("prepareExportStaged", (): void => {
       ...MOTION, bodies: [], curves: [{ ...curve!, times: Float64Array.of(2, 2.5, 3), repeats: { count: 3, rise: Float64Array.of(0) } }, ...others.slice(2)],
     };
     assert.deepEqual(stagedSeconds(motion, { start: 2, end: 4.75 }), [2, 2.5, 3, 3.5, 4, 4.5, 4.75]);
+    // A declared moment is a key, and one that never came is none.
+    const statement = { path: ["ring"], passes: [] };
+    const told: IAutoMovieStagedMotion = { ...motion, instants: [{ statement, second: 2.25 }, { statement, second: null }] };
+    assert.deepEqual(stagedSeconds(told, { start: 2, end: 3 }), [2, 2.25, 2.5, 3]);
   });
 });

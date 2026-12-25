@@ -1,19 +1,28 @@
+import { AutoMovieExport } from "@automovie/exchange";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieClip,
+  IAutoMovieExportDelivery,
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
   IAutoMovieExportProduction,
+  IAutoMovieExportReport,
+  IAutoMovieExportScene,
   IAutoMovieExportSource,
   IAutoMovieModel,
+  IAutoMovieMotionInterval,
   IAutoMoviePlaybackTimeline,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieSceneDisplay,
   IAutoMovieShot,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
 } from "@automovie/interface";
 
 import { prepareExportClip } from "../internal/export-production/prepareExportClip";
 import { prepareExportOptics } from "../internal/export-production/prepareExportOptics";
+import { prepareExportPerformance } from "../internal/export-production/prepareExportPerformance";
 import { prepareExportProduction } from "../internal/export-production/prepareExportProduction";
 import { prepareExportStaged } from "../internal/export-production/prepareExportStaged";
 import type { IAutoMovieRenderBody } from "../scene/mesh/IAutoMovieRenderBody";
@@ -21,8 +30,97 @@ import type { IAutoMovieRenderBodyBinding } from "../scene/mesh/IAutoMovieRender
 import type { IAutoMovieRenderBodyMotion } from "../scene/mesh/IAutoMovieRenderBodyMotion";
 import type { IAutoMovieRenderModelObject } from "../scene/mesh/IAutoMovieRenderModelObject";
 
-/** Bind a film's prepared editorial timeline to its immutable delivery evaluator. */
+/** Deliver what a staged motion or a film plays, as the renderer draws it. */
 export namespace AutoMovieRenderExport {
+  /**
+   * Write a staged performance with all of its subjects into one file.
+   *
+   * People, animals, vehicles, machines and what they hold are all bodies of the motion and are
+   * written alike, each as a placement of one scene that one clip moves. The `warnings` name
+   * what the file cannot hold, such as a loose part or a lamp that is switched on, and every
+   * subject that could not be written. It fails only where no file can come of the request.
+   */
+  export function writePerformance(
+    { names, resolve, signal, ...props }: IWritePerformance,
+  ): Promise<IAutoMovieResult<IAutoMovieExportDelivery, IAutoMovieExportError, IAutoMovieExportReport>> {
+    return AutoMovieExport.write({ ...prepareExportPerformance(props), names, resolve, signal });
+  }
+
+  /** A staged performance and what its file waits for. */
+  export interface IWritePerformance
+    extends IPerformance, Pick<AutoMovieExport.IWriteProps, "names" | "resolve" | "signal"> {}
+
+  /**
+   * State the request and the source of a staged performance without writing it.
+   *
+   * Export both from a module for the command `export`, or pass them to `AutoMovieExport.admit`
+   * to look at the plan first. The models are drawn when the source is acquired.
+   */
+  export function performance(props: IPerformance): AutoMovieExport.IProps {
+    return prepareExportPerformance(props);
+  }
+
+  /** A staged motion, the models that show its bodies and the program that will read them. */
+  export interface IPerformance extends Pick<AutoMovieExport.IModelProps, "format" | "recipient"> {
+    /**
+     * Name of the performance. The scene and the clip of the file have it.
+     *
+     * @minLength 1
+     */
+    readonly id: string;
+
+    /** The compiled motion. */
+    readonly motion: IAutoMovieStagedMotion;
+
+    /** Read every body at a second of the interval, as the player of the motion gives them. */
+    readonly read: (second: number, side: AutoMovieCompilerSide) => Pick<IAutoMovieStagedSample, "bodies">;
+
+    /**
+     * The seconds to write, both ends included. The clip counts from the first of them. Absent,
+     * the whole motion.
+     */
+    readonly interval?: IAutoMovieMotionInterval;
+
+    /** What is written. A body that no subject shows is left out. */
+    readonly subjects: readonly ISubject[];
+
+    /** Seconds of the motion that have to be keys beside those in which its law can change. */
+    readonly times?: readonly number[];
+
+    /** Placements that no body moves, cameras, lights and the rest of the scene around the subjects. */
+    readonly scene?: Partial<Omit<IAutoMovieSceneDisplay, "id">>;
+
+    /** The models of the placements in `scene`, each once. */
+    readonly models?: readonly IAutoMovieModel[];
+
+    /**
+     * Clips that play beside the bodies, such as the one of {@link prepareOptics}. Each is as
+     * long as the interval and counts from its first second.
+     */
+    readonly additional?: readonly IAutoMovieExportSource.IClip[];
+
+    /** Fields of the request that differ from what follows from the subjects. */
+    readonly request?: Partial<Omit<IAutoMovieExportScene, "type" | "scene">>;
+
+    /** What the models themselves do not hold, such as external pictures. */
+    readonly generation?: Partial<Omit<IAutoMovieExportSource.IGeneration, "revision" | "models" | "scenes" | "clips">>;
+  }
+
+  /** A body of the motion and the model that shows it. */
+  export interface ISubject extends Pick<IAutoMovieRenderBody, "joints"> {
+    /** Id of the body in the motion. */
+    readonly body: string;
+
+    /** Name of its placement in the file. Absent, that of the body. */
+    readonly id?: string;
+
+    /** The model. Several subjects can share one. */
+    readonly model: IAutoMovieModel;
+
+    /** A drawn copy of the model at rest that nothing else moves. Absent, one is made. */
+    readonly target?: IAutoMovieRenderModelObject;
+  }
+
   /**
    * Bind final world poses to a fixed export hierarchy. Each seek evaluates
    * the selected world frame once. An unrepresentable local transform stops
@@ -143,6 +241,9 @@ export namespace AutoMovieRenderExport {
       Pick<IAutoMovieRenderBodyBinding, "bare" | "silent"> {
     /** Loose parts, by id. They stay in the file as the model has them. */
     readonly loose: readonly string[];
+
+    /** What the motion changes in the picture of the body and the clip cannot hold. */
+    readonly outcomes: readonly IAutoMovieExportOutcome[];
   }
 
   /**

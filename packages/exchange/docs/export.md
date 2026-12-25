@@ -34,6 +34,56 @@ The request follows from the model. It requires every feature the model has and 
 
 [Compare recipient formats](#compare-recipient-formats) before choosing a container, weight limit or external conversion.
 
+## Write a staged performance
+
+Use `AutoMovieRenderExport.writePerformance` from `@automovie/render` to write all bodies of a compiled staging into one file. It draws each model as the picture does and reads the links from it, so people, animals, vehicles, machines and what they hold are stated alike.
+
+```ts
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieExportFile,
+  IAutoMovieModelDeclaration,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import { AutoMovieRenderExport } from "@automovie/render";
+
+export async function writeTake(
+  compiler: AutoMovieCompiler,
+  motion: IAutoMovieStagedMotion,
+  declarations: readonly IAutoMovieModelDeclaration[],
+): Promise<readonly IAutoMovieExportFile[]> {
+  const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+  if (!player.success) throw new Error(JSON.stringify(player.errors));
+  const subjects = declarations.map((declaration) => {
+    const model = compiler.model.product(declaration, { type: "scene" });
+    const joints = compiler.model.product(declaration, { type: "joints" });
+    if (!model.success || !joints.success) throw new Error(declaration.id);
+    return { body: declaration.id, model: model.value, joints: joints.value };
+  });
+  const result = await AutoMovieRenderExport.writePerformance({
+    id: "take",
+    motion,
+    read: (second, side) => player.value.read({ second, side }),
+    subjects,
+    format: "glb",
+    recipient: "Three 0.187",
+  });
+  for (const warning of result.warnings ?? [])
+    console.warn(warning.path, warning.reason, warning.fix);
+  if (!result.success) throw new Error(JSON.stringify(result.errors));
+  return result.value.files;
+}
+```
+
+Name the body of the motion and the model that shows it in each subject. For a person, take the model from the human product that you draw. Every subject becomes a placement of the scene `id`, and the one clip `id` moves them all. A held thing is a body of its own and follows its holder, and a body that comes or goes is hidden by a scale of zero.
+
+The clip has a key at every second in which the law of the motion can change, such as a declared moment or the end of a contact. Between them it stays within `surfaceTolerance`. State further seconds in `times` and a part of the motion in `interval`. Put cameras, lights and placements that no body moves into `scene`, their models into `models`, and the clip of `prepareOptics` into `additional`.
+
+The `warnings` name what the file cannot hold: numbers of a material or a light that change, contents that pour, loose parts, dents, waves and matter that lies over a body. These stay as the model has them at rest. `AutoMovieRenderExport.performance` takes the same and returns the request and the source, to export from a [module of the command](#run-the-production-command) or to check first.
+
+For a scene whose clips you make yourself, use `AutoMovieExport.scene`, which states the request and the source of a scene as `AutoMovieExport.model` does of a model.
+
 ## Check a staged selection
 
 This example requests rest geometry for two placements. They can share a model while keeping separate transforms. The second placement contributes only its wheel geometry. The profile permits geometry approximation with a sampled position error of at most 0.1 mm.

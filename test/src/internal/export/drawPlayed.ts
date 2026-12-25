@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMovieQuaternion,
+  IAutoMovieRigLink,
   IAutoMovieStagedBody,
+  IAutoMovieStagedSample,
   IAutoMovieStagedSampleBody,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -18,18 +20,17 @@ import * as THREE from "three";
 
 import type { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
 import type { IPlayedModel } from "./IPlayedModel";
-import { stagedTimes } from "./stagedTimes";
+import { mandatoryTimes } from "./mandatoryTimes";
 
 /**
- * Draw one body of a played staging, whatever its rig is, and make the clip that a production
- * exports of it.
+ * Draw one body of a played staging, whatever its rig is, to compare a file with.
  *
- * The frames are those of the model as the renderer draws it. The clip has a drawn model of its
+ * The frames are those of the model as the renderer draws it. The export draws a model of its
  * own, so reading one never moves the other.
  */
-export function playStaged(
-  { played, body, model, joints, times = [], duration = played.motion.interval.end }: playStaged.IProps,
-): playStaged.IPlayed {
+export function drawPlayed(
+  { played, body, model, joints, times = [], duration = played.motion.interval.end }: drawPlayed.IProps,
+): drawPlayed.IDrawn {
   const { motion } = played;
   const number: number = motion.bodies.findIndex(
     ({ id }: IAutoMovieStagedBody): boolean => id === body,
@@ -48,9 +49,19 @@ export function playStaged(
   const shown: ReturnType<typeof template.instantiate> = template.instantiate();
   const { object, bones, parts } = shown.model;
   const binding: ReturnType<typeof shown.bindBody> = shown.bindBody(drawn);
-  const seconds: readonly number[] = stagedTimes(motion, duration, times);
+  // Its declared moments, and every beginning and end of a relation.
+  const seconds: readonly number[] = mandatoryTimes(duration, [
+    ...motion.instants.flatMap(({ second }): number[] => (second === null ? [] : [second])),
+    ...motion.relations.flatMap(({ interval }): number[] => [interval.start, interval.end]),
+    ...times,
+  ]);
   const one: IPlayedModel = {
     model, duration, times: seconds,
+    frames: model.rig
+      ? model.rig.rig.links.map(({ id }: IAutoMovieRigLink): string => id)
+      : model.parts
+        .filter(({ geometry }: IAutoMovieModelPart): boolean => geometry.type !== "mesh" || !geometry.mesh.skin)
+        .map(({ id }: IAutoMovieModelPart): string => id),
     read(second: number): IPlayedModel.IFrame {
       const sample: IAutoMovieStagedSampleBody = read(second, second >= duration ? "left" : "right");
       assert.equal(sample.type, "present", `${body} is not there at ${second} s.`);
@@ -84,31 +95,20 @@ export function playStaged(
       };
     },
   };
-  return {
-    ...one,
-    clip(): IAutoMovieExportSource.IClip {
-      const exported = AutoMovieRenderExport.prepareStaged({
-        id: "take",
-        source: ["model", model.id],
-        model,
-        target: template.instantiate().model,
-        body: drawn,
-        motion: {
-          motion,
-          body: number,
-          interval: { start: 0, end: duration },
-          read,
-        },
-        times: seconds,
-      });
-      if (!exported.success) assert.fail(JSON.stringify(exported.errors));
-      return exported.value;
-    },
+  const performance: drawPlayed.IDrawn["performance"] = {
+    id: "take", motion, times: seconds, interval: { start: 0, end: duration },
+    read: (second, side): IAutoMovieStagedSample => played.read(second, side),
+    subjects: [{ body, model, ...(joints === undefined ? {} : { joints }) }],
   };
+  const { request, source } = AutoMovieRenderExport.performance({ ...performance, format: "glb", recipient: "none" });
+  const generation: IAutoMovieExportSource.IGeneration = source.acquire(request)!;
+  const tracks: number = generation.clips[0]!.channels!.length;
+  generation.release();
+  return { ...one, performance, tracks };
 }
 
-/** What {@link playStaged} takes and gives. */
-export declare namespace playStaged {
+/** What {@link drawPlayed} takes and gives. */
+export declare namespace drawPlayed {
   /** One body of a staging that plays, and what draws it. */
   export interface IProps {
     readonly played: sdkPlay.IPlayed;
@@ -129,10 +129,13 @@ export declare namespace playStaged {
     readonly duration?: number;
   }
 
-  /** The moving model. */
-  export interface IPlayed extends IPlayedModel {
-    /** Make the clip of a production. */
-    clip(): IAutoMovieExportSource.IClip;
+  /** The moving model with what the export takes of it. */
+  export interface IDrawn extends IPlayedModel {
+    /** The body as the one subject of a performance. */
+    readonly performance: Omit<AutoMovieRenderExport.IPerformance, "format" | "recipient">;
+
+    /** Channels that the clip of the performance has. */
+    readonly tracks: number;
   }
 }
 

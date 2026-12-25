@@ -7,8 +7,8 @@ import type {
 import assert from "node:assert/strict";
 
 import type { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
+import { drawPlayed } from "../../internal/export/drawPlayed";
 import { drawnModel } from "../../internal/export/drawnModel";
-import { playStaged } from "../../internal/export/playStaged";
 
 /**
  * Give what the delivery of a prop is measured with.
@@ -26,7 +26,7 @@ export function createExportProp(
   });
   if (!affordances.success) assert.fail(JSON.stringify(affordances.errors));
   return {
-    played: playStaged({ ...drawnModel(compiler, declaration), played, body: declaration.id }),
+    played: drawPlayed({ ...drawnModel(compiler, declaration), played, body: declaration.id }),
     place: (second: number) => played.place(declaration.id, null, second),
     handles: Object.entries(parts).map(([name, part]) => {
       const affordance = affordances.value.find(({ id }) => id === name);
@@ -40,7 +40,7 @@ export function createExportProp(
 export declare namespace createExportProp {
   /** A prop without joints that moves as the body of the same id does. */
   export interface IExportProp {
-    readonly played: playStaged.IPlayed;
+    readonly played: drawPlayed.IDrawn;
 
     /** Where the staging has the prop at a second. */
     readonly place: (second: number) => IAutoMovieRigidTransform;

@@ -13,6 +13,7 @@ import type { IExportTrack } from "./IExportTrack";
 import { exportFrameError } from "./exportFrameError";
 import { listExportTracks } from "./listExportTracks";
 import { listSlidingLinks } from "./listSlidingLinks";
+import { listStagedLosses } from "./listStagedLosses";
 import { readExportTracks } from "./readExportTracks";
 import { stagedSeconds } from "./stagedSeconds";
 
@@ -20,7 +21,8 @@ import { stagedSeconds } from "./stagedSeconds";
  * Read the local values that the renderer writes for one body of a staged motion, so a
  * file moves as the picture does. The body of any rig is exported, with a rig of its skin or
  * without one, and of a model from a file as of a generated one. What of the body or of
- * the asked seconds cannot be exported is left out and named beside the clip.
+ * the asked seconds cannot be exported is left out and named beside the clip. A link that comes
+ * off has a place of its own from the first second on.
  *
  * A body that does not exist for a time has a scale of 0 then and keeps its last place.
  */
@@ -49,12 +51,15 @@ export function prepareExportStaged(
   );
   let present: boolean = true;
   // The model has to be at rest where it is bound, and where its hierarchy is listed.
-  const binding: IAutoMovieRenderBodyBinding = bindStagedBody(target, body);
+  const binding: IAutoMovieRenderBodyBinding = bindStagedBody({ ...target, plain: true }, body);
   const tracks: readonly IExportTrack[] = listExportTracks(
     props,
     errors,
     lives ? undefined : (): boolean => !present,
-    listSlidingLinks(model.rig, body.rig),
+    new Set([
+      ...listSlidingLinks(model.rig, body.rig),
+      ...(staged.parted ?? []).map(({ link }): string => staged.rig.links[link]!.id),
+    ]),
   );
 
   const seconds: readonly number[] = [...new Set([...stagedSeconds(motion, interval), ...times.filter(inside)])].sort(
@@ -71,14 +76,15 @@ export function prepareExportStaged(
     id,
     duration: local.at(-1)!,
     channels: tracks.map((
-      { source: address, path },
+      { source: address, path, interpolation },
     ): IAutoMovieExportSource.IChannel =>
-      ({ source: address, path, times: local, interpolation: path === "scale" ? "STEP" : "sampled" })),
+      ({ source: address, path, times: local, interpolation })),
     bare: binding.bare,
     silent: binding.silent,
     loose: (staged.rig.rig.loose ?? []).filter(({ type }): boolean => type !== "joints").map((
       { id: part },
     ): string => part),
+    outcomes: listStagedLosses(source, model, motion, number),
     sample: (time, side): number[][] | IAutoMovieExportError => {
       const second: number = exact.get(time) ?? interval.start + time;
       const sample: IAutoMovieStagedSampleBody = read(second, side === "before" || second >= interval.end ? "left" : "right");

@@ -48,12 +48,14 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
  * that lies over a link is drawn over it.
  *
  * @param target The model. `doubles` are second nodes of links, which move as the first ones.
+ *   `plain` leaves its skins as their links alone move them, for whoever reads only the links and
+ *   the weights.
  * @param own Takes what is made here and has to be released with the model.
  */
 export function bindStagedBody(
   target:
     & Pick<IAutoMovieRenderModelObject, "object" | "bones" | "rig" | "parts" | "outputs" | "materials" | "lights" | "expressionTargets">
-    & { readonly doubles?: ReadonlyMap<string, THREE.Object3D> },
+    & { readonly doubles?: ReadonlyMap<string, THREE.Object3D>; readonly plain?: boolean },
   { rig: staged, joints = [] }: IAutoMovieRenderBody,
   own?: (resource: IOwnedResource) => void,
 ): IAutoMovieRenderBodyBinding {
@@ -94,7 +96,7 @@ export function bindStagedBody(
   const stand: (frames: Float64Array) => void = bindRigPlaces(object, rig);
   const outputs: IRigOutputs = prepareRigOutputs(target, drawn?.poser ?? readerOf(rig), own);
   outputs.rest();
-  const skins: IModelSkinDrawing | null = drawn && readModelSkins(object);
+  const skins: IModelSkinDrawing | null = drawn && !target.plain ? readModelSkins(object) : null;
   const wave: ReturnType<typeof prepareStagedWaves> = prepareStagedWaves(target, still, own);
   const cover: ReturnType<typeof prepareStagedLayers> = prepareStagedLayers(target, rig, still, nodes, own);
   const matter: ILooseParts = prepareLooseParts(target, rig, root, own);

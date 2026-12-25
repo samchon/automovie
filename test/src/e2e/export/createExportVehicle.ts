@@ -1,20 +1,18 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type {
-  IAutoMovieExportSource,
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { AutoMovieRenderExport } from "@automovie/render";
 import assert from "node:assert/strict";
 import type * as THREE from "three";
 
+import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import { sdkCruise } from "../../fixtures/e2e-template-sdk/internal/sdkCruise";
 import { sdkDrive } from "../../fixtures/e2e-template-sdk/internal/sdkDrive";
 import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
 import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
 import { sdkStage } from "../../fixtures/e2e-template-sdk/internal/sdkStage";
-import { deliverPlayed } from "../../internal/export/deliverPlayed";
+import { drawPlayed } from "../../internal/export/drawPlayed";
 import { drawnModel } from "../../internal/export/drawnModel";
-import { playStaged } from "../../internal/export/playStaged";
-import { playedFrames } from "../../internal/export/playedFrames";
+import { findExportedFrames } from "../../internal/export/findExportedFrames";
 import { playedNodes } from "../../internal/export/playedNodes";
 import type { IExportVehicle } from "./IExportVehicle";
 
@@ -46,7 +44,7 @@ export function createExportVehicle(
   const seconds: number = SECONDS.at(-1)!;
   const speed: number = Math.min(...wheels.map(({ radius }): number => radius)) * Math.PI /
     2;
-  const played: playStaged.IPlayed = playStaged({
+  const played: drawPlayed.IDrawn = drawPlayed({
     ...drawnModel(compiler, declaration), body: id, times: SECONDS,
     played: sdkPlay(`${id} drives`, compiler, sdkCruise({
       ...sdkStage(compiler, {
@@ -56,11 +54,10 @@ export function createExportVehicle(
       tolerance: TOLERANCE,
     }, [{ body: id, speed, seconds }])),
   });
-  const clip: IAutoMovieExportSource.IClip = played.clip();
   return {
     name: id,
     seconds: SECONDS,
-    parts: playedFrames(played.model),
+    parts: played.frames,
     nodes: SECONDS.map((second: number): number[][] =>
       playedNodes(played, played.read(second)).slice(1).map(
         (world: THREE.Matrix4): number[] => world.toArray(),
@@ -71,7 +68,11 @@ export function createExportVehicle(
       assert.ok(parts?.length, `${id}: ${spin} turns no part.`);
       return { radius, parts };
     }),
-    deliver: (format: "glb" | "gltf"): ReturnType<IExportVehicle["deliver"]> =>
-      deliverPlayed(played, clip, BOUND, format, recipient),
+    async deliver(format: "glb" | "gltf"): ReturnType<IExportVehicle["deliver"]> {
+      const { files, report } = await deliverExport(AutoMovieRenderExport.performance({
+        ...played.performance, format, recipient, request: { surfaceTolerance: BOUND },
+      }));
+      return { files, pointers: findExportedFrames(report, played) };
+    },
   };
 }

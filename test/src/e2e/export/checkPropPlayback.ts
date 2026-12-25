@@ -1,10 +1,9 @@
-import { AutoMovieExport } from "@automovie/exchange";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieExportFile,
-  IAutoMovieExportSource,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { AutoMovieRenderExport } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
@@ -29,10 +28,9 @@ export async function checkPropPlayback(
   ) => Promise<number[][][]>,
 ): Promise<void> {
   const { model, times } = played;
-  const clip: IAutoMovieExportSource.IClip = played.clip();
   const { files, report } = await deliverExport(
-    AutoMovieExport.model({
-      model, clips: [clip], format, recipient,
+    AutoMovieRenderExport.performance({
+      ...played.performance, format, recipient,
       request: { surfaceTolerance: BOUND },
     }),
   );
@@ -45,7 +43,7 @@ export async function checkPropPlayback(
     assert.ok(partIds.size > 0);
     const group = report.outcomes
       .filter(({ feature, source }) =>
-        feature === "geometry" && source[3] !== undefined && partIds.has(source[3]),
+        feature === "geometry" && source.at(-2) === "part" && partIds.has(source.at(-1)!),
       )
       .map(({ destination }) => destination?.pointer)
       .filter((pointer): pointer is string => pointer !== undefined);
@@ -53,7 +51,7 @@ export async function checkPropPlayback(
     return group;
   });
   const probes: number[] = exportProbes(times);
-  const readers = await receive(files, [...times], probes, pointers, clip.channels!.length);
+  const readers = await receive(files, [...times], probes, pointers, played.tracks);
   assert.ok(readers.length);
   const rests: readonly THREE.Quaternion[] = handles.map(({ part }) => {
     const rest = model.parts.find(({ id, name }) => id === part || name === part)?.transform?.rotation;

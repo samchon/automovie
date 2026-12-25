@@ -18,8 +18,8 @@ import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
 import { sdkStage } from "../../fixtures/e2e-template-sdk/internal/sdkStage";
 import { sdkTrot } from "../../fixtures/e2e-template-sdk/internal/sdkTrot";
 import type { IPlayedModel } from "../../internal/export/IPlayedModel";
+import { drawPlayed } from "../../internal/export/drawPlayed";
 import { drawnModel } from "../../internal/export/drawnModel";
-import { playStaged } from "../../internal/export/playStaged";
 import type { IExportPlay } from "./IExportPlay";
 import { prepareExportPlay } from "./prepareExportPlay";
 
@@ -49,7 +49,7 @@ export function createExportCoat(
     [{ body: dog.id, speed, seconds: STRIDES * stride }],
   );
   const take: sdkPlay.IPlayed = sdkPlay("a dog trots", compiler, staging);
-  const played: playStaged.IPlayed = playStaged({
+  const played: drawPlayed.IDrawn = drawPlayed({
     ...drawnModel(compiler, dog),
     played: take,
     body: dog.id,
