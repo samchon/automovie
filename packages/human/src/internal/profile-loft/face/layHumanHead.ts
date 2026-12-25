@@ -158,8 +158,18 @@ function prepareLook(
     for (let turn: number = net.turns[0]; turn <= net.turns[1]; turn += net.turn) nodes.push({ place, turn, at: carry(tube.at(place, turn)) });
   return (first, second) => {
     const away = (at: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(at[a] - first, at[b] - second);
-    let { place, turn, at } = nodes.reduce((best, node) => (away(node.at) < away(best.at) ? node : best));
-    for (let round: number = 0; round < ROUNDS && away(at) > 1e-4; ++round) {
+    let best: (typeof nodes)[number] = nodes[0]!;
+    let bestAway: number = away(best.at);
+    for (let i: number = 1; i < nodes.length; ++i) {
+      const node: (typeof nodes)[number] = nodes[i]!;
+      const dist: number = away(node.at);
+      if (dist < bestAway) {
+        best = node;
+        bestAway = dist;
+      }
+    }
+    let { place, turn, at } = best;
+    for (let round: number = 0; round < ROUNDS && bestAway > 1e-4; ++round) {
       const byPlace: AutoMovieVector3Tuple = V.scale(V.sub(carry(tube.at(place + 1e-4, turn)), at), 1e4);
       const byTurn: AutoMovieVector3Tuple = V.scale(V.sub(carry(tube.at(place, turn + 1e-2)), at), 1e2);
       const [x, y]: [number, number] = [first - at[a], second - at[b]];
@@ -168,6 +178,7 @@ function prepareLook(
       place += Math.max(-net.step, Math.min(net.step, (x * byTurn[b] - y * byTurn[a]) / area));
       turn += Math.max(-net.turn, Math.min(net.turn, (byPlace[a] * y - byPlace[b] * x) / area));
       at = carry(tube.at(place, turn));
+      bestAway = away(at);
     }
     return at[along];
   };

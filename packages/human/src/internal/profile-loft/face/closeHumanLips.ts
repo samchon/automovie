@@ -58,29 +58,39 @@ export function closeHumanLips(head: Pick<IHumanHead, "front" | "stomion" | "lan
   const above: number = head.landmarks.labraleSuperius[1] - stomion;
   const below: number = head.landmarks.labraleInferius[1] - stomion;
   const { commissureDrop = FALL * mouth.width, tubercleHeight = TUBERCLE.low * mouth.width }: IAutoMovieHumanMouth = mouth;
-  const middle = (side: number): number => stomion - (commissureDrop + tubercleHeight) * side * side
-    + tubercleHeight * (1 - AutoMovieGeometryMath.exp(-((side / TUBERCLE.wide) ** 2)));
+  const middle = (side: number): number => {
+    const tubercle: number = side / TUBERCLE.wide;
+    return stomion - (commissureDrop + tubercleHeight) * side * side
+      + tubercleHeight * (1 - AutoMovieGeometryMath.exp(-(tubercle * tubercle)));
+  };
   const course = (side: number, { power, fullness }: { readonly power: number; readonly fullness: number }): number =>
     AutoMovieGeometryMath.pow(Math.max(0, 1 - AutoMovieGeometryMath.pow(Math.min(1, side), power)), fullness);
-  const peak = (side: number): number =>
-    AutoMovieGeometryMath.exp(-(((side - BOW.side) / BOW.wide) ** 2)) - AutoMovieGeometryMath.exp(-((BOW.side / BOW.wide) ** 2));
+  const bowBase: number = BOW.side / BOW.wide;
+  const bowAtZero: number = AutoMovieGeometryMath.exp(-(bowBase * bowBase));
+  const peak = (side: number): number => {
+    const bowShift: number = (side - BOW.side) / BOW.wide;
+    return AutoMovieGeometryMath.exp(-(bowShift * bowShift)) - bowAtZero;
+  };
   // The line between the lips and the course of the border fall towards the peak, so the bow makes up for both.
   const bend: number = mouth.cupidsBowHeight === undefined ? BOW.rise
     : ((above + mouth.cupidsBowHeight + stomion - middle(BOW.side)) / (above * course(BOW.side, UPPER)) - 1) / peak(BOW.side);
-  const border: IHumanMouth["border"] = (side, lip) => {
+  const borderHeight = (side: number, lip: "upper" | "lower"): number => {
     const bow: number = bend * peak(side);
     const up: number = lip === "upper" ? above * (1 + bow) * course(side, UPPER) : below * course(side, LOWER);
-    const height: number = middle(side) + up;
+    return middle(side) + up;
+  };
+  const border: IHumanMouth["border"] = (side, lip) => {
+    const height: number = borderHeight(side, lip);
     return [height, head.front(side * half, height)];
   };
   const rim = (lip: "upper" | "lower"): readonly (readonly [left: number, up: number])[] => Array.from({ length: POINTS + 1 }, (_, i) => {
     const side: number = AutoMovieGeometryMath.sin(Math.PI / 2 * i / POINTS);
-    return [side * half, border(side, lip)[0]];
+    return [side * half, borderHeight(side, lip)];
   });
   const [upper, lower] = [rim("upper"), rim("lower")];
   const cut: number = Math.max(CUT_BOUNDS[0], Math.min(CUT_BOUNDS[1], CUT_SHARE * mouth.width));
   return {
-    half, border, breadth: BREADTH * mouth.width, lap: LAP * mouth.width,
+    half, middle, border, breadth: BREADTH * mouth.width, lap: LAP * mouth.width,
     slit: {
       cut, open: OPEN,
       front: (side) => Math.max(border(side, "upper")[1], border(side, "lower")[1]),

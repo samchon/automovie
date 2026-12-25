@@ -80,13 +80,16 @@ function sinkUnderLids(
 }
 
 function sinkUnderLips(
-  [x, y, z]: AutoMovieVector3Tuple, { half, beside, breadth, lap, contact }: IHumanMouth, steep: IHumanHead["steep"],
+  [x, y, z]: AutoMovieVector3Tuple, { half, beside, breadth, lap, middle, contact }: IHumanMouth, steep: IHumanHead["steep"],
 ): AutoMovieVector3Tuple {
-  const [line, ahead] = contact(Math.min(1, x / half));
-  // The borders are looked up only beside the mouth.
-  if (x > half + breadth || Math.abs(y - line) > half || z < ahead - half) return [x, y, z];
+  // Gate on lateral span, vertical band, and 2D rim proximity before querying the depth of the face.
+  if (x > half + breadth) return [x, y, z];
+  const side: number = Math.min(1, x / half);
+  if (Math.abs(y - middle(side)) > half) return [x, y, z];
   const off: number = beside(x, y);
   if (off >= breadth) return [x, y, z];
+  const [, ahead] = contact(side);
+  if (z < ahead - half) return [x, y, z];
   const behind: number = BEHIND_SHARE * half;
   return [x, y, z - lapHumanSkin((breadth - off) / (breadth - lap)) * steep(x, y) - (1 - U.smoothstepBetween(0, 1, off / lap)) * Math.max(0, z - ahead + behind)];
 }
