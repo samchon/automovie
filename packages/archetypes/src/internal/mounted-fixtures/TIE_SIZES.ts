@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
@@ -10,7 +9,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  *   https://publications.mgcafe.uky.edu/sites/publications.ca.uky.edu/files/FOR108.pdf:
  *   the three sections and the three lengths.
  */
-export const TIE_SIZES: Readonly<ITieSizes> = {
+export const TIE_SIZES = {
   section: {
     "7x9in": {
       height: 7 * AutoMovieArchetypeUnits.INCH,
@@ -30,12 +29,7 @@ export const TIE_SIZES: Readonly<ITieSizes> = {
     "8ft": { length: 8 * AutoMovieArchetypeUnits.FOOT },
     "9ft": { length: 9 * AutoMovieArchetypeUnits.FOOT },
   },
-};
-
-interface ITieSizes {
-  section: Readonly<Record<AutoMovieArchetypeObstacle.Section, Figures>>;
-  length: Readonly<Record<AutoMovieArchetypeObstacle.TieLength, Figures>>;
-}
+} satisfies Readonly<Record<"section" | "length", Readonly<Record<string, Figures>>>>;
 
 type Figures = Readonly<
   Partial<Record<AutoMovieArchetypeCrosstie.Dimension, number>>

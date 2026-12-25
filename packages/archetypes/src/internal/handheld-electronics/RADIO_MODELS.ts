@@ -6,12 +6,7 @@ import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/Auto
  * @reference Motorola, CP200d specification sheet,
  *   https://www.daywireless.com/downloads/motorola/motorola_cp200d_specsheet.pdf.
  */
-export const RADIO_MODELS: Readonly<
-  Record<
-    AutoMovieArchetypeRadio.Model,
-    Readonly<Record<AutoMovieArchetypeRadio.Dimension, number>>
-  >
-> = {
+export const RADIO_MODELS = {
   nimh1400: {
     width: 0.0615,
     height: 0.1277,
@@ -36,4 +31,4 @@ export const RADIO_MODELS: Readonly<
     thickness: 0.044,
     mass: 0.348,
   },
-};
+} satisfies Readonly<Record<string, Readonly<Record<AutoMovieArchetypeRadio.Dimension, number>>>>;

@@ -2,7 +2,6 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
-import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 import { INSTRUMENT_VIOLIN_SIZES_SOURCE } from "./INSTRUMENT_VIOLIN_SIZES_SOURCE";
 
@@ -35,7 +34,7 @@ const column = (
 };
 
 /** The published measures of each size of violin; the full size is the one sold. */
-export const VIOLIN_SIZES: Readonly<Record<AutoMovieArchetypeViolin.Size, Bands>> = {
+export const VIOLIN_SIZES = {
   "1/4": column(
     0.285,
     0.133,
@@ -93,4 +92,4 @@ export const VIOLIN_SIZES: Readonly<Record<AutoMovieArchetypeViolin.Size, Bands>
     0.317,
   ),
   "4/4": INSTRUMENT_BANDS.violin,
-};
+} satisfies Readonly<Record<string, Bands>>;

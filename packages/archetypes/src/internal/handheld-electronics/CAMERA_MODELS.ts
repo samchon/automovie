@@ -10,12 +10,7 @@ import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/Aut
  *   https://fujifilm-dsc.com/en/manual/x100vi/technical_notes/spec/: `x100vi`,
  *   its thickness the thinnest part, 33.2 mm.
  */
-export const CAMERA_MODELS: Readonly<
-  Record<
-    AutoMovieArchetypeCamera.Model,
-    Readonly<Record<AutoMovieArchetypeCamera.Dimension, number>>
-  >
-> = {
+export const CAMERA_MODELS = {
   grIII: {
     width: 0.1094,
     height: 0.0619,
@@ -30,4 +25,4 @@ export const CAMERA_MODELS: Readonly<
     depth: 0.0553,
     mass: 0.521,
   },
-};
+} satisfies Readonly<Record<string, Readonly<Record<AutoMovieArchetypeCamera.Dimension, number>>>>;

@@ -1,5 +1,3 @@
-import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
-
 /**
  * Laptops by their closed height.
  *
@@ -8,12 +6,7 @@ import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/Aut
  * @reference Apple, 15-inch MacBook Air specifications,
  *   https://support.apple.com/en-us/122210: `air15`.
  */
-export const LAPTOP_MODELS: Readonly<
-  Record<
-    AutoMovieArchetypeLaptop.Model,
-    Readonly<Record<"width" | "depth" | "closedHeight" | "mass", number>>
-  >
-> = {
+export const LAPTOP_MODELS = {
   air13: {
     width: 0.3041,
     depth: 0.215,
@@ -26,4 +19,4 @@ export const LAPTOP_MODELS: Readonly<
     closedHeight: 0.0115,
     mass: 1.51,
   },
-};
+} satisfies Readonly<Record<string, Readonly<Record<"width" | "depth" | "closedHeight" | "mass", number>>>>;
