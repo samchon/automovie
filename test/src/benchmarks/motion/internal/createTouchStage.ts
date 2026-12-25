@@ -1,6 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 
-import type { sdkStand } from "../../../fixtures/e2e-template-sdk/internal/sdkStand.ts";
+import type { sdkStand } from "./sdkStand.ts";
 import type { IMotionStage } from "../stages/IMotionStage.ts";
 import { TOUCH_CASES } from "./TOUCH_CASES.ts";
 import type { loadCast } from "./loadCast.ts";

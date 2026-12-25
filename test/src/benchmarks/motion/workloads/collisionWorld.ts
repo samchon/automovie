@@ -96,7 +96,7 @@ export const collisionWorld: IMotionWorkload<ISource> = {
     render: read<typeof Render>("@automovie/render"),
     three: read<typeof THREE>("three"),
     person: read<{ sdkBody(id: string): IAutoMovieHumanInput }>(
-      "../../fixtures/e2e-template-sdk/internal/sdkBody.ts",
+      "./internal/sdkBody.ts",
     ).sdkBody("person"),
   }),
   async run(

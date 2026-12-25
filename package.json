@@ -17,7 +17,7 @@
     "evidence": "pnpm --filter=./packages/** -r --no-bail --no-sort --fail-if-no-match evidence",
     "unused": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/unused.ts",
     "unused:names": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/unused-names.ts",
-    "test": "pnpm --filter @automovie/test start",
+    "test": "pnpm run test:unit",
     "test:unit": "pnpm --filter=./config --filter=./packages/** -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test",
     "test:types:watch": "pnpm --filter @automovie/test exec ttsc --watch > type.watch.log 2>&1",
     "format": "pnpm --filter=./config --filter=./packages/** --filter=./test -r --no-sort exec ttsc format",

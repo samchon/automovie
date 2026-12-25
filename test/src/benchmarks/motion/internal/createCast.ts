@@ -6,13 +6,13 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
-import { SDK_MISS } from "../../../fixtures/e2e-template-sdk/internal/SDK_MISS.ts";
-import type { sdkCruise } from "../../../fixtures/e2e-template-sdk/internal/sdkCruise.ts";
-import type { sdkDrive } from "../../../fixtures/e2e-template-sdk/internal/sdkDrive.ts";
-import type { sdkFrames } from "../../../fixtures/e2e-template-sdk/internal/sdkFrames.ts";
-import type { sdkStage } from "../../../fixtures/e2e-template-sdk/internal/sdkStage.ts";
-import type { sdkTrot } from "../../../fixtures/e2e-template-sdk/internal/sdkTrot.ts";
-import type { sdkWalk } from "../../../fixtures/e2e-template-sdk/internal/sdkWalk.ts";
+import { SDK_MISS } from "./SDK_MISS.ts";
+import type { sdkCruise } from "./sdkCruise.ts";
+import type { sdkDrive } from "./sdkDrive.ts";
+import type { sdkFrames } from "./sdkFrames.ts";
+import type { sdkStage } from "./sdkStage.ts";
+import type { sdkTrot } from "./sdkTrot.ts";
+import type { sdkWalk } from "./sdkWalk.ts";
 import type { IMotionStage } from "../stages/IMotionStage.ts";
 
 /** One named kind of subject the cast can hold, and the ground each takes. */

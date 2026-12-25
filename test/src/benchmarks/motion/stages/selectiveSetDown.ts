@@ -15,11 +15,11 @@ import {
   AutoMovieMotionSelectiveSetDown,
 } from "@automovie/motions";
 
-import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
-import { sdkFrames } from "../../../fixtures/e2e-template-sdk/internal/sdkFrames";
-import { sdkGrasp } from "../../../fixtures/e2e-template-sdk/internal/sdkGrasp";
-import { sdkStage } from "../../../fixtures/e2e-template-sdk/internal/sdkStage";
-import { sdkStand } from "../../../fixtures/e2e-template-sdk/internal/sdkStand";
+import { sdkBody } from "../internal/sdkBody";
+import { sdkFrames } from "../internal/sdkFrames";
+import { sdkGrasp } from "../internal/sdkGrasp";
+import { sdkStage } from "../internal/sdkStage";
+import { sdkStand } from "../internal/sdkStand";
 import type { IMotionStage } from "./IMotionStage";
 
 /**

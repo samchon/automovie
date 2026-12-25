@@ -20,7 +20,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../../packages/geometry/lib/index",
     "../../website/scripts",
     "../test/fixtures",
-    "../../../test/src/internal/skin/checkSkinReadback",
+    "../../../test/src/internal/skin/farthestOnGpu",
     "../../website/src",
     "../geometry/lib/index",
     "@automovie/geometry/src",

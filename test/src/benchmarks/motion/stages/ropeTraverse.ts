@@ -12,9 +12,9 @@ import {
   type IAutoMovieMotionPlacing,
 } from "@automovie/motions";
 
-import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
-import { sdkFrames } from "../../../fixtures/e2e-template-sdk/internal/sdkFrames";
-import { sdkStage } from "../../../fixtures/e2e-template-sdk/internal/sdkStage";
+import { sdkBody } from "../internal/sdkBody";
+import { sdkFrames } from "../internal/sdkFrames";
+import { sdkStage } from "../internal/sdkStage";
 import type { IMotionStage } from "./IMotionStage";
 
 /**

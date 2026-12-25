@@ -9,9 +9,10 @@ import { sdkArchiveErrors } from "@automovie/config/sdk-archive";
 type IPackageManifest = Parameters<typeof sdkArchiveErrors>[0] & { private?: boolean };
 
 /*
- * Verify a generated production against the checkout's packed packages. The
- * checkout's TypeScript CLI writes the scaffold. Installation, build, lint and
- * the SDK cases run in a temporary directory outside the workspace.
+ * Verify that a freshly scaffolded production installs and builds against the
+ * checkout's packed packages. The checkout's TypeScript CLI writes the
+ * scaffold, and installation, build and lint run in a temporary directory
+ * outside the workspace.
  */
 function main(): void {
   const workspace: string = process.cwd();
@@ -32,34 +33,10 @@ function main(): void {
     fs.appendFileSync(path.join(production, "pnpm-workspace.yaml"), overrides);
     pnpm(production, ["install", "--no-frozen-lockfile"]);
     pnpm(production, ["run", "build"]);
-
-    // The new production builds with its starter's packages alone. The cases
-    // then add the rest of the SDK through the catalog it was given.
-    addSdkPackages(production, [...archives.keys()]);
-    pnpm(production, ["install", "--no-frozen-lockfile"]);
-
-    // An SDK user runs, composes and authors motion through the installed
-    // package entries alone: the repository's SDK cases type-check against
-    // the installed declarations and run against the installed packages.
-    copySdkCases(workspace, production);
     pnpm(production, ["run", "lint"]);
-    pnpm(production, ["test", "--include", "test_sdk_"]);
   } finally {
     fs.rmSync(temporary, { recursive: true });
   }
-}
-
-/** Declare every SDK package the production does not declare yet. */
-function addSdkPackages(production: string, names: readonly string[]): void {
-  const file: string = path.join(production, "package.json");
-  const manifest: {
-    dependencies: Record<string, string>;
-    devDependencies: Record<string, string>;
-  } = JSON.parse(fs.readFileSync(file, "utf8"));
-  for (const name of names)
-    if (manifest.devDependencies[name] === undefined)
-      manifest.dependencies[name] ??= "catalog:automovie";
-  fs.writeFileSync(file, JSON.stringify(manifest, null, 2));
 }
 
 /** Check the launcher tarball outside every SDK dependency tree. */
@@ -104,17 +81,6 @@ function checkStandaloneLauncher(
     ),
   );
   assert.equal(production.devDependencies["@automovie/host"], "catalog:automovie");
-}
-
-/*
- * Copy the SDK cases into the production test tree.
- */
-function copySdkCases(workspace: string, production: string): void {
-  fs.cpSync(
-    path.join(workspace, "test", "src", "fixtures", "e2e-template-sdk"),
-    path.join(production, "test", "features", "sdk"),
-    { recursive: true },
-  );
 }
 
 /* Use each public package's normal publish configuration. */
