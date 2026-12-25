@@ -237,10 +237,10 @@ const drawOf = (
   limits: {
     seatAside: {
       required: true,
-      minimum: 0,
+      minimum: null,
       maximum: null,
       unit: "m",
-      source: "The seat stands in the middle or away from the threshold.",
+      source: "The seat stands on either side of the car's middle.",
     },
   },
 });

@@ -55,11 +55,6 @@ const COUNTER_LIMITS = authoredLimits<Dimension>(RETAIL_CHECKOUT_UNITS, {
 
 const SCANNER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
-    terms: { headWidth: 1, headBackWidth: -1 },
-    minimum: 0,
-    reason: "The head tapers from its window to its back.",
-  },
-  {
     terms: { headBackWidth: 1, headChamfer: -2 },
     minimum: 0,
     reason: "Both chamfers fit across the back of the head.",
@@ -80,19 +75,9 @@ const SCANNER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
     reason: "The grip and the trigger lie under the head.",
   },
   {
-    terms: { handleLength: 1, handleLean: -1 },
-    minimum: 0,
-    reason: "The grip rises more steeply than it leans.",
-  },
-  {
     terms: { handleLength: 1, triggerHeight: -1 },
     minimum: 0,
     reason: "The trigger ends above the foot.",
-  },
-  {
-    terms: { handleWidth: 1, triggerWidth: -1 },
-    minimum: 0,
-    reason: "The trigger is no wider than the grip.",
   },
   {
     terms: { triggerDepth: 1, triggerTravel: -1 },

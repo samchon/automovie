@@ -131,9 +131,10 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
   "retail-checkout-barcode-scanner-negative-head-width": faulty(() =>
     scanner({ headWidth: -0.1 }),
   ),
-  "retail-checkout-barcode-scanner-wide-back": faulty(() =>
-    scanner({ headBackWidth: 0.07 }),
-  ),
+  "retail-checkout-barcode-scanner-wide-back-and-trigger-on-a-low-grip": {
+    create: () => scanner({ headBackWidth: 0.07, handleLean: 0.12, triggerWidth: 0.04 }),
+    promises: [MASS_PROMISE, spanPromise("x", "headBackWidth")],
+  },
   "retail-checkout-barcode-scanner-chamfers-across-height": faulty(() =>
     scanner({ headHeight: 0.015, windowHeight: 0.005 }),
   ),
@@ -146,14 +147,8 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
   "retail-checkout-barcode-scanner-deep-grip": faulty(() =>
     scanner({ handleDepth: 0.08 }),
   ),
-  "retail-checkout-barcode-scanner-lean-past-length": faulty(() =>
-    scanner({ handleLean: 0.12 }),
-  ),
   "retail-checkout-barcode-scanner-long-trigger": faulty(() =>
     scanner({ triggerHeight: 0.12 }),
-  ),
-  "retail-checkout-barcode-scanner-wide-trigger": faulty(() =>
-    scanner({ triggerWidth: 0.04 }),
   ),
   "retail-checkout-barcode-scanner-long-travel": faulty(() =>
     scanner({ triggerTravel: 0.02 }),

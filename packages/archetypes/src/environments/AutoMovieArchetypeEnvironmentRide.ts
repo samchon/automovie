@@ -170,8 +170,8 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    * The car's sizes, metres: `width` and `length` over all; `floorHeight`, the
    * floor's top over the track; `seatWidth`, `seatDepth` and `seatHeight` over the
    * floor; `backHeight` over the seat; `seatAside`, how far the seat stands from
-   * the car's middle toward -X, which leaves the way in free; `panelHeight`, the
-   * front's and the far side's over the floor; `boardingDepth` along the car;
+   * the car's middle toward -X, away from the way in, negative toward it;
+   * `panelHeight`, the front's and the far side's over the floor; `boardingDepth` along the car;
    * `wheelDiameter` and `wheelWidth`, whose wheels roll on the rails under the
    * floor's edges; and `lapHeight`, a lap bar's middle over the seat.
    */
