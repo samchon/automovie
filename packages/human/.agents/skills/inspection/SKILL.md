@@ -9,10 +9,11 @@ Inspect and correct the figure in [correction rounds](../../../../../.agents/ski
 
 ## Views
 
-- **Whole figure:** front, back and both sides, bare and dressed.
-- **Close up:** eyes, nose with its nostrils from below, mouth, ears, hands, feet with their soles, joints and skin folds, each from every side that shows it.
-- **Movement:** limbs raised and bent, a seated hip, a fist, a blink, an open mouth and speech.
-- **Hair:** parting, crown, hairline, nape and ends, on a short and a long cut.
+- Draw the whole figure from front, back and both sides, bare and dressed.
+- Draw close-ups of eyes, nose with its nostrils from below, mouth, ears, hands, feet with their soles, joints and skin folds from every angle that shows them.
+- Draw movement views of raised and bent limbs, a seated hip, a fist, a blink, an open mouth and speech.
+- Draw hair parting, crown, hairline, nape and ends on both a short and a long cut.
+- Inspect changed regions across `beauty`, `albedo`, `clay`, `normal`, `faces` and `outline` passes so lighting hides no shading, winding, seam or silhouette defect.
 
 Cover nominal inputs, each boundary of the supported range and at least one person whom no coefficient was fitted to. Before merge, draw the full affected pose or expression matrix.
 

@@ -1,6 +1,6 @@
 # Kinematics
 
-`@automovie/kinematics` turns motion declarations into time-continuous trajectories and prepared playback readers. It owns motion compilation, pose solves, shared clocks, path and clip fitting, additions to a motion, the ordering of simulations and checks of compiled motion. Physical laws belong to `@automovie/physics`, motion declarations to `@automovie/motions`, and sessions and stores to `@automovie/compiler`.
+`@automovie/kinematics` turns motion declarations into time-continuous trajectories and prepared playback readers for any rig. It owns motion compilation, pose solves, path timing, support, bearing, clearance and span checks, shared clocks, clip fitting, additions, simulation ordering and compiled-motion audits. Shape and contact queries belong to `@automovie/physics` and `@automovie/geometry`, motion declarations to `@automovie/motions`, and cross-request sessions and stores to `@automovie/compiler`.
 
 | Task | Skill |
 | --- | --- |
@@ -13,10 +13,11 @@
 | Project constraints, check contact or run a simulation | [Dynamics](../physics/.agents/skills/dynamics/SKILL.md) |
 | Certify signs or roots, or draw reproducible values | [Numerics](../geometry/.agents/skills/numerics/SKILL.md) |
 
-Compile every motion on every body by the same passes. [Never add](.agents/skills/contracts/clauses.md#no-subject-knowledge) a pass, branch, constant or option for one of them, such as a flight time for a jump, a foot rule for a walk or a weight that rescues one throw.
+Compile every motion on every rig through the same general passes. [Never add](.agents/skills/contracts/clauses.md#no-subject-knowledge) a pass, branch, constant, option or special case for one motion, body or fixture, such as a flight time for a jump, a foot rule for a walk or a weight that rescues one throw.
 
-- [Calculate as little as the picture needs](../../.agents/skills/optimization/work.md#method). Play the declared path, cycle or base motion, lay the target on it, and solve only what the joints, contacts and partners then require. Never solve the force, balance or momentum of a motion that its path already shows, such as a flight or a swimming stroke.
-- When a motion plays wrongly, find which general rule the passes miss, such as reach, a limit, a contact, balance or the agreement of clocks. Correct it for every rig, or [add an operation](.agents/skills/compiler/declarations.md#add-an-operation) that declares the outcome.
+- [Calculate as little as the picture needs](../../.agents/skills/optimization/work.md#method). Play the declared path, cycle or base motion, lay the target on it, and solve only what joints, contacts and partners then require. Never solve force, balance or momentum for a motion whose path already shows it, such as a flight or swimming stroke.
+- When a motion plays wrongly, find the general rule the passes miss, such as reach, a limit, a contact, support bearing or clock agreement. Fix it for every rig, or [add an operation](.agents/skills/compiler/declarations.md#add-an-operation) that declares the outcome.
 - A miss within the [tolerance](.agents/skills/solving/tolerances.md) adds no key, no round and no finding.
 - A fault in a declaration costs at most the statement that holds it, and the rest plays.
+- Keep compilation stateless across requests, with [no module-level cache or `WeakMap`](../../.agents/skills/optimization/reuse.md#decide); cross-request caching belongs to `@automovie/compiler`.
 - In shipped source, import implementation code only from the public roots of `@automovie/physics` and `@automovie/geometry`, and no `node:` module or `three`. A body arrives as data, so never import `@automovie/human`. `@automovie/compiler` injects its contracts.

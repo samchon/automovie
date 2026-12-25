@@ -9,3 +9,4 @@ description: Verifies geometric laws, numerical certificates, query correctness,
 - Reuse a rejected join's indices in a later join and require no surviving vertex, seam or extreme. Mirror a construction and require preserved winding and provenance.
 - Rename the joints of a hierarchy and require the same values.
 - Move a parent and require child placements and clearances to follow it. Change only appearance and require no geometry build.
+- Guard prepared spatial, loft, winding and skin queries with deterministic [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) on node visits and primitive evaluations rather than wall-clock timers, and verify repeated calls retain no cross-request cache state.

@@ -8,8 +8,9 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 ## Contact and clearance
 
 - Never report a prescribed attachment as proof that friction carries the load.
-- Check a requested clearance under the [accuracy rules](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), with the surface's own deformation, and check for cloth wholly inside a closed obstacle. Report a collision with its pair, time and witnesses.
-- Judge a drawn contact by the tolerance that the solver accepts, which is that of the request or, without one, from this table:
+- Prepare collision hierarchies and broadphase frontiers once per request, and defer exact winding or inside-outside checks until a certified bound cannot exclude the pair.
+- Check a requested clearance under the [accuracy rules](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), with the surface's own deformation, and check for cloth wholly inside a closed obstacle. Report a collision with its pair, time and witnesses, and never relax a requested tolerance or drop an active contact to clear a failure.
+- Judge a drawn contact by the tolerance the solver accepts, taken from the request or, without one, from this table:
 
 | Quantity | Value | Applies to | Source |
 | --- | --- | --- | --- |

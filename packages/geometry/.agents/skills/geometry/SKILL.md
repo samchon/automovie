@@ -17,8 +17,10 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 
 ## Queries
 
-- Measure separation to the tolerance of the consumer, with a witness point on each surface.
-- When only coordinates change, refit the hierarchy of a mesh and keep its original triangle ordinals, so that a witness still names its face.
+- Expose prepared spatial, loft, winding and skin query structures through the public package root so callers reuse them across repeated probes within one request without importing `src/internal/`.
+- Certify pruning bounds outward and break geometric ties in declared order, so no candidate is skipped unless a certified bound excludes it.
+- Measure separation to the consumer's tolerance with a witness point on each surface.
+- Refit a mesh hierarchy in place when only coordinates change, keeping original triangle ordinals so witnesses still name their faces.
 
 ## Layouts
 

@@ -1,6 +1,6 @@
 # Archetypes
 
-`@automovie/archetypes` declares parametric models, garments and environments through the SDK. The compiler resolves them and owns their physics, checks and optimization. Motion declarations belong to `@automovie/motions`.
+`@automovie/archetypes` declares real-world parametric models, garments and environments through the SDK with explicit references, choice options and physical inputs. The compiler resolves them and owns geometry, physics, checks and optimization. Motion declarations belong to `@automovie/motions`.
 
 | Task | Skill |
 | --- | --- |
@@ -13,7 +13,7 @@
 
 Both hold for every model, garment and environment, also while a case fails.
 
-1. Never write logic of your own to make a form work, here or in a production. No declaring function calculates a mass, a support, a clearance, a fit or a placement, corrects a mesh or treats one preset apart. Declare the dimension, relation, connection or constraint, and leave the calculation to the compiler. Judge a doubtful expression by the [bypass test](.agents/skills/construction/principle.md#recognize-a-bypass).
+1. Never write solver logic or work around a geometry, physics or compiler defect inside an archetype declaration or preset, here or in a production. No declaring function calculates a mass, support, clearance, fit or placement, repairs a mesh or distorts an input to hide an engine bug. Declare the dimension, relation, connection or constraint, fix engine defects at their owning package, and judge a doubtful expression by the [bypass test](.agents/skills/construction/principle.md#recognize-a-bypass).
 2. Never ask the compiler, an engine package or `@automovie/interface` for a feature, type or option made for one model, such as a solver for one hinge or a cut for one skirt. Ask for the [general law](.agents/skills/construction/principle.md#missing-capabilities) that the model lacks, and show another family that needs it.
 
 Until that law exists, keep the declaration as it should be. The compiler builds the nearest form and names what it misses.

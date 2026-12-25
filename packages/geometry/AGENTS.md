@@ -1,6 +1,6 @@
 # Geometry
 
-`@automovie/geometry` owns deterministic math, certified numerics, curve, solid and garment-cut construction, static spatial queries, joint ranges, mass properties, dependency planning, and model and environment queries. The anatomical skeleton and body measurements belong to `@automovie/human`, clearance over time, contact mechanics and integration to `@automovie/physics`, and sessions and stores to `@automovie/compiler`.
+`@automovie/geometry` owns deterministic binary64 math, exact predicates, certified numerics, curves, lofts, constructive solid geometry, mesh winding, skinning, garment cuts, linear and quadratic-program solves, static spatial queries, joint ranges, mass properties, model runtime and layout relations, and dependency planning. Anatomical modeling belongs to `@automovie/human`, clearance over time, contact mechanics and simulation to `@automovie/physics`, and sessions and cross-request stores to `@automovie/compiler`.
 
 | Task | Skill |
 | --- | --- |
@@ -12,6 +12,7 @@
 [Write each operation](.agents/skills/contracts/clauses.md#no-subject-knowledge) for every hierarchy or shape its input can describe. Never add a construction, threshold or exception for one model, such as a cut for one collar, a join for one ear or a distance found by trial on one mesh.
 
 - [Calculate as little as the picture needs](../../.agents/skills/optimization/work.md#method). Take stated dimensions as they are, build a form to the accuracy that is seen or touched, and certify a [sign](.agents/skills/numerics/SKILL.md#certify-a-sign) only where topology, contact or admission depends on it. Never build or measure what no view, contact or query reads.
-- When a form fails, find the property that breaks the operation, such as surfaces that touch without crossing, a collapsed face or an open edge, and handle that property in every shape.
+- When a form fails, find the geometric property that breaks the operation, such as tangent surfaces, a collapsed face or an open edge, and handle that property in every shape.
 - Demand a property of a shape only in the calculation that needs it. A volume needs a closed solid, and a drawn surface does not.
-- In shipped source, import no workspace package other than `@automovie/interface`, and no `node:` module or `three`. `@automovie/compiler` injects its contracts.
+- Expose reusable prepared query structures through the public package root so downstream packages never import `src/internal/`. Keep every operation stateless across requests, with [no module-level cache or `WeakMap`](../../.agents/skills/optimization/reuse.md#decide).
+- Keep one package-private declaration per file under `src/internal/` under the [layout rules](../../.agents/skills/development/convention.md#layout). In shipped source, import no workspace package other than `@automovie/interface`, and no `node:` module or `three`. `@automovie/compiler` injects its contracts.

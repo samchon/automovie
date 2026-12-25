@@ -10,4 +10,4 @@ description: Checks declarations and finished geometry.
 - Measure separation after placement, and check each join for gaps and for inset deeper than its connection declares. A pair whose bounds straddle the minimum is undecided, and a skipped pair unverified.
 - Exercise each advertised use through the full travel of its joints with the intended counterpart. Check the swept solids of crossing parts, including material beyond the contact sites.
 
-Then inspect and correct the form in the correction rounds of the `visual-debugging` skill. Judge it by the real object, animal or place it declares: its proportions, how its parts are made and joined, and how far they move. Draw each moving part at both ends and the middle of its travel.
+Then inspect and correct the form in [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md). Judge it by the real object, animal or place it declares: its proportions, how its parts are made and joined, and how far they move. Draw each moving part at both ends and the middle of its travel.

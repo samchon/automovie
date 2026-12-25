@@ -14,8 +14,8 @@ A simple animation is enough. First declare a path, a cycle, a constraint or a b
 
 Both hold for every motion, also while a case fails.
 
-1. Never write logic of your own to make a motion work, here or in a production. No declaring function solves a pose, times a swing, corrects a path, checks a contact or chooses a value by the body it meets. Declare the goal, contact, path or dependency, and leave the calculation to the compiler. Judge a doubtful expression by [what it decides](.agents/skills/action-design/principle.md#recognize-a-hidden-calculation).
-2. Never ask the compiler, an engine package or `@automovie/interface` for a feature, type or option made for one motion or one body part, such as a grip for one tool or a timing for one kick. Ask for the [general law](.agents/skills/action-design/principle.md#when-a-capability-is-missing) that the motion lacks, and show another action on another kind of body that needs it.
+1. Never write solver logic or engine workarounds in a motion, here or in a production. No declaring function solves a pose, times a swing, corrects a path, checks a contact or chooses a value by the body it meets. Declare the goal, contact, path or dependency, and leave all computation to the compiler. Judge a doubtful expression by [what it decides](.agents/skills/action-design/principle.md#recognize-a-hidden-calculation).
+2. Never push a motion-specific branch, feature, type or option down into `@automovie/kinematics`, `@automovie/compiler`, another engine package or `@automovie/interface`, such as a grip for one tool or a timing for one kick. Ask for the [general law](.agents/skills/action-design/principle.md#when-a-capability-is-missing) the motion lacks, and show another action on another kind of body that needs it.
 
 Until that law exists, keep the declaration as it should play. The compiler plays the nearest motion and names what it misses.
 

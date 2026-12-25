@@ -5,7 +5,7 @@ description: Checks loading, dependency tracking and cost through public request
 
 # Compiler verification
 
-Prove each dependency and reuse rule with queries whose inputs, outputs and execution counts are known independently of any motion or model library, under the [reuse tests](../../../../../.agents/skills/optimization/reuse.md#test).
+Prove dependency tracking, lazy registration, deferred digesting, zero stale reuse and archive byte conservation through deterministic read and execution counts under [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) and [reuse tests](../../../../../.agents/skills/optimization/reuse.md#test), using queries independent of any motion or model library and never wall-clock timers.
 
 - Import the package alone and require that no family registers a query. Then request a model or a motion and require that unrequested families, such as film, do no work.
 - After an edit, compare the answer with that of a fresh session for the same inputs.
