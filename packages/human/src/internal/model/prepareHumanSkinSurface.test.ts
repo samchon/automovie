@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { beforeAll, test } from "vitest";
 
 import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -19,8 +19,15 @@ import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 
+let defaultSurvey: IPreparation;
+let defaultSurface: ReturnType<typeof prepareHumanSkinSurface>;
+beforeAll((): void => {
+  defaultSurvey = createRegisteredHumanSurvey();
+  defaultSurface = prepareHumanSkinSurface(defaultSurvey);
+}, 900_000);
+
 test("a preparation without a needed bind station is refused", (): void => {
-  const input: IPreparation = createRegisteredHumanSurvey();
+  const input: IPreparation = defaultSurvey;
   const kinds = (result: ReturnType<typeof prepareHumanSkinSurface>): unknown[] =>
     result.success ? [] : result.errors.map(({ kind, segments, value }) => [kind, segments, value]);
 
@@ -33,8 +40,8 @@ test("a preparation without a needed bind station is refused", (): void => {
 });
 
 test("the measures of a person close one skin round the bind", (): void => {
-  const input: IPreparation = createRegisteredHumanSurvey();
-  const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(input);
+  const input: IPreparation = defaultSurvey;
+  const result: ReturnType<typeof prepareHumanSkinSurface> = defaultSurface;
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { mesh: { positions, indices, coordinates, owners }, options } = result.value;
   assertClosed(indices);
@@ -133,7 +140,8 @@ test.each([
 
 test("the mouth of every person opens in one rim between lips that touch", (): void => {
   for (const params of [undefined, F1_PARAMETERS]) {
-    const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey(params && { params }));
+    const result: ReturnType<typeof prepareHumanSkinSurface> =
+      params === undefined ? defaultSurface : prepareHumanSkinSurface(createRegisteredHumanSurvey({ params }));
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const { mesh: { positions, indices, coordinates, owners } } = result.value;
     // The reader refuses a rim of several loops.

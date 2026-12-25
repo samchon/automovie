@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieGarmentStretchFit,
   IAutoMovieHumanPreparedSkin,
@@ -29,13 +30,14 @@ export function prepareHumanUnderwearMount(
   instance: IAutoMovieRenderModelInstance,
   choice: IAutoMovieHumanUnderwear,
   readSource = prepareHumanDrawSource(),
+  compiler?: AutoMovieCompiler,
 ): IHumanUnderwearMount {
   const body: THREE.Object3D | undefined = instance.model.parts.get("body");
   if (!(body instanceof
     THREE.SkinnedMesh))
     throw new Error("Missing skinned wearer.");
   const revision: number = instance.shapeRevision;
-  const fit: IAutoMovieGarmentStretchFit = fitHumanUnderwear(skin, choice);
+  const fit: IAutoMovieGarmentStretchFit = fitHumanUnderwear(skin, choice, compiler);
   const posed: Float64Array = new Float64Array(skin.coordinates.length);
   const pieces: THREE.SkinnedMesh[] = listHumanBodyPieces(body).filter(
     (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh,

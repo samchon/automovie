@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieHumanAppearance,
   IAutoMovieHumanPreparedSkin,
@@ -12,7 +13,7 @@ import {
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { beforeAll, test, vi, type MockInstance } from "vitest";
+import { afterAll, beforeAll, test, vi, type MockInstance } from "vitest";
 
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
@@ -82,11 +83,16 @@ const PROFILE: IHumanAppearanceProfile = {
   brow: { margins: 0, lines: 0, hairs: 0 },
 };
 
-/** A finished person, shared read-only across tests. */
+/** A finished person and compiler session, shared read-only across tests. */
 let wearer: IAutoMovieHumanPreparedSkin;
+let compiler: AutoMovieCompiler;
 beforeAll((): void => {
+  compiler = new AutoMovieCompiler();
   wearer = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
 }, 900_000);
+afterAll((): void => {
+  compiler?.close();
+});
 
 /**
  * A prepared wearer with unit linear RGB factors on its body and a single small
@@ -294,7 +300,13 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
     },
     garment: (...args: Parameters<IHumanDressedMounts["garment"]>): ReturnType<IHumanDressedMounts["garment"]> => {
       record.mounted.push("garment");
-      const fitted: ReturnType<IHumanDressedMounts["garment"]> = prepareHumanUnderwearMount(...args);
+      const fitted: ReturnType<IHumanDressedMounts["garment"]> = prepareHumanUnderwearMount(
+        args[0],
+        args[1],
+        args[2],
+        args[3],
+        compiler,
+      );
       const model: THREE.Object3D = args[1].model.object;
       return {
         update(): ReturnType<typeof fitted.update> {

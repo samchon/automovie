@@ -55,6 +55,7 @@ const KEYED: readonly Record<string, number>[] = [
 describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", HUMAN_TEST_PEOPLE.averageMan]] as const)("%s", (name, person) => {
   let skin: IAutoMovieHumanPreparedSkin;
   let decoded: IAutoMovieHumanPreparedSkin;
+  let cranium: IHumanHairCranium;
 
   beforeAll((): void => {
     const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
@@ -63,6 +64,7 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     // The master archive limit of #5152.
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(skin, identity, 15 * 1024 ** 2);
     decoded = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
+    cranium = prepareHumanHairCranium(skin);
   }, 900_000);
 
   test.each([
@@ -81,7 +83,6 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     assert.equal(ribbons.positions.length, 6 * points * singles);
     assert.equal(cards === null, singles === count);
     assert.equal(strokes === null, cards === null);
-    const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
     const longest: number = ("length" in edit ? edit.length! : CROP.length) / 1000;
     let inside: number = 0;
     let deepest: number = 0;

@@ -5,7 +5,7 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { test, vi, type MockInstance } from "vitest";
+import { beforeAll, test, vi, type MockInstance } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { createHumanCaptureTubeFigure } from "../../../internal/test/skin-rig/createHumanCaptureTubeFigure";
@@ -33,8 +33,13 @@ function garmentShots(figure: IHumanCaptureFigure, poses: readonly string[]): Re
 
 const SET: IAutoMovieHumanUnderwear = { top: "bra", bottom: "boxerBriefs", color: "#145c78" };
 
+let tubeSkin: IAutoMovieHumanPreparedSkin;
+beforeAll((): void => {
+  tubeSkin = bindHumanTube(false).skin;
+});
+
 test("fitted layers follow posed knees once per pose, and a person whose garment fails is drawn without it", async (): Promise<void> => {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(tubeSkin);
   const { root }: IHumanCaptureFigure = figure;
   const knees: THREE.Vector3[] = [];
   let hideTop: boolean = false;
@@ -114,7 +119,7 @@ test("fitted layers follow posed knees once per pose, and a person whose garment
 });
 
 test("a person whose garments cannot be mounted is drawn without them, and the rest follows each pose", async (): Promise<void> => {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(tubeSkin);
   const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
   let followed: number = 0;
   const matrix: IHumanCaptureActionScene = buildHumanUnderwearMatrix(

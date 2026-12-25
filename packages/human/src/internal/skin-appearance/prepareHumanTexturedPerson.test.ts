@@ -49,6 +49,7 @@ describe.each([
 ] as const)("%s", (_name, person) => {
   let skin: IAutoMovieHumanPreparedSkin;
   let drawn: IHumanTexturedSkin;
+  let regions: ReturnType<typeof prepareHumanSkinRegions>;
   let sites: IHumanSkinSites;
   let corners: ArrayLike<number>;
   let areas: Float64Array;
@@ -56,11 +57,7 @@ describe.each([
 
   beforeAll((): void => {
     const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
-    const identity: string = AutoMovieHumanPreparedSkin.identity(surface);
-    const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(
-      AutoMovieHumanPreparedSkin.prepare(surface), identity, 15 * 1024 ** 2,
-    );
-    skin = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
+    skin = AutoMovieHumanPreparedSkin.prepare(surface);
     corners = skin.bodyMesh.indices!;
     const at: ArrayLike<number> = skin.bodyMesh.positions;
     areas = Float64Array.from({ length: corners.length / 3 }, (_: unknown, t: number): number => {
@@ -74,7 +71,8 @@ describe.each([
     wall = findHumanConjunctiva(skin, Array.from(at), corners);
     const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(skin);
     assert.ok(face !== null);
-    sites = weighHumanSkinSites(skin, prepareHumanSkinRegions(skin), face);
+    regions = prepareHumanSkinRegions(skin);
+    sites = weighHumanSkinSites(skin, regions, face);
   }, 900_000);
 
   // Its reported duration is the cost of one commissioned skin.
@@ -122,7 +120,7 @@ describe.each([
   test("keeps relief on the face and the lips, and marks off the mouth", (): void => {
     const relief: Uint8Array = read(drawn, bodyMaterial(drawn).normalTexture);
     const uvs: Float64Array = layout(drawn);
-    const { lining, vermilion }: ReturnType<typeof prepareHumanSkinRegions> = prepareHumanSkinRegions(skin);
+    const { lining, vermilion } = regions;
     // The lips have furrows of their own, also where they turn into the mouth.
     const lips: Uint8Array = prepareHumanLipTexels(
       vermilion!, skin.bodyMesh.positions, corners, skin.coordinates,
