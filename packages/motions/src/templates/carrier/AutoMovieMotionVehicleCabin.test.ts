@@ -73,4 +73,30 @@ describe("Work at controls", (): void => {
     holds("right", "knob", [2.4, 2.6, 2.8]);
     assertNear(distanceOf(played.frame("left", "tip", 3).position, home), 0, "the first end is back");
   });
+
+  test("operate covers aims and bearings", (): void => {
+    const grip = (body: string, site: string, from: string, to: string, sets: string) => ({ a: onPart("desk", site), b: onPart(body, "tip"), hold: OPEN, lead: 1, from, to, sets });
+    const played = playActs({
+      seconds: 2,
+      bodies: [
+        desk,
+        placeReacher({ id: "left", length: 0.5, at: ORIGIN }),
+        placeReacher({ id: "watcher", length: 0.4, at: { x: 1.5, y: 0, z: 0 } }),
+      ],
+      statements: [AutoMovieMotionVehicleCabin.operate({
+        id: "works", from: STAGE_START,
+        bearings: [{ type: "stays", end: onPart("left"), on: worldAt(ORIGIN) }],
+        aims: [{ from: "held", to: "shifted", frame: onPart("watcher", "tip"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("desk", "knob"), arrives: 0.3, within: 2 }],
+        goes: {
+          balanced: [], beats: [beat("held", 0.5), beat("shifted", 0.9)],
+          contacts: [grip("left", "leftGrip", "held", "shifted", "begin")],
+        },
+        drives: [{ coordinate: { body: "desk", of: "barSlide" }, pace: eased, values: [{ beat: "held", value: 0 }, { beat: "shifted", value: 0.2 }] }],
+        returns: [],
+      })],
+    });
+    assertNear(played.second("works/worked"), 1.4, "worked");
+    assertNear(played.value("desk", "barSlide", 1.4), 0.2, "bar driven with bearings and aims");
+    assertNear(distanceOf(played.frame("left", "tip", 1.4, "left").position, played.frame("desk", "leftGrip", 1.4, "left").position), 0, "grip held");
+  });
 });

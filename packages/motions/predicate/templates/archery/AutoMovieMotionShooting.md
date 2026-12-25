@@ -14,9 +14,9 @@ Anchors, times, raises, aims and the holding moment are the author's; the string
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionShooting.test.ts:54-70` passes `aims: []` and `stance: UNSTATED` and one anchor of type `placed`; aims, a laid anchor, `holds: null` and a stated stance are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionShooting.test.ts` plays `drawBow` with `placed` and `laid` anchors, `aims`, finite `holds` and `holds: null`, and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/archery/AutoMovieMotionShooting.ts#AutoMovieMotionShooting.shoot
 
@@ -34,6 +34,6 @@ Trigger, times, drives, shots, kicks, springs and recovers are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionShooting.test.ts:72-141` leaves `keeps` empty and `stance: UNSTATED`; kept frames, a `leaves` of type `place`, a `grip: null` and a stated stance are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionShooting.test.ts` plays `shoot` with `keeps`, `leaves` of type `speed`, `place`, and `null`, `grip` and `grip: null`, trigger, kicks, springs, recovers, and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

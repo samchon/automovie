@@ -12,6 +12,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { turnedBy } from "../../internal/statement/turnedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionShooting } from "./AutoMovieMotionShooting";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
@@ -138,5 +139,60 @@ describe("Things that are shot", (): void => {
     for (const [second, value] of [[0.6, 0], [0.9, 30], [1.2, 0]] as const) assertNear(played.value("weapon", "trigger", second), value, `trigger at ${second}`, 0.5);
     for (const second of [0.6, 0.75, 0.9, 1.05, 1.2]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("weapon", "pad", second, "left").position), 0, `the member is there at ${second}`);
     assertNear(distanceOf(played.frame("other", "tip", 1.6).position, back), 0, "it comes back");
+  });
+
+  test("drawBow covers aims, laid anchor, holds: null, and stated stance", (): void => {
+    const anchorSpot = placeBox({ id: "cheek", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: { x: 0, y: 0.88, z: 0.45 } });
+    const mark = placeBox({ id: "mark", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: 1.5, y: 0.9, z: 2 } });
+    const played = playActs({
+      seconds: 2.5,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeReacher({ id: "eye", length: 0.4, at: { x: 1.5, y: 0, z: 0 } }),
+        weapon({ x: 0, y: 0.9, z: 0.7 }, 0),
+        anchorSpot, mark,
+      ],
+      statements: [AutoMovieMotionShooting.drawBow({
+        id: "draws", from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, lead: 1 }], meets: 0.5,
+        anchors: [{ type: "laid", touch: { a: onPart("cheek", "top"), b: tip, hold: OPEN } }],
+        pulls: 0.6, raises: [],
+        aims: [{ frame: onPart("eye", "tip"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("mark", "middle"), arrives: 0.8, within: 2 }],
+        lasts: 0.5, holds: null,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
+      })],
+    });
+    assertNear(played.second("draws/drawn"), 1.1, "drawn");
+    assertNear(played.value("weapon", "drawn", 1.4), -0.25, "laid anchor draws string to cheek", 0.01);
+    assertNear(distanceOf(played.frame("arm", "tip", 2.2).position, played.frame("weapon", "nock", 2.2).position), 0, "holds: null keeps string to staging end");
+  });
+
+  test("shoot covers keeps, place leaves, grip: null, and stated stance", (): void => {
+    const rest: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const landAt: IAutoMovieVector3 = { x: 0, y: 1, z: 2.5 };
+    const keepAt: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.6 };
+    const played = playActs({
+      seconds: 1.5, gravity: 0,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), weapon(rest, -0.4), bolt({ x: 0, y: 1, z: -0.4 })],
+      statements: [
+        AutoMovieMotionContact.hold({
+          id: "nocked", from: STAGE_START, a: onPart("weapon", "nock"), b: onPart("bolt", "middle"),
+          lead: 1, lasts: { type: "instant", id: "shoots/launch" }, stance: UNSTATED,
+        }),
+        AutoMovieMotionShooting.shoot({
+          ...alone, id: "shoots", from: STAGE_START, breaks: 0.5, lock: 0.05,
+          drives: [{ coordinate: cord, value: 0 }],
+          keeps: [{ end: tip, target: worldAt(keepAt), arrives: 0.3, stance: UNSTATED }],
+          shots: [{
+            grip: null,
+            thing: onPart("bolt", "middle"),
+            leaves: { type: "place", target: worldAt(landAt), arrives: 0.4 },
+          }],
+          stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
+        }),
+      ],
+    });
+    assertNear(played.second("shoots/launch"), 0.55, "launch");
+    assertNear(distanceOf(played.frame("arm", "tip", 0.5).position, keepAt), 0, "keeps frame held until launch");
+    assertNear(distanceOf(played.frame("bolt", "middle", 0.95).position, landAt), 0, "place leaves reaches target", 0.03);
   });
 });

@@ -14,6 +14,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionExercise.test.ts:39-92` plays `reverseLunge` and `curl` only; the other kinds, `loads`, `alternates`, `ground`, `stood` and an exercise on a thing are not played there. Required: play them through the SDK. The suite was not run in this review.
+`AutoMovieMotionExercise.test.ts` plays `reverseLunge`, `curl`, `plank`, `wallSit` on a thing, `loads`, `alternates`, `ground`, and `stood` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

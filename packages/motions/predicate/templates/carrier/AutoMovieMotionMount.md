@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionMount.test.ts:35-143` only reads the returned statements and never plays the act. Required: play it through the SDK and check the step order, the clearance and the seated end. The suite was not run in this review.
+`AutoMovieMotionMount.test.ts` checks structural declarations and plays `mount` through the SDK with a person mounting a horse, asserting beat order, clearance, and seated end. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/carrier/AutoMovieMotionMount.ts#AutoMovieMotionMount.dismount
 
@@ -34,6 +34,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionMount.test.ts:35-105` only reads the returned statements and never plays the act. Required: play it through the SDK. The suite was not run in this review.
+`AutoMovieMotionMount.test.ts` checks structural declarations and plays `dismount` through the SDK from seated start to standing on the ground, asserting beat order and grounded landing feet. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

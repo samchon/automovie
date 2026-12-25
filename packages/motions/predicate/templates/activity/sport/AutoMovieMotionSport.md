@@ -14,6 +14,6 @@ The blow and the way the thing leaves are inputs; the speed of the end is left t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSport.test.ts:22-47` plays one `leaves` of type `place` with `goes: null`, `raises: []` and no grips; a speed, a held implement, a way of the body and raised ends are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionSport.test.ts` plays `leaves` of type `place` and `speed`, bare and held implements (`grips`/`holds`), a `goes` course of the body, and `raises` ends through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

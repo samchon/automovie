@@ -92,4 +92,57 @@ describe("A thing that is thrown and caught", (): void => {
     for (const second of [0.6, 0.75, 0.9, 1.3]) assertNear(distanceOf(played.frame("ball", "middle", second).position, played.frame("arm", "tip", second).position), 0, `it is held at ${second}`);
     assertNear(distanceOf(played.frame("ball", "middle", 0.9).position, drawn), 0, "drawn");
   });
+
+  test("throwObject covers opens members and speed leaves", (): void => {
+    const played = playActs({
+      seconds: 1.8,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeBox({ id: "ball", half: SMALL, mass: 0.2, at: START })],
+      statements: [AutoMovieMotionThrowing.throwObject({
+        ...THROW, delivery: 0.4, goes: null, guides: [], returns: [],
+        leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0.5, z: 2 } }, speedTolerance: 0.1 },
+        opens: { bends: [{ coordinate: { body: "arm", of: "turn" }, value: 15 }], arrives: 0.25 },
+      })],
+    });
+    assertNear(played.second("throws/release"), 0.9, "release");
+    assertNear(played.frame("ball", "middle", 1.1).position.z, played.frame("ball", "middle", 0.9).position.z + 2 * 0.2, "speed leaves along Z", 0.03);
+    assertNear(played.value("arm", "turn", 1.15), 15, "opens bend after release", 1);
+  });
+
+  test("catchObject covers goes course, finite lasts, closing members, gives: null, and stated stance", (): void => {
+    const met: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.7 };
+    const speed: IAutoMovieVector3 = { x: 0, y: 2, z: -2 };
+    const flies = (second: number): IAutoMovieVector3 => {
+      const before: number = 0.6 - second;
+      return { x: 0, y: met.y - speed.y * before + (9.81 * (0.6 ** 2 - second ** 2)) / 2, z: met.z - speed.z * before };
+    };
+    const beat = (name: string, arrives: number) => ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [] });
+    const played = playActs({
+      seconds: 1.5,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }),
+        placeBox({ id: "ball", half: SMALL, mass: 0.2, at: flies(0), velocity: speed }),
+      ],
+      statements: [AutoMovieMotionThrowing.catchObject({
+        id: "catches", from: STAGE_START,
+        goes: { beats: [beat("steps", 0.4), beat("plants", 0.2)], contacts: [], balanced: [] },
+        arrives: { type: "instant", id: "catches/goes/plants" }, loads: 0.1, lasts: 0.4,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] },
+        holds: [{
+          grip: { a: onPart("arm", "tip"), b: middle, hold: OPEN },
+          closes: {
+            on: { bodies: ["ball"] }, depth: 0.001, opens: [{ coordinate: { body: "arm", of: "bend" }, value: -80 }],
+            members: [{ solid: { body: "arm", part: "far" }, by: [{ body: "arm", of: "bend" }], later: 0, spread: 0.5 }],
+            parts: null,
+          },
+        }],
+        gives: null,
+      })],
+    });
+    assertNear(played.second("catches/contact"), 0.6, "contact driven by goes beat");
+    assertNear(played.second("catches/closed"), 0.7, "closed");
+    assertNear(played.second("catches/end"), 1.1, "finite lasts ends at closed + 0.4");
+    for (const second of [0.6, 0.85, 1.05]) {
+      assertNear(distanceOf(played.frame("ball", "middle", second).position, played.frame("arm", "tip", second).position), 0, `held during finite lasts at ${second}`);
+    }
+  });
 });

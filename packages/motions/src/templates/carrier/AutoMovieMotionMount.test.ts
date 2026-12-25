@@ -1,16 +1,33 @@
+import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { ZERO } from "../../internal/statement/ZERO";
 import { bounded } from "../../internal/statement/bounded";
+import { facing } from "../../internal/statement/facing";
 import { onPart } from "../../internal/statement/onPart";
+import { shifted } from "../../internal/statement/shifted";
+import { HORSE_INPUTS } from "../../internal/test/staging/HORSE_INPUTS";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../internal/test/staging/assertNear";
+import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { placeBox } from "../../internal/test/staging/placeBox";
+import { placeModel } from "../../internal/test/staging/placeModel";
+import { placePerson } from "../../internal/test/staging/placePerson";
+import { playActs } from "../../internal/test/staging/playActs";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { limbsOf } from "../../internal/whole-body/limbsOf";
 import { tilted } from "../../internal/whole-body/tilted";
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
+import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../IAutoMovieMotionBody";
 import { AutoMovieMotionMount } from "./AutoMovieMotionMount";
+
+useStageCompiler();
 
 const SEAT: IAutoMovieFrameReference = onPart("horse", "seat");
 const STEP: IAutoMovieMotionJoin = { a: onPart("horse", "leftStirrup"), b: onPart("a", "leftToePads") };
@@ -180,5 +197,71 @@ describe("Mounting and dismounting astride", (): void => {
       ],
     });
     assert.deepEqual(clear.b, { bodies: ["horse"] });
+  });
+
+  test("mount plays through the SDK with step order, clearance, and seated end", (): void => {
+    const ground = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
+    const horse = placeModel({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS.cob, id: "horse" }, 3), at: ORIGIN, fixed: true });
+    const rider = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+    const besideRider = { ...rider.body, start: { ...rider.body.start!, in: { type: "projected" as const, from: shifted(SEAT, { x: 0.65, z: 0.05 }), onto: ["ground"] } } };
+    const played = playActs({
+      seconds: 4.5,
+      bodies: [ground, horse.body, besideRider],
+      declarations: [horse.declaration, rider.declaration],
+      statements: [AutoMovieMotionMount.mount({
+        id: "mounts", from: STAGE_START, body: "a", on: SEAT, side: "left",
+        holds: [{ a: onPart("horse", "mane"), b: facing(onPart("a", "leftPalm")) }, { a: onPart("horse", "pommel"), b: facing(onPart("a", "rightPalm")) }],
+        step: STEP, rests: RESTS, clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"), times: STEP_MOUNT_TIMES,
+      })],
+    });
+    const order = ["holds", "steps", "rises", "behind", "over", "planted", "seated"] as const;
+    for (let i = 1; i < order.length; i++) {
+      assert.ok(played.second(`mounts/${order[i]}`) > played.second(`mounts/${order[i - 1]}`), `${order[i]} follows ${order[i - 1]}`);
+    }
+    const seated: number = played.second("mounts/seated");
+    assertNear(distanceOf(played.frame("a", "seat", seated).position, played.frame("horse", "seat", seated).position), 0, "seated on horse seat", 0.08);
+  });
+
+  test("dismount plays through the SDK from seated start to standing on ground", (): void => {
+    const ground = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
+    const horse = placeModel({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS.cob, id: "horse" }, 3), at: ORIGIN, fixed: true });
+    const rider = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+    const seatedRider = {
+      ...rider.body,
+      start: {
+        in: SEAT,
+        place: { position: { x: 0, y: 0.22, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        values: [
+          { of: "leftUpperLeg", axis: "flexion", value: 45 }, { of: "rightUpperLeg", axis: "flexion", value: 45 },
+          { of: "leftUpperLeg", axis: "abduction", value: 25 }, { of: "rightUpperLeg", axis: "abduction", value: 25 },
+          { of: "leftLowerLeg", axis: "flexion", value: 60 }, { of: "rightLowerLeg", axis: "flexion", value: 60 },
+        ],
+      },
+    };
+    const played = playActs({
+      seconds: 5,
+      bodies: [ground, horse.body, seatedRider],
+      declarations: [horse.declaration, rider.declaration],
+      statements: [
+        AutoMovieMotionContact.bear({ id: "sits", from: STAGE_START, lasts: { type: "instant", id: "holds/end" }, balanced: [], pose: UNSTATED, ends: [{ a: SEAT, b: onPart("a", "seat"), hold: seatHoldOf("a") }] }),
+        AutoMovieMotionPassage.ride({
+          id: "holds", from: STAGE_START, arrives: 0.4, lasts: 0.1, balanced: [], pose: UNSTATED, carrier: null,
+          seats: [STEP, RESTS, { a: onPart("horse", "mane"), b: facing(onPart("a", "leftPalm")) }, { a: onPart("horse", "pommel"), b: facing(onPart("a", "rightPalm")) }],
+        }),
+        AutoMovieMotionMount.dismount({
+          id: "dismounts", from: { type: "instant", id: "holds/end" }, body: "a", on: SEAT, side: "left",
+          holds: [{ a: onPart("horse", "mane"), b: facing(onPart("a", "leftPalm")) }, { a: onPart("horse", "pommel"), b: facing(onPart("a", "rightPalm")) }],
+          step: STEP, rests: RESTS, clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"), footHold: footHoldOf("a"),
+          onto: ["ground"], times: DISMOUNT_TIMES, landing: LANDING,
+        }),
+      ],
+    });
+    const order = ["rises", "over", "behind", "down", "lands", "stands"] as const;
+    for (let i = 1; i < order.length; i++) {
+      assert.ok(played.second(`dismounts/${order[i]}`) > played.second(`dismounts/${order[i - 1]}`), `${order[i]} follows ${order[i - 1]}`);
+    }
+    const stands: number = played.second("dismounts/stands");
+    assertNear(played.frame("a", "leftSole", stands).position.y, 0, "left foot landed on ground", 0.03);
+    assertNear(played.frame("a", "rightSole", stands).position.y, 0, "right foot landed on ground", 0.03);
   });
 });

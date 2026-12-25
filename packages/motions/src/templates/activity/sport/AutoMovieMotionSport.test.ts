@@ -45,4 +45,42 @@ describe("A thing that is hit", (): void => {
     assertNear(distanceOf(played.frame("ball", "middle", 1.3).position, target), 0, "target");
     assertNear(distanceOf(played.frame("arm", "tip", 1.8).position, back), 0, "back");
   });
+
+  test("covers speed leaves, held implement grips, body goes course, and raised ends", (): void => {
+    const middle: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
+    const startClub: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.45 };
+    const up: IAutoMovieVector3 = { x: 1, y: 0.95, z: 0.5 };
+    const beat = (name: string, arrives: number) => ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [] });
+    const played = playActs({
+      seconds: 2.2,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }),
+        placeReacher({ id: "other", length: 0.5, at: { x: 1, y: 0, z: 0 } }),
+        placeBox({ id: "bat", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: 0.3, at: startClub }),
+        placeBox({ id: "ball", half: { x: 0.03, y: 0.03, z: 0.03 }, mass: 0.2, at: middle }),
+        placeBox({ id: "tee", half: { x: 0.02, y: 0.335, z: 0.02 }, mass: null, at: { ...middle, y: 0.335 } }),
+      ],
+      statements: [
+        AutoMovieMotionContact.rest({ id: "lies", from: STAGE_START, a: onPart("tee", "top"), b: onPart("ball", "bottom"), lasts: { type: "instant", id: "hits/contact" }, stance: UNSTATED }),
+        AutoMovieMotionSport.implementHit({
+          id: "hits", from: STAGE_START, end: onPart("bat", "middle"), target: worldAt({ ...middle, z: middle.z - 0.05 }),
+          windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.2 } },
+          between: { a: { bodies: ["bat"] }, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 },
+          preparation: 0.5, delivery: { type: "instant", id: "hits/goes/plant" }, finish: 0.3,
+          grips: [{ a: onPart("arm", "tip"), b: onPart("bat", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+          holds: null,
+          struck: onPart("ball", "middle"),
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 1.5 } }, speedTolerance: 0.08 },
+          goes: { beats: [beat("stride", 0.5), beat("plant", 0.4)], contacts: [], balanced: [] },
+          raises: [{ end: onPart("other", "tip"), target: worldAt(up), arrives: 0.4, stance: UNSTATED }],
+          ...STANDS, returns: [],
+        }),
+      ],
+    });
+    assertNear(played.second("hits/goes/plant"), 0.9, "goes beat");
+    assertNear(played.second("hits/contact"), 0.9, "contact driven by goes beat");
+    assertNear(distanceOf(played.frame("arm", "tip", 0.9).position, played.frame("bat", "middle", 0.9).position), 0, "bat held in grip");
+    assertNear(distanceOf(played.frame("other", "tip", 0.9).position, up), 0, "raised end held up");
+    assertNear(played.frame("ball", "middle", 1.1).position.z, middle.z + 1.5 * 0.2, "ball leaves with stated speed", 0.025);
+  });
 });

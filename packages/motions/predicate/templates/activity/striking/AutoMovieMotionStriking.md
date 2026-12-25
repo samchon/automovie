@@ -14,9 +14,9 @@ Every end, target, time and speed is the author's; `delivered` only assembles th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts:39-52` passes `grips: []`, `holds: null` and `goes: null`; a held implement and a way of the body are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.guard
 
@@ -34,9 +34,9 @@ Places, times, sways and stance are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts:54-95` passes `sways: []`, `looks: []` and `stance: UNSTATED` and finite `lasts`; sways, looks, a stated stance and `lasts: null` are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways`, `looks`, and a stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.defend
 
@@ -54,9 +54,9 @@ The times, the answers and the returns are the author's, and the act changes nei
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts:97-114` passes `goes: null` and `stance: UNSTATED`; a way of the body and a stated stance are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.exchange
 

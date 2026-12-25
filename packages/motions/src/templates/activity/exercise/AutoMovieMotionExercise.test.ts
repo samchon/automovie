@@ -4,11 +4,15 @@ import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertMirrored } from "../../../internal/test/staging/assertMirrored";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { worldAt } from "../../../internal/test/staging/worldAt";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AutoMovieMotionExercise } from "./AutoMovieMotionExercise";
 
@@ -89,5 +93,40 @@ describe("Exercises by their names", (): void => {
     assertNear(played.second("set/back1"), 3.5, "back1");
     assertNear(played.second("set/effort2"), 4.8, "effort2");
     assertNear(played.second("set/back2"), 6.2, "back2");
+  });
+
+  test("plays plank, alternating calfRaise/curl with loads, explicit ground/stood, and wallSit on a thing", (): void => {
+    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
+    const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], compiler: compiler!, statements: [] });
+    const rightPalm = rest.frame("a", "rightPalm", 0).position;
+    const dumbbell = placeBox({ id: "weight", half: { x: 0.03, y: 0.03, z: 0.06 }, mass: 1, at: rightPalm });
+    const loaded = playActs({
+      bodies: [body, dumbbell], declarations: [declaration], compiler: compiler!,
+      statements: [AutoMovieMotionExercise.exercise({
+        id: "loaded", from: { ...STAGE_START, offset: 0.1 }, stood: { ...STAGE_START, offset: 0.1 }, ground: worldAt(ORIGIN),
+        body: "a", kind: "curl", side: "right", still: 0.2, count: 2, alternates: true,
+        loads: { hands: { right: "weight" }, arrives: 0.1, closes: 0.1 },
+      })],
+    });
+    assertNear(loaded.second("loaded/still"), 0.3, "stood and still offset");
+    assert.ok(loaded.second("loaded/effort2") > loaded.second("loaded/effort1"), "alternating repetitions ordered");
+
+    const planked = playActs({
+      bodies: [body], declarations: [declaration], compiler: compiler!,
+      statements: [AutoMovieMotionExercise.exercise({ id: "plank", from: STAGE_START, body: "a", kind: "plank", side: "right", still: 0.2 })],
+    });
+    assert.ok(planked.second("plank/held") > planked.second("plank/still"), "floor plank reaches held");
+
+    const wall = placeBox({ id: "wall", half: { x: 0.6, y: 1.2, z: 0.05 }, mass: null, at: { x: 0, y: 1.2, z: -0.35 } });
+    const onThing = playActs({
+      bodies: [body, wall], declarations: [declaration], compiler: compiler!,
+      statements: [AutoMovieMotionExercise.exercise({
+        id: "sit", from: STAGE_START, body: "a", kind: "wallSit", side: "right", still: 0.2,
+        on: { site: { type: "offset", from: onPart("wall", "front"), by: { position: { x: 0, y: -0.3, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },
+      })],
+    });
+    const seated: number = onThing.second("sit/seated");
+    assert.ok(onThing.second("sit/release") > seated && onThing.second("sit/stood") > onThing.second("sit/release"), "wallSit beat order");
+    assertNear(distanceOf(onThing.frame("a", "lowerBack", seated).position, onThing.frame("a", "lowerBack", onThing.second("sit/release")).position), 0, "back holds on wall during wallSit", 0.03);
   });
 });

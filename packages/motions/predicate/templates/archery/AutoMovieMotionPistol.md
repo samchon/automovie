@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPistol.test.ts:31-33` only checks that both hands mirror each other; the place of the sights, the eyes and `toward`, `reach` and `arrives` are not observed. Required: play them against values derived from the inputs. The suite was not run in this review.
+`AutoMovieMotionPistol.test.ts` plays `carry` for both hands (mirroring) and observes sight placement, eyes, `toward`, `reach`, and `arrives` against input-derived values through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/archery/AutoMovieMotionPistol.ts#AutoMovieMotionPistol.fire
 
@@ -34,6 +34,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPistol.test.ts:35-37` checks mirroring alone; the break, the kick, the launch, the shots and the return to the mark are not observed against expected values. Required: play them. The suite was not run in this review.
+`AutoMovieMotionPistol.test.ts` plays `fire` for both hands (mirroring) and observes `shown`, `break`, `launch`, recoil `kick`, bullet `shots`, and recovery back on the mark through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

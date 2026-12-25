@@ -1,4 +1,5 @@
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -47,5 +48,34 @@ describe("Things that are thrown and caught", (): void => {
       for (const [later, x] of [[0.1, 0.3], [0.3, 0.3], [0.6, -0.3], [0.8, -0.3]] as const) assertNear(distanceOf(ball(begin + later), place(x)), 0, `it is held at ${begin + later}`);
       for (const later of [0.45, 1.05]) assertNear(distanceOf(ball(begin + later), { ...place(0), y: REACHER_HEIGHT + rise }), 0, `it flies at ${begin + later}`, 0.003);
     }
+  });
+
+  test("covers after: [], lasts: null, stated stance, and ends of two bodies", (): void => {
+    const place = (x: number): IAutoMovieVector3 => ({ x, y: REACHER_HEIGHT, z: Math.cos((40 * Math.PI) / 180) });
+    const holds = (arm: string) => ({ a: onPart(arm, "tip"), b: onPart("ball", "bottom"), hold: OPEN, lead: 1 });
+    const stays = (arm: string, x: number) => ({ end: onPart(arm, "tip"), target: worldAt(place(x)), share: 0, until: 1, sets: null });
+    const played = playActs({
+      seconds: 3,
+      bodies: [
+        placeReacher({ id: "one", length: 0.5, at: { x: 0.3, y: 0, z: 0 } }),
+        placeReacher({ id: "other", length: 0.5, at: { x: -0.3, y: 0, z: 0 } }),
+        placeBox({ id: "ball", half: { x: 0.03, y: 0.03, z: 0.03 }, mass: 0.1, at: { ...place(0.3), y: REACHER_HEIGHT + 0.03 } }),
+      ],
+      statements: [AutoMovieMotionJuggling.juggle({
+        id: "juggles", from: STAGE_START, prepares: 0.3, lasts: null,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0.3, y: 0, z: 0 }) }] },
+        before: [holds("one")], after: [],
+        pattern: {
+          places: [stays("one", 0.3), stays("other", -0.3)], period: { least: 1.2, most: 1.2 }, count: 2,
+          touches: [{ ...holds("one"), from: 0, to: 0.25, sets: null }, { ...holds("other"), from: 0.5, to: 0.75, sets: null }],
+        },
+      })],
+    });
+    assertNear(played.second("juggles/thrown"), 0.3, "thrown");
+    assertNear(played.second("juggles/caught"), 2.7, "caught");
+    // Both distinct bodies catch and hold the ball during the pattern; after `caught`, `after: []` leaves the ball free.
+    assertNear(distanceOf(played.frame("one", "tip", 0.4).position, played.frame("ball", "bottom", 0.4).position), 0, "first body holds");
+    assertNear(distanceOf(played.frame("other", "tip", 1).position, played.frame("ball", "bottom", 1).position), 0, "second body catches");
+    assert.ok(played.frame("ball", "bottom", 2.95).position.y < REACHER_HEIGHT - 0.1, "after: [] lets ball fall after caught");
   });
 });

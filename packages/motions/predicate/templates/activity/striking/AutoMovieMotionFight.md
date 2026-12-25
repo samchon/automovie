@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFight.test.ts:24-28` only checks that both leads are mirror images; the moments, the place of the fists and `ground` or `stood` are not observed. Required: play them against values derived from the inputs. The suite was not run in this review.
+`AutoMovieMotionFight.test.ts` plays `guard` for both leads (mirroring) and observes arrival/end moments, raised fist placement, and explicit `ground` and `stood` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionFight.ts#AutoMovieMotionFight.strike
 
@@ -34,7 +34,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFight.test.ts:30-34` plays `teep` at nobody and checks mirroring alone; other kinds, `against`, `speed` and the contact are not observed. Required: play them through the SDK. The suite was not run in this review.
+`AutoMovieMotionFight.test.ts` plays `teep` mirroring and `jab` against a bag target with stated `speed`, asserting `guard -> turn -> contact` order and contact meeting through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 

@@ -1,11 +1,17 @@
 import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertMirrored } from "../../../internal/test/staging/assertMirrored";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { worldAt } from "../../../internal/test/staging/worldAt";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { underFeet } from "../../../internal/whole-body/underFeet";
 import { AutoMovieMotionFight } from "./AutoMovieMotionFight";
@@ -41,5 +47,41 @@ describe("Blows by their names", (): void => {
     assertMirrored(onBoth((lead) => AutoMovieMotionFight.strike({ ...START, id: "strikes", blow: AutoMovieMotionFight.BLOWS.teep, timing: TIMING, lead, against: null, speed: null })), [
       ["strikes/guard", "a", (lead) => `${lead}Heel`], ["strikes/turn", "a", (lead) => `${otherOf(lead)}ToePads`], ["strikes/contact", "a", (lead) => `${otherOf(lead)}ToePads`],
     ]);
+  });
+
+  test("guard observes moments, fist placement, ground, and stood", (): void => {
+    const { body, declaration } = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+    const ground = worldAt(ORIGIN);
+    const stood = { ...STAGE_START, offset: 0.1 };
+    const played = playActs({
+      seconds: 2, bodies: [body], declarations: [declaration],
+      statements: [AutoMovieMotionFight.guard({ id: "guards", from: { ...STAGE_START, offset: 0.1 }, body: "a", lead: "left", ground, stood, stance: STANCE })],
+    });
+    const expectedArrival: number = 0.1 + STANCE.still + STANCE.loads + STANCE.passes + STANCE.guard;
+    assertNear(played.second("guards/arrival"), expectedArrival, "guard arrival moment");
+    assertNear(played.second("guards/end"), expectedArrival, "guard end equals arrival");
+    const headY: number = played.frame("a", "head", expectedArrival).position.y;
+    for (const side of ["left", "right"] as const) {
+      const palm = played.frame("a", `${side}Palm`, expectedArrival).position;
+      assert.ok(palm.y > headY - 0.35 && palm.z > 0.05, `${side} fist raised before jaw`);
+    }
+  });
+
+  test("strike observes jab against a target with stated speed and contact", (): void => {
+    const { body, declaration } = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+    const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] });
+    const jawY: number = rest.frame("a", "head", 0).position.y - 0.1;
+    const bag = placeBox({ id: "bag", half: { x: 0.12, y: 0.3, z: 0.12 }, mass: null, at: { x: 0, y: jawY, z: 0.72 } });
+    const played = playActs({
+      seconds: 3, bodies: [body, bag], declarations: [declaration],
+      statements: [AutoMovieMotionFight.strike({
+        ...START, id: "jabs", lead: "left", blow: AutoMovieMotionFight.BLOWS.jab, timing: TIMING,
+        against: { body: "bag", on: onPart("bag", "middle") },
+        speed: { value: 2.5, tolerance: 0.4 },
+      })],
+    });
+    const contact: number = played.second("jabs/contact");
+    assert.ok(played.second("jabs/guard") < played.second("jabs/turn") && played.second("jabs/turn") < contact, "guard -> turn -> contact order");
+    assertNear(distanceOf(played.frame("a", "leftKnuckles", contact).position, played.frame("bag", "middle", contact).position), 0, "jab meets bag target", 0.02);
   });
 });

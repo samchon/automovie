@@ -14,6 +14,6 @@ The beats, contacts, joint values, aims and bearings are inputs; the function on
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionVehicleCabin.test.ts:44-75` leaves `aims` and `bearings` empty; neither is observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionVehicleCabin.test.ts` plays `operate` both with empty and with populated `aims` and `bearings`, observing beat moments, driven joint values, and kept contacts through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

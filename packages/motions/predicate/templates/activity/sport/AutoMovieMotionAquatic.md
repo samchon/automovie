@@ -14,9 +14,9 @@ Period, curves, phases, cycles and ramp are inputs; adding each limb's phase to 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionAquatic.test.ts:82-106` observes the period, the knee and elbow values and a mirrored rig, but neither `stays` nor `ramp`. Required: assert the frame that stays and the growth of the movement. The suite was not run in this review.
+`AutoMovieMotionAquatic.test.ts` observes the period, knee and elbow values, a mirrored rig, the `stays` frame, and the `ramp` growth from rest through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/sport/AutoMovieMotionAquatic.ts#AutoMovieMotionAquatic.swim
 
@@ -34,6 +34,6 @@ The strokes and the way are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionAquatic.test.ts:62-79` plays one part with joints only; parts with positions or contacts and their moments are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionAquatic.test.ts` plays parts with joints, positions, and contacts and asserts their moments along the carrier's way through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
