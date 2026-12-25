@@ -37,7 +37,7 @@ export function solveCatenaryRest(
   const dy: number = gravity.y / gMag;
   const dz: number = gravity.z / gMag;
   const tiedSet: Set<number> = new Set(ties.map(({ point }) => point));
-  const heldTargets: Map<number, readonly [number, number, number]> = new Map();
+  const heldTargets: Map<number, { readonly place: readonly [number, number, number]; readonly arm: number }> = new Map();
   if (holds.length > 0) {
     const second: number = interval.start;
     for (const hold of holds) {
@@ -63,11 +63,14 @@ export function solveCatenaryRest(
       const { place } = readEnd(one, firmEnd, state.places, state.rigids, second);
       const offset = looseEnd.site?.offset;
       const arm: number = offset ? Math3.hypot(offset.x, offset.y, offset.z) : 0;
-      heldTargets.set(point, [
-        place[0] + arm * dx,
-        place[1] + arm * dy,
-        place[2] + arm * dz,
-      ]);
+      heldTargets.set(point, {
+        place: [
+          place[0] + arm * dx,
+          place[1] + arm * dy,
+          place[2] + arm * dz,
+        ],
+        arm,
+      });
       tiedSet.add(point);
     }
   }
@@ -120,12 +123,26 @@ export function solveCatenaryRest(
         chain.push(curr);
       }
       if (chain.length !== strand.length) continue;
-      places ??= state.places.slice();
+      const endPt: number = chain[chain.length - 1]!;
       const target0 = heldTargets.get(startPt);
+      const target1 = fixedInStrand.length === 2 ? heldTargets.get(endPt) : undefined;
+      // An offset arm only aligns along gravity for a single free-hanging endpoint; skip 2-end catenaries with nonzero arm.
+      if (
+        fixedInStrand.length === 2 &&
+        ((target0 !== undefined && target0.arm > 0) ||
+          (target1 !== undefined && target1.arm > 0))
+      )
+        continue;
+      places ??= state.places.slice();
       if (target0) {
-        places[3 * startPt] = target0[0];
-        places[3 * startPt + 1] = target0[1];
-        places[3 * startPt + 2] = target0[2];
+        places[3 * startPt] = target0.place[0];
+        places[3 * startPt + 1] = target0.place[1];
+        places[3 * startPt + 2] = target0.place[2];
+      }
+      if (target1) {
+        places[3 * endPt] = target1.place[0];
+        places[3 * endPt + 1] = target1.place[1];
+        places[3 * endPt + 2] = target1.place[2];
       }
       const x0: number = places[3 * startPt]!;
       const y0: number = places[3 * startPt + 1]!;
@@ -145,7 +162,6 @@ export function solveCatenaryRest(
       }
 
       // Two fixed endpoints: exact 1D hanging catenary.
-      const endPt: number = chain[chain.length - 1]!;
       const x1: number = places[3 * endPt]!;
       const y1: number = places[3 * endPt + 1]!;
       const z1: number = places[3 * endPt + 2]!;

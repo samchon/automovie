@@ -1,4 +1,5 @@
 import { STATE } from "../free-flight/STATE";
+import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseKnown } from "./ILooseKnown";
@@ -6,6 +7,8 @@ import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { measureApart } from "./measureApart";
+import { readEnd } from "./readEnd";
+import { readOpen } from "./readOpen";
 import { stepFrame } from "./stepFrame";
 
 /**
@@ -37,9 +40,6 @@ export function comeToRest(
   const histX: Float64Array[] = [];
   const histG: Float64Array[] = [];
   let prevResidual: number = Infinity;
-  let quietFrames: number = 0;
-  const isPureMesh: boolean =
-    one.meshes !== null && one.cords.length === 0 && one.rigids.length === 0;
   const totalFrames: number = Math.ceil(60 * longest);
   for (let frame: number = 0; frame < totalFrames; ++frame) {
     const frameStart: number = start + frame / 60;
@@ -67,22 +67,12 @@ export function comeToRest(
     const markDelta: number = measureApart(one, state, mark);
     if (markDelta > way) {
       [mark, since] = [state, stop];
-      quietFrames = 0;
-    } else {
-      ++quietFrames;
-      if (stop >= start + shuts) {
-        if (stop - since >= lasts)
-          return { state, moves: null, since, frames };
-        // Early-rest certification for pure-mesh settling once stitches/holds have closed and
-        // peak speed over the remaining confirmation window stays strictly within the rest margin.
-        if (
-          isPureMesh &&
-          quietFrames >= 2 &&
-          stepDelta <= 0.125 * way &&
-          maxLinearSpeed(state) * (lasts - (stop - since)) <= 0.25 * (way - markDelta)
-        )
-          return { state, moves: null, since, frames };
-      }
+    } else if (
+      stop - since >= lasts &&
+      stop >= start + shuts &&
+      closingHoldsShut(one, state, stop, Math.max(one.distance, way))
+    ) {
+      return { state, moves: null, since, frames };
     }
     // Apply safeguarded Anderson acceleration only when another stepFrame follows to project constraints
     // and outside the final `lasts` confirmation window.
@@ -129,6 +119,40 @@ export function comeToRest(
   }
   const fastest: number = maxLinearSpeed(state);
   return { state, moves: fastest, since, frames };
+}
+
+/** Verify every active closing hold has finished its ramp and closed within `margin` along held directions. */
+function closingHoldsShut(
+  one: ILooseCase,
+  state: ILooseState,
+  second: number,
+  margin: number,
+): boolean {
+  for (let holdIndex: number = 0; holdIndex < one.holds.length; ++holdIndex) {
+    const hold = one.holds[holdIndex]!;
+    if (!(hold.closes && hold.closes > 0) || state.parted[holdIndex]! > 0) continue;
+    if (second < hold.during.start || second >= hold.during.end) continue;
+    if (readOpen(hold, second) > 0) return false;
+    if (hold.over !== undefined || hold.directions.length === 0) continue;
+    const near = readEnd(one, hold.a, state.places, state.rigids, second);
+    const far = readEnd(one, hold.b, state.places, state.rigids, second);
+    const dx: number = near.place[0] - far.place[0];
+    const dy: number = near.place[1] - far.place[1];
+    const dz: number = near.place[2] - far.place[2];
+    for (let at: number = 0; at < hold.directions.length; at += 3) {
+      const own = {
+        x: hold.directions[at]!,
+        y: hold.directions[at + 1]!,
+        z: hold.directions[at + 2]!,
+      };
+      const way: readonly number[] = far.frame
+        ? turnVector(far.frame, own, 1)
+        : [own.x, own.y, own.z];
+      const gap: number = Math.abs(way[0]! * dx + way[1]! * dy + way[2]! * dz);
+      if (gap > margin) return false;
+    }
+  }
+  return true;
 }
 
 /** Greatest linear speed across all loose points and rigid bodies, metres per second. */

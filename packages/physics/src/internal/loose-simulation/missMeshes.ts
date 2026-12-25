@@ -25,6 +25,7 @@ export function missMeshes(
   { places, before, length }: ILooseSweep,
   wear: Float64Array,
   { strains, sizes: solved }: ISolved,
+  settles: boolean = false,
 ): number {
   let most: number = 0;
   const [present, past]: readonly ILooseStrained[] = [createStrained(), createStrained()];
@@ -36,11 +37,13 @@ export function missMeshes(
       sheet.wear,
       sheet.wear + 3 * areas.length,
     );
-    /** Share by which each stress runs ahead of its strain. */
-    const lags: Float64Array = Float64Array.from(
-      { length: 3 * areas.length },
-      (_, k) => sheet.fabrics[Math.floor(k / 3)].retardation / length,
-    );
+    /** Share by which each stress runs ahead of its strain. Zero while finding static rest. */
+    const lags: Float64Array = settles
+      ? new Float64Array(3 * areas.length)
+      : Float64Array.from(
+          { length: 3 * areas.length },
+          (_, k) => sheet.fabrics[Math.floor(k / 3)]!.retardation / length,
+        );
     const misses: Float64Array = new Float64Array(3 * areas.length);
     /** Triangles that are stretched by themselves along the first thread, and those across it. */
     const single: readonly ReadonlySet<number>[] = own.single.map((alone) => new Set(alone));
@@ -85,8 +88,8 @@ export function missMeshes(
         for (const cell of beside) {
           if (sheet.fabrics[cell].contraction !== null) continue;
           const row: number = 3 * cell + Number(thread.across);
-          wanted[row] = gives[edge] * strains[number].threads[index][edge];
-          lags[row] = retardations[edge] / length;
+          wanted[row] = gives[edge]! * strains[number]!.threads[index]![edge]!;
+          lags[row] = settles ? 0 : retardations[edge]! / length;
         }
     }
     for (let cell: number = 0; cell < areas.length; ++cell) {
@@ -132,7 +135,7 @@ export function missMeshes(
   for (const [number, { matter, wear: from }] of meshes.volumes.entries()) {
     const { first, count, sizes, slopes, volume: { stiffness, contraction, retardation }, mesh: { cells } } = shape.volumes[number];
     const stays: Float64Array = wear.subarray(from, from + 9 * sizes.length);
-    const lag: number = (retardation ?? 0) / length;
+    const lag: number = settles ? 0 : (retardation ?? 0) / length;
     const [rigidity, open]: [number, number] = [
       stiffness / (2 * (1 + contraction)),
       1 - 2 * contraction,

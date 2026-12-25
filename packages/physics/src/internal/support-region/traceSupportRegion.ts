@@ -89,13 +89,10 @@ export function traceSupportRegion(
       const sideKey: string = way === undefined ? `${x},${z},${offset}` : "";
       if (sideKey !== "" && certified.has(sideKey)) continue;
       const found: IRegionReach = reach(x, z);
-      if (
-        (found.open ||
-        x * found.x + z * found.z - offset > tolerance) &&
-        take(found, way)
-      ) {
+      const exceeds: boolean = x * found.x + z * found.z - offset > tolerance;
+      if ((found.open || exceeds) && take(found, way)) {
         settled = false;
-      } else if (sideKey !== "" && !found.open) {
+      } else if (sideKey !== "" && !found.open && !exceeds) {
         certified.add(sideKey);
       }
     }

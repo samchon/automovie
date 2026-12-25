@@ -39,6 +39,8 @@ export function holdMeshes(
   before: ILooseState,
   begin: number,
   second: number,
+  totals?: Float64Array,
+  checkBreaks: boolean = true,
 ): IHolding {
   const { jumped, bonds, give } = before;
   const loads: ILooseLoad[] = [];
@@ -54,7 +56,16 @@ export function holdMeshes(
     const { statement, a, b, over, directions, turns, rows, breaks } = one.holds[hold];
     /** What brings both together where nothing before counts is no lasting pull. */
     function part(force: readonly number[], moment: readonly number[]): void {
-      if (!jumped && !isBorne(breaks, force, moment)) parted.push(hold);
+      if (totals) {
+        const at: number = 6 * hold;
+        totals[at]! += force[0]!;
+        totals[at + 1]! += force[1]!;
+        totals[at + 2]! += force[2]!;
+        totals[at + 3]! += moment[0]!;
+        totals[at + 4]! += moment[1]!;
+        totals[at + 5]! += moment[2]!;
+      }
+      if (checkBreaks && !jumped && !isBorne(breaks, force, moment)) parted.push(hold);
     }
     if (over) {
       const way = { ...one.holds[hold], over };

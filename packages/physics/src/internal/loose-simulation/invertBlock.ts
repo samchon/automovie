@@ -14,7 +14,9 @@ export function invertBlock(
   if (size === 1) {
     const v: number = values[at]!;
     if (!(Math.abs(v) > 0)) return false;
-    values[at] = 1 / v;
+    const inv: number = 1 / v;
+    if (!Number.isFinite(inv)) return false;
+    values[at] = inv;
     return true;
   }
   if (size === 3) {
@@ -27,22 +29,69 @@ export function invertBlock(
     const a20: number = values[at + 6]!;
     const a21: number = values[at + 7]!;
     const a22: number = values[at + 8]!;
-    const c00: number = a11 * a22 - a12 * a21;
-    const c01: number = a12 * a20 - a10 * a22;
-    const c02: number = a10 * a21 - a11 * a20;
-    const det: number = a00 * c00 + a01 * c01 + a02 * c02;
-    if (!(Math.abs(det) > 0) || !Number.isFinite(det)) return false;
-    const inv: number = 1 / det;
-    values[at] = c00 * inv;
-    values[at + 1] = (a02 * a21 - a01 * a22) * inv;
-    values[at + 2] = (a01 * a12 - a02 * a11) * inv;
-    values[at + 3] = c01 * inv;
-    values[at + 4] = (a00 * a22 - a02 * a20) * inv;
-    values[at + 5] = (a02 * a10 - a00 * a12) * inv;
-    values[at + 6] = c02 * inv;
-    values[at + 7] = (a01 * a20 - a00 * a21) * inv;
-    values[at + 8] = (a00 * a11 - a01 * a10) * inv;
-    return true;
+    const maxAbs: number = Math.max(
+      Math.abs(a00),
+      Math.abs(a01),
+      Math.abs(a02),
+      Math.abs(a10),
+      Math.abs(a11),
+      Math.abs(a12),
+      Math.abs(a20),
+      Math.abs(a21),
+      Math.abs(a22),
+    );
+    if (!(maxAbs > 0) || !Number.isFinite(maxAbs)) return false;
+    // Scale entries to O(1) before computing cofactors to avoid det underflow/overflow;
+    // fall back to partial-pivoted elimination whenever the scaled determinant is ill-conditioned.
+    const scale: number = 1 / maxAbs;
+    const s00: number = a00 * scale;
+    const s01: number = a01 * scale;
+    const s02: number = a02 * scale;
+    const s10: number = a10 * scale;
+    const s11: number = a11 * scale;
+    const s12: number = a12 * scale;
+    const s20: number = a20 * scale;
+    const s21: number = a21 * scale;
+    const s22: number = a22 * scale;
+    const c00: number = s11 * s22 - s12 * s21;
+    const c01: number = s12 * s20 - s10 * s22;
+    const c02: number = s10 * s21 - s11 * s20;
+    const sDet: number = s00 * c00 + s01 * c01 + s02 * c02;
+    if (Math.abs(sDet) > 1e-12 && Number.isFinite(sDet)) {
+      const inv: number = scale / sDet;
+      const o0: number = c00 * inv;
+      const o1: number = (s02 * s21 - s01 * s22) * inv;
+      const o2: number = (s01 * s12 - s02 * s11) * inv;
+      const o3: number = c01 * inv;
+      const o4: number = (s00 * s22 - s02 * s20) * inv;
+      const o5: number = (s02 * s10 - s00 * s12) * inv;
+      const o6: number = c02 * inv;
+      const o7: number = (s01 * s20 - s00 * s21) * inv;
+      const o8: number = (s00 * s11 - s01 * s10) * inv;
+      if (
+        Number.isFinite(o0) &&
+        Number.isFinite(o1) &&
+        Number.isFinite(o2) &&
+        Number.isFinite(o3) &&
+        Number.isFinite(o4) &&
+        Number.isFinite(o5) &&
+        Number.isFinite(o6) &&
+        Number.isFinite(o7) &&
+        Number.isFinite(o8)
+      ) {
+        values[at] = o0;
+        values[at + 1] = o1;
+        values[at + 2] = o2;
+        values[at + 3] = o3;
+        values[at + 4] = o4;
+        values[at + 5] = o5;
+        values[at + 6] = o6;
+        values[at + 7] = o7;
+        values[at + 8] = o8;
+        return true;
+      }
+      return false;
+    }
   }
   const wide: number = 2 * size;
   const need: number = size * wide;
@@ -67,8 +116,9 @@ export function invertBlock(
       }
     }
     const head: number = rows[wide * best + pivot]!;
-    if (!(bestAbs > 0)) return false;
+    if (!(bestAbs > 0) || !Number.isFinite(bestAbs)) return false;
     const invHead: number = 1 / head;
+    if (!Number.isFinite(invHead)) return false;
     const pivRow: number = wide * pivot;
     const bestRow: number = wide * best;
     if (best !== pivot) {
@@ -93,8 +143,11 @@ export function invertBlock(
   for (let row: number = 0; row < size; ++row) {
     const src: number = wide * row + size;
     const dst: number = at + size * row;
-    for (let column: number = 0; column < size; ++column)
-      values[dst + column] = rows[src + column]!;
+    for (let column: number = 0; column < size; ++column) {
+      const out: number = rows[src + column]!;
+      if (!Number.isFinite(out)) return false;
+      values[dst + column] = out;
+    }
   }
   return true;
 }

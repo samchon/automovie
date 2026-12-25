@@ -109,7 +109,6 @@ export function stepLoose(
   budget: { left: number },
   rounds: number = ROUNDS,
   trapezoidal: boolean = false,
-  smoothStart: boolean = true,
 ): ILooseStep | null {
   const { cords, masses, strung, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
@@ -208,67 +207,6 @@ export function stepLoose(
     ? pushPoints(one, "impulse", from.places, from.rigids, second)
     : null;
   const kicked: boolean = shoves !== null || (begins && span.pushes.length > 0);
-  // Smooth 2nd-order L-stable TR-BDF2 startup on rigid bodies avoids the 2x acceleration spike at the BDF-1 -> BDF-2 handoff.
-  if (
-    smoothStart &&
-    !trapezoidal &&
-    !opens &&
-    !from.jumped &&
-    !kicked &&
-    from.step === 0 &&
-    rigids.length > 0
-  ) {
-    const mid: number = second + 0.5 * length;
-    const half: ILooseStep | null = stepLoose(
-      one,
-      span,
-      from,
-      second,
-      mid,
-      false,
-      budget,
-      rounds,
-      true,
-      false,
-    );
-    if (budget.left < 0) return null;
-    if (
-      half &&
-      half.left <= distance &&
-      half.way <= 1 &&
-      !half.state.jumped &&
-      half.parted.length === 0 &&
-      half.dropped.length === 0 &&
-      half.snapped.length === 0 &&
-      half.loosened.length === 0 &&
-      half.freed.length === 0 &&
-      half.unlapped.length === 0 &&
-      !half.hits.some((hit) => hit.strikes) &&
-      !half.touches.some((touch) => touch.strikes) &&
-      !half.laps.some((lap) => lap.strikes)
-    ) {
-      const secondHalf: ILooseStep | null = stepLoose(
-        one,
-        span,
-        half.state,
-        mid,
-        end,
-        false,
-        budget,
-        rounds,
-        false,
-        false,
-      );
-      if (budget.left < 0) return null;
-      if (secondHalf && secondHalf.left <= distance)
-        return {
-          ...secondHalf,
-          length,
-          depth: Math.max(half.depth, secondHalf.depth),
-          way: Math.max(half.way, secondHalf.way),
-        };
-    }
-  }
   if (kicked)
     for (const { rigid, push } of span.pushes) {
       const own: Float64Array = new Float64Array(6);
@@ -427,6 +365,7 @@ export function stepLoose(
       const dst: number = 3 * point;
       for (let axis: number = 0; axis < 3; ++axis) {
         const more: number = system.right[src + axis]!;
+        if (!Number.isFinite(more)) return null;
         places[dst + axis]! += more;
         const absMore: number = Math.abs(more);
         if (absMore > next) next = absMore;
@@ -436,6 +375,7 @@ export function stepLoose(
       const src: number = starts[system.rigids[number]!]!;
       for (let k: number = 0; k < 6; ++k) {
         const more: number = system.right[src + k]!;
+        if (!Number.isFinite(more)) return null;
         moveScratch[k] = more;
         const scaled: number = Math.abs(more) * (k < 3 ? 1 : turnScale);
         if (scaled > next) next = scaled;
@@ -446,13 +386,17 @@ export function stepLoose(
       const node: number = system.twists[piece]!;
       if (node < 0) continue;
       const more: number = system.right[starts[node]!]!;
+      if (!Number.isFinite(more)) return null;
       twisted[piece]! += more;
       const scaled: number = Math.abs(more) * turnScale;
       if (scaled > next) next = scaled;
     }
     for (let piece: number = 0; piece < system.pulls.length; ++piece) {
       const node: number = system.pulls[piece]!;
-      if (node >= 0) pulls[piece]! += system.right[starts[node]!]!;
+      if (node < 0) continue;
+      const more: number = system.right[starts[node]!]!;
+      if (!Number.isFinite(more)) return null;
+      pulls[piece]! += more;
     }
     const holdCount: number = system.holds.length;
     for (let hold: number = 0; hold < holdCount; ++hold) {
@@ -461,8 +405,11 @@ export function stepLoose(
       const src: number = starts[node]!;
       const dst: number = gives.length + HELD * hold;
       const sz: number = sizes[node]!;
-      for (let row: number = 0; row < sz; ++row)
-        pulls[dst + row]! += system.right[src + row]!;
+      for (let row: number = 0; row < sz; ++row) {
+        const more: number = system.right[src + row]!;
+        if (!Number.isFinite(more)) return null;
+        pulls[dst + row]! += more;
+      }
     }
     for (let joint: number = 0; joint < system.joints.length; ++joint) {
       const node: number = system.joints[joint]!;
@@ -470,14 +417,20 @@ export function stepLoose(
       const src: number = starts[node]!;
       const dst: number = gives.length + HELD * (holdCount + joint);
       const sz: number = sizes[node]!;
-      for (let row: number = 0; row < sz; ++row)
-        pulls[dst + row]! += system.right[src + row]!;
+      for (let row: number = 0; row < sz; ++row) {
+        const more: number = system.right[src + row]!;
+        if (!Number.isFinite(more)) return null;
+        pulls[dst + row]! += more;
+      }
     }
     const relBase: number = gives.length + HELD * (holds.length + one.joints.length);
-    for (let relation: number = 0; relation < system.relations.length; ++relation)
-      pulls[relBase + relation]! += system.right[starts[system.relations[relation]!]!]!;
+    for (let relation: number = 0; relation < system.relations.length; ++relation) {
+      const more: number = system.right[starts[system.relations[relation]!]!]!;
+      if (!Number.isFinite(more)) return null;
+      pulls[relBase + relation]! += more;
+    }
     // A number that is none is no smaller than anything and ends the rounds here.
-    if (!(next < Infinity)) return null;
+    if (!Number.isFinite(next)) return null;
     if (next > change && 2 * round > rounds) share /= 2;
     change = next;
     follow();

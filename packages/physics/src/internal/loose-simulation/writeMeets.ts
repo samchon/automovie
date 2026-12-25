@@ -311,15 +311,27 @@ export function writeMeets(
               foot,
               sunk: 0,
             };
-      // If a face-clipping feature ID flipped on a separating post-impact contact, preserve its sunk depth.
+      // If a face-clipping feature ID flipped on a continuing non-approaching overlap, preserve its sunk depth
+      // without letting a newly approaching contact steal another feature's depth and skip impact.
       if (!old && sunkSpots.length > 0) {
         const near: ILooseSpot = nearestOf(sunkSpots, foot);
         const dx: number = foot[0] - near.foot[0];
         const dy: number = foot[1] - near.foot[1];
         const dz: number = foot[2] - near.foot[2];
         const reach: number = 4 * distance;
-        if (dx * dx + dy * dy + dz * dz <= reach * reach)
-          old = { ...near, id: contact.id, slip: [0, 0, 0], foot };
+        if (
+          contact.depth <= near.sunk &&
+          dx * dx + dy * dy + dz * dz <= reach * reach
+        ) {
+          const ua = readSpeed(frames[a][0], contact.place);
+          const vb = readSpeed(frames[b][0], contact.place);
+          const approach: number =
+            contact.normal[0] * (ua[0] - vb[0]) +
+            contact.normal[1] * (ua[1] - vb[1]) +
+            contact.normal[2] * (ua[2] - vb[2]);
+          if (approach <= 0)
+            old = { ...near, id: contact.id, slip: [0, 0, 0], foot };
+        }
       }
       if (old && contact.depth <= old.sunk) {
         lying.push({

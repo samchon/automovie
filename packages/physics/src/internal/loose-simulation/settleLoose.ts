@@ -14,6 +14,7 @@ import { createState } from "./createState";
 import { fitReach } from "./fitReach";
 import { layBases } from "./layBases";
 import { layStart } from "./layStart";
+import { leavesOf } from "./leavesOf";
 import { measureApart } from "./measureApart";
 import { prepareSpan } from "./prepareSpan";
 import { readBase } from "./readBase";
@@ -60,10 +61,16 @@ export function settleLoose(
   // Do not report overlaps on the unsettled initial guess (e.g. free bodies laid at the origin before settling).
   const silent: ILooseCase = { ...one, report: one.report.open() };
   const initialMarks = turnMarks(silent, span, warm, start, true);
-  // Under `start: "settled"`, active whole-attitude holds align the two ends rather than locking the unsettled guess.
+  // Under `start: "settled"`, active whole-attitude holds involving unsettled loose points align the two ends
+  // rather than locking the arbitrary layStart pose; non-point rigid holds preserve their initial relative turn.
   const bonds: Float64Array = initialMarks.bonds.slice();
   for (let hold: number = 0; hold < one.holds.length; ++hold) {
-    if (!one.holds[hold]!.turns) continue;
+    const own = one.holds[hold]!;
+    if (!own.turns) continue;
+    const hasLoosePoints: boolean =
+      leavesOf(own.a, true).some(({ points }) => points.length > 0) ||
+      leavesOf(own.b, true).some(({ points }) => points.length > 0);
+    if (!hasLoosePoints) continue;
     const at: number = 4 * hold;
     if (
       bonds[at] !== 0 ||

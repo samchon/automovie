@@ -14,11 +14,11 @@ import { SAME as INSTANT } from "./SAME";
 import { blendPoints } from "./blendPoints";
 import { cutStep } from "./cutStep";
 import { dropJoints } from "./dropJoints";
+import { findLapCrossing } from "./findLapCrossing";
 import { findStrike } from "./findStrike";
 import { flyIndependentRigids } from "./flyIndependentRigids";
 import { joinGrowth } from "./joinGrowth";
 import { listNearLaps } from "./listNearLaps";
-import { findLapCrossing } from "./measureLaps";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
 import { readMomenta } from "./readMomenta";
@@ -164,6 +164,7 @@ export function stepFrame(
   let fault: ILooseFault | null = null;
   let passed: boolean = false;
   let begin: number = start;
+  let splitInTurn: number = 0;
   const flownRigids =
     !settles && one.cords.length === 0 && one.rigids.length > 0 && span.meshes !== null
       ? flyIndependentRigids(one, span, state, start, end)
@@ -220,25 +221,77 @@ export function stepFrame(
         freed: [],
       };
     } else {
-      const long: ILooseStep | null = stepLoose(
-        one,
-        span,
-        state,
-        begin,
-        stop,
-        false,
-        budget,
-        undefined,
-        false,
-        !settles,
-      );
-      strikes = !settles &&
-        (long?.hits.some((hit) => hit.strikes) ?? false);
-      let read: ILooseStep | null = strikes
-        ? findStrike(one, span, state, begin, stop, budget) ?? long
-        : long;
+      // Smooth 2nd-order L-stable TR-BDF2 startup on dynamic rigid bodies avoids the BDF-1 -> BDF-2 2x
+      // acceleration spike while recording both half-steps (and their reaction loads) with actual durations.
+      const hasImpulseAtBegin: boolean =
+        begin === span.start &&
+        (span.pushes.length > 0 ||
+          one.pushes.some(
+            ({ law }) =>
+              law.type === "impulse" &&
+              Math.abs(law.during.start - begin) <= INSTANT,
+          ));
+      let read: ILooseStep | null = null;
+      if (
+        splitInTurn === 0 &&
+        !settles &&
+        !state.jumped &&
+        !hasImpulseAtBegin &&
+        state.step === 0 &&
+        one.rigids.length > 0
+      ) {
+        const mid: number = begin + 0.5 * (stop - begin);
+        const half: ILooseStep | null = stepLoose(
+          one,
+          span,
+          state,
+          begin,
+          mid,
+          false,
+          budget,
+          undefined,
+          true,
+        );
+        if (budget.left < 0) return null;
+        if (
+          half &&
+          half.state.step > 0 &&
+          half.left <= distance &&
+          half.way <= 1 &&
+          !half.state.jumped &&
+          half.parted.length === 0 &&
+          half.dropped.length === 0 &&
+          half.snapped.length === 0 &&
+          half.loosened.length === 0 &&
+          half.freed.length === 0 &&
+          half.unlapped.length === 0 &&
+          !half.hits.some((hit) => hit.strikes) &&
+          !half.touches.some((touch) => touch.strikes) &&
+          !half.laps.some((lap) => lap.strikes)
+        ) {
+          read = half;
+          ++splitInTurn;
+        }
+      }
+      if (read === null) {
+        const long: ILooseStep | null = stepLoose(
+          one,
+          span,
+          state,
+          begin,
+          stop,
+          false,
+          budget,
+        );
+        strikes = !settles &&
+          (long?.hits.some((hit) => hit.strikes) ?? false);
+        read = strikes
+          ? findStrike(one, span, state, begin, stop, budget) ?? long
+          : long;
+      }
       // Split a substep where thin or fast cords would cross between two instants so writeLaps catches the touch.
       if (
+        splitInTurn < 4 &&
         !strikes &&
         read &&
         read.way > 1 &&
@@ -276,7 +329,10 @@ export function stepFrame(
               false,
               budget,
             );
-            if (splitStep && splitStep.way <= 1) read = splitStep;
+            if (splitStep && splitStep.way <= 1) {
+              read = splitStep;
+              ++splitInTurn;
+            }
           }
         }
       }
@@ -393,7 +449,10 @@ export function stepFrame(
       state = { ...state, step: 0 };
     }
     begin = step.second;
-    if (begin === stop) ++turn;
+    if (begin === stop) {
+      ++turn;
+      splitInTurn = 0;
+    }
     if (
       begin !== stop ||
       strikes ||

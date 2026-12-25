@@ -108,7 +108,7 @@ export function pullSheet(
     const residual = (): number => missMeshes(
       { sheets: [own], volumes: [] },
       { sheets: [shape], volumes: [] },
-      orders, sweep, wear, { strains: [out], sizes: [] },
+      orders, sweep, wear, { strains: [out], sizes: [] }, settles,
     );
     // Adjacent triangles can undo a stiff sheet's first projection. Stop at
     // the requested distance, or once a correction no longer improves it.

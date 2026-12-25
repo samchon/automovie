@@ -186,18 +186,31 @@ export function sweepMeshes(
       );
     },
   );
-  const holdingFirst = holdMeshes(one, sweep, own.holds, before, begin, end);
+  const hasOrthotropic: boolean = meshes!.sheets.some((sheet) =>
+    sheet.fabrics.some(({ contraction }) => contraction === null),
+  );
+  const mayRepeat: boolean = hasOrthotropic && own.holds.length > 0 && budget.left > 0;
+  const holdTotals: Float64Array | undefined = mayRepeat
+    ? new Float64Array(6 * holds.length)
+    : undefined;
+  const holdingFirst = holdMeshes(
+    one,
+    sweep,
+    own.holds,
+    before,
+    begin,
+    end,
+    holdTotals,
+    !mayRepeat,
+  );
   const holdLoads: ILooseLoad[] = [...holdingFirst.loads];
   const holdParted: number[] = [...holdingFirst.parted];
   settle();
   // Coupled XPBD re-projection when orthotropic sheets with holds or isolated single-warp triangles leave strain above tolerance.
-  const hasOrthotropic: boolean = meshes!.sheets.some((sheet) =>
-    sheet.fabrics.some(({ contraction }) => contraction === null),
-  );
-  if (hasOrthotropic && own.holds.length > 0 && budget.left > 0) {
+  if (mayRepeat) {
     const sheetsOnly = { sheets: meshes!.sheets, volumes: [] as const };
     const shapeOnly = { sheets: shape.sheets, volumes: [] as const };
-    let miss: number = missMeshes(sheetsOnly, shapeOnly, activeOrders, sweep, wear, { strains, sizes: [] });
+    let miss: number = missMeshes(sheetsOnly, shapeOnly, activeOrders, sweep, wear, { strains, sizes: [] }, settles);
     for (let pass: number = 1; miss > distance && pass < 8 && budget.left > 0; ++pass) {
       for (let number: number = 0; number < meshes!.sheets.length; ++number) {
         const sheet = meshes!.sheets[number]!;
@@ -205,13 +218,27 @@ export function sweepMeshes(
         budget.left -= meshSweepCost(now.mesh.cells.length, 0, now.count, 0);
         pullSheet(sweep, sheet, now, wear, activeOrders, distance, budget, settles, strains[number]!);
       }
-      const more = holdMeshes(one, sweep, own.holds, before, begin, end);
+      const more = holdMeshes(one, sweep, own.holds, before, begin, end, holdTotals, false);
       for (let i: number = 0; i < more.loads.length; ++i) holdLoads.push(more.loads[i]!);
-      for (let i: number = 0; i < more.parted.length; ++i) holdParted.push(more.parted[i]!);
       settle();
-      const next: number = missMeshes(sheetsOnly, shapeOnly, activeOrders, sweep, wear, { strains, sizes: [] });
+      const next: number = missMeshes(sheetsOnly, shapeOnly, activeOrders, sweep, wear, { strains, sizes: [] }, settles);
       if (next >= miss * (1 - 1 / 128)) break;
       miss = next;
+    }
+    // Evaluate breaking once per hold against the total accumulated reaction over all passes.
+    if (!before.jumped && holdTotals) {
+      for (let i: number = 0; i < own.holds.length; ++i) {
+        const hold: number = own.holds[i]!;
+        const at: number = 6 * hold;
+        if (
+          !isBorne(
+            holds[hold]!.breaks,
+            holdTotals.subarray(at, at + 3),
+            holdTotals.subarray(at + 3, at + 6),
+          )
+        )
+          holdParted.push(hold);
+      }
     }
   }
   const holding = { loads: holdLoads, parted: holdParted };
@@ -433,7 +460,7 @@ export function sweepMeshes(
   const missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
     strains,
     sizes,
-  });
+  }, settles);
   const depth: number = [...run.touches.values()].reduce(
     (most, sum) => Math.max(most, sum.depth),
     0,
