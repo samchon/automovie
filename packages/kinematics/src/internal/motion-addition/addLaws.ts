@@ -152,12 +152,19 @@ export function addLaws(
         coordinate,
         curve: scalePieces(term, weight),
       });
+      const trackEnd: number = track.repeats === undefined
+        ? track.times[track.times.length - 1]!
+        : AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+            track.times,
+            track.times.length - 1,
+            track.repeats.count - 1,
+          );
       noteJump(
         work,
         term,
         Math.abs(weight),
         coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance),
-        { start: track.times[0]!, end: track.times[track.times.length - 1]! },
+        { start: track.times[0]!, end: trackEnd },
         coordinateName(staging, body, coordinate),
       );
     }

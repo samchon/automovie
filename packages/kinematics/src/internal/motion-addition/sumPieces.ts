@@ -69,9 +69,13 @@ export function sumPieces(
       }
     }
     if (compatible) {
+      const endTolerance: number = 4 * Number.EPSILON * Math.max(1, Math.abs(refFullEnd));
       for (let i: number = 0; i < constants.length; ++i) {
         const c: IAutoMovieStagedCurve = constants[i]!;
-        if (c.times[0] !== refStart || c.times[1] !== refFullEnd) {
+        if (
+          c.times[0] !== refStart ||
+          Math.abs(c.times[1]! - refFullEnd) > endTolerance
+        ) {
           compatible = false;
           break;
         }
@@ -84,7 +88,8 @@ export function sumPieces(
         if (value !== 0)
           nonZeroConstants.push(constantPieces(value, refStart, refPeriodEnd));
       }
-      if (repeated.length === 1 && nonZeroConstants.length === 0) return ref;
+      if (repeated.length === 1 && nonZeroConstants.length === 0)
+        return normalizeZeroCurve(ref);
       const periodCurves: IAutoMovieStagedCurve[] = [];
       for (let i: number = 0; i < repeated.length; ++i) {
         const r: IAutoMovieStagedCurve = repeated[i]!;
@@ -125,6 +130,37 @@ function isConstantCurve(curve: IAutoMovieStagedCurve): boolean {
     curve.coefficients[2] === 0 &&
     curve.coefficients[3] === 0
   );
+}
+
+/** Normalize `-0` coefficients and repeat rise to `+0` so `+ 0` parity holds bit-for-bit. */
+function normalizeZeroCurve(curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
+  let hasNegZero: boolean = false;
+  for (let i: number = 0; i < curve.coefficients.length; ++i) {
+    if (Object.is(curve.coefficients[i], -0)) {
+      hasNegZero = true;
+      break;
+    }
+  }
+  const riseNegZero: boolean =
+    curve.repeats !== undefined && Object.is(curve.repeats.rise[0], -0);
+  if (!hasNegZero && !riseNegZero) return curve;
+  const coefficients: Float64Array = hasNegZero
+    ? Float64Array.from(curve.coefficients, (v) => 0 + v)
+    : curve.coefficients;
+  return {
+    ...curve,
+    coefficients,
+    ...(curve.repeats === undefined
+      ? {}
+      : {
+          repeats: {
+            count: curve.repeats.count,
+            rise: riseNegZero
+              ? Float64Array.from(curve.repeats.rise, (v) => 0 + v)
+              : curve.repeats.rise,
+          },
+        }),
+  };
 }
 
 function sumPlain(

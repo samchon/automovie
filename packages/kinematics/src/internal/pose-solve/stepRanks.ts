@@ -25,7 +25,6 @@ export function stepRanks(
   { rows, ease, box }: IPoseState,
   radius: number,
   keep: number | null,
-  start: readonly Int32Array[] | null = null,
 ): IAutoMovieStagingResult<IRankedStep> {
   const size: number = freedoms.length;
   const weights: Float64Array = keep === null
@@ -46,10 +45,9 @@ export function stepRanks(
   /** With a direction every slope and side is taken that holds along it. */
   const ask = (
     sense: Float64Array | null,
-    activeStart: readonly Int32Array[] | null,
   ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =>
     AutoMovieKinematicsRankedProgram.solve({
-      size, weights, start: activeStart, rounds: Math.max(200, 10 * (size + totalRows)),
+      size, weights, start: null, rounds: Math.max(200, 10 * (size + totalRows)),
       tolerance: 1e-4,
       ranks: [roomRank(freedoms, { ...box, lines: linesToward(box, sense) }, radius, offsets), ...rows.map((
         own: readonly IPoseRow[],
@@ -75,7 +73,6 @@ export function stepRanks(
 
   let answer: IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> = ask(
     null,
-    start,
   );
   if (!answer.success) return answer;
   const stepOf = (
@@ -95,7 +92,7 @@ export function stepRanks(
     dentViolated ||
     rows.some((own) => own.some(({ along }) => along !== null && along(sense) !== null))
   ) {
-    answer = ask(sense, answer.value.active);
+    answer = ask(sense);
     if (!answer.success) return answer;
   }
   const program: AutoMovieKinematicsRankedProgram.IStep = answer.value;

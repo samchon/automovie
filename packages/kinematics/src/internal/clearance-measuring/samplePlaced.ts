@@ -93,6 +93,10 @@ export function samplePlaced(
   const pairSeconds: number[][] = pairs.map(() => []);
   const pairDistances: number[][] = pairs.map(() => []);
   const nextTime: Float64Array = new Float64Array(pairs.length);
+  const uncertifiedStart: Float64Array = new Float64Array(pairs.length);
+  const uncertifiedDist: Float64Array = new Float64Array(pairs.length);
+  const uncertifiedSpeed: Float64Array = new Float64Array(pairs.length);
+  const hasUncertified: Uint8Array = new Uint8Array(pairs.length);
 
   const evalDue = (second: number, due: readonly number[]): (number | null)[] => {
     place(second, places);
@@ -117,12 +121,42 @@ export function samplePlaced(
     return dists;
   };
 
+  /** Bisect an uncertified grazing sub-interval `[a, b]` until every sub-span is certified clear, finds a breach, or reaches finest depth (marked untested). */
+  const verifyInterval = (
+    p: number,
+    a: number,
+    distA: number,
+    b: number,
+    distB: number,
+    breach: number,
+    speedSum: number,
+    depth: number,
+  ): void => {
+    if (missing[p] !== null) return;
+    if (distA < breach || distB < breach) return;
+    // Exact Lipschitz lower bound on [a, b]: dist(tau) >= 0.5 * (distA + distB - speedSum * (b - a)).
+    if (distA + distB - speedSum * (b - a) >= 2 * breach) return;
+    const mid: number = a + (b - a) / 2;
+    if (depth >= MAX_BISECT_DEPTH || !(mid > a && mid < b)) {
+      missing[p] = "Clearance could not be certified across a grazing interval.";
+      return;
+    }
+    const [distMid] = evalDue(mid, [p]);
+    if (missing[p] !== null || distMid === null) return;
+    if (distMid < breach) return;
+    verifyInterval(p, a, distA, mid, distMid, breach, speedSum, depth + 1);
+    if (missing[p] !== null) return;
+    verifyInterval(p, mid, distMid, b, distB, breach, speedSum, depth + 1);
+  };
+
   for (let b: number = 0; b < borders.length - 1; ++b) {
     const from: number = borders[b]!;
     const to: number = borders[b + 1]!;
     const middle: number = from + (to - from) / 2;
-    for (let p: number = 0; p < pairs.length; ++p)
+    for (let p: number = 0; p < pairs.length; ++p) {
       nextTime[p] = missing[p] === null ? from : to;
+      hasUncertified[p] = 0;
+    }
     for (;;) {
       let t: number = Infinity;
       for (let p: number = 0; p < pairs.length; ++p) {
@@ -141,49 +175,96 @@ export function samplePlaced(
         const p: number = due[n]!;
         if (missing[p] !== null) {
           nextTime[p] = to;
+          hasUncertified[p] = 0;
           continue;
         }
         const dist: number | null = dists[n] ?? null;
-        let safeDt: number = until - t;
-        if (dist === null) {
-          safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
-        } else {
-          const limit: number = asked[p]!.gap;
-          const slack: number = pairs[p]!.law.slack;
-          const clearance: number = dist - limit;
-          if (clearance > 0) {
-            const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
-            if (speedSum > 0) {
-              if (!(speedSum < Infinity)) {
-                safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
-              } else {
-                // Certified conservative step proving dist(tau) >= limit - slack on [t, t + dt] without a floor above the certified bound.
-                const certified: number = slack > 0
-                  ? (clearance + slack) / speedSum
-                  : Math.max(1e-6, clearance / speedSum);
-                if (certified < safeDt) safeDt = certified;
-              }
-            }
-          } else if (dist < limit - slack) {
-            safeDt = Math.min(safeDt, step);
-          } else {
-            const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
-            if (speedSum > 0) {
-              if (!(speedSum < Infinity)) {
-                safeDt = Math.min(safeDt, step);
-              } else {
-                const margin: number = dist - (limit - slack);
-                const certified: number = Math.max(
-                  margin / speedSum,
-                  slack > 0 ? slack / (4 * speedSum) : 1e-6,
-                );
-                safeDt = Math.min(safeDt, step, certified);
-              }
-            }
+        const limit: number = asked[p]!.gap;
+        const slack: number = pairs[p]!.law.slack;
+        const breach: number = limit - slack;
+        if (hasUncertified[p] === 1 && dist !== null) {
+          hasUncertified[p] = 0;
+          verifyInterval(
+            p,
+            uncertifiedStart[p]!,
+            uncertifiedDist[p]!,
+            t,
+            dist,
+            breach,
+            uncertifiedSpeed[p]!,
+            0,
+          );
+          if (missing[p] !== null) {
+            nextTime[p] = to;
+            continue;
           }
         }
-        const candidate: number = t + safeDt;
+        let safeDt: number = until - t;
+        let speedForCert: number = 0;
+        if (dist === null) {
+          safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
+        } else if (dist < breach) {
+          // Already violating: bracket at quarter-frame step.
+          safeDt = Math.min(safeDt, step);
+        } else {
+          const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
+          speedForCert = speedSum;
+          if (speedSum <= 0) {
+            // Stationary over [t, to]: certified clear all the way to `until`.
+          } else if (!(speedSum < Infinity)) {
+            safeDt = Math.min(
+              safeDt,
+              dist > limit ? AutoMovieGeometryMotionSampling.FRAME_STEP : step,
+            );
+          } else if (dist > limit && slack > 0) {
+            // Certified conservative step proving dist(tau) >= breach on [t, t + dt].
+            const certified: number = (dist - breach) / speedSum;
+            if (certified < safeDt) safeDt = certified;
+          } else {
+            // Inside the grazing band [breach, limit] or zero-slack: advance a bounded probe and bisect if not Lipschitz-certified clear.
+            safeDt = Math.min(safeDt, step);
+            hasUncertified[p] = 1;
+            uncertifiedStart[p] = t;
+            uncertifiedDist[p] = dist;
+            uncertifiedSpeed[p] = speedSum;
+          }
+        }
+        let candidate: number = t + safeDt;
+        if (!(candidate > t)) {
+          if (dist !== null && dist >= breach && speedForCert > 0 && speedForCert < Infinity) {
+            hasUncertified[p] = 1;
+            uncertifiedStart[p] = t;
+            uncertifiedDist[p] = dist;
+            uncertifiedSpeed[p] = speedForCert;
+          }
+          candidate = t + step;
+        }
         nextTime[p] = candidate > t && candidate < until ? candidate : until;
+      }
+    }
+    // Verify any uncertified tail step ending at `to` once `to` is sampled (or at span boundary).
+    const boundaryDue: number[] = [];
+    for (let p: number = 0; p < pairs.length; ++p)
+      if (missing[p] === null && hasUncertified[p] === 1) boundaryDue.push(p);
+    if (boundaryDue.length > 0) {
+      const dists: (number | null)[] = evalDue(to, boundaryDue);
+      for (let n: number = 0; n < boundaryDue.length; ++n) {
+        const p: number = boundaryDue[n]!;
+        hasUncertified[p] = 0;
+        const dist: number | null = dists[n] ?? null;
+        if (missing[p] === null && dist !== null) {
+          const breach: number = asked[p]!.gap - pairs[p]!.law.slack;
+          verifyInterval(
+            p,
+            uncertifiedStart[p]!,
+            uncertifiedDist[p]!,
+            to,
+            dist,
+            breach,
+            uncertifiedSpeed[p]!,
+            0,
+          );
+        }
       }
     }
   }
@@ -196,10 +277,47 @@ export function samplePlaced(
   }
   if (tailDue.length > 0) evalDue(interval.end, tailDue);
 
-  return pairs.map((pair, number) => ({
-    pair,
-    missing: missing[number]!,
-    seconds: pairSeconds[number]!,
-    distances: Float64Array.from(pairDistances[number]!),
-  }));
+  return pairs.map((pair, number) => {
+    const secs: number[] = pairSeconds[number]!;
+    const dists: number[] = pairDistances[number]!;
+    // Ensure strictly rising chronological order when bisection or knot boundaries added samples.
+    let sorted: boolean = true;
+    for (let i: number = 1; i < secs.length; ++i) {
+      if (secs[i]! <= secs[i - 1]!) {
+        sorted = false;
+        break;
+      }
+    }
+    if (!sorted) {
+      const order: number[] = Array.from({ length: secs.length }, (_, i) => i).sort(
+        (i, j) => secs[i]! - secs[j]!,
+      );
+      const outSecs: number[] = [];
+      const outDists: number[] = [];
+      for (let k: number = 0; k < order.length; ++k) {
+        const idx: number = order[k]!;
+        if (outSecs.length > 0 && secs[idx] === outSecs[outSecs.length - 1]) {
+          outDists[outDists.length - 1] = Math.min(outDists[outDists.length - 1]!, dists[idx]!);
+        } else {
+          outSecs.push(secs[idx]!);
+          outDists.push(dists[idx]!);
+        }
+      }
+      return {
+        pair,
+        missing: missing[number]!,
+        seconds: outSecs,
+        distances: Float64Array.from(outDists),
+      };
+    }
+    return {
+      pair,
+      missing: missing[number]!,
+      seconds: secs,
+      distances: Float64Array.from(dists),
+    };
+  });
 }
+
+/** Maximum bisection depth on an uncertified grazing span before reporting undecided. */
+const MAX_BISECT_DEPTH: number = 20;

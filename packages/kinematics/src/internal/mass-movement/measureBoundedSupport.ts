@@ -104,4 +104,4 @@ const OPEN: number = 1e3;
 const ROUNDING: number = 1e-6;
 
 /** Maximum cutting-plane refinement rounds before reporting a stalled search. */
-const MAX_ROUNDS: number = 64;
+const MAX_ROUNDS: number = 512;

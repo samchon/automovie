@@ -3,7 +3,6 @@ import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geomet
 import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
 import type { IRankedState } from "./IRankedState";
 import { RANKED_LIMITS } from "./RANKED_LIMITS";
-import { enterRow } from "./enterRow";
 import { leastDistance } from "./leastDistance";
 import { loadRanks } from "./loadRanks";
 import { measurePressures } from "./measurePressures";
@@ -37,50 +36,14 @@ export function solveRanks(
           state.most[row]! < 0 ? -state.most[row]! : state.least[row]! > 0 ? -state.least[row]! : 0;
     else {
       const before: Float64Array = state.vector.slice();
-      const seed: Int32Array | null =
-        props.start !== null && rank < props.start.length ? props.start[rank]! : null;
-      let seededRank0: boolean = false;
-      if (rank === 0 && seed !== null && seed.length > 0) {
-        for (let i: number = 0; i < seed.length; ++i) {
-          const local: number = seed[i]!;
-          if (local < 0 || local >= end - start) continue;
-          const row: number = start + local;
-          if (state.status[row] !== 0) continue;
-          const loBound: number = state.least[row]!;
-          const hiBound: number = state.most[row]!;
-          let edge: number = 0;
-          if (hiBound - loBound < RANKED_LIMITS.width) edge = 1;
-          else if (hiBound < -RANKED_LIMITS.violation) edge = 1;
-          else if (loBound > RANKED_LIMITS.violation) edge = -1;
-          else continue;
-          state.side[row] = edge;
-          enterRow(state, row, 0);
-          if (state.factor.singularIndex >= 0) {
-            state.factor.removeRow(state.factor.singularIndex);
-            state.active.pop();
-            state.multipliers.pop();
-            state.status[row] = 0;
-          } else {
-            seededRank0 = true;
-          }
-        }
-      }
       ended =
-        rank === 0
-          ? leastDistance(state, end, seededRank0)
-          : serveRank(state, start, end, seed);
-      if (rank === 0 && seededRank0 && ended === "rounds") {
-        const { changes } = state;
-        state = loadRanks(props, true);
-        state.changes = changes;
-        ended = leastDistance(state, end, false);
-      }
+        rank === 0 ? leastDistance(state, end) : serveRank(state, start, end);
       if (ended === "none") {
         const { changes } = state;
         state = loadRanks(props, false);
         state.changes = changes;
         start = 0;
-        ended = serveRank(state, start, end, null);
+        ended = serveRank(state, start, end);
       }
       if (ended === "rounds") {
         state.vector.set(before);

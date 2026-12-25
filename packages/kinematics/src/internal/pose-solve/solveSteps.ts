@@ -55,7 +55,6 @@ export function solveSteps(
     let radius: number = 1;
     let failures: number = 0;
     let before: number = Infinity;
-    let warmActive: readonly Int32Array[] | null = null;
     settled = false;
     eased = false;
     series(null);
@@ -68,11 +67,9 @@ export function solveSteps(
     ) => most > 1))
     ) {
       ++rounds;
-      const stepped = stepRanks(problem, now, radius, null, warmActive);
-      const asked = takeStaged(stepped, findings);
+      const asked = takeStaged(stepRanks(problem, now, radius, null), findings);
       if (asked === null)
         return { state: answer, rounds, settled: false, eased: false };
-      warmActive = asked.program.active;
       const { promised } = asked;
       const gains: boolean = compareMisses(promised, best.misses, gathered) > 0;
       const within: boolean = now.misses.every(({ most }) => most <= 1);
@@ -146,7 +143,6 @@ export function solveSteps(
         failures = 0;
         now = best;
         radius = Math.min(radius, far) / 4;
-        warmActive = null;
         series(null);
         if (radius < SHORTEST) {
           settled = true;
