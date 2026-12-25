@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseLag } from "./ILooseLag";
@@ -39,7 +41,7 @@ export function lagFrame(
   readTies(one, end, "left", places, speeds);
   for (const [number, { point }] of lag.points.entries()) {
     const rate: number = course.rates[number];
-    const fades: number = Math.exp(-rate * length);
+    const fades: number = AutoMovieGeometryMath.exp(-rate * length);
     /** Metres by which the point stays behind for each metre per second squared. */
     const behind: number = rate > 0
       ? (1 - (1 + rate * length) * fades) / (rate * rate)

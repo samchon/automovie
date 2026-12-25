@@ -68,7 +68,7 @@ function outline(points: readonly { x: number; y: number; z: number }[]): IGarme
     centre: [u, v],
     radii: Float64Array.from({ length: GARMENT_LANES }, (_, lane) => {
       const angle: number = 2 * Math.PI * lane / GARMENT_LANES;
-      const [x, z] = [Math.cos(angle), Math.sin(angle)];
+      const [x, z] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
       let radius: number = 0;
       for (const [i, a] of hull.entries()) {
         const b = hull[(i + 1) % hull.length]!;

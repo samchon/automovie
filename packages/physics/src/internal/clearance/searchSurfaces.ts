@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometrySeparationOperations as Separation,
   AutoMovieGeometrySurfaceGapOperations,
 } from "@automovie/geometry";
@@ -88,7 +89,7 @@ export function searchSurfaces(
 
   function between(nodeA: number, nodeB: number): number {
     const i: number = 4 * nodeA, j: number = 4 * nodeB;
-    return Math.hypot(ballsA[i]! - ballsB[j]!, ballsA[i + 1]! - ballsB[j + 1]!, ballsA[i + 2]! - ballsB[j + 2]!) -
+    return AutoMovieGeometryMath.hypot(ballsA[i]! - ballsB[j]!, ballsA[i + 1]! - ballsB[j + 1]!, ballsA[i + 2]! - ballsB[j + 2]!) -
       ballsA[i +
       3]! -
       ballsB[j +
@@ -108,7 +109,7 @@ export function searchSurfaces(
         3 +
         axis]!) / 2;
       ball[3] =
-        Math.hypot(tree[from + 3]! - tree[from]!, tree[from + 4]! - tree[from + 1]!, tree[from + 5]! - tree[from + 2]!) / 2;
+        AutoMovieGeometryMath.hypot(tree[from + 3]! - tree[from]!, tree[from + 4]! - tree[from + 1]!, tree[from + 5]! - tree[from + 2]!) / 2;
       placePoint(places, at, ball, 0, ball);
     }
     return balls;

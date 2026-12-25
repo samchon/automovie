@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Quaternion,
   AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
@@ -48,7 +49,7 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
   const way: number = bodies.reduce((sum, _, k) => {
     const [x, y, z, radius]: readonly number[] = [...prepared.balls.slice(4 * k, 4 * k + 4)];
     return sum + slides[k]! +
-      (turns[k] === 0 ? 0 : turns[k]! * (Math.hypot(x!, y!, z!) + radius!));
+      (turns[k] === 0 ? 0 : turns[k]! * (AutoMovieGeometryMath.hypot(x!, y!, z!) + radius!));
   }, 0);
   const answer: AutoMoviePhysicsClearanceProof.IAnswer = proveClearance({
     bodies: prepared,

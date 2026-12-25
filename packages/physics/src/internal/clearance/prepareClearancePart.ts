@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceSolid } from "./IClearanceSolid";
@@ -64,7 +66,7 @@ export function prepareClearancePart(
     let most: number = 0;
     for (let at: number = from; at < hull.length; at += 4)
       most =
-        Math.max(most, Math.hypot(hull[at]! - ball[0]!, hull[at + 1]! - ball[1]!, hull[at + 2]! - ball[2]!));
+        Math.max(most, AutoMovieGeometryMath.hypot(hull[at]! - ball[0]!, hull[at + 1]! - ball[1]!, hull[at + 2]! - ball[2]!));
     return most;
   }
 }

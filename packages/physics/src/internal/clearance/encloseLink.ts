@@ -1,4 +1,7 @@
-import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  type AutoMovieGeometrySeparationOperations,
+} from "@automovie/geometry";
 
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 
@@ -42,6 +45,6 @@ export function encloseLink(
   for (const [points, radius] of parts)
     for (let at: number = 0; at < points.length; at += 3)
       reach =
-        Math.max(reach, radius + Math.hypot(points[at]! - out[0]!, points[at + 1]! - out[1]!, points[at + 2]! - out[2]!));
+        Math.max(reach, radius + AutoMovieGeometryMath.hypot(points[at]! - out[0]!, points[at + 1]! - out[1]!, points[at + 2]! - out[2]!));
   out[3] = reach;
 }

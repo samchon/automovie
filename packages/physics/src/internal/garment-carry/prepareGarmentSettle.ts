@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
@@ -214,7 +215,7 @@ export function prepareGarmentSettle(props: {
         // Another limb may come nearer than the skin that the point belongs to.
         const { seen, clear } = aside;
         if (
-          Math.hypot(x - seen[3 * i]!, y - seen[3 * i + 1]!, z - seen[3 * i + 2]!) <
+          AutoMovieGeometryMath.hypot(x - seen[3 * i]!, y - seen[3 * i + 1]!, z - seen[3 * i + 2]!) <
           clear[i]!
         )
           continue;
@@ -225,7 +226,7 @@ export function prepareGarmentSettle(props: {
         seen.set(spot, 3 * i);
         clear[i] = nearest - 2 * reach;
         if (clear[i]! >= 0) continue;
-        if (Math.hypot(place[0]! - u, place[1]! - v, place[2]! - w) <= ASIDE)
+        if (AutoMovieGeometryMath.hypot(place[0]! - u, place[1]! - v, place[2]! - w) <= ASIDE)
           continue;
         aside.on[i] = 1;
         keep(aside.planes, i);
@@ -426,7 +427,7 @@ function measureLeast(
     const row: number = rows.get(side(indices[i]!, indices[next]!))!;
     const [from, to] = [flat[i]!, flat[next]!];
     least[row] =
-      Math.min(least[row]!, Math.hypot(to.x - from.x, to.y - from.y));
+      Math.min(least[row]!, AutoMovieGeometryMath.hypot(to.x - from.x, to.y - from.y));
   }
   return least;
 }

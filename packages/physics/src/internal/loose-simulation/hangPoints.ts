@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { readPoint } from "../influence/readPoint";
 import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
@@ -89,7 +91,7 @@ interface IHung {
 function partOf([x, y, z, w]: readonly number[], share: number): readonly number[] {
   const size: number = Math.sqrt(x * x + y * y + z * z);
   if (size === 0) return [0, 0, 0, 1];
-  const half: number = share * Math.atan2(size, w);
-  const sine: number = Math.sin(half) / size;
-  return [sine * x, sine * y, sine * z, Math.cos(half)];
+  const half: number = share * AutoMovieGeometryMath.atan2(size, w);
+  const sine: number = AutoMovieGeometryMath.sin(half) / size;
+  return [sine * x, sine * y, sine * z, AutoMovieGeometryMath.cos(half)];
 }

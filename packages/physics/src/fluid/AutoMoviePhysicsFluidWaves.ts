@@ -96,7 +96,6 @@ export namespace AutoMoviePhysicsFluidWaves {
    * tail coefficient 0.0081, and forward cosine-squared directional energy.
    * The shortest wavelength truncates the band. Choppiness scales horizontal
    * displacement, limited to keep the horizontal map invertible.
-   * @see {@link https://github.com/blender/blender | Blender}: how a wind sea cuts the Phillips spectrum, as a method alone
    */
   export function prepare(
     sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,

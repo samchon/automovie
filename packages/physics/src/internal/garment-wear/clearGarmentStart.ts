@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { GarmentPoint } from "./GarmentPoint";
 import type { prepareGarmentDistance } from "./prepareGarmentDistance";
 
@@ -109,7 +111,7 @@ const ROUNDS: number = 40;
 const SPLIT: number = 4;
 
 function span(a: GarmentPoint, b: GarmentPoint): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 function move(a: GarmentPoint, way: GarmentPoint, by: number): GarmentPoint {

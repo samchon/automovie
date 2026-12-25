@@ -1,4 +1,7 @@
-import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryTriangleGeometryOperations,
+} from "@automovie/geometry";
 
 import type { IBoxTree } from "../loose-simulation/IBoxTree";
 import { boundPoints } from "../loose-simulation/boundPoints";
@@ -59,7 +62,7 @@ export function untangleGarmentStart(props: {
   /** Metres that a crossing edge and face move apart in one round. */
   const travel: number = TRAVEL * [...edges.values()].reduce((sum, { ends: [a, b] }) => {
     const [p, q] = [read(a), read(b)];
-    return sum + Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
+    return sum + AutoMovieGeometryMath.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
   }, 0) / edges.size;
   const tree: IBoxTree = buildBoxTree(boundTriangles(0));
   function boundTriangles(within: number): Float64Array {
@@ -240,7 +243,7 @@ export function untangleGarmentStart(props: {
       const apart: number[] = [0, 1, 2].map((k) =>
         corners.reduce((sum, i, corner) => sum + shares[corner]! * points[3 * i + k]!, 0),
       );
-      const gap: number = Math.hypot(apart[0]!, apart[1]!, apart[2]!);
+      const gap: number = AutoMovieGeometryMath.hypot(apart[0]!, apart[1]!, apart[2]!);
       if (!gap || gap >= wide) return;
       // Half of the reach is left over, so that the cloth starts with a weak contact.
       if (gap < (thickness + wide) / 2) found = true;
@@ -313,6 +316,6 @@ function cross(a: readonly number[], b: readonly number[]): number[] {
  * difference below 1e-12 holds hardly more than their rounding.
  */
 function unit(a: readonly number[]): number[] | null {
-  const length: number = Math.hypot(a[0]!, a[1]!, a[2]!);
+  const length: number = AutoMovieGeometryMath.hypot(a[0]!, a[1]!, a[2]!);
   return length < 1e-12 ? null : a.map((v) => v / length);
 }

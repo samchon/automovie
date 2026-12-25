@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as Vector,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
@@ -71,7 +74,7 @@ export function prepareBranchSway(
       return slopeScale * (ratio / localRadius) * (1 + u + u * u);
     };
     const slopeAtTip: number = slopeScale / taper;
-    const stretch: number = Math.hypot(1, slopeAtTip);
+    const stretch: number = AutoMovieGeometryMath.hypot(1, slopeAtTip);
     const displacement: number = pressure * loadToTip / stretch;
     // Habel et al., section 4.2, using (stretch - 1) / slope =
     // slope / (stretch + 1) at small deflections.
@@ -81,7 +84,7 @@ export function prepareBranchSway(
         direction,
         -displacement * (slopeAtTip / (stretch + 1)),
       ),
-      angle: (ratio) => Math.atan(slope(Math.min(1, Math.max(0, ratio)))) * 180 / Math.PI,
+      angle: (ratio) => AutoMovieGeometryMath.atan2(slope(Math.min(1, Math.max(0, ratio))), 1) * 180 / Math.PI,
       axis: { ...axis },
     };
   };
@@ -93,7 +96,7 @@ export function prepareBranchSway(
     Object.assign(read, {
       peak: pressure === 0 || loadToSlope === 0
         ? 0
-        : Math.atan(pressure * loadToSlope / taper) * 180 / Math.PI,
+        : AutoMovieGeometryMath.atan2(pressure * loadToSlope / taper, 1) * 180 / Math.PI,
     });
   const transverse = (wind: IAutoMovieVector3): IAutoMovieVector3 =>
     Vector.addScaled(wind, direction, -Vector.dot(wind, direction));
@@ -143,7 +146,7 @@ export function prepareBranchSway(
   return bounded((t) => {
     let pressure: number = mean;
     for (const mode of modes)
-      pressure += mode.amplitude * Math.cos(mode.phase - mode.rate * t);
+      pressure += mode.amplitude * AutoMovieGeometryMath.cos(mode.phase - mode.rate * t);
     return bend(lateral, pressure, axis);
   }, modes.reduce(
     (sum, { amplitude }): number => sum + Math.abs(amplitude),

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IClearanceConvex } from "./IClearanceConvex";
@@ -53,7 +56,7 @@ export function readMargin(
     nearest * axis.x, dy: number = py -
     nearest * axis.y, dz: number = pz -
     nearest * axis.z;
-  const length: number = Math.hypot(dx, dy, dz);
+  const length: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
   out[0] = solid.radius - length;
   if (length > 0) out.set([dx / length, dy / length, dz / length], 1);
   else {

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IOpenWay } from "./IOpenWay";
 import type { IRegionReach } from "./IRegionReach";
 import type { IRegionSide } from "./IRegionSide";
@@ -106,7 +108,7 @@ export function traceSupportRegion(
       x * place.x + z * place.z > x * most.x + z * most.z ? place : most,
     );
     if (
-      corners.every((other) => Math.hypot(other.x - corner.x, other.z - corner.z) > near)
+      corners.every((other) => AutoMovieGeometryMath.hypot(other.x - corner.x, other.z - corner.z) > near)
     )
       corners.push(corner);
   }

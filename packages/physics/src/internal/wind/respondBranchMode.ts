@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IBranchBeam } from "./IBranchBeam";
 
 /**
@@ -12,7 +14,7 @@ export function respondBranchMode(
   const inPhase: number = 1 - relative * relative;
   const outOfPhase: number = 2 * damping * relative;
   return {
-    gain: 1 / Math.hypot(inPhase, outOfPhase),
-    lag: Math.atan2(outOfPhase, inPhase),
+    gain: 1 / AutoMovieGeometryMath.hypot(inPhase, outOfPhase),
+    lag: AutoMovieGeometryMath.atan2(outOfPhase, inPhase),
   };
 }

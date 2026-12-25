@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IOpenWay } from "./IOpenWay";
 import type { IRegionReach } from "./IRegionReach";
 import type { IRegionSide } from "./IRegionSide";
@@ -49,7 +51,7 @@ export function boundRegion(
         (most, other) =>
           Math.max(
             most,
-            Math.atan2(
+            AutoMovieGeometryMath.atan2(
               Math.max(0, -(x * other.x + z * other.z)),
               way.x * other.x + way.z * other.z,
             ),
@@ -59,8 +61,8 @@ export function boundRegion(
       const inward: number = way.curved
         ? Math.min(lean, (Math.PI - angle) / 2)
         : 0;
-      const sideX: number = Math.cos(inward) * x - Math.sin(inward) * way.x;
-      const sideZ: number = Math.cos(inward) * z - Math.sin(inward) * way.z;
+      const sideX: number = AutoMovieGeometryMath.cos(inward) * x - AutoMovieGeometryMath.sin(inward) * way.x;
+      const sideZ: number = AutoMovieGeometryMath.cos(inward) * z - AutoMovieGeometryMath.sin(inward) * way.z;
       const same: boolean = sides.some((side) =>
         sideX * side.x + sideZ * side.z > 0 &&
         Math.abs(sideX * side.z - sideZ * side.x) <= SUPPORT_RESOLUTION);
@@ -70,13 +72,13 @@ export function boundRegion(
   /** Whether no open direction, nor the curve towards one, passes a side. */
   function bounds(x: number, z: number): boolean {
     return open.every((way) =>
-      x * way.x + z * way.z <= -(way.curved ? Math.sin(lean) : SUPPORT_RESOLUTION));
+      x * way.x + z * way.z <= -(way.curved ? AutoMovieGeometryMath.sin(lean) : SUPPORT_RESOLUTION));
   }
   const outline: readonly IRegionReach[] = outlineRegion(places, near);
   if (outline.length > 1)
     for (const [i, from] of outline.entries()) {
       const to: IRegionReach = outline[(i + 1) % outline.length]!;
-      const length: number = Math.hypot(to.x - from.x, to.z - from.z);
+      const length: number = AutoMovieGeometryMath.hypot(to.x - from.x, to.z - from.z);
       const x: number = (to.z - from.z) / length;
       const z: number = (from.x - to.x) / length;
       if (bounds(x, z))
@@ -87,7 +89,7 @@ export function boundRegion(
     return sides;
   }
 
-  sides.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+  sides.sort((a, b) => AutoMovieGeometryMath.atan2(a.z, a.x) - AutoMovieGeometryMath.atan2(b.z, b.x));
   // Where two sides turn back on each other, the region ends between them unless
   // it is open. Sides that lean in from the two rims of one direction meet at last.
   const back: number = open.some(({ curved }) => curved)
@@ -103,5 +105,5 @@ export function boundRegion(
     )
       add(-side.z, side.x);
   }
-  return sides.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+  return sides.sort((a, b) => AutoMovieGeometryMath.atan2(a.z, a.x) - AutoMovieGeometryMath.atan2(b.z, b.x));
 }

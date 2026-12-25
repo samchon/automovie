@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
@@ -26,8 +29,8 @@ export function prepareBearing(
     normal,
     tangent: V.normalize(V.cross(normal, axis)),
     // Both hold at the limits: 1 / Infinity is 0 and 1 / 0 is Infinity.
-    cosine: 1 / Math.hypot(1, friction),
-    sine: 1 / Math.hypot(1, 1 / friction),
+    cosine: 1 / AutoMovieGeometryMath.hypot(1, friction),
+    sine: 1 / AutoMovieGeometryMath.hypot(1, 1 / friction),
     reach: pull < Infinity ? "cone" : friction > 0 ? "space" : "line",
     pull: pull < Infinity ? pull : 0,
   };

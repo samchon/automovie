@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySegmentGeometryOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentTopology,
@@ -63,5 +66,5 @@ function measureOff(
     (x - from.x) * along.x + (y - from.y) * along.y,
     along.x * along.x + along.y * along.y,
   );
-  return Math.hypot(x - from.x - share * along.x, y - from.y - share * along.y);
+  return AutoMovieGeometryMath.hypot(x - from.x - share * along.x, y - from.y - share * along.y);
 }

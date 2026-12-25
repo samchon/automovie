@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 
 /**
@@ -22,7 +23,7 @@ export function measureGarmentOpening(
   let gap: number = 0;
   for (const pair of stitches) {
     const [a, b] = pair;
-    const distance: number = Math.hypot(
+    const distance: number = AutoMovieGeometryMath.hypot(
       pose[3 * a]! - pose[3 * b]!,
       pose[3 * a + 1]! - pose[3 * b + 1]!,
       pose[3 * a + 2]! - pose[3 * b + 2]!,

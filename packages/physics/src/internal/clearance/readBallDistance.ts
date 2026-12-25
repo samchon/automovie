@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IClearanceReadout } from "./IClearanceReadout";
 import { placePoint } from "./placePoint";
 
@@ -33,7 +35,7 @@ export function readBallDistance(
     from[0]!, y: number = to[1]! -
     from[1]!, z: number = to[2]! -
     from[2]!;
-  const between: number = Math.hypot(x, y, z);
+  const between: number = AutoMovieGeometryMath.hypot(x, y, z);
   out.near = between - radiusA - radiusB;
   if (between === 0) return out.near;
   normal.x = x / between;

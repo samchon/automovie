@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
 import { binaryExponent } from "./binaryExponent";
@@ -47,7 +50,7 @@ export function fluidCourantNumber(domain: IAutoMovieFluidDomain): number {
     (wave /
       (shortest /
       powBinary64(2, spacingPower))) *
-      Math.hypot(1, shortest / longest);
+      AutoMovieGeometryMath.hypot(1, shortest / longest);
 
   // Restore the combined scale in two powers to retain subnormal results.
   const exponent: number =

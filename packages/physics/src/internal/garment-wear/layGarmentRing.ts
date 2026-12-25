@@ -1,5 +1,8 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 
 import { GARMENT_LANES } from "./GARMENT_LANES";
 import type { IGarmentOutline } from "./IGarmentOutline";
@@ -113,7 +116,7 @@ export function layGarmentRing(props: {
     }
     const [x, z] = spotGarmentOutline(outline, laneGarmentOutline(outline, target));
     const [u, v] = sections[row]!.centre;
-    const out: number = 1 + lifts * apart / Math.hypot(x - u, z - v);
+    const out: number = 1 + lifts * apart / AutoMovieGeometryMath.hypot(x - u, z - v);
     return [u + out * (x - u), v + out * (z - v)];
   }
 }

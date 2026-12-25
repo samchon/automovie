@@ -68,8 +68,8 @@ export function prepareWaveSum(
       const wave: IFluidWave = waves[i]!;
       const angle: number =
         phases[i]! + wave.kx * offset.x + wave.kz * offset.z;
-      const sine: number = Math.sin(angle);
-      const cosine: number = Math.cos(angle);
+      const sine: number = AutoMovieGeometryMath.sin(angle);
+      const cosine: number = AutoMovieGeometryMath.cos(angle);
       sineAt[i] = sine;
       cosineAt[i] = cosine;
       x += wave.shiftX * sine;
@@ -88,7 +88,7 @@ export function prepareWaveSum(
     let offset: IFluidWavesPlanPoint = { x: 0, z: 0 };
     if (displaced.length === 0) return offset;
     let state: IFluidWavesHorizontal = horizontal(offset, phases);
-    let residual: number = Math.hypot(state.x, state.z);
+    let residual: number = AutoMovieGeometryMath.hypot(state.x, state.z);
     // Guard own Newton iterates against binary64 overflow or NaN from 0/0.
     search: while (
       residual >= 0 &&
@@ -115,7 +115,7 @@ export function prepareWaveSum(
             };
             if (next.x === offset.x && next.z === offset.z) break;
             const candidate: IFluidWavesHorizontal = horizontal(next, phases);
-            const error: number = Math.hypot(candidate.x, candidate.z);
+            const error: number = AutoMovieGeometryMath.hypot(candidate.x, candidate.z);
             if (error <= tolerance || error < (1 - scale / 4) * residual) {
               offset = next;
               state = candidate;
@@ -153,8 +153,8 @@ export function prepareWaveSum(
         const angle: number = checkedWavePhase(
           phases[i]! + wave.kx * offset.x + wave.kz * offset.z,
         );
-        sine = Math.sin(angle);
-        cosine = Math.cos(angle);
+        sine = AutoMovieGeometryMath.sin(angle);
+        cosine = AutoMovieGeometryMath.cos(angle);
       } else {
         sine = sineAt[i]!;
         cosine = cosineAt[i]!;
@@ -177,7 +177,7 @@ export function prepareWaveSum(
     const nx: number = xz * scaledHz - zz * scaledHx;
     const ny: number = (xx * zz - xz * xz) / scale;
     const nz: number = xz * scaledHx - xx * scaledHz;
-    const norm: number = Math.hypot(nx, ny, nz);
+    const norm: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
     const up: number = ny / norm;
     if (up > 0)
       return {
@@ -201,9 +201,9 @@ export function prepareWaveSum(
       for (let i: number = 0; i < waves.length; ++i) {
         const wave: IFluidWave = waves[i]!;
         const angle: number = phases[i]!;
-        const sine: number = Math.sin(angle);
+        const sine: number = AutoMovieGeometryMath.sin(angle);
         point.x -= wave.shiftX * sine;
-        point.y += wave.amplitude * Math.cos(angle);
+        point.y += wave.amplitude * AutoMovieGeometryMath.cos(angle);
         point.z -= wave.shiftZ * sine;
       }
       // Summed horizontal shifts can overflow far from the origin.
@@ -223,7 +223,7 @@ export function prepareWaveSum(
           let height: number = level;
           for (const [i, wave] of waves.entries()) {
             const cosine = wave.shiftX === 0 && wave.shiftZ === 0
-              ? Math.cos(checkedWavePhase(angles[i]! + wave.kx * offset.x + wave.kz * offset.z))
+              ? AutoMovieGeometryMath.cos(checkedWavePhase(angles[i]! + wave.kx * offset.x + wave.kz * offset.z))
               : cosineAt[i]!;
             height += wave.amplitude * cosine;
           }

@@ -22,9 +22,6 @@ import { refuseFluidWaves } from "./refuseFluidWaves";
  * choppiness. Authored waves are refused on the first nonpositive amplitude
  * or wavelength, zero direction, steepness sum at or above one, overflowing
  * bound or unrepresentable horizontal shift.
- *
- * @reference [Blender](https://github.com/blender/blender): the cut of the spectrum,
- * its principle alone
  */
 export function prepareFluidWaves(
   sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
@@ -41,9 +38,9 @@ export function prepareFluidWaves(
     );
   const root: number = Math.sqrt(gravity);
   if (sea.type === "sea") {
-    const windSpeed: number = Math.hypot(sea.wind.x, sea.wind.z);
+    const windSpeed: number = AutoMovieGeometryMath.hypot(sea.wind.x, sea.wind.z);
     const { count, choppiness } = sea;
-    // Extreme finite horizontal wind components can overflow Math.hypot.
+    // Extreme finite horizontal wind components can overflow AutoMovieGeometryMath.hypot.
     if (windSpeed <= 0 || AutoMovieGeometryMath.overflowsBinary64(windSpeed))
       return refuseFluidWaves(
         "spectrum",
@@ -100,10 +97,10 @@ export function prepareFluidWaves(
       direction: { x: dx, y: 0, z: dz },
       // Convert the omega^-5 tail to k using omega^2 = g k.
       density: (k: number): number =>
-        0.00405 * Math.exp(-((inverseScale / k) ** 2)) / k / k / k,
+        0.00405 * AutoMovieGeometryMath.exp(-((inverseScale / k) ** 2)) / k / k / k,
       dispersion: (k: number): number => root * Math.sqrt(k),
     })) {
-      const k: number = Math.hypot(mode.vector.x, mode.vector.z);
+      const k: number = AutoMovieGeometryMath.hypot(mode.vector.x, mode.vector.z);
       // Uniform bearings in the forward half-plane have mean cos^2 = 1/2.
       const alignment: number = Math.abs(
         dx * (mode.vector.x / k) + dz * (mode.vector.z / k),
@@ -182,7 +179,7 @@ export function prepareFluidWaves(
     const reach: number = wave.steepness / k;
     const x: number = wave.direction.x / directionScale;
     const z: number = wave.direction.z / directionScale;
-    const directionLength: number = Math.hypot(x, z);
+    const directionLength: number = AutoMovieGeometryMath.hypot(x, z);
     const dx: number = x / directionLength;
     const dz: number = z / directionLength;
     const slope: number = wave.amplitude * k;

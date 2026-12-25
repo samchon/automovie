@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IClearanceReadout } from "../clearance/IClearanceReadout";
 import { boundPairWidth } from "../clearance/boundPairWidth";
 import type { IWayRun } from "./IWayRun";
@@ -88,7 +90,7 @@ export function findSide(
     const change: Float64Array = slope.map((value, k) => (ease[k]! * value * shift) / whole);
     // A turn follows its tangent no further than about the shift that is asked.
     const carried: number = change.reduce((most, value, k) =>
-      Math.max(most, Math.abs(value) * Math.hypot(moves[3 * k]!, moves[3 * k + 1]!, moves[3 * k + 2]!)), 0);
+      Math.max(most, Math.abs(value) * AutoMovieGeometryMath.hypot(moves[3 * k]!, moves[3 * k + 1]!, moves[3 * k + 2]!)), 0);
     const share: number = Math.min(1, (ASIDE * shift) / carried);
     return from.map((value, k) =>
       Math.min(Math.max(value + share * change[k]!, room[2 * k]!), room[2 * k + 1]!),

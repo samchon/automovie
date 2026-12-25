@@ -51,7 +51,7 @@ export function listSides(
   );
   const [up, side] = squareDirection(
     normal,
-    Math.hypot(...motion) < deepest.missing ? new Float64Array(3) : motion,
+    AutoMovieGeometryMath.hypot(motion[0]!, motion[1]!, motion[2]!) < deepest.missing ? new Float64Array(3) : motion,
     axes,
   );
   return Array.from({ length: SIDES }, (_, number) => {

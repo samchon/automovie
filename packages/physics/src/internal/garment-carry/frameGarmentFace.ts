@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 
 import type { IGarmentBind } from "./IGarmentBind";
 
@@ -21,8 +24,8 @@ export function frameGarmentFace(
   const edge: Vector = to(b);
   const off: Vector = V.cross(to(c), edge);
   const [length, area]: [number, number] = [
-    Math.hypot(...edge),
-    Math.hypot(...off),
+    AutoMovieGeometryMath.hypot(edge[0], edge[1], edge[2]),
+    AutoMovieGeometryMath.hypot(off[0], off[1], off[2]),
   ];
   if (!(length > 0 && area > 0)) return null;
   const along: Vector = [edge[0] / length, edge[1] / length, edge[2] / length];

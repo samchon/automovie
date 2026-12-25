@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -63,5 +64,5 @@ export function measureContinuity(
 function valid(frame: IAutoMovieTransform): boolean {
   const { rotation: q, translation: p, scale: s } = frame;
   return [q.x, q.y, q.z, q.w, p.x, p.y, p.z, s.x, s.y, s.z].every(Number.isFinite) &&
-    Math.hypot(q.x, q.y, q.z, q.w) > 0 && s.x !== 0 && s.y !== 0 && s.z !== 0;
+    AutoMovieGeometryMath.hypot(q.x, q.y, q.z, q.w) > 0 && s.x !== 0 && s.y !== 0 && s.z !== 0;
 }

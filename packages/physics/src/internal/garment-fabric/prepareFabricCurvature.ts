@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IFabricCurvature } from "./IFabricCurvature";
@@ -62,7 +65,7 @@ export function prepareFabricCurvature(
     const unit: AutoMovieVector3Tuple = [0, 0, 0];
     unit[i] = 1;
     const w: AutoMovieVector3Tuple | null = solve3(xx, xy, yy, unit);
-    if (!w || Math.hypot(w[0], Math.SQRT2 * w[1], w[2]) > gain) {
+    if (!w || AutoMovieGeometryMath.hypot(w[0], Math.SQRT2 * w[1], w[2]) > gain) {
       // Six points on one conic do not determine a quadratic. Preserve
       // the observed folds with Grinspun et al., Computing discrete shape
       // operators on general meshes (2006), eq. 4. Each m mᵀ term uses
