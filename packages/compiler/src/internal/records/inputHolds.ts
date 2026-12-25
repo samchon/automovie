@@ -30,15 +30,23 @@ export function inputHolds(
   if (!node) return false;
   const field: IField | undefined = node.fields.get(name as string);
   if (field !== undefined && field === read.field) return true;
+  if (read.mode === "presence" && rest.length === 0) {
+    if ((field && "present") !== read.digest) return false;
+    if (field !== undefined && "field" in read) read.field = field;
+    return true;
+  }
   let item: unknown = node.data[name as string];
-  let found: string | undefined = field?.digest;
   for (const step of rest) {
     const key: PropertyKey | undefined = selectChild(item, step, request);
     if (key === undefined) return read.digest === undefined;
     item = (item as Record<PropertyKey, unknown>)[key];
   }
-  if (read.mode === "presence") found = field && "present";
-  else if (rest.length) found = Plain.digestPlainContent(item);
+  const found: string | undefined =
+    read.mode === "presence"
+      ? field && "present"
+      : rest.length
+        ? Plain.digestPlainContent(item)
+        : field?.digest;
   if (found !== read.digest) return false;
   if (field !== undefined && "field" in read) read.field = field;
   return true;

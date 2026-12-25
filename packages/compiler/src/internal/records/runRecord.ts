@@ -36,6 +36,12 @@ export function runRecord(
   const running: string = `${record.query.name.length}:${record.query.name}|${place.forest.stamp}|${version}`;
   const names: readonly string[] | undefined = namesFrom(request, running);
   if (names) return refuseRing(request, names);
+  const discardIfEmpty = (): void => {
+    if (record.serial === 0 && record.address !== null) {
+      store.records.delete(record.address);
+      record.address = null;
+    }
+  };
   const saved: ReturnType<typeof restoreAnswer> = restoreAnswer(
     request,
     record.query,
@@ -43,12 +49,17 @@ export function runRecord(
     place,
   );
   if (saved) {
-    store.observe?.(workOf(record, "reuse", place.forest.revision));
-    const owned = asked?.own();
-    return keepAnswer(request, record, place, {
-      ...saved,
-      ...(owned && { input: { version, ...owned } }),
-    });
+    try {
+      store.observe?.(workOf(record, "reuse", place.forest.revision));
+      const owned = asked?.own();
+      return keepAnswer(request, record, place, {
+        ...saved,
+        ...(owned && { input: { version, ...owned } }),
+      });
+    } catch (error) {
+      discardIfEmpty();
+      throw error;
+    }
   }
   if (
     store.shared !== undefined &&
@@ -61,14 +72,19 @@ export function runRecord(
       version,
     );
     if (shared !== undefined) {
-      store.observe?.(workOf(record, "reuse", place.forest.revision));
-      const owned = asked?.own();
-      return keepAnswer(request, record, place, {
-        answer: shared,
-        edges: [],
-        fromShared: true,
-        ...(owned && { input: { version, ...owned } }),
-      });
+      try {
+        store.observe?.(workOf(record, "reuse", place.forest.revision));
+        const owned = asked?.own();
+        return keepAnswer(request, record, place, {
+          answer: shared,
+          edges: [],
+          fromShared: true,
+          ...(owned && { input: { version, ...owned } }),
+        });
+      } catch (error) {
+        discardIfEmpty();
+        throw error;
+      }
     }
   }
   const frame: IFrame | undefined = request.frame;
@@ -108,10 +124,7 @@ export function runRecord(
       ...(owned && { input: { version, ...owned } }),
     });
   } catch (error) {
-    if (record.serial === 0 && record.address !== null) {
-      store.records.delete(record.address);
-      record.address = null;
-    }
+    discardIfEmpty();
     throw error;
   } finally {
     request.frame = frame;

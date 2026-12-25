@@ -8,4 +8,7 @@ export interface IOwnedInput {
 
   /** Owned plain/binary objects visited in `key.input` (used to detect newly-kept overlap in O(1)). */
   readonly objects: ReadonlySet<object>;
+
+  /** True if any visited input container had an accessor (getter/setter) property. */
+  readonly sawAccessor?: boolean;
 }

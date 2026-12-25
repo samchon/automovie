@@ -86,8 +86,10 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   const known: IRecord | undefined = findRecord(store, query, frame, asked);
   if (known?.version !== asked.version) {
     const other: IRecord | undefined = findBeside(request, frame, query, asked);
-    if (other?.answer)
+    if (other?.answer) {
+      refreshInputCharge(store, other);
       return { record: other, answer: reuse(store, other, other.answer, frame) };
+    }
   }
   if (!known) {
     const { record, input } = begin(query, frame, asked);
@@ -141,8 +143,10 @@ function findAside(
   const unit: string = placeOf(query, frame.view, asked);
   const place: string = `${unit}|${frame.forest.stamp}|${asked.version}`;
   const known: IRecord | undefined = request.aside.get(place)?.record;
-  if (known?.answer)
+  if (known?.answer) {
+    refreshInputCharge(request.store, known);
     return { record: known, answer: reuse(request.store, known, known.answer, frame) };
+  }
   const { record, input } = begin(query, frame, asked);
   const answer: IAnswer = runRecord(request, record, frame, input);
   request.aside.set(place, { unit, record });
@@ -169,7 +173,6 @@ function reuse(
   frame: IFrame,
 ): IAnswer {
   record.visited = true;
-  refreshInputCharge(store, record);
   store.observe?.(workOf(record, "reuse", frame.forest.revision));
   return answer;
 }

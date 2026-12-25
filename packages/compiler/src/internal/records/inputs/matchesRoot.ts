@@ -43,19 +43,17 @@ export function matchesRoot(
       }
     }
     if (ArrayBuffer.isView(raw) || ArrayBuffer.isView(saved)) {
-      if (
-        !ArrayBuffer.isView(raw) ||
-        !ArrayBuffer.isView(saved) ||
-        raw.constructor !== saved.constructor
-      )
-        return false;
+      if (!ArrayBuffer.isView(raw) || !ArrayBuffer.isView(saved)) return false;
+      const rawBrand: string | null = viewBrand(raw);
+      const savedBrand: string | null = viewBrand(saved);
+      if (rawBrand === null || rawBrand !== savedBrand) return false;
       try {
         const rawBuffer: ArrayBufferLike = readViewBuffer(raw);
         if (isDetachedArrayBuffer(rawBuffer)) return false;
         const rawSlice = readViewSlice(raw);
         const savedSlice = readViewSlice(saved);
         if (rawSlice.byteLength !== savedSlice.byteLength) return false;
-        if (raw instanceof Float32Array && saved instanceof Float32Array) {
+        if (rawBrand === "Float32Array") {
           const a = new Float32Array(
             rawSlice.buffer,
             rawSlice.byteOffset,
@@ -70,7 +68,7 @@ export function matchesRoot(
             if (!Object.is(a[i], b[i])) return false;
           return true;
         }
-        if (raw instanceof Float64Array && saved instanceof Float64Array) {
+        if (rawBrand === "Float64Array") {
           const a = new Float64Array(
             rawSlice.buffer,
             rawSlice.byteOffset,
@@ -85,7 +83,7 @@ export function matchesRoot(
             if (!Object.is(a[i], b[i])) return false;
           return true;
         }
-        if (raw.constructor.name === "Float16Array")
+        if (rawBrand === "Float16Array")
           return sameFloat16(
             new DataView(rawSlice.buffer, rawSlice.byteOffset, rawSlice.byteLength),
             new DataView(savedSlice.buffer, savedSlice.byteOffset, savedSlice.byteLength),
@@ -101,15 +99,15 @@ export function matchesRoot(
     if (active.has(raw)) return false;
     active.add(raw);
     try {
-      if (raw instanceof Map || saved instanceof Map) {
+      if (isMap(raw) || isMap(saved)) {
         if (
-          !(raw instanceof Map && saved instanceof Map) ||
-          raw.size !== saved.size ||
+          !(isMap(raw) && isMap(saved)) ||
+          readMapSize(raw) !== readMapSize(saved) ||
           existing.reorderedMap
         )
           return false;
-        const itRaw = raw.entries();
-        const itSaved = saved.entries();
+        const itRaw = MAP_ENTRIES.call(raw);
+        const itSaved = MAP_ENTRIES.call(saved);
         for (;;) {
           const nextRaw = itRaw.next();
           const nextSaved = itSaved.next();
@@ -191,6 +189,8 @@ const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
 const ARRAY_BUFFER_DETACHED: (() => boolean) | undefined =
   Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached")?.get;
 const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
+const TYPED_ARRAY_TAG: (() => string | undefined) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, Symbol.toStringTag)?.get;
 const TYPED_ARRAY_BUFFER: (() => ArrayBufferLike) | undefined =
   Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "buffer")?.get;
 const TYPED_ARRAY_BYTE_OFFSET: (() => number) | undefined =
@@ -203,6 +203,41 @@ const DATA_VIEW_BYTE_OFFSET: (() => number) | undefined =
   Object.getOwnPropertyDescriptor(DataView.prototype, "byteOffset")?.get;
 const DATA_VIEW_BYTE_LENGTH: (() => number) | undefined =
   Object.getOwnPropertyDescriptor(DataView.prototype, "byteLength")?.get;
+const MAP_SIZE: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(Map.prototype, "size")?.get;
+const MAP_ENTRIES: (this: Map<unknown, unknown>) => IterableIterator<[unknown, unknown]> =
+  Map.prototype.entries;
+
+function viewBrand(view: ArrayBufferView): string | null {
+  if (TYPED_ARRAY_TAG !== undefined) {
+    const tag: string | undefined = TYPED_ARRAY_TAG.call(view);
+    if (tag !== undefined) return tag;
+  }
+  if (DATA_VIEW_BUFFER !== undefined) {
+    try {
+      DATA_VIEW_BUFFER.call(view);
+      return "DataView";
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function isMap(value: unknown): value is Map<unknown, unknown> {
+  if (value === null || typeof value !== "object") return false;
+  if (MAP_SIZE === undefined) return value instanceof Map;
+  try {
+    MAP_SIZE.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readMapSize(map: Map<unknown, unknown>): number {
+  return MAP_SIZE !== undefined ? MAP_SIZE.call(map) : map.size;
+}
 
 function readViewBuffer(view: ArrayBufferView): ArrayBufferLike {
   if (DATA_VIEW_BUFFER !== undefined) {

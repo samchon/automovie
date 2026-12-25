@@ -13,24 +13,26 @@ export function samePlainValue(a: unknown, b: unknown): boolean {
     return sameBytes(new Uint8Array(a), new Uint8Array(b));
   }
   if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
-    if (
-      !ArrayBuffer.isView(a) ||
-      !ArrayBuffer.isView(b) ||
-      a.constructor !== b.constructor ||
-      a.byteLength !== b.byteLength
-    )
+    if (!ArrayBuffer.isView(a) || !ArrayBuffer.isView(b)) return false;
+    const brandA: string | null = viewBrand(a);
+    const brandB: string | null = viewBrand(b);
+    if (brandA === null || brandA !== brandB || a.byteLength !== b.byteLength)
       return false;
-    if (a instanceof Float32Array && b instanceof Float32Array) {
-      for (let i: number = 0; i < a.length; ++i)
-        if (!Object.is(a[i], b[i])) return false;
+    if (brandA === "Float32Array") {
+      const fa = new Float32Array(a.buffer, a.byteOffset, a.byteLength >>> 2);
+      const fb = new Float32Array(b.buffer, b.byteOffset, b.byteLength >>> 2);
+      for (let i: number = 0; i < fa.length; ++i)
+        if (!Object.is(fa[i], fb[i])) return false;
       return true;
     }
-    if (a instanceof Float64Array && b instanceof Float64Array) {
-      for (let i: number = 0; i < a.length; ++i)
-        if (!Object.is(a[i], b[i])) return false;
+    if (brandA === "Float64Array") {
+      const fa = new Float64Array(a.buffer, a.byteOffset, a.byteLength >>> 3);
+      const fb = new Float64Array(b.buffer, b.byteOffset, b.byteLength >>> 3);
+      for (let i: number = 0; i < fa.length; ++i)
+        if (!Object.is(fa[i], fb[i])) return false;
       return true;
     }
-    if (a.constructor.name === "Float16Array")
+    if (brandA === "Float16Array")
       return sameFloat16(
         new DataView(a.buffer, a.byteOffset, a.byteLength),
         new DataView(b.buffer, b.byteOffset, b.byteLength),
@@ -40,11 +42,11 @@ export function samePlainValue(a: unknown, b: unknown): boolean {
       new Uint8Array(b.buffer, b.byteOffset, b.byteLength),
     );
   }
-  if (a instanceof Map || b instanceof Map) {
-    if (!(a instanceof Map && b instanceof Map) || a.size !== b.size)
+  if (isMap(a) || isMap(b)) {
+    if (!(isMap(a) && isMap(b)) || readMapSize(a) !== readMapSize(b))
       return false;
-    const itA = a.entries();
-    const itB = b.entries();
+    const itA = MAP_ENTRIES.call(a);
+    const itB = MAP_ENTRIES.call(b);
     for (;;) {
       const nextA = itA.next();
       const nextB = itB.next();
@@ -82,6 +84,46 @@ export function samePlainValue(a: unknown, b: unknown): boolean {
 
 const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
   Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
+const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
+const TYPED_ARRAY_TAG: (() => string | undefined) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, Symbol.toStringTag)?.get;
+const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "buffer")?.get;
+const MAP_SIZE: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(Map.prototype, "size")?.get;
+const MAP_ENTRIES: (this: Map<unknown, unknown>) => IterableIterator<[unknown, unknown]> =
+  Map.prototype.entries;
+
+function viewBrand(view: ArrayBufferView): string | null {
+  if (TYPED_ARRAY_TAG !== undefined) {
+    const tag: string | undefined = TYPED_ARRAY_TAG.call(view);
+    if (tag !== undefined) return tag;
+  }
+  if (DATA_VIEW_BUFFER !== undefined) {
+    try {
+      DATA_VIEW_BUFFER.call(view);
+      return "DataView";
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function isMap(value: unknown): value is Map<unknown, unknown> {
+  if (value === null || typeof value !== "object") return false;
+  if (MAP_SIZE === undefined) return value instanceof Map;
+  try {
+    MAP_SIZE.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readMapSize(map: Map<unknown, unknown>): number {
+  return MAP_SIZE !== undefined ? MAP_SIZE.call(map) : map.size;
+}
 
 function isArrayBuffer(value: unknown): value is ArrayBuffer {
   if (value === null || typeof value !== "object") return false;

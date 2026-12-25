@@ -17,6 +17,7 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
   const owners: Map<object, number> = new Map();
   const objects: Set<object> = new Set();
   let bytes: number = 0;
+  let sawAccessor: boolean = false;
 
   function visit(item: unknown): unknown {
     bytes += 8;
@@ -53,7 +54,9 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
       return copy;
     }
     if (Array.isArray(item)) {
-      const reusable: boolean = canReuseFrozenArray(item);
+      const check = inspectFrozenArray(item);
+      if (check.hasAccessor) sawAccessor = true;
+      const reusable: boolean = check.reusable;
       let copy: unknown[] | undefined = reusable
         ? undefined
         : new Array(item.length);
@@ -71,7 +74,9 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
       objects.add(result);
       return result;
     }
-    const reusable: boolean = canReuseFrozenObject(item);
+    const check = inspectFrozenObject(item);
+    if (check.hasAccessor) sawAccessor = true;
+    const reusable: boolean = check.reusable;
     let copy: Record<string, unknown> | undefined = reusable ? undefined : {};
     for (const [name, part] of Object.entries(item)) {
       const next: unknown = visit(part);
@@ -102,41 +107,69 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
   }
 
   const input: unknown = visit(value);
-  return { key: { input }, bytes, owners, objects };
+  return {
+    key: { input },
+    bytes,
+    owners,
+    objects,
+    ...(sawAccessor ? { sawAccessor: true } : {}),
+  };
 }
 
-/** True only for a frozen standard Array with no accessors, extra keys, non-enumerable keys, or symbols. */
-function canReuseFrozenArray(item: readonly unknown[]): boolean {
-  if (!Object.isFrozen(item) || Object.getPrototypeOf(item) !== Array.prototype)
-    return false;
-  if (Object.getOwnPropertySymbols(item).length > 0) return false;
+/** Inspect whether an array is a normalized reusable frozen array and whether it has any accessor. */
+function inspectFrozenArray(item: readonly unknown[]): {
+  readonly reusable: boolean;
+  readonly hasAccessor: boolean;
+} {
+  const frozen: boolean = Object.isFrozen(item);
+  let reusable: boolean =
+    frozen &&
+    Object.getPrototypeOf(item) === Array.prototype &&
+    Object.getOwnPropertySymbols(item).length === 0;
+  let hasAccessor: boolean = false;
   const descriptors = Object.getOwnPropertyDescriptors(item);
   for (const key of Object.keys(descriptors)) {
     if (key === "length") continue;
+    const descriptor = descriptors[key]!;
+    if (!("value" in descriptor)) {
+      hasAccessor = true;
+      reusable = false;
+      continue;
+    }
+    if (!reusable) continue;
     const index: number = Number(key);
     if (
       !Number.isInteger(index) ||
       index < 0 ||
       index >= item.length ||
-      String(index) !== key
+      String(index) !== key ||
+      !descriptor.enumerable
     )
-      return false;
-    const descriptor = descriptors[key]!;
-    if (!("value" in descriptor) || !descriptor.enumerable) return false;
+      reusable = false;
   }
-  return true;
+  return { reusable, hasAccessor };
 }
 
-/** True only for a frozen plain object with no accessors, non-enumerable keys, or symbol keys. */
-function canReuseFrozenObject(item: object): boolean {
-  if (!Object.isFrozen(item)) return false;
+/** Inspect whether an object is a normalized reusable frozen plain object and whether it has any accessor. */
+function inspectFrozenObject(item: object): {
+  readonly reusable: boolean;
+  readonly hasAccessor: boolean;
+} {
   const proto: unknown = Object.getPrototypeOf(item);
-  if (proto !== Object.prototype && proto !== null) return false;
-  if (Object.getOwnPropertySymbols(item).length > 0) return false;
+  let reusable: boolean =
+    Object.isFrozen(item) &&
+    (proto === Object.prototype || proto === null) &&
+    Object.getOwnPropertySymbols(item).length === 0;
+  let hasAccessor: boolean = false;
   const descriptors = Object.getOwnPropertyDescriptors(item);
   for (const key of Object.keys(descriptors)) {
     const descriptor = descriptors[key]!;
-    if (!("value" in descriptor) || !descriptor.enumerable) return false;
+    if (!("value" in descriptor)) {
+      hasAccessor = true;
+      reusable = false;
+      continue;
+    }
+    if (!descriptor.enumerable) reusable = false;
   }
-  return true;
+  return { reusable, hasAccessor };
 }

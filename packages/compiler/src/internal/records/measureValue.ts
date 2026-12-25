@@ -13,11 +13,16 @@ import { ownBinary } from "./ownBinary";
  * shared one is copied, and a map stands in the order of its keys. Nothing else is
  * copied.
  */
-export function measureValue(store: IStore, value: unknown): {
+export function measureValue(
+  store: IStore,
+  value: unknown,
+  options?: { readonly copyBinaries?: boolean },
+): {
   readonly value: unknown;
   readonly bytes: number;
   readonly owners: ReadonlyMap<object, number>;
 } {
+  const copyBinaries: boolean = options?.copyBinaries === true;
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
   let bytes: number = 0;
@@ -50,9 +55,11 @@ export function measureValue(store: IStore, value: unknown): {
   }
 
   function visitBinary(item: ArrayBuffer | ArrayBufferView): unknown {
-    const whole: boolean = !ArrayBuffer.isView(item)
-      || (item.buffer instanceof ArrayBuffer &&
-        item.byteLength === item.buffer.byteLength);
+    const whole: boolean =
+      !copyBinaries &&
+      (!ArrayBuffer.isView(item) ||
+        (item.buffer instanceof ArrayBuffer &&
+          item.byteLength === item.buffer.byteLength));
     const own: unknown = whole ? item : ownBinary(item);
     const buffer: ArrayBufferLike = ArrayBuffer.isView(own)
       ? own.buffer

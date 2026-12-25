@@ -106,15 +106,23 @@ export function snapshotRoot(
     active.add(value);
     try {
       if (Array.isArray(value)) return copyList(value, held);
-      if (value instanceof Map) return copyMap(value);
+      if (isMap(value)) return copyMap(value);
+      if (isSet(value) || isUnsupportedObject(value))
+        return refuse(
+          "unsupported",
+          null,
+          "Plain declarative data",
+          "Unsupported collection or host object cannot be stored as declaration input.",
+          "Supply a plain object, array, Map, or binary buffer.",
+        );
       return copyRecord(value as Readonly<Record<string, unknown>>, held);
     } finally {
       active.delete(value);
     }
   }
 
-  // structuredClone keeps shared storage and copies the entire buffer behind a
-  // slice. Only the visible bytes are content.
+  // Copy only the visible intrinsic bytes into a tight local-realm ArrayBuffer so
+  // shadowed view properties, cross-realm buffers/views, and slices are normalized safely.
   function copyBinary(value: ArrayBuffer | ArrayBufferView): unknown {
     // Reject detached buffers (same-realm or cross-realm, including empty views
     // or views with shadowed `.buffer`) using intrinsic slot getters.
@@ -129,30 +137,52 @@ export function snapshotRoot(
         "The buffer or view cannot be copied.",
         "Supply an attached buffer with a valid view.",
       );
-    // A detached DataView throws on byteLength. Cloning tells a detached buffer
-    // from an attached empty one.
     if (ArrayBuffer.isView(value)) {
-      const slice = readViewSlice(value);
-      const backingLength: number = isArrayBuffer(slice.buffer)
-        ? readArrayBufferByteLength(slice.buffer)
-        : -1;
-      if (
-        backingLength < 0 ||
-        (backingLength > 0 && slice.byteLength !== backingLength)
-      ) {
-        const encoded = Plain.encodePlainContent(value);
-        bytes += slice.byteLength;
-        return Plain.decodePlainContent(encoded.bytes);
+      const brand: string | null = viewBrand(value);
+      if (brand === null)
+        return refuse(
+          "unsupported",
+          null,
+          "Readable binary data",
+          "The binary view type is not supported.",
+          "Supply a standard TypedArray or DataView.",
+        );
+      try {
+        const slice = readViewSlice(value);
+        const copied: ArrayBufferView | null = copyViewSlice(
+          brand,
+          slice.buffer,
+          slice.byteOffset,
+          slice.byteLength,
+        );
+        if (copied !== null) {
+          bytes += slice.byteLength;
+          return copied;
+        }
+      } catch {
+        return refuse(
+          "unsupported",
+          null,
+          "Readable binary data",
+          "The buffer or view cannot be copied.",
+          "Supply an attached buffer with a valid view.",
+        );
       }
+      return refuse(
+        "unsupported",
+        null,
+        "Readable binary data",
+        "The binary view type is not supported.",
+        "Supply a standard TypedArray or DataView.",
+      );
     }
     try {
-      const copied = structuredClone(value);
-      bytes += copied.byteLength;
-      return copied;
-    } catch (error) {
-      if (!(error instanceof DOMException &&
-        error.name === "DataCloneError"))
-        throw error;
+      const byteLength: number = readArrayBufferByteLength(value);
+      const copyBuf = new ArrayBuffer(byteLength);
+      if (byteLength > 0) new Uint8Array(copyBuf).set(new Uint8Array(value));
+      bytes += byteLength;
+      return copyBuf;
+    } catch {
       return refuse(
         "unsupported",
         null,
@@ -210,14 +240,14 @@ export function snapshotRoot(
   }
 
   function copyMap(
-    value: ReadonlyMap<unknown, unknown>,
+    value: Map<unknown, unknown>,
   ): Map<unknown, unknown> | undefined {
     // Inspect keys before sorting so that a ring or a key without a portable
     // identity cannot reach the comparator. Findings keep the author's order.
     const entries: [unknown, unknown][] = [];
     const order: number[] = [];
     const before: number = errors.length;
-    for (const [key, item] of value) {
+    for (const [key, item] of MAP_ENTRIES.call(value)) {
       path.push(entries.length);
       const count: number = errors.length;
       const copy: unknown = visit(key);
@@ -448,19 +478,47 @@ const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
 const ARRAY_BUFFER_DETACHED: (() => boolean) | undefined =
   Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached")?.get;
 const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
+const TYPED_ARRAY_TAG: (() => string | undefined) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, Symbol.toStringTag)?.get;
 const TYPED_ARRAY_BUFFER: (() => ArrayBufferLike) | undefined =
   Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "buffer")?.get;
+const TYPED_ARRAY_BYTE_OFFSET: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "byteOffset")?.get;
 const TYPED_ARRAY_BYTE_LENGTH: (() => number) | undefined =
   Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "byteLength")?.get;
 const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
   Object.getOwnPropertyDescriptor(DataView.prototype, "buffer")?.get;
+const DATA_VIEW_BYTE_OFFSET: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "byteOffset")?.get;
 const DATA_VIEW_BYTE_LENGTH: (() => number) | undefined =
   Object.getOwnPropertyDescriptor(DataView.prototype, "byteLength")?.get;
+const MAP_SIZE: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(Map.prototype, "size")?.get;
+const MAP_ENTRIES: (this: Map<unknown, unknown>) => IterableIterator<[unknown, unknown]> =
+  Map.prototype.entries;
+const SET_SIZE: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(Set.prototype, "size")?.get;
 
 function readArrayBufferByteLength(buffer: ArrayBuffer): number {
   return ARRAY_BUFFER_BYTE_LENGTH !== undefined
     ? ARRAY_BUFFER_BYTE_LENGTH.call(buffer)
     : buffer.byteLength;
+}
+
+function viewBrand(view: ArrayBufferView): string | null {
+  if (TYPED_ARRAY_TAG !== undefined) {
+    const tag: string | undefined = TYPED_ARRAY_TAG.call(view);
+    if (tag !== undefined) return tag;
+  }
+  if (DATA_VIEW_BUFFER !== undefined) {
+    try {
+      DATA_VIEW_BUFFER.call(view);
+      return "DataView";
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 function readViewBuffer(view: ArrayBufferView): ArrayBufferLike {
@@ -477,25 +535,106 @@ function readViewBuffer(view: ArrayBufferView): ArrayBufferLike {
 
 function readViewSlice(view: ArrayBufferView): {
   readonly buffer: ArrayBufferLike;
+  readonly byteOffset: number;
   readonly byteLength: number;
 } {
-  if (DATA_VIEW_BUFFER !== undefined && DATA_VIEW_BYTE_LENGTH !== undefined) {
+  if (
+    DATA_VIEW_BUFFER !== undefined &&
+    DATA_VIEW_BYTE_OFFSET !== undefined &&
+    DATA_VIEW_BYTE_LENGTH !== undefined
+  ) {
     try {
       const buffer: ArrayBufferLike = DATA_VIEW_BUFFER.call(view);
-      return { buffer, byteLength: DATA_VIEW_BYTE_LENGTH.call(view) };
+      return {
+        buffer,
+        byteOffset: DATA_VIEW_BYTE_OFFSET.call(view),
+        byteLength: DATA_VIEW_BYTE_LENGTH.call(view),
+      };
     } catch {
       // Not a DataView; fall through to %TypedArray% getters.
     }
   }
   if (
     TYPED_ARRAY_BUFFER !== undefined &&
+    TYPED_ARRAY_BYTE_OFFSET !== undefined &&
     TYPED_ARRAY_BYTE_LENGTH !== undefined
   )
     return {
       buffer: TYPED_ARRAY_BUFFER.call(view),
+      byteOffset: TYPED_ARRAY_BYTE_OFFSET.call(view),
       byteLength: TYPED_ARRAY_BYTE_LENGTH.call(view),
     };
-  return { buffer: view.buffer, byteLength: view.byteLength };
+  return {
+    buffer: view.buffer,
+    byteOffset: view.byteOffset,
+    byteLength: view.byteLength,
+  };
+}
+
+function copyViewSlice(
+  brand: string,
+  buffer: ArrayBufferLike,
+  byteOffset: number,
+  byteLength: number,
+): ArrayBufferView | null {
+  const copyBuf = new ArrayBuffer(byteLength);
+  if (byteLength > 0)
+    new Uint8Array(copyBuf).set(new Uint8Array(buffer, byteOffset, byteLength));
+  switch (brand) {
+    case "DataView": return new DataView(copyBuf);
+    case "Int8Array": return new Int8Array(copyBuf);
+    case "Uint8Array": return new Uint8Array(copyBuf);
+    case "Uint8ClampedArray": return new Uint8ClampedArray(copyBuf);
+    case "Int16Array": return new Int16Array(copyBuf);
+    case "Uint16Array": return new Uint16Array(copyBuf);
+    case "Int32Array": return new Int32Array(copyBuf);
+    case "Uint32Array": return new Uint32Array(copyBuf);
+    case "Float32Array": return new Float32Array(copyBuf);
+    case "Float64Array": return new Float64Array(copyBuf);
+    case "BigInt64Array": return new BigInt64Array(copyBuf);
+    case "BigUint64Array": return new BigUint64Array(copyBuf);
+    case "Float16Array": {
+      const Ctor = (
+        globalThis as {
+          readonly Float16Array?: new (buf: ArrayBuffer) => ArrayBufferView;
+        }
+      ).Float16Array;
+      return Ctor !== undefined ? new Ctor(copyBuf) : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function isMap(value: unknown): value is Map<unknown, unknown> {
+  if (value === null || typeof value !== "object") return false;
+  if (MAP_SIZE === undefined) return value instanceof Map;
+  try {
+    MAP_SIZE.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isSet(value: unknown): boolean {
+  if (value === null || typeof value !== "object") return false;
+  if (SET_SIZE === undefined) return value instanceof Set;
+  try {
+    SET_SIZE.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isUnsupportedObject(value: object): boolean {
+  const proto: unknown = Object.getPrototypeOf(value);
+  if (proto === null || proto === Object.prototype) return false;
+  // Allow plain objects from another realm (`Object.getPrototypeOf(foreignObjectProto) === null`).
+  if (typeof proto === "object" && Object.getPrototypeOf(proto) === null)
+    return false;
+  return true;
 }
 
 function isArrayBuffer(value: unknown): value is ArrayBuffer {

@@ -186,8 +186,7 @@ export namespace AutoMovieCompilerStagingCompilation {
       props.records,
     );
     // Normalize away `demand.report` so motion, loads, report and compile share one
-    // played record, except when `demand.report === false` is combined with `demand.outputs`
-    // (where uncoupled unread bodies are pruned before staging opening).
+    // played record regardless of whether a report is requested.
     const motionRequestOf = ({
       staging,
       continues,
@@ -195,16 +194,12 @@ export namespace AutoMovieCompilerStagingCompilation {
     }: IRequest): IRequest => {
       if (demand === undefined)
         return { staging, ...(continues && { continues }) };
-      const { report, ...rest } = demand;
-      const effective: IAutoMovieStagingDemand =
-        report === false && rest.outputs !== undefined
-          ? { ...rest, report: false }
-          : rest;
-      const hasMotionDemand: boolean = Object.keys(effective).length > 0;
+      const { report: _report, ...rest } = demand;
+      const hasMotionDemand: boolean = Object.keys(rest).length > 0;
       return {
         staging,
         ...(continues && { continues }),
-        ...(hasMotionDemand ? { demand: effective } : {}),
+        ...(hasMotionDemand ? { demand: rest } : {}),
       };
     };
     const played = props.records.record<

@@ -24,7 +24,7 @@ export function acceptAnswer(
   const { query, answer: before }: IRecord = record;
   const fresh: { readonly answer: IAnswer; readonly owners: ReadonlyMap<object, number> } = query.opaque
     ? ownOpaque(store, answer)
-    : ownPlain(store, answer);
+    : ownPlain(store, answer, query.key !== undefined);
   if (before && (query.opaque
     ? equalObjects(query, before, fresh.answer)
     : equalValues(before, fresh.answer)))
@@ -61,28 +61,60 @@ function ownOpaque(
   store: IStore,
   answer: IAnswer,
 ): { readonly answer: IAnswer; readonly owners: ReadonlyMap<object, number> } {
-  if (
-    answer.value !== null &&
-    typeof answer.value === "object" &&
-    store.handles.has(answer.value)
-  )
-    throw new Error("A query handle escaped its request");
+  rejectEscapedHandles(store, answer);
   return { answer, owners: new Map() };
+}
+
+/** Reject any query handle reachable transitively from an opaque value or its diagnostics. */
+function rejectEscapedHandles(store: IStore, root: unknown): void {
+  const seen: Set<object> = new Set();
+  const stack: unknown[] = [root];
+  while (stack.length > 0) {
+    const item: unknown = stack.pop();
+    if (item === null || typeof item !== "object") continue;
+    if (store.handles.has(item))
+      throw new Error("A query handle escaped its request");
+    if (seen.has(item)) continue;
+    seen.add(item);
+    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) continue;
+    if (Array.isArray(item)) {
+      for (let i: number = 0; i < item.length; ++i) stack.push(item[i]);
+      continue;
+    }
+    if (item instanceof Map) {
+      for (const [k, v] of item) {
+        stack.push(k);
+        stack.push(v);
+      }
+      continue;
+    }
+    if (item instanceof Set) {
+      for (const v of item) stack.push(v);
+      continue;
+    }
+    for (const key of Reflect.ownKeys(item)) {
+      const desc = Object.getOwnPropertyDescriptor(item, key);
+      if (desc && "value" in desc) stack.push(desc.value);
+    }
+  }
 }
 
 /** Take the value apart from its warnings and errors, because an input is made of the value alone. */
 function ownPlain(
   store: IStore,
   answer: IAnswer,
+  copyBinaries: boolean,
 ): { readonly answer: IAnswer; readonly owners: ReadonlyMap<object, number> } {
   const value: ReturnType<typeof measureValue> = measureValue(
     store,
     answer.value,
+    copyBinaries ? { copyBinaries: true } : undefined,
   );
-  const rest: ReturnType<typeof measureValue> = measureValue(store, {
-    ...answer,
-    value: null,
-  });
+  const rest: ReturnType<typeof measureValue> = measureValue(
+    store,
+    { ...answer, value: null },
+    copyBinaries ? { copyBinaries: true } : undefined,
+  );
   const owners: Map<object, number> = new Map([
     ...value.owners,
     ...rest.owners,
@@ -99,6 +131,7 @@ function ownPlain(
       ? value.value
       : rest.value as object;
   if (!kept) owners.set(holder, value.bytes + rest.bytes);
+  else if (rest.bytes > 0) owners.set(rest.value as object, rest.bytes);
   return {
     answer: { ...(rest.value as IAnswer), value: value.value } as IAnswer,
     owners,

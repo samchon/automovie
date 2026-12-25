@@ -18,7 +18,12 @@ export function readInput(
   return {
     version,
     identity: query.identity ? query.identity(key.input) : version,
-    own: () => ownInput(store, canonical),
+    own: () => {
+      const owned = ownInput(store, canonical);
+      if (owned.sawAccessor && versionOf(store, owned.key.input) !== version)
+        throw new TypeError("Unstable getter changed compiler input while reading");
+      return owned;
+    },
     ...(query.key ? { live: key } : {}),
   };
 }
