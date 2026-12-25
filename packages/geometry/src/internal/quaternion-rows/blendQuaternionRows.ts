@@ -1,4 +1,4 @@
-import type { ISweepRotation } from "./ISweepRotation";
+import type { IQuaternionRowTarget } from "./IQuaternionRowTarget";
 import { normalizeQuaternionRow } from "./normalizeQuaternionRow";
 
 /**
@@ -12,7 +12,7 @@ import { normalizeQuaternionRow } from "./normalizeQuaternionRow";
 export function blendQuaternionRows(
   rows: ArrayLike<number>,
   weights: ArrayLike<number>,
-  out: ISweepRotation.IBlendOut,
+  out: IQuaternionRowTarget,
   oi: number,
 ): void {
   let x: number = 0;

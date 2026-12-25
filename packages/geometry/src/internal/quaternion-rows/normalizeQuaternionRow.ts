@@ -1,8 +1,8 @@
-import type { ISweepRotation } from "./ISweepRotation";
+import type { IQuaternionRowTarget } from "./IQuaternionRowTarget";
 
 /** Scale a quaternion to unit length in place; a zero quaternion becomes the identity. */
 export function normalizeQuaternionRow(
-  q: ISweepRotation.INormalizeQ,
+  q: IQuaternionRowTarget,
   i: number,
 ): void {
   const size: number = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!);

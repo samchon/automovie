@@ -1,4 +1,4 @@
-import type { ISweepRotation } from "./ISweepRotation";
+import type { IQuaternionRowTarget } from "./IQuaternionRowTarget";
 
 /** Write a vector rotated by a unit quaternion. */
 export function rotateVectorByQuaternionRow(
@@ -6,7 +6,7 @@ export function rotateVectorByQuaternionRow(
   qi: number,
   v: ArrayLike<number>,
   vi: number,
-  out: ISweepRotation.IRotateOut,
+  out: IQuaternionRowTarget,
   oi: number,
 ): void {
   const qx: number = q[qi]!;
