@@ -153,6 +153,7 @@ function restIn({
   way,
   holder,
   bearer,
+  done,
 }: Parameters<typeof rootOnWay>[0]): IAutoMovieStagingResult<IAutoMovieRigidTransform | null> {
   const within: IAutoMovieResolvedFrame = way.way.in;
   if (
@@ -167,7 +168,7 @@ function restIn({
   )
     return { success: true, value: null };
   const standing: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame(
-    { timed, sections, frame: within, interval },
+    { timed, sections, frame: within, interval, pieces: done },
   );
   if (!standing.success || standing.value === null) return standing;
   return {

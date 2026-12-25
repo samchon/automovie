@@ -9,12 +9,13 @@ import type {
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPose,
   IAutoMovieRigJoint,
+  IAutoMovieRigJointBall,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
-import { placeFrame } from "../frame-reading/placeFrame";
 import { frameOfLink } from "../frame-moving/frameOfLink";
+import { placeFrame } from "../frame-reading/placeFrame";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
 import { movePose } from "./movePose";
@@ -23,6 +24,7 @@ import { softminReach } from "./softminReach";
 const ORIGIN: Vector = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const DEG_PER_RAD: number = 180 / Math.PI;
+const RAD_PER_DEG: number = Math.PI / 180;
 const PARALLEL_DOT: number = 0.99;
 
 /**
@@ -30,7 +32,9 @@ const PARALLEL_DOT: number = 0.99;
  * 1. Smooth multi-limb reach-ceiling root shift via C-infinity `softmin` when targeted chains
  *    exceed their comfortable reach.
  * 2. Closed-form 2-segment analytical IK for independent 2-link chains classified purely from
- *    joint axes and offsets (zero joint-name assumptions).
+ *    joint axes and offsets (zero joint-name assumptions), supporting both planar 1-DOF roots
+ *    and spherical ball roots with single- or multi-axis bend hinges, including stationary
+ *    same-body anchor targets.
  *
  * Stated freedoms (`habit === false`) are never modified. Returns `null` when no targeted
  * chain can be analytically warmed.
@@ -50,7 +54,25 @@ export function warmPose(
     bodies.map((one, index) => [one.body, index]),
   );
 
-  // Gather world-fixed position targets on unknown bodies' `rig.ends` chains.
+  /** Whether any unknown root or ancestor joint moves this fixed frame. */
+  const frameMoves = (fixed: IAutoMovieResolvedFrameFixed): boolean => {
+    const bodyPlace: number | undefined = bodyByStaging.get(fixed.body);
+    if (bodyPlace === undefined) return false;
+    const own: IPoseProblem.IBody = bodies[bodyPlace]!;
+    if (own.root) return true;
+    for (
+      let link: number = fixed.link;
+      link > 0;
+      link = own.rig.links[link]!.parent
+    ) {
+      const info = own.rig.links[link]!;
+      for (let offset: number = 0; offset < info.count; ++offset)
+        if (own.columns[info.first + offset]! >= 0) return true;
+    }
+    return false;
+  };
+
+  // Gather position targets whose reference frame is stationary relative to the unknowns.
   for (const statement of statements) {
     const asks = ground.asks.get(statement);
     if (!asks) continue;
@@ -58,8 +80,8 @@ export function warmPose(
       let frame: IAutoMovieResolvedFrameFixed | null = null;
       let targetWorld: Vector | null = null;
       if (ask.type === "place" && ask.shift && ask.frame.type === "fixed") {
-        if (!bodyByStaging.has(ask.frame.body)) continue;
-        if (ask.in.type === "fixed" && bodyByStaging.has(ask.in.body)) continue;
+        if (!frameMoves(ask.frame)) continue;
+        if (ask.in.type === "fixed" && frameMoves(ask.in)) continue;
         const placedIn = placeFrame(scene.placing, ask.in);
         if (!placedIn.success) continue;
         frame = ask.frame;
@@ -90,17 +112,17 @@ export function warmPose(
           d2.least !== d2.most
         )
           continue;
-        const aUnknown: boolean =
-          ask.a.type === "fixed" && bodyByStaging.has(ask.a.body);
-        const bUnknown: boolean =
-          ask.b.type === "fixed" && bodyByStaging.has(ask.b.body);
-        if (aUnknown === bUnknown) continue;
+        const aMoves: boolean =
+          ask.a.type === "fixed" && frameMoves(ask.a);
+        const bMoves: boolean =
+          ask.b.type === "fixed" && frameMoves(ask.b);
+        if (aMoves === bMoves) continue;
         const offset: Vector = {
           x: d0.least,
           y: d1.least,
           z: d2.least,
         };
-        if (bUnknown && ask.b.type === "fixed") {
+        if (bMoves && ask.b.type === "fixed") {
           const placedA = placeFrame(scene.placing, ask.a);
           if (!placedA.success) continue;
           frame = ask.b;
@@ -108,7 +130,7 @@ export function warmPose(
             placedA.value.at.position,
             Q.rotateVector(placedA.value.at.rotation, offset),
           );
-        } else if (aUnknown && ask.a.type === "fixed") {
+        } else if (aMoves && ask.a.type === "fixed") {
           const placedB = placeFrame(scene.placing, ask.b);
           if (!placedB.success) continue;
           frame = ask.a;
@@ -252,42 +274,64 @@ function solveTwoLinkChain(
   const { rig, columns } = own;
   const end = rig.ends[endIndex]!;
   if (end.links.length < 2) return false;
-  // Require all chain coordinates to be unknown and unstated (habit === true).
-  for (const coord of end.coordinates) {
-    const unknown: number = columns[coord]!;
-    if (unknown < 0 || !freedoms[unknown]!.habit) return false;
-  }
-  const rootLink: number = end.links[0]!;
   const hingeLink: number = end.bend >= 0 ? end.bend : end.links[1]!;
-  if (hingeLink <= rootLink || !end.links.includes(hingeLink)) return false;
-
+  if (!end.links.includes(hingeLink)) return false;
   const hingeInfo = rig.links[hingeLink]!;
-  if (hingeInfo.count !== 1) return false;
-  const hingeJoint: IAutoMovieRigJoint = rig.rig.joints![hingeInfo.joint]!;
-  if (
-    hingeJoint.motion.type !== "axes" ||
-    hingeJoint.motion.axes.length !== 1 ||
-    hingeJoint.motion.axes[0]!.motion !== "turn"
-  )
-    return false;
-  const hingeCoord: number = hingeInfo.first;
-  const hingeUnknown: number = columns[hingeCoord]!;
-  if (hingeUnknown < 0) return false;
+  const upperLink: number =
+    hingeInfo.parent >= 0 ? hingeInfo.parent : end.links[0]!;
+  if (hingeLink <= upperLink || upperLink < 0) return false;
 
-  const rootWorld = frameOfLink(frames, rootLink);
+  const hingeJoint: IAutoMovieRigJoint = rig.rig.joints![hingeInfo.joint]!;
+  if (hingeJoint.motion.type !== "axes") return false;
+
+  const upperWorld = frameOfLink(frames, upperLink);
   const hingeWorld = frameOfLink(frames, hingeLink);
   const siteWorld = frameOfLink(frames, frame.link);
   const sitePos: Vector = V.add(
     siteWorld.position,
     Q.rotateVector(siteWorld.rotation, frame.transform.position),
   );
-  const upperVec: Vector = V.subtract(hingeWorld.position, rootWorld.position);
+  const upperVec: Vector = V.subtract(hingeWorld.position, upperWorld.position);
   const lowerVec: Vector = V.subtract(sitePos, hingeWorld.position);
   const l1: number = V.length(upperVec);
   const l2: number = V.length(lowerVec);
   if (!(l1 > 1e-5) || !(l2 > 1e-5)) return false;
 
-  const toTarget: Vector = V.subtract(targetWorld, rootWorld.position);
+  // Select the unknown, unstated turn axis on `hingeLink` with greatest bending leverage on `lowerVec`.
+  let hingeCoord: number = -1;
+  let hingeUnknown: number = -1;
+  let hingeAxisWorld: Vector = ORIGIN;
+  let bestLeverage: number = 1e-4 * l2;
+  let axisRot: IAutoMovieQuaternion = Q.multiply(
+    frameOfLink(frames, hingeInfo.parent).rotation,
+    hingeJoint.frame.rotation,
+  );
+  for (let axisIndex: number = 0; axisIndex < hingeJoint.motion.axes.length; ++axisIndex) {
+    const axisSpec = hingeJoint.motion.axes[axisIndex]!;
+    const coord: number = hingeInfo.first + axisIndex;
+    const unknown: number = columns[coord]!;
+    if (axisSpec.motion === "turn") {
+      const worldAxis: Vector = Q.rotateVector(axisRot, axisSpec.direction);
+      if (unknown >= 0 && freedoms[unknown]!.habit) {
+        const leverage: number = V.length(V.cross(worldAxis, lowerVec));
+        if (leverage > bestLeverage) {
+          bestLeverage = leverage;
+          hingeCoord = coord;
+          hingeUnknown = unknown;
+          hingeAxisWorld = worldAxis;
+        }
+      }
+      axisRot = Q.multiply(
+        axisRot,
+        Q.fromAxisAngleVector(
+          V.scale(axisSpec.direction, values[coord]! * RAD_PER_DEG),
+        ),
+      );
+    }
+  }
+  if (hingeCoord < 0 || hingeUnknown < 0) return false;
+
+  const toTarget: Vector = V.subtract(targetWorld, upperWorld.position);
   const rawDist: number = V.length(toTarget);
   const maxReach: number = l1 + l2;
   const minReach: number = Math.abs(l1 - l2) + 1e-4 * maxReach;
@@ -295,8 +339,11 @@ function solveTwoLinkChain(
     minReach,
     softminReach(rawDist, maxReach),
   );
-  const curDist: number = V.length(V.subtract(sitePos, rootWorld.position));
-  if (Math.abs(targetDist - curDist) < 1e-4 && V.distance(sitePos, targetWorld) < 1e-3)
+  const curDist: number = V.length(V.subtract(sitePos, upperWorld.position));
+  if (
+    Math.abs(targetDist - curDist) < 1e-4 &&
+    V.distance(sitePos, targetWorld) < 1e-3
+  )
     return false;
 
   // Compute current interior hinge angle and target interior hinge angle by law of cosines.
@@ -310,11 +357,6 @@ function solveTwoLinkChain(
   const cosCur: number = Math.min(1, Math.max(-1, V.dot(uDir, lDir)));
   const curInterior: number = M.acos(cosCur);
 
-  const hingeAxisLocal: Vector = hingeJoint.motion.axes[0]!.direction;
-  const hingeAxisWorld: Vector = Q.rotateVector(
-    hingeWorld.rotation,
-    hingeAxisLocal,
-  );
   // Determine whether positive rotation about hingeAxis increases or decreases interior angle.
   const dLower: Vector = V.cross(hingeAxisWorld, lowerVec);
   const curEndVec: Vector = V.add(upperVec, lowerVec);
@@ -343,33 +385,34 @@ function solveTwoLinkChain(
   const appliedHingeRad: number = (desiredDeg - curDeg) / DEG_PER_RAD;
   outStep[hingeUnknown] = appliedHingeRad;
 
-  // Align the upper segment toward the target if the chain root is a planar 1-DOF hinge parallel to the middle hinge.
-  const rootInfo = rig.links[rootLink]!;
-  const rootJoint: IAutoMovieRigJoint | undefined =
-    rootInfo.joint >= 0 ? rig.rig.joints![rootInfo.joint] : undefined;
+  let movedRoot: boolean = false;
+  const hingeTurn: IAutoMovieQuaternion = Q.fromAxisAngleVector(
+    V.scale(hingeAxisWorld, appliedHingeRad),
+  );
+  const newEndVec: Vector = V.add(
+    upperVec,
+    Q.rotateVector(hingeTurn, lowerVec),
+  );
+
+  // Align the upper segment toward the target for either a planar 1-DOF hinge or a spherical ball joint.
+  const upperInfo = rig.links[upperLink]!;
+  const upperJoint: IAutoMovieRigJoint | undefined =
+    upperInfo.joint >= 0 ? rig.rig.joints![upperInfo.joint] : undefined;
   if (
-    rootInfo.count === 1 &&
-    rootJoint !== undefined &&
-    rootJoint.motion.type === "axes" &&
-    rootJoint.motion.axes.length === 1 &&
-    rootJoint.motion.axes[0]!.motion === "turn"
+    upperInfo.count === 1 &&
+    upperJoint !== undefined &&
+    upperJoint.motion.type === "axes" &&
+    upperJoint.motion.axes.length === 1 &&
+    upperJoint.motion.axes[0]!.motion === "turn"
   ) {
-    const rootCoord: number = rootInfo.first;
+    const rootCoord: number = upperInfo.first;
     const rootUnknown: number = columns[rootCoord]!;
     if (rootUnknown >= 0 && freedoms[rootUnknown]!.habit) {
       const rootAxisWorld: Vector = Q.rotateVector(
-        rootWorld.rotation,
-        rootJoint.motion.axes[0]!.direction,
+        upperWorld.rotation,
+        upperJoint.motion.axes[0]!.direction,
       );
       if (Math.abs(V.dot(rootAxisWorld, hingeAxisWorld)) >= PARALLEL_DOT) {
-        // Compute site vector after applying hinge rotation.
-        const hingeTurn: IAutoMovieQuaternion = Q.fromAxisAngleVector(
-          V.scale(hingeAxisWorld, appliedHingeRad),
-        );
-        const newEndVec: Vector = V.add(
-          upperVec,
-          Q.rotateVector(hingeTurn, lowerVec),
-        );
         const projA: Vector = V.subtract(
           newEndVec,
           V.scale(rootAxisWorld, V.dot(newEndVec, rootAxisWorld)),
@@ -393,13 +436,157 @@ function solveTwoLinkChain(
             rootRoom.most,
             Math.max(rootRoom.least, rootCurDeg + rootAngleRad * DEG_PER_RAD),
           );
-          outStep[rootUnknown] = (rootDesiredDeg - rootCurDeg) / DEG_PER_RAD;
+          const rootStep: number = (rootDesiredDeg - rootCurDeg) / DEG_PER_RAD;
+          outStep[rootUnknown] = rootStep;
+          movedRoot = Math.abs(rootStep) > 1e-5;
+        }
+      }
+    }
+  } else if (
+    upperJoint !== undefined &&
+    upperJoint.motion.type === "ball" &&
+    upperInfo.parent >= 0
+  ) {
+    const xCoord: number = upperInfo.first;
+    const yCoord: number = upperInfo.first + 1;
+    const twistCoord: number = upperInfo.first + 2;
+    const xUnknown: number = columns[xCoord]!;
+    const yUnknown: number = columns[yCoord]!;
+    const twistUnknown: number = columns[twistCoord]!;
+    if (
+      xUnknown >= 0 &&
+      yUnknown >= 0 &&
+      freedoms[xUnknown]!.habit &&
+      freedoms[yUnknown]!.habit
+    ) {
+      const lenA: number = V.length(newEndVec);
+      const lenB: number = V.length(toTarget);
+      if (lenA > 1e-6 && lenB > 1e-6) {
+        const dirA: Vector = V.scale(newEndVec, 1 / lenA);
+        const dirB: Vector = V.scale(toTarget, 1 / lenB);
+        const dot: number = Math.min(1, Math.max(-1, V.dot(dirA, dirB)));
+        const cross: Vector = V.cross(dirA, dirB);
+        const crossLen: number = V.length(cross);
+        let deltaWorld: IAutoMovieQuaternion = IDENTITY;
+        if (crossLen > 1e-9) {
+          deltaWorld = Q.fromAxisAngleVector(
+            V.scale(cross, M.atan2(crossLen, dot) / crossLen),
+          );
+        } else if (dot < 0) {
+          const perp: Vector = V.subtract(
+            hingeAxisWorld,
+            V.scale(dirA, V.dot(hingeAxisWorld, dirA)),
+          );
+          const perpLen: number = V.length(perp);
+          if (perpLen > 1e-6)
+            deltaWorld = Q.fromAxisAngleVector(V.scale(perp, Math.PI / perpLen));
+        }
+        const parentRot: IAutoMovieQuaternion = frameOfLink(
+          frames,
+          upperInfo.parent,
+        ).rotation;
+        const baseRot: IAutoMovieQuaternion = Q.multiply(
+          parentRot,
+          upperJoint.frame.rotation,
+        );
+        let localRot: IAutoMovieQuaternion = Q.normalize(
+          Q.multiply(
+            { x: -baseRot.x, y: -baseRot.y, z: -baseRot.z, w: baseRot.w },
+            Q.multiply(deltaWorld, upperWorld.rotation),
+          ),
+        );
+        if (localRot.w < 0)
+          localRot = {
+            x: -localRot.x,
+            y: -localRot.y,
+            z: -localRot.z,
+            w: -localRot.w,
+          };
+        const ball: IAutoMovieRigJointBall = upperJoint.motion;
+        const { axis, side } = ball;
+        const across: Vector = V.cross(axis, side);
+        const proj: number = V.dot(
+          { x: localRot.x, y: localRot.y, z: localRot.z },
+          axis,
+        );
+        const tLen: number = Math.sqrt(proj * proj + localRot.w * localRot.w);
+        let twistQuat: IAutoMovieQuaternion =
+          tLen > 1e-9
+            ? {
+                x: (axis.x * proj) / tLen,
+                y: (axis.y * proj) / tLen,
+                z: (axis.z * proj) / tLen,
+                w: localRot.w / tLen,
+              }
+            : IDENTITY;
+        if (twistQuat.w < 0)
+          twistQuat = {
+            x: -twistQuat.x,
+            y: -twistQuat.y,
+            z: -twistQuat.z,
+            w: -twistQuat.w,
+          };
+        let swingQuat: IAutoMovieQuaternion = Q.multiply(
+          localRot,
+          { x: -twistQuat.x, y: -twistQuat.y, z: -twistQuat.z, w: twistQuat.w },
+        );
+        if (swingQuat.w < 0)
+          swingQuat = {
+            x: -swingQuat.x,
+            y: -swingQuat.y,
+            z: -swingQuat.z,
+            w: -swingQuat.w,
+          };
+        const swingPart: Vector = {
+          x: swingQuat.x,
+          y: swingQuat.y,
+          z: swingQuat.z,
+        };
+        const sinHalf: number = V.length(swingPart);
+        const swingVec: Vector =
+          sinHalf > 1e-9
+            ? V.scale(swingPart, (2 * M.atan2(sinHalf, swingQuat.w)) / sinHalf)
+            : ORIGIN;
+        const roomX = Room.roomOf(rig, xCoord, values);
+        const roomY = Room.roomOf(rig, yCoord, values);
+        let newXDeg: number = Math.min(
+          roomX.most,
+          Math.max(roomX.least, V.dot(swingVec, side) * DEG_PER_RAD),
+        );
+        let newYDeg: number = Math.min(
+          roomY.most,
+          Math.max(roomY.least, V.dot(swingVec, across) * DEG_PER_RAD),
+        );
+        const swingBounds: Room.ISwingBounds = { x: roomX, y: roomY };
+        for (let pass: number = 0; pass < 2; ++pass) {
+          const at = Room.swingOf(ball, swingBounds, newXDeg, newYDeg);
+          if (!(at.share > 1)) break;
+          newXDeg /= at.share;
+          newYDeg /= at.share;
+        }
+        const xStep: number = (newXDeg - values[xCoord]!) / DEG_PER_RAD;
+        const yStep: number = (newYDeg - values[yCoord]!) / DEG_PER_RAD;
+        outStep[xUnknown] = xStep;
+        outStep[yUnknown] = yStep;
+        movedRoot = Math.abs(xStep) > 1e-5 || Math.abs(yStep) > 1e-5;
+        if (twistUnknown >= 0 && freedoms[twistUnknown]!.habit) {
+          const twistRad: number =
+            2 *
+            M.atan2(
+              V.dot({ x: twistQuat.x, y: twistQuat.y, z: twistQuat.z }, axis),
+              twistQuat.w,
+            );
+          const roomT = Room.roomOf(rig, twistCoord, values);
+          const newTwistDeg: number = Math.min(
+            roomT.most,
+            Math.max(roomT.least, twistRad * DEG_PER_RAD),
+          );
+          const tStep: number = (newTwistDeg - values[twistCoord]!) / DEG_PER_RAD;
+          outStep[twistUnknown] = tStep;
+          if (Math.abs(tStep) > 1e-5) movedRoot = true;
         }
       }
     }
   }
-  return Math.abs(appliedHingeRad) > 1e-5 ||
-    (rootInfo.count === 1 &&
-      columns[rootInfo.first]! >= 0 &&
-      Math.abs(outStep[columns[rootInfo.first]!]!) > 1e-5);
+  return Math.abs(appliedHingeRad) > 1e-5 || movedRoot;
 }

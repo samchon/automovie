@@ -41,6 +41,7 @@ import { tellAddition } from "./tellAddition";
  */
 export function addLaws(
   props: AutoMovieKinematicsMotionAddition.IProps,
+  jumpTolerance: AutoMovieKinematicsMotionAddition.IProps["tolerance"] = props.tolerance,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMotionAddition.IAdded, AutoMovieKinematicsMotionAddition.IAdded> {
   const { staging, schedule: { seconds }, pieces, tolerance } = props;
   const findings: StagedFinding[] = [];
@@ -165,7 +166,7 @@ export function addLaws(
         work,
         term,
         Math.abs(weight),
-        coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance),
+        coordinateTolerance(staging.bodies[body]!.rig, coordinate, jumpTolerance),
         { start: trackStart, end: trackEnd },
         coordinateName(staging, body, coordinate),
       );
@@ -207,7 +208,7 @@ export function addLaws(
         work,
         term,
         lengthOf(move),
-        tolerance.distance,
+        jumpTolerance.distance,
         film,
         `the place of target ${target}`,
       );
@@ -215,7 +216,7 @@ export function addLaws(
         work,
         term,
         lengthOf(turn),
-        tolerance.angle,
+        jumpTolerance.angle,
         film,
         `the turn of target ${target}`,
       );

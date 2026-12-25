@@ -19,7 +19,6 @@ export function findClipNeighbours(
   const last: number = frames.length - 1;
   const { time } = frames[index]!;
   if (
-    side === undefined &&
     repeats &&
     last > 1 &&
     (index === 0 ||

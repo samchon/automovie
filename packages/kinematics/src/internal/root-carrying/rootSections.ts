@@ -7,8 +7,8 @@ import type {
 
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { holdOf } from "../contact-resting/holdOf";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
+import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IRootSection } from "./IRootSection";
@@ -171,7 +171,7 @@ function depthOf(
     : (holderLink(staging, body, holder)?.body ?? -1);
   const beside: readonly number[] = ways.flatMap(({ way, interval }) =>
     way.frame.type === "fixed" && way.frame.body === body && way.frame.link === 0 && interval.start <= end && start <= interval.end
-      ? bodiesOfFrame(way.in)
+      ? liveBodiesOfFrame(way.in, schedule.seconds, Math.max(start, interval.start))
       : [],
   );
   const sources: readonly number[] = [bearer, ...beside].filter(

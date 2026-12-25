@@ -2,15 +2,20 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
+import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { IRootSection } from "./IRootSection";
 
 /**
  * Bodies whose whole movement a section reads: what bears its body, and those in whose frame its way
  * is stated. A root that rests or that a relation holds reads none.
+ *
+ * When `seconds` is given, `held` sub-frames frozen at or before the section's start are excluded
+ * because they read a past or starting snapshot rather than the body's movement over the section.
  */
 export function sourcesOfSection(
   staging: IAutoMovieResolvedStaging,
-  { body, holder, by }: Pick<IRootSection, "body" | "holder" | "by">,
+  { body, holder, by, interval }: Pick<IRootSection, "body" | "holder" | "by" | "interval">,
+  seconds?: Float64Array,
 ): readonly number[] {
   if (typeof by !== "object" && by !== "base") return [];
   const bearer: number = holder === -1
@@ -18,6 +23,10 @@ export function sourcesOfSection(
     : (holderLink(staging, body, holder)?.body ?? -1);
   return [
     ...(bearer === -1 ? [] : [bearer]),
-    ...(typeof by === "object" ? bodiesOfFrame(by.way.in) : []),
+    ...(typeof by === "object"
+      ? seconds === undefined
+        ? bodiesOfFrame(by.way.in)
+        : liveBodiesOfFrame(by.way.in, seconds, interval.start)
+      : []),
   ];
 }

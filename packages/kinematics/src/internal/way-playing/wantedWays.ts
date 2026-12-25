@@ -49,6 +49,7 @@ export function wantedWays(
         sections,
         frame: way.in,
         interval,
+        pieces,
       },
     );
     if (!within.success) return within;

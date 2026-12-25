@@ -13,6 +13,7 @@ import type { IMoving } from "./IMoving";
 import { activeAt } from "./activeAt";
 import { keptFrames } from "./keptFrames";
 import { placeFramesIn } from "./placeFramesIn";
+import { placeStarts } from "./placeStarts";
 import { readPose } from "./readPose";
 
 /**
@@ -33,11 +34,37 @@ export function frameMotion(
   const bodies: readonly number[] = isMade
     ? [...staging.bodies.keys()]
     : frames.flatMap(bodiesOfFrame);
+  let starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> | null = null;
   const read = (
     at: number,
     from: AutoMovieCompilerSide,
-  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
-    readPose({ passes, staging, pieces, bodies, second: at, side: from });
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+    const found: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+      passes,
+      staging,
+      pieces,
+      bodies,
+      second: at,
+      side: from,
+    });
+    if (!found.success) return found;
+    const missing: readonly number[] = bodies.filter(
+      (body) =>
+        !found.value.bodies.some((one) => one.body === body) &&
+        schedule.seconds[staging.bodies[body]!.from] === at,
+    );
+    if (missing.length === 0) return found;
+    starts ??= placeStarts({ passes, staging });
+    if (!starts.success) return starts;
+    const added: readonly IAutoMovieResolvedPose.IBody[] = starts.value.bodies.filter(
+      ({ body }) => missing.includes(body),
+    );
+    if (added.length === 0) return found;
+    return {
+      success: true,
+      value: { bodies: [...found.value.bodies, ...added] },
+    };
+  };
   const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     second,
     side,

@@ -32,14 +32,14 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const wishes: number = ranks.filter(({ phase }) => phase <= 2).length;
   if (
     guess === null &&
-    solids === null &&
     problem.joints.length === 0 &&
     begun.misses.slice(0, wishes).some(({ most }) => most > 1)
   ) {
     const candidate: IAutoMovieResolvedPose | null = warmPose(problem, begun.pose);
     if (candidate !== null) {
       const warmed: IPoseState = readState(problem, candidate);
-      if (comparePoses(warmed, begun, wishes)) begun = warmed;
+      if (comparePoses(warmed, begun, solids === null ? wishes : 0))
+        begun = warmed;
     }
   }
 

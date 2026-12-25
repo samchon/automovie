@@ -73,7 +73,19 @@ export function preparePairTable(
       return {
         present,
         units: all.filter(({ body }) => present.includes(body)),
-        lawOf: (a, b) => pairLaw(rules, a, b),
+        lawOf: (a, b) => {
+          const law = pairLaw(rules, a, b);
+          if (
+            law !== null &&
+            typeof law !== "string" &&
+            law.statement === -1 &&
+            law.type === "solid" &&
+            staging.staging.clearance === null &&
+            !hasRigRule(rigs, a, b)
+          )
+            return a.body === b.body ? null : "clearance";
+          return law;
+        },
       };
     },
   };
@@ -103,4 +115,26 @@ export function preparePairTable(
       end: to,
     }));
   }
+}
+
+/** Whether a same-body pair has a declared rig relation covering both units. */
+function hasRigRule(
+  rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[],
+  a: ISolidUnit,
+  b: ISolidUnit,
+): boolean {
+  if (a.body !== b.body) return false;
+  const holds = (
+    parts: AutoMovieKinematicsClearanceMeasuring.IParts,
+    unit: ISolidUnit,
+  ): boolean =>
+    parts.links.includes(unit.link) ||
+    unit.numbers.every((number) => parts.solids.includes(number));
+  for (const rule of rigs[a.body]!)
+    if (
+      (holds(rule.a, a) && holds(rule.b, b)) ||
+      (holds(rule.a, b) && holds(rule.b, a))
+    )
+      return true;
+  return false;
 }

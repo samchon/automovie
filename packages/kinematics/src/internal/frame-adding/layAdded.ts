@@ -4,14 +4,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
-import { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { locateFindings } from "../finding-placing/locateFindings";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { addLaws } from "../motion-addition/addLaws";
 import { readsForce } from "../target-solving/readsForce";
 import type { IAddedLayer } from "./IAddedLayer";
 import { followMeasures } from "./followMeasures";
+
+/** Share of the staging tolerance used to discretize added laws so cubic wave fits stay tight. */
+const ADDITION_SHARE: number = 0.1;
 
 /**
  * Lay every addition, and every draw of a manner, over the stated movement.
@@ -77,20 +80,27 @@ export function layAdded(
     masses,
     before: before?.seconds === seconds ? before.follows : [],
   });
-  const laid: ReturnType<typeof AutoMovieKinematicsMotionAddition.add> = locateFindings(
+  const { tolerance } = staging.staging;
+  const laid: ReturnType<typeof addLaws> = locateFindings(
     staging,
     staging.statements,
-    AutoMovieKinematicsMotionAddition.add({
-      staging,
-      schedule,
-      pieces: stated,
-      additions: Int32Array.from(numbers),
-      follows,
-      tolerance: staging.staging.tolerance,
-    }),
+    addLaws(
+      {
+        staging,
+        schedule,
+        pieces: stated,
+        additions: Int32Array.from(numbers),
+        follows,
+        tolerance: {
+          distance: tolerance.distance * ADDITION_SHARE,
+          angle: tolerance.angle * ADDITION_SHARE,
+          time: tolerance.time,
+        },
+      },
+      tolerance,
+    ),
   );
   const { pieces, parts, frames } = laid.value;
-  const { tolerance } = staging.staging;
   const tolerances: readonly Float64Array[] = staging.bodies.map(({ rig }) =>
     Float64Array.from(rig.coordinates, (_, coordinate) =>
       AutoMovieKinematicsCoordinateTolerance.read({

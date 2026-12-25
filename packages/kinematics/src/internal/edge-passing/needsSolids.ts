@@ -4,8 +4,8 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
  * Tell whether a staging can ask for any solid clearance or surface-touch check.
  *
  * Returns `false` when no shared clearance is declared, no rig declares internal
- * solid relations, and no statement asks for a meeting, touch, frame goal, or
- * clearance/inside measure (or when no body carries any solids at all).
+ * solid relations, and no statement asks for a meeting or clearance/inside measure
+ * (or when no body carries any solids at all).
  */
 export function needsSolids(staging: IAutoMovieResolvedStaging): boolean {
   let hasSolid: boolean = false;
@@ -26,13 +26,7 @@ export function needsSolids(staging: IAutoMovieResolvedStaging): boolean {
   for (let i: number = 0; i < staging.statements.length; ++i) {
     const resolved = staging.statements[i]!;
     if (resolved.sets.length > 0) return true;
-    const { statement } = resolved;
-    if (
-      statement.type === "meeting" ||
-      statement.type === "relation" ||
-      (statement.type === "goal" && statement.aim.type === "frame")
-    )
-      return true;
+    if (resolved.statement.type === "meeting") return true;
   }
   return false;
 }

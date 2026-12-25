@@ -142,8 +142,18 @@ export function solveSpan(
           ? fitsMasses(timed, there.value, masses.value)
           : { success: true, value: false };
         if (!fits.success) return fits;
-        const isAnswered: boolean = span.statements.every((statement) =>
-          target.knot.asked.some((part) => part.statements.includes(statement)) || !holdsAt(statement, second),
+        const isAnswered: boolean = span.statements.every(
+          (statement) =>
+            !holdsAt(statement, second) ||
+            (target.knot.asked.some((part) => part.statements.includes(statement)) &&
+              target.knot.parts.every(({ answers }) =>
+                answers.every(
+                  (answer) =>
+                    answer.statement !== statement ||
+                    answer.outcome.type === "met" ||
+                    answer.outcome.type === "impossible",
+                ),
+              )),
         );
         if (
           isAnswered &&

@@ -36,6 +36,7 @@ import { relativeTo } from "../frame-moving/relativeTo";
 import { restMotion } from "../frame-moving/restMotion";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { delaysOfFrame } from "../frame-owners/delaysOfFrame";
+import { heldReadsOfFrame } from "../frame-owners/heldReadsOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
 import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -121,14 +122,17 @@ export function carryRoots(
   };
 
   const givers: readonly IRootSection[] = rootSections(timed, true);
-  const open: IRootSection[] = divideSections(staging, ledSections(givers, led)).filter(
-    ({ body }) => laid.some((one) => one.body === body),
-  );
+  const open: IRootSection[] = divideSections(
+    staging,
+    timed.schedule.seconds,
+    ledSections(givers, led),
+  ).filter(({ body }) => laid.some((one) => one.body === body));
   while (open.length > 0) {
     const { index, section, late }: ReturnType<typeof nextSection> = nextSection(
       staging,
       open,
       done,
+      timed.schedule.seconds,
     );
     open.splice(index, 1);
     const { start, end } = section.interval;
@@ -263,11 +267,20 @@ function listReads(
   return [
     { body, interval: by === "base" ? interval : begin, root: true },
     ...(bearer === -1 ? [] : [{ body: bearer, interval: begin, root: false }]),
-    ...sourcesOfSection(staging, section).map((one) => ({
+    ...sourcesOfSection(staging, section, schedule.seconds).map((one) => ({
       body: one,
       interval: { start: interval.start - wait, end: interval.end },
       root: false,
     })),
+    ...(typeof by === "object"
+      ? heldReadsOfFrame(by.way.in, schedule.seconds, interval.start).map(
+          ({ body: other, second }) => ({
+            body: other,
+            interval: { start: second, end: second },
+            root: false,
+          }),
+        )
+      : []),
   ];
 }
 
@@ -598,12 +611,17 @@ function statedAt(
  */
 function divideSections(
   staging: ITimed["staging"],
+  seconds: Float64Array,
   sections: readonly IRootSection[],
 ): IRootSection[] {
   const divided: IRootSection[] = [];
   for (const section of [...sections].sort((a, b) => a.depth - b.depth)) {
     const { interval } = section;
-    const sources: readonly number[] = sourcesOfSection(staging, section);
+    const sources: readonly number[] = sourcesOfSection(
+      staging,
+      section,
+      seconds,
+    );
     // In a ring a source may stand behind what reads it, so it is looked for among all of them.
     const starts: readonly number[] = [...sections, ...divided]
       .filter((one) => sources.includes(one.body))

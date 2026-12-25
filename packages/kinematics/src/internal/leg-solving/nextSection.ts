@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
+import { heldReadsOfFrame } from "../frame-owners/heldReadsOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
@@ -24,14 +25,27 @@ export function nextSection(
   staging: IAutoMovieResolvedStaging,
   sections: readonly IRootSection[],
   done: readonly IAutoMovieResolvedPieces[],
+  seconds?: Float64Array,
 ): INext {
   const { start } = sections[0]!.interval;
   const waiting: INext[] = [];
   for (const [index, section] of sections.entries()) {
     if (section.interval.start !== start) break;
-    const late: readonly number[] = [...new Set(sourcesOfSection(staging, section))].filter(
+    const liveLate: readonly number[] = [...new Set(sourcesOfSection(staging, section, seconds))].filter(
       (body) => !isKnown(body, section.interval, [section.body]),
     );
+    const heldLate: readonly number[] =
+      seconds !== undefined && typeof section.by === "object"
+        ? heldReadsOfFrame(section.by.way.in, seconds, section.interval.start)
+            .filter(({ body, second }) => {
+              const begin: number = seconds[staging.bodies[body]!.from]!;
+              if (second <= begin && (body === section.body || staging.bodies[body]!.start !== null))
+                return false;
+              return !isKnown(body, { start: second, end: second }, []);
+            })
+            .map(({ body }) => body)
+        : [];
+    const late: readonly number[] = [...new Set([...liveLate, ...heldLate])];
     if (late.length === 0) return { index, section, late };
     waiting.push({ index, section, late });
   }
