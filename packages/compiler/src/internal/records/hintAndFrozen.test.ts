@@ -252,6 +252,13 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       name: "identity.array",
       execute: (_context, { input }) => ({ success: true, value: input }),
     });
+    const outer = db.register<readonly number[], string, never>({
+      name: "outer.delegating",
+      execute: (context, { input }) => {
+        const inner = echo(context, { input });
+        return { success: true, value: inner.success ? `len:${inner.value.length}` : "err" };
+      },
+    });
     try {
       assert.ok(db.submit("", [sequence("s", "a")]).success);
       const getterObj = Object.freeze({
@@ -276,6 +283,18 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       const record = [...db.store.records.values()].find((one) => one.query.name === "identity.array");
       assert.ok(record !== undefined);
       assert.equal(record.owners.input.get(record.key), 8);
+
+      // Outer query whose child identity query marks a reused frozen input array as `kept`
+      // must also remeasure its input and avoid double-counting the shared elements.
+      const frozenInput = Object.freeze([3, 4]);
+      const delegated = read(db, (context) => outer(context, { input: frozenInput }));
+      assert.ok(delegated.success);
+      assert.equal(delegated.value, "len:2");
+      const outerRecord = [...db.store.records.values()].find(
+        (one) => one.query.name === "outer.delegating",
+      );
+      assert.ok(outerRecord !== undefined);
+      assert.equal(outerRecord.owners.input.get(outerRecord.key), 8);
     } finally {
       db.close();
     }

@@ -36,6 +36,7 @@ export function matchesRoot(
       if (!(raw instanceof ArrayBuffer && saved instanceof ArrayBuffer))
         return false;
       try {
+        if (isDetachedBuffer(raw)) return false;
         return sameBytes(new Uint8Array(raw), new Uint8Array(saved));
       } catch {
         return false;
@@ -49,6 +50,7 @@ export function matchesRoot(
       )
         return false;
       try {
+        if (isDetachedBuffer(raw.buffer)) return false;
         if (raw.byteLength !== saved.byteLength) return false;
         if (raw instanceof Float32Array && saved instanceof Float32Array) {
           for (let i: number = 0; i < raw.length; ++i)
@@ -159,6 +161,10 @@ export function matchesRoot(
   }
 
   return match(candidate, existing.node.data, 0);
+}
+
+function isDetachedBuffer(buffer: ArrayBufferLike): boolean {
+  return (buffer as { readonly detached?: boolean }).detached === true;
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {

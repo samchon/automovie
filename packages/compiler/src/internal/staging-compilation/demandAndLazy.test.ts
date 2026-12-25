@@ -552,6 +552,88 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       (dressing, wearer) => dressing.id === "coat-model" && wearer.id === "person-model",
     );
     assert.deepEqual(withWorn.staging.bodies.map((b) => b.id), ["coat", "person"]);
+
+    // 7. `staging.end` / `body.exists` naming a dynamic instant bounded by `b`'s edge retains `b`
+    // and the instant, while independent bodies sharing fixed instants still prune cleanly.
+    const dynamicEndStaging: IAutoMovieStaging = {
+      type: "staging",
+      id: "dynamic-end",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: at("done"),
+      bodies: [bodyOf("a"), bodyOf("b"), bodyOf("c")],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "mid", at: { type: "second", second: 1 } },
+        {
+          type: "instant",
+          id: "done",
+          bounds: [{ after: { type: "edge", statement: "moveB", side: "end" }, least: 0 }],
+        },
+        {
+          type: "path",
+          id: "moveB",
+          during: { type: "interval", from: at("start"), to: at("mid") },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "b" },
+            in: { type: "world" },
+            points: [{ place: { x: 1, y: 0, z: 0 } }],
+            attitude: { type: "free" },
+          },
+        },
+        {
+          type: "path",
+          id: "moveC",
+          during: { type: "interval", from: at("start"), to: at("mid") },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "c" },
+            in: { type: "world" },
+            points: [{ place: { x: 2, y: 0, z: 0 } }],
+            attitude: { type: "free" },
+          },
+        },
+      ],
+    };
+    const withDynamicEnd = pruneStagingForDemand(dynamicEndStaging, demandA);
+    assert.deepEqual(withDynamicEnd.staging.bodies.map((b) => b.id), ["a", "b"]);
+    assert.ok(withDynamicEnd.staging.statements.some((s) => s.id === "done"));
+
+    // 8. `body.exists` naming a dynamic instant bounded by `b` retains `b` and `done`, while dropping `c`.
+    const withDynamicExists = pruneStagingForDemand(
+      {
+        ...dynamicEndStaging,
+        end: at("mid"),
+        bodies: [
+          bodyOf("a", { exists: { type: "interval", from: at("start"), to: at("done") } }),
+          bodyOf("b"),
+          bodyOf("c"),
+        ],
+      },
+      demandA,
+    );
+    assert.deepEqual(withDynamicExists.staging.bodies.map((b) => b.id), ["a", "b"]);
+    assert.ok(withDynamicExists.staging.statements.some((s) => s.id === "done"));
+
+    // 9. Scoped instant path (`"grp/stop"`) falls back safely to unpruned staging.
+    const withScopedEnd = pruneStagingForDemand(
+      {
+        ...baseStaging([bodyOf("a"), bodyOf("b")], [
+          {
+            type: "group",
+            id: "grp",
+            statements: [{ type: "instant", id: "stop", at: { type: "second", second: 2 } }],
+          },
+        ]),
+        end: at("grp/stop"),
+      },
+      demandA,
+    );
+    assert.equal(withScopedEnd.bodyIndices, null);
   });
 
   test("an unaltered path body stays met in reportPlayed even when another body is corrected", (): void => {

@@ -78,11 +78,20 @@ export function pruneStagingForDemand(
     return { staging, bodyIndices: null, statementIndices: null };
 
   // Index every declared statement id (including nested statements inside groups/choices/cycles)
-  // to its enclosing top-level statement index so named statement/relation refs resolve cleanly.
+  // to its enclosing top-level statement index so named statement/relation/instant refs resolve cleanly.
   const statementsById: Map<string, number[]> = new Map();
+  const pureFixedInstants: Set<number> = new Set();
   const flags: { uncertain: boolean } = { uncertain: false };
-  for (let i: number = 0; i < staging.statements.length; ++i)
-    indexStatementIds(staging.statements[i]!, i, statementsById, flags);
+  for (let i: number = 0; i < staging.statements.length; ++i) {
+    const statement = staging.statements[i]!;
+    indexStatementIds(statement, i, statementsById, flags);
+    if (
+      statement.type === "instant" &&
+      statement.at?.type === "second" &&
+      (statement.bounds === undefined || statement.bounds.length === 0)
+    )
+      pureFixedInstants.add(i);
+  }
   if (flags.uncertain)
     return { staging, bodyIndices: null, statementIndices: null };
 
@@ -92,12 +101,18 @@ export function pruneStagingForDemand(
   const bodyToStatements: Map<string, Set<number>> = new Map(
     staging.bodies.map((body) => [body.id, new Set<number>()]),
   );
+  const bodyToPureInstants: Map<string, Set<number>> = new Map(
+    staging.bodies.map((body) => [body.id, new Set<number>()]),
+  );
   const statementToBodies: readonly Set<string>[] = staging.statements.map(
     () => new Set<string>(),
   );
   const statementToStatements: readonly Set<number>[] = staging.statements.map(
     () => new Set<number>(),
   );
+  const statementToPureInstants: readonly Set<number>[] =
+    staging.statements.map(() => new Set<number>());
+  const pureInstantUsedByAny: Set<number> = new Set();
   const keptStatements: Set<number> = new Set();
 
   const linkBodies = (a: string, b: string): void => {
@@ -148,11 +163,16 @@ export function pruneStagingForDemand(
       const targets = statementsById.get(name);
       if (targets === undefined)
         return { staging, bodyIndices: null, statementIndices: null };
-      for (const target of targets) linkBodyStatement(body.id, target);
+      for (const target of targets) {
+        if (pureFixedInstants.has(target)) {
+          bodyToPureInstants.get(body.id)?.add(target);
+          pureInstantUsedByAny.add(target);
+        } else linkBodyStatement(body.id, target);
+      }
     }
   }
 
-  // Scan `staging.end` for edge references to statements.
+  // Scan `staging.end` for instant/edge references to statements.
   if (staging.end !== undefined) {
     const endBodies: Set<string> = new Set();
     const endStmts: Set<string> = new Set();
@@ -164,11 +184,14 @@ export function pruneStagingForDemand(
       const targets = statementsById.get(name);
       if (targets === undefined)
         return { staging, bodyIndices: null, statementIndices: null };
-      for (const target of targets) keptStatements.add(target);
+      for (const target of targets) {
+        if (pureFixedInstants.has(target)) pureInstantUsedByAny.add(target);
+        keptStatements.add(target);
+      }
     }
   }
 
-  // Scan every top-level statement for body refs, named statement/relation refs, and clock seeds.
+  // Scan every top-level statement for body refs, named statement/relation/instant refs, and clock seeds.
   const statementHasRefs: boolean[] = new Array(staging.statements.length).fill(
     false,
   );
@@ -176,7 +199,7 @@ export function pruneStagingForDemand(
     const statement = staging.statements[i]!;
     const refs: Set<string> = new Set();
     const stmtNames: Set<string> = new Set();
-    collectRefs(statement, knownIds, refs, stmtNames, flags);
+    collectRefs(statement, knownIds, refs, stmtNames, flags, true);
     if (statement.type === "influence" && refs.size === 0)
       flags.uncertain = true;
     if (flags.uncertain)
@@ -187,7 +210,12 @@ export function pruneStagingForDemand(
       const targets = statementsById.get(name);
       if (targets === undefined)
         return { staging, bodyIndices: null, statementIndices: null };
-      for (const target of targets) linkStatements(i, target);
+      for (const target of targets) {
+        if (pureFixedInstants.has(target)) {
+          statementToPureInstants[i]!.add(target);
+          pureInstantUsedByAny.add(target);
+        } else linkStatements(i, target);
+      }
     }
     if (isSharedClockOrMandatory(statement)) keptStatements.add(i);
   }
@@ -198,6 +226,8 @@ export function pruneStagingForDemand(
   while (bodyQueue.length > 0 || stmtQueue.length > 0) {
     while (bodyQueue.length > 0) {
       const current: string = bodyQueue.pop()!;
+      for (const pureIdx of bodyToPureInstants.get(current) ?? [])
+        keptStatements.add(pureIdx);
       for (const nextBody of bodyToBodies.get(current) ?? []) {
         if (!keptBodies.has(nextBody)) {
           keptBodies.add(nextBody);
@@ -213,6 +243,8 @@ export function pruneStagingForDemand(
     }
     while (stmtQueue.length > 0) {
       const current: number = stmtQueue.pop()!;
+      for (const pureIdx of statementToPureInstants[current]!)
+        keptStatements.add(pureIdx);
       for (const bodyId of statementToBodies[current]!) {
         if (!keptBodies.has(bodyId)) {
           keptBodies.add(bodyId);
@@ -244,7 +276,10 @@ export function pruneStagingForDemand(
   const statements: IAutoMovieStagingStatement[] = [];
   const statementIndices: number[] = [];
   for (let i: number = 0; i < staging.statements.length; ++i) {
-    if (!statementHasRefs[i] || keptStatements.has(i)) {
+    if (
+      keptStatements.has(i) ||
+      (!statementHasRefs[i] && !pureInstantUsedByAny.has(i))
+    ) {
       statements.push(staging.statements[i]!);
       statementIndices.push(i);
     }
@@ -290,7 +325,7 @@ function indexStatementIds(
 }
 
 /**
- * Collect every declared body id and named statement/relation id referenced
+ * Collect every declared body id and named statement/relation/instant id referenced
  * anywhere inside a value, flagging wildcards or uncertain references.
  */
 function collectRefs(
@@ -299,11 +334,12 @@ function collectRefs(
   bodies: Set<string>,
   statements: Set<string>,
   flags: { uncertain: boolean },
+  isStatementNode: boolean = false,
 ): void {
   if (flags.uncertain || value === null || typeof value !== "object") return;
   if (Array.isArray(value)) {
     for (let i: number = 0; i < value.length; ++i)
-      collectRefs(value[i], knownIds, bodies, statements, flags);
+      collectRefs(value[i], knownIds, bodies, statements, flags, isStatementNode);
     return;
   }
   if (
@@ -319,6 +355,20 @@ function collectRefs(
   ) {
     flags.uncertain = true;
     return;
+  }
+  // Named instant reference (`IAutoMovieInstantNamed`), distinct from declared `IAutoMovieStagingInstant`.
+  if (!isStatementNode && record.type === "instant" && typeof record.id === "string") {
+    if (record.pass !== undefined || record.later !== undefined) {
+      flags.uncertain = true;
+      return;
+    }
+    statements.add(record.id);
+  }
+  if (!isStatementNode && record.type === "edge") {
+    if (record.pass !== undefined || record.later !== undefined) {
+      flags.uncertain = true;
+      return;
+    }
   }
   if (typeof record.body === "string" && knownIds.has(record.body))
     bodies.add(record.body);
@@ -358,7 +408,39 @@ function collectRefs(
   }
   for (const [key, item] of Object.entries(record)) {
     if (key === "location" || key === "rig") continue;
-    collectRefs(item, knownIds, bodies, statements, flags);
+    if (
+      isStatementNode &&
+      record.type === "group" &&
+      key === "statements"
+    ) {
+      collectRefs(item, knownIds, bodies, statements, flags, true);
+      continue;
+    }
+    if (
+      isStatementNode &&
+      ((record.type === "choice" && key === "groups") ||
+        (record.type === "cycle" && key === "members")) &&
+      Array.isArray(item)
+    ) {
+      for (const container of item) {
+        if (container === null || typeof container !== "object") continue;
+        for (const [subKey, subVal] of Object.entries(
+          container as Readonly<Record<string, unknown>>,
+        )) {
+          if (subKey === "location") continue;
+          collectRefs(
+            subVal,
+            knownIds,
+            bodies,
+            statements,
+            flags,
+            subKey === "statements",
+          );
+        }
+      }
+      continue;
+    }
+    collectRefs(item, knownIds, bodies, statements, flags, false);
   }
 }
 

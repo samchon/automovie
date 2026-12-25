@@ -282,4 +282,30 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
     [...f2.value.roots.values()][0]!.node.fields.get("data"),
     [...f1.value.roots.values()][0]!.node.fields.get("data"),
   );
+
+  // Detached empty typed arrays and ArrayBuffers must not fast-match attached empty ones.
+  const emptyAttached = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, data: new Float32Array(0), raw: new ArrayBuffer(0) } as IAutoMovieSequence],
+    2,
+  );
+  assert.ok(emptyAttached.success);
+  const detachedView = new Float32Array(new ArrayBuffer(0));
+  structuredClone(detachedView.buffer, { transfer: [detachedView.buffer] });
+  const withDetachedView = stage(
+    emptyAttached.value,
+    [{ ...sequence, data: detachedView, raw: new ArrayBuffer(0) } as IAutoMovieSequence],
+    3,
+  );
+  assert.ok(!withDetachedView.success);
+  assert.equal(withDetachedView.errors[0]!.kind, "unsupported");
+  const detachedBuf = new ArrayBuffer(0);
+  structuredClone(detachedBuf, { transfer: [detachedBuf] });
+  const withDetachedBuf = stage(
+    emptyAttached.value,
+    [{ ...sequence, data: new Float32Array(0), raw: detachedBuf } as IAutoMovieSequence],
+    4,
+  );
+  assert.ok(!withDetachedBuf.success);
+  assert.equal(withDetachedBuf.errors[0]!.kind, "unsupported");
 });

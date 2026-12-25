@@ -3,6 +3,7 @@ import type { IEdge } from "./IEdge";
 import type { IPlace } from "./IPlace";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
+import type { IStore } from "./IStore";
 import { SHARED_STORE } from "./SHARED_STORE";
 import { acceptAnswer } from "./acceptAnswer";
 import { charge } from "./charge";
@@ -26,14 +27,10 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   const { answer, edges, input, fromShared }: typeof props = props;
   const accepted: IAnswer = acceptAnswer(store, record, answer);
   if (input) {
-    // If `acceptAnswer` newly marked `accepted.value` (or a shared object inside
-    // `input.key.input`) as kept, re-measure via `measureValue` so shared elements
-    // are charged once under their kept owners rather than double-counted.
-    const overlappedKept: boolean =
-      accepted.value !== null &&
-      typeof accepted.value === "object" &&
-      store.kept.has(accepted.value) &&
-      (input.objects === undefined || input.objects.has(accepted.value));
+    // If execution (a child query or `acceptAnswer`) newly marked any owned input
+    // object as `kept`, re-measure via `measureValue` so shared elements are
+    // charged once under their kept owners rather than double-counted.
+    const overlappedKept: boolean = hasNewlyKept(store, input.objects);
     const measured =
       !overlappedKept && input.bytes !== undefined && input.owners !== undefined
         ? { bytes: input.bytes, owners: input.owners }
@@ -75,6 +72,17 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     );
   }
   return accepted;
+}
+
+/** True if any owned non-kept input object became `kept` during execution or `acceptAnswer`. */
+function hasNewlyKept(
+  store: IStore,
+  objects: ReadonlySet<object> | undefined,
+): boolean {
+  if (objects === undefined) return true;
+  for (const item of objects)
+    if (store.kept.has(item)) return true;
+  return false;
 }
 
 /** An answer that read nothing holds for every entry and every inline declaration. */
