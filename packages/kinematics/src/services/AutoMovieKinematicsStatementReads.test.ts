@@ -244,6 +244,34 @@ describe("What a statement reads", (): void => {
     assert.deepEqual([led(undefined), led(0), led(1), led(0.5)], [[1, 2], [1], [2], [1, 2]]);
   });
 
+  test("a led fixed body with fewer degrees of freedom than held directions keeps both sides open", (): void => {
+    const slider: IAutoMovieRig = drawRig([-1, 0]);
+    const arm: IAutoMovieRig = drawRig([-1, 0, 1]);
+    const site = (body: number, link: number) => ({
+      type: "fixed" as const,
+      body,
+      link,
+      site: -1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const { staging } = relateBodies({
+      bodies: [
+        { id: "arm", rig: arm, fixed: true },
+        { id: "bow", rig: slider, fixed: true },
+      ],
+      end: 1,
+      relations: [{
+        id: "draws",
+        a: site(0, 2),
+        b: site(1, 1),
+        meet: "frames",
+        lead: 1,
+      }],
+    });
+    const [read] = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })).statements;
+    assert.deepEqual(read?.may.map(({ body }) => body), [0, 1]);
+  });
+
   test("an aimed angle goal reads its toward target without letting the target move for it", (): void => {
     const start = { type: "instant" as const, id: "start" };
     const palm: IAutoMovieFrameReference = { type: "body", body: "person", frame: "palm" };

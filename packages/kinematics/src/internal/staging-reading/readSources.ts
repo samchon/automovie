@@ -52,7 +52,10 @@ export function readSources(
         .slice(0, 2)
         .filter((frame) => trailsFrame(frame) === false);
       if (free.length === 1) goes(free);
-      else if (statement.lead === 0 || statement.lead === 1)
+      else if (
+        (statement.lead === 0 || statement.lead === 1) &&
+        canMeetAlone(staging, frames[statement.lead]!, statement)
+      )
         goes([frames[statement.lead]!]);
       break;
     }
@@ -221,4 +224,37 @@ export function readSources(
     if (atom.type === "frame")
       addFrameEnds(staging, sources, source, atom.frame);
   }
+}
+
+const FRAME_DIRECTIONS = ["x", "y", "z", "turnX", "turnY", "turnZ"] as const;
+
+/**
+ * Whether a led frame on its own has enough degrees of freedom to meet every constrained
+ * direction of a frame relation. A fixed body whose kinematic chain has fewer movable
+ * coordinates than held directions (such as a 1-DOF bowstring or hinged door) constrains
+ * its leader back, so both sides must remain open in `may`.
+ */
+function canMeetAlone(
+  staging: IAutoMovieResolvedStaging,
+  frame: IAutoMovieResolvedFrame,
+  relation: Extract<
+    IAutoMovieResolvedStatement["statement"],
+    { readonly type: "relation" }
+  >,
+): boolean {
+  if (relation.meet !== "frames" || frame.type !== "fixed" || frame.body < 0)
+    return true;
+  const body = staging.bodies[frame.body]!;
+  if (!body.fixed) return true;
+  const { links, coordinates } = body.rig;
+  let degrees: number = 0;
+  for (let at: number = frame.link; at >= 0; at = links[at]!.parent) {
+    const { first, count } = links[at]!;
+    for (let c: number = first; c < first + count; ++c)
+      if (coordinates[c]!.least !== coordinates[c]!.most) ++degrees;
+  }
+  const held: number = FRAME_DIRECTIONS.filter(
+    (name) => relation.hold?.[name]?.type !== "open",
+  ).length;
+  return degrees >= held;
 }
