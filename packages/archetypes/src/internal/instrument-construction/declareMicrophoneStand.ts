@@ -35,7 +35,8 @@ export function declareMicrophoneStand(
   AutoMovieArchetypeMicrophone.Affordance,
   Dimension
 > {
-  const { clutch, knob } = { ...MICROPHONE_BUILDS.stand, ...params.build };
+  const build = { ...MICROPHONE_BUILDS.stand, ...params.build };
+  const { clutch, knob } = build;
   const colors = { ...MICROPHONE_COLORS, ...params.colors };
   const minHeight: Bind = quantity("minHeight");
   const boom: Bind = form.boom ? quantity("boom") : 0;
@@ -143,7 +144,7 @@ export function declareMicrophoneStand(
               id: "boom",
               shape: {
                 type: "strut" as const,
-                radius: slender,
+                radius: scaled(build.boom, slender),
                 from: clamp,
                 to: { ...clamp, offset: { z: boom } },
               },
@@ -165,7 +166,7 @@ export function declareMicrophoneStand(
           type: "box",
           width: clipWidth,
           height: quantity("clip"),
-          depth: clipWidth,
+          depth: scaled(build.clip, clipWidth),
         },
         color: colors.stand,
       },

@@ -9,6 +9,8 @@ export const MICROPHONE_BUILDS: AutoMovieArchetypeMicrophone.IBuilds = {
   stand: {
     clutch: { thick: 1.4, long: 1.2, turn: 90 },
     knob: { thick: 1.2, reach: 1.5, turn: 180 },
+    boom: 1,
+    clip: 1,
   },
   deskStand: {
     grille: [

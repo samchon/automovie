@@ -287,6 +287,12 @@ export namespace AutoMovieArchetypeMicrophone {
      * upright, of the upper tube's diameter, and the degrees that free the tilt.
      */
     knob: { thick: number; reach: number; turn: number };
+
+    /** A boom's diameter, of the upper tube's. */
+    boom: number;
+
+    /** How deep the clip is, of its width. */
+    clip: number;
   }
 
   /** The builds of what is made of parts whose sizes no maker gives. */
