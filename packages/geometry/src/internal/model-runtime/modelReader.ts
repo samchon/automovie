@@ -19,6 +19,7 @@ import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { rotateVector } from "../rotation/quaternion";
@@ -295,17 +296,14 @@ export function modelReader(
           return { type: "site", frame };
         }
         case "extent": {
-          let along: IAutoMovieVector3 = request.along;
-          if (Math.abs(length(along) - 1) > 8 * Number.EPSILON) {
-            along = normalize(along);
-            if (!length(along))
-              throw new RangeError("A support needs a direction");
+          const along: IAutoMovieVector3 = normalize(request.along);
+          if (!length(along)) throw new RangeError("A support needs a direction");
+          if (!(Math.abs(length(request.along) - 1) <= UNIT_TOLERANCE))
             tell(
               ["along"],
               "Directional support requires a unit axis, so the direction is taken at length one",
               length(request.along),
             );
-          }
           const names = new Set(
             posedParts(record, posed.parts, request.parts, lost("parts")).map(
               (part) => part.id,

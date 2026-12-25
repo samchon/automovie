@@ -31,7 +31,7 @@ export function modelProduct(
       type,
       content: MODEL_CONTENTS[type as ContentDemand["type"]](record),
       demand,
-    } as IContentAsk);
+    } as IContentAsk, issues);
   // The key of the table is the type of the demand, so the reader takes this demand.
   const read = (
     Object.hasOwn(MODEL_PRODUCTS, type) ? MODEL_PRODUCTS[type] : undefined

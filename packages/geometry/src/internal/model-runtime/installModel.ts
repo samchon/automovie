@@ -92,8 +92,8 @@ export function installModel(
     {
       name: "model.contentProduct",
       execute: (context, { input }) =>
-        modelAttempt("model.product", () =>
-          context.service("model." + input.type, contentProduct, input),
+        modelAttempt("model.product", (issues) =>
+          context.service("model." + input.type, (ask: IContentAsk) => contentProduct(ask, issues), input),
         ),
     },
   );

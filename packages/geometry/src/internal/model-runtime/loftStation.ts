@@ -4,9 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { compose, facing } from "../rigid-transforms/transform";
 import {
   add,
+  addScaled,
   cross,
   dot,
   length,
@@ -31,9 +33,10 @@ export function loftStation(
   const [a, b] = form.sections;
   const [first, second] = axes ?? [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
   const x = normalize(first);
-  const z = normalize(second);
+  const lean = dot(x, normalize(second));
+  const z = normalize(addScaled(normalize(second), x, -lean));
   const n = cross(x, z);
-  if (length(n) <= 0 || Math.abs(dot(x, z)) > 16 * Number.EPSILON)
+  if (length(n) <= 0 || Math.abs(lean) > UNIT_TOLERANCE)
     throw new RangeError("Section axes must be orthogonal and nonzero");
   const d = subtract(b.centre, a.centre);
   if (Math.abs(dot(n, d)) <= 0)

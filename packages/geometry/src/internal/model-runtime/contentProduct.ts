@@ -4,19 +4,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { familyFinding } from "../family/familyFinding";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { compose } from "../rigid-transforms/transform/compose";
 import { rotateVector } from "../rotation/quaternion";
-import { cross, length, subtract } from "../vectors/vector3";
+import { cross, length, normalize, subtract } from "../vectors/vector3";
 import type { ContentDemand } from "./ContentDemand";
 import type { IContentAsk } from "./IContentAsk";
 import type { IModelRecord } from "./IModelRecord";
+import type { ModelIssues } from "./ModelIssues";
 import { modelDrivers } from "./modelDrivers";
 import { restExtent } from "./restExtent";
 
-/** Compute a product that reads no id, name or look of the model. */
+/** Compute a product that reads no id, name or look of the model. A direction of another length than one is told and read as a direction. */
 export function contentProduct(
-  ask: IContentAsk,
+  ask: IContentAsk, issues: ModelIssues,
 ): IAutoMovieModelProducts[ContentDemand["type"]] {
   switch (ask.type) {
     case "restExtent":
@@ -29,13 +32,20 @@ export function contentProduct(
       ]);
     case "drivenParts":
       return modelDrivers(ask.content);
-    case "moment":
+    case "moment": {
+      const size: number = length(ask.demand.direction);
+      if (!(Math.abs(size - 1) <= UNIT_TOLERANCE)) issues.warnings.push({
+        ...familyFinding("model.product", "range", ["direction"], size,
+          "The direction of an axis has length one, so this one is taken at that length.", "Give a direction of length one."),
+        severity: "warning",
+      });
       return moment(
         ask.content.moments,
         Object.keys(ask.content.moments),
         ask.demand.point,
         ask.demand.direction,
       );
+    }
     case "jointMoment":
     case "jointResistance": {
       const { content, demand } = ask;
@@ -81,10 +91,10 @@ export function contentProduct(
   }
 
   function moment(
-    moments: IModelRecord["moments"], ids: readonly string[], point: IAutoMovieVector3, direction: IAutoMovieVector3,
+    moments: IModelRecord["moments"], ids: readonly string[], point: IAutoMovieVector3, along: IAutoMovieVector3,
   ): number {
-    if (Math.abs(length(direction) - 1) > 8 * Number.EPSILON)
-      throw new RangeError("Expected a unit axis");
+    const direction: IAutoMovieVector3 = normalize(along);
+    if (!length(direction)) throw new RangeError("An axis needs a direction");
     const rows = ids.filter((id: string): boolean => Object.hasOwn(moments, id)).map(
       (id) => moments[id]!,
     );
