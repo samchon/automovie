@@ -69,7 +69,7 @@ function conducted(meter: string, tempo: number, beats: readonly IBeat[]): IStag
   const [first, ...others] = [LIFT, ...beats].map(([inward, up], index) =>
     propAct.comes(tip, shifted(worldAt({ x: centre.x + size * inward, y: centre.y + size * up, z: centre.z }), undefined, turnedBy("x", 80)), index === 0 ? 0.45 : seconds, propAct.nearly(20)));
   return companyCase(`music-conduct-${meter}-at-${tempo}`, {
-    seconds: 0.3 + 0.45 + (beats.length + 0.6) * seconds, things: () => [inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id: "baton", kind: "baton", radius: 0.004, length: 0.35, mass: 0.015 }))],
+    seconds: 0.3 + 0.45 + (beats.length + 0.6) * seconds, things: () => [inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id: "baton", kind: "baton", radius: 0.004, length: 0.35, tipLength: 0.3, mass: 0.015 }))],
     does: () => [
       inHand.holds("baton", barGrip.join("right", { on: onPart("baton", "grip"), radius: 0.004, hold: "firm" })), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
       propAct.passes("beats", BEGIN, [first!, ...others]),

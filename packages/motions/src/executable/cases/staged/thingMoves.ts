@@ -12,6 +12,7 @@ import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMoti
 import { bodySeen as seen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { levelOf } from "./levelOf";
+import { promised } from "./promised";
 
 /**
  * `AutoMovieMotionTravel` for a thing or an animal that was placed facing ahead: the act
@@ -22,6 +23,32 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = 
   const frame: IAutoMovieFrameReference = levelOf(thing);
   const [first, ...others] = marks;
   const { at: end, x = 0, y = 0, z = 0 }: thingMoves.IMark = marks.at(-1)!;
+  const keyChecks: readonly IAutoMovieStagingStatement[] =
+    others.length === 0 && Object.keys(turns).length === 0 && beats.length === 0
+      ? Object.entries(keys).flatMap(([joint, values]) => {
+          if (values.length === 0) return [];
+          const firstValue: number = values[0]![1];
+          let peak: readonly [number, number] = values[0]!;
+          let bestDelta: number = -1;
+          for (const entry of values) {
+            const delta: number = Math.abs(entry[1] - firstValue);
+            if (delta > bestDelta) {
+              bestDelta = delta;
+              peak = entry;
+            }
+          }
+          const [second, value]: readonly [number, number] = peak;
+          return [
+            promised(
+              `${id} ${joint} reaches peak`,
+              here(),
+              at(STAGE_START.id, second),
+              { type: "coordinate", coordinate: { body: id, ...jointOf(joint) } },
+              { least: value - 0.01, most: value + 0.01 },
+            ),
+          ];
+        })
+      : [];
   return [
     AutoMovieMotionTravel.go({
       id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: [first!, ...others], faces, lasts: lasts ?? null,
@@ -30,7 +57,7 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = 
       keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), pace: { type: "eased" as const }, values })),
       beats: beats.map(({ joints, stops, ramp, ...beat }) => ({ ...beat, ramp: ramp ?? beat.period / 2, ...(stops === undefined ? {} : { to: stops }), joints: Object.entries(joints).map(([joint, size]) => ({ ...jointOf(joint), size })) })),
     }),
-    ...(others.length === 0 ? [] : [seen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),
+    ...(others.length === 0 ? keyChecks : [seen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),
   ];
 }
 export namespace thingMoves {

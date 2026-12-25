@@ -118,7 +118,7 @@ function dying(degrees: number, period: number, swings: number, keeps: number, f
 
 const AXLES: readonly string[] = ["frontTruckFrontAxle", "frontTruckRearAxle", "rearTruckFrontAxle", "rearTruckRearAxle"];
 const carriage = () => placed(AutoMovieArchetypeRailCarriage.create({ id: "carriage", seatHeight: 0.45 }));
-const lift = () => placed(AutoMovieArchetypeElevator.create({ id: "lift", mass: 750, wall: 0.05, leaf: 0.03 }, 1));
+const lift = () => placed(AutoMovieArchetypeElevator.create({ id: "lift", mass: 750, wall: 0.05, leaf: 0.03 }, 1), 0.05);
 const cabin = () => placed(AutoMovieArchetypeCableCar.create({ id: "cabin", ...AutoMovieArchetypeCableCar.REFERENCE }), 4);
 
 /** Chosen sizes of a playground, metres and kilograms. */

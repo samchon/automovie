@@ -392,4 +392,69 @@ describe("Staged harness performance and count guards", (): void => {
     assert.ok(Number.isFinite(seated.height));
     assert.ok((seated.body.start?.values?.length ?? 0) >= 6);
   });
+
+  test("findUnfinished checks every shard declaration without compiling non-played entities or duplicate human rigs", (): void => {
+    let rigCalls: number = 0;
+    let entityCalls: number = 0;
+    const fakeCompiler = {
+      model: {
+        product: (_decl: unknown, req: { readonly type: string }) => {
+          if (req.type === "rig") {
+            rigCalls++;
+            return { success: true, value: fakeHumanRig(0.95), warnings: [] };
+          }
+          entityCalls++;
+          return {
+            success: true,
+            value: { root: { frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },
+            warnings: [],
+          };
+        },
+      },
+    } as unknown as AutoMovieCompiler;
+
+    const propDecl = { type: "model", id: "prop", parts: [] } as unknown as IAutoMovieModelDeclaration;
+    const makeCase = (name: string, withOutcome: boolean): IStagedCase => ({
+      name,
+      stage: (person) => {
+        const a = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
+        const b = placePerson({ id: "b", person, at: { x: 0, y: 0, z: 1 } });
+        const prop = placeModel({ declaration: propDecl, at: { x: 0, y: 0, z: 0.5 } });
+        return {
+          seconds: 1,
+          bodies: [a.body, b.body, prop.body],
+          declarations: [a.declaration, b.declaration, prop.declaration],
+          statements: withOutcome
+            ? [{ type: "condition", id: "ok", required: true, at: { type: "instant", id: "start" }, check: { type: "distance", a: { type: "world" }, b: { type: "world" }, most: 1 } } as unknown as IStagedCase.IStage["statements"][number]]
+            : [{ type: "instant", id: "mark", at: { type: "second", second: 0 } }],
+        };
+      },
+    });
+
+    const cases: readonly IStagedCase[] = [
+      makeCase("selected-good", true),
+      makeCase("unplayed-good", true),
+      makeCase("unplayed-missing-outcome", false),
+    ];
+    const selected: ReadonlySet<string> = new Set(["selected-good"]);
+    const staged: Map<string, IStagedCase.IStage> = new Map();
+    const stageOf = (one: IStagedCase, person: IStagedCase.PersonName): IStagedCase.IStage => {
+      const key: string = runStagedCasesBucket.stageKey(one, person);
+      const kept: IStagedCase.IStage | undefined = staged.get(key);
+      if (kept !== undefined) return kept;
+      const built: IStagedCase.IStage = one.stage(person);
+      staged.set(key, built);
+      return built;
+    };
+
+    const unfinished = withStageCompiler(fakeCompiler, () =>
+      runStagedCasesBucket.findUnfinished(cases, selected, stageOf, () => fakeCompiler),
+    );
+    assert.deepEqual(unfinished, ["unplayed-missing-outcome"]);
+    // Only the selected case compiled its entity and stayed in `staged`.
+    assert.equal(entityCalls, 1);
+    assert.equal(staged.size, 1);
+    // Selected case made 2 rig calls (`a` + `b`); both non-played cases reused 1 cached human rig across 4 `placePerson` calls.
+    assert.equal(rigCalls, 3);
+  });
 });

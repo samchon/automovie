@@ -7,6 +7,7 @@ import { thingMoves } from "./thingMoves";
 export function movedCase(name: string, rows: readonly movedCase.IRow[], beside: () => readonly IPlacedModel[] = () => []): IStagedCase {
   return {
     name,
+    invariant: true,
     stage: () => {
       const made = rows.map(({ make, ...move }) => ({ thing: make(), ...move }));
       const placed: readonly IPlacedModel[] = [...made.map(({ thing }) => thing), ...beside()];

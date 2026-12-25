@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { types } from "node:util";
 import { afterAll, describe, test } from "vitest";
@@ -6,6 +7,7 @@ import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { statesOutcome } from "../../../internal/test/staging/statesOutcome";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
 import type { IStagedCase } from "./IStagedCase";
 import { listStagedCases } from "./listStagedCases";
 
@@ -45,12 +47,10 @@ export function runStagedCasesBucket(bucket: number, buckets: number = runStaged
     });
 
     test("none is unfinished, without a contact, a goal, a way or a condition", (): void => {
-      const unfinished: string[] = [];
-      for (const one of allInShard) {
-        if (!statesOutcome(stageOf(one, UNLIKE_PEOPLE[0]!).statements)) unfinished.push(one.name);
-        if (!selectedNames.has(one.name)) staged.delete(runStagedCasesBucket.stageKey(one, UNLIKE_PEOPLE[0]!));
-      }
-      assert.deepEqual(unfinished, []);
+      assert.deepEqual(
+        runStagedCasesBucket.findUnfinished(allInShard, selectedNames, stageOf, compiler),
+        [],
+      );
     });
 
     test.each(played.map((one) => [one.name, one] as const))("%s reaches what it states", (_, one): void => {
@@ -116,6 +116,71 @@ export namespace runStagedCasesBucket {
   /** Cache key for a staged case and person, collapsing explicitly invariant cases to one entry. */
   export function stageKey(one: IStagedCase, person: IStagedCase.PersonName): string {
     return one.invariant === true ? one.name : `${one.name}\0${person}`;
+  }
+
+  /**
+   * Check that every case in `allInShard` declares at least one outcome statement without compiling
+   * prop/animal/vehicle archetype entities for cases that are not played in the current run.
+   *
+   * Selected cases reuse `stageOf` (keeping their real compiled stage cached for playback). Non-played
+   * cases run under a call-scoped declaration-inspection compiler that caches real human rigs by
+   * parameter profile and answers entity root queries directly without compiling archetypes.
+   */
+  export function findUnfinished(
+    allInShard: readonly IStagedCase[],
+    selectedNames: ReadonlySet<string>,
+    stageOf: (one: IStagedCase, person: IStagedCase.PersonName) => IStagedCase.IStage,
+    realCompiler: () => AutoMovieCompiler,
+  ): readonly string[] {
+    const person: IStagedCase.PersonName = UNLIKE_PEOPLE[0]!;
+    const rigCache: Map<string, unknown> = new Map();
+    const inspectCompiler = {
+      model: {
+        product: (
+          declaration: Readonly<Record<string, unknown>>,
+          request: { readonly type: string },
+        ): unknown => {
+          if (request.type === "entity") {
+            return {
+              success: true,
+              value: {
+                root: {
+                  frame: {
+                    position: { x: 0, y: 1, z: 0 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                },
+              },
+              warnings: [],
+            };
+          }
+          if (request.type === "rig") {
+            const key: string = JSON.stringify({ ...declaration, id: "" });
+            const kept: unknown = rigCache.get(key);
+            if (kept !== undefined) return kept;
+            const built: unknown = realCompiler().model.product(
+              declaration as Parameters<AutoMovieCompiler["model"]["product"]>[0],
+              request as Parameters<AutoMovieCompiler["model"]["product"]>[1],
+            );
+            rigCache.set(key, built);
+            return built;
+          }
+          return realCompiler().model.product(
+            declaration as Parameters<AutoMovieCompiler["model"]["product"]>[0],
+            request as Parameters<AutoMovieCompiler["model"]["product"]>[1],
+          );
+        },
+      },
+    } as unknown as AutoMovieCompiler;
+
+    const unfinished: string[] = [];
+    for (const one of allInShard) {
+      const stage: IStagedCase.IStage = selectedNames.has(one.name)
+        ? stageOf(one, person)
+        : withStageCompiler(inspectCompiler, (): IStagedCase.IStage => one.stage(person));
+      if (!statesOutcome(stage.statements)) unfinished.push(one.name);
+    }
+    return unfinished;
   }
 
   /** Whether the environment requests playing every case in every family (full sharded sweep). */
