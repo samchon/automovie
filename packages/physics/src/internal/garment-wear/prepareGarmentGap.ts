@@ -37,8 +37,15 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
   );
   let surface: ReturnType<typeof surfaceOf> | undefined;
   let nearest: ReturnType<typeof prepareGarmentDistance> | undefined;
+  let enclosed: boolean | undefined;
   /** Whether some vertex of a cloth lies in the body. */
   function reachesInto({ positions }: IAutoMovieMesh): boolean {
+    if (
+      !(enclosed ??=
+        hasNonDegenerateFace(beneath) &&
+        rimOf(beneath).indices!.length === 0)
+    )
+      return false;
     nearest ??= prepareGarmentDistance(inner, false);
     for (let i: number = 0; i < positions.length; i += 3)
       if (nearest([positions[i]!, positions[i + 1]!, positions[i + 2]!]).gap < 0) return true;
@@ -220,16 +227,37 @@ function reach(
 /** The edges that only one face has, each as a face without area. */
 function rimOf(mesh: IAutoMovieMesh): IAutoMovieMesh {
   const single: Map<string, readonly [number, number]> = new Map();
-  for (let i: number = 0; i < mesh.indices!.length; ++i) {
-    const from: number = mesh.indices![i]!;
-    const to: number = mesh.indices![i - (i % 3) + ((i + 1) % 3)]!;
-    const key: string = keyOf(from, to);
-    if (!single.delete(key)) single.set(key, [from, to]);
+  const indices = mesh.indices!;
+  for (let t: number = 0; t + 2 < indices.length; t += 3) {
+    const a: number = indices[t]!;
+    const b: number = indices[t + 1]!;
+    const c: number = indices[t + 2]!;
+    if (a === b || b === c || c === a) continue;
+    for (const [from, to] of [
+      [a, b],
+      [b, c],
+      [c, a],
+    ] as const) {
+      const key: string = keyOf(from, to);
+      if (!single.delete(key)) single.set(key, [from, to]);
+    }
   }
   return {
     ...mesh,
     indices: [...single.values()].flatMap(([a, b]) => [a, b, b]),
   };
+}
+
+/** Whether a surface has at least one triangle with three distinct vertices. */
+function hasNonDegenerateFace(mesh: IAutoMovieMesh): boolean {
+  const indices = mesh.indices!;
+  for (let t: number = 0; t + 2 < indices.length; t += 3) {
+    const a: number = indices[t]!;
+    const b: number = indices[t + 1]!;
+    const c: number = indices[t + 2]!;
+    if (a !== b && b !== c && c !== a) return true;
+  }
+  return false;
 }
 
 function pointOf({ positions }: IAutoMovieMesh, vertex: number): number[] {

@@ -92,3 +92,29 @@ test("edges that only graze each other lie at zero", (): void => {
   assert.ok(distance <= 0);
   near(at.z, 0);
 });
+
+test("an open surface marked solid encloses no body and measures a clear cloth's gap", (): void => {
+  const openSkin: IAutoMovieGarmentSolver.ISurface = {
+    positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+    indices: [0, 1, 2, 0, 2, 3],
+  };
+  const patch = (z: number): IAutoMovieGarmentSolver.ISurface => ({
+    positions: [0.3, 0.1, z, 0.8, 0.1, z, 0.8, 0.6, z],
+    indices: [0, 1, 2],
+  });
+  const measure = prepareGarmentGap({ inner: openSkin, solid: true });
+  const front = measure(patch(0.01));
+  near(front.distance, 0.01);
+  near(front.at.z, 0.01);
+  const back = measure(patch(-0.01));
+  near(back.distance, 0.01);
+  near(back.at.z, -0.01);
+  // A cloth that crosses the open surface still reports its penetration depth below zero.
+  const dipping = measureGarmentGap({
+    outer: sheet(0.6, dip(0.032)),
+    inner: sheet(1, () => 0),
+    solid: true,
+  });
+  near(dipping.distance, -0.012);
+  near(dipping.at.z, -0.012);
+});
