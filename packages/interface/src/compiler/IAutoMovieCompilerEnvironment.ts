@@ -98,7 +98,7 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.IGround,
   ): IAutoMovieResult<IAutoMovieEnvironmentGround | null, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentGround | null>;
 
-  /** Supporting faces in declaration order. OSM2World AttachmentConnector.java:86–105. */
+  /** Supporting faces in declaration order. */
   supports(
     request: IAutoMovieCompilerEnvironment.ISupports,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentSupport[] | null>;
@@ -177,7 +177,7 @@ export interface IAutoMovieCompilerEnvironment {
     Omit<IAutoMovieEnvironmentLightSet, "id"> | null
   >;
 
-  /** Named sets in declaration order. Blender sequencer render.cc:1429–1437. */
+  /** Named sets in declaration order. */
   lightSets(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentLightSet[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentLightSet[] | null>;
@@ -223,7 +223,7 @@ export interface IAutoMovieCompilerEnvironment {
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMoviePropSpec[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMoviePropSpec[] | null>;
 
-  /** Wall attachments. OSM2World AttachmentConnector.java:86–105. */
+  /** Wall attachments. */
   mounts(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieWallMount[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieWallMount[] | null>;
