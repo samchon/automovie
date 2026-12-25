@@ -481,3 +481,83 @@ test("bounds hash collisions, avoids quadratic high-valence pole scans, and prop
   assert.equal(settledPos.holds![2], 1);
   assert.equal(settledPos.holds![2 + ringCount], 1);
 });
+
+test("keeps folds and holds order-independent when a nearer narrow join precedes a wider active join on a concave patch", () => {
+  // Concave waisted cylinder: radius dips inward along y in [-0.04, 0.04] creating
+  // an exterior concave groove of local fold radius ~0.012 m (`detail = 0.01 m`).
+  const makeConcavePart = (): ILoftComposition.IPart => ({
+    type: "part",
+    name: "waist",
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail: 0.01,
+      start: [0, -0.05, 0],
+      end: [0, 0.05, 0],
+      rows: Array.from({ length: 17 }, (_, i) => {
+        const t: number = i / 16;
+        const y: number = -0.04 + 0.08 * t;
+        // Smooth concave groove centered at y = 0 with radius ~0.012 m at bottom.
+        const u: number = y / 0.014;
+        const groove: number = 0.015 / (1 + u * u);
+        const r: number = 0.04 - groove;
+        return Array.from({ length: 24 }, (_, j): AutoMovieVector3Tuple => [
+          r * cosBinary64((Math.PI * j) / 12),
+          y,
+          r * sinBinary64((Math.PI * j) / 12),
+        ]);
+      }),
+    }),
+  });
+  const makeBall = (name: string, cx: number, r: number): ILoftComposition.IPart => ({
+    type: "part",
+    name,
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail: 0.01,
+      rows: Array.from({ length: 9 }, (_, i) => {
+        const level: number = (Math.PI * (i + 1)) / 10;
+        const wide: number = r * sinBinary64(level);
+        return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => [
+          cx + wide * cosBinary64((Math.PI * j) / 8),
+          -r * cosBinary64(level),
+          wide * sinBinary64((Math.PI * j) / 8),
+        ]);
+      }),
+    }),
+  });
+  // At y = 0 on the concave waist, surface sits at x = +0.025.
+  // `narrow` surface sits at x = 0.025 + 0.002 = 0.027 (0.002 m away, width 0.003 m).
+  // `wide` surface sits at x = 0.025 + 0.008 = 0.033 (0.008 m away, width 0.02 m).
+  const narrow = makeBall("narrow", 0.027 + 0.01, 0.01);
+  const wide = makeBall("wide", 0.033 + 0.01, 0.01);
+
+  const narrowFirst = shareLoftSkin({
+    type: "union",
+    radius: 0.02,
+    children: [
+      { type: "union", radius: 0.003, children: [makeConcavePart(), narrow] },
+      wide,
+    ],
+  }) as ILoftComposition.IBlend;
+  const wideFirst = shareLoftSkin({
+    type: "union",
+    radius: 0.02,
+    children: [
+      wide,
+      { type: "union", radius: 0.003, children: [makeConcavePart(), narrow] },
+    ],
+  }) as ILoftComposition.IBlend;
+
+  const waistA = (narrowFirst.children[0] as ILoftComposition.IBlend).children[0] as ILoftComposition.IPart;
+  const waistB = (wideFirst.children[1] as ILoftComposition.IBlend).children[0] as ILoftComposition.IPart;
+  assert.deepEqual(waistA.folds, waistB.folds);
+  assert.deepEqual(waistA.holds, waistB.holds);
+  // Confirm the wider 0.02 m join actually discovered the concave constriction (nonzero fold).
+  let maxFold: number = 0;
+  for (let i: number = 0; i < waistA.folds!.length; ++i) {
+    if (waistA.folds![i]! > maxFold) maxFold = waistA.folds![i]!;
+  }
+  assert.ok(maxFold > 0, `expected wider active join to discover concave fold, got ${maxFold}`);
+});

@@ -1,5 +1,6 @@
 import type { IAutoMovieSource } from "../../../geometry/construction/IAutoMovieSource";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import { ceilLog2Binary64 } from "../../binary64/binary64Operations/ceilLog2Binary64";
 import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { ELLIPSE } from "../engineViewSection/ELLIPSE";
@@ -30,7 +31,7 @@ export function create(
     64,
     Math.max(
       0,
-      Math.ceil(Math.log2((2 * (e[0] + e[1] + e[2] + e[3])) / TOLERANCE)),
+      ceilLog2Binary64((2 * (e[0] + e[1] + e[2] + e[3])) / TOLERANCE),
     ),
   );
   function edge(inside: number, outside: number): number {

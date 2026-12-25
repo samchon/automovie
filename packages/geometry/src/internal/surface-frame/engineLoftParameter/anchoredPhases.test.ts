@@ -33,6 +33,6 @@ test("anchors at crossings inside edges", () => {
 test("refuses a section that never crosses its axis plane", () => {
   assert.throws(
     () => anchoredPhases([[0, 1], [1, 1], [1, 2]], [0, 0], true),
-    /Sagittal phase needs a section crossing its axis plane/,
+    /Anchored phase needs a section crossing its axis plane/,
   );
 });

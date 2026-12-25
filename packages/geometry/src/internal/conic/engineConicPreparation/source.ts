@@ -5,7 +5,7 @@ import { AD } from "../engineConicFieldJet/AD";
 import type { Own } from "./Own";
 import { build } from "./build";
 import { policy } from "./policy";
-import { atan2Binary64 } from "../../binary64/binary64Operations";
+import { atan2Binary64, cbrtBinary64 } from "../../binary64/binary64Operations";
 
 const LOG_EMPTY_OWN: readonly number[] = [];
 
@@ -202,7 +202,7 @@ function sqrt3(reg: Float64Array, d: number, a: number): void {
 function cbrt3(reg: Float64Array, d: number, a: number): void {
   const od: number = d * 3;
   const oa: number = a * 3;
-  const value: number = Math.cbrt(reg[oa]!);
+  const value: number = cbrtBinary64(reg[oa]!);
   const threeSq: number = 3 * (value * value);
   const s: number = reg[oa + 1]! / threeSq;
   reg[od] = value;

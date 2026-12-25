@@ -9,6 +9,7 @@ import { identity } from "../rigid-transforms/transform/identity";
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { scale } from "../vectors/vector3";
 import { fillVessel } from "../vessel-contents/fillVessel";
+import { isClosedOrientedMesh } from "../vessel-contents/isClosedOrientedMesh";
 import type { ModelIssues } from "./ModelIssues";
 
 /**
@@ -23,6 +24,16 @@ export function resolveFillOutput(
   issues: ModelIssues,
 ): IAutoMovieModelOutputFill | null {
   const { repose, density, mass } = to;
+  if (repose !== undefined && (!Number.isFinite(repose) || repose < 0 || repose > 90)) {
+    issues.tell(
+      "model.output",
+      "range",
+      [...path, "to", "repose"],
+      `What lies in ${part.id} needs an angle of repose between 0 and 90 degrees.`,
+      repose,
+    );
+    return null;
+  }
   if (density !== undefined && mass !== undefined) {
     issues.tell(
       "model.output",
@@ -75,8 +86,10 @@ export function resolveFillOutput(
       ? (mesh.indices ??
         Uint32Array.from({ length: mesh.positions.length / 3 }, (_, point) => point))
       : null;
-    const room = mesh && indices && fillVessel({ positions: mesh.positions, indices });
-    if (!room || !(room.volume > 0) || !mesh || !indices) {
+    const closed: boolean =
+      mesh !== null && indices !== null && isClosedOrientedMesh(mesh.positions, indices);
+    const room = closed ? fillVessel({ positions: mesh!.positions, indices: indices! }) : null;
+    if (!room || !Number.isFinite(room.volume) || !(room.volume > 0)) {
       issues.tell(
         "model.output",
         "range",
@@ -89,22 +102,22 @@ export function resolveFillOutput(
     const { rotation } = transform ?? identity();
     const up: IAutoMovieVector3 = rotateVector(inverse(rotation), { x: 0, y: 1, z: 0 });
     let low: number = Infinity;
-    for (let i: number = 0; i < indices.length; ++i) {
-      const point: number = indices[i]!;
+    for (let i: number = 0; i < indices!.length; ++i) {
+      const point: number = indices![i]!;
       const height: number =
-        up.x * mesh.positions[3 * point]! +
-        up.y * mesh.positions[3 * point + 1]! +
-        up.z * mesh.positions[3 * point + 2]!;
+        up.x * mesh!.positions[3 * point]! +
+        up.y * mesh!.positions[3 * point + 1]! +
+        up.z * mesh!.positions[3 * point + 2]!;
       if (height < low) low = height;
     }
     share = Number.isFinite(low) ? room.holds(up, scale(up, low + depth)) : 0;
   } else {
-    if (!Number.isFinite(shareInput!)) {
+    if (!Number.isFinite(shareInput!) || shareInput! < 0 || shareInput! > 1) {
       issues.tell(
         "model.output",
         "range",
         [...path, "to", "share"],
-        `What lies in ${part.id} needs a finite share.`,
+        `What lies in ${part.id} needs a resting share between 0 and 1.`,
         shareInput ?? null,
       );
       return null;

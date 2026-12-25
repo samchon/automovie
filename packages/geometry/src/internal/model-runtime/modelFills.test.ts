@@ -7,6 +7,7 @@ import { assembleTestModel } from "../test/model/assembleTestModel";
 import type { IModelInput } from "./IModelInput";
 import { ModelIssues } from "./ModelIssues";
 import { modelFills } from "./modelFills";
+import { resolveFillOutput } from "./resolveFillOutput";
 
 const room: IAutoMovieModelPart = {
   id: "drink", name: "drink", material: null, attachedBone: null,
@@ -243,8 +244,97 @@ describe("What lies in the rooms of a model", (): void => {
       { type: "fill", part: "drinkRoom", depth: -0.01, mass: 0.2 } as IAutoMovieModelOutput.IDeclared["to"],
       { type: "fill", part: "drinkRoom", share: 0.5, depth: 0.1, mass: 0.2 } as unknown as IAutoMovieModelOutput.IDeclared["to"],
       { type: "fill", part: "drinkRoom", depth: 0.1, density: 1000, mass: 0.2 } as IAutoMovieModelOutput.IDeclared["to"],
+      // Direct share strictly in [0, 1] (no 1e-9 overshoot), even for drawing-only fills.
+      { type: "fill", part: "drinkRoom", share: 1.0000000005 } as IAutoMovieModelOutput.IDeclared["to"],
+      { type: "fill", part: "drinkRoom", share: -1e-12 } as IAutoMovieModelOutput.IDeclared["to"],
+      // Repose strictly in [0, 90].
+      { type: "fill", part: "drinkRoom", share: 0.5, repose: -1 } as IAutoMovieModelOutput.IDeclared["to"],
+      { type: "fill", part: "drinkRoom", share: 0.5, repose: 91 } as IAutoMovieModelOutput.IDeclared["to"],
     ]) {
       assert.throws(() => assembleTestModel(baseInput([{ channel: "filling", factor: 1, to: bad }])));
+    }
+  });
+
+  test("rejects open-top boxes, overflowing density*volume fullMass, overshoot shares, and out-of-range repose", (): void => {
+    // Open-top unit box [0,1]^3 missing its top face at y = 1 (measureBelow still integrates 1.0 m³!).
+    const openTopBox: IAutoMovieModelPart = {
+      id: "openBox",
+      name: "openBox",
+      material: null,
+      attachedBone: null,
+      geometry: {
+        type: "mesh",
+        mesh: {
+          positions: [
+            0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, // bottom (0..3)
+            0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, // top rim (4..7)
+          ],
+          normals: null,
+          uvs: null,
+          indices: new Uint32Array([
+            // Bottom (-Y)
+            0, 1, 2, 0, 2, 3,
+            // Front (+Z)
+            3, 2, 6, 3, 6, 7,
+            // Back (-Z)
+            1, 0, 4, 1, 4, 5,
+            // Left (-X)
+            0, 3, 7, 0, 7, 4,
+            // Right (+X)
+            2, 1, 5, 2, 5, 6,
+          ]),
+          skin: null,
+        },
+      },
+      transform: {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    };
+    const openIssues = new ModelIssues();
+    assert.deepEqual(
+      modelFills({
+        parts: [openTopBox],
+        outputs: [{ channel: "filling", factor: 1, to: { type: "fill", part: "openBox", share: 0.5, density: 1000 } }],
+      }, openIssues),
+      [],
+    );
+    assert.equal(openIssues.errors.length, 1);
+
+    const openDepthIssues = new ModelIssues();
+    assert.equal(
+      resolveFillOutput(
+        openTopBox,
+        { type: "fill", part: "openBox", depth: 0.5, density: 1000 },
+        ["outputs", 0],
+        openDepthIssues,
+      ),
+      null,
+    );
+    assert.equal(openDepthIssues.errors.length, 1);
+
+    // 2 m³ closed box with density 1e308 overflows fullMass to Infinity -> rejected cleanly (no NaN row).
+    const bigBox: IAutoMovieModelPart = {
+      ...room,
+      geometry: { type: "primitive", shape: { type: "box", width: 2, height: 1, depth: 1 } },
+    };
+    const overflowIssues = new ModelIssues();
+    assert.deepEqual(modelFills(scene(1e308, bigBox), overflowIssues), []);
+    assert.equal(overflowIssues.errors.length, 1);
+
+    // Direct share above 1 (even by 5e-10) and repose outside [0, 90] are rejected by modelFills.
+    for (const badTo of [
+      { type: "fill", part: "drink", share: 1.0000000005, mass: 4 } as const,
+      { type: "fill", part: "drink", share: 0.5, density: 1000, repose: -0.1 } as const,
+      { type: "fill", part: "drink", share: 0.5, density: 1000, repose: 90.1 } as const,
+    ]) {
+      const badIssues = new ModelIssues();
+      assert.deepEqual(
+        modelFills({ parts: [room], outputs: [{ channel: "filling", factor: 1, to: badTo }] }, badIssues),
+        [],
+      );
+      assert.equal(badIssues.errors.length, 1);
     }
   });
 });

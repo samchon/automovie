@@ -219,6 +219,7 @@ function settleSkin(
   const pktY: Float64Array = new Float64Array(JOIN_PACKET);
   const pktZ: Float64Array = new Float64Array(JOIN_PACKET);
   const pktLimit: Float64Array = new Float64Array(JOIN_PACKET);
+  const pktSkinLimit: Float64Array = new Float64Array(JOIN_PACKET);
   const pktNearest: Int32Array = new Int32Array(JOIN_PACKET);
   const pktBest: Float64Array = new Float64Array(JOIN_PACKET);
   const pktS1: Float64Array = new Float64Array(JOIN_PACKET);
@@ -250,8 +251,12 @@ function settleSkin(
       let pktCount: number = 0;
       for (let k: number = 0; k < chunkLen; ++k) {
         const best: IBeside | null = chunkBest[k]!;
-        const limit: number = best ? best.far / best.cell * cell : Math.max(cell, width);
-        const reach: number = Math.max(0, limit) + other.solid.rise;
+        const skinLimit: number = best ? (best.far / best.cell) * cell : Math.max(cell, width);
+        const searchLimit: number =
+          chunkBare[k] === 0 && width > chunkFold[k]!
+            ? Math.max(skinLimit, width)
+            : skinLimit;
+        const reach: number = Math.max(0, searchLimit) + other.solid.rise;
         const x: number = chunkX[k]!;
         const y: number = chunkY[k]!;
         const z: number = chunkZ[k]!;
@@ -269,7 +274,8 @@ function settleSkin(
         pktX[pktCount] = lx;
         pktY[pktCount] = ly;
         pktZ[pktCount] = lz;
-        pktLimit[pktCount] = limit;
+        pktLimit[pktCount] = searchLimit;
+        pktSkinLimit[pktCount] = skinLimit;
         ++pktCount;
       }
       if (pktCount === 0) continue;
@@ -299,8 +305,9 @@ function settleSkin(
           pktS1[p]!,
           pktS2[p]!,
         );
-        const limit: number = pktLimit[p]!;
-        if (reading && reading.distance < limit) {
+        const searchLimit: number = pktLimit[p]!;
+        const skinLimit: number = pktSkinLimit[p]!;
+        if (reading && reading.distance < searchLimit) {
           const x: number = chunkX[k]!;
           const y: number = chunkY[k]!;
           const z: number = chunkZ[k]!;
@@ -312,12 +319,14 @@ function settleSkin(
           const joinWidth: number = chunkBare[k] === 1 ? 0 : width;
           if (Math.abs(reading.distance) < joinWidth && joinWidth > chunkFold[k]!)
             chunkFold[k] = joinWidth;
-          const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
-          if (
-            reading.distance < -1e-6 * cell ||
-            chunkNX[k]! * ox + chunkNY[k]! * oy + chunkNZ[k]! * oz > 0
-          )
-            chunkBest[k] = { far: reading.distance, cell, width: joinWidth, fold: chunkFold[k]! };
+          if (reading.distance < skinLimit) {
+            const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
+            if (
+              reading.distance < -1e-6 * cell ||
+              chunkNX[k]! * ox + chunkNY[k]! * oy + chunkNZ[k]! * oz > 0
+            )
+              chunkBest[k] = { far: reading.distance, cell, width: joinWidth, fold: chunkFold[k]! };
+          }
         }
       }
     }

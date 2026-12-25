@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { powerOfTwo } from "./binary64Operations/powerOfTwo";
 import { orient3d } from "./orient3d";
 import { orient3dFilter } from "./orient3dFilter";
 
@@ -30,5 +31,18 @@ describe("orient3dFilter", () => {
       c![0]!, c![1]!, c![2]!, d![0]!, d![1]!, d![2]!,
     );
     assert.ok(settled === 0 || Math.sign(settled) === Math.sign(exact));
+  });
+
+  test("returns undecided on mixed-exponent underflow where plain arithmetic reverses sign", () => {
+    const s: number = powerOfTwo(-600);
+    const t: number = powerOfTwo(-300);
+    const a: readonly number[] = [s, 0, 1];
+    const b: readonly number[] = [0, s, 0];
+    const c: readonly number[] = [t, 0, powerOfTwo(600)];
+    const d: readonly number[] = [0, 0, 0];
+    assert.equal(orient3dFilter(a, b, c, d), 0);
+    const exact: number = orient3d(s, 0, 1, 0, s, 0, t, 0, powerOfTwo(600), 0, 0, 0);
+    assert.ok(exact > 0, `expected positive determinant s - t*s, got ${exact}`);
+    assert.ok(Math.abs(exact - (s - t * s)) <= 1e-15 * s);
   });
 });

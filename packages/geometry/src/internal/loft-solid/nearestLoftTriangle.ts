@@ -1,11 +1,28 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
 
-// Nodes to visit and the conservative lower-bound square distances to them.
-const stack: Int32Array = new Int32Array(128);
-const least: Float64Array = new Float64Array(128);
-// Square distance to the triangle read last and its barycentric shares (s1, s2).
-const shared: Float64Array = new Float64Array(3);
+interface INearestScratch {
+  readonly stack: Int32Array;
+  readonly least: Float64Array;
+  readonly shared: Float64Array;
+}
+
+// Depth-indexed scratch frames isolate reentrant callers cleanly.
+const nearestFrames: INearestScratch[] = [];
+let nearestDepth: number = 0;
+
+function acquireNearestFrame(depth: number): INearestScratch {
+  let frame: INearestScratch | undefined = nearestFrames[depth];
+  if (frame === undefined) {
+    frame = {
+      stack: new Int32Array(128),
+      least: new Float64Array(128),
+      shared: new Float64Array(3),
+    };
+    nearestFrames[depth] = frame;
+  }
+  return frame;
+}
 
 /**
  * Find the nearest triangle index of a lofted solid within `limit` (expanded by
@@ -36,175 +53,180 @@ export function nearestLoftTriangle(
     return -2;
   const { nodes, triangleCoeffs } = solid;
   const slabs: Float64Array | undefined = solid.nodeSlabs;
-  let best: number = limit2;
-  let nearest: number = -1;
-  let s1: number = 0;
-  let s2: number = 0;
+  const { stack, least, shared } = acquireNearestFrame(nearestDepth++);
+  try {
+    let best: number = limit2;
+    let nearest: number = -1;
+    let s1: number = 0;
+    let s2: number = 0;
 
-  // Seed the upper bound from the parent cell's nearest triangle (exact, bit-identical tie order),
-  // and record it so the leaf scan never re-evaluates it a second time.
-  const evaluatedHint: number = hint !== undefined && hint >= 0 ? hint : -1;
-  if (evaluatedHint >= 0) {
-    const d: number =
-      triangleCoeffs !== undefined
-        ? measurePrecomputed(triangleCoeffs, evaluatedHint, x, y, z, limit2)
-        : measure(solid, evaluatedHint, x, y, z);
-    if (d < limit2) {
-      best = d;
-      nearest = evaluatedHint;
-      s1 = shared[1]!;
-      s2 = shared[2]!;
-    }
-  }
-
-  let canUseLeaves: boolean = false;
-  if (
-    limit < Infinity &&
-    leaves !== undefined &&
-    middle !== undefined &&
-    prunedReach !== undefined &&
-    prunedReach >= reach
-  ) {
-    const mx: number = x - middle.x;
-    const my: number = y - middle.y;
-    const mz: number = z - middle.z;
-    const margin: number = prunedReach - reach;
-    canUseLeaves = mx * mx + my * my + mz * mz <= margin * margin;
-  }
-  if (canUseLeaves) {
-    for (let i: number = 0; i < leaves!.length; ++i) {
-      const leaf: number = leaves![i]!;
-      let leafDist: number = boxDistSq(bounds, leaf, x, y, z);
-      if (leafDist >= limit2 || leafDist > best) continue;
-      if (slabs !== undefined) {
-        const s: number = 5 * leaf;
-        if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-          leafDist = refineSlabBound(slabs, s, x, y, z, leafDist);
-          if (leafDist >= limit2 || leafDist > best) continue;
-        }
-      }
-      const first: number = nodes[2 * leaf]!;
-      const end: number = first - nodes[2 * leaf + 1]!;
-      if (triangleCoeffs !== undefined) {
-        for (let k: number = first; k < end; ++k) {
-          if (k === evaluatedHint) continue;
-          const d: number = measurePrecomputed(triangleCoeffs, k, x, y, z, best);
-          if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
-            continue;
-          best = d;
-          nearest = k;
-          s1 = shared[1]!;
-          s2 = shared[2]!;
-        }
-      } else {
-        for (let k: number = first; k < end; ++k) {
-          if (k === evaluatedHint) continue;
-          const d: number = measure(solid, k, x, y, z);
-          if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
-            continue;
-          best = d;
-          nearest = k;
-          s1 = shared[1]!;
-          s2 = shared[2]!;
-        }
+    // Seed the upper bound from the parent cell's nearest triangle (exact, bit-identical tie order),
+    // and record it so the leaf scan never re-evaluates it a second time.
+    const evaluatedHint: number = hint !== undefined && hint >= 0 ? hint : -1;
+    if (evaluatedHint >= 0) {
+      const d: number =
+        triangleCoeffs !== undefined
+          ? measurePrecomputed(triangleCoeffs, evaluatedHint, x, y, z, limit2, shared)
+          : measure(solid, evaluatedHint, x, y, z, shared);
+      if (d < limit2) {
+        best = d;
+        nearest = evaluatedHint;
+        s1 = shared[1]!;
+        s2 = shared[2]!;
       }
     }
-  } else {
-    let nodeDist: number = boxDistSq(bounds, root, x, y, z);
-    if (nodeDist < limit2 && nodeDist <= best && slabs !== undefined) {
-      const s: number = 5 * root;
-      if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0)
-        nodeDist = refineSlabBound(slabs, s, x, y, z, nodeDist);
+
+    let canUseLeaves: boolean = false;
+    if (
+      limit < Infinity &&
+      leaves !== undefined &&
+      middle !== undefined &&
+      prunedReach !== undefined &&
+      prunedReach >= reach
+    ) {
+      const mx: number = x - middle.x;
+      const my: number = y - middle.y;
+      const mz: number = z - middle.z;
+      const margin: number = prunedReach - reach;
+      canUseLeaves = mx * mx + my * my + mz * mz <= margin * margin;
     }
-    if (nodeDist < limit2 && nodeDist <= best) {
-      let node: number = root;
-      let top: number = 0;
-      for (;;) {
-        const first: number = nodes[2 * node]!;
-        const second: number = nodes[2 * node + 1]!;
-        if (second > 0) {
-          let one: number = boxDistSq(bounds, first, x, y, z);
-          let hitOne: boolean = one < limit2 && one <= best;
-          if (hitOne && slabs !== undefined) {
-            const s: number = 5 * first;
-            if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-              one = refineSlabBound(slabs, s, x, y, z, one);
-              hitOne = one < limit2 && one <= best;
-            }
+    if (canUseLeaves) {
+      for (let i: number = 0; i < leaves!.length; ++i) {
+        const leaf: number = leaves![i]!;
+        let leafDist: number = boxDistSq(bounds, leaf, x, y, z);
+        if (leafDist >= limit2 || leafDist > best) continue;
+        if (slabs !== undefined) {
+          const s: number = 5 * leaf;
+          if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+            leafDist = refineSlabBound(slabs, s, x, y, z, leafDist);
+            if (leafDist >= limit2 || leafDist > best) continue;
           }
-          let two: number = boxDistSq(bounds, second, x, y, z);
-          let hitTwo: boolean = two < limit2 && two <= best;
-          if (hitTwo && slabs !== undefined) {
-            const s: number = 5 * second;
-            if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-              two = refineSlabBound(slabs, s, x, y, z, two);
-              hitTwo = two < limit2 && two <= best;
-            }
+        }
+        const first: number = nodes[2 * leaf]!;
+        const end: number = first - nodes[2 * leaf + 1]!;
+        if (triangleCoeffs !== undefined) {
+          for (let k: number = first; k < end; ++k) {
+            if (k === evaluatedHint) continue;
+            const d: number = measurePrecomputed(triangleCoeffs, k, x, y, z, best, shared);
+            if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
+              continue;
+            best = d;
+            nearest = k;
+            s1 = shared[1]!;
+            s2 = shared[2]!;
           }
-          if (hitOne && hitTwo) {
-            // Descend directly into the closer child and defer only the farther one.
-            if (one < two) {
-              stack[top] = second;
-              least[top++] = two;
+        } else {
+          for (let k: number = first; k < end; ++k) {
+            if (k === evaluatedHint) continue;
+            const d: number = measure(solid, k, x, y, z, shared);
+            if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
+              continue;
+            best = d;
+            nearest = k;
+            s1 = shared[1]!;
+            s2 = shared[2]!;
+          }
+        }
+      }
+    } else {
+      let nodeDist: number = boxDistSq(bounds, root, x, y, z);
+      if (nodeDist < limit2 && nodeDist <= best && slabs !== undefined) {
+        const s: number = 5 * root;
+        if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0)
+          nodeDist = refineSlabBound(slabs, s, x, y, z, nodeDist);
+      }
+      if (nodeDist < limit2 && nodeDist <= best) {
+        let node: number = root;
+        let top: number = 0;
+        for (;;) {
+          const first: number = nodes[2 * node]!;
+          const second: number = nodes[2 * node + 1]!;
+          if (second > 0) {
+            let one: number = boxDistSq(bounds, first, x, y, z);
+            let hitOne: boolean = one < limit2 && one <= best;
+            if (hitOne && slabs !== undefined) {
+              const s: number = 5 * first;
+              if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+                one = refineSlabBound(slabs, s, x, y, z, one);
+                hitOne = one < limit2 && one <= best;
+              }
+            }
+            let two: number = boxDistSq(bounds, second, x, y, z);
+            let hitTwo: boolean = two < limit2 && two <= best;
+            if (hitTwo && slabs !== undefined) {
+              const s: number = 5 * second;
+              if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+                two = refineSlabBound(slabs, s, x, y, z, two);
+                hitTwo = two < limit2 && two <= best;
+              }
+            }
+            if (hitOne && hitTwo) {
+              // Descend directly into the closer child and defer only the farther one.
+              if (one < two) {
+                stack[top] = second;
+                least[top++] = two;
+                node = first;
+                continue;
+              }
+              stack[top] = first;
+              least[top++] = one;
+              node = second;
+              continue;
+            }
+            if (hitOne) {
               node = first;
               continue;
             }
-            stack[top] = first;
-            least[top++] = one;
-            node = second;
-            continue;
-          }
-          if (hitOne) {
-            node = first;
-            continue;
-          }
-          if (hitTwo) {
-            node = second;
-            continue;
-          }
-        } else {
-          const end: number = first - second;
-          if (triangleCoeffs !== undefined) {
-            for (let k: number = first; k < end; ++k) {
-              if (k === evaluatedHint) continue;
-              const d: number = measurePrecomputed(triangleCoeffs, k, x, y, z, best);
-              if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
-                continue;
-              best = d;
-              nearest = k;
-              s1 = shared[1]!;
-              s2 = shared[2]!;
+            if (hitTwo) {
+              node = second;
+              continue;
             }
           } else {
-            for (let k: number = first; k < end; ++k) {
-              if (k === evaluatedHint) continue;
-              const d: number = measure(solid, k, x, y, z);
-              if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
-                continue;
-              best = d;
-              nearest = k;
-              s1 = shared[1]!;
-              s2 = shared[2]!;
+            const end: number = first - second;
+            if (triangleCoeffs !== undefined) {
+              for (let k: number = first; k < end; ++k) {
+                if (k === evaluatedHint) continue;
+                const d: number = measurePrecomputed(triangleCoeffs, k, x, y, z, best, shared);
+                if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
+                  continue;
+                best = d;
+                nearest = k;
+                s1 = shared[1]!;
+                s2 = shared[2]!;
+              }
+            } else {
+              for (let k: number = first; k < end; ++k) {
+                if (k === evaluatedHint) continue;
+                const d: number = measure(solid, k, x, y, z, shared);
+                if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
+                  continue;
+                best = d;
+                nearest = k;
+                s1 = shared[1]!;
+                s2 = shared[2]!;
+              }
             }
           }
-        }
-        let popped: boolean = false;
-        while (top > 0) {
-          nodeDist = least[--top]!;
-          if (nodeDist < limit2 && nodeDist <= best) {
-            node = stack[top]!;
-            popped = true;
-            break;
+          let popped: boolean = false;
+          while (top > 0) {
+            nodeDist = least[--top]!;
+            if (nodeDist < limit2 && nodeDist <= best) {
+              node = stack[top]!;
+              popped = true;
+              break;
+            }
           }
+          if (!popped) break;
         }
-        if (!popped) break;
       }
     }
+    out[0] = best;
+    out[1] = s1;
+    out[2] = s2;
+    return nearest;
+  } finally {
+    --nearestDepth;
   }
-  out[0] = best;
-  out[1] = s1;
-  out[2] = s2;
-  return nearest;
 }
 
 /** Squared distance from `(x, y, z)` to BVH node AABB `node`. */
@@ -273,6 +295,7 @@ function measurePrecomputed(
   y: number,
   z: number,
   best: number,
+  shared: Float64Array,
 ): number {
   const o: number = k << 4;
   const px: number = x - coeffs[o]!;
@@ -369,7 +392,12 @@ function measurePrecomputed(
 }
 
 function measure(
-  { positions, triangles }: ILoftSolid, k: number, x: number, y: number, z: number,
+  { positions, triangles }: ILoftSolid,
+  k: number,
+  x: number,
+  y: number,
+  z: number,
+  shared: Float64Array,
 ): number {
   const a: number = 3 * triangles[3 * k]!;
   const b: number = 3 * triangles[3 * k + 1]!;

@@ -4,12 +4,32 @@ import type { ILoftSolid } from "./ILoftSolid";
 const PACKET_LEAF_CAP: number = 64;
 const MAX_GATHER_STEPS: number = 256;
 
-// Overwritten on every call (non-cached scratch buffers).
-const gatherStack: Int32Array = new Int32Array(128);
-const packetLeaves: Int32Array = new Int32Array(PACKET_LEAF_CAP);
-const bvhStack: Int32Array = new Int32Array(128);
-const bvhLeast: Float64Array = new Float64Array(128);
-const shared: Float64Array = new Float64Array(3);
+interface IPacketScratch {
+  readonly gatherStack: Int32Array;
+  readonly packetLeaves: Int32Array;
+  readonly bvhStack: Int32Array;
+  readonly bvhLeast: Float64Array;
+  readonly shared: Float64Array;
+}
+
+// Depth-indexed scratch frames isolate reentrant callers (e.g. ArrayLike getters).
+const packetFrames: IPacketScratch[] = [];
+let packetDepth: number = 0;
+
+function acquirePacketFrame(depth: number): IPacketScratch {
+  let frame: IPacketScratch | undefined = packetFrames[depth];
+  if (frame === undefined) {
+    frame = {
+      gatherStack: new Int32Array(128),
+      packetLeaves: new Int32Array(PACKET_LEAF_CAP),
+      bvhStack: new Int32Array(128),
+      bvhLeast: new Float64Array(128),
+      shared: new Float64Array(3),
+    };
+    packetFrames[depth] = frame;
+  }
+  return frame;
+}
 
 /**
  * Evaluate a packet of nearby nearest-triangle queries against one lofted part
@@ -50,267 +70,181 @@ export function nearestLoftTrianglePacket(
   const { bounds, nodes, triangleCoeffs, rise } = solid;
   const slabs: Float64Array | undefined = solid.nodeSlabs;
 
-  const activeIdx: Int32Array = new Int32Array(count);
-  const limit2s: Float64Array = new Float64Array(count);
-  const evalHints: Int32Array = new Int32Array(count);
-  let activeCount: number = 0;
-  let qMinX: number = Infinity;
-  let qMinY: number = Infinity;
-  let qMinZ: number = Infinity;
-  let qMaxX: number = -Infinity;
-  let qMaxY: number = -Infinity;
-  let qMaxZ: number = -Infinity;
-  let maxBest: number = 0;
-  let hasInfinite: boolean = false;
-  let allUseLeaves: boolean =
-    leaves !== undefined && middle !== undefined && prunedReach !== undefined;
+  const frame: IPacketScratch = acquirePacketFrame(packetDepth++);
+  try {
+    const { gatherStack, packetLeaves, bvhStack, bvhLeast, shared } = frame;
+    const activeIdx: Int32Array = new Int32Array(count);
+    const activeX: Float64Array = new Float64Array(count);
+    const activeY: Float64Array = new Float64Array(count);
+    const activeZ: Float64Array = new Float64Array(count);
+    const limit2s: Float64Array = new Float64Array(count);
+    const evalHints: Int32Array = new Int32Array(count);
+    let activeCount: number = 0;
+    let qMinX: number = Infinity;
+    let qMinY: number = Infinity;
+    let qMinZ: number = Infinity;
+    let qMaxX: number = -Infinity;
+    let qMaxY: number = -Infinity;
+    let qMaxZ: number = -Infinity;
+    let maxBest: number = 0;
+    let hasInfinite: boolean = false;
+    let allUseLeaves: boolean =
+      leaves !== undefined && middle !== undefined && prunedReach !== undefined;
 
-  for (let q: number = 0; q < count; ++q) {
-    const qx: number = xs[q]!;
-    const qy: number = ys[q]!;
-    const qz: number = zs[q]!;
-    const lim: number = limits[q]!;
-    const reach: number = (lim > 0 ? lim : 0) + rise;
-    const lim2: number = reach * reach;
-    if (lim < Infinity && reach > 0 && boxDistSq(bounds, 0, qx, qy, qz) >= lim2) {
-      outNearest[q] = -2;
-      outBest[q] = lim2;
-      outS1[q] = 0;
-      outS2[q] = 0;
-      continue;
-    }
-    let best: number = lim2;
-    let nearest: number = -1;
-    let s1: number = 0;
-    let s2: number = 0;
-    const h: number =
-      hints !== undefined ? hints[q]! : defaultHint !== undefined ? defaultHint : -1;
-    const evaluatedHint: number = h >= 0 ? h : -1;
-    if (evaluatedHint >= 0) {
-      const d: number =
-        triangleCoeffs !== undefined
-          ? measurePrecomputed(triangleCoeffs, evaluatedHint, qx, qy, qz, lim2)
-          : measure(solid, evaluatedHint, qx, qy, qz);
-      if (d < lim2) {
-        best = d;
-        nearest = evaluatedHint;
-        s1 = shared[1]!;
-        s2 = shared[2]!;
-      }
-    }
-    outNearest[q] = nearest;
-    outBest[q] = best;
-    outS1[q] = s1;
-    outS2[q] = s2;
-    limit2s[q] = lim2;
-    evalHints[q] = evaluatedHint;
-    activeIdx[activeCount++] = q;
-
-    if (qx < qMinX) qMinX = qx;
-    if (qx > qMaxX) qMaxX = qx;
-    if (qy < qMinY) qMinY = qy;
-    if (qy > qMaxY) qMaxY = qy;
-    if (qz < qMinZ) qMinZ = qz;
-    if (qz > qMaxZ) qMaxZ = qz;
-    if (!Number.isFinite(best)) hasInfinite = true;
-    else if (best > maxBest) maxBest = best;
-
-    if (allUseLeaves) {
-      if (lim < Infinity && prunedReach! >= reach) {
-        const mx: number = qx - middle!.x;
-        const my: number = qy - middle!.y;
-        const mz: number = qz - middle!.z;
-        const margin: number = prunedReach! - reach;
-        if (mx * mx + my * my + mz * mz > margin * margin) allUseLeaves = false;
-      } else {
-        allUseLeaves = false;
-      }
-    }
-  }
-
-  if (activeCount === 0) return;
-
-  let candidateLeaves: Int32Array | null = null;
-  let candidateCount: number = 0;
-
-  if (allUseLeaves) {
-    candidateLeaves = leaves!;
-    candidateCount = leaves!.length;
-  } else if (activeCount >= 2 && !hasInfinite) {
-    // Strictly conservative packet upper bound including binary64 rounding margin.
-    const packetBoundSq: number =
-      maxBest * (1 + 16 * Number.EPSILON) + Number.MIN_VALUE;
-    let rootDist: number = boxToBoxDistSq(bounds, root, qMinX, qMinY, qMinZ, qMaxX, qMaxY, qMaxZ);
-    if (rootDist <= packetBoundSq && slabs !== undefined) {
-      const s: number = 5 * root;
-      if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0)
-        rootDist = refineSlabBoundBox(slabs, s, qMinX, qMinY, qMinZ, qMaxX, qMaxY, qMaxZ, rootDist);
-    }
-    if (rootDist > packetBoundSq) {
-      candidateLeaves = packetLeaves;
-      candidateCount = 0;
-    } else {
-      let stackTop: number = 1;
-      gatherStack[0] = root;
-      let overflow: boolean = false;
-      let steps: number = 0;
-      while (stackTop > 0) {
-        if (++steps > MAX_GATHER_STEPS) {
-          overflow = true;
-          break;
-        }
-        const cur: number = gatherStack[--stackTop]!;
-        let dist: number = boxToBoxDistSq(bounds, cur, qMinX, qMinY, qMinZ, qMaxX, qMaxY, qMaxZ);
-        if (dist > packetBoundSq) continue;
-        if (slabs !== undefined) {
-          const s: number = 5 * cur;
-          if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-            dist = refineSlabBoundBox(slabs, s, qMinX, qMinY, qMinZ, qMaxX, qMaxY, qMaxZ, dist);
-            if (dist > packetBoundSq) continue;
-          }
-        }
-        const first: number = nodes[2 * cur]!;
-        const second: number = nodes[2 * cur + 1]!;
-        if (second < 0) {
-          if (candidateCount === PACKET_LEAF_CAP) {
-            overflow = true;
-            break;
-          }
-          packetLeaves[candidateCount++] = cur;
-        } else {
-          // Visit `first` before `second` in canonical ascending order.
-          gatherStack[stackTop++] = second;
-          gatherStack[stackTop++] = first;
-        }
-      }
-      if (!overflow) candidateLeaves = packetLeaves;
-    }
-  }
-
-  if (candidateLeaves !== null) {
-    for (let a: number = 0; a < activeCount; ++a) {
-      const q: number = activeIdx[a]!;
+    for (let q: number = 0; q < count; ++q) {
       const qx: number = xs[q]!;
       const qy: number = ys[q]!;
       const qz: number = zs[q]!;
-      const lim2: number = limit2s[q]!;
-      const evaluatedHint: number = evalHints[q]!;
-      let best: number = outBest[q]!;
-      let nearest: number = outNearest[q]!;
-      let s1: number = outS1[q]!;
-      let s2: number = outS2[q]!;
-      for (let i: number = 0; i < candidateCount; ++i) {
-        const leaf: number = candidateLeaves[i]!;
-        let leafDist: number = boxDistSq(bounds, leaf, qx, qy, qz);
-        if (leafDist >= lim2 || leafDist > best) continue;
-        if (slabs !== undefined) {
-          const s: number = 5 * leaf;
-          if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-            leafDist = refineSlabBound(slabs, s, qx, qy, qz, leafDist);
-            if (leafDist >= lim2 || leafDist > best) continue;
-          }
-        }
-        const first: number = nodes[2 * leaf]!;
-        const end: number = first - nodes[2 * leaf + 1]!;
-        if (triangleCoeffs !== undefined) {
-          for (let k: number = first; k < end; ++k) {
-            if (k === evaluatedHint) continue;
-            const d: number = measurePrecomputed(triangleCoeffs, k, qx, qy, qz, best);
-            if (d >= lim2 || d > best || (d === best && nearest >= 0 && k >= nearest)) continue;
-            best = d;
-            nearest = k;
-            s1 = shared[1]!;
-            s2 = shared[2]!;
-          }
-        } else {
-          for (let k: number = first; k < end; ++k) {
-            if (k === evaluatedHint) continue;
-            const d: number = measure(solid, k, qx, qy, qz);
-            if (d >= lim2 || d > best || (d === best && nearest >= 0 && k >= nearest)) continue;
-            best = d;
-            nearest = k;
-            s1 = shared[1]!;
-            s2 = shared[2]!;
-          }
+      const lim: number = limits[q]!;
+      const reach: number = (lim > 0 ? lim : 0) + rise;
+      const lim2: number = reach * reach;
+      if (lim < Infinity && reach > 0 && boxDistSq(bounds, 0, qx, qy, qz) >= lim2) {
+        outNearest[q] = -2;
+        outBest[q] = lim2;
+        outS1[q] = 0;
+        outS2[q] = 0;
+        continue;
+      }
+      let best: number = lim2;
+      let nearest: number = -1;
+      let s1: number = 0;
+      let s2: number = 0;
+      const h: number =
+        hints !== undefined ? hints[q]! : defaultHint !== undefined ? defaultHint : -1;
+      const evaluatedHint: number = h >= 0 ? h : -1;
+      if (evaluatedHint >= 0) {
+        const d: number =
+          triangleCoeffs !== undefined
+            ? measurePrecomputed(triangleCoeffs, evaluatedHint, qx, qy, qz, lim2, shared)
+            : measure(solid, evaluatedHint, qx, qy, qz, shared);
+        if (d < lim2) {
+          best = d;
+          nearest = evaluatedHint;
+          s1 = shared[1]!;
+          s2 = shared[2]!;
         }
       }
       outNearest[q] = nearest;
       outBest[q] = best;
       outS1[q] = s1;
       outS2[q] = s2;
-    }
-    return;
-  }
+      limit2s[q] = lim2;
+      evalHints[q] = evaluatedHint;
+      activeX[activeCount] = qx;
+      activeY[activeCount] = qy;
+      activeZ[activeCount] = qz;
+      activeIdx[activeCount++] = q;
 
-  // Per-query BVH fallback (preserves already-evaluated hints and incumbents).
-  for (let a: number = 0; a < activeCount; ++a) {
-    const q: number = activeIdx[a]!;
-    const qx: number = xs[q]!;
-    const qy: number = ys[q]!;
-    const qz: number = zs[q]!;
-    const lim2: number = limit2s[q]!;
-    const evaluatedHint: number = evalHints[q]!;
-    let best: number = outBest[q]!;
-    let nearest: number = outNearest[q]!;
-    let s1: number = outS1[q]!;
-    let s2: number = outS2[q]!;
-    let nodeDist: number = boxDistSq(bounds, root, qx, qy, qz);
-    if (nodeDist < lim2 && nodeDist <= best && slabs !== undefined) {
-      const s: number = 5 * root;
-      if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0)
-        nodeDist = refineSlabBound(slabs, s, qx, qy, qz, nodeDist);
-    }
-    if (nodeDist < lim2 && nodeDist <= best) {
-      let node: number = root;
-      let top: number = 0;
-      for (;;) {
-        const first: number = nodes[2 * node]!;
-        const second: number = nodes[2 * node + 1]!;
-        if (second > 0) {
-          let one: number = boxDistSq(bounds, first, qx, qy, qz);
-          let hitOne: boolean = one < lim2 && one <= best;
-          if (hitOne && slabs !== undefined) {
-            const s: number = 5 * first;
-            if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-              one = refineSlabBound(slabs, s, qx, qy, qz, one);
-              hitOne = one < lim2 && one <= best;
-            }
-          }
-          let two: number = boxDistSq(bounds, second, qx, qy, qz);
-          let hitTwo: boolean = two < lim2 && two <= best;
-          if (hitTwo && slabs !== undefined) {
-            const s: number = 5 * second;
-            if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-              two = refineSlabBound(slabs, s, qx, qy, qz, two);
-              hitTwo = two < lim2 && two <= best;
-            }
-          }
-          if (hitOne && hitTwo) {
-            if (one < two) {
-              bvhStack[top] = second;
-              bvhLeast[top++] = two;
-              node = first;
-              continue;
-            }
-            bvhStack[top] = first;
-            bvhLeast[top++] = one;
-            node = second;
-            continue;
-          }
-          if (hitOne) {
-            node = first;
-            continue;
-          }
-          if (hitTwo) {
-            node = second;
-            continue;
-          }
+      if (qx < qMinX) qMinX = qx;
+      if (qx > qMaxX) qMaxX = qx;
+      if (qy < qMinY) qMinY = qy;
+      if (qy > qMaxY) qMaxY = qy;
+      if (qz < qMinZ) qMinZ = qz;
+      if (qz > qMaxZ) qMaxZ = qz;
+      if (!Number.isFinite(best)) hasInfinite = true;
+      else if (best > maxBest) maxBest = best;
+
+      if (allUseLeaves) {
+        if (lim < Infinity && prunedReach! >= reach) {
+          const mx: number = qx - middle!.x;
+          const my: number = qy - middle!.y;
+          const mz: number = qz - middle!.z;
+          const margin: number = prunedReach! - reach;
+          if (mx * mx + my * my + mz * mz > margin * margin) allUseLeaves = false;
         } else {
-          const end: number = first - second;
+          allUseLeaves = false;
+        }
+      }
+    }
+
+    if (activeCount === 0) return;
+
+    let candidateLeaves: Int32Array | null = null;
+    let candidateCount: number = 0;
+
+    if (allUseLeaves) {
+      candidateLeaves = leaves!;
+      candidateCount = leaves!.length;
+    } else if (activeCount >= 2 && !hasInfinite) {
+      // Strictly conservative packet upper bound including binary64 rounding margin.
+      const packetBoundSq: number =
+        maxBest * (1 + 16 * Number.EPSILON) + Number.MIN_VALUE;
+      let rootDist: number = boxToBoxDistSq(bounds, root, qMinX, qMinY, qMinZ, qMaxX, qMaxY, qMaxZ);
+      if (rootDist <= packetBoundSq && slabs !== undefined) {
+        const s: number = 5 * root;
+        if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0)
+          rootDist = refineSlabBoundBox(slabs, s, qMinX, qMinY, qMinZ, qMaxX, qMaxY, qMaxZ, rootDist);
+      }
+      if (rootDist > packetBoundSq) {
+        candidateLeaves = packetLeaves;
+        candidateCount = 0;
+      } else {
+        let stackTop: number = 1;
+        gatherStack[0] = root;
+        let overflow: boolean = false;
+        let steps: number = 0;
+        while (stackTop > 0) {
+          if (++steps > MAX_GATHER_STEPS) {
+            overflow = true;
+            break;
+          }
+          const cur: number = gatherStack[--stackTop]!;
+          let dist: number = boxToBoxDistSq(bounds, cur, qMinX, qMinY, qMinZ, qMaxX, qMaxY, qMaxZ);
+          if (dist > packetBoundSq) continue;
+          if (slabs !== undefined) {
+            const s: number = 5 * cur;
+            if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+              dist = refineSlabBoundBox(slabs, s, qMinX, qMinY, qMinZ, qMaxX, qMaxY, qMaxZ, dist);
+              if (dist > packetBoundSq) continue;
+            }
+          }
+          const first: number = nodes[2 * cur]!;
+          const second: number = nodes[2 * cur + 1]!;
+          if (second < 0) {
+            if (candidateCount === PACKET_LEAF_CAP) {
+              overflow = true;
+              break;
+            }
+            packetLeaves[candidateCount++] = cur;
+          } else {
+            // Visit `first` before `second` in canonical ascending order.
+            gatherStack[stackTop++] = second;
+            gatherStack[stackTop++] = first;
+          }
+        }
+        if (!overflow) candidateLeaves = packetLeaves;
+      }
+    }
+
+    if (candidateLeaves !== null) {
+      for (let a: number = 0; a < activeCount; ++a) {
+        const q: number = activeIdx[a]!;
+        const qx: number = activeX[a]!;
+        const qy: number = activeY[a]!;
+        const qz: number = activeZ[a]!;
+        const lim2: number = limit2s[q]!;
+        const evaluatedHint: number = evalHints[q]!;
+        let best: number = outBest[q]!;
+        let nearest: number = outNearest[q]!;
+        let s1: number = outS1[q]!;
+        let s2: number = outS2[q]!;
+        for (let i: number = 0; i < candidateCount; ++i) {
+          const leaf: number = candidateLeaves[i]!;
+          let leafDist: number = boxDistSq(bounds, leaf, qx, qy, qz);
+          if (leafDist >= lim2 || leafDist > best) continue;
+          if (slabs !== undefined) {
+            const s: number = 5 * leaf;
+            if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+              leafDist = refineSlabBound(slabs, s, qx, qy, qz, leafDist);
+              if (leafDist >= lim2 || leafDist > best) continue;
+            }
+          }
+          const first: number = nodes[2 * leaf]!;
+          const end: number = first - nodes[2 * leaf + 1]!;
           if (triangleCoeffs !== undefined) {
             for (let k: number = first; k < end; ++k) {
               if (k === evaluatedHint) continue;
-              const d: number = measurePrecomputed(triangleCoeffs, k, qx, qy, qz, best);
+              const d: number = measurePrecomputed(triangleCoeffs, k, qx, qy, qz, best, shared);
               if (d >= lim2 || d > best || (d === best && nearest >= 0 && k >= nearest)) continue;
               best = d;
               nearest = k;
@@ -320,7 +254,7 @@ export function nearestLoftTrianglePacket(
           } else {
             for (let k: number = first; k < end; ++k) {
               if (k === evaluatedHint) continue;
-              const d: number = measure(solid, k, qx, qy, qz);
+              const d: number = measure(solid, k, qx, qy, qz, shared);
               if (d >= lim2 || d > best || (d === best && nearest >= 0 && k >= nearest)) continue;
               best = d;
               nearest = k;
@@ -329,22 +263,120 @@ export function nearestLoftTrianglePacket(
             }
           }
         }
-        let popped: boolean = false;
-        while (top > 0) {
-          nodeDist = bvhLeast[--top]!;
-          if (nodeDist < lim2 && nodeDist <= best) {
-            node = bvhStack[top]!;
-            popped = true;
-            break;
-          }
-        }
-        if (!popped) break;
+        outNearest[q] = nearest;
+        outBest[q] = best;
+        outS1[q] = s1;
+        outS2[q] = s2;
       }
+      return;
     }
-    outNearest[q] = nearest;
-    outBest[q] = best;
-    outS1[q] = s1;
-    outS2[q] = s2;
+
+    // Per-query BVH fallback (preserves already-evaluated hints and incumbents).
+    for (let a: number = 0; a < activeCount; ++a) {
+      const q: number = activeIdx[a]!;
+      const qx: number = activeX[a]!;
+      const qy: number = activeY[a]!;
+      const qz: number = activeZ[a]!;
+      const lim2: number = limit2s[q]!;
+      const evaluatedHint: number = evalHints[q]!;
+      let best: number = outBest[q]!;
+      let nearest: number = outNearest[q]!;
+      let s1: number = outS1[q]!;
+      let s2: number = outS2[q]!;
+      let nodeDist: number = boxDistSq(bounds, root, qx, qy, qz);
+      if (nodeDist < lim2 && nodeDist <= best && slabs !== undefined) {
+        const s: number = 5 * root;
+        if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0)
+          nodeDist = refineSlabBound(slabs, s, qx, qy, qz, nodeDist);
+      }
+      if (nodeDist < lim2 && nodeDist <= best) {
+        let node: number = root;
+        let top: number = 0;
+        for (;;) {
+          const first: number = nodes[2 * node]!;
+          const second: number = nodes[2 * node + 1]!;
+          if (second > 0) {
+            let one: number = boxDistSq(bounds, first, qx, qy, qz);
+            let hitOne: boolean = one < lim2 && one <= best;
+            if (hitOne && slabs !== undefined) {
+              const s: number = 5 * first;
+              if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+                one = refineSlabBound(slabs, s, qx, qy, qz, one);
+                hitOne = one < lim2 && one <= best;
+              }
+            }
+            let two: number = boxDistSq(bounds, second, qx, qy, qz);
+            let hitTwo: boolean = two < lim2 && two <= best;
+            if (hitTwo && slabs !== undefined) {
+              const s: number = 5 * second;
+              if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+                two = refineSlabBound(slabs, s, qx, qy, qz, two);
+                hitTwo = two < lim2 && two <= best;
+              }
+            }
+            if (hitOne && hitTwo) {
+              if (one < two) {
+                bvhStack[top] = second;
+                bvhLeast[top++] = two;
+                node = first;
+                continue;
+              }
+              bvhStack[top] = first;
+              bvhLeast[top++] = one;
+              node = second;
+              continue;
+            }
+            if (hitOne) {
+              node = first;
+              continue;
+            }
+            if (hitTwo) {
+              node = second;
+              continue;
+            }
+          } else {
+            const end: number = first - second;
+            if (triangleCoeffs !== undefined) {
+              for (let k: number = first; k < end; ++k) {
+                if (k === evaluatedHint) continue;
+                const d: number = measurePrecomputed(triangleCoeffs, k, qx, qy, qz, best, shared);
+                if (d >= lim2 || d > best || (d === best && nearest >= 0 && k >= nearest)) continue;
+                best = d;
+                nearest = k;
+                s1 = shared[1]!;
+                s2 = shared[2]!;
+              }
+            } else {
+              for (let k: number = first; k < end; ++k) {
+                if (k === evaluatedHint) continue;
+                const d: number = measure(solid, k, qx, qy, qz, shared);
+                if (d >= lim2 || d > best || (d === best && nearest >= 0 && k >= nearest)) continue;
+                best = d;
+                nearest = k;
+                s1 = shared[1]!;
+                s2 = shared[2]!;
+              }
+            }
+          }
+          let popped: boolean = false;
+          while (top > 0) {
+            nodeDist = bvhLeast[--top]!;
+            if (nodeDist < lim2 && nodeDist <= best) {
+              node = bvhStack[top]!;
+              popped = true;
+              break;
+            }
+          }
+          if (!popped) break;
+        }
+      }
+      outNearest[q] = nearest;
+      outBest[q] = best;
+      outS1[q] = s1;
+      outS2[q] = s2;
+    }
+  } finally {
+    --packetDepth;
   }
 }
 
@@ -471,6 +503,7 @@ function measurePrecomputed(
   y: number,
   z: number,
   best: number,
+  shared: Float64Array,
 ): number {
   const o: number = k << 4;
   const px: number = x - coeffs[o]!;
@@ -566,7 +599,12 @@ function measurePrecomputed(
 }
 
 function measure(
-  { positions, triangles }: ILoftSolid, k: number, x: number, y: number, z: number,
+  { positions, triangles }: ILoftSolid,
+  k: number,
+  x: number,
+  y: number,
+  z: number,
+  shared: Float64Array,
 ): number {
   const a: number = 3 * triangles[3 * k]!;
   const b: number = 3 * triangles[3 * k + 1]!;

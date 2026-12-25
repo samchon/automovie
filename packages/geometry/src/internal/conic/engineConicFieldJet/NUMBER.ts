@@ -1,5 +1,5 @@
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
-import { expBinary64, logBinary64 } from "../../binary64/binary64Operations";
+import { cbrtBinary64, expBinary64, logBinary64 } from "../../binary64/binary64Operations";
 
 /** Scalar algebra with ordinary `Math` semantics. */
 export const NUMBER: IAutoMovieConicFieldJet.IAlgebra<number> = {
@@ -25,7 +25,7 @@ export const NUMBER: IAutoMovieConicFieldJet.IAlgebra<number> = {
   sqrt: Math.sqrt,
 
   /** Numeric cube root. */
-  cbrt: Math.cbrt,
+  cbrt: cbrtBinary64,
 
   /** Numeric natural logarithm. */
   log: logBinary64,

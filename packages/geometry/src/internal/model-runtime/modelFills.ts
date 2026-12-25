@@ -17,6 +17,7 @@ import { scale } from "../vectors/vector3";
 import type { IVesselCut } from "../vessel-contents/IVesselCut";
 import { closedMoments } from "../vessel-contents/closedMoments";
 import { fillVessel } from "../vessel-contents/fillVessel";
+import { isClosedOrientedMesh } from "../vessel-contents/isClosedOrientedMesh";
 import type { ModelIssues } from "./ModelIssues";
 
 /** Steps of the table over the share. In a straight vessel the centre errs by at most a 16th of its height, and that where it is almost empty. */
@@ -53,7 +54,7 @@ export function modelFills(
     }
     const share: number = stated[0]!.to.share;
     for (const { to } of stated) {
-      if (!Number.isFinite(to.share) || to.share < 0 || to.share > 1 + 1e-9) {
+      if (!Number.isFinite(to.share) || to.share < 0 || to.share > 1) {
         issues.tell("model.output", "range", ["outputs"],
           `What lies in ${id} needs a resting share between 0 and 1 to weigh its contents.`, to.share);
         return [];
@@ -67,10 +68,12 @@ export function modelFills(
     const reposes: readonly number[] = stated
       .map(({ to }) => to.repose)
       .filter((value): value is number => value !== undefined);
-    const badRepose: number | undefined = reposes.find((value) => !Number.isFinite(value));
+    const badRepose: number | undefined = reposes.find(
+      (value) => !Number.isFinite(value) || value < 0 || value > 90,
+    );
     if (badRepose !== undefined) {
       issues.tell("model.output", "range", ["outputs"],
-        `What lies in ${id} needs a finite angle of repose.`, badRepose);
+        `What lies in ${id} needs an angle of repose between 0 and 90 degrees.`, badRepose);
       return [];
     }
     if (reposes.length > 1 && reposes.some((value) => value !== reposes[0])) {
@@ -107,14 +110,16 @@ export function modelFills(
     const mesh = geometry.type === "primitive"
       ? tessellateToMesh(geometry.shape)
       : geometry.type === "mesh" ? geometry.mesh : null;
-    const room = mesh && fillVessel({
-      positions: mesh.positions,
-      indices: mesh.indices ??
-        Uint32Array.from({ length: mesh.positions.length / 3 }, (_, point) => point),
-    });
+    const indices = mesh
+      ? (mesh.indices ??
+        Uint32Array.from({ length: mesh.positions.length / 3 }, (_, point) => point))
+      : null;
+    const isClosed: boolean =
+      mesh !== null && indices !== null && isClosedOrientedMesh(mesh.positions, indices);
+    const room = isClosed ? fillVessel({ positions: mesh!.positions, indices: indices! }) : null;
     let fullMass: number;
     if (mass !== undefined) {
-      if (!room || !(room.volume > 0)) {
+      if (!room || !Number.isFinite(room.volume) || !(room.volume > 0)) {
         issues.tell("model.output", "range", ["outputs"],
           `What lies in ${id} weighs nothing here, because it needs a closed room and a mass of at least 0.`, mass);
         return [];
@@ -125,19 +130,19 @@ export function modelFills(
           `What lies in ${id} needs a positive resting share to weigh ${mass} kg.`, mass);
         return [];
       }
-      fullMass = mass / Math.min(1, share);
-      if (!Number.isFinite(fullMass)) {
-        issues.tell("model.output", "range", ["outputs"],
-          `What lies in ${id} cannot derive a finite full mass from share ${share}.`, mass);
-        return [];
-      }
+      fullMass = mass / share;
     } else {
-      if (!room || !(room.volume > 0)) {
+      if (!room || !Number.isFinite(room.volume) || !(room.volume > 0)) {
         issues.tell("model.output", "range", ["outputs"],
           `What lies in ${id} weighs nothing here, because it needs a closed room and a density of at least 0.`, density!);
         return [];
       }
       fullMass = room.volume * density!;
+    }
+    if (!Number.isFinite(fullMass)) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} cannot derive a finite full mass.`, mass !== undefined ? mass : density!);
+      return [];
     }
     const { translation, rotation } = transform ?? identity();
     const place = preparePoint({ position: translation, rotation });

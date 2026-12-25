@@ -3,6 +3,8 @@ export { adjacentFloat64 } from "./adjacentFloat64";
 export { asinBinary64 } from "./asinBinary64";
 export { atan2Binary64 } from "./atan2Binary64";
 export { atanBinary64 } from "./atanBinary64";
+export { cbrtBinary64 } from "./cbrtBinary64";
+export { ceilLog2Binary64 } from "./ceilLog2Binary64";
 export { cosBinary64 } from "./cosBinary64";
 export { decomposeFiniteBinary64 } from "./decomposeFiniteBinary64";
 export { expBinary64 } from "./expBinary64";

@@ -379,4 +379,68 @@ describe("nearestLoftTrianglePacket", (): void => {
       assert.ok(count <= packetX.length);
     }
   });
+
+  test("isolates scratch frames under reentrant ArrayLike getter queries against a second tree", () => {
+    const outerSolid: ILoftSolid = ball([0, 0, 0], 1, 0.2);
+    const innerSolid: ILoftSolid = ball([12, -5, 4], 1.5, 0.2);
+    const outerPart: Pick<ILoftComposition.IPart, "solid" | "root"> = { solid: outerSolid, root: 0 };
+    const innerPart: Pick<ILoftComposition.IPart, "solid" | "root"> = { solid: innerSolid, root: 0 };
+
+    const ox: readonly number[] = [1.05, 0.95, 0.0, -1.02];
+    const oy: readonly number[] = [0.1, -0.1, 1.04, 0.05];
+    const oz: readonly number[] = [0.0, 0.15, -0.05, 0.02];
+    const olim: readonly number[] = [0.5, 0.5, 0.5, 0.5];
+
+    const ix: readonly number[] = [13.6, 12.0, 10.4];
+    const iy: readonly number[] = [-5.0, -3.4, -5.1];
+    const iz: readonly number[] = [4.0, 4.1, 3.9];
+    const ilim: readonly number[] = [0.6, 0.6, 0.6];
+
+    // Reference isolated runs.
+    const refON = new Int32Array(ox.length);
+    const refOB = new Float64Array(ox.length);
+    const refOS1 = new Float64Array(ox.length);
+    const refOS2 = new Float64Array(ox.length);
+    nearestLoftTrianglePacket(outerPart, ox, oy, oz, olim, ox.length, refON, refOB, refOS1, refOS2);
+
+    const refIN = new Int32Array(ix.length);
+    const refIB = new Float64Array(ix.length);
+    const refIS1 = new Float64Array(ix.length);
+    const refIS2 = new Float64Array(ix.length);
+    nearestLoftTrianglePacket(innerPart, ix, iy, iz, ilim, ix.length, refIN, refIB, refIS1, refIS2);
+
+    // Reentrant run: reading outer xs[1] triggers a nested packet query on innerPart.
+    const gotIN = new Int32Array(ix.length);
+    const gotIB = new Float64Array(ix.length);
+    const gotIS1 = new Float64Array(ix.length);
+    const gotIS2 = new Float64Array(ix.length);
+    let nestedCalls: number = 0;
+    const reentrantXs: ArrayLike<number> = {
+      length: ox.length,
+      get 0(): number { return ox[0]!; },
+      get 1(): number {
+        ++nestedCalls;
+        nearestLoftTrianglePacket(innerPart, ix, iy, iz, ilim, ix.length, gotIN, gotIB, gotIS1, gotIS2);
+        return ox[1]!;
+      },
+      get 2(): number { return ox[2]!; },
+      get 3(): number { return ox[3]!; },
+    };
+
+    const gotON = new Int32Array(ox.length);
+    const gotOB = new Float64Array(ox.length);
+    const gotOS1 = new Float64Array(ox.length);
+    const gotOS2 = new Float64Array(ox.length);
+    nearestLoftTrianglePacket(outerPart, reentrantXs, oy, oz, olim, ox.length, gotON, gotOB, gotOS1, gotOS2);
+
+    assert.equal(nestedCalls, 1);
+    assert.deepEqual(gotON, refON);
+    assert.deepEqual(gotOB, refOB);
+    assert.deepEqual(gotOS1, refOS1);
+    assert.deepEqual(gotOS2, refOS2);
+    assert.deepEqual(gotIN, refIN);
+    assert.deepEqual(gotIB, refIB);
+    assert.deepEqual(gotIS1, refIS1);
+    assert.deepEqual(gotIS2, refIS2);
+  });
 });
