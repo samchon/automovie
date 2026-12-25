@@ -8,14 +8,20 @@ import * as path from "node:path";
  * its child process.
  *
  * A module beside the entry, `<entry>.stages.ts`, may export stages of the
- * preparation. When present, the preparation entry and every stage are bundled
- * together in one atomic `esbuild.build({ splitting: true, format: "esm", metafile: true })`
- * snapshot so shared workspace modules are parsed, resolved (including tsconfig
- * path aliases) and emitted once. Each stage's digest hashes its exact emitted
- * entry and transitively imported chunks (failing closed by omitting a stage
- * from `programs` if any non-external dependency cannot be verified in the
- * snapshot), and the child CJS script is linked strictly in memory from the
- * same snapshot so the executed code and stage digests can never drift.
+ * preparation. Each stage gets the digest of its own tree-shaken code from the
+ * same atomic `esbuild.build` snapshot as the child script (zero TOCTOU drift
+ * and full tsconfig/transform fidelity):
+ *
+ * - When `<entry>.stages.ts` consists solely of direct re-exports from distinct
+ *   modules, one atomic `esbuild.build({ splitting: true, format: "esm", metafile: true })`
+ *   bundles the harness and each stage's direct target module together so
+ *   shared workspace chunks are emitted once, hashes each stage's emitted entry
+ *   and transitively imported chunks (failing closed if any non-external chunk
+ *   is missing), and links the child CJS script strictly in memory from the
+ *   same snapshot.
+ * - Otherwise (inline stage definitions or multiple stages from one module),
+ *   one atomic CJS `esbuild.build` bundles the harness and each stage entry
+ *   separately so statement-level tree-shaking keeps sibling stages isolated.
  *
  * @param sentinel The prefix of the line that reports the archive.
  */
@@ -26,11 +32,12 @@ export async function bundlePageArchivePreparation(
   sentinel: string,
 ): Promise<string> {
   const listed: string = entry.replace(/(?=\.[cm]?[jt]sx?$)/u, ".stages");
-  const stages: string[] = listed !== entry && existsSync(listed)
-    ? await readExports(esbuild, root, listed)
-    : [];
+  const listing: IStageListing | null = listed !== entry && existsSync(listed)
+    ? await readStageListing(esbuild, root, listed)
+    : null;
+  const stages: readonly string[] = listing?.exports ?? [];
 
-  if (stages.length === 0) {
+  if (stages.length === 0 || listing === null) {
     const { outputFiles } = await esbuild.build({
       absWorkingDir: root,
       stdin: {
@@ -51,8 +58,70 @@ export async function bundlePageArchivePreparation(
     return `${script}\nmodule.exports.start({});\n`;
   }
 
-  // Single atomic esbuild snapshot covering both the preparation entry and all
-  // stages, sharing workspace chunks across every entry point.
+  // Only use ESM code-splitting when every stage is a direct re-export from a
+  // distinct module: esbuild splits by file reachability, so stages sharing
+  // `<entry>.stages.ts` itself need independent CJS entry tree-shaking to keep
+  // sibling stages isolated when one stage's dependency changes.
+  if (!listing.distinctReExports) {
+    const { outputFiles } = await esbuild.build({
+      absWorkingDir: root,
+      stdin: {
+        contents: harnessSource(entry, sentinel),
+        resolveDir: root,
+        loader: "ts",
+        sourcefile: "prepare-archive.ts",
+      },
+      entryPoints: stages.map((name: string): { in: string; out: string } => ({
+        in: STAGE + name,
+        out: STAGE_OUTPUT + name,
+      })),
+      outdir: root,
+      bundle: true,
+      platform: "node",
+      format: "cjs",
+      target: "es2022",
+      write: false,
+      logLevel: "silent",
+      plugins: [
+        {
+          name: "automovie-stages",
+          setup(build): void {
+            // esbuild reads a filter as a Go expression, and Go has no flag `u`.
+            build.onResolve(
+              { filter: new RegExp(`^${STAGE}`) },
+              ({ path: name }) => ({
+                path: name,
+                namespace: "automovie-stage",
+              }),
+            );
+            build.onLoad(
+              { filter: /./, namespace: "automovie-stage" },
+              ({ path: name }) => ({
+                contents: `export { ${name.slice(STAGE.length)} } from ${specify(listed)};`,
+                resolveDir: root,
+              }),
+            );
+          },
+        },
+      ],
+    });
+    const programs: Record<string, string> = {};
+    let script: string = "";
+    for (const { path: file, text } of outputFiles) {
+      const name: string = path.basename(file, ".js");
+      if (name.startsWith(STAGE_OUTPUT))
+        programs[name.slice(STAGE_OUTPUT.length)] = createHash("sha256")
+          .update(text)
+          .digest("hex");
+      else script = text;
+    }
+    return `${script}\nmodule.exports.start(${JSON.stringify(programs)});\n`;
+  }
+
+  // Single atomic esbuild snapshot covering both the preparation entry and
+  // each stage's direct re-export target (bypassing `<entry>.stages.ts` so
+  // unrelated stages never share a stage-barrel chunk).
+  const listedDir: string = path.dirname(listed);
   const splitResult = await esbuild.build({
     absWorkingDir: root,
     entryPoints: [
@@ -100,10 +169,20 @@ export async function bundlePageArchivePreparation(
           );
           build.onLoad(
             { filter: /./, namespace: "automovie-stage" },
-            ({ path: name }) => ({
-              contents: `export { ${name.slice(STAGE.length)} } from ${specify(listed)};`,
-              resolveDir: root,
-            }),
+            ({ path: name }) => {
+              const stageName: string = name.slice(STAGE.length);
+              const reExport: IStageReExport | undefined =
+                listing.reExports.get(stageName);
+              if (reExport === undefined)
+                throw new Error(`missing stage re-export "${stageName}"`);
+              const contents: string =
+                reExport.imported === "*"
+                  ? `export * as ${reExport.exported} from ${specify(reExport.specifier)};`
+                  : reExport.imported === reExport.exported
+                    ? `export { ${reExport.exported} } from ${specify(reExport.specifier)};`
+                    : `export { ${reExport.imported} as ${reExport.exported} } from ${specify(reExport.specifier)};`;
+              return { contents, resolveDir: listedDir };
+            },
           );
         },
       },
@@ -192,12 +271,29 @@ export async function bundlePageArchivePreparation(
   return `${script}\nmodule.exports.start(${JSON.stringify(programs)});\n`;
 }
 
-async function readExports(
+interface IStageReExport {
+  readonly exported: string;
+  readonly imported: string;
+  readonly specifier: string;
+}
+
+interface IStageListing {
+  readonly exports: readonly string[];
+  readonly reExports: ReadonlyMap<string, IStageReExport>;
+  readonly distinctReExports: boolean;
+}
+
+/**
+ * Transpile the single `.stages` file unbundled to list its exported stage
+ * names and detect whether it consists solely of direct re-exports from
+ * distinct modules.
+ */
+async function readStageListing(
   esbuild: typeof Esbuild,
   root: string,
   listed: string,
-): Promise<string[]> {
-  const { metafile } = await esbuild.build({
+): Promise<IStageListing> {
+  const { outputFiles, metafile } = await esbuild.build({
     absWorkingDir: root,
     entryPoints: [listed],
     outdir: root,
@@ -206,9 +302,78 @@ async function readExports(
     metafile: true,
     logLevel: "silent",
   });
-  return Object.values(metafile.outputs).flatMap(
-    ({ exports }): string[] => exports,
+  const exports: string[] = Object.values(metafile.outputs).flatMap(
+    ({ exports: names }): string[] => names,
   );
+  const rawText: string = outputFiles[0]?.text ?? "";
+  const text: string = rawText.replace(
+    /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu,
+    (token: string): string =>
+      token.startsWith('"') || token.startsWith("'") ? token : "",
+  );
+  const reExports: Map<string, IStageReExport> = new Map();
+
+  const namedReExport: RegExp =
+    /\bexport\s*\{([^}]*)\}\s*from\s*(?:"([^"]+)"|'([^']+)')\s*;?/gu;
+  let remainder: string = text.replace(
+    namedReExport,
+    (_full: string, body: string, dq?: string, sq?: string): string => {
+      const specifier: string = dq ?? sq ?? "";
+      for (const rawClause of body.split(",")) {
+        const clause: string = rawClause.trim();
+        if (clause.length === 0) continue;
+        const parts: string[] = clause.split(/\s+as\s+/u);
+        const imported: string = (parts[0] ?? "").trim();
+        const exported: string = (parts[1] ?? imported).trim();
+        if (IDENTIFIER.test(imported) && IDENTIFIER.test(exported))
+          reExports.set(exported, { exported, imported, specifier });
+      }
+      return "";
+    },
+  );
+
+  const namespaceReExport: RegExp =
+    /\bexport\s*\*\s*as\s+([A-Za-z_$][\w$]*)\s+from\s*(?:"([^"]+)"|'([^']+)')\s*;?/gu;
+  remainder = remainder.replace(
+    namespaceReExport,
+    (_full: string, exported: string, dq?: string, sq?: string): string => {
+      const specifier: string = dq ?? sq ?? "";
+      reExports.set(exported, { exported, imported: "*", specifier });
+      return "";
+    },
+  );
+
+  const listedDir: string = path.dirname(listed);
+  const targets: Set<string> = new Set();
+  let distinctReExports: boolean =
+    remainder.trim().length === 0 &&
+    exports.length > 0 &&
+    reExports.size === exports.length;
+  if (distinctReExports) {
+    for (const name of exports) {
+      const entry: IStageReExport | undefined = reExports.get(name);
+      if (entry === undefined) {
+        distinctReExports = false;
+        break;
+      }
+      const key: string = normalizeSpecifierTarget(listedDir, entry.specifier);
+      if (targets.has(key)) {
+        distinctReExports = false;
+        break;
+      }
+      targets.add(key);
+    }
+  }
+
+  return { exports, reExports, distinctReExports };
+}
+
+function normalizeSpecifierTarget(fromDir: string, specifier: string): string {
+  if (!specifier.startsWith(".")) return `pkg:${specifier}`;
+  const resolved: string = path
+    .resolve(fromDir, specifier)
+    .replace(/\.[cm]?[jt]sx?$/u, "");
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
 
 /**
@@ -295,3 +460,4 @@ const HARNESS_OUTPUT: string = "prepare-archive";
 const HARNESS_MEM: string = "automovie-harness-mem";
 const STAGE: string = "automovie-stage:";
 const STAGE_OUTPUT: string = "stage-";
+const IDENTIFIER: RegExp = /^[A-Za-z_$][\w$]*$/u;
