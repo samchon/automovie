@@ -12,6 +12,7 @@ import { sequence } from "../test/sequence";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
+import { createSharedStore } from "./createSharedStore";
 
 function widthOf(context: IAutoMovieCompilerQueryContext): number {
   const shape = context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.value;
@@ -257,4 +258,138 @@ test("a motion that goes on from another one reads its state at the join alone",
   assert.deepEqual(runs, ["first", "join"]);
   assert.equal(change(1, 6, 3, 5), 60);
   assert.deepEqual(runs, ["first", "join", "second"]);
+});
+
+test("dynamic durability switching, warning-only invalidation, execute throws, and reuse-observer throws leave zero orphans (Item 12)", (): void => {
+  // 1. Dynamic edge switch: child switches from high-durability model to low-durability sequence
+  // with equal answer -> old model edits do 0 work, new sequence edits invalidate parent.
+  const runs: string[] = [];
+  const db: IDatabase = createDatabase();
+  try {
+    assert.ok(db.submit("", [box(5), sequence("flag", "model"), sequence("val", "5")]).success);
+    const dynamicChild = query(db, "dynChild", (context) => {
+      runs.push("dynChild");
+      const mode = context.member("sequence", "flag")?.field("name")?.value;
+      return mode === "model" ? widthOf(context) : numberOf(context, "val");
+    });
+    const dynParent = query(db, "dynParent", (context) => {
+      runs.push("dynParent");
+      return dynamicChild(context, "") * 10;
+    });
+    assert.equal(read(db, (context) => dynParent(context, "")), 50);
+    runs.length = 0;
+
+    // Switch mode from model -> sequence while returning equal value 5 -> parent backdates.
+    assert.ok(db.submit("", { update: [sequence("flag", "seq")] }).success);
+    assert.equal(read(db, (context) => dynParent(context, "")), 50);
+    assert.deepEqual(runs.splice(0), ["dynChild"]);
+
+    // Old source (model) edit now does 0 work!
+    assert.ok(db.submit("", { update: [box(99)] }).success);
+    assert.equal(read(db, (context) => dynParent(context, "")), 50);
+    assert.deepEqual(runs, []);
+
+    // New source (sequence val) edit invalidates both child and parent.
+    assert.ok(db.submit("", { update: [sequence("val", "7")] }).success);
+    assert.equal(read(db, (context) => dynParent(context, "")), 70);
+    assert.deepEqual(runs.splice(0), ["dynChild", "dynParent"]);
+
+    // 2. Warning-only change with equal value invalidates downstream.
+    const warnChild = db.register<string, number, "note">({
+      name: "warn.only",
+      execute: (context) => {
+        const tag = context.member("sequence", "val")?.field("name")?.value as string;
+        return {
+          success: true,
+          value: 42,
+          warnings: [{
+            domain: "compiler",
+            severity: "warning",
+            producer: "warn.only",
+            kind: "note",
+            path: "",
+            segments: [],
+            sources: [],
+            iterations: [],
+            value: tag,
+            expected: "",
+            reason: tag,
+            fix: "",
+          }],
+        };
+      },
+    });
+    let parentWarnRuns: number = 0;
+    const warnParent = db.register<string, string, never>({
+      name: "warn.parent",
+      execute: (context) => {
+        ++parentWarnRuns;
+        const got = warnChild(context, { input: "" });
+        return { success: true, value: got.warnings?.[0]?.reason ?? "" };
+      },
+    });
+    assert.equal(read(db, (context) => warnParent(context, { input: "" })).value, "7");
+    assert.equal(parentWarnRuns, 1);
+    assert.ok(db.submit("", { update: [sequence("val", "8")] }).success);
+    assert.equal(read(db, (context) => warnParent(context, { input: "" })).value, "8");
+    assert.equal(parentWarnRuns, 2);
+
+    // 3. Throw on first execute & on revalidation leaves no busy/orphan residue and retries cleanly.
+    let shouldThrow: boolean = true;
+    const flaky = db.register<string, number, never>({
+      name: "flaky",
+      execute: (context) => {
+        const n = numberOf(context, "val");
+        if (shouldThrow) throw new Error("boom");
+        return { success: true, value: n };
+      },
+    });
+    assert.throws(() => read(db, (context) => flaky(context, { input: "" })), /boom/);
+    assert.equal([...db.store.records.values()].some((r) => r.query.name === "flaky"), false);
+    shouldThrow = false;
+    assert.equal(read(db, (context) => flaky(context, { input: "" })).value, 8);
+    const flakyRec = [...db.store.records.values()].find((r) => r.query.name === "flaky")!;
+    const serialBefore = flakyRec.serial;
+    shouldThrow = true;
+    assert.ok(db.submit("", { update: [sequence("val", "9")] }).success);
+    assert.throws(() => read(db, (context) => flaky(context, { input: "" })), /boom/);
+    assert.equal(flakyRec.busy, false);
+    assert.equal(flakyRec.serial, serialBefore);
+    shouldThrow = false;
+    assert.equal(read(db, (context) => flaky(context, { input: "" })).value, 9);
+  } finally {
+    db.close();
+  }
+
+  // 4. Throwing reuse observer on a shared-store hit (even at capacity 0) leaves 0 zero-serial orphans.
+  const shared = createSharedStore();
+  const producer = createDatabase({ shared });
+  let throwReuse: boolean = true;
+  const consumer = createDatabase({
+    capacity: 0,
+    shared,
+    observe(event) {
+      if (event.type === "reuse" && throwReuse) throw new Error("reuse-abort");
+    },
+  });
+  try {
+    const pQ = producer.register<number, number, never>({
+      name: "shared.orphanCheck",
+      execute: (_context, { input }) => ({ success: true, value: input * 3 }),
+    });
+    const cQ = consumer.register<number, number, never>({
+      name: "shared.orphanCheck",
+      execute: (_context, { input }) => ({ success: true, value: input * 3 }),
+    });
+    assert.equal(read(producer, (context) => pQ(context, { input: 4 })).value, 12);
+    assert.throws(() => read(consumer, (context) => cQ(context, { input: 4 })), /reuse-abort/);
+    assert.equal(consumer.store.records.size, 0);
+    assert.equal(consumer.store.bytes, 0);
+    throwReuse = false;
+    assert.equal(read(consumer, (context) => cQ(context, { input: 4 })).value, 12);
+  } finally {
+    producer.close();
+    consumer.close();
+    shared.close();
+  }
 });

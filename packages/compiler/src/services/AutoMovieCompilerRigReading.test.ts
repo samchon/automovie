@@ -14,6 +14,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieCompiler } from "../AutoMovieCompiler";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
 import { createAdult } from "../internal/test/createAdult";
@@ -378,5 +379,53 @@ describe("The rig of a declaration", (): void => {
     reading.close();
     assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 0.001));
     assert.ok(reading.made.slice(afterColour).includes("rigReading.rig"));
+  });
+
+  test("public model-reference staging skips rigReading.drawn without clearance and computes it once per distinct model when clearance is requested", (): void => {
+    const executed: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
+    const ref = { type: "reference", target: "model", id: "crate" } as const;
+    const baseStaging = (
+      id: string,
+      clearance: { readonly margin: number } | null,
+    ) => ({
+      type: "staging" as const,
+      id,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance,
+      end: { type: "instant" as const, id: "stop" },
+      bodies: [
+        { id: "a", rig: ref, fixed: true, start: { in: { type: "world" as const }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+        { id: "b", rig: ref, fixed: true, start: { in: { type: "world" as const }, place: { position: { x: 2, y: 0, z: 0 }, rotation: still } } },
+      ],
+      statements: [{ type: "instant" as const, id: "stop", at: { type: "second" as const, second: 1 } }],
+    });
+    try {
+      assert.ok(
+        compiler.replace([
+          crate,
+          baseStaging("no-clear", null),
+          baseStaging("with-clear", { margin: 0.01 }),
+        ]).success,
+      );
+      // Without clearance across two bodies sharing `crate`: 0 drawn computations.
+      assert.ok(compiler.staging.motion({ staging: "no-clear" }).success);
+      assert.equal(executed.filter((n) => n === "rigReading.drawn" || n === "rigReading.withDrawn").length, 0);
+
+      // With clearance across two bodies sharing `crate`: exactly 1 drawn computation for `crate`, 0 extra on repeat.
+      executed.length = 0;
+      assert.ok(compiler.staging.motion({ staging: "with-clear" }).success);
+      assert.equal(executed.filter((n) => n === "rigReading.drawn").length, 1);
+      executed.length = 0;
+      assert.ok(compiler.staging.motion({ staging: "with-clear" }).success);
+      assert.equal(executed.filter((n) => n === "rigReading.drawn").length, 0);
+    } finally {
+      compiler.close();
+    }
   });
 });

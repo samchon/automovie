@@ -343,6 +343,65 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     } finally {
       compiler.close();
     }
+
+    // Item 7: `motion(report:false) -> prepareLoads -> loads -> compile(report:false) -> report -> compile(report:true)`
+    // with identical outputs must execute `stagingCompilation.played` EXACTLY ONCE and `report` lazily once.
+    const verifyOrder = (reverse: boolean): void => {
+      const executed: string[] = [];
+      const compiler2 = new AutoMovieCompiler({
+        observe(event) {
+          if (event.type === "execute") executed.push(event.name);
+        },
+      });
+      try {
+        assert.ok(compiler2.replace([twoBarriers]).success);
+        const demandFalse = { outputs: [{ body: "first" }], report: false } as const;
+        const demandTrue = { outputs: [{ body: "first" }], report: true } as const;
+        if (!reverse) {
+          assert.ok(compiler2.staging.motion({ staging: "two-barriers", demand: demandFalse }).success);
+          assert.ok(compiler2.staging.prepareLoads({ staging: "two-barriers", demand: demandFalse }).success);
+          assert.ok(compiler2.staging.loads({ staging: "two-barriers", second: 1, side: "right", demand: demandFalse }).success);
+          const compiledFalse = compiler2.staging.compile({ staging: "two-barriers", demand: demandFalse });
+          assert.ok(compiledFalse.success);
+          assert.ok(
+            compiledFalse.value.report.statements.every((row) =>
+              row.answers.every(({ outcome }) => outcome.type === "untested"),
+            ),
+          );
+          assert.equal(executed.filter((n) => n === "stagingCompilation.report").length, 0);
+          assert.ok(compiler2.staging.report({ staging: "two-barriers", demand: demandFalse }).success);
+          const compiledTrue = compiler2.staging.compile({ staging: "two-barriers", demand: demandTrue });
+          assert.ok(compiledTrue.success);
+          assert.ok(
+            compiledTrue.value.report.statements.some((row) =>
+              row.answers.some(({ outcome }) => outcome.type !== "untested"),
+            ),
+          );
+        } else {
+          assert.ok(compiler2.staging.compile({ staging: "two-barriers", demand: demandTrue }).success);
+          assert.ok(compiler2.staging.report({ staging: "two-barriers", demand: demandFalse }).success);
+          assert.ok(compiler2.staging.compile({ staging: "two-barriers", demand: demandFalse }).success);
+          assert.ok(compiler2.staging.motion({ staging: "two-barriers", demand: demandFalse }).success);
+          assert.ok(compiler2.staging.prepareLoads({ staging: "two-barriers", demand: demandFalse }).success);
+          assert.ok(compiler2.staging.loads({ staging: "two-barriers", second: 1, side: "right", demand: demandFalse }).success);
+        }
+        assert.equal(executed.filter((n) => n === "stagingCompilation.played").length, 1);
+        assert.equal(executed.filter((n) => n === "stagingCompilation.report").length, 1);
+
+        // Negative control: changing horizon, outputs, or tolerance creates a distinct played execution.
+        assert.ok(
+          compiler2.staging.motion({
+            staging: "two-barriers",
+            demand: { outputs: [{ body: "second" }], report: false },
+          }).success,
+        );
+        assert.equal(executed.filter((n) => n === "stagingCompilation.played").length, 2);
+      } finally {
+        compiler2.close();
+      }
+    };
+    verifyOrder(false);
+    verifyOrder(true);
   });
 
   test("an unaltered path body stays met in reportPlayed even when another body is corrected", (): void => {

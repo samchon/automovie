@@ -5,7 +5,11 @@ import { query } from "../test/query";
 import { read } from "../test/read";
 import { sequence } from "../test/sequence";
 import type { IDatabase } from "./IDatabase";
+import type { IRecord } from "./IRecord";
+import type { IStore } from "./IStore";
 import { createDatabase } from "./createDatabase";
+import { createSharedStore } from "./createSharedStore";
+import { releaseRecord } from "./releaseRecord";
 
 /** A buffer whose first element is a number. */
 function bufferOf(first: number, length: number): Uint8Array {
@@ -275,4 +279,146 @@ test("a thousand versions of one identity take the room of one", (): void => {
   assert.equal(db.store.bytes, second);
   assert.equal(db.store.records.size, 1);
   db.close();
+});
+
+/** Rebuild owner reference counts and total bytes across every reachable record and verify store invariants. */
+function auditStore(store: IStore): void {
+  const seen: Set<IRecord> = new Set();
+  const stack: IRecord[] = [...store.records.values()];
+  for (const group of store.beside.values())
+    for (const rec of group) stack.push(rec);
+  while (stack.length > 0) {
+    const rec = stack.pop()!;
+    if (seen.has(rec)) continue;
+    seen.add(rec);
+    for (const edge of rec.edges)
+      if (edge.type === "record") stack.push(edge.record);
+  }
+  const expectedOwners: Map<object, { bytes: number; references: number }> = new Map();
+  for (const rec of seen) {
+    for (const part of [rec.owners.input, rec.owners.edges, rec.owners.answer]) {
+      for (const [owner, bytes] of part) {
+        const entry = expectedOwners.get(owner);
+        if (entry) {
+          assert.equal(entry.bytes, bytes);
+          ++entry.references;
+        } else expectedOwners.set(owner, { bytes, references: 1 });
+      }
+    }
+  }
+  assert.equal(store.charges.size, expectedOwners.size);
+  let total: number = 0;
+  for (const [owner, exp] of expectedOwners) {
+    const got = store.charges.get(owner);
+    assert.ok(got !== undefined);
+    assert.equal(got.bytes, exp.bytes);
+    assert.equal(got.references, exp.references);
+    total += exp.bytes;
+  }
+  assert.equal(store.bytes, total);
+}
+
+test("exact byte accounting for raw ArrayBuffer, frozen identity, complete eviction, and kept-value warning strings (Items 5 & 11)", (): void => {
+  const payload: number = 256;
+  const shared = createSharedStore({ capacity: 1024 * 1024 });
+  // Exact boundary test: N + 48 keeps raw ArrayBuffer(N), N + 47 evicts it.
+  const exactDb = createDatabase({ capacity: payload + 48, shared });
+  const tightDb = createDatabase({ capacity: payload + 47 });
+  const zeroDb = createDatabase({ capacity: 0 });
+  try {
+    const makeBuf = (target: IDatabase) =>
+      target.register<number, ArrayBuffer, never>({
+        name: "exact.buf",
+        execute: (_context, { input }) => ({ success: true, value: new ArrayBuffer(input) }),
+      });
+    const fExact = makeBuf(exactDb);
+    const fTight = makeBuf(tightDb);
+    assert.ok(read(exactDb, (context) => fExact(context, { input: payload })).success);
+    assert.equal(exactDb.store.bytes, payload + 48);
+    assert.equal(shared.bytes, payload + 40);
+    auditStore(exactDb.store);
+
+    assert.ok(read(tightDb, (context) => fTight(context, { input: payload })).success);
+    assert.equal(tightDb.store.bytes, 0);
+    assert.equal(tightDb.store.records.size, 0);
+    assert.equal(tightDb.store.charges.size, 0);
+    assert.equal(tightDb.store.beside.size, 0);
+    assert.equal(tightDb.store.hand, undefined);
+    assert.equal(tightDb.store.oldest, undefined);
+    assert.equal(tightDb.store.newest, undefined);
+    auditStore(tightDb.store);
+
+    // Session eviction leaves independently owned shared store intact until `shared.close()`.
+    for (const rec of [...exactDb.store.records.values()]) releaseRecord(exactDb.store, rec);
+    assert.equal(exactDb.store.bytes, 0);
+    assert.equal(exactDb.store.charges.size, 0);
+    assert.equal(shared.bytes, payload + 40);
+
+    // Frozen identity `[1, 2]` exact local charge = 64 bytes.
+    const idDb = createDatabase();
+    try {
+      const echo = idDb.register<readonly number[], readonly number[], never>({
+        name: "exact.identity",
+        execute: (_context, { input }) => ({ success: true, value: input }),
+      });
+      assert.ok(read(idDb, (context) => echo(context, { input: Object.freeze([1, 2]) })).success);
+      assert.equal(idDb.store.bytes, 64);
+      auditStore(idDb.store);
+    } finally {
+      idDb.close();
+    }
+
+    // Item 11: Parent returning an already-kept child value with a distinct warning string
+    // of `k` UTF-16 units grows local bytes by exact `2 * k` and triggers budget eviction.
+    const measureWithWarning = (len: number, capacity?: number): { readonly bytes: number; readonly size: number } => {
+      const wdb = createDatabase(capacity === undefined ? {} : { capacity });
+      try {
+        const child = wdb.register<number, { readonly x: number }, never>({
+          name: "warn.child",
+          execute: (_context, { input }) => ({ success: true, value: { x: input } }),
+        });
+        const parent = wdb.register<number, { readonly x: number }, "warn">({
+          name: "warn.parent",
+          execute: (context, { input }) => {
+            const got = child(context, { input });
+            assert.ok(got.success);
+            return {
+              success: true,
+              value: got.value,
+              warnings: [{
+                domain: "compiler",
+                severity: "warning",
+                producer: "warn.parent",
+                kind: "warn",
+                path: "",
+                segments: [],
+                sources: [],
+                iterations: [],
+                value: null,
+                expected: "",
+                reason: "w".repeat(len),
+                fix: "",
+              }],
+            };
+          },
+        });
+        assert.ok(read(wdb, (context) => parent(context, { input: 1 })).success);
+        auditStore(wdb.store);
+        return { bytes: wdb.store.bytes, size: wdb.store.records.size };
+      } finally {
+        wdb.close();
+      }
+    };
+    const k: number = 500;
+    const base = measureWithWarning(0);
+    const grown = measureWithWarning(k);
+    assert.equal(grown.bytes - base.bytes, 2 * k);
+    const evicted = measureWithWarning(k, grown.bytes - 1);
+    assert.ok(evicted.bytes <= grown.bytes - 1);
+  } finally {
+    exactDb.close();
+    tightDb.close();
+    zeroDb.close();
+    shared.close();
+  }
 });

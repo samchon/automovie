@@ -325,4 +325,113 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   const storedRaw = (crossStaged.value.roots.values().next().value!.node.data as { raw: unknown }).raw;
   assert.ok(storedRaw instanceof ArrayBuffer);
   assert.deepEqual([...new Uint8Array(storedRaw)], [1, 2, 3, 4]);
+
+  // Item 8: Spoofed `.constructor` on Int8Array([-1]) must not match Uint8Array([255]).
+  const u8Stage = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, data: new Uint8Array([255]) } as IAutoMovieSequence],
+    6,
+  );
+  assert.ok(u8Stage.success);
+  const spoofedI8 = new Int8Array([-1]);
+  Object.defineProperty(spoofedI8, "constructor", { value: Uint8Array });
+  const i8Stage = stage(
+    u8Stage.value,
+    [{ ...sequence, data: spoofedI8 } as IAutoMovieSequence],
+    7,
+  );
+  assert.ok(i8Stage.success);
+  assert.notEqual(i8Stage.value, u8Stage.value);
+  const storedI8 = (i8Stage.value.roots.values().next().value!.node.data as { data: unknown }).data;
+  assert.ok(storedI8 instanceof Int8Array);
+  assert.equal(storedI8[0], -1);
+
+  // Item 8: Shadowed Map.entries() returning stale values must not trick matchesRoot.
+  const baseMap = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, m: new Map([["a", 1]]) } as IAutoMovieSequence],
+    8,
+  );
+  assert.ok(baseMap.success);
+  const shadowedMap = new Map([["a", 2]]);
+  Object.defineProperty(shadowedMap, "entries", {
+    value: () => new Map([["a", 1]]).entries(),
+  });
+  const afterShadowedMap = stage(
+    baseMap.value,
+    [{ ...sequence, m: shadowedMap } as IAutoMovieSequence],
+    9,
+  );
+  assert.ok(afterShadowedMap.success);
+  assert.notEqual(afterShadowedMap.value, baseMap.value);
+  assert.equal(
+    ((afterShadowedMap.value.roots.values().next().value!.node.data as { m: Map<string, number> }).m).get("a"),
+    2,
+  );
+
+  // Item 8: Sliced Uint8Array and DataView with shadowed buffer/byteOffset/byteLength preserve true slice bytes.
+  const backing = new Uint8Array([10, 20, 30, 40]);
+  const sliced = backing.subarray(1, 3);
+  Object.defineProperty(sliced, "buffer", { value: new ArrayBuffer(4) });
+  Object.defineProperty(sliced, "byteOffset", { value: 0 });
+  Object.defineProperty(sliced, "byteLength", { value: 4 });
+  const dvSlice = new DataView(backing.buffer, 1, 2);
+  Object.defineProperty(dvSlice, "byteOffset", { value: 0 });
+  Object.defineProperty(dvSlice, "byteLength", { value: 4 });
+  const sliceStaged = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, s: sliced, dv: dvSlice } as IAutoMovieSequence],
+    10,
+  );
+  assert.ok(sliceStaged.success);
+  const sliceData = sliceStaged.value.roots.values().next().value!.node.data as {
+    s: Uint8Array;
+    dv: DataView;
+  };
+  assert.deepEqual([...sliceData.s], [20, 30]);
+  assert.equal(sliceData.dv.byteLength, 2);
+  assert.equal(sliceData.dv.getUint8(0), 20);
+  assert.equal(sliceData.dv.getUint8(1), 30);
+
+  // Item 8: Foreign detached empty DataView is refused without corrupting old forest;
+  // foreign Map is normalized; Set is explicitly refused instead of collapsing to `{}`.
+  const foreignDetachedDv = vm.runInNewContext(
+    "(() => { const b = new ArrayBuffer(0); const dv = new DataView(b); structuredClone(b, { transfer: [b] }); return dv; })()",
+  ) as DataView;
+  const badDv = stage(
+    sliceStaged.value,
+    [{ ...sequence, dv: foreignDetachedDv } as IAutoMovieSequence],
+    11,
+  );
+  assert.ok(!badDv.success);
+  assert.equal(badDv.errors[0]!.kind, "unsupported");
+  assert.equal(badDv.value, sliceStaged.value);
+
+  const foreignMap = vm.runInNewContext("new Map([['k', 7]])") as Map<string, number>;
+  const foreignMapStaged = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, m: foreignMap } as IAutoMovieSequence],
+    12,
+  );
+  assert.ok(foreignMapStaged.success);
+  const savedForeignMap = (foreignMapStaged.value.roots.values().next().value!.node.data as { m: unknown }).m;
+  assert.ok(savedForeignMap instanceof Map);
+  assert.equal(savedForeignMap.get("k"), 7);
+
+  const refusedSet = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, s: new Set([1, 2]) } as IAutoMovieSequence],
+    13,
+  );
+  assert.ok(!refusedSet.success);
+  assert.equal(refusedSet.errors[0]!.kind, "unsupported");
+
+  // Sparse hole vs explicit undefined differ in matchesRoot / stage.
+  // eslint-disable-next-line no-sparse-arrays
+  const sparse = [1, , 3] as unknown[];
+  const explicitUndef = [1, undefined, 3];
+  const sp1 = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...sequence, arr: sparse } as IAutoMovieSequence], 14);
+  const sp2 = stage(sp1.value, [{ ...sequence, arr: explicitUndef } as IAutoMovieSequence], 15);
+  assert.ok(sp1.success && sp2.success);
+  assert.notEqual(sp2.value, sp1.value);
 });

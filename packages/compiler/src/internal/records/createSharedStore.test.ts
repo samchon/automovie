@@ -214,4 +214,105 @@ describe("Caller-owned bounded shared invariant store", (): void => {
       db.close();
     }
   });
+
+  test("rejects transitive handles in opaque/shareable values and diagnostics, isolates shared outer copies, and enforces exact SIEVE eviction order (Item 10)", (): void => {
+    const shared = createSharedStore({ capacity: 1024 * 1024 });
+    const dbA = createDatabase({ shared });
+    const dbB = createDatabase({ shared });
+    try {
+      // Transitive handle inside nested opaque object or diagnostic value must be rejected before local/shared admission.
+      const leakNested = dbA.register<number, { readonly nested: readonly unknown[] }, never>({
+        name: "opaque.leakNested",
+        opaque: true,
+        shareable: true,
+        execute: (context) => ({ success: true, value: { nested: [context] } }),
+      });
+      const leakDiag = dbA.register<
+        number,
+        { readonly ok: boolean },
+        "leak",
+        { readonly ok: boolean }
+      >({
+        name: "opaque.leakDiag",
+        opaque: true,
+        shareable: true,
+        execute: (context) => ({
+          success: false,
+          value: { ok: false },
+          errors: [{
+            domain: "compiler",
+            severity: "error",
+            producer: "opaque.leakDiag",
+            kind: "leak",
+            path: "",
+            segments: [],
+            sources: [],
+            iterations: [],
+            value: { handle: context } as unknown as null,
+            expected: "",
+            reason: "",
+            fix: "",
+          }],
+        }),
+      });
+      assert.throws(() => read(dbA, (context) => leakNested(context, { input: 1 })), /escaped/);
+      assert.throws(() => read(dbA, (context) => leakDiag(context, { input: 1 })), /escaped/);
+      assert.equal(shared.size, 0);
+
+      // Shared plain hit returns isolated outer Map/Uint8Array copies across sessions.
+      const makeMutable = (target: typeof dbA) =>
+        target.register<number, { readonly m: Map<string, number>; readonly b: Uint8Array }, never>({
+          name: "shared.mutableOut",
+          execute: (_context, { input }) => ({
+            success: true,
+            value: { m: new Map([["v", input]]), b: new Uint8Array([input]) },
+          }),
+        });
+      const mA = makeMutable(dbA);
+      const mB = makeMutable(dbB);
+      const outA = read(dbA, (context) => mA(context, { input: 5 }));
+      assert.ok(outA.success);
+      outA.value.m.set("v", 99);
+      outA.value.b[0] = 99;
+      const outB = read(dbB, (context) => mB(context, { input: 5 }));
+      assert.ok(outB.success);
+      assert.equal(outB.value.m.get("v"), 5);
+      assert.equal(outB.value.b[0], 5);
+
+      // Exact SIEVE eviction trace with capacity `2 * (N + 40)`: drive 1, 2, 1, 3, 1, 2 -> executes [1, 2, 3, 2].
+      const N: number = 1024;
+      const bounded = createSharedStore({ capacity: 2 * (N + 40) });
+      const localZero = createDatabase({ capacity: 0, shared: bounded });
+      const ran: number[] = [];
+      const bufQ = localZero.register<number, ArrayBuffer, never>({
+        name: "shared.sieveExact",
+        execute: (_context, { input }) => {
+          ran.push(input);
+          const buf = new ArrayBuffer(N);
+          new Uint8Array(buf)[0] = input;
+          return { success: true, value: buf };
+        },
+      });
+      try {
+        for (const id of [1, 2, 1, 3, 1, 2]) {
+          const got = read(localZero, (context) => bufQ(context, { input: id }));
+          assert.ok(got.success && new Uint8Array(got.value)[0] === id);
+        }
+        assert.deepEqual(ran, [1, 2, 3, 2]);
+        assert.equal(bounded.bytes, 2 * (N + 40));
+        // Closing shared twice is idempotent and prevents repopulation.
+        bounded.close();
+        bounded.close();
+        assert.equal(bounded.size, 0);
+        assert.equal(bounded.bytes, 0);
+      } finally {
+        localZero.close();
+        bounded.close();
+      }
+    } finally {
+      dbA.close();
+      dbB.close();
+      shared.close();
+    }
+  });
 });

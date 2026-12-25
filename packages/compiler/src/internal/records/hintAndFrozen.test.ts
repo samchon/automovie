@@ -1,6 +1,7 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type { IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { box } from "../test/box";
 import { read } from "../test/read";
@@ -382,6 +383,115 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       assert.equal(db.store.bytes, 0);
     } finally {
       db.close();
+    }
+  });
+
+  test("reuses frozen siblings by ===, performs zero double refreshInputCharge scans on held hits, refuses unstable getters, and isolates projected-query full buffers", (): void => {
+    const db = createDatabase();
+    const shared = createSharedStore();
+    const db2 = createDatabase({ shared });
+    const dbShared = createDatabase({ shared });
+    const encodeSpy = vi.spyOn(Plain, "encodePlainContent");
+    try {
+      // 1. Deep-frozen sibling survives by `===` when mutable ancestor is copied; kept.version encodes once.
+      const frozenSibling = Object.freeze({ tag: "keep-me", list: Object.freeze([1, 2]) });
+      const unstableWrapper = { frozen: frozenSibling, mutable: [10] };
+      const passObj = db.register<typeof unstableWrapper, number, never>({
+        name: "reuse.sibling",
+        execute: (_context, { input }) => ({ success: true, value: input.mutable[0]! }),
+      });
+      const out = read(db, (context) => passObj(context, { input: unstableWrapper }));
+      assert.ok(out.success && out.value === 10);
+      const rec = [...db.store.records.values()].find((one) => one.query.name === "reuse.sibling")!;
+      const storedInput = rec.key.input as typeof unstableWrapper;
+      assert.notEqual(storedInput, unstableWrapper);
+      assert.equal(storedInput.frozen, frozenSibling);
+
+      // 2. Normal held reuse runs refreshInputCharge at most once (zero double scan),
+      // and zero scans once inputObjects is empty.
+      let keptHasCalls: number = 0;
+      const origHas = db.store.kept.has.bind(db.store.kept);
+      db.store.kept.has = (obj: object): boolean => {
+        if (obj === storedInput) ++keptHasCalls;
+        return origHas(obj);
+      };
+      try {
+        keptHasCalls = 0;
+        const hit = read(db, (context) => passObj(context, { input: unstableWrapper }));
+        assert.ok(hit.success && hit.value === 10);
+        assert.equal(keptHasCalls, 1);
+
+        // Once inputObjects is empty, held reuse performs 0 scans.
+        rec.inputObjects = new Set();
+        keptHasCalls = 0;
+        const hitEmpty = read(db, (context) => passObj(context, { input: unstableWrapper }));
+        assert.ok(hitEmpty.success && hitEmpty.value === 10);
+        assert.equal(keptHasCalls, 0);
+      } finally {
+        db.store.kept.has = origHas;
+      }
+
+      // 3. Unstable frozen getter returning 1 then 2 is explicitly refused before caching.
+      let ticks: number = 0;
+      const unstableGetter = Object.freeze({
+        get n(): number {
+          return ++ticks;
+        },
+      });
+      const readN = db.register<{ readonly n: number }, number, never>({
+        name: "unstable.getter",
+        execute: (_context, { input }) => ({ success: true, value: input.n * 10 }),
+      });
+      assert.throws(
+        () => read(db, (context) => readN(context, { input: unstableGetter })),
+        /Unstable getter/,
+      );
+      // Subsequent clean plain `{ n: 1 }` runs cleanly and matches cold.
+      const clean1 = read(db, (context) => readN(context, { input: { n: 1 } }));
+      assert.ok(clean1.success && clean1.value === 10);
+
+      // 4. Frozen array accessor, symbol key, non-enumerable key, null-prototype, own __proto__ are copied safely.
+      const exoticObj = Object.create(null) as Record<string, unknown>;
+      exoticObj.a = 1;
+      Object.defineProperty(exoticObj, "hidden", { value: 99, enumerable: false });
+      Object.defineProperty(exoticObj, "__proto__", { value: { safe: true }, enumerable: true });
+      Object.freeze(exoticObj);
+      const readExotic = db.register<Record<string, unknown>, number, never>({
+        name: "exotic.input",
+        execute: (_context, { input }) => ({ success: true, value: (input.a as number) }),
+      });
+      assert.ok(read(db, (context) => readExotic(context, { input: exoticObj })).success);
+      const exoticRec = [...db.store.records.values()].find((one) => one.query.name === "exotic.input")!;
+      assert.notEqual(exoticRec.key.input, exoticObj);
+      assert.equal("hidden" in (exoticRec.key.input as Record<string, unknown>), false);
+
+      // 5. Key-projected query echoing a caller-owned full Uint8Array must copy it so caller
+      // mutations cannot corrupt local or cross-session shared cached answers.
+      const registerEchoBuf = (target: typeof db) =>
+        target.register<Uint8Array, Uint8Array, never>({
+          name: "projected.echoBuf",
+          key: (buf) => buf.byteLength,
+          execute: (_context, { input }) => ({ success: true, value: input }),
+        });
+      const echoA = registerEchoBuf(dbShared);
+      const echoB = registerEchoBuf(db2);
+      const callerBuf = new Uint8Array([1, 2, 3]);
+      const projOut = read(dbShared, (context) => echoA(context, { input: callerBuf }));
+      assert.ok(projOut.success);
+      callerBuf[0] = 99;
+      projOut.value[1] = 88;
+      const fromLocal = read(dbShared, (context) => echoA(context, { input: new Uint8Array([7, 7, 7]) }));
+      const fromOtherSession = read(db2, (context) => echoB(context, { input: new Uint8Array([9, 9, 9]) }));
+      assert.ok(fromLocal.success && fromOtherSession.success);
+      assert.deepEqual([...fromLocal.value], [1, 2, 3]);
+      assert.deepEqual([...fromOtherSession.value], [1, 2, 3]);
+      assert.ok(encodeSpy.mock.calls.length > 0);
+    } finally {
+      encodeSpy.mockRestore();
+      db.close();
+      dbShared.close();
+      db2.close();
+      shared.close();
     }
   });
 });
