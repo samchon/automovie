@@ -75,9 +75,10 @@ test("a drawn rail retains unequal span boundaries and carries its bank into dis
     sites: [{ id: "turn", at: { part: "rail", station: { distance: 1 } } }],
   };
   const record = compile(track);
-  const rail = record.model.parts[0]!.geometry;
-  assert.ok(rail.type === "mesh");
-  const zs = rail.mesh.positions.filter((_, i) => i % 3 === 2);
+  const zs = record.model.parts.flatMap(({ geometry }) => {
+    assert.ok(geometry.type === "mesh");
+    return [...geometry.mesh.positions].filter((_, i) => i % 3 === 2);
+  });
   assert.deepEqual([...new Set(zs)].sort((a, b) => a - b), [0, 0.5, 1, 3, 5]);
   assert.equal(record.model.properties, null);
   const { translation, rotation } = record.model.affordances[0]!.frame;
@@ -249,7 +250,7 @@ test("aperture height follows the site's Y axis and preserves distances between 
     { type: "site", state: {}, id: "vertical", v: 1, placement: identity() },
     { type: "site", state: {}, id: "wall", v: 1, placement: identity() },
   ]);
-  assert.ok(across.success && vertical.success && wall.success);
+  assert.ok(across.success && vertical.success && wall.success, JSON.stringify([across, vertical, wall]));
   assert.ok(nclose(across.value.frame.translation.x, 2, 1e-14));
   assert.ok(nclose(vertical.value.frame.translation.y, 1.5, 1e-14));
   assert.ok(nclose(wall.value.frame.translation.y, 1.5, 1e-14));
@@ -536,6 +537,7 @@ test("a cord and what lies on it keep their names through a nested model", (): v
   const child = compile(rope);
   assert.deepEqual(child.model.yields, { lash: cord });
   const model = compile({ ...panel, assemblies: { 0: child }, joints: [], connections: [], sites: [],
+    physics: { material: "wood" },
     parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }] });
   const [give] = Object.values(model.model.yields);
   assert.ok(give?.type === "cord");
@@ -819,8 +821,10 @@ test("a posed seat uses its front edge, local offset and moving mass centre", ()
     { type: "distance", state, from: { site: "seat", v: 2 }, to: { at: {} } },
     { type: "distance", state, from: { centreOfMass: true }, to: { parts: ["leaf"], align: { z: "min" } } },
   ]);
-  assert.ok(seat.success && Math.abs(seat.value.frame.translation.x + 1) < 1e-14);
-  assert.ok(depth.success && Math.abs(depth.value.metres + 0.75) < 1e-14);
+  // The hinge turns the front corner (2, 0, 0.5) a quarter turn about Y.
+  assert.ok(seat.success && Math.abs(seat.value.frame.translation.x - 0.5) < 1e-14);
+  assert.ok(Math.abs(seat.value.frame.translation.z + 2) < 1e-14);
+  assert.ok(depth.success && Math.abs(depth.value.metres - 0.75) < 1e-14);
   assert.ok(!invalid.success);
   assert.ok(mass.success && Math.abs(mass.value.metres - 1) < 1e-14);
 });
@@ -1176,6 +1180,7 @@ test("a light rides the joint of its part and shines along its anchor, also in a
   const way = rotateVector(rotation, { x: 0, y: 0, z: -1 });
   assert.ok(Math.hypot(way.x, way.y - 1, way.z) < 1e-12);
   const parent = compile({ ...panel, joints: [], sites: [], assemblies: { 0: child },
+    physics: { material: "wood" },
     parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }],
     connections: [{ parent: { part: null, offset: { x: 3 } }, child: { part: "unit" } }] });
   const id = (name: string): string => JSON.stringify(["unit", name]);
@@ -1205,6 +1210,7 @@ test("a fit reaches the scene by part id, also from a nested model, and a lost n
   const child = compile(fitted);
   assert.deepEqual(child.scene.fits, [{ parts: ["leaf", "pin"], depth: 0.1 }]);
   const parent = compile({ ...panel, joints: [], sites: [], assemblies: { 0: child },
+    physics: { material: "wood" },
     connections: [{ parent: { part: null }, child: { part: "unit" } }],
     parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }] });
   const id = (name: string): string => JSON.stringify(["unit", name]);

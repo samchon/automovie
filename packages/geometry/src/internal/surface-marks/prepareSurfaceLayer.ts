@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieGeometrySurfaceLayer } from "../../space/AutoMovieGeometrySurfaceLayer";
 import { cosBinary64, powBinary64, tanBinary64 } from "../binary64/binary64Operations";
 import { missGeometry } from "../geometry-result/missGeometry";
+import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -62,6 +63,14 @@ export function prepareSurfaceLayer({
     { least: whole.least.map((value) => value - reach), most: whole.most.map((value) => value + reach) },
     (error) => void errors.push(error),
   );
+  // Refine the receiving surface even when the source is above it.
+  const nearest = lays.length || patches.some(({ within }) => within)
+    ? prepareNearestSurfacePoint(welded.positions, welded.indices)
+    : undefined;
+  function receiving(place: IAutoMovieVector3): IAutoMovieVector3 {
+    const hit = nearest?.([place.x, place.y, place.z]);
+    return hit ? { x: hit.point[0]!, y: hit.point[1]!, z: hit.point[2]! } : place;
+  }
   const divided: ReturnType<typeof divideNear> = divideNear(
     welded.positions,
     welded.indices,
@@ -70,9 +79,9 @@ export function prepareSurfaceLayer({
         span: { least: span.least.map((value) => value - reach), most: span.most.map((value) => value + reach) },
         size,
       })),
-      ...patches.flatMap(({ within }) => (within ? [around(within.place, within.radius)] : [])),
+      ...patches.flatMap(({ within }) => (within ? [around(receiving(within.place), within.radius)] : [])),
       ...lays.flatMap(({ places, volumes }, i) =>
-        places.flatMap((place, row) => (place && volumes[row]! > 0 ? [around(place, spreads[i]!)] : []))),
+        places.flatMap((place, row) => (place && volumes[row]! > 0 ? [around(receiving(place), spreads[i]!)] : []))),
     ]),
   );
   if (!divided.whole)

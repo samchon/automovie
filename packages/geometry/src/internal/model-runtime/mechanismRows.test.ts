@@ -143,7 +143,11 @@ test("a linkage keeps what it reaches, and its follower stands still beyond a de
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const stroke = (angle: number): number => {
     const read = reader.read({ type: "state", state: { arm: [angle] } });
-    assert.ok(read.success);
+    if (Math.sin(angle * Math.PI / 180) > 1 / 3) {
+      assert.ok(!read.success);
+      assert.deepEqual(read.errors.map(({ reason }) => reason), ["No transmission interval on stroke"]);
+    } else assert.ok(read.success);
+    assert.ok(read.value);
     return read.value.state.stroke![0]!;
   };
   // The rod of 0.05 m stands square to the slider's way where the crank's sine is a third.

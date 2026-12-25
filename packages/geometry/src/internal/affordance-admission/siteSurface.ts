@@ -31,6 +31,19 @@ export function siteSurface(site: IAutoMovieModelPlace): ISiteSurface {
       position: { x: 0, y: height / 2, z: 0 },
       rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     });
+  if (height !== undefined && length === undefined)
+    return {
+      frame: {
+        position: { x: 0, y: height / 2, z: 0 },
+        rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      },
+      surface: {
+        type: "line",
+        points: [{ x: 0, y: 0, z: -height / 2 }, { x: 0, y: 0, z: height / 2 }],
+        closed: false,
+        radius: radius ?? (aperture ?? 0) / 2,
+      },
+    };
   const span: number | undefined = width ?? length;
   if (span !== undefined)
     return {
