@@ -7,7 +7,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
-import { SPREADS } from "../../../internal/whole-body/SPREADS";
+import { spreadsOf } from "../../../internal/whole-body/SPREADS";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
@@ -105,6 +105,7 @@ export namespace AutoMovieMotionDance {
     const stood: IAutoMovieInstantReference = stoodAt ?? start.from;
     const { leg, placed, touches, wayFrom } = floorOf(body, by, stood);
     const { massOver } = standsOn({ body, stood });
+    const spreads = spreadsOf(body);
     const turnAfter = (count: number): number => between(footAfter(falls, "left", count).turn, footAfter(falls, "right", count).turn);
     const [first, ...others] = falls.flatMap(({ name, at: comes, side, foot: to, hips: stated, rises, air: stepAir }, index) => {
       const [before, last]: readonly [IPlace, number] = [footAfter(falls, side, index), falls[index - 1]?.at ?? 0];
@@ -114,7 +115,7 @@ export namespace AutoMovieMotionDance {
         beat(`off ${name}`, comes - 2 * half - last, index === 0 ? { root: placed({}, undefined, true), named: [massOver({ [`${otherOf(side)}Sole`]: 1 })], sets: "begin" } : {}),
         beat(`mid ${name}`, half, {
           sets: `off ${name}`,
-          named: [{ frame: sole, in: wayFrom(facing(held(sole, stood)), { x: between(before.x, to.x), z: between(before.z, to.z) }), place: { x: 0, y: leg(lift), z: 0 }, spread: SPREADS.sole }],
+          named: [{ frame: sole, in: wayFrom(facing(held(sole, stood)), { x: between(before.x, to.x), z: between(before.z, to.z) }), place: { x: 0, y: leg(lift), z: 0 }, spread: spreads.sole }],
         }),
         beat(name, half, stated === undefined
           ? { root: placed({ turn: turnAfter(index + 1) }, rises, true), named: [massOver({ [`${side}Sole`]: 1 })] }
@@ -196,6 +197,7 @@ export namespace AutoMovieMotionDance {
 /** Places of the hips and the feet of a dancer. */
 function floorOf(body: IAutoMovieMotionBody, by: AutoMovieMotionDance.ISteps["by"], stood: IAutoMovieInstantReference) {
   const { leg, ways } = limbsOf(body);
+  const spreads = spreadsOf(body);
   const wayFrom = (frame: IAutoMovieFrameReference, place: sized.IPlace): IAutoMovieFrameReference => shifted(frame, ways(by, place));
   return {
     leg, wayFrom,
@@ -203,7 +205,7 @@ function floorOf(body: IAutoMovieMotionBody, by: AutoMovieMotionDance.ISteps["by
     /** The hips at a place or facing a direction, with their height open when none is stated. */
     placed: ({ x = 0, z = 0, turn = 0 }: AutoMovieMotionDance.IPlace, rises?: number, open: boolean = false): IAutoMovieMotionPlacing => ({
       frame: onPart(body), in: open ? held(onPart(body), stood) : wayFrom(held(onPart(body), stood), { x, z }),
-      place: { ...(open ? {} : { x: 0, z: 0 }), ...(rises === undefined ? {} : { y: leg(rises) }) }, facing: turn, spread: SPREADS.going,
+      place: { ...(open ? {} : { x: 0, z: 0 }), ...(rises === undefined ? {} : { y: leg(rises) }) }, facing: turn, spread: spreads.going,
     }),
 
     /** A part of a sole on the ground where it is when the whole sole has gone to a place. */

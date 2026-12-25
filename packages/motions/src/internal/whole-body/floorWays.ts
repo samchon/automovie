@@ -10,7 +10,7 @@ import { bodyOf } from "../statement/bodyOf";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
 import type { IArm } from "./IArm";
-import { SPREADS } from "./SPREADS";
+import { spreadsOf } from "./SPREADS";
 import { limbsBent } from "./limbsBent";
 import { limbsOf } from "./limbsOf";
 import { foothold } from "./foothold";
@@ -38,9 +38,10 @@ export function floorWays({ body, stood, act, ground, lay, first = "right" }: fl
   const second: AutoMovieBodySide = otherOf(first);
   const { leg, legs } = limbsOf(body);
   const { footing, footRaised } = standsOn({ body, stood });
+  const spreads = spreadsOf(body);
 
   /** A part of the body at a place over the ground. An axis that is not stated is open. */
-  const raised = (part: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: onPart(body, part), in: ground, place, spread: SPREADS.chest });
+  const raised = (part: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: onPart(body, part), in: ground, place, spread: spreads.chest });
 
   /** The chest so far over the ground, wherever else it is. */
   const chestUp = (y: sized.ILength): IAutoMovieMotionPlacing => raised("chest", { y });

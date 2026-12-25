@@ -13,7 +13,6 @@ import { FINGERS } from "../whole-body/FINGERS";
 import { HANGING } from "../whole-body/HANGING";
 import { HEADINGS } from "../whole-body/HEADINGS";
 import { SIDES } from "../whole-body/SIDES";
-import { SPREADS } from "../whole-body/SPREADS";
 import type { floorWays } from "../whole-body/floorWays";
 import { limbsBent } from "../whole-body/limbsBent";
 import { otherOf } from "../whole-body/otherOf";
@@ -63,7 +62,7 @@ function sidePlank(p: IBody): IExerciseCourse {
   const pose: IPose = {
     hips: null, arms: HANGING, hands: { [side]: {}, [other]: { fingers: FINGERS.flat, arm: [0, 0, 90, -80] } }, bends: limbsBent({ hip: 0, knee: 0 }),
     // The other shoulder stands over that one, as far as both are apart.
-    feet: [{ frame: p.part(`${side}UpperArm`), in: over, place: { x: 0, y: 0, z: 0 }, spread: SPREADS.chest }, { frame: p.part(`${other}UpperArm`), in: over, place: { x: 0, y: p.shoulders, z: 0 }, spread: SPREADS.chest }],
+    feet: [{ frame: p.part(`${side}UpperArm`), in: over, place: { x: 0, y: 0, z: 0 }, spread: p.spreads.chest }, { frame: p.part(`${other}UpperArm`), in: over, place: { x: 0, y: p.shoulders, z: 0 }, spread: p.spreads.chest }],
   };
   return {
     positions: [...down.positions, { ...pose, name: "sided", arrives: 0.7 }, { ...pose, name: "held", arrives: 2 }],

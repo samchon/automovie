@@ -13,7 +13,7 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
-import { SPREADS } from "../../../internal/whole-body/SPREADS";
+import { spreadsOf } from "../../../internal/whole-body/SPREADS";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { floorWays } from "../../../internal/whole-body/floorWays";
@@ -98,7 +98,7 @@ export namespace AutoMovieMotionReaction {
       // A positive tip leans to the right (-X); `way.x` goes to the left (+X).
       const leans = (factor: number): IAutoMovieMotionPlacing => ({
         ...trunkAt(factor * lean * way.z, -factor * lean * way.x),
-        spread: { ...SPREADS.chest, angle: 3 },
+        spread: { ...spreadsOf(body).chest, angle: 3 },
       });
       const shown: IShown = Object.fromEntries(Object.entries({ ...bends, ...face }).map(([key, value]) => [key, share * value]));
       const back: AutoMovieMotionWhen = recovers ?? times[2];
@@ -172,7 +172,7 @@ export namespace AutoMovieMotionReaction {
     return AutoMovieMotionPassage.course({
       ...start,
       beats: [beat("still", notices), ...beatsOf(who, [
-        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(0.25 * steps[0].goes)), place: { x: 0, z: 0 }, spread: SPREADS.hips }] },
+        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(0.25 * steps[0].goes)), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
         ...steps.flatMap(({ side, goes }, index) => [
           { name: `lifts${index}`, arrives: swings, hips: null, chest: null, feet: [footRaised(side, along((gone(side, index) + goes) / 2, 0.05))] },
           { name: `caught${index}`, arrives: swings, hips: open, chest: null, feet: [massOver({ leftSole: 0.5, rightSole: 0.5 })] },

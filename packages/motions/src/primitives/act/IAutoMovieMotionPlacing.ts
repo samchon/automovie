@@ -31,11 +31,11 @@ export namespace IAutoMovieMotionPlacing {
   /** Distance and angle that count as met. */
   export interface ISpread {
     /**
-     * Metres.
+     * Metres, or a share of a length of the body.
      *
      * @exclusiveMinimum 0
      */
-    readonly distance: number;
+    readonly distance: IAutoMovieStagingNumber;
 
     /**
      * Degrees.

@@ -9,7 +9,7 @@ import { bounded } from "../../internal/statement/bounded";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
 import { FOOT_PARTS } from "../../internal/whole-body/FOOT_PARTS";
-import { SPREADS } from "../../internal/whole-body/SPREADS";
+import { spreadsOf } from "../../internal/whole-body/SPREADS";
 import { beat } from "../../internal/whole-body/beat";
 import { bendsOf } from "../../internal/whole-body/bendsOf";
 import { limbsBent } from "../../internal/whole-body/limbsBent";
@@ -149,7 +149,7 @@ export namespace AutoMovieMotionMount {
               beat("rises", 0.25 * seconds, step === null ? {} : { root: raisedOf(body, on, side), sets: "begin" }), beat("over", 0.15 * seconds), beat("behind", 0.12 * seconds),
               beat("down", 0.18 * seconds), ...(step === null ? [] : [beat("lands", 0.15 * seconds)]),
               beat("stands", (step === null ? 0.3 : 0.15) * seconds, {
-                root: { frame: onPart(body), in: beside(0.42, step === null ? -0.15 : 0), place: { x: 0, z: 0 }, spread: SPREADS.over },
+                root: { frame: onPart(body), in: beside(0.42, step === null ? -0.15 : 0), place: { x: 0, z: 0 }, spread: spreadsOf(body).over },
                 bends: bendsOf(body, limbsBent({ knee: 0 })), sets: last,
               }),
             ],
@@ -172,7 +172,7 @@ export namespace AutoMovieMotionMount {
 /** The hips over a foot that bears high beside the seat. */
 function raisedOf(body: IAutoMovieMotionBody, on: IAutoMovieFrameReference, side: AutoMovieBodySide): IAutoMovieMotionPlacing {
   const { leg } = limbsOf(body);
-  return { frame: onPart(body), in: on, place: { x: leg(0.22 * outOf(side)), y: leg(0.25), z: 0 }, spread: SPREADS.over };
+  return { frame: onPart(body), in: on, place: { x: leg(0.22 * outOf(side)), y: leg(0.25), z: 0 }, spread: spreadsOf(body).over };
 }
 
 /** The links of the leg that passes over the mount. */

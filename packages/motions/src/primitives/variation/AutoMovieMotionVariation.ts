@@ -23,6 +23,13 @@ export namespace AutoMovieMotionVariation {
 
     /** Tells the draws from others of the body. Equal where it misses by the same habit. */
     readonly key: string;
+
+    /**
+     * Standard deviations at which each draw is cut off. 2 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly cut?: number;
   }
 
   /**
@@ -46,9 +53,9 @@ export namespace AutoMovieMotionVariation {
   }
 
   /** The place that is met instead of the one that is meant. */
-  export function offPlace({ target, by, habit, key }: IOffPlace): IAutoMovieFrameReference {
+  export function offPlace({ target, by, habit, key, cut }: IOffPlace): IAutoMovieFrameReference {
     const axes = (["x", "y", "z"] as const).flatMap((axis) => (by[axis] === undefined ? [] : [[axis, by[axis]] as const]));
-    const drawn = (per: "body" | "occurrence", share: number) => Object.fromEntries(axes.map(([axis, deviation]) => [axis, drawnOff(deviation, share, per, `${key} ${axis}`)]));
+    const drawn = (per: "body" | "occurrence", share: number) => Object.fromEntries(axes.map(([axis, deviation]) => [axis, drawnOff(deviation, share, per, `${key} ${axis}`, cut)]));
     return shifted(shifted(target, drawn("body", habit)), drawn("occurrence", 1 - habit));
   }
 
@@ -72,9 +79,9 @@ export namespace AutoMovieMotionVariation {
    *
    * What comes later counts from its own plan, so chance does not add up.
    */
-  export function offMoment({ id, location, planned, by, habit, key }: IOffMoment): readonly [habit: IAutoMovieStagingInstant, moment: IAutoMovieStagingInstant] {
+  export function offMoment({ id, location, planned, by, habit, key, cut }: IOffMoment): readonly [habit: IAutoMovieStagingInstant, moment: IAutoMovieStagingInstant] {
     const first: string = `${id} by habit`;
-    return [{ ...after(first, planned, drawnOff(by, habit, "body", key)), location }, { ...after(id, at(first), drawnOff(by, 1 - habit, "occurrence", key)), location }];
+    return [{ ...after(first, planned, drawnOff(by, habit, "body", key, cut)), location }, { ...after(id, at(first), drawnOff(by, 1 - habit, "occurrence", key, cut)), location }];
   }
 
   /** Whose misses are drawn. */

@@ -14,6 +14,9 @@ describe("Deviations of a body and of an occasion", (): void => {
     }, 0);
     assert.ok(Math.abs(variance - 0.03 ** 2) < 1e-12);
     assert.equal(drawnOff(0.03, 0, "body", "miss"), 0);
+    const wide = drawnOff(0.03, 1, "body", "miss", 3);
+    assert.ok(typeof wide === "object" && wide.type === "drawn" && wide.law === "normal");
+    assert.ok(typeof wide.most === "number" && Math.abs(wide.most - 3 * wide.deviation) < 1e-12);
   });
 
   test("a place is missed along the stated axes alone", (): void => {

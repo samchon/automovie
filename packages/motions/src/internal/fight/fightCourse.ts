@@ -15,7 +15,7 @@ import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
 import { turnedBy } from "../statement/turnedBy";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
-import { SPREADS } from "../whole-body/SPREADS";
+import { spreadsOf } from "../whole-body/SPREADS";
 import { beat } from "../whole-body/beat";
 import { limbsOf } from "../whole-body/limbsOf";
 import { otherOf } from "../whole-body/otherOf";
@@ -36,6 +36,7 @@ export function fightCourse({ body, stood, ground, lead, blow = null }: fightCou
   const { leg, legs } = limbsOf(body);
   const { footRaised, footing, massOver } = standsOn({ body, stood });
   const { placed } = stanceWays({ body, stood });
+  const spreads = spreadsOf(body);
   const rear: AutoMovieBodySide = otherOf(lead);
   const base: IAutoMovieFrameReference = held(onPart(body), stood);
   /** The hips at a place or with open horizontal coordinates, facing stated degrees to the left without wrapping. */
@@ -43,7 +44,7 @@ export function fightCourse({ body, stood, ground, lead, blow = null }: fightCou
     frame: onPart(body),
     in: shifted(base, place.x === undefined && place.z === undefined ? undefined : legs({ ...(place.x === undefined ? {} : { x: place.x }), ...(place.z === undefined ? {} : { z: place.z }) }), turnedBy("y", degrees)),
     place: { ...(place.x === undefined ? {} : { x: 0 }), ...(place.y === undefined || place.y === null ? {} : { y: leg(place.y) }), ...(place.z === undefined ? {} : { z: 0 }) },
-    facing: 0, spread: SPREADS.hips,
+    facing: 0, spread: spreads.hips,
   });
   /** Whole turns that keep the stated sense when a beat turns by more than half a circle from the one before. */
   const turns = (from: string, before: number, degrees: number): Pick<AutoMovieMotionPassage.ICourse.IBeat, "turns"> => {

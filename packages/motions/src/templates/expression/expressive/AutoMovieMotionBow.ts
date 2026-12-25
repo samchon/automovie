@@ -14,7 +14,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { beat } from "../../../internal/whole-body/beat";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
-import { SPREADS } from "../../../internal/whole-body/SPREADS";
+import { spreadsOf } from "../../../internal/whole-body/SPREADS";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
@@ -56,7 +56,7 @@ export namespace AutoMovieMotionBow {
     const from = stood ?? start.from;
     const { hipsAt, chestAt, footing } = standsOn({ body, stood: from });
     const weight: IAutoMovieFrameMass = { type: "mass", bodies: [bodyOf.id(body)] };
-    const above: IAutoMovieMotionPlacing = { frame: weight, in: held(weight, from), place: { x: 0, z: 0 }, spread: SPREADS.hips };
+    const above: IAutoMovieMotionPlacing = { frame: weight, in: held(weight, from), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips };
     // How far ahead or back the hips are is left to the weight.
     const down = { root: { ...hipsAt({}), place: { x: 0, y: 0 } }, named: [above] };
     const lean: number = (degrees * Math.PI) / 180;
