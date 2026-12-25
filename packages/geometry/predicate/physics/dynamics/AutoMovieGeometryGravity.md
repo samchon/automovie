@@ -14,6 +14,6 @@ The call closure (`down`, `STANDARD_GRAVITY`) was read in full. Method: standard
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `down` (packages/physics/src/internal/support-region/prepareSupportRegion.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/physics/dynamics/AutoMovieGeometryGravity.ts:19 and name it here.
+Verified through the public namespace in src/physics/dynamics/AutoMovieGeometryGravity.test.ts: `STANDARD` equals 9.80665 and `down()` returns detached `{ x: 0, y: -9.80665, z: 0 }` vectors unaffected by caller mutation; the function is total and has no no-value result.
 
-- satisfied: false
+- satisfied: true

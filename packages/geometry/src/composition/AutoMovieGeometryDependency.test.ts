@@ -221,3 +221,67 @@ test("a deep repeated dependency chain and its cycle use bounded stack space", (
   assert.equal(path.length, count + 1);
   assert.ok(path.every((slot: number, i: number): boolean => slot === i % count));
 });
+
+test("capture refuses non-plain class instances", (): void => {
+  assert.throws(
+    (): void => {
+      AutoMovieGeometryDependency.capture(new Map([["a", 1]]));
+    },
+    TypeError,
+  );
+  assert.throws(
+    (): void => {
+      AutoMovieGeometryDependency.capture({ nested: new Date(0) });
+    },
+    TypeError,
+  );
+});
+
+test("couple labels strongly connected components by their least slot across unrelated graphs", (): void => {
+  assert.deepEqual(AutoMovieGeometryDependency.couple([]), []);
+  assert.deepEqual(AutoMovieGeometryDependency.couple([[], [0], [0, 1]]), [0, 1, 2]);
+  // Disjoint cycles {1, 3}, {2, 4, 5}, singleton 0 and self-loop 6.
+  const graph: readonly (readonly number[])[] = [
+    [],
+    [3],
+    [4, 0],
+    [1, 1],
+    [5],
+    [2, 4],
+    [6],
+  ];
+  assert.deepEqual(AutoMovieGeometryDependency.couple(graph), [0, 1, 2, 1, 2, 2, 6]);
+  // A one-way bridge between two cycles keeps them separate.
+  assert.deepEqual(
+    AutoMovieGeometryDependency.couple([[1], [0], [3, 0], [2]]),
+    [0, 0, 2, 2],
+  );
+  // Adding the return bridge merges all four into one component rooted at 0.
+  assert.deepEqual(
+    AutoMovieGeometryDependency.couple([[1, 2], [0], [3, 0], [2]]),
+    [0, 0, 0, 0],
+  );
+});
+
+test("group partitions slots into least-indexed connected components regardless of link order", (): void => {
+  assert.deepEqual(AutoMovieGeometryDependency.group(0, []), []);
+  assert.deepEqual(AutoMovieGeometryDependency.group(4, []), [0, 1, 2, 3]);
+  const forward: readonly [number, number][] = [
+    [4, 2],
+    [2, 5],
+    [1, 3],
+    [3, 1],
+    [5, 4],
+  ];
+  const reversed: readonly [number, number][] = [...forward]
+    .reverse()
+    .map(([a, b]: readonly [number, number]): [number, number] => [b, a]);
+  assert.deepEqual(
+    AutoMovieGeometryDependency.group(7, forward),
+    [0, 1, 2, 1, 2, 2, 6],
+  );
+  assert.deepEqual(
+    AutoMovieGeometryDependency.group(7, reversed),
+    [0, 1, 2, 1, 2, 2, 6],
+  );
+});

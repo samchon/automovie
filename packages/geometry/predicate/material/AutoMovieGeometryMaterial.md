@@ -22,15 +22,15 @@ Verified through the public namespace in src/material/AutoMovieGeometryMaterial.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `proceduralCells` holds 11 declarations (144 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/material/AutoMovieGeometryMaterial.ts:46 and record the finding.
+The call closure (`proceduralCells`, `proceduralHash`, `pcg3d`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `proceduralCells` (src/material/AutoMovieGeometryMaterial.ts:46) is decided solely by the seed, layer, 3D coordinates and stated hash constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `proceduralCells` holds 11 declarations (144 lines) and was not read in full. 1 of 11 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4294967296` (src/internal/procedural-material/proceduralCells.ts:27), `0x9e3779b9` (src/internal/procedural-material/proceduralHash.ts:10), `1664525` (src/internal/procedural-material/pcg3d.ts:6), `1013904223` (src/internal/procedural-material/pcg3d.ts:6) (12 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`proceduralCells`, `proceduralHash`, `pcg3d`, `hypotBinary64`) was read in full. Method: 3D Worley cellular feature distances `(F1, F2)` over the 3x3x3 cell neighbourhood (`src/internal/procedural-material/proceduralCells.ts`, citing Worley 1996) using keyed PCG3D hashing (Jarzynski & Olano 2020; LCG `1664525`, `1013904223`, golden-ratio salt `0x9e3779b9`), `4294967296 = 2^32` normalization to `[0, 1)`, and scaled IEEE-754 `hypotBinary64`. No tolerance or iteration limit is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -42,15 +42,15 @@ Verified through the public namespace in src/material/AutoMovieGeometryMaterial.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `proceduralFractal` holds 7 declarations (148 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/material/AutoMovieGeometryMaterial.ts:64 and record the finding.
+The call closure (`proceduralFractal`, `proceduralNoise`, `fadeGradientNoise`, `lerp`, `pcg3d`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `proceduralFractal` (src/material/AutoMovieGeometryMaterial.ts:64) is decided solely by the seed, fractal parameters, 3D coordinates and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `proceduralFractal` holds 7 declarations (148 lines) and was not read in full. 2 of 7 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x9e3779b9` (src/internal/procedural-material/proceduralNoise.ts:21), `15` (src/internal/procedural-material/proceduralNoise.ts:28), `8` (src/internal/procedural-material/proceduralNoise.ts:32), `4` (src/internal/procedural-material/proceduralNoise.ts:33) (11 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`proceduralFractal`, `proceduralNoise`, `fadeGradientNoise`, `lerp`, `pcg3d`) was read in full. Method: amplitude-normalized multi-octave fractional Brownian motion over 3D improved Perlin gradient noise (`src/internal/procedural-material/proceduralNoise.ts`, citing Perlin 2002, quintic fade `6t^5 - 15t^4 + 10t^3` and 12-edge cube gradient selector `h & 15`, `8`, `4`, `12`, `14`) with PCG3D lattice hashing (Jarzynski & Olano 2020) and golden-ratio salt `0x9e3779b9`. No tolerance is used; octave count is caller-supplied.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -62,15 +62,15 @@ Verified through the public namespace in src/material/AutoMovieGeometryMaterial.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `proceduralFrame` holds 12 declarations (122 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/material/AutoMovieGeometryMaterial.ts:85 and record the finding.
+The call closure (`proceduralFrame`, `unit`, `cross`, `weldDistance`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `proceduralFrame` (src/material/AutoMovieGeometryMaterial.ts:85) is decided solely by the supplied axis vector and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `proceduralFrame` holds 12 declarations (122 lines) and was not read in full. 2 of 12 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`proceduralFrame`, `unit`, `cross`, `weldDistance`, `hypotBinary64`) was read in full. Method: right-handed orthonormal basis completion from a unit axis via cross product with canonical `+Z` (falling back to `+X` when `|along x +Z| <= weldDistance(1)`). Constants: `1e-12` (`weldDistance`, citing Manifold `kMinRelativePrecision`) and binary64 exponent scaling constants in `hypotBinary64`. No iteration limit is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -102,15 +102,15 @@ Verified through the public namespace in src/material/AutoMovieGeometryMaterial.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `proceduralNoise` holds 6 declarations (118 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/material/AutoMovieGeometryMaterial.ts:113 and record the finding.
+The call closure (`proceduralNoise`, `fadeGradientNoise`, `lerp`, `pcg3d`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `proceduralNoise` (src/material/AutoMovieGeometryMaterial.ts:113) is decided solely by the seed, salt, 3D coordinates and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `proceduralNoise` holds 6 declarations (118 lines) and was not read in full. 2 of 6 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x9e3779b9` (src/internal/procedural-material/proceduralNoise.ts:21), `15` (src/internal/procedural-material/proceduralNoise.ts:28), `8` (src/internal/procedural-material/proceduralNoise.ts:32), `4` (src/internal/procedural-material/proceduralNoise.ts:33) (11 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`proceduralNoise`, `fadeGradientNoise`, `lerp`, `pcg3d`) was read in full. Method: 3D improved Perlin gradient noise (`src/internal/procedural-material/proceduralNoise.ts`, citing Perlin 2002) with quintic fade `6t^5 - 15t^4 + 10t^3` (`fadeGradientNoise`), 12-edge cube gradient selector (`h & 15`, `8`, `4`, `12`, `14`), PCG3D lattice hashing (Jarzynski & Olano 2020) and golden-ratio salt `0x9e3779b9`. Output is clamped to `[-1, 1]`; no tolerance or iteration limit is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -142,15 +142,15 @@ Verified through the public namespace in src/material/AutoMovieGeometryMaterial.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `proceduralPieceOffset` holds 5 declarations (76 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/material/AutoMovieGeometryMaterial.ts:143 and record the finding.
+The call closure (`proceduralPieceOffset`, `hashFnv1a32`, `pcg3d`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `proceduralPieceOffset` (src/material/AutoMovieGeometryMaterial.ts:143) is decided solely by the seed, occurrence id, scale and stated hash constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `proceduralPieceOffset` holds 5 declarations (76 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `48` (src/internal/procedural-material/proceduralPieceOffset.ts:18), `4294967296` (src/internal/procedural-material/proceduralPieceOffset.ts:21), `1664525` (src/internal/procedural-material/pcg3d.ts:6), `1013904223` (src/internal/procedural-material/pcg3d.ts:6) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`proceduralPieceOffset`, `hashFnv1a32`, `pcg3d`) was read in full. Method: 32-bit FNV-1a id folding (`0x811c9dc5`, `0x01000193`) mixed with PCG3D (Jarzynski & Olano 2020; LCG `1664525`, `1013904223`, fixed domain tag `48`) normalized by `4294967296 = 2^32` over `SPREAD = 64` features (documented as preserving `2^-18` feature resolution in float32). No tolerance or iteration limit is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -182,15 +182,15 @@ Verified through the public namespace in src/material/AutoMovieGeometryMaterial.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `wearWeight` holds 11 declarations (204 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/material/AutoMovieGeometryMaterial.ts:165 and record the finding.
+The call closure (`wearWeight`, `WEAR_NOISE`, `smoothstep`, `proceduralFractal`, `proceduralNoise`, `fadeGradientNoise`, `lerp`, `pcg3d`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `wearWeight` (src/material/AutoMovieGeometryMaterial.ts:165) is decided solely by the wear layer parameters, geometric measure, seed and 3D point.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `wearWeight` holds 11 declarations (204 lines) and was not read in full. 2 of 11 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/procedural-material/wearWeight.ts:24), `4` (src/internal/procedural-material/WEAR_NOISE.ts:6), `0x9e3779b9` (src/internal/procedural-material/proceduralNoise.ts:21), `15` (src/internal/procedural-material/proceduralNoise.ts:28) (12 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`wearWeight`, `WEAR_NOISE`, `smoothstep`, `proceduralFractal`, `proceduralNoise`, `fadeGradientNoise`, `lerp`, `pcg3d`) was read in full. Method: cubic Hermite `smoothstep` (`u^2 (3 - 2u)`) thresholding of geometric measure modulated by normalized `[0, 1]` fractal Perlin noise (`0.5 + 0.5 * fBm`, default `WEAR_NOISE`: 4 octaves, lacunarity 2, gain 0.5; Perlin 2002 + PCG3D Jarzynski & Olano 2020). No tolerance or iteration limit beyond the octave count is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

@@ -8,7 +8,13 @@ import type { IPhysicalInertiaEntries } from "./IPhysicalInertiaEntries";
 import { preparePhysicalPrincipalInertia } from "./preparePhysicalPrincipalInertia";
 import { readPhysicalParallelAxisInertia } from "./readPhysicalParallelAxisInertia";
 
-/** Prepare a rigid part's intrinsic angular momentum reader. */
+/**
+ * Prepare a rigid part's intrinsic angular momentum reader
+ * `L = (R diag(I) R^T) omega` about its centre of mass.
+ *
+ * @reference Goldstein, Poole & Safko, *Classical Mechanics* (3rd ed.), Ch. 5:
+ *   rigid-body inertia tensor transformation and angular momentum
+ */
 export function preparePhysicalInertiaSpin(
   part: IAutoMovieCombinePhysicalMassProperties.IPart,
 ): (

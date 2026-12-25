@@ -1,6 +1,12 @@
 import { proceduralHash } from "./proceduralHash";
 import { hypotBinary64 } from "../binary64/binary64Operations";
 
+/**
+ * Evaluate 3D Worley cellular feature distances `(F1, F2)` using one hashed
+ * feature point per unit lattice cell across the 3x3x3 neighbourhood.
+ *
+ * @reference Worley (1996), "A Cellular Texture Basis Function", SIGGRAPH 1996
+ */
 export function proceduralCells(
   seed: number,
   layer: number,

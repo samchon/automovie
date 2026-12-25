@@ -338,4 +338,29 @@ describe("AutoMovieGeometryRandom", (): void => {
       "both empty fields retain their separators",
     );
   });
+
+  test("derives exact 52-bit numeric seeds from the leading thirteen hex digits", (): void => {
+    const limit: number = 4503599627370496; // 2^52
+    const samples: readonly (readonly [number, readonly string[]])[] = [
+      [0, []],
+      [0, ["a", "bc"]],
+      [0, ["ab", "c"]],
+      [-17, ["shot", "take-1"]],
+      [9007199254740991, ["frame", "0"]],
+    ];
+    const seen: Set<number> = new Set();
+    for (const [seed, ids] of samples) {
+      const value: number = AutoMovieGeometryRandom.deriveNumericSeed(seed, ...ids);
+      assert.ok(Number.isSafeInteger(value) && value >= 0 && value < limit);
+      assert.equal(
+        value,
+        Number.parseInt(
+          AutoMovieGeometryRandom.deriveSeed(String(seed), ...ids).slice(0, 13),
+          16,
+        ),
+      );
+      seen.add(value);
+    }
+    assert.equal(seen.size, samples.length);
+  });
 });

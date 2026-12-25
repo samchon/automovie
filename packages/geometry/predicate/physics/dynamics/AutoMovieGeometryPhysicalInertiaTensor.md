@@ -2,38 +2,38 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareCompute` holds 10 declarations (286 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.ts:25 and record the finding.
+The call closure (`prepareCompute`, `preparePhysicalInertiaTensor`, `preparePhysicalPrincipalInertia`, `readPhysicalParallelAxisInertia`, `PHYSICAL_INERTIA_BASIS`, `rotateVector`, `VECTOR_ROTATION_RESCALE`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareCompute` (src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.ts:25) is decided solely by the supplied masses, principal moments, placements, reference point and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareCompute` holds 10 declarations (286 lines) and was not read in full. 1 of 10 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/physical-inertia/preparePhysicalInertiaTensor.ts:42), `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareCompute`, `preparePhysicalInertiaTensor`, `preparePhysicalPrincipalInertia`, `readPhysicalParallelAxisInertia`, `PHYSICAL_INERTIA_BASIS`, `rotateVector`, `VECTOR_ROTATION_RESCALE`, `hypotBinary64`) was read in full. Method: rigid-body principal inertia similarity transform `R diag(I) R^T` plus Steiner's parallel-axis theorem `m ((r . r) I_3 - r r^T)` (Goldstein, Poole & Safko, *Classical Mechanics*, Ch. 5; `@reference` at `src/internal/physical-inertia/preparePhysicalInertiaTensor.ts`). Constants: `9` is the 3x3 entry count; `16` (`VECTOR_ROTATION_RESCALE`) is the least power of two exceeding `1 + 4 + 8` quaternion cross-term bound so scaling is exact. No tolerance or iteration limit is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareCompute` (src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.ts:25 and name it here.
+Verified through the public namespace in src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.test.ts across unrelated rigid shapes (slender rod, flat plate, triaxial box, point masses), scales (`1e-2` to `1e2`), arbitrary rotations, rigid translations, empty assemblies (zero 3x3 tensor) and nonfinite input propagation.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.ts#AutoMovieGeometryPhysicalInertiaTensor.prepareSpin
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSpin` holds 10 declarations (280 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.ts:51 and record the finding.
+The call closure (`prepareSpin`, `preparePhysicalInertiaSpin`, `preparePhysicalPrincipalInertia`, `readPhysicalParallelAxisInertia`, `PHYSICAL_INERTIA_BASIS`, `rotateVector`, `VECTOR_ROTATION_RESCALE`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareSpin` (src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.ts:51) is decided solely by the supplied part, rotation, angular velocity and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSpin` holds 10 declarations (280 lines) and was not read in full. 1 of 10 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/physical-inertia/preparePhysicalInertiaSpin.ts:37), `5` (src/internal/physical-inertia/preparePhysicalInertiaSpin.ts:38), `6` (src/internal/physical-inertia/preparePhysicalInertiaSpin.ts:40), `7` (src/internal/physical-inertia/preparePhysicalInertiaSpin.ts:41) (6 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSpin`, `preparePhysicalInertiaSpin`, `preparePhysicalPrincipalInertia`, `readPhysicalParallelAxisInertia`, `PHYSICAL_INERTIA_BASIS`, `rotateVector`, `VECTOR_ROTATION_RESCALE`, `hypotBinary64`) was read in full. Method: intrinsic rigid-body angular momentum `L = (R diag(I) R^T) omega` (Goldstein, Poole & Safko, *Classical Mechanics*, Ch. 5; `@reference` at `src/internal/physical-inertia/preparePhysicalInertiaSpin.ts`). Constants `0..8` are the flat 3x3 matrix entry indices; `16` (`VECTOR_ROTATION_RESCALE`) is the power-of-two quaternion rotation rescale bound. No tolerance or iteration limit is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareSpin` (src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.ts:51 and name it here.
+Verified through the public namespace in src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.test.ts across unrelated rigid shapes (slender rod, flat plate, asymmetric triaxial blocks), scales (`1e-2` to `1e2`), rest and arbitrary rotations, detached return values and nonfinite centre propagation.
 
-- satisfied: false
+- satisfied: true

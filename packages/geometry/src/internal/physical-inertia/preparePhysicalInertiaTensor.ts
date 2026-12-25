@@ -5,7 +5,14 @@ import type { IPhysicalInertiaEntries } from "./IPhysicalInertiaEntries";
 import { preparePhysicalPrincipalInertia } from "./preparePhysicalPrincipalInertia";
 import { readPhysicalParallelAxisInertia } from "./readPhysicalParallelAxisInertia";
 
-/** Prepare the summed inertia tensor of rigid parts about one point. */
+/**
+ * Prepare the summed inertia tensor of rigid parts about one point by
+ * rotating each part's principal inertia `R diag(I) R^T` and adding Steiner's
+ * parallel-axis shift `m ((r . r) I_3 - r r^T)`.
+ *
+ * @reference Goldstein, Poole & Safko, *Classical Mechanics* (3rd ed.), Ch. 5:
+ *   rigid-body inertia tensor transformation and parallel-axis theorem
+ */
 export function preparePhysicalInertiaTensor(
   parts: readonly AutoMovieGeometryPhysicalInertiaTensor.IMass[],
 ): (

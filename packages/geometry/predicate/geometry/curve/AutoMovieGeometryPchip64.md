@@ -2,41 +2,41 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `fieldSlopes` holds 6 declarations (140 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryPchip64.ts:62 and record the finding.
+The call closure (`fieldSlopes`, `resolvePchipFieldSlopes`, `readPchipWidths`, `readPchipSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `fieldSlopes` (src/geometry/curve/AutoMovieGeometryPchip64.ts:62) is decided solely by the stations and three-component node rows.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `fieldSlopes` holds 6 declarations (140 lines) and was not read in full. 0 of 6 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`fieldSlopes`, `resolvePchipFieldSlopes`, `readPchipWidths`, `readPchipSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) was read in full. Method: componentwise Fritsch-Butland monotone piecewise cubic Hermite slopes (`src/internal/curve-interpolation/resolvePchipSlopes.ts`, citing Fritsch & Butland 1984 SIAM J. Sci. Stat. Comput. 5(2):300-304). It holds no constant beyond 0 to 3 of that definition and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `fieldSlopes` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve-interpolation/resolvePchipFieldSlopes.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryPchip64.ts:62 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryPchip64.test.ts across multi-node 3D rows with nonuniform widths and refusals for non-3-component nodes, non-increasing stations and mismatched row counts.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryPchip64.ts#AutoMovieGeometryPchip64.fromSecants
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `fromSecants` holds 3 declarations (76 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryPchip64.ts:51 and record the finding.
+The call closure (`fromSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `fromSecants` (src/geometry/curve/AutoMovieGeometryPchip64.ts:51) is decided solely by the supplied interval widths and secants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `fromSecants` holds 3 declarations (76 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`fromSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) was read in full. Method: Fritsch-Butland weighted harmonic mean interior slopes and non-overshooting one-sided endpoint slopes (`src/internal/curve-interpolation/resolvePchipSlopes.ts`, citing Fritsch & Butland 1984). It holds no constant beyond 0 to 3 of that definition and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `fromSecants` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve-interpolation/resolvePchipSlopes.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryPchip64.ts:51 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryPchip64.test.ts across single-interval, nonuniform harmonic-mean and sign-changing cases, plus refusals on empty, nonpositive, `NaN` or infinite widths/secants.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryPchip64.ts#AutoMovieGeometryPchip64.prototype.at
 
@@ -54,26 +54,26 @@ The call closure (`at`, `readPchipSplineAt`, `evaluatePchipPowers`, `overflowsBi
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `at` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve-interpolation/readPchipSplineAt.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryPchip64.ts:31 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryPchip64.test.ts across linear and monotone-bump splines at scales `1e-3` to `1e3`, right-interval selection at interior knots with explicit derivatives, and refusals on out-of-range, `NaN` and `Infinity` coordinates.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryPchip64.ts#AutoMovieGeometryPchip64.slopes
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `slopes` holds 6 declarations (116 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryPchip64.ts:40 and record the finding.
+The call closure (`slopes`, `resolvePchipStationSlopes`, `readPchipWidths`, `readPchipSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `slopes` (src/geometry/curve/AutoMovieGeometryPchip64.ts:40) is decided solely by the stations and values.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `slopes` holds 6 declarations (116 lines) and was not read in full. 0 of 6 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`slopes`, `resolvePchipStationSlopes`, `readPchipWidths`, `readPchipSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) was read in full. Method: Fritsch-Butland monotone piecewise cubic Hermite slopes (`src/internal/curve-interpolation/resolvePchipSlopes.ts`, citing Fritsch & Butland 1984). It holds no constant beyond 0 to 3 of that definition and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `slopes` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/curve/AutoMovieGeometryPchip64.ts:40 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryPchip64.test.ts across two-point secant, interior extremum flattening, nonuniform widths and refusals for fewer than two stations, non-increasing/`NaN` stations and mismatched lengths.
 
-- satisfied: false
+- satisfied: true

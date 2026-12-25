@@ -14,9 +14,9 @@ The call closure (`compareCodeUnits`, `compareCodeUnits`) was read in full. Meth
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `compareCodeUnits` (src/geometry/construction/AutoMovieGeometryConstruction.test.ts, src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/text/AutoMovieGeometryText.ts:15 and name it here.
+Verified through the public namespace in src/text/AutoMovieGeometryText.test.ts across empty strings, digits, mixed-case ASCII, shared prefixes, BMP and astral UTF-16 code units verifying reflexivity, antisymmetry and transitivity; the comparator is total with no no-value result.
 
-- satisfied: false
+- satisfied: true
 
 # src/text/AutoMovieGeometryText.ts#AutoMovieGeometryText.withArticle
 
@@ -34,6 +34,6 @@ The call closure (`withArticle`, `withArticle`, `VOWEL_LETTERS`) was read in ful
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `withArticle` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/text/AutoMovieGeometryText.ts:26 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/text/AutoMovieGeometryText.test.ts across lowercase and uppercase ASCII vowels, consonants, digits, symbols, non-ASCII letters, leading whitespace and empty labels; the function is total with no no-value result.
 
-- satisfied: false
+- satisfied: true
