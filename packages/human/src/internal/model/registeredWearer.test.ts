@@ -35,23 +35,22 @@ test("a body of a generator of the caller is dressed on the surface that this ge
 
 describe("inline Human wearer surface and moving-skin reduction share one lifecycle-owned store", () => {
   let shared: ReturnType<typeof AutoMovieCompiler.createSharedStore>;
+  let coldExecutions: string[];
+  let coldEvictions: string[];
+  let coldNeutral: IAutoMovieModelProducts["wearer"];
+  let coldLayerCount: number;
 
   beforeAll(() => {
     shared = AutoMovieCompiler.createSharedStore({ version: "registered-wearer-v1" });
-  });
-
-  afterAll(() => {
-    shared.close();
-  });
-
-  test("an inline Human supplies one neutral surface without rigging for measurements and empty dressing", () => {
-    const executions: string[] = [];
-    const evictions: string[] = [];
+    // Execute the cold unrigged request first in an explicitly ordered fixture
+    // so both tests are order-independent and `wearerSkin` reuses the cached surface.
+    coldExecutions = [];
+    coldEvictions = [];
     const compiler = new AutoMovieCompiler({
       shared,
       observe: (event) => {
-        if (event.type === "execute") executions.push(event.name);
-        if (event.type === "evict") evictions.push(event.name);
+        if (event.type === "execute") coldExecutions.push(event.name);
+        if (event.type === "evict") coldEvictions.push(event.name);
       },
     });
     const dressing = {
@@ -65,18 +64,27 @@ describe("inline Human wearer surface and moving-skin reduction share one lifecy
       if (!neutral.success) assert.fail(JSON.stringify(neutral.errors));
       const result = compiler.model.product(dressing, { type: "dressed" });
       if (!result.success) assert.fail(JSON.stringify(result.errors));
-      assert.ok(neutral.value.indices.length > 0);
-      assert.ok(neutral.value.joints.leftUpperLeg && neutral.value.joints.rightUpperLeg);
-      assert.equal(result.value.layers.length, 0);
-      const work = JSON.stringify({ executions, evictions });
-      assert.equal(executions.filter((name) => name === "human.boundSkin").length, 0, work);
-      assert.equal(executions.filter((name) => name === "human.skinArchive").length, 0, work);
-      assert.equal(executions.filter((name) => name === "human.skinSurface").length, 1, work);
-      assert.equal(executions.filter((name) => name === "human.skinWearer").length, 1, work);
+      coldNeutral = neutral.value;
+      coldLayerCount = result.value.layers.length;
     } finally {
       compiler.close();
     }
-  }, 300_000);
+  });
+
+  afterAll(() => {
+    shared.close();
+  });
+
+  test("an inline Human supplies one neutral surface without rigging for measurements and empty dressing", () => {
+    assert.ok(coldNeutral.indices.length > 0);
+    assert.ok(coldNeutral.joints.leftUpperLeg && coldNeutral.joints.rightUpperLeg);
+    assert.equal(coldLayerCount, 0);
+    const work = JSON.stringify({ executions: coldExecutions, evictions: coldEvictions });
+    assert.equal(coldExecutions.filter((name) => name === "human.boundSkin").length, 0, work);
+    assert.equal(coldExecutions.filter((name) => name === "human.skinArchive").length, 0, work);
+    assert.equal(coldExecutions.filter((name) => name === "human.skinSurface").length, 1, work);
+    assert.equal(coldExecutions.filter((name) => name === "human.skinWearer").length, 1, work);
+  });
 
   test("the skin that bears cloth on a moving person leaves the drawn one as far as the dressing states", () => {
     // Reuses `human.skinSurface` and `human.skinWearer` cached by the suite's shared store above.
@@ -101,5 +109,5 @@ describe("inline Human wearer surface and moving-skin reduction share one lifecy
     } finally {
       compiler.close();
     }
-  }, 300_000);
+  });
 });

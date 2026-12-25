@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryPlainContentOperations, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPlainContentOperations,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -8,6 +13,7 @@ import type {
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieModelProducts,
@@ -201,7 +207,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
       queries.executions("human.boundSkin"),
       queries.executions("human.skinArchive"),
     ];
-  }, 600_000);
+  });
 
   test("equal measures find one calibration again, and an edit of its result does not reach it", (): void => {
     assert.equal(preparedValidBeforeMutation, true);
@@ -288,6 +294,24 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     const result: ReturnType<typeof queries.skin> = queries.skin(context, input);
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const { bodyMesh, bind, model, joints, meshes, skeleton, coordinates } = result.value;
+    const driven: IAutoMovieMeshMorphTarget[] = bodyMesh.targets!.filter(
+      ({ weight }): boolean => weight !== undefined,
+    );
+    const leftLids: string[] = driven
+      .map(({ name }): string => name)
+      .filter((name): boolean => /^left(Upper|Lower)Lid_/u.test(name));
+    const rightLids: string[] = driven
+      .map(({ name }): string => name)
+      .filter((name): boolean => /^right(Upper|Lower)Lid_/u.test(name));
+    assert.ok(leftLids.length > 0 && rightLids.length > 0);
+    const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(model.rig!);
+    const restWeights: readonly number[] = RigPose.prepareShapeWeights(driven, poser)(poser.rest);
+    assert.deepEqual(
+      driven
+        .map(({ name }, i): [string, number] => [name, restWeights[i]!])
+        .filter(([, weight]): boolean => weight !== 0),
+      [],
+    );
     assert.deepEqual(wearer.value.neutral.positions, bodyMesh.positions);
     assert.deepEqual(wearer.value.neutral.indices, Uint32Array.from(bodyMesh.indices!));
     assert.equal(bind, identity);
@@ -360,5 +384,5 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.equal(queries.executions("human.appearance"), 2);
     assert.ok(c.mesh.physicalVertices);
     assert.equal(c.mesh.physicalVertices.vertices.length, meshes[0]!.rows.length);
-  }, 300_000);
+  });
 });

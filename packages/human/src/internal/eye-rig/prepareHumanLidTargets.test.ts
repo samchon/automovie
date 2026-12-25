@@ -148,10 +148,14 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
   });
 
   const driven: IAutoMovieMeshMorphTarget[] = targets.filter(({ weight }): boolean => weight !== undefined);
-  const lids: string[] = driven
+  const leftLids: string[] = driven
     .map(({ name }): string => name)
-    .filter((name): boolean => /^(left|right)(Upper|Lower)Lid_/.test(name));
-  assert.ok(lids.length > 0, "expected bilateral driven lid targets");
+    .filter((name): boolean => /^left(Upper|Lower)Lid_/.test(name));
+  const rightLids: string[] = driven
+    .map(({ name }): string => name)
+    .filter((name): boolean => /^right(Upper|Lower)Lid_/.test(name));
+  assert.ok(leftLids.length > 0, "expected left driven lid targets");
+  assert.ok(rightLids.length > 0, "expected right driven lid targets");
 
   const evaluate: (posed: ReturnType<RigPose.IRigPoser["pose"]>) => readonly number[] =
     RigPose.prepareShapeWeights(driven, skin.poser);
@@ -161,7 +165,7 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
     [],
   );
 
-  // Closing both lids activates the driven lid shapes on the same rig.
+  // Closing both lids activates driven lid shapes on both eyes independently.
   const blinked: readonly number[] = evaluate(
     skin.poser.pose({
       root: null,
@@ -171,8 +175,12 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
       ],
     }),
   );
-  const woken: readonly string[] = driven
-    .filter(({ name }, i): boolean => /^(left|right)(Upper|Lower)Lid_/.test(name) && blinked[i]! > 0)
+  const wokenLeft: readonly string[] = driven
+    .filter(({ name }, i): boolean => /^left(Upper|Lower)Lid_/.test(name) && blinked[i]! > 0)
     .map(({ name }): string => name);
-  assert.ok(woken.length > 0, "expected eyeBlinkLeft/Right to wake driven lid targets");
+  const wokenRight: readonly string[] = driven
+    .filter(({ name }, i): boolean => /^right(Upper|Lower)Lid_/.test(name) && blinked[i]! > 0)
+    .map(({ name }): string => name);
+  assert.ok(wokenLeft.length > 0, "expected eyeBlinkLeft to wake left driven lid targets");
+  assert.ok(wokenRight.length > 0, "expected eyeBlinkRight to wake right driven lid targets");
 });

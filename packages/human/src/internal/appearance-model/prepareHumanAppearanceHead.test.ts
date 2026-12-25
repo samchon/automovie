@@ -1,4 +1,7 @@
-import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
+import {
+  AutoMovieGeometryModelValidationOperations as Validation,
+  AutoMovieGeometryRigPoseOperations as RigPose,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
@@ -8,6 +11,7 @@ import type {
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstancePatch,
   IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -55,32 +59,21 @@ const KEYED: readonly Record<string, number>[] = [
 ];
 
 /**
- * Representative hair edits per sex: `averageWoman` sweeps every style, hairline,
- * length, and curl class orthogonally, while `averageMan` verifies male skull
- * generalization across styles, hairlines, and curls without duplicating the
- * full 2x10 Cartesian matrix.
+ * Full hair matrix verified on both sexes while reusing ear bounds and built
+ * hairline strands (zero duplicate hairline builds).
  */
-const HAIR_CASES: Readonly<Record<"averageWoman" | "averageMan", readonly Partial<IAutoMovieHumanScalpHair>[]>> = {
-  averageWoman: [
-    {},
-    { style: "short" },
-    { hairline: "mShaped" },
-    { hairline: "bellShaped" },
-    { length: 60 },
-    { style: "short", length: 60 },
-    { style: "bob", length: 200 },
-    { length: 100, curl: "II" },
-    { length: 100, curl: "III" },
-    { length: 100, curl: "IV" },
-  ],
-  averageMan: [
-    {},
-    { style: "short" },
-    { hairline: "mShaped" },
-    { style: "bob", length: 200 },
-    { length: 100, curl: "III" },
-  ],
-};
+const HAIR_CASES: readonly Partial<IAutoMovieHumanScalpHair>[] = [
+  {},
+  { style: "short" },
+  { hairline: "mShaped" },
+  { hairline: "bellShaped" },
+  { length: 60 },
+  { style: "short", length: 60 },
+  { style: "bob", length: 200 },
+  { length: 100, curl: "II" },
+  { length: 100, curl: "III" },
+  { length: 100, curl: "IV" },
+];
 
 /** Compact image edge for public `dress` composition checks (avoids redundant 4096x4096 relief bakes). */
 const DRESS_TEST_IMAGE_EDGE: number = 256;
@@ -106,8 +99,30 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     cranium = prepareHumanHairCranium(skin);
   }, 900_000);
 
+  test("a face at rest wakes none of its driven shapes", (): void => {
+    for (const candidate of [skin, decoded] as const) {
+      const driven: IAutoMovieMeshMorphTarget[] = candidate.bodyMesh.targets!.filter(
+        ({ weight }): boolean => weight !== undefined,
+      );
+      const leftLids: string[] = driven
+        .map(({ name: targetName }): string => targetName)
+        .filter((targetName): boolean => /^left(Upper|Lower)Lid_/u.test(targetName));
+      const rightLids: string[] = driven
+        .map(({ name: targetName }): string => targetName)
+        .filter((targetName): boolean => /^right(Upper|Lower)Lid_/u.test(targetName));
+      assert.ok(leftLids.length > 0 && rightLids.length > 0);
+      const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(candidate.model.rig!);
+      const weights: readonly number[] = RigPose.prepareShapeWeights(driven, poser)(poser.rest);
+      assert.deepEqual(
+        driven
+          .map(({ name: targetName }, i): [string, number] => [targetName, weights[i]!])
+          .filter(([, weight]): boolean => weight !== 0),
+        [],
+      );
+    }
+  });
+
   test("wears its hair cuts outside the head and roots hairlines around the face and both ears", (): void => {
-    const cases: readonly Partial<IAutoMovieHumanScalpHair>[] = HAIR_CASES[name];
     const eyes: number = skin.restBones.find((frame) => frame.bone === "leftEye")!.worldPosition.y;
     const { positions: bodyPositions }: IAutoMovieMesh = skin.bodyMesh;
     const earBounds: readonly {
@@ -139,13 +154,11 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
       };
     });
 
-    for (const edit of cases) {
+    for (const edit of HAIR_CASES) {
       const spec: IAutoMovieHumanScalpHair = { ...CROP, ...edit };
       const hair: IHumanScalpHair = prepareHumanHeadHair(skin, spec)!;
       const { count, points, positions, radii }: IHumanScalpHair["strands"] = hair.strands;
-      // Archive round-trip hair parity checked once on the baseline crop and once on bob.
-      if (Object.keys(edit).length === 0 || edit.style === "bob")
-        assert.deepEqual(prepareHumanHeadHair(decoded, spec)!.strands.positions, positions);
+      assert.deepEqual(prepareHumanHeadHair(decoded, spec)!.strands.positions, positions);
       const { cards, strokes, ribbons }: IHumanHairCover = hair.create();
       // Hung hair keeps its single hairs as ribbons, plus stray hairs and thin locks (matching coverHumanHair.test.ts).
       const singles: number = hair.strands.locks === undefined
@@ -210,18 +223,16 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     }
   }, 300_000);
 
-  if (name === "averageWoman") {
-    test("shares no pattern of hair with another person unless both state one seed", (): void => {
-      const roots = (revision: string, seed?: number): Float64Array => {
-        const { points, positions, count }: IHumanScalpHair["strands"] =
-          prepareHumanHeadHair({ ...skin, revision }, CROP, seed)!.strands;
-        return Float64Array.from({ length: 3 * Math.min(count, 100) }, (_: unknown, i: number): number =>
-          positions[3 * points * Math.floor(i / 3) + i % 3]!);
-      };
-      assert.notDeepEqual(roots("one"), roots("another"));
-      assert.deepEqual(roots("one", 5), roots("another", 5));
-    }, 300_000);
-  }
+  test("shares no pattern of hair with another person unless both state one seed", (): void => {
+    const roots = (revision: string, seed?: number): Float64Array => {
+      const { points, positions, count }: IHumanScalpHair["strands"] =
+        prepareHumanHeadHair({ ...skin, revision }, CROP, seed)!.strands;
+      return Float64Array.from({ length: 3 * Math.min(count, 100) }, (_: unknown, i: number): number =>
+        positions[3 * points * Math.floor(i / 3) + i % 3]!);
+    };
+    assert.notDeepEqual(roots("one"), roots("another"));
+    assert.deepEqual(roots("one", 5), roots("another", 5));
+  }, 300_000);
 
   test("keeps its archived brows and lashes through blink, wide, squint and wink", (): void => {
     const brows: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(BROWS);

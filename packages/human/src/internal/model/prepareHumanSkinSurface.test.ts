@@ -139,7 +139,7 @@ test.each([
       wrong.push(`${name}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read, ${(value - asked).toFixed(1)} mm`);
   }
   assert.deepEqual(wrong, []);
-}, 300_000);
+});
 
 test.each([
   ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
@@ -162,16 +162,12 @@ test.each([
   };
   const { acrossBackShoulderWidth: _none, biacromialBreadth: _bones, ...anatomy } = person.body.anatomy;
   const unstatedParams: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy } };
-  const unstatedResolved: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(unstatedParams);
-  assert.equal(unstatedResolved.acrossBackShoulderWidth, undefined);
-  // Stripping the near-conditional-mean biacromialBreadth keeps the person within 1 mm
-  // of the baseline, so `usual` reuses the shared master surface instead of running a third uncached build.
-  assert.ok(Math.abs(unstatedResolved.biacromialBreadth - person.body.anatomy.biacromialBreadth!) < 1);
-  const usual: number = readSurface(person, prepareHumanMasterPackedSurface({ params: person }));
+  assert.equal(humanBodyAnatomyResolve(unstatedParams).acrossBackShoulderWidth, undefined);
+  const usual: number = readSurface(unstatedParams, prepareHumanMasterPackedSurface({ params: unstatedParams }));
   // How the breadth of the bones follows the width is an estimate, so two widths are compared.
   const [narrow, wide]: number[] = [usual - 20, usual + 20].map((asked) => read({ ...anatomy, acrossBackShoulderWidth: asked }));
   assert.ok(Math.abs(wide! - narrow! - 40) <= Math.max(2, 0.005 * usual), `40 mm asked, ${wide! - narrow!} read`);
-}, 300_000);
+});
 
 test("the mouth of every person opens in one rim between lips that touch", (): void => {
   for (const params of [undefined, F1_PARAMETERS]) {
