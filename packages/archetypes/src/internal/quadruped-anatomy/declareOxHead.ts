@@ -93,15 +93,7 @@ export function declareOxHead(
           };
         });
   const hornDepth =
-    horns === undefined
-      ? undefined
-      : sum(
-          scaled(
-            Math.max(0, 1 - hornBaseDistance(horns.apart, horns.rise)),
-            headRadius,
-          ),
-          horns.radius,
-        );
+    horns === undefined ? undefined : sum(headRadius, horns.radius);
   return {
     parts: [...hornParts, ...earParts],
     fits: [
@@ -151,13 +143,3 @@ export function declareOxHead(
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
 
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
-
-/** Overflow-safe binary64 radial distance in head-radius units, without host Math.hypot. */
-function hornBaseDistance(apart: number, rise: number): number {
-  const a: number = Math.abs(apart);
-  const b: number = Math.abs(rise);
-  const large: number = Math.max(a, b);
-  if (large === 0) return 0;
-  const ratio: number = Math.min(a, b) / large;
-  return large * Math.sqrt(1 + ratio * ratio);
-}

@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `size`. A review
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/instrument-construction/declareMicrophoneStand.ts:68-72`, a row computes floor clearance when retracted and tube overlap when extended. Repair: declare both relations and let the compiler read them at the slider's ends.
+In `src/internal/instrument-construction/declareMicrophoneStand.ts`, the hand-written floor-clearance constraint row is removed and replaced by `{ type: "above", things: ["upper-tube"] }` checked by the compiler across the height slider's ends.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

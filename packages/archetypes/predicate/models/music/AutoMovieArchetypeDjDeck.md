@@ -8,7 +8,7 @@ The family declares its model and variants through the SDK from `build` and `col
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/dj-deck/createDjDeckArchetype.ts:170-190`, rows compute how far knobs, buttons and faders may travel before they meet. Repair: declare the parts apart and end the travels at contact in the compiler.
+In `src/internal/dj-deck/createDjDeckArchetype.ts`, the redundant channel-fader/crossfader constraint row is removed (already enforced by the `apart` relation across joint ends). The remaining `buttonTravel` opening-depth row (`lines 169-174`) and `knobEnd` rotary-stop angle (`lines 80-85, 175-179`) have no physical stop/opening solid to check via `apart`. Repair requires declaring physical stops or opening-depth travel contacts.
 
 - satisfied: false
 

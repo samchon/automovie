@@ -406,6 +406,7 @@ export function createBicycleArchetype(
       })),
     ]),
     relations: [
+      { type: "above", things: ["pedal-left", "pedal-right"] },
       {
         type: "apart",
         things: ["wheel-front"],

@@ -172,7 +172,7 @@ export const selfieStickCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "selfieStick-button-against-the-tubes": [
       { buttonHeight: 0.006, buttonTravel: 0.004 },
-      "The pressed button stays clear of the tubes.",
+      "shutterCap",
     ],
   }),
 };

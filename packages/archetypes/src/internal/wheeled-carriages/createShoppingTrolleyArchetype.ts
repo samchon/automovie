@@ -89,14 +89,11 @@ function declareTrolley(free: boolean): ICartForm {
   const bar = difference(grip, front);
 
   const steel = { color: "steel", density: MATERIAL_DENSITIES.steel };
-  // Round wires both ways fill this share of a panel as thick as one of them.
+  // Invisible basket panels carry contact while the declared steel wires weigh themselves.
   const mesh = {
     color: "wire",
     opacity: 0,
-    density: scaled(
-      (MATERIAL_DENSITIES.steel * Math.PI) / 2,
-      { operator: "/", left: wire, right: pitch } as const,
-    ),
+    share: 0,
   };
   const walls = declareTrayWalls<Dimension>({
     floor: "basket",
@@ -119,6 +116,7 @@ function declareTrolley(free: boolean): ICartForm {
     wire,
     pitch,
     color: mesh.color,
+    density: MATERIAL_DENSITIES.steel,
     panels: [
       {
         panel: "basket",

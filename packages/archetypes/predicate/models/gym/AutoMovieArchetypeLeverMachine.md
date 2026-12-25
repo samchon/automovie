@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `colors`, `tube`
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/strength-equipment/createLeverMachine.ts:124-125`, a row computes that the stack stays under its beam at the full swing. Repair: declare the stack apart from the beam over the lever's travel.
+In `src/internal/strength-equipment/createLeverMachine.ts`, the hand-written stack-under-beam clearance constraint row is removed and replaced by `{ type: "apart", things: ["stack-lifted"], from: ["top"] }` checked by the compiler over the lever's travel.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

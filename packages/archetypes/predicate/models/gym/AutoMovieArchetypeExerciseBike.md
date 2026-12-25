@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `colors`, `flywh
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/training-apparatus/createExerciseBikeArchetype.ts:71-75`, a row computes that the crank arms clear the frame over their whole turn. Repair: declare cranks and frame apart over the crank's joint.
+In `src/internal/training-apparatus/createExerciseBikeArchetype.ts` and `declareExerciseBike.ts`, the hand-written crank clearance constraint row is removed and replaced by `{ type: "apart", things: ["crank-left", "crank-right"], from: ["base", "seatPost", "stem"] }` checked by the compiler over the crank's full turn.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

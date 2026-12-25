@@ -121,8 +121,6 @@ export function createLeverMachine(
   ];
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
     { terms: { rodSpacing: 1, rod: 1, stackWidth: -1 }, maximum: 0, reason: "The guide rods run through the plates." },
-    // A relation reads only some places of the way, between which a thin stack could pass the beam.
-    { terms: { stackHeight: 1, rise: 1, tube: 2, top: -1 }, maximum: 0, reason: "The stack stays under its beam at the full swing." },
     { terms: { stackMass: 1, mass: -1 }, maximum: 0, reason: "The machine weighs more than its stack." },
   ];
 
@@ -334,6 +332,7 @@ export function createLeverMachine(
         ],
       },
       { type: "apart", things: ["rod-left"], from: ["rod-right"] },
+      { type: "apart", things: ["stack-lifted"], from: ["top"] },
       ...(end.type === "handles"
         ? [{ type: "apart", things: ["handle-left"], from: ["handle-right"] } satisfies Node<IAutoMovieModelRelation<Affordance>>]
         : []),

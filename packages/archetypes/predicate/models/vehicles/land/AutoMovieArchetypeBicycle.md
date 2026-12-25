@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `stem`, `gears`,
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/vehicle-structures/drawBicycle.ts:59-63`, a row computes that the pedals pass over the ground from `bottomBracket` and `crank`. Repair: declare the pedals apart from the ground over the crank's turn.
+In `src/internal/vehicle-structures/drawBicycle.ts` and `createBicycleArchetype.ts`, the hand-written pedal ground-clearance constraint row is removed and replaced by `{ type: "above", things: ["pedal-left", "pedal-right"] }` checked by the compiler over the crank's full turn.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

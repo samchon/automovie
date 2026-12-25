@@ -24,16 +24,20 @@ export function declareWirePanels<D extends string>(mesh: {
 
   /** The wires' colour. */
   color: string;
+
+  /** Material density of the wire mesh, kilograms per cubic metre. */
+  density?: IAutoMovieModelDeclaration.IBind<number, D>;
 }): {
   parts: Node<IAutoMovieModelElement, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
 } {
-  const { panels, wire, pitch, color } = mesh;
+  const { panels, wire, pitch, color, density } = mesh;
   return {
     parts: panels.map(
       ({ panel, across, up }): Node<IAutoMovieModelElement, D> => ({
         id: `${panel}-wires`,
         color,
+        ...(density === undefined ? {} : { density }),
         shape: squareNet({
           corners: CORNERS.map(([x, y]) => ({
             x: scaled(x, across),

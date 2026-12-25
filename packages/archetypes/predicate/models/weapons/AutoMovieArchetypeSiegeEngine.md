@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `kind`, `pull`, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/siege-geometry/SIEGE_ENGINE_FITS.ts:8-100`, rows compute that the arm, counterweight and windlass pass each other all the way round. Repair: declare those parts apart over the arm's and the windlass's joints.
+In `src/internal/siege-geometry/SIEGE_ENGINE_FITS.ts` and `declareSiegeEngine.ts`, the hand-written arm, counterweight, and windlass motion-clearance constraint rows are removed and replaced by `above` (`arm`, `winch-crank`, `winch-grip`) and `apart` (`winch-drum` from `base`; `counterweight`/`arm` from `post-left`, `post-right`, `winch-drum`, `winch-shaft`) relations checked by the compiler over the arm's and windlass's joints.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

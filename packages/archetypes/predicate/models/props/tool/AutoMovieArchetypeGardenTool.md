@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `kind`. A review
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/garden-tools/createPruningShears.ts:176-183`, a row keeps the thick grips behind the blades' sweep by `handleLength - gripLength - bladeWidth`. Repair: declare grip and blade apart over the pivot.
+In `src/internal/garden-tools/createPruningShears.ts`, the hand-written grip-behind-blade sweep constraint row is removed; the declared `apart` relations between `lowerGrip`/`upperGrip` and `upperBlade`/`lowerBlade` check clearance over the pivot in the compiler.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

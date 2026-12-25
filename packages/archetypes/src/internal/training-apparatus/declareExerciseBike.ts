@@ -429,8 +429,9 @@ export function declareExerciseBike(
       { type: "on", things: ["seatPost", "stem"], of: "base" },
       // The saddle keeps the whole head of what carries it, wherever it is set.
       { type: "on", things: [{ part: saddleSlide?.rise === undefined ? "seatPost" : "saddlePin", end: "y-max" }], of: "saddle" },
-      // The right pedal rests at the bottom of its circle.
+      // The right pedal rests at the bottom of its circle, and both cranks clear the frame over the full turn.
       { type: "apart", things: ["pedal-left", "pedal-right", "saddle"], from: ["base"] },
+      { type: "apart", things: ["crank-left", "crank-right"], from: ["base", "seatPost", "stem"] },
       ...(flywheel === undefined ? [] : [
         // The wheel may turn before the stem or beyond it.
         { type: "apart", things: ["flywheel"], from: ["base", "stem", "seatPost", "axle"] },

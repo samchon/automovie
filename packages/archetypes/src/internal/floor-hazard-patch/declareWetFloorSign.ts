@@ -233,13 +233,15 @@ export function declareWetFloorSign(
         offset: { y: upperEdge },
         facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
       },
-      // Until the inner edge of its foot is below the hinge.
+      // Until the inner edge of its foot meets the middle plane.
       travel: {
-        function: "atan",
-        of: {
-          operator: "/",
-          left: scaled(0.5, difference(spread, panel)),
-          right: upperEdge,
+        point: {
+          part: `panel-${name}`,
+          align: { y: "min", z: name === "front" ? "min" : "max" },
+        },
+        plane: {
+          part: null,
+          facing: { out: { x: 0, y: 0, z: side }, along: { x: 0, y: 1, z: 0 } },
         },
       },
       carries: [`panel-${name}`, `warning-${name}`],

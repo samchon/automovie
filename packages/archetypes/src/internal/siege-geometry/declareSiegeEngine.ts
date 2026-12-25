@@ -658,6 +658,15 @@ export function declareSiegeEngine(
         rides: null,
       },
     ],
+    relations: [
+      { type: "above", things: ["arm", "winch-crank", "winch-grip"] },
+      { type: "apart", things: ["winch-drum"], from: ["base"] },
+      {
+        type: "apart",
+        things: boxed ? ["counterweight", "arm"] : ["arm"],
+        from: ["post-left", "post-right", "winch-drum", "winch-shaft"],
+      },
+    ],
     sites: touching([
       {
         id: "pouch",

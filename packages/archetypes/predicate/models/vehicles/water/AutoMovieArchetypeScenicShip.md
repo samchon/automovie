@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `kind`, `form`, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/watercraft-geometry/listShipConstraints.ts:33-36, 57-64, 230-235`, rows compute that the steering wheel, the tiller and the oars pass over deck and rail. Repair: declare each apart over its joint.
+In `src/internal/watercraft-geometry/listShipConstraints.ts`, `declareShipHelm.ts`, and `declareShipOars.ts`, the hand-written steering-wheel, tiller, and oar clearance constraint rows are removed and replaced by `apart` relations (`helm-rim` from `hull-topsides`, `tiller-bar`/`tiller-grip` from the rails, and `oar-*` from the rails) checked over each joint by the compiler.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

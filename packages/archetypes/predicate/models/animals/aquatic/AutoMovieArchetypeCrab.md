@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `build` and `col
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/jointed-legs/declareJointedBuild.ts:280-292, 377-402`, a loop over bounding boxes computes the depth of every seated joint. Repair: declare each seated pair with an authored depth and let the compiler admit it.
+In `src/internal/jointed-legs/declareJointedBuild.ts`, the AABB bounding-box overlap loop (`rodBounds` / `bounds`) is removed; structurally joined attachment pairs declare authored seating depths directly from their part sizes for the compiler to admit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

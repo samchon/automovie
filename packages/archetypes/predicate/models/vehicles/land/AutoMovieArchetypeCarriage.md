@@ -8,7 +8,7 @@ The family declares its model and variants through the SDK from `model`. A revie
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/wheeled-carriages/CART_CABIN_CONSTRAINTS.ts:11-18`, a row computes from `turnReach` that bench and door fit ahead of the turning front wheels. Repair: declare body and front wheels apart over the front axle's turn.
+In `src/internal/wheeled-carriages/CART_CABIN_CONSTRAINTS.ts:11-18`, a row computes from `turnReach` that bench and door fit ahead of the turning front wheels. Blocked by cabin sizing: `declareCartCabin.ts:80-88` sizes `body-left-front`/`body-right-front`'s depth `aheadDoor = long - doorWidth - behindDoor` directly from `nose = wheelbase - (turnReach + turnGap)`, so removing the row causes negative box depth before `apart` can evaluate front-wheel clearance. Repair requires decoupling cabin front-wall length from `turnReach`.
 
 - satisfied: false
 

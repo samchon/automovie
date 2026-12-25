@@ -8,9 +8,9 @@ The family declares its model through the SDK. A review of the springs, cords, c
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/wheeled-carriages/createShoppingTrolleyArchetype.ts:92-99`, the wire panel's effective density is computed from wire and pitch. Repair: declare the wires, or state each panel's mass.
+In `src/internal/wheeled-carriages/createShoppingTrolleyArchetype.ts`, the wire panel effective-density formula is removed; invisible basket contact panels carry `share: 0` while the declared `squareNet` steel wires (`declareWirePanels`) carry authored steel density directly.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

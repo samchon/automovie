@@ -31,12 +31,6 @@ const SHIP: readonly Row[] = [
 
 const STEERED: readonly Row[] = [
   {
-    terms: { helmHeight: 1, helmWheel: -0.5 },
-    minimum: 0,
-    open: "minimum",
-    reason: "The wheel turns over the deck.",
-  },
-  {
     terms: { helmAhead: 1, pedestalDepth: -0.5 },
     minimum: 0.4,
     reason: "The helmsman stands behind the wheel.",
@@ -51,18 +45,6 @@ const STEERED: readonly Row[] = [
 /** What each helm owes the deck and its rail. */
 const HELM: Readonly<Record<IShipForm["helm"], readonly Row[]>> = {
   oar: [
-    {
-      terms: {
-        helmHeight: 1,
-        rudderStock: -1,
-        tillerDiameter: -0.5,
-        railHeight: -1,
-        railRadius: -1,
-      },
-      minimum: 0,
-      open: "minimum",
-      reason: "The tiller passes over the rail.",
-    },
     {
       terms: { straight: 0.5, helmAt: 1, helmAhead: 1 },
       minimum: 0,
@@ -226,12 +208,6 @@ function rowed(benches: number, aft: number): Row[] {
       minimum: 0,
       open: "minimum",
       reason: "The benches stand over the deck.",
-    },
-    {
-      terms: { railHeight: 1, railRadius: -1, lock: -1, loom: -0.5 },
-      minimum: 0,
-      open: "minimum",
-      reason: "The oars pass under the rail.",
     },
     {
       terms: {

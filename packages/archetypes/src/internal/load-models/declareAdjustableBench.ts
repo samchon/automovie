@@ -114,8 +114,8 @@ export function declareAdjustableBench(
     name: "adjustable weight bench",
     draw,
     relations: [
-      // The lowered head end stays over the base and the floor.
-      { type: "apart", things: ["back-pad"], from: ["spine", ...feet.map(({ name }) => name)] },
+      // The lowered head end stays over the base and the floor, and the two pads pass clear.
+      { type: "apart", things: ["back-pad"], from: ["seat-pad", "spine", ...feet.map(({ name }) => name)] },
       { type: "above", things: ["back-pad", ...(held ? ["roller"] : [])] },
     ],
     parts: [

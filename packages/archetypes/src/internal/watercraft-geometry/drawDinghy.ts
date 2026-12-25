@@ -18,7 +18,7 @@ import { DINGHY_UNITS } from "./DINGHY_UNITS";
  */
 export function drawDinghy(
   params: AutoMovieArchetypeDinghy.IParams,
-  { boardHead, flat, floor, slide }: AutoMovieArchetypeDinghy.IBuild,
+  { flat, floor, slide }: AutoMovieArchetypeDinghy.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   return withReference<Dimension>(
@@ -70,11 +70,6 @@ export function drawDinghy(
           terms: { mastAhead: 1, length: -floor.fore.along, mastDiameter: -0.5 },
           minimum: 0,
           reason: "The mast stands ahead of the cockpit.",
-        },
-        {
-          terms: { gooseneck: 1, trunkTop: -1, boardDepth: -1, boomDiameter: -0.5 },
-          minimum: boardHead,
-          reason: "The boom swings over the raised daggerboard.",
         },
         {
           terms: { trunkTop: 1, floorHeight: -1 },

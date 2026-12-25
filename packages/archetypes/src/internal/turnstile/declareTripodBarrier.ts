@@ -143,18 +143,6 @@ export function declareTripodBarrier(
         minimum: 0,
         reason: "The level arm stops short of the passage's far side.",
       },
-      // A full turn ends where it starts, so these two rows keep the turning
-      // arms off the floor and the cabinet.
-      {
-        terms: { armHeight: 1, armLength: -1, armDiameter: -0.5 },
-        minimum: 0,
-        reason: "An arm hanging straight down clears the floor.",
-      },
-      {
-        terms: { hubReach: 1, armDiameter: -0.5 },
-        minimum: 0,
-        reason: "An arm hanging straight down clears the cabinet.",
-      },
     ],
     relations: [
       { type: "above", things: ARMS },

@@ -73,10 +73,10 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vacuum-cleaner-loop-too-short": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, handleReach: 0.05 }, 1),
-    faults: "The trigger hangs clear of the loop's lower bar.",
+    faults: "trigger",
   },
   "vacuum-cleaner-trigger-fills-the-loop": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, triggerTravel: 0.045 }, 1),
-    faults: "The trigger hangs clear of the loop's lower bar.",
+    faults: "trigger",
   },
 };

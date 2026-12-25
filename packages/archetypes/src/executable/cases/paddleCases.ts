@@ -303,7 +303,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases((change) => AutoMovieArchetypeDoubleScull.create({ ...SCULL, ...change }), {
     "double-scull-handles-through-each-other": [
       { handleStep: 0.03 },
-      "The crossing handles pass clear of each other.",
+      "Left-",
     ],
     "double-scull-seats-sliding-into-the-next-feet": [
       { strokeAstern: 0.3 },

@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `build`, `colors
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/watercraft-geometry/drawDinghy.ts:74-77`, a row computes that the boom swings over the raised daggerboard. Repair: declare boom and board apart over both joints.
+In `src/internal/watercraft-geometry/drawDinghy.ts` and `createDinghyArchetype.ts`, the hand-written boom-over-daggerboard constraint row is removed and replaced by `{ type: "apart", things: ["boom-beam"], from: ["daggerboard"] }` checked by the compiler over both joints.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

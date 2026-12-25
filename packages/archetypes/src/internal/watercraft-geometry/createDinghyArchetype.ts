@@ -465,6 +465,11 @@ export function createDinghyArchetype(
         things: ["boom-beam", "sail-lower"],
         from: ["shroud-left", "shroud-right"],
       },
+      {
+        type: "apart",
+        things: ["boom-beam"],
+        from: ["daggerboard"],
+      },
       ...(jib
         ? [{ type: "apart" as const, things: ["jib"], from: ["mast"] }]
         : []),

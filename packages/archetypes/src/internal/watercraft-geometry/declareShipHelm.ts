@@ -173,6 +173,9 @@ function wheelAndRudder(colors: Colors, build: Build): ShipFittings {
       },
     ]),
     couplings: [stroked<Dimension>("rudder", "helmWheel")],
+    relations: [
+      { type: "apart", things: ["helm-rim"], from: ["hull-topsides"] },
+    ],
     sites: [stand(0, build.stand)],
   };
 }
@@ -266,6 +269,13 @@ function steeringOar(colors: Colors, { steeringOar: oar, rudder, stand: area }: 
         reverse: own("rudderTurn"),
         carries: ["rudder-blade", "rudder-stock", "tiller-bar", "tiller-grip"],
         rides: null,
+      },
+    ],
+    relations: [
+      {
+        type: "apart",
+        things: ["tiller-bar", "tiller-grip"],
+        from: ["rail-starboard", "rail-port-aft", "rail-port-fore"],
       },
     ],
     sites: [

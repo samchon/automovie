@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `build` and `col
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/vacuum-cleaner/createVacuumCleanerArchetype.ts:269-277`, a row computes that the pulled trigger clears the loop's lower bar. Repair: declare trigger and loop apart over the trigger's travel.
+In `src/internal/vacuum-cleaner/createVacuumCleanerArchetype.ts`, the hand-written trigger clearance constraint row is removed and replaced by `{ type: "apart", things: ["trigger"], from: ["handle"] }` checked by the compiler over the trigger's travel.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

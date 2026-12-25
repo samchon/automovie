@@ -8,7 +8,7 @@ The family declares its model and variants through the SDK from `form`, `colors`
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/vessel-contents/roundRoom.ts:10`, the drink's volume is summed frustum by frustum to set its density and share (`tableware-geometry/declareDrinkware.ts:101-107`). Repair: declare the drink's mass on its room and let the compiler weigh the volume.
+In `src/internal/vessel-contents/roundRoom.ts:10`, the drink's volume is summed frustum by frustum to set its density and share (`tableware-geometry/declareDrinkware.ts:101-107`). Engine-blocked: `packages/interface/src/model/IAutoMovieModelOutputFill.ts:8-39` accepts only `share`, `repose`, and `density`, with no `mass` field for the compiler to weigh a vessel's room directly. Repair requires adding a `mass` input to `IAutoMovieModelOutputFill`.
 
 - satisfied: false
 

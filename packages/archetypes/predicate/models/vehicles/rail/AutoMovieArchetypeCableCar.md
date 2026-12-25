@@ -8,7 +8,7 @@ The family declares its model and variants through the SDK from `build` and `col
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/cable-car/createCableCarArchetype.ts:99-104`, the row on `cabinLength` and `doorWidth` keeps the open leaves beside the cabin by a sum of sizes. Repair: declare the relation and let the compiler read it at the open end of the doors.
+In `src/internal/cable-car/createCableCarArchetype.ts:99-104`, the row on `cabinLength` and `doorWidth` keeps the open leaves beside the cabin by a sum of sizes. Engine-blocked: open leaves overhang past the cabin ends into empty space (no solid part for `apart`, no single full-height face of length `cabinLength` for `on`, and `poses` accepts only numeric literals rather than symbolic `leaf`). Repair requires an envelope/span relation or symbolic `poses`.
 
 - satisfied: false
 

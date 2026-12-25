@@ -58,14 +58,13 @@ export function declareJointedBuild<D extends string, Id extends string>(
   const parts: Node<IAutoMovieModelElement, D>[] = [];
   const connections: Node<IAutoMovieModelConnection, D>[] = [];
   const fits: Node<IAutoMovieModelFit, D>[] = [];
-  const bounds: {
+  const members: {
     readonly id: string;
     readonly kind: "body" | "limbRoot" | "limbDistal";
     readonly link: string | null;
     readonly rides: string | null;
     readonly side: 1 | -1 | 0;
-    readonly min: readonly [number, number, number];
-    readonly max: readonly [number, number, number];
+    readonly depth: number;
   }[] = [];
   const consecutive = new Set<string>();
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
@@ -99,12 +98,13 @@ export function declareJointedBuild<D extends string, Id extends string>(
             true,
           ),
         );
-        bounds.push({
-          ...rodBounds(id, shape.from, shape.to, shape.radius, sign),
+        members.push({
+          id,
           kind: "body",
           link,
           rides,
           side,
+          depth: shape.radius,
         });
       } else if (shape.type === "turned") {
         parts.push({
@@ -124,16 +124,13 @@ export function declareJointedBuild<D extends string, Id extends string>(
           placeAt<D>(id, offset(shape.at, sign), undefined, { x: 90 }),
         );
         const radius: number = Math.max(...shape.profile.map(([r]) => r));
-        const alongs: readonly number[] = shape.profile.map(([, along]) => along);
-        const [ax, ay, az] = [sign * shape.at[0], shape.at[1], shape.at[2]];
-        bounds.push({
+        members.push({
           id,
           kind: "body",
           link,
           rides,
           side,
-          min: [ax - radius, ay - radius, az + Math.min(...alongs)],
-          max: [ax + radius, ay + radius, az + Math.max(...alongs)],
+          depth: radius,
         });
       } else {
         const [x, y, z] = shape.radii;
@@ -147,15 +144,13 @@ export function declareJointedBuild<D extends string, Id extends string>(
           },
         });
         connections.push(placeAt<D>(id, offset(shape.at, sign)));
-        const [ax, ay, az] = [sign * shape.at[0], shape.at[1], shape.at[2]];
-        bounds.push({
+        members.push({
           id,
           kind: "body",
           link,
           rides,
           side,
-          min: [ax - x, ay - y, az - z],
-          max: [ax + x, ay + y, az + z],
+          depth: Math.max(x, y, z),
         });
       }
       if (joint === undefined) continue;
@@ -234,12 +229,13 @@ export function declareJointedBuild<D extends string, Id extends string>(
               : { round: true }),
           },
         });
-        bounds.push({
-          ...rodBounds(part, from, to, limb.radius, sign),
+        members.push({
+          id: part,
           kind: index === 0 ? "limbRoot" : "limbDistal",
           link: joint,
           rides: boneRides,
           side: limbSide,
+          depth: limb.radius,
         });
         if (index > 0) {
           const previous: string = bones[index - 1]!.part;
@@ -272,23 +268,16 @@ export function declareJointedBuild<D extends string, Id extends string>(
           chain: bones.map(({ joint }) => joint),
         });
     }
-  // Declare fits only for structurally joined or fused attachments (limb root
-  // seating into its carrying body, body mounted on a bone's joint, or bodies
-  // sharing a link / parent-child body joint). Never waive overlaps between
-  // separate limbs, opposite sides, distal bones and unrelated bodies, or
-  // non-adjacent body segments.
-  for (let i = 0; i < bounds.length; i++) {
-    const a = bounds[i]!;
-    for (let j = i + 1; j < bounds.length; j++) {
-      const b = bounds[j]!;
+  // Declare fits with authored seating depths only for structurally joined or
+  // fused attachments (limb root seating into its carrying body, body mounted
+  // on a bone's joint, or bodies sharing a link / parent-child body joint).
+  for (let i = 0; i < members.length; i++) {
+    const a = members[i]!;
+    for (let j = i + 1; j < members.length; j++) {
+      const b = members[j]!;
       if (consecutive.has(`${a.id}|${b.id}`)) continue;
       if (!isStructuralAttachment(a, b)) continue;
-      const depth: number = Math.min(
-        Math.min(a.max[0], b.max[0]) - Math.max(a.min[0], b.min[0]),
-        Math.min(a.max[1], b.max[1]) - Math.max(a.min[1], b.min[1]),
-        Math.min(a.max[2], b.max[2]) - Math.max(a.min[2], b.min[2]),
-      );
-      if (depth > 1e-6) fits.push({ parts: [a.id, b.id], depth: share(depth) });
+      fits.push({ parts: [a.id, b.id], depth: share(a.depth + b.depth) });
     }
   }
   return {
@@ -371,33 +360,4 @@ function isStructuralAttachment(
   if (a.kind === "body" && b.kind !== "body") return a.rides === b.link;
   if (b.kind === "body" && a.kind !== "body") return b.rides === a.link;
   return false;
-}
-
-/** Axis-aligned bounds of a rounded rod or limb bone on the side of `sign`. */
-function rodBounds(
-  id: string,
-  from: IJointedBuild.Point,
-  to: IJointedBuild.Point,
-  radius: number,
-  sign: number,
-): {
-  readonly id: string;
-  readonly min: readonly [number, number, number];
-  readonly max: readonly [number, number, number];
-} {
-  const fx: number = sign * from[0];
-  const tx: number = sign * to[0];
-  return {
-    id,
-    min: [
-      Math.min(fx, tx) - radius,
-      Math.min(from[1], to[1]) - radius,
-      Math.min(from[2], to[2]) - radius,
-    ],
-    max: [
-      Math.max(fx, tx) + radius,
-      Math.max(from[1], to[1]) + radius,
-      Math.max(from[2], to[2]) + radius,
-    ],
-  };
 }

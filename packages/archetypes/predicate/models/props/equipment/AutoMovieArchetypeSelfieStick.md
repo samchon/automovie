@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `tubes`, `colors
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/selfie-stick/createSelfieStickArchetype.ts:141-155`, a row computes that the pressed button stays clear of the tubes. Repair: declare button and tubes apart over the button's travel.
+In `src/internal/selfie-stick/createSelfieStickArchetype.ts`, the hand-written pressed-button clearance constraint row is removed and replaced by `{ type: "apart", things: ["shutterCap"], from: ["section0"] }` checked by the compiler over the button's travel.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

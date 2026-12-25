@@ -266,18 +266,12 @@ export function createVacuumCleanerArchetype(
           minimum: 0,
           reason: "The canister hangs on the wand.",
         },
-        {
-          terms: {
-            handleReach: 1,
-            handleDiameter: -1,
-            triggerTravel: -1 - form.triggerHeight,
-          },
-          minimum: 0,
-          reason: "The trigger hangs clear of the loop's lower bar.",
-        },
       ],
     },
-    relations: [{ type: "above", things: ["handle"] }],
+    relations: [
+      { type: "above", things: ["handle"] },
+      { type: "apart", things: ["trigger"], from: ["handle"] },
+    ],
     parts: [
       {
         id: "floorHead",

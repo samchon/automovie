@@ -8,9 +8,7 @@ The family declares its model and variants through the SDK from `animal`, `measu
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/wheeled-carriages/CART_CABIN_CONSTRAINTS.ts:11-18`, a row computes from `turnReach` that bench and door fit ahead of the turning front wheels. Repair: declare body and front wheels apart over the front axle's turn.
-
-In `src/internal/wheeled-carriages/createShoppingTrolleyArchetype.ts:92-99`, the wire panel's effective density is computed from wire and pitch. Repair: declare the wires, or state each panel's mass.
+The shopping-trolley wire panel density formula (`createShoppingTrolleyArchetype.ts`) is removed so the declared `squareNet` steel wires weigh themselves. In `src/internal/wheeled-carriages/CART_CABIN_CONSTRAINTS.ts:11-18`, the cabin bench/door row remains blocked because `declareCartCabin.ts:80-88` sizes `aheadDoor` directly from `nose = wheelbase - (turnReach + turnGap)`, so removing it causes negative box depth before `apart` can evaluate front-wheel clearance. Repair requires decoupling cabin front-wall length from `turnReach`.
 
 - satisfied: false
 

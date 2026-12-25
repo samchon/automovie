@@ -79,20 +79,9 @@ export function drawDoubleScull(
           reason: "The locks stand outboard of the hull.",
         },
         {
-          terms: { seatHeight: 1, workHeight: 1, rim: -1, loom: -0.5 },
-          minimum: 0,
-          reason: "The sculls pass over the gunwales.",
-        },
-        {
           terms: { handleStep: 1, workStep: -1 },
           minimum: 0,
           reason: "The left handle rests over the right by its lock's step or more.",
-        },
-        {
-          // A handle crosses the other's shaft too.
-          terms: { handleStep: 1, gripDiameter: -0.5, loom: -0.5 },
-          minimum: 0,
-          reason: "The crossing handles pass clear of each other.",
         },
         {
           terms: { oarLength: 1, oarInboard: -1, bladeLength: -1 },

@@ -8,9 +8,9 @@ The family declares its model through the SDK. A review of the springs, cords, c
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/turnstile/declareTripodBarrier.ts:146-157`, two rows compute that an arm hanging straight down clears floor and cabinet. Repair: declare the arms apart over the hub's turn.
+In `src/internal/turnstile/declareTripodBarrier.ts`, the two hand-written arm clearance constraint rows are removed; the declared `above` (`ARMS`) and `apart` (`head` and `ARMS` from `cabinet-right` and `plinth-right`) relations check clearance over the hub's full turn in the compiler.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

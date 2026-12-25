@@ -8,7 +8,7 @@ The family declares its model and variants through the SDK from `colors`, `heigh
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/load-models/createRack.ts:64`, a row computes that the hook on the lowest pin clears the floor. Repair: declare the hook apart from the floor at that end of the pin's travel.
+In `src/internal/load-models/createRack.ts:64`, a row computes that the hook on the lowest pin clears the floor. Blocked by static model design: `declareRack.ts` has no pin-selection joint (`hook-left`/`hook-right` are placed statically at `rest = lowest + pin * pitch`), so `{ type: "above", things: ["hook-left", "hook-right"] }` only checks the selected `pin`, not `lowest` when `pin > 0`. Repair requires adding a pin-height slider joint or testing `lowest` via a pin joint.
 
 - satisfied: false
 

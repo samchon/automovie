@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `colors`, `mass`
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/load-models/createAdjustableBench.ts:84-95`, a row computes that the pads pass each other from the farthest corner's whole circle. Repair: declare the pads apart over the back's joint.
+In `src/internal/load-models/createAdjustableBench.ts` and `declareAdjustableBench.ts`, the hand-written pad-circle clearance constraint row is removed and replaced by `{ type: "apart", things: ["back-pad"], from: ["seat-pad", ...] }` checked by the compiler over the back and seat hinges.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

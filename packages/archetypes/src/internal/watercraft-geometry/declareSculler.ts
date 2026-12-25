@@ -318,6 +318,16 @@ export function declareSculler(
         things: [`${station}-seat`],
         from: ["shell", ...sculls.map(({ name }) => `${name}-footplate`)],
       },
+      {
+        type: "apart",
+        things: sculls.map(({ name }) => `${name}-shaft`),
+        from: ["shell"],
+      },
+      {
+        type: "apart",
+        things: [`${station}Left-grip`, `${station}Left-shaft`],
+        from: [`${station}Right-grip`, `${station}Right-shaft`],
+      },
     ],
     sites: [
       sitting({

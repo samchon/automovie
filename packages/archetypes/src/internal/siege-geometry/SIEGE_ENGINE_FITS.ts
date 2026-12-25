@@ -6,24 +6,9 @@ type Constraint = IAutoMovieModelConstraint<AutoMovieArchetypeSiegeEngine.Dimens
 
 const SHARED: readonly Constraint[] = [
   {
-    terms: { axleHeight: 1, tipDrop: -1 },
-    minimum: 0,
-    reason: "The cocked arm's tip stays above the ground.",
-  },
-  {
     terms: { reach: 1, release: -1 },
     minimum: 0,
     reason: "The stone leaves before the arm stops.",
-  },
-  {
-    terms: { winchHeight: 1, winchRadius: -1 },
-    minimum: 0,
-    reason: "The crank turns above the ground.",
-  },
-  {
-    terms: { winchHeight: 1, beam: -1, drumDiameter: -0.5 },
-    minimum: 0,
-    reason: "The drum turns above the base.",
   },
   {
     terms: { beam: 1, pinDiameter: -1 },
@@ -43,8 +28,7 @@ const SHARED: readonly Constraint[] = [
 ];
 
 /**
- * How the moving parts of each engine pass its frame, all the way round and not
- * only at the ends of the arm's travel, by what pulls its short arm.
+ * Dimensional and mass containment rows for each siege engine, by what pulls its short arm.
  */
 export const SIEGE_ENGINE_FITS: Readonly<
   Record<AutoMovieArchetypeSiegeEngine.Pull, readonly Constraint[]>
@@ -56,22 +40,6 @@ export const SIEGE_ENGINE_FITS: Readonly<
       minimum: 0,
       reason: "The engine weighs more than its arm and its counterweight.",
     },
-    {
-      terms: { frameWidth: 1, post: -2, boxSide: -1 },
-      minimum: 0,
-      reason: "The counterweight swings between the posts.",
-    },
-    {
-      terms: {
-        axleHeight: 1,
-        shortArm: -1,
-        boxSide: -1,
-        winchHeight: -1,
-        drumDiameter: -0.5,
-      },
-      minimum: 0,
-      reason: "The counterweight swings over the windlass.",
-    },
   ],
   crew: [
     ...SHARED,
@@ -79,21 +47,6 @@ export const SIEGE_ENGINE_FITS: Readonly<
       terms: { mass: 1, armMass: -1 },
       minimum: 0,
       reason: "The engine weighs more than its arm.",
-    },
-    {
-      terms: { frameWidth: 1, post: -2, buttDiameter: -1 },
-      minimum: 0,
-      reason: "The arm swings between the posts.",
-    },
-    {
-      terms: {
-        axleHeight: 1,
-        shortArm: -1,
-        winchHeight: -1,
-        drumDiameter: -0.5,
-      },
-      minimum: 0,
-      reason: "The short arm swings over the windlass.",
     },
   ],
 };

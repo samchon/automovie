@@ -8,7 +8,7 @@ The family declares its model and variants through the SDK from `kind`, `source`
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/vegetation-geometry/treeBiomass.ts:24-60`, a species allometry computes the dry mass of tree and trunk from the trunk's diameter, a mass formula. Repair: give the compiler the species law, or take both dry masses from the author.
+In `src/internal/vegetation-geometry/treeBiomass.ts:24-60`, a species allometry declares Jenkins (2003) `IAutoMovieModelLaw` rows for `dryMass` and `dryStem` from `dbh`. Engine-blocked: the compiler owns no species biomass primitive, and requiring authors to state both dry masses directly would break callers that supply only `dbh`. Repair: move species allometry into the compiler or take both dry masses from callers.
 
 - satisfied: false
 

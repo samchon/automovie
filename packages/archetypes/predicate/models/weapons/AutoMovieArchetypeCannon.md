@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `kind`, `model`,
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/firearm-geometry/declareFieldGunTube.ts:32-33, 90`, the trunnions' start and seating depth are `sqrt(swell^2 - trunnion^2) / 2`. Repair: anchor each trunnion on the barrel's surface.
+In `src/internal/firearm-geometry/declareFieldGunTube.ts`, the `sqrt(swell^2 - trunnion^2) / 2` calculation is removed; each trunnion anchors on the breech barrel surface and seats by its authored radius.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

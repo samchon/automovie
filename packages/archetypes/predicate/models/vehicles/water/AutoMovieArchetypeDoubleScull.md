@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `build` and `col
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/watercraft-geometry/drawDoubleScull.ts:81-95`, rows compute that the sculls pass over the gunwales and the crossing handles pass each other. Repair: declare them apart over the oarlocks' joints.
+In `src/internal/watercraft-geometry/drawDoubleScull.ts` and `declareSculler.ts`, the hand-written scull-gunwale and crossing-handle constraint rows are removed and replaced by `apart` relations between each shaft and `shell` and between each station's left and right grips/shafts over the oarlocks' joints.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

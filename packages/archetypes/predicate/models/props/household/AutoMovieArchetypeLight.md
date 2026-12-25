@@ -8,7 +8,7 @@ The family declares its model through the SDK. A review of the springs, cords, c
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/practical-lighting/createPendantLampArchetype.ts:55-83`, `swayDrop`, `swayRise` and their row compute the farthest swing's clearance under the ceiling. Repair: declare the shade apart from the ceiling over the sway joints.
+In `src/internal/practical-lighting/createPendantLampArchetype.ts:55-83`, `swayDrop`, `swayRise` and their row compute the farthest swing's clearance under the ceiling. Engine-blocked: the ceiling is a room plane (`y = 0` above the hanging shade), not a part of the model, and `packages/geometry/src/internal/model-relation/checkModelRelations.ts` supports only `above` (`y >= 0`), with no `below`/ceiling-plane clearance relation. Repair requires a ceiling/plane clearance relation in `IAutoMovieModelRelation`.
 
 - satisfied: false
 
@@ -68,7 +68,7 @@ The key hands back `AutoMovieArchetypePendantLamp.create`, and this judges that 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/practical-lighting/createPendantLampArchetype.ts:55-83`, `swayDrop`, `swayRise` and their row compute the farthest swing's clearance under the ceiling. Repair: declare the shade apart from the ceiling over the sway joints.
+In `src/internal/practical-lighting/createPendantLampArchetype.ts:55-83`, `swayDrop`, `swayRise` and their row compute the farthest swing's clearance under the ceiling. Engine-blocked: the ceiling is a room plane (`y = 0` above the hanging shade), not a part of the model, and `packages/geometry/src/internal/model-relation/checkModelRelations.ts` supports only `above` (`y >= 0`), with no `below`/ceiling-plane clearance relation. Repair requires a ceiling/plane clearance relation in `IAutoMovieModelRelation`.
 
 - satisfied: false
 

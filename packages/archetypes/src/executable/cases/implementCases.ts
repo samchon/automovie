@@ -1018,15 +1018,15 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(slungTrebuchet, {
     "implement-siege-engine-low-axle": [
       { axleHeight: 2.15 },
-      "The cocked arm's tip stays above the ground.",
+      "arm",
     ],
     "implement-siege-engine-narrow-frame": [
       { frameWidth: 0.9 },
-      "The counterweight swings between the posts.",
+      "counterweight",
     ],
     "implement-siege-engine-low-box": [
       { boxSide: 1.2, frameWidth: 2 },
-      "The counterweight swings over the windlass.",
+      "counterweight",
     ],
     "implement-siege-engine-light": [
       { mass: 700 },

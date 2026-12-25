@@ -117,6 +117,6 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
   "bicycle-pedals-in-the-ground": {
     create: () =>
       AutoMovieArchetypeBicycle.create({ gears: [{ chainring: 46, sprocket: 16 }], bottomBracket: 0.15 }, 2),
-    faults: "The pedals pass over the ground.",
+    faults: "pedal-",
   },
 };

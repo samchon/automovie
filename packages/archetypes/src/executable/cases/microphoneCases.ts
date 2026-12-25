@@ -133,7 +133,7 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "microphone-straight-stand-without-overlap-faulty": {
     create: () => AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.straightStand, overlap: 0.2 }, 1),
-    faults: "The retracted tube must clear the floor and retain overlap at full extension.",
+    faults: "upper-tube",
   },
   "microphone-lavalier": {
     create: () => AutoMovieArchetypeMicrophone.create({ kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),

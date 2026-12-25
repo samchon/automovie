@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `colors`. A revi
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/hand-tool-geometry/createBroomArchetype.ts:76-79`, the bristle block's density is computed from a fill fraction, `pi/4 * spread^2`. Repair: declare the bristles, or state the block's mass as an input.
+In `src/internal/hand-tool-geometry/createBroomArchetype.ts`, the fill-fraction density formula (`pi/4 * spread^2`) is removed; `bristles` declares authored polypropylene density while the broom's total `mass` scales the compiled body.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

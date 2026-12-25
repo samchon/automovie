@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `rig`, `mass`, `
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/quadruped-anatomy/declareOxHead.ts:95-104, 155-163`, a horn's seating depth is computed from its radial distance with an overflow-safe hypotenuse. Repair: anchor the horn on the head's surface and let the compiler seat it.
+In `src/internal/quadruped-anatomy/declareOxHead.ts`, the radial hypotenuse helper (`hornBaseDistance`) is removed; each horn declares its seating depth directly from authored `headRadius` and `horns.radius`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

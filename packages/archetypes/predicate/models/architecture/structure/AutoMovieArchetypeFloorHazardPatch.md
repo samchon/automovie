@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `kind`, `look`, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/floor-hazard-patch/declareWetFloorSign.ts:236-244`, the panels' closing travel is computed as `atan((spread - panel) / 2 / upperEdge)`, where their feet meet. Repair: declare the travel by the point and plane that meet.
+In `src/internal/floor-hazard-patch/declareWetFloorSign.ts`, each panel's folding hinge declares its closing travel as a point-to-plane contact (`point` on the panel's inner foot edge meeting the middle `plane`) for the compiler to solve instead of `atan(...)`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
