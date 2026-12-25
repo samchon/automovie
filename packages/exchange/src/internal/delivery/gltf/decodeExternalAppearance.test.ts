@@ -739,4 +739,77 @@ describe("decodeExternalAppearance", (): void => {
       1e-5,
     );
   });
+
+  test("records findings and keeps geometry when an image data URI or skin attribute set is malformed", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+    ]);
+    const weights: Float32Array = new Float32Array([
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+    ]);
+    const packed = packBuffer([positions, weights]);
+    // Image 0 has a malformed data URI without a comma; primitive 0 has JOINTS_0
+    // referencing a float VEC3 accessor (invalid for admitSkinSets).
+    const gltf: Record<string, unknown> = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0, 1] }],
+      nodes: [
+        { name: "joint", translation: [0, 0, 0] },
+        { name: "broken_skin_and_image", mesh: 0, skin: 0 },
+      ],
+      skins: [{ joints: [0] }],
+      images: [{ uri: "data:image/png;base64" }],
+      meshes: [
+        {
+          name: "panel",
+          primitives: [
+            { attributes: { POSITION: 0, JOINTS_0: 0, WEIGHTS_0: 1 } },
+          ],
+        },
+      ],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[1], byteLength: weights.byteLength },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+        { bufferView: 1, componentType: 5126, count: 3, type: "VEC4" },
+      ],
+    };
+
+    const model: IAutoMovieModel = createExportModel();
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      model,
+      "malformed-uri-skin.gltf",
+      toGltfBytes(gltf),
+      (): null => null,
+      errors,
+      "models[0]",
+    );
+    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
+    assert.equal(decoded.selectedParts.length, 1);
+    const part: IAutoMovieModelPart = decoded.selectedParts[0]!;
+    assert.equal(part.geometry.type, "mesh");
+    assert.equal(part.geometry.mesh.skin, null);
+    assert.ok(
+      errors.some(
+        (error): boolean =>
+          error.kind === "binding" && error.path.includes("images[0].uri"),
+      ),
+    );
+    assert.ok(
+      errors.some(
+        (error): boolean =>
+          error.kind === "binding" &&
+          error.reason.includes("The skin was read rigidly."),
+      ),
+    );
+  });
 });

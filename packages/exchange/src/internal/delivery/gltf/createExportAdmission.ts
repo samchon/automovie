@@ -166,14 +166,17 @@ export function createExportAdmission(
         for (const uri of referencedGltfUris(bytes)) {
           const direct: string = uri;
           const nested: string = baseDir + uri;
-          if (resourceById.has(direct) && direct !== appearance.externalAsset)
-            companionIds.add(direct);
-          else if (
+          if (
             baseDir.length > 0 &&
             resourceById.has(nested) &&
             nested !== appearance.externalAsset
           )
             companionIds.add(nested);
+          else if (
+            resourceById.has(direct) &&
+            direct !== appearance.externalAsset
+          )
+            companionIds.add(direct);
         }
         for (const cid of companionIds) {
           const companion: IAutoMovieExportResource | undefined =
@@ -187,8 +190,8 @@ export function createExportAdmission(
           appearance.externalAsset,
           bytes,
           (uri: string): Uint8Array<ArrayBuffer> | null =>
+            (baseDir ? resolvedBytes.get(baseDir + uri) : undefined) ??
             resolvedBytes.get(uri) ??
-            (baseDir ? resolvedBytes.get(baseDir + uri) : null) ??
             null,
           errors,
           JSON.stringify(["model", model.id]),

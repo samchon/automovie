@@ -642,12 +642,12 @@ function decodePrimitiveSkin(
   readonly normals: Float32Array | null;
   readonly targets: IAutoMovieMeshMorphTarget[] | undefined;
 } | null {
-  let sets;
-  try {
-    sets = admitSkinSets(attributes, structure.source.accessors, "primitive");
-  } catch {
-    return null;
-  }
+  const sets = takePart(
+    findings,
+    () => admitSkinSets(attributes, structure.source.accessors, "primitive"),
+    [],
+    "The skin was read rigidly.",
+  );
   if (sets.length === 0) return null;
 
   const skinJoints: number[] = Array.isArray(rawSkin.joints)
@@ -1435,9 +1435,15 @@ function decodeImages(
         }
       }
     } else if (typeof image.uri === "string") {
-      raw = image.uri.startsWith("data:")
-        ? decodeDataUri(image.uri, `images[${i}].uri`, findings)
-        : resolveCompanion(image.uri);
+      const uri: string = image.uri;
+      raw = uri.startsWith("data:")
+        ? takePart(
+            findings,
+            (): Uint8Array => decodeDataUri(uri, `images[${i}].uri`, findings),
+            null,
+            "The image was left out.",
+          )
+        : resolveCompanion(uri);
     }
     if (!raw || raw.byteLength === 0) continue;
     const owned: Uint8Array<ArrayBuffer> = new Uint8Array(raw);

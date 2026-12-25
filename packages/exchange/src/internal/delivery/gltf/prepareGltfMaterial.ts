@@ -370,7 +370,7 @@ export function prepareGltfMaterial(
      * Attenuation color without a channel of zero, for which the extension's law
      * has no value at zero depth.
      *
-     * @reference KHR_materials_volume, "Attenuation", https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_volume
+     * @reference [glTF](https://github.com/KhronosGroup/glTF): KHR_materials_volume attenuation law
      */
     function absorb(color: IAutoMovieMaterial["baseColor"]): number[] {
       // The smallest normal binary32 number survives every reader.

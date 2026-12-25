@@ -17,7 +17,7 @@ import { appendGltfAnimationStream } from "./appendGltfAnimationStream";
  *
  * @param end Second at which the file ends. What is shown last stays visible.
  * @returns Null if the streams do not fit in the limit.
- * @see https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_node_visibility
+ * @reference [glTF](https://github.com/KhronosGroup/glTF): KHR_node_visibility extension
  */
 export function joinGltfShots(
   shots: readonly IGltfJoinedShot[],
