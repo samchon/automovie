@@ -446,7 +446,9 @@ export function stepLoose(
     const firstRow: number = index + directions.length / 3 + (whole ? 3 : 0);
     for (let k: number = 0; k < rows.length; ++k) {
       const row = rows[k]!;
-      if (row.least !== row.most && pulls[firstRow + k]! !== 0 && from.pulls[firstRow + k]! === 0)
+      const pull: number = pulls[firstRow + k] ?? 0;
+      const prior: number = from.pulls[firstRow + k] ?? 0;
+      if (row.least !== row.most && pull !== 0 && prior === 0)
         return true;
     }
     return false;
