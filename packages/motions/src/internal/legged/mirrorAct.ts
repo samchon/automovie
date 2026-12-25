@@ -8,17 +8,25 @@ import type { IAnimalAct } from "./IAnimalAct";
  * the level one across the body, `x`, in which both sides are alike. A joint of a side has its
  * axes mirrored already.
  */
-export function mirrorAct({ beats, stands, rests, ...act }: IAnimalAct): IAnimalAct {
+export function mirrorAct({ over, beats, stands, rests, ...act }: IAnimalAct): IAnimalAct {
+  const mirrorPlaces = (places: Readonly<Record<string, IAnimalAct.IPlace>>) =>
+    renamed(places, (place) => ({ ...place, ...negated(place, "x") }));
   return {
     ...act,
-    beats: beats.map(({ trunk, raised, bends, ...beat }) => ({
+    ...(over === undefined ? {} : { over: over.map(otherSide) as [string, ...string[]] }),
+    beats: beats.map(({ trunk, raised, tucked, bends, ...beat }) => ({
       ...beat,
       ...(trunk === undefined ? {} : { trunk: { ...trunk, ...negated(trunk, "x"), ...negated(trunk, "yaw"), ...negated(trunk, "roll") } }),
-      ...(raised === undefined ? {} : { raised: renamed(raised, (place) => ({ ...place, ...negated(place, "x") })) }),
+      ...(raised === undefined ? {} : { raised: mirrorPlaces(raised) }),
+      ...(tucked === undefined ? {} : { tucked: mirrorPlaces(tucked) }),
       ...(bends === undefined ? {} : { bends: renamed(bends, (degrees, joint) => (SIDE.test(joint) || joint.endsWith(".x") ? degrees : -degrees)) }),
     })),
     ...(stands === undefined ? {} : {
-      stands: renamed(stands, (list) => list.map((stand) => ({ ...stand, ...(stand.at === undefined ? {} : { at: { ...stand.at, ...negated(stand.at, "x") } }) }))),
+      stands: renamed(stands, (list) => list.map((stand) => ({
+        ...stand,
+        ...(stand.at === undefined ? {} : { at: { ...stand.at, ...negated(stand.at, "x") } }),
+        ...negated(stand, "turn"),
+      }))),
     }),
     ...(rests === undefined ? {} : { rests: rests.map((rest) => ({ ...rest, site: otherSide(rest.site) })) }),
   };
@@ -34,7 +42,7 @@ function renamed<T>(rows: Readonly<Record<string, T>>, change: (row: T, name: st
   return Object.fromEntries(Object.entries(rows).map(([name, row]) => [otherSide(name), change(row, name)]));
 }
 
-function negated<K extends string>(row: { readonly [P in K]?: number }, key: K): { readonly [P in K]?: number } {
-  const value: number | undefined = row[key];
-  return value === undefined ? {} : { [key]: -value } as { readonly [P in K]?: number };
+function negated<K extends string>(row: { readonly [P in K]?: number | null }, key: K): { readonly [P in K]?: number } {
+  const value: number | null | undefined = row[key];
+  return value === undefined || value === null ? {} : { [key]: -value } as { readonly [P in K]?: number };
 }
