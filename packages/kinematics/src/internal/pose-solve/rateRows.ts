@@ -11,6 +11,7 @@ import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { IRateRow } from "./IRateRow";
 import type { ISpeedRow } from "./ISpeedRow";
+import { rowError } from "./rowError";
 
 /** Room of a limit of several unknowns below which it is reached. */
 const REACHED: number = 1e-6;
@@ -25,11 +26,12 @@ const DIRECTIONS: Readonly<Record<string, readonly string[]>> = {
  * State what the rates have to keep at a finished pose, by the ranks.
  *
  * An unknown or a wish at its bound may go inward, and one that presses there stays. So does a
- * limit of several coordinates that is reached by a body that passes with one rate. A wanted
- * speed counts at the rank of its statement, after all places of that rank. Where a goal wants
- * a speed, that speed says how its frame goes on and not the rate of its held place, so the
- * same directions of the same goal ask nothing beside it. The bounds that the caller has for
- * the rates come after every wish.
+ * limit of several coordinates that is reached by a body that passes with one rate. A row that
+ * the finished pose missed stands near a constrained minimum where its projected slope vanishes,
+ * so it asks no rate. A wanted speed counts at the rank of its statement, after all places of
+ * that rank. Where a goal wants a speed, that speed says how its frame goes on and not the rate
+ * of its held place, so the same directions of the same goal ask nothing beside it. The bounds
+ * that the caller has for the rates come after every wish.
  */
 export function rateRows(
   { props, ranks, freedoms, bodies }: IPoseProblem,
@@ -121,7 +123,8 @@ export function rateRows(
     asked.push(
       rows[index]!.flatMap((row: IPoseRow): readonly IRateRow[] => {
         const { change, rate, drift, lower, upper, weight } = row;
-        if (drift === null || spoken(row)) return [];
+        if (drift === null || spoken(row) || Math.abs(rowError(row)) > 1)
+          return [];
         const wanted: number = rate - drift;
         const name: IAutoMovieStagingOpponent | null = nameOf(row);
         const own: Omit<IRateRow, "least" | "most"> = {
