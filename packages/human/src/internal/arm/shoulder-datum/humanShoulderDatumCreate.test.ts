@@ -23,4 +23,14 @@ test.each(Object.entries(HUMAN_TEST_PEOPLE))("the shoulder joint of the %s lies 
     assert.ok(nclose(large.shoulder[axis], 2 * shoulder[axis], 1e-9));
     assert.ok(nclose(large.glenohumeral[axis], 2 * glenohumeral[axis], 1e-9));
   }
+
+  // Widening biacromialBreadth at fixed stature and acromialHeight preserves the
+  // acromion-to-glenohumeral offset magnitude rather than dropping the humeral head further.
+  const wider: IHumanLimbRest.IShoulder = humanShoulderDatumCreate(
+    { ...measures, biacromialBreadth: measures.biacromialBreadth * 1.1 },
+    neck,
+  );
+  const offset = ({ shoulder: a, glenohumeral: b }: IHumanLimbRest.IShoulder): number =>
+    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  assert.ok(nclose(offset(wider), offset({ shoulder, glenohumeral }), 1e-9));
 });

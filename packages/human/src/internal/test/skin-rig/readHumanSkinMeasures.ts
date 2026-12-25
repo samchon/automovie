@@ -161,7 +161,7 @@ export function readHumanSkinMeasures(input: {
     chestCircumference: trunk(bust).girth,
     chestBreadth: span(trunk(bust), "x"),
     chestDepth: span(trunk(bust), "z"),
-    bustPointWidth: 2 * Math.abs(trunk(bust).points.reduce((a, b) => b.z > a.z ? b : a).x),
+    bustPointWidth: readBustPointWidth(trunk(bust), stated.sex, NO_MARK),
     underbustCircumference: "The fold under the breast is no edge of the mesh.",
     waistCircumference: trunk(waist).girth,
     waistHeight: waist - low,
@@ -273,4 +273,74 @@ function calipers({ hull }: ISection): readonly [least: number, greatest: number
     [least, greatest] = [Math.min(least, width), Math.max(greatest, width)];
   }
   return [least, greatest];
+}
+
+/**
+ * Straight breadth between the left and right breast mound apices on the bust
+ * cross-section, mm, or `noMark` where the skin carries no breast mound (male
+ * chests and flat female chests without radial prominence).
+ *
+ * The breast mound projects radially from the ribcage ellipse, so Cartesian
+ * `max(z)` shifts medially toward the sternum on curved chests. Fitting the
+ * anterior ribcage ellipse from the lateral breadth (`max x`) and midline
+ * sternum (`x = 0`) and taking the parabolically refined radial excess peak
+ * recovers the anatomical bust-point apex directly from the skin contour.
+ */
+function readBustPointWidth(
+  section: ISection,
+  sex: IAutoMovieHumanBodyMeasures["sex"],
+  noMark: string,
+): number | string {
+  if (sex !== "female" || section.points.length < 4) return noMark;
+  let [zMin, zMax]: [number, number] = [Infinity, -Infinity];
+  for (const p of section.points) {
+    if (p.z < zMin) zMin = p.z;
+    if (p.z > zMax) zMax = p.z;
+  }
+  const zMid: number = (zMin + zMax) / 2;
+  const anterior: readonly IAutoMovieVector3[] = section.points.filter((p) => p.z > zMid);
+  if (anterior.length < 4) return noMark;
+  const sternum: IAutoMovieVector3 = anterior.reduce((best, p) => (Math.abs(p.x) < Math.abs(best.x) ? p : best));
+  const z0: number = (zMin + sternum.z) / 2;
+  const quadrant: readonly { readonly deg: number; readonly r: number }[] = section.points
+    .filter((p) => p.x >= -1e-6 && p.z >= z0 - 1e-6)
+    .map((p) => ({
+      deg: AutoMovieGeometryMath.atan2(p.z - z0, Math.max(0, p.x)) * 180 / Math.PI,
+      r: AutoMovieGeometryMath.hypot(p.x, p.z - z0),
+    }))
+    .sort((a, b) => a.deg - b.deg);
+  if (quadrant.length < 4) return noMark;
+  const radiusAt = (deg: number): number => {
+    const next: number = quadrant.findIndex((p) => p.deg >= deg);
+    if (next <= 0) return quadrant[0]!.r;
+    if (next >= quadrant.length) return quadrant[quadrant.length - 1]!.r;
+    const prev: { readonly deg: number; readonly r: number } = quadrant[next - 1]!;
+    const curr: { readonly deg: number; readonly r: number } = quadrant[next]!;
+    const span: number = curr.deg - prev.deg;
+    const share: number = span > 0 ? (deg - prev.deg) / span : 0;
+    return prev.r + share * (curr.r - prev.r);
+  };
+  const aFront: number = radiusAt(0);
+  const bFront: number = radiusAt(90);
+  if (!(aFront > 0) || !(bFront > 0)) return noMark;
+  const excess: number[] = [];
+  for (let deg: number = 0; deg <= 90; ++deg) {
+    const rad: number = deg * Math.PI / 180;
+    const base: number = 1 / AutoMovieGeometryMath.hypot(
+      AutoMovieGeometryMath.cos(rad) / aFront,
+      AutoMovieGeometryMath.sin(rad) / bFront,
+    );
+    excess.push(radiusAt(deg) - base);
+  }
+  let bestDeg: number = 15;
+  for (let deg: number = 16; deg <= 78; ++deg)
+    if (excess[deg]! > excess[bestDeg]!) bestDeg = deg;
+  if (excess[bestDeg]! < 2) return noMark;
+  const leftVal: number = excess[bestDeg - 1]!;
+  const midVal: number = excess[bestDeg]!;
+  const rightVal: number = excess[bestDeg + 1]!;
+  const denom: number = leftVal - 2 * midVal + rightVal;
+  const shift: number = denom < -1e-9 ? Math.max(-0.5, Math.min(0.5, 0.5 * (leftVal - rightVal) / denom)) : 0;
+  const peakDeg: number = bestDeg + shift;
+  return 2 * radiusAt(peakDeg) * AutoMovieGeometryMath.cos(peakDeg * Math.PI / 180);
 }
