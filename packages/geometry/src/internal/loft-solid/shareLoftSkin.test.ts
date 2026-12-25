@@ -133,3 +133,39 @@ test("facing skins keep their full share near tangency beside a third crossing p
   for (const { at, hold } of facing)
     assert.ok(hold > 0.99, `${hold} at ${at.join(", ")}`);
 });
+
+test("a part protruding into a cut-away cavity of a host solid keeps its full share", () => {
+  // The insert starts at y = 6.5 (3.5 mm inside the uncut host ball of radius 10)
+  // but strictly inside the cavity cut out of the host (centred at [0, 9, 0], radius 5).
+  const host: ILoftComposition.IPart = ball("host", [0, 0, 0], 10);
+  const cavity: ILoftComposition.IPart = ball("cavity", [0, 9, 0], 5);
+  const ring = (y: number): AutoMovieVector3Tuple[] =>
+    Array.from({ length: 24 }, (_, j) => [2 * Math.cos(Math.PI * j / 12), y, 2 * Math.sin(Math.PI * j / 12)]);
+  const insert: ILoftComposition.IPart = {
+    type: "part", name: "insert", frame: null, root: 0,
+    solid: prepareLoftSolid({
+      detail: 1.5,
+      rows: Array.from({ length: 12 }, (_, i) => ring(6.5 + i)),
+      start: [0, 6.5, 0],
+      end: [0, 17.5, 0],
+    }),
+  };
+  const withCavity: ILoftComposition = {
+    type: "union",
+    radius: WIDTH,
+    children: [
+      { type: "difference", radius: 0, children: [host, cavity] },
+      insert,
+    ],
+  };
+  const inCavity: ReturnType<typeof shares> = shares(withCavity, "insert");
+  const medial: ReturnType<typeof shares> = inCavity.filter(({ at }) => beyond(at, [0, 0, 0], 10) < -1);
+  assert.ok(medial.length > 0);
+  for (const { at, hold } of inCavity)
+    assert.ok(hold > 0.999, `${hold} at ${at.join(", ")}`);
+
+  // Control: without the cavity, the uncut host buries the medial start cap.
+  const withoutCavity: ILoftComposition = { type: "union", radius: WIDTH, children: [host, insert] };
+  const buried: ReturnType<typeof shares> = shares(withoutCavity, "insert");
+  assert.equal(buried[0]!.hold, 0);
+});

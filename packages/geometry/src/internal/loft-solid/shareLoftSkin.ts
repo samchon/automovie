@@ -198,9 +198,10 @@ function settleSkin(
       const reading: ILoftSolidReading | null = readLoftSolid(
         query, ...enterLoftFrame(other.frame, x, y, z), limit,
       );
-      // Two skins of which one is taken away here have no join.
+      // A solid taken away here cannot bury or join this skin; a cut on this part still drops its join width.
       if (reading && reading.distance < limit) {
-        const joinWidth: number = bare || (cuts.length > 0 && isCut(cuts)) ? 0 : width;
+        if (cuts.length > 0 && isCut(cuts)) continue;
+        const joinWidth: number = bare ? 0 : width;
         if (Math.abs(reading.distance) < joinWidth) fold = Math.max(fold, joinWidth);
         const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
         // Skins facing each other outside or at tangency do not trace one skin.
