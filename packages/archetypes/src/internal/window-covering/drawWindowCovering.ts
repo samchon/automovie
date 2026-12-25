@@ -117,10 +117,11 @@ export function drawWindowCovering(
 }
 
 /**
- * The order in which a curtain's parts lie along and before its rod.
+ * The order in which a curtain's parts lie along its rod.
  *
  * They are sums of sizes, since rings that were drawn past one another would be
- * apart again and the wall is a plane of the room, not a part.
+ * apart again. Clearance behind the rings to the wall plane is checked by the
+ * model's `clear` relation.
  */
 function curtainConstraints(
   params: AutoMovieArchetypeWindowCovering.ICurtainParams,
@@ -148,11 +149,6 @@ function curtainConstraints(
       },
       minimum: 0,
       reason: "The gathered rings stand beside one another.",
-    },
-    {
-      terms: { wallGap: 1, rodDiameter: -(ring + tube) },
-      minimum: 0,
-      reason: "The rings slide clear of the wall.",
     },
     {
       terms: { drop: 1, wandLength: -1 },

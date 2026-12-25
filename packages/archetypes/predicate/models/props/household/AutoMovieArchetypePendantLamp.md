@@ -8,12 +8,12 @@ The family declares its model and variants through the SDK from `size`, `height`
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/practical-lighting/createPendantLampArchetype.ts:55-83`, `swayDrop`, `swayRise` and their row compute the farthest swing's clearance under the ceiling. Engine-blocked: the ceiling is a room plane (`y = 0` above the hanging shade), not a part of the model, and `packages/geometry/src/internal/model-relation/checkModelRelations.ts` supports only `above` (`y >= 0`), with no `below`/ceiling-plane clearance relation. Repair requires a ceiling/plane clearance relation in `IAutoMovieModelRelation`.
+The `swayDrop`/`swayRise` laws and ceiling-clearance constraint row in `src/internal/practical-lighting/createPendantLampArchetype.ts` are removed. Ceiling-plane clearance (`y <= 0`) at maximum sway is now enforced by the compiler via `{ type: "clear", things: ["shade", "lid"], normal: { x: 0, y: -1, z: 0 }, poses }` at the four orthogonal sway extremes of the circular sway range.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/furnishingCases.ts` and `src/models/props/household/AutoMovieArchetypeLight.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/executable/cases/furnishingCases.ts` and `src/models/props/household/AutoMovieArchetypeLight.test.ts` call it (including the `sway: 85` test expecting the `clear` relation fault). Previously passed in CI run 51805852049 at `5800ea4073`; the E2a `clear` relation adoption is type-checked via shared type watch (0 errors) and awaits CI execution.
 
 - satisfied: true

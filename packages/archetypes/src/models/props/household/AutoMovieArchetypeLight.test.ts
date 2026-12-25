@@ -476,7 +476,7 @@ test("swings the pendant as one piece under the ceiling, and folds the lantern's
     );
   }
   for (const [sway, reason] of [
-    [85, "leaves the shade under the ceiling"],
+    [85, "past the plane"],
     [90, "swings below the ceiling"],
     [0, "swings below the ceiling"],
   ] as const) {

@@ -8,12 +8,12 @@ The family declares its model and variants through the SDK from `form`, `colors`
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/vessel-contents/roundRoom.ts:10`, the drink's volume is summed frustum by frustum to set its density and share (`tableware-geometry/declareDrinkware.ts:101-107`). Engine-blocked: `packages/interface/src/model/IAutoMovieModelOutputFill.ts:8-39` accepts only `share`, `repose`, and `density`, with no `mass` field for the compiler to weigh a vessel's room directly. Repair requires adding a `mass` input to `IAutoMovieModelOutputFill`.
+`src/internal/vessel-contents/roundRoom.ts` and `src/internal/tableware-geometry/cutDrinkwareOutline.ts` are removed. `src/internal/tableware-geometry/declareDrinkware.ts` now declares the drink fill directly via `depth: scaled(level, body)` and `mass: fullContents * fill` through `contentsOf`, letting the compiler resolve resting volume `share` and weigh the contents directly from the compiled `drinkRoom` mesh.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/breakageCases.ts` and `src/executable/cases/containerCases.ts` and `src/executable/cases/drinkwareCases.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/executable/cases/breakageCases.ts`, `src/executable/cases/containerCases.ts`, `src/executable/cases/drinkwareCases.ts` and `src/models/props/container/AutoMovieArchetypeDrinkware.test.ts` call it. Previously passed in CI run 51805852049 at `5800ea4073`; the E2a fill `depth`/`mass` adoption is type-checked via shared type watch (0 errors) and awaits CI execution.
 
 - satisfied: true

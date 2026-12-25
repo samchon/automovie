@@ -260,7 +260,7 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "window-covering-curtain-rings-in-wall": [
       { wallGap: 0.02 },
-      "The rings slide clear of the wall.",
+      "past the plane",
     ],
     "window-covering-curtain-long-wand": [
       { wandLength: 2.1 },

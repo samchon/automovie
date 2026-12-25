@@ -10,9 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { contentsOf } from "../vessel-contents/contentsOf";
-import { roundRoom } from "../vessel-contents/roundRoom";
 import type { IDrinkwareStation } from "./IDrinkwareStation";
-import { cutDrinkwareOutline } from "./cutDrinkwareOutline";
 import { outlineDrinkware } from "./outlineDrinkware";
 
 type Dimension = AutoMovieArchetypeDrinkware.Dimension;
@@ -82,7 +80,6 @@ export function declareDrinkware(
       y: scaled(station.at, body),
       outer: difference(outerAt(station), wall),
     }));
-  const drink = level === null ? [] : inside(cutDrinkwareOutline(outline, level));
   /** All that is open to a drink, up to the rim or the mouth. */
   const room = [
     ...inside(outline),
@@ -98,13 +95,8 @@ export function declareDrinkware(
           shape: { type: "tube", stations: room },
           color: colors?.drink ?? form.drinkColor,
           on: { part: "bottom", align: { y: "max" } },
-          share: { operator: "/", left: roundRoom(drink), right: roundRoom(room) },
-          // The stated mass over the volume that it takes up at its level.
-          density: {
-            operator: "/",
-            left: { operator: "*", left: dim("fullContents"), right: dim("fill") },
-            right: scaled(Math.PI / 3, roundRoom(drink)),
-          },
+          depth: scaled(level, body),
+          mass: { operator: "*", left: dim("fullContents"), right: dim("fill") },
         });
   const fitted: readonly IFittings[] = [
     ...(necked ? [declareNeck(coat, end, wall)] : []),

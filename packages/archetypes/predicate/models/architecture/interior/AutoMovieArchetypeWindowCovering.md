@@ -8,12 +8,12 @@ The family declares its model and variants through the SDK from `kind`, `mass`, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/window-covering/drawWindowCovering.ts:152-155`, a row computes that the sliding rings clear the wall. Engine-blocked: the backing wall is a room plane (`z = 0`), not a part of the model, and `packages/geometry/src/internal/model-relation/checkModelRelations.ts` supports only `above` (`y >= 0`) and part-to-part `apart`/`inside`/`on` with no wall-plane clearance relation. Repair requires a plane-clearance relation in `IAutoMovieModelRelation`.
+The `wallGap` ring-clearance constraint row in `src/internal/window-covering/drawWindowCovering.ts` is removed. `src/internal/window-covering/createCurtainArchetype.ts` now enforces wall-plane clearance of every sliding ring via `{ type: "clear", things: [...rings], normal: { x: 0, y: 0, z: 1 }, offset: mul(-1, wallGap) }`. Remaining constraints only bound authored size ordering.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/windowCoveringCases.ts` and `src/models/architecture/interior/AutoMovieArchetypeWindowCovering.test.ts` (which now also covers `build` on venetian blinds: `fitting`, `inset`, `ladder`, `ladderCord`, `tassel` and a small-`fitting` fault). Type-checked via shared type watch (0 errors); the newly added `build` test has not been run locally and awaits CI execution.
+Called by `src/executable/cases/windowCoveringCases.ts` (including `window-covering-curtain-rings-in-wall` expecting the `clear` relation fault) and `src/models/architecture/interior/AutoMovieArchetypeWindowCovering.test.ts` (which also covers `build` on venetian blinds). Type-checked via shared type watch (0 errors); the new `build` test and E2a `clear` relation adoption have not been run locally and await CI execution.
 
 - satisfied: true

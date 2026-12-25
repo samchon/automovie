@@ -233,6 +233,14 @@ export function createCurtainArchetype(
     draw: drawWindowCovering(params, seed),
     relations: [
       { type: "above", things: SIDES.map(({ name }) => `${name}-hem`) },
+      {
+        type: "clear",
+        things: SIDES.flatMap(({ name }) =>
+          rings.map((index) => `${name}-ring-${index}`),
+        ),
+        normal: { x: 0, y: 0, z: 1 },
+        offset: mul(-1, wallGap),
+      },
     ],
     parts: [
       {

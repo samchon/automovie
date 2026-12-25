@@ -8,12 +8,12 @@ The family declares its model and variants through the SDK from `build` and `col
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/cable-car/createCableCarArchetype.ts:99-104`, the row on `cabinLength` and `doorWidth` keeps the open leaves beside the cabin by a sum of sizes. Engine-blocked: open leaves overhang past the cabin ends into empty space (no solid part for `apart`, no single full-height face of length `cabinLength` for `on`, and `poses` accepts only numeric literals rather than symbolic `leaf`). Repair requires an envelope/span relation or symbolic `poses`.
+The `cabinLength`/`doorWidth` leaf-overhang constraint row in `src/internal/cable-car/createCableCarArchetype.ts` is removed. Open-leaf containment within the cabin ends across door travel and hanger swing is now enforced by the compiler via two `clear` relations (`frontLeaf` against `normal: { x: 0, y: 0, z: -1 }` and `rearLeaf` against `normal: { x: 0, y: 0, z: 1 }`, both with `of: "roof"` and `offset: scaled(-1, halfLength)`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/cableCarCases.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/executable/cases/cableCarCases.ts` calls it (including `cable-car-doorway-too-wide` expecting the `clear` relation fault). Previously passed in CI run 51805852049 at `5800ea4073`; the E2a `clear` relation adoption is type-checked via shared type watch (0 errors) and awaits CI execution.
 
 - satisfied: true
