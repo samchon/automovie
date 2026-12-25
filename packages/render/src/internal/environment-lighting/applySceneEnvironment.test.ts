@@ -4,6 +4,8 @@ import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
 
 import { listDrawFaults } from "../draw-faults/listDrawFaults";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { applySceneEnvironment } from "./applySceneEnvironment";
 
 const environment: IAutoMovieSceneEnvironment = {
@@ -52,6 +54,16 @@ describe("applySceneEnvironment", (): void => {
       applySceneEnvironment(new THREE.Scene(), { ...environment, imageColorSpace }, texture);
       assert.equal(texture.colorSpace, drawn, `${imageColorSpace} over ${loaded}`);
     }
+  });
+
+  test("tells a profile of the image until the scene states how it is read", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const texture: THREE.Texture = new THREE.Texture();
+    setDrawFault(texture, { code: "texture-profile", about: "studio", message: "a wide profile", category: "warning" });
+    applySceneEnvironment(scene, environment, texture);
+    assert.deepEqual(readDrawFaults(scene).map(({ about }) => about), ["studio"]);
+    applySceneEnvironment(scene, { ...environment, imageColorSpace: "srgb" }, texture);
+    assert.deepEqual(readDrawFaults(scene), []);
   });
 
   test("decodes a deep sRGB image once to the light of its 8-bit copy", (): void => {

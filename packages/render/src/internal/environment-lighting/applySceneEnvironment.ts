@@ -14,7 +14,9 @@ import { readEnvironmentColorSpace } from "./readEnvironmentColorSpace";
  * one shared rotation; an environment without an image has its background only.
  *
  * An image that was not loaded, or not read, lights nothing: the background
- * colour is drawn, and the scene names the image as a fault.
+ * colour is drawn, and the scene names the image as a fault. So it does with an
+ * image whose own colour profile is not applied, unless the scene states how the
+ * image is read.
  */
 export function applySceneEnvironment(
   scene: THREE.Scene,
@@ -22,6 +24,7 @@ export function applySceneEnvironment(
   texture?: THREE.Texture,
 ): void {
   clearDrawFaults(scene, MISSING);
+  clearDrawFaults(scene, PROFILE);
   if (environment === null || environment === undefined) {
     scene.environment = null;
     scene.background = null;
@@ -45,6 +48,9 @@ export function applySceneEnvironment(
     texture !== undefined &&
     unread === undefined
   ) {
+    if ((environment.imageColorSpace ?? null) === null)
+      for (const fault of readDrawFaults(texture))
+        if (fault.code === PROFILE) setDrawFault(scene, fault);
     const srgb: boolean =
       readEnvironmentColorSpace(texture, environment.imageColorSpace) ===
       "srgb";
@@ -83,3 +89,4 @@ export function applySceneEnvironment(
 }
 
 const MISSING: string = "environment-missing";
+const PROFILE: string = "texture-profile";
