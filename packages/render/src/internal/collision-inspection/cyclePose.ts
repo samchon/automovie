@@ -1,10 +1,10 @@
 import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
+import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoMovieRenderFormationClip";
+import type { IAutoMovieRenderFormationClipTake } from "../../scene/formation/IAutoMovieRenderFormationClipTake";
 import { readCycleInfluences } from "../formation-instancing/readCycleInfluences";
-import { sampleFormationCycleMatrix } from "../formation-instancing/sampleFormationCycleMatrix";
+import { sampleFormationClipMatrix } from "../formation-instancing/sampleFormationClipMatrix";
 import type { ICollisionTopology } from "./ICollisionTopology";
 
 /**
@@ -20,8 +20,8 @@ export function cyclePose(
   instance: THREE.Matrix4,
   placement: THREE.Matrix4,
   topology: ICollisionTopology,
-  cycle: IAutoMovieRenderFormationCycle,
-  take: IAutoMovieRenderFormationCycleTake,
+  cycle: IAutoMovieRenderFormationClip,
+  take: IAutoMovieRenderFormationClipTake,
 ): ((vertex: number, target: THREE.Vector3) => THREE.Vector3) | null {
   const phases:
     | THREE.BufferAttribute
@@ -33,7 +33,7 @@ export function cyclePose(
   const advance: number = cycle.uniforms.automovieCycleAdvance.value;
   const position: number = take.once
     ? advance
-    : AutoMovieGeometryPopulationFormation.formationCyclePosition(
+    : AutoMovieGeometryPopulationFormation.formationClipPosition(
         { advance, turn: cycle.uniforms.automovieCycleTurn.value },
         phases.getX(index),
         Math.hypot(e[12]!, e[14]!),
@@ -47,7 +47,7 @@ export function cyclePose(
     visit(vertex, (row, share): void => {
       let matrix: THREE.Matrix4 | undefined = matrices.get(row);
       if (matrix === undefined) {
-        matrix = sampleFormationCycleMatrix(cycle, row, position, take);
+        matrix = sampleFormationClipMatrix(cycle, row, position, take);
         matrices.set(row, matrix);
       }
       target.addScaledVector(carried.copy(rest).applyMatrix4(matrix), share);

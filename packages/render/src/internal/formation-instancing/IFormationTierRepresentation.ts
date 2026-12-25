@@ -1,4 +1,4 @@
-import type { AutoMovieRenderFormationCycle } from "../../scene/formation/AutoMovieRenderFormationCycle";
+import type { AutoMovieRenderFormationClip } from "../../scene/formation/AutoMovieRenderFormationClip";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 
 /**
@@ -10,5 +10,5 @@ export interface IFormationTierRepresentation extends IInstancedModelRepresentat
    * Null for a static tier; otherwise its shared directional/spot and point
    * projections.
    */
-  shadows: AutoMovieRenderFormationCycle.IShadowMaterials | null;
+  shadows: AutoMovieRenderFormationClip.IShadowMaterials | null;
 }

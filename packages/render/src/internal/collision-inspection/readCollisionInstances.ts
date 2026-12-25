@@ -6,8 +6,8 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
+import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoMovieRenderFormationClip";
+import type { IAutoMovieRenderFormationClipTake } from "../../scene/formation/IAutoMovieRenderFormationClipTake";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
@@ -56,9 +56,9 @@ export function readCollisionInstances(
 ): boolean {
   const source: AutoMovieRenderCollisionSource.IInstances | undefined =
     readBoundCollisionInstances(mesh);
-  const cycle: IAutoMovieRenderFormationCycle | undefined =
-    mesh.userData.automovieFormationCycle;
-  const take: IAutoMovieRenderFormationCycleTake | undefined = cycle?.active;
+  const cycle: IAutoMovieRenderFormationClip | undefined =
+    mesh.userData.automovieFormationClip;
+  const take: IAutoMovieRenderFormationClipTake | undefined = cycle?.active;
   const unread: string | undefined = explainUnreadInstances(
     mesh,
     cycle !== undefined,

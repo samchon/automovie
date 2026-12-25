@@ -1,7 +1,7 @@
 import type { IAutoMovieLandmarkSet } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import { readBoundFormationClip } from "../formation-instancing/readBoundFormationClip";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import type { IRiggedObject } from "../skeletal-pose/IRiggedObject";
 import { RIG_PLACES } from "../skeletal-pose/RIG_PLACES";
@@ -31,7 +31,7 @@ export function listUndrawnBodies(
   const crowds: Set<THREE.Object3D> = new Set();
   function visit(object: IRiggedObject): void {
     if (!object.visible || drawn.has(object)) return;
-    if (readBoundFormationCycle(object) !== null) {
+    if (readBoundFormationClip(object) !== null) {
       // Each batch of the crowd is a mesh of its own.
       const crowd: THREE.Object3D = object.parent ?? object;
       if (!crowds.has(crowd))

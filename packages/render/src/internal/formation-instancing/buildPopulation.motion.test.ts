@@ -349,7 +349,7 @@ describe("cues of a population", (): void => {
       // uploads once, while each batch keeps its own matrices.
       assert.equal(new Set(meshes.map((mesh) => mesh.geometry.getAttribute("position"))).size, 1);
       assert.equal(new Set(meshes.map((mesh) => mesh.material)).size, 1);
-      assert.equal(new Set(meshes.map((mesh) => mesh.userData.automovieFormationCycle)).size, 1);
+      assert.equal(new Set(meshes.map((mesh) => mesh.userData.automovieFormationClip)).size, 1);
       assert.equal(new Set(meshes.map((mesh) => mesh.geometry)).size, meshes.length);
       assert.equal(new Set(meshes.map((mesh) => mesh.instanceMatrix)).size, meshes.length);
       const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(

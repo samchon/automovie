@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
+import type { IAutoMovieRenderFormationClipTake } from "../../scene/formation/IAutoMovieRenderFormationClipTake";
 import { readCycleInfluences } from "../formation-instancing/readCycleInfluences";
-import { readFormationCycleMatrix } from "../formation-instancing/readFormationCycleMatrix";
+import { readFormationClipMatrix } from "../formation-instancing/readFormationClipMatrix";
 import type { ICollisionTopology } from "./ICollisionTopology";
 
 /**
@@ -12,7 +12,7 @@ import type { ICollisionTopology } from "./ICollisionTopology";
 export function cycleBounds(
   geometry: THREE.BufferGeometry,
   topology: ICollisionTopology,
-  take: IAutoMovieRenderFormationCycleTake,
+  take: IAutoMovieRenderFormationClipTake,
 ): THREE.Box3 | null {
   const visit: ReturnType<typeof readCycleInfluences> = readCycleInfluences(geometry);
   let result: THREE.Box3 | null = null;
@@ -32,7 +32,7 @@ export function cycleBounds(
       for (let sample: number = 0; sample < take.samples; ++sample)
         result.union(
           box.clone().applyMatrix4(
-            readFormationCycleMatrix({
+            readFormationClipMatrix({
               matrices: take.matrices,
               part,
               samples: take.samples,

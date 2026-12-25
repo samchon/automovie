@@ -1,10 +1,10 @@
 import type { IAutoMovieMaterial, IAutoMovieLightShadow, IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
-import { bindFormationCycle } from "../../formation-instancing/bindFormationCycle";
-import { readFormationCycleDeformation } from "../../formation-instancing/readFormationCycleDeformation";
+import { bindFormationClip } from "../../formation-instancing/bindFormationClip";
+import { readFormationClipDeformation } from "../../formation-instancing/readFormationClipDeformation";
 import { AutoMovieRenderMaterial } from "../../../scene/material/AutoMovieRenderMaterial";
 import { AutoMovieRenderSceneShadow } from "../../../scene/lighting/AutoMovieRenderSceneShadow";
 import { AutoMovieRenderPreparedModel } from "../../../scene/mesh/AutoMovieRenderPreparedModel";
-import { AutoMovieRenderFormationCycle } from "../../../scene/formation/AutoMovieRenderFormationCycle";
+import { AutoMovieRenderFormationClip } from "../../../scene/formation/AutoMovieRenderFormationClip";
 import * as THREE from "three";
 
 import { buildLight } from "../../environment-lighting/buildLight";
@@ -493,9 +493,9 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     plane.setAttribute("automoviePhase", new THREE.InstancedBufferAttribute(new Float32Array([0]), 1));
     plane.setAttribute("automovieRows", new THREE.Uint16BufferAttribute(new Uint16Array(16), 4));
     plane.setAttribute("automovieShares", new THREE.Float32BufferAttribute([1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], 4));
-    bindFormationCycle(crowd, cycle);
-    readFormationCycleDeformation(cycle).install(crowdMaterial);
-    const shadows = AutoMovieRenderFormationCycle.createFormationCycleShadowMaterials(cycle, [crowdMaterial]);
+    bindFormationClip(crowd, cycle);
+    readFormationClipDeformation(cycle).install(crowdMaterial);
+    const shadows = AutoMovieRenderFormationClip.createFormationClipShadowMaterials(cycle, [crowdMaterial]);
     crowd.customDepthMaterial = shadows.depth;
     crowd.customDistanceMaterial = shadows.distance;
     crowd.onBeforeShadow = (_renderer, _scene, _camera, _shadowCamera, _geometry, depth): void =>

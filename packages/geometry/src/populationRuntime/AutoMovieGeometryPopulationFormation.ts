@@ -7,7 +7,7 @@ import {
   IAutoMovieVector3,
   type IAutoMovieCompiledFormationLod,
   type IAutoMovieFormationBounds,
-  type IAutoMovieFormationCadenceSegment,
+  type IAutoMovieFormationMotionSegment,
   type IAutoMovieFormationGroundRelief,
   type IAutoMovieFormationLodInput,
   type IAutoMovieFormationLodSelection,
@@ -27,7 +27,7 @@ import {
 import {
   compileFormationStageMarks as compileFormationStageMarksImplementation,
 } from "../internal/population-formation/compileFormationStageMarks";
-import { formationCyclePosition as formationCyclePositionImplementation } from "../internal/population-formation/formationCyclePosition";
+import { formationClipPosition as formationClipPositionImplementation } from "../internal/population-formation/formationClipPosition";
 import {
   formationGroundRelief as formationGroundReliefImplementation,
 } from "../internal/population-formation/formationGroundRelief";
@@ -37,10 +37,10 @@ import {
 import {
   prepareComposeFormationHeroTransform as prepareComposeFormationHeroTransformImplementation,
 } from "../internal/population-formation/prepareComposeFormationHeroTransform";
-import { prepareFormationCadenceSegment as prepareFormationCadenceSegmentImplementation } from "../internal/population-formation/prepareFormationCadenceSegment";
+import { prepareFormationMotionSegment as prepareFormationMotionSegmentImplementation } from "../internal/population-formation/prepareFormationMotionSegment";
 import {
-  prepareFormationCadenceSegments as prepareFormationCadenceSegmentsImplementation,
-} from "../internal/population-formation/prepareFormationCadenceSegments";
+  prepareFormationMotionSegments as prepareFormationMotionSegmentsImplementation,
+} from "../internal/population-formation/prepareFormationMotionSegments";
 import {
   prepareFormationSlotPosition as prepareFormationSlotPositionImplementation,
 } from "../internal/population-formation/prepareFormationSlotPosition";
@@ -178,23 +178,23 @@ export namespace AutoMovieGeometryPopulationFormation {
    * malformed input the input's own order is kept. A negative `time` yields no
    * segments.
    */
-  export function prepareFormationCadenceSegments(
+  export function prepareFormationMotionSegments(
     motions: readonly IAutoMovieFormationMotion[],
     formation: string,
   ): IFormationCadenceReader {
-    return prepareFormationCadenceSegmentsImplementation(motions, formation);
+    return prepareFormationMotionSegmentsImplementation(motions, formation);
   }
 
   /** Resolve the cycle phase for one member at its radius from the pivot. */
-  export const formationCyclePosition = formationCyclePositionImplementation;
+  export const formationClipPosition = formationClipPositionImplementation;
 
   /** Prepare the stride and stationary-period fold for a repertoire. */
-  export const prepareFormationCadenceSegment = prepareFormationCadenceSegmentImplementation;
+  export const prepareFormationMotionSegment = prepareFormationMotionSegmentImplementation;
 
   /** Cadence segments or a consumer's fold with its completed prefix prepared. */
   export interface IFormationCadenceReader {
     /** The cadence segments up to second `t`. */
-    (t: number): IAutoMovieFormationCadenceSegment[];
+    (t: number): IAutoMovieFormationMotionSegment[];
 
     /**
      * Fold the segments up to second `t` from `start` with `add`, the completed
@@ -202,7 +202,7 @@ export namespace AutoMovieGeometryPopulationFormation {
      */
     prepareFold<Value>(
       start: Value,
-      add: (value: Value, segment: IAutoMovieFormationCadenceSegment) => Value,
+      add: (value: Value, segment: IAutoMovieFormationMotionSegment) => Value,
     ): (t: number) => Value;
   }
 

@@ -7,7 +7,7 @@ import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
-import type { IFormationCycleSource } from "./IFormationCycleSource";
+import type { IFormationClipSource } from "./IFormationClipSource";
 
 /**
  * Prepare one period of a motion for the bake of a crowd. The model has to be at rest.
@@ -28,7 +28,7 @@ export function prepareFormationMotion(
   samples: number,
   path: string,
   tell: (error: IAutoMovieConstraintError) => void,
-): IFormationCycleSource {
+): IFormationClipSource {
   const { object }: IAutoMovieRenderModelObject = built;
   const rest: THREE.Vector3 = object.position.clone();
   const binding: IAutoMovieRenderBodyBinding = bindStagedBody(built, shown);

@@ -1,12 +1,12 @@
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
-import { createFormationCycleShadowMaterials } from "./createFormationCycleShadowMaterials";
-import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
+import { createFormationClipShadowMaterials } from "./createFormationClipShadowMaterials";
+import { readFormationClipDeformation } from "./readFormationClipDeformation";
 
 /** Let the materials and the shadows of a tier follow its cycle, when it has one. */
 export function animateFormationTier(tier: IFormationTierRepresentation): void {
   const { cycle, materials }: IFormationTierRepresentation = tier;
   if (cycle === null) return;
-  tier.shadows = createFormationCycleShadowMaterials(cycle, materials);
+  tier.shadows = createFormationClipShadowMaterials(cycle, materials);
   for (const material of new Set(materials))
-    readFormationCycleDeformation(cycle).install(material);
+    readFormationClipDeformation(cycle).install(material);
 }

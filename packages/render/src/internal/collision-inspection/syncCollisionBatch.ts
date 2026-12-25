@@ -49,7 +49,7 @@ export function syncCollisionBatch(
     instanced === undefined
       ? undefined
       : readBoundCollisionInstances(instanced);
-  const cyclic: boolean = mesh.userData.automovieFormationCycle !== undefined;
+  const cyclic: boolean = mesh.userData.automovieFormationClip !== undefined;
   const rigid: IRigidGeometry | undefined = readings.readRigid?.(mesh.geometry);
   const unread: string | undefined =
     instanced === undefined

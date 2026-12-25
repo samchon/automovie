@@ -7,11 +7,11 @@ import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch"
 import { applyVolumeAttenuation } from "../material-textures/applyVolumeAttenuation";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
-import { createFormationCycleLiteral } from "../test/render/createFormationCycleLiteral";
+import { createFormationClipLiteral } from "../test/render/createFormationClipLiteral";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
 import { exactPaletteMaterial } from "./exactPaletteMaterial";
-import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
+import { readFormationClipDeformation } from "./readFormationClipDeformation";
 
 test("keeps every declared surface of the prototype in a palette clone", (): void => {
   const source: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
@@ -32,7 +32,7 @@ test("retains the absorption correction in a palette clone and its formation cyc
   });
   const material: THREE.Material = exactPaletteMaterial(source, true);
   const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), material, 1);
-  const cycle = createFormationCycleLiteral();
+  const cycle = createFormationClipLiteral();
   try {
     assert.notEqual(material, source);
     assert.equal(source.color.getHex(), 0xff0000);
@@ -45,12 +45,12 @@ test("retains the absorption correction in a palette clone and its formation cyc
       apply(shader): void { shader.vertexShader = ""; },
     });
     assert.notEqual(explainUnreadInstances(mesh, true), undefined);
-    readFormationCycleDeformation(cycle).install(material);
+    readFormationClipDeformation(cycle).install(material);
     assert.equal(explainUnreadInstances(mesh, true), undefined);
     assert.notEqual(explainUnreadInstances(mesh, false), undefined);
     // What else moves the vertices is bound to the mesh beside the cycle.
     bindVertexDeformations(mesh, [
-      readFormationCycleDeformation(cycle),
+      readFormationClipDeformation(cycle),
       { install: (): void => {}, bounded: false },
     ]);
     assert.notEqual(explainUnreadInstances(mesh, true), undefined);

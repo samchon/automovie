@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/formation/IAutoMovieRenderBakeFormationCycleProps";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
+import type { IAutoMovieRenderBakeFormationClipProps } from "../../scene/formation/IAutoMovieRenderBakeFormationClipProps";
+import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoMovieRenderFormationClip";
+import type { IAutoMovieRenderFormationClipTake } from "../../scene/formation/IAutoMovieRenderFormationClipTake";
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { buildSceneModel } from "../scene-assembly/buildSceneModel";
@@ -17,7 +17,7 @@ import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
-import { bakeFormationCycle } from "./bakeFormationCycle";
+import { bakeFormationClip } from "./bakeFormationClip";
 import { flattenRigidParts } from "./flattenRigidParts";
 
 /**
@@ -33,7 +33,7 @@ import { flattenRigidParts } from "./flattenRigidParts";
  * cycle with their shares, 28 bytes per vertex of shared geometry rather than
  * per member; actual submission counts belong to renderer observation.
  *
- * Passing `bake` also bakes the periods of its motions (bakeFormationCycle).
+ * Passing `bake` also bakes the periods of its motions (bakeFormationClip).
  * Without a motion the cycle is null and the model stands at rest. The
  * generated model's original geometries/skeletons are temporary extraction
  * inputs and retire after successful merge/bake; materials and emitted tables
@@ -48,7 +48,7 @@ import { flattenRigidParts } from "./flattenRigidParts";
 export function flattenInstancedModel(
   model: IAutoMovieModel,
   owner: string = `Instanced runtime model "${model.id}"`,
-  bake?: Pick<IAutoMovieRenderBakeFormationCycleProps, "samples" | "motions">,
+  bake?: Pick<IAutoMovieRenderBakeFormationClipProps, "samples" | "motions">,
   path?: string,
   resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieResult<IInstancedModelRepresentation, IAutoMovieConstraintError, IInstancedModelRepresentation | null> {
@@ -61,7 +61,7 @@ export function flattenInstancedModel(
 
   let representation: IInstancedGeometry | undefined;
   const errors: IAutoMovieConstraintError[] = [];
-  let cycle: IAutoMovieRenderFormationCycle | null = null;
+  let cycle: IAutoMovieRenderFormationClip | null = null;
   try {
     built.object.updateMatrixWorld(true);
     const parts: ReturnType<typeof collectSceneMeshes> = collectSceneMeshes(
@@ -94,7 +94,7 @@ export function flattenInstancedModel(
     // flattened vertices above are the rest-space ones the bake's matrices are
     // measured against.
     if (bake !== undefined && representation !== undefined) {
-      const baked: ReturnType<typeof bakeFormationCycle> = bakeFormationCycle({
+      const baked: ReturnType<typeof bakeFormationClip> = bakeFormationClip({
         built,
         parts,
         samples: bake.samples,
@@ -146,7 +146,7 @@ export function flattenInstancedModel(
       ...(cycle === null
         ? []
         : [...cycle.takes.values()].map(
-            (take: IAutoMovieRenderFormationCycleTake): THREE.Texture =>
+            (take: IAutoMovieRenderFormationClipTake): THREE.Texture =>
               take.texture,
           )),
     ]);

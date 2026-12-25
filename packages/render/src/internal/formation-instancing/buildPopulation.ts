@@ -37,7 +37,7 @@ import { disposeFormationRepresentations } from "./disposeFormationRepresentatio
 import { findSlotExceptions } from "./findSlotExceptions";
 import { noneVisible } from "./noneVisible";
 import { placeSlotExceptions } from "./placeSlotExceptions";
-import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
+import { prepareApplyFormationClipCadence } from "./prepareApplyFormationClipCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
 import { preparePopulationHeroes } from "./preparePopulationHeroes";
 import { preparePopulationMatrix } from "./preparePopulationMatrix";
@@ -247,7 +247,7 @@ export function buildPopulation(
         );
       // Levels that share a source share its motion, written once for a picture.
       const cadence =
-        AutoMovieGeometryPopulationFormation.prepareFormationCadenceSegments(
+        AutoMovieGeometryPopulationFormation.prepareFormationMotionSegments(
           motions,
           id,
         );
@@ -259,7 +259,7 @@ export function buildPopulation(
             ),
           ),
         ),
-      ].map((cycle) => prepareApplyFormationCycleCadence(cycle, cadence));
+      ].map((cycle) => prepareApplyFormationClipCadence(cycle, cadence));
 
       const stats: IAutoMovieRenderPopulationStats = {
         visible: noneVisible(drawable.flatMap(({ lod }) => lod)),

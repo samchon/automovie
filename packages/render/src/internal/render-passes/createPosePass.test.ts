@@ -10,8 +10,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderLandmarkSupply } from "../../scene/viewer/IAutoMovieRenderLandmarkSupply";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
-import { bindFormationCycle } from "../formation-instancing/bindFormationCycle";
-import { createFormationCycleLiteral } from "../test/render/createFormationCycleLiteral";
+import { bindFormationClip } from "../formation-instancing/bindFormationClip";
+import { createFormationClipLiteral } from "../test/render/createFormationClipLiteral";
 import { readRequestSettings } from "../inspection-identity/readRequestSettings";
 import { writeRequestSettings } from "../inspection-identity/writeRequestSettings";
 import type { ILandmarkFigure } from "../render-modes/ILandmarkFigure";
@@ -245,7 +245,7 @@ describe("createPosePass", (): void => {
         1,
       );
       mesh.name = batch;
-      bindFormationCycle(mesh, createFormationCycleLiteral());
+      bindFormationClip(mesh, createFormationClipLiteral());
       crowd.add(mesh);
     }
     const { scene }: ILandmarkFrame = frame(crowd);

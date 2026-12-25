@@ -1,12 +1,12 @@
-export * from "./AutoMovieRenderFormationCycle";
-export * from "./AutoMovieRenderFormationCycleSamples";
+export * from "./AutoMovieRenderFormationClip";
+export * from "./AutoMovieRenderFormationClipSamples";
 export * from "./AutoMovieRenderPopulation";
-export type * from "./IAutoMovieRenderBakeFormationCycleProps";
+export type * from "./IAutoMovieRenderBakeFormationClipProps";
 export type * from "./IAutoMovieRenderBuildPopulationProps";
 export type * from "./IAutoMovieRenderFormationCadence";
-export type * from "./IAutoMovieRenderFormationCycle";
-export type * from "./IAutoMovieRenderFormationCycleTake";
-export type * from "./IAutoMovieRenderFormationCycleUniforms";
+export type * from "./IAutoMovieRenderFormationClip";
+export type * from "./IAutoMovieRenderFormationClipTake";
+export type * from "./IAutoMovieRenderFormationClipUniforms";
 export type * from "./IAutoMovieRenderFormationMotion";
 export type * from "./IAutoMovieRenderPopulationObject";
 export type * from "./IAutoMovieRenderPopulationStats";

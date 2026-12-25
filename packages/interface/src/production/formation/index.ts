@@ -1,12 +1,12 @@
 export type * from "./IAutoMovieCompiledFormationHero";
 export type * from "./IAutoMovieCompiledFormationLod";
 export type * from "./IAutoMovieFormationBounds";
-export type * from "./IAutoMovieFormationCadenceSegment";
 export type * from "./IAutoMovieFormationGroundRelief";
 export type * from "./IAutoMovieFormationGrounding";
 export type * from "./IAutoMovieFormationLodInput";
 export type * from "./IAutoMovieFormationLodSelection";
 export type * from "./IAutoMovieFormationMotion";
+export type * from "./IAutoMovieFormationMotionSegment";
 export type * from "./IAutoMovieFormationMotionState";
 export type * from "./IAutoMovieFormationReform";
 export type * from "./IAutoMovieFormationSlotMotion";

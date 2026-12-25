@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoMovieRenderFormationClip";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 
 /**
@@ -8,8 +8,8 @@ import type { IInstancedGeometry } from "./IInstancedGeometry";
  * skeleton.
  */
 export interface IInstancedModelRepresentation<
-  Cycle extends IAutoMovieRenderFormationCycle | null =
-    IAutoMovieRenderFormationCycle | null,
+  Cycle extends IAutoMovieRenderFormationClip | null =
+    IAutoMovieRenderFormationClip | null,
 > extends IInstancedGeometry {
   /** Baked rigid-part matrix table, or null for the static representation. */
   cycle: Cycle;

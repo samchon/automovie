@@ -33,7 +33,7 @@ export function prepareSettledCollisionPartsReader(
       mesh.constructor !== THREE.InstancedMesh ||
       Object.getOwnPropertyDescriptor(mesh, "getMatrixAt") !== undefined ||
       mesh.getMatrixAt !== STOCK_GET_MATRIX_AT ||
-      mesh.userData.automovieFormationCycle !== undefined
+      mesh.userData.automovieFormationClip !== undefined
     )
       return readCollisionInstances(mesh, identity, budget, add, readings);
     const allowance: number | null | undefined = budget.parts;

@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
 import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
-import { isFormationCycleMaterial } from "../formation-instancing/isFormationCycleMaterial";
+import { isFormationClipMaterial } from "../formation-instancing/isFormationClipMaterial";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 
@@ -24,7 +24,7 @@ export function explainUnreadInstances(
     .flat()
     .every(
       (material: THREE.Material): boolean =>
-        isFormationCycleMaterial(readMaterialShaderPatches(material)) === cyclic,
+        isFormationClipMaterial(readMaterialShaderPatches(material)) === cyclic,
     )
     ? undefined
     : "formation-cycle-mismatch";

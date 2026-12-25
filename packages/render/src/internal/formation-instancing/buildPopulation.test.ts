@@ -14,11 +14,11 @@ import type { IAutoMovieRenderPopulationObject } from "../../scene/formation/IAu
 import { AutoMovieRenderPopulation } from "../../index";
 import type { IFramePicks } from "../draw-session/IFramePicks";
 import { readFramePicks } from "../draw-session/readFramePicks";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoMovieRenderFormationClip";
 import { createModel } from "../test/engine/createModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { foldStagedTube } from "../test/render/foldStagedTube";
-import { readBoundFormationCycle } from "./readBoundFormationCycle";
+import { readBoundFormationClip } from "./readBoundFormationClip";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { buildPopulation } from "./buildPopulation";
@@ -171,7 +171,7 @@ describe("buildPopulation", (): void => {
     });
     try {
       const mesh = set.object.children[0] as THREE.InstancedMesh;
-      const cycle: IAutoMovieRenderFormationCycle = readBoundFormationCycle(mesh)!;
+      const cycle: IAutoMovieRenderFormationClip = readBoundFormationClip(mesh)!;
       assert.equal(cycle.active.motion, "sway");
       const phases = mesh.geometry.getAttribute("automoviePhase");
       assert.equal(new Set([0, 1, 2].map((member): number => phases.getX(member))).size, 3);
