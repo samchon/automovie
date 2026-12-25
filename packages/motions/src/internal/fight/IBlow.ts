@@ -21,12 +21,14 @@ export interface IBlow {
   /** From the fighter to the partner, as both stand before. */
   readonly distance: number;
 
+  /** Where a blow at nobody ends, counted from the hips as the fighter stood. */
+  readonly ends: IAutoMovieVector3;
+
   /** Where the end turns, counted from the place it meets. */
   readonly back: IAutoMovieVector3;
 
-  /** The way it comes, of any length, and metres per second. */
+  /** The way it comes, of any length. */
   readonly along: IAutoMovieVector3;
-  readonly speed: number;
 
   /** Seconds from the turning point to the contact. */
   readonly drives: number;
@@ -45,10 +47,13 @@ export interface IBlow {
   readonly switches?: boolean;
 
   /**
-   * Degrees by which the hips are turned to the left at both moments. More than half a turn goes all
-   * the way round. Two fifths of the chest when absent.
+   * Degrees by which the hips are turned to the left at the turning point and at the contact. More
+   * than half a turn keeps its sense and goes all the way round.
    */
-  readonly faces?: readonly [winds: number, drives: number];
+  readonly faces: readonly [winds: number, drives: number];
+
+  /** Degrees by which the hips face to the left as a kicking foot is drawn back. */
+  readonly draws?: number;
 
   /** By how much the hips go ahead with the blow, and sink before it. */
   readonly push?: number;

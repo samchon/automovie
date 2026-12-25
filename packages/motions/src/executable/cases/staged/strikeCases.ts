@@ -140,7 +140,7 @@ function kneeInTheAir(): IStagedCase {
   return companyCase("strike-knee-shadow", {
     seconds: 3.4, persons: [{ id: "a", moves: true }],
     does: () => [
-      AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", kind: "rearKnee", against: { body: "ground", on: worldAt(v(0, 1.05, 0.85)) }, speed: 5, ground: GROUND_TOP }),
+      AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", kind: "rearKnee", against: { body: "ground", on: worldAt(v(0, 1.05, 0.85)) }, speed: { value: 5, tolerance: 0.5 }, ground: GROUND_TOP }),
       liftedAt("right", "strikes/contact"), seen.past("rightKnee", "hips", AXES.up, "strikes/contact", { least: 0 }),
     ],
   });

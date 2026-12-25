@@ -27,11 +27,12 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
+import type { IAutoMovieMotionImpact } from "../../../primitives/act/IAutoMovieMotionImpact";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionGrip } from "../../interaction/handling/AutoMovieMotionGrip";
 import { AutoMovieMotionStriking } from "./AutoMovieMotionStriking";
 
@@ -84,16 +85,14 @@ export namespace AutoMovieMotionFight {
   export interface IStrike extends IGuard {
     readonly kind: Kind;
 
-    /** What is met. `null` or absent, the blow goes where a partner of the same size would be. */
+    /** What is met. `null` or absent, the blow goes to the place stated for it in front of the fighter. */
     readonly against?: IAgainst | null;
 
     /**
-     * Metres per second at the contact. That of the blow when absent. `null`, nobody states it, as
-     * where something in the way shall stop the blow. A blow at nobody has none.
-     *
-     * @exclusiveMinimum 0
+     * Speed at the contact, metres per second with its tolerance. Absent or `null`, nobody states
+     * one. A blow at nobody has none.
      */
-    readonly speed?: number | null;
+    readonly speed?: Omit<IAutoMovieMotionImpact.ISpeed, "along"> | null;
   }
 
   /** Who or what is met. */
@@ -117,9 +116,9 @@ export namespace AutoMovieMotionFight {
    */
   export function strike(props: IStrike): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, kind, lead = "left", against = null, speed, stood = at("begin"), ground = underFeet(body, stood) }) => {
-      const { own, end: name, on: usual, distance, back, along, speed: usually, drives, chest, elbow, shape = "fist", kicks = false, switches, faces, push, sinks }: IBlow = BLOWS[kind];
-      const { leg, legs } = limbsOf(body);
+    return act(props, ({ body, kind, lead = "left", against = null, speed = null, stood = at("begin"), ground = underFeet(body, stood) }) => {
+      const { own, end: name, on: usual, ends, back, along, drives, chest, elbow, shape = "fist", kicks = false, switches, faces, draws, push, sinks }: IBlow = BLOWS[kind];
+      const { legs } = limbsOf(body);
       const side: AutoMovieBodySide = own === "lead" ? lead : otherOf(lead);
       // The table is that of a left foot ahead. No number becomes a negative nothing.
       const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: x * outOf(lead) + 0, y, z });
@@ -127,19 +126,17 @@ export namespace AutoMovieMotionFight {
       const on: string = lead === "left" ? usual : opposite(usual);
       const end: IAutoMovieFrameReference = strikingEnd(body, side, name);
       const target: IAutoMovieFrameReference = against === null
-        // A partner who faces back has the right side where the own left one is.
-        ? shifted(levelAt(held(onPart(body, opposite(on)), stood), { body, stood }), { z: leg(distance - DEPTH) })
+        ? shifted(held(onPart(body), stood), legs(mirrored(ends)))
         : levelAt(typeof against.on === "object" ? against.on : onPart(against.body, against.on ?? on), { body, stood });
       const from: IAutoMovieInstantReference = at(kicks ? "goes/bears" : "goes/guard");
       // A head, a knee and a foot leave both fists where they are.
       const fists = chest === undefined ? [] : [fistRaised(body, side)];
       const [turn, contact] = against === null ? ["blow/arrival0", "blow/arrival1"] : ["blow/turn", "blow/contact"];
-      const pace: number | null = speed === undefined ? usually : speed;
       return {
         moments: [after("guard", at("goes/guard"), 0), after("turn", at(turn!), 0), after("contact", at(contact!), 0), comesLast("end", [at("goes/end"), at("blow/end")])],
         lasting: [
           AutoMovieMotionPassage.course({
-            ...fightCourse({ body, stood, ground, lead, blow: { kicks: kicks ? side : null, switches, drives, faces: degrees(faces ?? (chest === undefined ? [0, 0] : [0.4 * chest[0], 0.4 * chest[1]])), push, sinks } }),
+            ...fightCourse({ body, stood, ground, lead, blow: { kicks: kicks ? side : null, switches, drives, faces: degrees(faces), ...(draws === undefined ? {} : { draws: draws * outOf(lead) + 0 }), push, sinks } }),
             id: "goes", location, from: at("begin"),
           }),
           against === null
@@ -150,7 +147,7 @@ export namespace AutoMovieMotionFight {
               ],
             })
             : AutoMovieMotionStriking.blow({
-              id: "blow", location, from, end, target, speed: pace === null ? null : { along: unit(mirrored(along)), value: pace, tolerance: 0.1 * pace }, windup: { type: "place", turn: legs(mirrored(back)) },
+              id: "blow", location, from, end, target, speed: speed === null ? null : { ...speed, along: unit(mirrored(along)) }, windup: { type: "place", turn: legs(mirrored(back)) },
               between: { a: { bodies: [bodyOf.id(body)] }, b: { bodies: [bodyOf.id(against.body)] } }, law: { type: "solid" }, preparation: at("goes/winds"), delivery: at("goes/drives"), finish: FINISH,
               grips: [], holds: null, goes: null, raises: [], returns: fists, bearings: [], balanced: [], root: null, named: [], free: [],
             }),
@@ -207,6 +204,3 @@ function unit({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
 
 /** Seconds from the contact until the blow has run out. */
 const FINISH: number = 0.3;
-
-/** How far the front of a body lies ahead of its hips on both persons together, as a share of the leg. */
-const DEPTH: number = 0.2;
