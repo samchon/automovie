@@ -170,6 +170,23 @@ test("copies in the loose outline break off one by one", (): void => {
   whole(rule.loose, /solid/, false);
 });
 
+test("an area that crosses itself is filled in its parts and told once", (): void => {
+  // Two triangles that meet in (1, 1), each of one square metre.
+  const bow = [{ x: 0, y: 0 }, { x: 2, y: 2 }, { x: 2, y: 0 }, { x: 0, y: 2 }];
+  const filled = modelForms({ shape: { type: "pattern", element: brick, rule: { ...bond, fill: { outline: bow } } }, physical: true });
+  assert.ok(!filled.success);
+  assert.equal(filled.errors.length, 1);
+  assert.match(filled.errors[0]!.reason, /area outer ring crosses itself/);
+  assert.ok(Math.abs(volume(filled.value!) - 2 * 0.0625) <= weldDistance(2));
+  // Balls at the quarters of a metre keep the places in the triangles and on their sides: in the
+  // column i of nine, those rows j with i <= j <= 8 - i or 8 - i <= j <= i.
+  const ball: IAutoMovieModelShape = { type: "sphere", radius: 0.1 };
+  const kept = modelForms({ shape: { type: "pattern", element: ball, rule: {
+    type: "lattice", step: { x: 0.25, y: 0, z: 0 }, row: { x: 0, y: 0.25, z: 0 }, fill: { outline: bow, edge: "whole" },
+  } }, physical: true });
+  assert.equal(kept.value?.length, 2 * (9 + 7 + 5 + 3) + 1);
+});
+
 test("a net of hexagons is a sheet with a hole laid in shifted rows", (): void => {
   const mesh = (radius: number) => [{ center: { x: 0, y: 0 }, radii: { x: radius, y: radius }, from: 30, to: 390, segments: 6 }];
   const step: number = 0.1 * Math.sqrt(3);

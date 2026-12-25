@@ -16,7 +16,7 @@ import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 
 /**
- * Cut the copies of one face at an area of the part's plane.
+ * Cut the copies of one face at an area of the part's plane, given by its separate regions.
  *
  * The area is laid along Z onto the plane of the copy's face, where the two are
  * intersected as planar regions, so the cut runs square to the face of a tilted
@@ -25,7 +25,7 @@ import { rotateVector } from "../rotation/quaternion/rotateVector";
  * `null` where the copy stays whole.
  */
 export function prepareAreaCut(
-  face: IAutoMoviePlanarRegion, rotation: IAutoMovieQuaternion, area: IAutoMoviePlanarRegion,
+  face: IAutoMoviePlanarRegion, rotation: IAutoMovieQuaternion, area: readonly IAutoMoviePlanarRegion[],
 ): {
   corners: IAutoMovieVector2[];
   at: (place: IAutoMovieVector3) => readonly IAutoMoviePlanarRegion[] | null;
@@ -63,15 +63,17 @@ export function prepareAreaCut(
         const y: number = p.y - place.y;
         return { x: (v.y * x - v.x * y) / determinant, y: (u.x * y - u.y * x) / determinant };
       });
-      const outer: IAutoMovieVector2[] = laid(area.outer);
-      const holes: IAutoMovieVector2[][] = (area.holes ?? []).map(laid);
-      if (![outer, ...holes].some((edge: Ring): boolean =>
+      const regions: IAutoMoviePlanarRegion[] = area.map(({ outer, holes }) => ({
+        outer: laid(outer), holes: (holes ?? []).map(laid),
+      }));
+      const edges: readonly Ring[] = regions.flatMap(({ outer, holes }) => [outer, ...(holes ?? [])]);
+      if (!edges.some((edge: Ring): boolean =>
         placeInRing(edge[0]!, face.outer) > 0 || own.some((
           ring: Ring,
         ): boolean => ringsMeet(ring, edge))))
-        return inPlanarRegion(face.outer[0]!, { outer, holes }) ? null : [];
+        return regions.some((region) => inPlanarRegion(face.outer[0]!, region)) ? null : [];
       const cut: ReturnType<typeof combinePlanarRegions> =
-        combinePlanarRegions([face], [{ outer, holes }], "intersection");
+        combinePlanarRegions([face], regions, "intersection");
       const parts: readonly IAutoMoviePlanarRegion[] | null = cut.value;
       if (parts === null)
         throw new FormFailure("model.pattern", cut.success ? [] : cut.errors);
@@ -81,7 +83,7 @@ export function prepareAreaCut(
       ): number => sum + doubledArea(part), 0);
       // An edge of the copy that only lies along the area's moves by the rounding of
       // both, which takes this much off the copy or leaves this much of it.
-      const slack: number = 2 * planarRounding([...face.outer, ...outer], "x", "y") * perimeter;
+      const slack: number = 2 * planarRounding([...face.outer, ...edges.flat()], "x", "y") * perimeter;
       if (left <= slack) return [];
       return whole - left <= slack ? null : parts;
     },

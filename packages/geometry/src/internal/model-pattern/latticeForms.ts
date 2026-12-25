@@ -4,7 +4,6 @@ import type {
   IAutoMoviePlanarRegion,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
-  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,8 +14,7 @@ import { formsMesh } from "../model-form/formsMesh";
 import { outlinePoints } from "../model-form/outlinePoints";
 import { placeInRing } from "../planar-outline/placeInRing";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
-import { planarRegionFailure } from "../planar-region/planarRegionFailure";
-import { planarRingFailure } from "../planar-region/planarRingFailure";
+import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { of } from "../rigid-transforms/transform/of";
@@ -31,7 +29,8 @@ import { prepareAreaCut } from "./prepareAreaCut";
 /**
  * Lay copies of one element in rows. Solids stay the cells they are, and surfaces are merged into one drawing.
  *
- * A copy that cannot break off as the rule asks is told and holds together with the others.
+ * A copy that cannot break off as the rule asks is told and holds together with the others. An
+ * outline that crosses itself is told, and the parts that it bounds are taken.
  */
 export function latticeForms(
   element: IAutoMovieModelShape, rule: IAutoMovieModelShapePattern.ILattice,
@@ -43,22 +42,26 @@ export function latticeForms(
     forms.every((form: IModelForm): boolean => form.solid !== undefined);
   if (rule.loose && !solid)
     tell("rule", "Only copies of a solid element break off, so none does");
-  const loose: IAutoMovieVector2[][] | undefined = solid
-    ? rule.loose?.map(outlinePoints).filter((ring, i) => {
-        const wrong: string | null = planarRingFailure(ring, `Loose outline ${i}`);
-        if (wrong !== null) tell("rule", `${wrong}, so no copy breaks off in it`);
-        return wrong === null;
+  const loose: IAutoMoviePlanarRegion[] | undefined = solid
+    ? rule.loose?.flatMap((outline, i) => {
+        const parted = partPlanarRegion({ outer: outlinePoints(outline) }, `Loose outline ${i}`);
+        if (!parted.success)
+          tell("rule", parted.errors[0]!.reason + (parted.value.length ? "" : ", so no copy breaks off in it"));
+        return parted.value;
       })
     : undefined;
   const rotation: IAutoMovieQuaternion = turnXYZ(rule.turn ?? {});
-  const area: IAutoMoviePlanarRegion | undefined = "outline" in fill
-    ? {
+  const parted: ReturnType<typeof partPlanarRegion> | undefined = "outline" in fill
+    ? partPlanarRegion({
         outer: outlinePoints(fill.outline),
         holes: (fill.holes ?? []).map(outlinePoints),
-      }
+      }, "area")
     : undefined;
-  const failure = area && planarRegionFailure(area, "area");
-  if (failure) throw new FormFailure("model.pattern", failure.errors);
+  if (parted && !parted.success) {
+    if (!parted.value.length) throw new FormFailure("model.pattern", parted.errors);
+    tell("rule", parted.errors[0]!.reason);
+  }
+  const area: readonly IAutoMoviePlanarRegion[] | undefined = parted?.value;
   const face: IPatternFace | undefined = "outline" in fill && fill.edge !== "whole"
     ? patternFace(element)
     : undefined;
@@ -70,15 +73,15 @@ export function latticeForms(
   let joined: number = 0;
   for (
     const place of
-    latticePlaces(rule, area?.outer ?? [], cut?.corners ?? [{ x: 0, y: 0 }])
+    latticePlaces(rule, area?.flatMap(({ outer }) => outer) ?? [], cut?.corners ?? [{ x: 0, y: 0 }])
   ) {
     let pieces: readonly IModelForm[] = forms;
     if (cut) pieces = cut.at(place)?.flatMap(face!.build) ?? forms;
-    else if (area && !inPlanarRegion(place, area)) continue;
+    else if (area && !area.some((part) => inPlanarRegion(place, part))) continue;
     const frame: IAutoMovieTransform = of(place, rotation);
     const laid: IModelForm[] = pieces.map((piece: IModelForm): IModelForm =>
       ({ ...piece, frame: compose(frame, piece.frame) }));
-    if (!laid.length || !loose?.some((ring) => placeInRing(middle(laid), ring) > 0)) copies.push(...laid);
+    if (!laid.length || !loose?.some((part) => liesWithin(middle(laid), part))) copies.push(...laid);
     else if (laid.length === 1) free.push({ ...laid[0]!, loose: true });
     else {
       copies.push(...laid);
@@ -93,6 +96,12 @@ export function latticeForms(
     tell("rule", "No copy has its middle in the outlines of those that break off");
   if (!solid) return [drawnForm(formsMesh(copies))];
   return loose ? [...joinCells(copies), ...free] : copies;
+}
+
+/** Whether a point lies in a region and not on its rings. */
+function liesWithin(point: IAutoMovieVector3, { outer, holes }: IAutoMoviePlanarRegion): boolean {
+  return placeInRing(point, outer) > 0 &&
+    !(holes ?? []).some((hole): boolean => placeInRing(point, hole) >= 0);
 }
 
 /** The centre of volume of the pieces of one copy. */
