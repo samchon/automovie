@@ -169,7 +169,7 @@ export function chooseSpans(
 
   function bodyLifeOf(unknown: number): IAutoMovieMotionInterval {
     for (let body: number = 0; body < staging.bodies.length; ++body) {
-      if (roots[body]! === unknown) {
+      if (roots[body] === unknown) {
         const { from, to } = staging.bodies[body]!;
         return {
           start: props.schedule.seconds[from]!,
