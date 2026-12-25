@@ -12,14 +12,17 @@ import { placeLinks } from "./placeLinks";
  * it because they only follow.
  *
  * They follow by the couplings that were left out with them, one step for each. A rig from which
- * nothing was left out is read as it is.
+ * nothing was left out is read as it is. The longer rig has its own digest, because its numbers are
+ * those of no other rig of the body, and one that has all its links again stays itself.
  */
 export function prepareWholeRig(given: IAutoMovieResolvedRig): IWholeRig {
   const { whole } = given;
   if (!whole)
     return { rig: given, leaders: [], values: (values) => values, rates: (_, rates) => rates, read: (posed) => posed };
   const { first, links, coordinates, couplings } = whole;
-  const rig: IAutoMovieResolvedRig = { ...given, rig: whole.rig, links, coordinates, couplings };
+  const rig: IAutoMovieResolvedRig = given.links.length === links.length
+    ? given
+    : { ...given, digest: `${given.digest}/whole`, rig: whole.rig, links, coordinates, couplings };
   const laws: readonly (readonly [coupling: IAutoMovieResolvedRig.ICoupling, follower: number])[] =
     listRigFollowers(rig, new Set(Array.from({ length: first.coordinate }, (_, one) => one))).flatMap(
       (follower, index) => (index >= first.coupling ? [[couplings[index]!, follower] as const] : []),

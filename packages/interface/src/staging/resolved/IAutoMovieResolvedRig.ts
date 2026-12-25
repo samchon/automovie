@@ -16,7 +16,10 @@ export interface IAutoMovieResolvedRig {
   /** The rig as it was declared. What could not be read is changed or left out in it. */
   readonly rig: IAutoMovieRig;
 
-  /** Digest of the rig without its source positions. */
+  /**
+   * Digest of the rig without its source positions. Two rigs share it only when every number
+   * means the same in both, so a body whose links were left out or given back has another one.
+   */
   readonly digest: string;
 
   /** The links from the root outward. */
