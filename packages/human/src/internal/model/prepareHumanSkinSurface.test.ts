@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { beforeAll, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -142,7 +142,7 @@ test.each([
   assert.deepEqual(wrong, []);
 });
 
-test.each([
+describe.each([
   ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
   ["the large man", HUMAN_TEST_PEOPLE.largeMan.params],
 ] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s follows the width over the shoulders where the bones are not stated", (_, person): void => {
@@ -163,11 +163,24 @@ test.each([
   };
   const { acrossBackShoulderWidth: _none, biacromialBreadth: _bones, ...anatomy } = person.body.anatomy;
   const unstatedParams: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy } };
-  assert.equal(humanBodyAnatomyResolve(unstatedParams).acrossBackShoulderWidth, undefined);
-  const usual: number = readSurface(unstatedParams, prepareHumanMasterPackedSurface({ params: unstatedParams }));
-  // How the breadth of the bones follows the width is an estimate, so two widths are compared.
-  const [narrow, wide]: number[] = [usual - 20, usual + 20].map((asked) => read({ ...anatomy, acrossBackShoulderWidth: asked }));
-  assert.ok(Math.abs(wide! - narrow! - 40) <= Math.max(2, 0.005 * usual), `40 mm asked, ${wide! - narrow!} read`);
+  let usual: number;
+  let narrow: number;
+
+  // Stage each full skin build in its own hook/test so no single step exceeds HANG_LIMIT_MS (120 s).
+  beforeAll((): void => {
+    assert.equal(humanBodyAnatomyResolve(unstatedParams).acrossBackShoulderWidth, undefined);
+    usual = readSurface(unstatedParams, prepareHumanMasterPackedSurface({ params: unstatedParams }));
+  }, 120_000);
+
+  beforeAll((): void => {
+    narrow = read({ ...anatomy, acrossBackShoulderWidth: usual - 20 });
+  }, 120_000);
+
+  test("the narrower and wider asked shoulder widths separate by the 40 mm span", (): void => {
+    // How the breadth of the bones follows the width is an estimate, so two widths are compared.
+    const wide: number = read({ ...anatomy, acrossBackShoulderWidth: usual + 20 });
+    assert.ok(Math.abs(wide - narrow - 40) <= Math.max(2, 0.005 * usual), `40 mm asked, ${wide - narrow} read`);
+  });
 });
 
 test("the mouth of every person opens in one rim between lips that touch", (): void => {

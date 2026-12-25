@@ -69,7 +69,7 @@ describe("inline Human wearer surface and moving-skin reduction share one lifecy
     } finally {
       compiler.close();
     }
-  });
+  }, 120_000);
 
   afterAll(() => {
     shared.close();

@@ -81,6 +81,10 @@ export function inferHumanBody(
       continue;
     }
     const { value, deviation } = estimates[key as Site & HumanMeasureName];
+    if (!(0 < value && value < Infinity)) {
+      missing.push({ key: key as Site, reason: "conflict" });
+      continue;
+    }
     anatomy[key as Site] = value;
     inferred.push(Object.freeze({ key: key as Site, value, deviationMm: deviation }));
   }

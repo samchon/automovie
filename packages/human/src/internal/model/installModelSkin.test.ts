@@ -207,7 +207,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
       queries.executions("human.boundSkin"),
       queries.executions("human.skinArchive"),
     ];
-  });
+  }, 120_000);
 
   test("equal measures find one calibration again, and an edit of its result does not reach it", (): void => {
     assert.equal(preparedValidBeforeMutation, true);

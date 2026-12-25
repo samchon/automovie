@@ -213,3 +213,16 @@ test("propagates a warning finding when acrossBackShoulderWidth cannot be met", 
     JSON.stringify(resolved.warnings),
   );
 });
+
+test("omits non-positive linear extrapolations as conflicts instead of emitting negative predictions", (): void => {
+  const fit = AutoMovieHumanParameters.estimateBody(
+    { sex: "male", stature: 350 },
+    { type: "mass", massKg: 78, ageYears: 30 },
+  );
+  assert.ok(fit.success);
+  assert.ok(fit.value.inferred.every((item): boolean => 0 < item.value && item.value < Infinity));
+  assert.deepEqual(
+    fit.value.missing.find((item): boolean => item.key === "calfHeight"),
+    { key: "calfHeight", reason: "conflict" },
+  );
+});
