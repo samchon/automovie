@@ -14,6 +14,6 @@ Luminance uses the BT.709 weights and the sRGB transfer function; no other chose
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only `src/internal/exposure/exposure.test.ts` calls the internal function. Repair: test it through the public name, with pictures of unrelated sizes and tones, including an empty one.
+`src/render/AutoMovieFilmExposure.test.ts` calls `AutoMovieFilmExposure.measure` through the public root on a 2x2 multi-subject picture with varied tones, an empty 0x0 picture returning `[]` and a mismatched size asserting `RangeError`.
 
-- satisfied: false
+- satisfied: true

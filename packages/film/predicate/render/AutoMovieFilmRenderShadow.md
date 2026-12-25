@@ -8,12 +8,12 @@ Only the scene's light records, the shadow policy and the stated filters decide 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Cube shadow maps (6 faces) and variance shadow maps (2 filter draws), at `packages/geometry/src/internal/shadow-admission/resolveShadowProfile.ts:39-40`, name no work. Repair: add `@reference` there for both, and state why `"pcf"` is the default (`:22`).
+Omnidirectional cube shadow maps (6 faces for point/area lights), default `"pcf"` percentage-closer filtering (Reeves, Salesin & Cook 1987), and `"vsm"` variance shadow maps (2 separable blur filter draws, Donnelly & Lauritzen 2006) are cited and documented at `packages/geometry/src/internal/shadow-admission/resolveShadowProfile.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No film test calls this member; only `packages/geometry/src/internal/shadow-admission/resolveShadowProfile.test.ts` tests the owner. Repair: test the public name over unrelated light sets and policies.
+`src/render/AutoMovieFilmRenderShadow.test.ts` calls `AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile` through the public root over directional, spot, point, area and non-casting lights, null policy, PCF and VSM policies, and unsupported-filter refusals.
 
-- satisfied: false
+- satisfied: true

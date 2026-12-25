@@ -291,4 +291,119 @@ test("resolveAutoMovieFilmLens resolves static focus, linear focusPull, behind-c
     }),
     { fNumber: 4, focusDistance: 3.5 },
   );
+  // Zero pupil diameter draws everything sharp (greatest finite stop).
+  assert.deepEqual(
+    AutoMovieFilmResponse.autoMovieFilmLensFromView({
+      focus: 8,
+      pupilDiameter: 0,
+      settings: { aperture: 2, shutter: 1 / 50, iso: 400, circleOfConfusion: 0.025 },
+    }),
+    { fNumber: Number.MAX_VALUE, focusDistance: 8 },
+  );
+
+  // Unrelated camera position and forward axis (+X / +Y diagonal) plus null refusals.
+  const sidePos = { x: -3, y: 2, z: 5 };
+  const sideFwd = { x: 3, y: 4, z: 0 };
+  // Target 10 m along unit forward (0.6, 0.8, 0) from sidePos -> (-3 + 6, 2 + 8, 5) = (3, 10, 5).
+  assert.deepEqual(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: { fNumber: 5.6, focus: { x: 3, y: 10, z: 5 } },
+      cameraPosition: sidePos,
+      cameraForward: sideFwd,
+      shotSecond: 0,
+    }),
+    { fNumber: 5.6, focusDistance: 10 },
+  );
+  // Missing fNumber, zero forward vector, and out-of-square cubic Bezier easing all return null.
+  assert.equal(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: { focus: { x: 3, y: 10, z: 5 } },
+      cameraPosition: sidePos,
+      cameraForward: sideFwd,
+      shotSecond: 0,
+    }),
+    null,
+  );
+  assert.equal(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: { fNumber: 2.8, focus: { x: 3, y: 10, z: 5 } },
+      cameraPosition: sidePos,
+      cameraForward: { x: 0, y: 0, z: 0 },
+      shotSecond: 0,
+    }),
+    null,
+  );
+  assert.equal(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: {
+        ...intent,
+        focusPull: {
+          ...intent.focusPull,
+          easing: { x1: -0.2, y1: 0, x2: 1, y2: 1 },
+        },
+      },
+      cameraPosition,
+      cameraForward,
+      shotSecond: 2,
+    }),
+    null,
+  );
+});
+
+test("respondAutoMovieFilmColor applies picture looks, stops-indexed looks and ASC CDL grades", (): void => {
+  const pictureLook: IAutoMovieFilmOptics = {
+    ev100: -Math.log2(1.2),
+    toneMapping: "none",
+    look: {
+      input: "picture",
+      curves: { size: 2, values: [0, 0, 0, 0.5, 0.5, 0.5] },
+    },
+  };
+  const plain = AutoMovieFilmResponse.respondAutoMovieFilmColor({
+    color: [0.5, 0.5, 0.5],
+    optics: { ev100: -Math.log2(1.2), toneMapping: "none" },
+  });
+  const halved = AutoMovieFilmResponse.respondAutoMovieFilmColor({
+    color: [0.5, 0.5, 0.5],
+    optics: pictureLook,
+  });
+  for (const ch of [0, 1, 2] as const)
+    assert.ok(Math.abs(halved[ch] - plain[ch] * 0.5) < 1e-12);
+
+  // Stops-indexed look reads exposed linear light directly in place of tone curve + sRGB.
+  const stopsOptics: IAutoMovieFilmOptics = {
+    ev100: -Math.log2(1.2),
+    toneMapping: "acesFilmic",
+    look: {
+      input: { minimum: -2, maximum: 2 },
+      curves: { size: 5, values: Array.from({ length: 15 }, (_, i) => Math.floor(i / 3) / 4) },
+    },
+  };
+  const stopsOut = AutoMovieFilmResponse.respondAutoMovieFilmColor({
+    color: [1, 2, 0.5],
+    optics: stopsOptics,
+  });
+  assert.ok(
+    Math.abs(stopsOut[0] - 0.5) < 1e-12 &&
+      Math.abs(stopsOut[1] - 0.75) < 1e-12 &&
+      Math.abs(stopsOut[2] - 0.25) < 1e-12,
+  );
+
+  // ASC CDL v1.2 grade: slope, offset, power and zero saturation collapse colour to Rec. 709 luma.
+  const graded = AutoMovieFilmResponse.respondAutoMovieFilmColor({
+    color: [1, 0, 0],
+    optics: {
+      ev100: -Math.log2(1.2),
+      toneMapping: "none",
+      grade: {
+        slope: { r: 0.5, g: 1, b: 1 },
+        offset: { r: 0.1, g: 0, b: 0 },
+        power: { r: 2, g: 1, b: 1 },
+        saturation: 0,
+      },
+    },
+  });
+  const expectedLuma = 0.2126 * 0.6 ** 2;
+  for (const ch of [0, 1, 2] as const)
+    assert.ok(Math.abs(graded[ch] - expectedLuma) < 1e-12);
 });

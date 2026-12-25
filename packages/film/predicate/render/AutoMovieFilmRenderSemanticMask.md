@@ -34,9 +34,9 @@ Map construction; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member. Repair: assert the index of derived masks over unrelated scenes through the public name.
+`src/render/AutoMovieFilmRenderSemanticMask.test.ts` calls `autoMovieSemanticMaskNodeIndex` through the public root on two unrelated derived scenes (with extra nodes, space ground and flame drawables).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmRenderSemanticMask.ts#AutoMovieFilmRenderSemanticMask.canonicalAutoMovieSemanticMaskPayload
 
@@ -54,9 +54,9 @@ Code-unit ordering of identifiers and fixed field order; no method with constant
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member; `src/render/AutoMovieFilmRenderSemanticMask.test.ts` observes it only indirectly, by one reversed entry list in the sidecar test. Repair: assert its order directly on entries, nodes and unaddressed lists permuted in several ways.
+`src/render/AutoMovieFilmRenderSemanticMask.test.ts` calls `canonicalAutoMovieSemanticMaskPayload` directly through the public root on reversed entries, permuted node lists and permuted `unaddressed` population gaps, asserting canonical ordering.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmRenderSemanticMask.ts#AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask
 
@@ -134,9 +134,9 @@ Exact colour lookup; an unknown or background colour returns null.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member. Repair: resolve every entry colour, the background and an unknown colour of unrelated masks through the public name.
+`src/render/AutoMovieFilmRenderSemanticMask.test.ts` calls `resolveAutoMovieSemanticMask` through the public root for every derived entry colour, the `#000000` background (`null`) and malformed/unknown colour strings (`null`).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmRenderSemanticMask.ts#AutoMovieFilmRenderSemanticMask.verifyAutoMovieSemanticMask
 

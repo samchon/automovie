@@ -14,9 +14,9 @@ Jot and Chaigne (1991), Smith ("Physical Audio Signal Processing" — FDN order 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/interior-acoustics/` call the internal function. Repair: test it through the public name, over unrelated room sizes and absorptions, with the refusals.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.applyInteriorAcousticResponse` through the public root over mono/stereo rooms of unrelated reverberation times and ratios, asserting both the incomplete-frame throw and the refused zero-RT response.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.assertRasterInput
 
@@ -34,9 +34,9 @@ Input validation; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member. Repair: assert accepted and refused inputs through the public name.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.assertRasterInput` through the public root, asserting accepted mono/stereo/empty buffers and thrown refusals for incomplete frames, non-positive dimensions and zero channels.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.dialogueActivity
 
@@ -54,9 +54,9 @@ Only the frame levels and the caller's range decide the activity. No action, bod
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/sound-mixing/` call the internal function. Repair: test it through the public name, over unrelated level series and ranges.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.dialogueActivity` through the public root across quiet/loud level series, custom ranges, silence below gate and inverted-range refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.deriveSoundPropagation
 
@@ -74,9 +74,9 @@ Inverse-distance attenuation cites Steam Audio, the bounded quadratic law `1 / (
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/sound-propagation/` call the internal function. Repair: test it through the public name, over unrelated positions and profiles.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.deriveSoundPropagation` through the public root over zero and distant ranges, softened-inverse-square and inverse-distance laws, broadband and octave-band absorption, and segment boundaries.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.joinDialogueVisemes
 
@@ -94,9 +94,9 @@ Interval clipping in the given frame clock; nonpositive rates are refused.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/dialogue-visemes/` call the internal function. Repair: test it through the public name, over unrelated spans and rates, with the refusals.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.joinDialogueVisemes` through the public root across unrelated rates (`24`, `30`), silence-filled gaps and unbound-speaker refusal (`timeline: null`).
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.masterProductionSound
 
@@ -114,9 +114,9 @@ The limiter constants are documented alongside `SILENCE_PEAK_FLOOR = 1e-5` (`-10
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/sound-limiting/` call the internal function. Repair: test it through the public name, over unrelated signals and policies, with the refusals.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.masterProductionSound` through the public root with a 1 kHz stereo mix brought to `-16 LUFS` and an unachievable `+6 LUFS` / `-20 dBTP` policy returning a refusal finding.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.lipSyncWindowFrames
 
@@ -134,9 +134,9 @@ Rounding a duration up to whole frames; a rate or window that gives no count thr
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/internal/lip-sync/measureLipSyncLag.test.ts:30` calls the public name with one input, 30000/1001 and 0.25 s, and asserts no refusal of this member. Repair: assert unrelated rates and windows and the `RangeError` cases.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.lipSyncWindowFrames` through the public root with `24` and `30000/1001` fps and asserts `RangeError` for non-positive rate and negative window.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.measureLipSyncLag
 
@@ -154,9 +154,9 @@ Normalized cross-correlation cites Lewis (1995) and the A/V sync window cites IT
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/lip-sync/` call the internal function. Repair: test it through the public name, with constructed lags over unrelated series and rates, and the inconclusive cases.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.measureLipSyncLag` through the public root with zero-lag (`pass`), 6-frame lag (`fail`) and constant-channel (`inconclusive`) series across 24 and 30 fps.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.soundOpening
 
@@ -174,9 +174,9 @@ The mean of the coordinate shares; an undeclared sound returns null.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/lip-sync/` call the internal function. Repair: test it through the public name, over two unrelated rigs, including an undeclared sound.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.soundOpening` through the public root over two unrelated rigs (single-joint `jaw` and multi-coordinate shared `bill`) and asserts `null` for undeclared sounds.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.dialogueFrameLevels
 
@@ -194,9 +194,9 @@ Root-mean-square level of each frame over exact sample ticks; no chosen constant
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/sound-mixing/` call the internal function. Repair: test it through the public name, over unrelated rates, spans and sample lengths.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.dialogueFrameLevels` through the public root over a 24 fps / 48 kHz span extending past the sample buffer, asserting non-zero and trailing zero frame levels.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.phonemesToVisemes
 
@@ -214,9 +214,9 @@ The MPEG-4 viseme classes (ISO/IEC 14496-2, Annex C) with PanPhon features (MIT)
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/dialogue-visemes/` call the internal function. Repair: test it through the public name, over unrelated phoneme strings and clocks, with the refusals.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.phonemesToVisemes` through the public root over multi-phoneme and single-phoneme chunks plus a zero-length chunk refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.soundSpectrogram
 
@@ -234,9 +234,9 @@ The Hann-windowed short-time DFT cites Harris (1978) at `src/internal/sound-rast
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member. Repair: assert rasters of unrelated signals, sizes and channel counts through the public name.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.soundSpectrogram` through the public root on mono 1 kHz and stereo 440 Hz signals at unrelated raster sizes (`16x12` and `24x16`).
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.soundWaveform
 
@@ -254,9 +254,9 @@ Only the samples, the picture size and the channel count decide the raster. No a
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/sound-rasters/` call the internal function. Repair: test it through the public name, over unrelated signals, sizes and channel counts.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.soundWaveform` through the public root on mono and stereo signals at unrelated raster sizes (`32x16` and `64x24`).
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.speechEndFrame
 
@@ -274,9 +274,9 @@ Exact sample ticks against the rational frame clock; the correction loop is boun
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/sound-mixing/` call the internal function. Repair: test it through the public name, over unrelated rates and lengths.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.speechEndFrame` through the public root over 24 fps and exact rational `30000/1001` fps at exact and cross-boundary sample counts (`4000`, `3203`, `3204`).
 
-- satisfied: false
+- satisfied: true
 
 # src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.renderProductionSound
 
@@ -314,6 +314,6 @@ ITU-R BS.1770-5 channel weights, K-weighting, gating and true peak, cited, with 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`packages/host/src/internal/render/renderVideoImplementation.test.ts:1244` only injects it as a dependency and asserts no reading; the meter tests import internal files. Repair: assert readings through the public name over unrelated layouts and rates.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.createLoudnessMeter` through the public root over mono at 44.1 kHz and a 5-speaker surround layout at 48 kHz, asserting integrated LUFS and true-peak readings.
 
-- satisfied: false
+- satisfied: true

@@ -14,6 +14,6 @@ A string constant; no method.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmSemanticMaskSpaceNode.ts:6` says the test suite asserts that it equals the render package's group name, but no test does (the other side is `packages/render/src/internal/scene-assembly/SPACE_GROUP_NAME.ts:5`). Repair: add that equality test, or correct the comment.
+`src/render/AutoMovieFilmSemanticMaskSpaceNode.ts` documents the shared wire identifier without claiming a cross-package render test, and `src/render/AutoMovieFilmRenderSemanticMask.test.ts` asserts its exported value (`"__automovie_space"`) and indexes a scene drawable carrying it through `@automovie/film`.
 
-- satisfied: false
+- satisfied: true

@@ -5,7 +5,9 @@ import { describe, test } from "vitest";
 import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import { resolveShotLighting } from "../internal/lighting/resolveShotLighting";
-import { applyLightOverride } from "../internal/lighting/applyLightOverride";
+import { AutoMovieFilmLighting } from "../index";
+
+const applyLightOverride = AutoMovieFilmLighting.override;
 
 function readShotLighting(
   input: Parameters<typeof resolveShotLighting>[0],
@@ -90,6 +92,68 @@ describe("applyLightOverride", (): void => {
       { range: 9, intensity: 3 },
     );
     assert.ok(sun.type === "directional" && sun.intensity === 3 && sun.id === "sun", "a directional light takes the intensity and stays directional");
+    const panel: IAutoMovieLight = AutoMovieFilmLighting.override(
+      {
+        id: "panel",
+        type: "area",
+        transform: POINT.transform,
+        color: POINT.color,
+        intensity: 2,
+        width: 1.5,
+        height: 0.8,
+      },
+      { intensity: 4.5, position: { x: -2, y: 3, z: 1 } },
+    );
+    assert.ok(
+      panel.type === "area" &&
+        panel.intensity === 4.5 &&
+        panel.width === 1.5 &&
+        panel.height === 0.8 &&
+        panel.transform.translation.x === -2,
+      "an area light takes intensity and position while keeping width and height",
+    );
+  });
+});
+
+describe("AutoMovieFilmLighting.transmittance", (): void => {
+  test("computes transmittance over unrelated densities, media, depths, ray lengths and null fog", (): void => {
+    assert.equal(AutoMovieFilmLighting.transmittance(null, 10), 1);
+    assert.equal(AutoMovieFilmLighting.transmittance(undefined, 25, 30), 1);
+
+    const fogColor = { r: 0.7, g: 0.8, b: 0.9, a: null, hex: null };
+    // Density-only squared exponential law: exp(-(density * depth)^2).
+    for (const [density, depth] of [[0.05, 10], [0.2, 4], [0, 50]] as const) {
+      const expected = Math.exp(-((density * depth) ** 2));
+      assert.ok(
+        nclose(
+          AutoMovieFilmLighting.transmittance({ color: fogColor, density }, depth),
+          expected,
+          1e-12,
+        ),
+        `density=${density} depth=${depth}`,
+      );
+    }
+
+    // Beer-Lambert medium along ray length (distinct from camera-axis depth).
+    const medium = {
+      color: fogColor,
+      density: 0.1,
+      medium: { absorption: 0.04, scattering: 0.06, asymmetry: 0 },
+    };
+    assert.ok(
+      nclose(
+        AutoMovieFilmLighting.transmittance(medium, 8, 12),
+        Math.exp(-0.1 * 12),
+        1e-12,
+      ),
+    );
+    assert.ok(
+      nclose(
+        AutoMovieFilmLighting.transmittance(medium, 8),
+        Math.exp(-0.1 * 8),
+        1e-12,
+      ),
+    );
   });
 });
 

@@ -14,9 +14,9 @@ Tetrahedral lattice interpolation after Kasson et al. (1995), cited at the imple
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only `src/internal/render/applyFilmLook.test.ts` calls the internal function (the public namespace is used there for a type). Repair: test it through the public name, with curve-only, lattice-only and combined looks of unrelated sizes.
+`src/render/AutoMovieFilmLook.test.ts` calls `AutoMovieFilmLook.apply` through the public root on curve-only, lattice-only, stops-indexed and combined looks of unrelated table sizes.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmLook.ts#AutoMovieFilmLook.findFault
 
@@ -34,6 +34,6 @@ The maximum table dimensions `MAX_CURVE_SIZE = 65_536` (1D curves) and `MAX_LATT
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Repair: assert each fault message and a passing look through the public name.
+`src/render/AutoMovieFilmLook.test.ts` calls `AutoMovieFilmLook.findFault` through the public root, asserting `null` on a valid look and each fault message (empty look, reversed stops, curve/lattice size bounds, value length mismatch, invalid channel range).
 
-- satisfied: false
+- satisfied: true

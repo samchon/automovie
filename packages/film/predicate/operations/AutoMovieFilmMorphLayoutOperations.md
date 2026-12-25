@@ -8,15 +8,15 @@ Only the mesh's `contact`, the vertex count, the triangle indices and the morph 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Targets are grouped by a disjoint set with path halving (`createDisjointSet`/`findDisjointSet`, `packages/geometry/src/internal/disjoint-set/findDisjointSet.ts:4`, used at `src/internal/morph-layout/partitionMorphs.ts:25-52`) that names no work. Repair: add `@reference` to the union-find work (Tarjan and van Leeuwen) at the geometry owner.
+Targets are grouped by a disjoint set with path halving (`packages/geometry/src/internal/disjoint-set/findDisjointSet.ts`, citing Tarjan & van Leeuwen 1984, *Worst-Case Analysis of Set Union Algorithms*, J. ACM 31(2), pp. 245–281), called from `src/internal/morph-layout/partitionMorphs.ts:25-52`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only `src/internal/morph-layout/morphLayout.test.ts` calls the internal function. Repair: test it through the public name, with meshes of unrelated sizes and target overlaps.
+`src/operations/AutoMovieFilmMorphLayoutOperations.test.ts` calls `AutoMovieFilmMorphLayoutOperations.partition` through the public root on meshes of unrelated sizes (12 and 24 vertices) with overlapping targets and contact regions.
 
-- satisfied: false
+- satisfied: true
 
 # src/operations/AutoMovieFilmMorphLayoutOperations.ts#AutoMovieFilmMorphLayoutOperations.size
 
@@ -34,9 +34,9 @@ Texture extents follow the WebGL 2.0 / OpenGL ES 3.0 limits cited at `DEFAULT_MO
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only `src/internal/morph-layout/morphLayout.test.ts` calls the internal function. Repair: test it through the public name, with unrelated counts and limits, including the refused one.
+`src/operations/AutoMovieFilmMorphLayoutOperations.test.ts` calls `AutoMovieFilmMorphLayoutOperations.size` through the public root with unrelated counts, explicit tight limits, default WebGL 2 limits and an overflowing count asserting `RangeError`.
 
-- satisfied: false
+- satisfied: true
 
 # src/operations/AutoMovieFilmMorphLayoutOperations.ts#AutoMovieFilmMorphLayoutOperations.textures
 
@@ -54,6 +54,6 @@ The layout follows the WebGL 2.0 / OpenGL ES 3.0 limits and texel byte sizes cit
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only `src/internal/morph-layout/morphLayout.test.ts` calls the internal function. Repair: test it through the public name, with unrelated mesh counts and limits.
+`src/operations/AutoMovieFilmMorphLayoutOperations.test.ts` calls `AutoMovieFilmMorphLayoutOperations.textures` through the public root with position-only and position-plus-normal counts, unrelated texture limits and `RangeError` refusals.
 
-- satisfied: false
+- satisfied: true

@@ -8,15 +8,15 @@ Only the camera intent (f-number, focus, focus pull), the camera position and fo
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-`src/internal/camera/prepareShotEasing.ts` now cites W3C CSS Easing Functions Level 1 for cubic Bezier easing by monotonic bisection, but the named curves in `packages/geometry/src/internal/keyframes/motion-sampling/prepareEase.ts:15` (owned by `@automovie/geometry`) still name no work. Repair: add `@reference` for the named curves at the geometry owner.
+Focus-pull cubic Bezier easing by monotonic bisection cites W3C CSS Easing Functions Level 1 at `src/internal/camera/prepareShotEasing.ts`, and the named quadratic easing curves cite Robert Penner (2002) at `packages/geometry/src/internal/keyframes/motion-sampling/prepareEase.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmResponse.test.ts` varies the shot second and easing with one camera axis and one f-number; the nulls for an invalid easing, a zero forward axis and a missing f-number are not asserted. Repair: add unrelated camera axes and those null cases.
+`src/render/AutoMovieFilmResponse.test.ts` varies shot seconds, easings, unrelated camera positions and forward axes (`(0, 0, -2)` and `(3, 4, 0)`), and asserts `null` for behind-camera targets, missing focus, missing `fNumber`, zero `cameraForward` and out-of-square cubic Bezier easing.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmResponse.ts#AutoMovieFilmResponse.autoMovieFilmLensFromView
 
@@ -34,9 +34,9 @@ Field projection; `Number.MAX_VALUE` for a zero-width pupil is documented as the
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmResponse.test.ts` projects one view only, and never the zero pupil. Repair: assert unrelated views including `pupilDiameter: 0`.
+`src/render/AutoMovieFilmResponse.test.ts` projects unrelated views including `pupilDiameter: 0` (asserting `fNumber: Number.MAX_VALUE`).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmResponse.ts#AutoMovieFilmResponse.autoMovieFilmResponseMatrix
 
@@ -114,9 +114,9 @@ The three.js tone curves, ASC CDL v1.2, Rec.709 luma and the sRGB transfer funct
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmResponse.test.ts` compares four colours under three tone curves and two white balances, but never passes a `look` or a `grade`. Repair: assert both, including a look whose input is the linear picture.
+`src/render/AutoMovieFilmResponse.test.ts` compares four colours under three tone curves and two white balances, plus picture-indexed `look`, stops-indexed linear `look` and ASC CDL v1.2 `grade`.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmResponse.ts#AutoMovieFilmResponse.PLANCKIAN_RANGE
 
@@ -174,9 +174,9 @@ A type field; no computation and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Every public test passes the same camera position. Repair: vary it on unrelated axes.
+`src/render/AutoMovieFilmResponse.test.ts` varies `cameraPosition` across unrelated positions `(0, 1.6, 4)` and `(-3, 2, 5)`.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmResponse.ts#AutoMovieFilmResponse.IResolveFilmLensInput.cameraForward
 
@@ -194,9 +194,9 @@ A type field; no computation and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Every public test passes the same forward axis `(0, 0, -2)`. Repair: vary it, including a zero vector.
+`src/render/AutoMovieFilmResponse.test.ts` varies `cameraForward` across `(0, 0, -2)`, `(3, 4, 0)` and the zero vector `(0, 0, 0)` (returning `null`).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmResponse.ts#AutoMovieFilmResponse.IResolveFilmLensInput.shotSecond
 
@@ -254,6 +254,6 @@ A type field; no computation and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No public test feeds `look` or `grade` through it. Repair: assert both.
+`src/render/AutoMovieFilmResponse.test.ts` feeds both `look` (picture-indexed and stops-indexed) and `grade` through `IRespondAutoMovieFilmColorProps.optics`.
 
-- satisfied: false
+- satisfied: true

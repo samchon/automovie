@@ -114,9 +114,9 @@ Exact rational arithmetic with the caller's rounding mode; no chosen constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/operations/AutoMovieFilmFrameClock.test.ts` calls `gridTick` only with four invalid fields; no test asserts a tick it returns. Repair: assert floor, ceiling and nearest ticks on unrelated rates and tick bases in that file.
+`src/operations/AutoMovieFilmFrameClock.test.ts` asserts floor, ceiling and nearest `gridTick` outputs across `30000/1001` on 48 kHz, `24000/1001` on 44.1 kHz, `25/1` on 90 kHz and exact half-tick ties, plus the four refused invalid fields.
 
-- satisfied: false
+- satisfied: true
 
 # src/operations/AutoMovieFilmFrameClock.ts#AutoMovieFilmFrameClock.prototype.frameCount
 

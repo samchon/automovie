@@ -14,9 +14,9 @@ String templating and record construction; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmRenderSemanticMask.test.ts` exercises `flame` with one example only. Repair: assert it through `@automovie/film` on several unrelated identifiers.
+`src/render/AutoMovieFilmRenderNode.test.ts` asserts `autoMovieFlameNodeName` through the public root on unrelated node/cue pairs (`torch`/`tip`, `hearth`/`ember`).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmRenderNode.ts#AutoMovieFilmRenderNode.autoMovieEffectNodeName
 
@@ -34,9 +34,9 @@ String templating and record construction; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmRenderSemanticMask.test.ts` exercises `effect` with one example only. Repair: assert it through `@automovie/film` on several unrelated identifiers.
+`src/render/AutoMovieFilmRenderNode.test.ts` asserts `autoMovieEffectNodeName` through the public root on unrelated zone/effect pairs (`alley`/`rain`, `ridge`/`dust`).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmRenderNode.ts#AutoMovieFilmRenderNode.flame
 
@@ -54,9 +54,9 @@ String templating and record construction; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmRenderSemanticMask.test.ts` exercises `flame` with one example only. Repair: assert it through `@automovie/film` on several unrelated identifiers.
+`src/render/AutoMovieFilmRenderNode.test.ts` asserts `flame` through the public root on unrelated cues (`burner`/`pilot`, `chimney`/`flare`).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmRenderNode.ts#AutoMovieFilmRenderNode.surfaceGraphic
 
@@ -74,9 +74,9 @@ String templating and record construction; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmRenderSemanticMask.test.ts` exercises `surfaceGraphic` with one example only. Repair: assert it through `@automovie/film` on several unrelated identifiers.
+`src/render/AutoMovieFilmRenderNode.test.ts` asserts `surfaceGraphic` through the public root on unrelated tracks (`tablet`/`glass`, `signpost`/`plaque`).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmRenderNode.ts#AutoMovieFilmRenderNode.effect
 
@@ -94,9 +94,9 @@ String templating and record construction; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmRenderSemanticMask.test.ts` exercises `effect` with one example only. Repair: assert it through `@automovie/film` on several unrelated identifiers.
+`src/render/AutoMovieFilmRenderNode.test.ts` asserts `effect` through the public root on unrelated descriptors (`forge`/`sparks`, `harbor`/`mist`).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmRenderNode.ts#AutoMovieFilmRenderNode.autoMovieFluidSurfaceNodeName
 
@@ -114,9 +114,9 @@ String templating and record construction; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member. Repair: assert it through `@automovie/film` on several domain identifiers.
+`src/render/AutoMovieFilmRenderNode.test.ts` asserts `autoMovieFluidSurfaceNodeName` through the public root on unrelated domains (`pond`, `canal-north`).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmRenderNode.ts#AutoMovieFilmRenderNode.autoMoviePopulationNodeName
 
@@ -154,6 +154,6 @@ String templating and record construction; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Public calls use two nodes, both with the surface `screen`, mostly as fixture names (`packages/render/src/internal/surface-graphics/measureSurfaceGraphicLegibility.test.ts:13`, `prepare.test.ts:94`). Repair: assert the name over unrelated node and surface identifiers.
+`src/render/AutoMovieFilmRenderNode.test.ts` asserts `autoMovieSurfaceGraphicNodeName` through the public root on unrelated node/surface pairs (`billboard`/`front`, `clock`/`dial`).
 
-- satisfied: false
+- satisfied: true

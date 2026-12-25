@@ -95,3 +95,22 @@ test("reports all independent clock errors in path order", (): void => {
     "$input.ticksPerSecond",
   ]);
 });
+
+test("computes floor, ceiling and nearest grid ticks across unrelated rates and tick bases", (): void => {
+  // 1 frame at 30000/1001 fps on 48000 Hz = 48000 * 1001 / 30000 = 1601.6 ticks.
+  const ntsc30 = { numerator: 30000, denominator: 1001 };
+  assert.equal(clock.gridTick({ frame: 1, frameRate: ntsc30, ticksPerSecond: 48_000, rounding: "floor" }).value, 1601);
+  assert.equal(clock.gridTick({ frame: 1, frameRate: ntsc30, ticksPerSecond: 48_000, rounding: "ceiling" }).value, 1602);
+  assert.equal(clock.gridTick({ frame: 1, frameRate: ntsc30, ticksPerSecond: 48_000, rounding: "nearest" }).value, 1602);
+  // 1 frame at 24000/1001 fps on 44100 Hz = 44100 * 1001 / 24000 = 1839.3375 ticks.
+  const ntsc24 = { numerator: 24000, denominator: 1001 };
+  assert.equal(clock.gridTick({ frame: 1, frameRate: ntsc24, ticksPerSecond: 44_100, rounding: "floor" }).value, 1839);
+  assert.equal(clock.gridTick({ frame: 1, frameRate: ntsc24, ticksPerSecond: 44_100, rounding: "ceiling" }).value, 1840);
+  assert.equal(clock.gridTick({ frame: 1, frameRate: ntsc24, ticksPerSecond: 44_100, rounding: "nearest" }).value, 1839);
+  // Exact integral step: 5 frames at 25/1 fps on 90000 Hz = 18000 ticks under all modes.
+  const pal = { numerator: 25, denominator: 1 };
+  for (const rounding of ["floor", "ceiling", "nearest"] as const)
+    assert.equal(clock.gridTick({ frame: 5, frameRate: pal, ticksPerSecond: 90_000, rounding }).value, 18_000);
+  // Exact half-tick tie rounds half-up: 1 frame at 2/1 fps on 3 Hz = 1.5 -> nearest 2.
+  assert.equal(clock.gridTick({ frame: 1, frameRate: { numerator: 2, denominator: 1 }, ticksPerSecond: 3, rounding: "nearest" }).value, 2);
+});

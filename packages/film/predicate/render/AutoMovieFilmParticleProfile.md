@@ -34,9 +34,9 @@ Range and order checks; the bounds 0..0.5 and 0..1 are the shares the profile is
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/particle-profile/` call the internal function. Repair: test it through the public name, asserting each fault message and a passing profile.
+`src/render/AutoMovieFilmParticleProfile.test.ts` calls `AutoMovieFilmParticleProfile.fault` through the public root, asserting `null` on `DEFAULT` and each fault message (empty, radius > 0.5, cover > 1, non-increasing step radius).
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmParticleProfile.ts#AutoMovieFilmParticleProfile.cover
 
@@ -54,9 +54,9 @@ Interpolation is the named shader `smoothstep`, `3t^2 - 2t^3`; outside the last 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/particle-profile/` call the internal function. Repair: test it through the public name, with unrelated profiles and radii on and between steps.
+`src/render/AutoMovieFilmParticleProfile.test.ts` calls `AutoMovieFilmParticleProfile.cover` through the public root with `DEFAULT` and a ring profile on, between and beyond steps.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmParticleProfile.ts#AutoMovieFilmParticleProfile.preparePlacement
 
@@ -74,9 +74,9 @@ Screen-aligned and velocity-aligned axial billboarding cite Akenine-Möller, Hai
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/particle-profile/` call the internal function. Repair: test it through the public name, with unrelated cameras, velocities and rotations, including a particle along the sight line.
+`src/render/AutoMovieFilmParticleProfile.test.ts` calls `AutoMovieFilmParticleProfile.preparePlacement` through the public root with two unrelated cameras, stretched velocity, explicit particle rotation and a particle flying along the sight line.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmParticleProfile.ts#AutoMovieFilmParticleProfile.read
 
@@ -94,9 +94,9 @@ Mean projected area cites Cauchy (1841) at `src/internal/particle-profile/readPa
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/particle-profile/` call the internal function. Repair: test it through the public name, with closed, open and indexed shapes of unrelated sizes.
+`src/render/AutoMovieFilmParticleProfile.test.ts` calls `AutoMovieFilmParticleProfile.read` through the public root with the default profile, an indexed open rectangle and a non-indexed closed tetrahedron.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmParticleProfile.ts#AutoMovieFilmParticleProfile.prepareTransmittance
 
@@ -114,6 +114,6 @@ Disc composition cites Porter and Duff (1984) for multiplicative `1 - alpha` tra
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only tests under `src/internal/particle-profile/` call the internal function. Repair: test it through the public name, with unrelated cameras, particle counts and sizes.
+`src/render/AutoMovieFilmParticleProfile.test.ts` calls `AutoMovieFilmParticleProfile.prepareTransmittance` through the public root with an overhead camera, zero and multiple particles of unrelated sizes and opacities, and offset query rays.
 
-- satisfied: false
+- satisfied: true

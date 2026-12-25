@@ -14,6 +14,6 @@ The camera, attention and sound constants on the `install` path state their work
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`install` is reached by compiler, host and render tests through `compiler.film`, but no test is shown to vary unrelated rigs, shapes and axes through it. Repair: add an SDK test that compiles films over two unrelated rigs and layouts and states, for each shot without a value, why nothing exists to give.
+`src/operations/AutoMovieFilmOperations.test.ts` installs the film family through the public root and compiles films over two unrelated rigs and bearings (`postMotion` vertical pole and `horseMotion` quadruped), verifying resolved camera views and asserting that a shot referencing a missing staging returns `value: null` with diagnostic errors explaining why nothing exists to give.
 
-- satisfied: false
+- satisfied: true

@@ -14,9 +14,9 @@ Field-by-field record folding; no computation and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmLighting.test.ts` imports `applyLightOverride` and `resolveShotLighting` from `src/internal`, not this public name from `@automovie/film`. Repair: call `AutoMovieFilmLighting.override` through the public root on the existing point, spot, directional and an area light.
+`src/render/AutoMovieFilmLighting.test.ts` calls `AutoMovieFilmLighting.override` through the public root on point, spot, directional and area lights.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmLighting.ts#AutoMovieFilmLighting.transmittance
 
@@ -34,6 +34,6 @@ A medium follows the Beer-Lambert law along the ray, and a density-only fog foll
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Through `@automovie/film` only `packages/render/src/internal/environment-lighting/applySceneFog.test.ts` calls it, once, with one medium and one ray; `sceneFogTransmittance.test.ts` imports the internal function. Repair: test the public name over unrelated densities, media, depths, ray lengths and the null fog.
+`src/render/AutoMovieFilmLighting.test.ts` calls `AutoMovieFilmLighting.transmittance` through the public root over unrelated densities, absorbing/scattering media, camera-axis depths, distinct ray lengths and `null`/`undefined` fog.
 
-- satisfied: false
+- satisfied: true

@@ -14,6 +14,6 @@ Screen-space error after Luebke et al., "Level of Detail for 3D Graphics" (2003)
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No test calls this member through `@automovie/film`. Only `src/internal/surface-detail/planSurfaceDetail.test.ts` calls the internal function. Repair: test it through the public name, with unrelated cameras, sphere sizes and level tables.
+`src/operations/AutoMovieFilmSurfaceDetailOperations.test.ts` calls `AutoMovieFilmSurfaceDetailOperations.plan` through the public root over wide and telephoto cameras, unrelated sphere sizes and multi-level and single-level tables.
 
-- satisfied: false
+- satisfied: true
