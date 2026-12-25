@@ -95,7 +95,10 @@ export namespace AutoMovieArchetypeTrousers {
     readonly back: boolean | number;
   }
 
-  /** Where the pockets' mouths lie. A figure is a share of the straight line across the piece's waist. */
+  /**
+   * Where the pockets' mouths lie. Every figure but `clear` is a share of the straight line
+   * across the piece's waist.
+   */
   export interface IMouths {
     readonly front: {
       /** Where the slanted mouth begins, from the side. */
@@ -113,6 +116,14 @@ export namespace AutoMovieArchetypeTrousers {
       readonly below: number;
       readonly width: number;
     };
+    /**
+     * The least cloth between a mouth or its bag and a dart, a seam or a hem, metres, and the
+     * least width of the bag beside a dart. A wider seam allowance takes its place. A mouth for
+     * which the piece has no cloth left is left out with a warning.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly clear: number;
   }
 
   /** The places of the pockets of FreeSewing's chinos. */

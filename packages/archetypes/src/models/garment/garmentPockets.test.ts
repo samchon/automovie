@@ -25,27 +25,30 @@ function coat(): IAutoMovieGarmentDeclaration {
   });
 }
 
-function skirt(hip: number, centre: number = 0.07): IAutoMovieGarmentDeclaration {
+function skirt(
+  hip: number, centre: number = 0.07, seam: number = 0.01, mouths?: AutoMovieArchetypeTrousers.IParams["mouths"],
+): IAutoMovieGarmentDeclaration {
   const quarter = { waist: 0.19, hip, centre, depth: 0.09 };
   return AutoMovieArchetypeSkirt.draft(undefined, {
     frontLeft: quarter, frontRight: quarter, backLeft: quarter, backRight: quarter,
     length: 0.5, hipDrop: 0.17, inclination: 6, flare: 1.1, lowAngle: 0, density: 0.2, spacing: 0.06,
-    allowances: { seam: 0.01, hem: 0.03, waist: 0.01 },
-    pockets: { front: 0.15, back: 0.12 },
+    allowances: { seam, hem: 0.03, waist: seam },
+    pockets: { front: 0.15, back: 0.12 }, mouths,
   });
 }
 
 function trousers(
   quarters: readonly (keyof AutoMovieArchetypeTrousers.IQuarters)[], centre: number = 0.08,
+  seam: number = 0.01, mouths?: AutoMovieArchetypeTrousers.IParams["mouths"],
 ): IAutoMovieGarmentDeclaration {
   const leg: AutoMovieArchetypeTrousers.ILeg = { thigh: 0.5, ease: 0.04, knee: 0.34, kneeGirth: 0.38, hem: 0.4, passage: 0.33, inseam: 0.72 };
   return AutoMovieArchetypeTrousers.draft(undefined, {
-    pockets: { front: true, back: true }, density: 0.2,
+    pockets: { front: true, back: true }, mouths, density: 0.2,
     waist: even(0.19), waistEase: even(0), seat: even(0.23), seatEase: even(0.01),
     crotch: { front: 0.335, back: 0.355 }, crotchEase: { front: 0, back: 0.01 }, centre: { front: 0.01, back: 0.03 },
     rise: 0.32, depth: 0.17, band: 0.035, left: leg, right: leg, levels: [], segments: 12,
     darts: quarters.map((quarter) => ({ quarter, intake: 0.02, depth: 0.1, centre })),
-    allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
+    allowance: { seam, waist: 0.01, hem: 0.03 },
   });
 }
 
@@ -60,6 +63,10 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
     ["trousers with darts in front", trousers(["frontLeft", "frontRight"]), PAIRS],
     ["a skirt whose darts stand where the slanted mouths would begin", skirt(0.24, 0.145), PAIRS],
     ["trousers whose darts stand where the slanted mouths would begin", trousers(["frontLeft", "frontRight"], 0.155), PAIRS],
+    ["a skirt without seam allowance", skirt(0.24, 0.07, 0), PAIRS],
+    ["a skirt without seam allowance beside such darts", skirt(0.24, 0.145, 0), PAIRS],
+    ["trousers without seam allowance", trousers(["backLeft", "backRight"], 0.08, 0), PAIRS],
+    ["trousers without seam allowance beside such darts", trousers(["frontLeft", "frontRight"], 0.155, 0), PAIRS],
   ] as const)("open into a bag on %s", (_name, declaration, ids): void => {
     const result = cutGarment(declaration);
     assert.ok(result.success, JSON.stringify(result));
@@ -87,6 +94,19 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
       const rim = topology!.rims.find(({ names }) => names.includes(id))!;
       assert.deepEqual([...new Set(rim.names)].sort(), [id, bag.id]);
       assert.ok(topology!.finishes!.some(({ opening }) => opening === id), id);
+    }
+  });
+
+  it.each([
+    ["a skirt", skirt(0.24, 0.145, 0, { clear: 0.05 })],
+    ["trousers", trousers(["frontLeft", "frontRight"], 0.155, 0, { clear: 0.05 })],
+  ] as const)("leaves the slanted mouths out of %s where the darts leave them no cloth, with a warning", (_name, declaration): void => {
+    const result = cutGarment(declaration);
+    assert.ok(result.success, JSON.stringify(result));
+    for (const id of ["pocketFrontLeft", "pocketFrontRight"]) {
+      assert.ok(result.warnings?.some((one) => JSON.stringify(one).includes(`Opening ${id} of piece`)), JSON.stringify(result.warnings));
+      assert.ok(!result.value.pattern.panels.some(({ openings }) => openings?.some((one) => one.id === id)), id);
+      assert.ok(!result.value.overlays.some((one) => one.id === `${id}.bag`), id);
     }
   });
 

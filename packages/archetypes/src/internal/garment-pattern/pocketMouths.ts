@@ -10,9 +10,11 @@ export function pocketMouths(
 ): Trousers.IMouths & { readonly limits: readonly IAutoMovieGarmentLimit[] } {
   const front = { ...CHARLIE_POCKETS.front, ...own?.front };
   const back = { ...CHARLIE_POCKETS.back, ...own?.back };
+  const clear: number = own?.clear ?? CHARLIE_POCKETS.clear;
   return {
     front,
     back,
+    clear,
     limits: [
       ...garmentLimits("mouths.front", front, ["side"], {
         minimum: 0,
@@ -26,6 +28,7 @@ export function pocketMouths(
       }),
       ...garmentLimits("mouths.back", back, ["centre", "below"], { reason: "a back mouth has a place" }),
       ...garmentLimits("mouths.back", back, ["width"], { above: 0, reason: "a measure is positive" }),
+      ...garmentLimits("mouths", { clear }, ["clear"], { above: 0, reason: "cloth is left beside a mouth" }),
     ],
   };
 }

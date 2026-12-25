@@ -6,18 +6,19 @@ import { slantedBag } from "../garment-pattern/slantedBag";
 
 /**
  * The mouth of a quarter's pocket, by the shares of `mouths`, and the corners of its bag.
- * They read the points of `trouserPoints`.
+ * They read the points of `trouserPoints`. Whatever a mouth or its bag keeps clear of, it keeps
+ * the seam allowance from it, or `mouths.clear` where that is wider.
  *
  * The waistband is cut on here, so the front's mouth starts below it at `pocketTop`. It ends
  * in `pocketEnd` beside the side of the full seat, where the source ends it at a share of the
- * outseam. It keeps one allowance before the side seam, so that the seam keeps its cloth.
+ * outseam. It keeps clear of the side seam, so that the seam keeps its cloth.
  * While the waist is wide the outline passes the seat at `pocketSide`, for the seat's own point
  * is then only a handle. The bag reaches to `pocketBag`, or up to a dart that stands in the way.
  * A dart that stands farther out still moves the beginning of the mouth, so that the bag keeps
- * at least one allowance between the two.
+ * that much width between the two.
  *
  * The back's mouth lies between `pocketOuter` and `pocketInner`. The source ends its dart in the
- * middle of the mouth. Here the mouth keeps one allowance below the tip, so that the dart is
+ * middle of the mouth. Here the mouth keeps clear below the tip, so that the dart is
  * sewn on whole cloth.
  *
  * @param depth Length of the bag.
@@ -29,7 +30,7 @@ export function trouserPockets(
   depth: number,
 ): readonly Construction[] {
   const mouths: Trousers.IMouths = pocketMouths(params.mouths);
-  const { seam } = params.allowance;
+  const clear: number = Math.max(params.allowance.seam, mouths.clear);
   const fit: string = face === "front" ? ".fit" : "";
   const inner: string = `waistIn${fit}`;
   const outer: string = `waistOut${fit}`;
@@ -55,17 +56,17 @@ export function trouserPockets(
       positive,
     });
     const { side: from, bag } = mouths.front;
-    // Where both points lie without a dart, and each kept so many allowances outside one.
+    // Where both points lie without a dart, and each kept so many clearances outside one.
     const [start, reach] = darted
       ? (["pocketStart", "pocketReach"] as const)
       : (["pocketTop", "pocketBag"] as const);
-    const beside = (id: string, point: string, allowances: number): Construction => ({
+    const beside = (id: string, point: string, times: number): Construction => ({
       type: "clamp",
       id,
       point,
       axis: "x",
       minimum: {
-        at: allowances * seam,
+        at: times * clear,
         of: [{ measure: "x", from: { x: 0, y: 0 }, to: "dartMouthOut.fit", times: 1 }],
       },
     });
@@ -77,7 +78,7 @@ export function trouserPockets(
         to: inner,
         fraction: from,
       },
-      shift(start, "pocketWaist", turned(-90), params.band),
+      shift(start, "pocketWaist", turned(-90), Math.max(params.band, mouths.clear)),
       {
         type: "cross",
         id: "pocketSide",
@@ -88,18 +89,18 @@ export function trouserPockets(
           of: [{ measure: "y", from: { x: 0, y: 0 }, to: "side.out", times: 1 }],
         },
       },
-      { ...shift("pocketEnd", "pocketSide", 180, seam), when: wide(true) },
-      { ...shift("pocketEnd", "side.out", 180, seam), when: wide(false) },
+      { ...shift("pocketEnd", "pocketSide", 180, clear), when: wide(true) },
+      { ...shift("pocketEnd", "side.out", 180, clear), when: wide(false) },
       shift(reach, start, turned(180), share((1 - from) * bag)),
       ...(darted ? [beside("pocketTop", start, 2), beside("pocketBag", reach, 1)] : []),
-      ...slantedBag("", depth),
+      ...slantedBag("", depth, clear),
     ];
   }
   const { centre, below, width } = mouths.back;
   return [
     ...(darted
       ? // `charlie/src/back.mjs` 65-68: the dart ends at the middle of the mouth.
-        [shift("pocketCentre", "dartTip", turned(-90), seam)]
+        [shift("pocketCentre", "dartTip", turned(-90), clear)]
       : [
           {
             type: "toward" as const,

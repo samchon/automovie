@@ -8,17 +8,20 @@ import type { ISkirtDraft } from "./ISkirtDraft";
  * The mouth of one quarter's pocket, by the shares of `mouths`, and the corners of its bag.
  * They read the points of `skirtPoints`.
  *
- * A front's mouth runs from `<side>.pocketTop`, one allowance below the centre of the waist,
- * to `<side>.pocketEnd`, one allowance before the side seam at the hip, so that the seam keeps
+ * Whatever a mouth or its bag keeps clear of, it keeps the seam allowance from it, or
+ * `mouths.clear` where that is wider.
+ *
+ * A front's mouth runs from `<side>.pocketTop`, that far below the centre of the waist,
+ * to `<side>.pocketEnd`, before the side seam at the hip, so that the seam keeps
  * its cloth. Its bag reaches to `<side>.pocketBag`, or up to a dart that stands in the way.
  * A dart that stands farther out still moves the beginning of the mouth, so that the bag keeps
- * at least one allowance between the two.
+ * that much width between the two.
  *
- * A back's level mouth lies between `<side>.pocketOuter` and `<side>.pocketInner`, at least one
- * allowance below the tip of the dart.
+ * A back's level mouth lies between `<side>.pocketOuter` and `<side>.pocketInner`,
+ * clear of the tip of the dart above it.
  *
  * Both lower corners `<side>.pocketInnerLow` and `<side>.pocketOuterLow` of a bag are sewn at
- * `<side>.pocketInnerSewn` and `<side>.pocketOuterSewn`, right there or one allowance above the
+ * `<side>.pocketInnerSewn` and `<side>.pocketOuterSewn`, right there or clear above the
  * hem where the bag would reach farther down.
  */
 export function skirtPockets(
@@ -29,6 +32,7 @@ export function skirtPockets(
   side: "left" | "right",
 ): readonly Construction[] {
   const sign: 1 | -1 = (face === "front") === (side === "left") ? 1 : -1;
+  const clear: number = Math.max(seam, mouths.clear);
   const across = (times: number): Coordinate => ({
     at: 0,
     of: [{ measure: "x", from: "centre", to: `${side}.waist`, times }],
@@ -55,16 +59,16 @@ export function skirtPockets(
         id: `${side}.${id}Sewn`,
         point: corner,
         axis: "y",
-        minimum: read("y", `${id}Hem`, seam),
+        minimum: read("y", `${id}Hem`, clear),
       },
     ];
   });
   if (face === "front") {
     const { side: from, bag } = mouths.front;
-    const level: Coordinate = { at: -waist, plus: { [`${face}.rise`]: 1 } };
-    // A place on that level, kept so many allowances outside a dart.
-    const beside = (id: string, x: Coordinate, allowances: number): readonly Construction[] => {
-      const clear: Coordinate = read("x", "dartMouthOut", sign * allowances * seam);
+    const level: Coordinate = { at: -Math.max(waist, mouths.clear), plus: { [`${face}.rise`]: 1 } };
+    // A place on that level, kept so many clearances outside a dart.
+    const beside = (id: string, x: Coordinate, times: number): readonly Construction[] => {
+      const dart: Coordinate = read("x", "dartMouthOut", sign * times * clear);
       return [
         { type: "point", id: `${side}.${id}`, when: darted(false), x, y: level },
         {
@@ -73,7 +77,7 @@ export function skirtPockets(
           when: darted(true),
           point: { x, y: level },
           axis: "x",
-          ...(sign === 1 ? { minimum: clear } : { maximum: clear }),
+          ...(sign === 1 ? { minimum: dart } : { maximum: dart }),
         },
       ];
     };
@@ -84,10 +88,10 @@ export function skirtPockets(
         id: `${side}.pocketEnd`,
         from: `${side}.seat`,
         degrees: sign === 1 ? 180 : 0,
-        length: seam,
+        length: clear,
       },
       ...beside("pocketBag", across((1 - from) * (1 - bag)), 1),
-      ...slantedBag(`${side}.`, depth),
+      ...slantedBag(`${side}.`, depth, sign * clear),
       ...sewn,
     ];
   }
@@ -118,7 +122,7 @@ export function skirtPockets(
         when: darted(true),
         point: place,
         axis: "y",
-        maximum: read("y", "dartTip", -seam),
+        maximum: read("y", "dartTip", -clear),
       },
       {
         type: "shift",
