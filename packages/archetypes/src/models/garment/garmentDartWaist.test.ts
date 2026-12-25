@@ -59,10 +59,22 @@ const INTAKE: number = 0.02;
 const WAIST: number = 0.19;
 
 /**
- * The fold takes out the chord between the two mouth points, which the fitting
- * leaves out of the waist: the stated intake is an arc along the waist, and the
- * finished waist keeps its eased length. A small slack stands for the curve's
- * sampling.
+ * Tolerance in metres (2 mm) covering the two geometric approximations between
+ * the undarted waist curve and the cut darted waist:
+ *
+ * 1. `waistDart` places `dartMouthIn` and `dartMouthOut` by arc length
+ *    (`centre ± INTAKE / 2`) along the undarted waist curve, then closes the
+ *    mouth as a straight chord whose sagitta gap below the arc is
+ *    `INTAKE³ / (24 R²)` (~10⁻⁶ m for `INTAKE = 0.02 m` and waist radius `R ≈ 0.5–1 m`).
+ * 2. `waistDart` replaces the two waist sub-arcs with separate cubic Béziers
+ *    whose mouth handles are rotated square to the dart legs (tilted by
+ *    `atan((INTAKE / 2) / depth) ≈ 0.10 rad` from the undarted curve) with
+ *    handle length `chord / 3`, sampled into 12 (trousers) or 8 (skirt) chords.
+ *    Re-shaping and chord sampling shift the inner band's length relative to
+ *    the undarted arc by a fraction of a millimetre, while `fitPanels` equates
+ *    the sum of the two sampled waist curves to `WAIST` within `weldDistance`.
+ *    2 mm bounds both effects without masking a mis-placed dart or missing
+ *    intake.
  */
 const SLACK: number = 2e-3;
 

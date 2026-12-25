@@ -18,6 +18,9 @@ test("uses the dial length along the strap and the crown interior for seating", 
   assert.ok(Math.abs(archetypeExtent(watch.reader, "z", ["case"]).size - caseLength) < 1e-12);
   const hat = prepareStationery(AutoMovieArchetypeHat.create({ ...WEARABLE_INPUTS.hat }, 1));
   const seat = stationerySite(hat.model, "wear").frame.translation;
-  assert.ok(Math.abs(seat.y - 0.107) < 1e-12);
+  assert.ok(
+    Math.abs(seat.y - (WEARABLE_INPUTS.hat.height - WEARABLE_INPUTS.hat.thickness)) <
+      1e-12,
+  );
   assert.ok(Math.abs(archetypeExtent(hat.reader, "y", ["top"]).low - seat.y) < 1e-12);
 });
