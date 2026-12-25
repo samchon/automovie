@@ -189,7 +189,7 @@ export function mechanismRows(
     }
     // Where the leader turns back, one place of it would be two of its follower.
     const rest: number = rows.findIndex(([at]) => at === 0);
-    const sense: number = Math.sign((points[rest + 1] ?? points[rest]!).leader - points[points[rest + 1] ? rest : rest - 1]!.leader);
+    const sense: number = Math.sign((points[rest + 1] ?? points[rest])!.leader - points[points[rest + 1] ? rest : rest - 1]!.leader);
     const rises = (i: number): boolean => sense * (points[i]!.leader - points[i - 1]!.leader) > 0;
     let [from, to] = [rest, rest];
     while (from > 0 && rises(from)) --from;

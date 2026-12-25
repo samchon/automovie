@@ -1,3 +1,5 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
+
 /**
  * Prepare the numbering of places, so that the corners into which a seam splits one place
  * share a number.
@@ -13,7 +15,9 @@ export function prepareSeamWeld(
   expected: number,
 ): (x: number, y: number, z: number) => number {
   const cells: number[] = [];
-  let slots: Int32Array = new Int32Array(2 ** Math.ceil(Math.log2(Math.max(16, 2 * expected)))).fill(-1);
+  let slots: Int32Array = new Int32Array(
+    powBinary64(2, Math.ceil(Math.log2(Math.max(16, 2 * expected)))),
+  ).fill(-1);
 
   return (x: number, y: number, z: number): number => {
     const [a, b, c]: readonly [number, number, number] = [

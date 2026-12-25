@@ -245,7 +245,7 @@ export function prepareBicubicAtlasBoundary64(
       authority,
       ids.map(
         (id: number): AutoMovieVector3Tuple =>
-          clone64(positions.get(root(`control:${id}`)) ?? input.controlsMm[id]!),
+          clone64((positions.get(root(`control:${id}`)) ?? input.controlsMm[id])!),
       ),
     );
   function canonicalPoint(
