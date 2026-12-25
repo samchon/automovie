@@ -162,21 +162,50 @@ export function solveCatenaryRest(
       const xm: number = 0.5 * dh - aParam * tParam;
       const s0: number = aParam * sinhOf(-xm / aParam);
       const cosh0: number = coshOf(-xm / aParam);
+      if (
+        !(aParam > 0 && Number.isFinite(aParam)) ||
+        !Number.isFinite(tParam) ||
+        !Number.isFinite(xm) ||
+        !Number.isFinite(s0) ||
+        !Number.isFinite(cosh0)
+      )
+        continue;
       const ux: number = hx / dh;
       const uy: number = hy / dh;
       const uz: number = hz / dh;
 
+      const nextCoords: Float64Array = new Float64Array(3 * (chain.length - 2));
+      let allFinite: boolean = true;
       let cum: number = 0;
       for (let i: number = 1; i < chain.length - 1; ++i) {
         cum += segLengths[i - 1]!;
         const v: number = (s0 + cum) / aParam;
-        const asinhV: number = Math3.log(v + Math3.hypot(v, 1));
+        // Branch on sign of v to prevent catastrophic cancellation when v << -1.
+        const asinhV: number =
+          v >= 0
+            ? Math3.log(v + Math3.hypot(v, 1))
+            : -Math3.log(-v + Math3.hypot(v, 1));
         const xi: number = xm + aParam * asinhV;
         const yi: number = aParam * (coshOf((xi - xm) / aParam) - cosh0);
+        const px: number = x0 + xi * ux + yi * upX;
+        const py: number = y0 + xi * uy + yi * upY;
+        const pz: number = z0 + xi * uz + yi * upZ;
+        if (!(Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(pz))) {
+          allFinite = false;
+          break;
+        }
+        const slot: number = 3 * (i - 1);
+        nextCoords[slot] = px;
+        nextCoords[slot + 1] = py;
+        nextCoords[slot + 2] = pz;
+      }
+      if (!allFinite) continue;
+      for (let i: number = 1; i < chain.length - 1; ++i) {
         const pt: number = chain[i]!;
-        places[3 * pt] = x0 + xi * ux + yi * upX;
-        places[3 * pt + 1] = y0 + xi * uy + yi * upY;
-        places[3 * pt + 2] = z0 + xi * uz + yi * upZ;
+        const slot: number = 3 * (i - 1);
+        places[3 * pt] = nextCoords[slot]!;
+        places[3 * pt + 1] = nextCoords[slot + 1]!;
+        places[3 * pt + 2] = nextCoords[slot + 2]!;
       }
     }
   }

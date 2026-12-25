@@ -28,6 +28,26 @@ export namespace AutoMoviePhysicsFluidWaves {
     velocity: IAutoMovieVector3;
   }
 
+  /** One film second bound for closed-form Lagrangian surface evaluation from rest plan coordinates. */
+  export interface ILagrangianFrame {
+    /**
+     * Evaluate the displaced surface position at rest plan coordinates `(x, z)`,
+     * writing `(px, py, pz)` into `position` at `positionOffset` (default 0) and,
+     * when `normal` is supplied, writing the unit upward analytical surface normal
+     * into `normal` at `normalOffset` (default 0).
+     *
+     * @throws RangeError If the phase, horizontal position, or upward normal is unrepresentable.
+     */
+    sampleInto: (
+      x: number,
+      z: number,
+      position: Float64Array | Float32Array,
+      positionOffset?: number,
+      normal?: Float64Array | Float32Array | null,
+      normalOffset?: number,
+    ) => void;
+  }
+
   /** A surface prepared once. */
   export interface IPrepared {
     /**
@@ -54,6 +74,15 @@ export namespace AutoMoviePhysicsFluidWaves {
     particle: (x: number, z: number, t: number) => IAutoMovieVector3;
 
     /**
+     * Bind one film second for closed-form Lagrangian displaced position and
+     * analytical surface normal evaluation from rest plan coordinates `(x, z)`
+     * without per-vertex Eulerian inversion.
+     *
+     * @throws RangeError If the time phase is unrepresentable.
+     */
+    lagrangian: (t: number) => ILagrangianFrame;
+
+    /**
      * Bind one film second for repeated world horizontal surface queries.
      *
      * The resulting reads use the same residual target as `at`.
@@ -66,6 +95,9 @@ export namespace AutoMoviePhysicsFluidWaves {
 
     /** Sum of the wave amplitudes, an upper bound in metres above rest. */
     crest: number;
+
+    /** Sum of horizontal displacement amplitudes `Σ (steepness / k)`, an upper bound in metres from rest. */
+    reach: number;
   }
 
   /** Why a surface cannot have the stated waves. */

@@ -141,7 +141,8 @@ export function sweepMeshes(
   };
   /** Everything by which the small step has moved the rigid bodies. */
   const turned: Float64Array = new Float64Array(6 * rigids.length);
-  function settle(): void {
+  function settle(): boolean {
+    let movedAny: boolean = false;
     for (const number of rigids.keys()) {
       const move: Float64Array = sweep.moved.subarray(
         6 * number,
@@ -149,9 +150,11 @@ export function sweepMeshes(
       );
       if (move.every((value) => value === 0)) continue;
       moveRigid(states, number, move);
-      for (let k: number = 0; k < 6; ++k) turned[6 * number + k] += move[k];
+      for (let k: number = 0; k < 6; ++k) turned[6 * number + k]! += move[k]!;
       move.fill(0);
+      movedAny = true;
     }
+    return movedAny;
   }
 
   const back: boolean = Math.round(begin / length) % 2 !== 0;
@@ -302,7 +305,20 @@ export function sweepMeshes(
   );
   stickMeshes(run, pairs, readings);
   pressSolids(run, pairs, readings);
-  settle();
+  if (settle() && one.links && solids.length > 0 && own.walls.size > 0) {
+    // Cloth pushed one or more dynamic rigid bodies; refresh poses, solid AABBs, and BVH before pressFacets.
+    run.poses = placeLooseLinks(one, places, states, end);
+    run.solidBoxes = boundLooseLinks(one, places, states, end).subarray(
+      0,
+      6 * solids.length,
+    );
+    if (own.solidTreeCache.tree === null) {
+      own.solidTreeCache.tree = buildBoxTree(run.solidBoxes);
+    } else {
+      refitBoxTree(own.solidTreeCache.tree, run.solidBoxes);
+    }
+    run.solidTree = own.solidTreeCache.tree;
+  }
   pressFacets(run);
   if (settles) leash();
 

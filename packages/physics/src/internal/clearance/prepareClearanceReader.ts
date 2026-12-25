@@ -73,6 +73,18 @@ export function prepareClearanceReader(
     near?: number,
   ): AutoMoviePhysicsClearanceReading.IReading {
     const within: number = near === undefined ? Infinity : gap + near;
+    // Reset call-local ball scratch before each pair so no prior witness can leak.
+    ball.near = Infinity;
+    ball.far = Infinity;
+    ball.pointA.x = 0;
+    ball.pointA.y = 0;
+    ball.pointA.z = 0;
+    ball.pointB.x = 0;
+    ball.pointB.y = 0;
+    ball.pointB.z = 0;
+    ball.normal.x = 0;
+    ball.normal.y = 1;
+    ball.normal.z = 0;
     const far: boolean =
       near !== undefined &&
       readBallDistance(type, bodies.balls, a, b, places, ball) >= within;

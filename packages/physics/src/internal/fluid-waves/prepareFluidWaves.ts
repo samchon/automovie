@@ -244,6 +244,7 @@ export function prepareFluidWaves(
       steepness,
       maximumWavenumber,
       waves,
+      reachBound,
     ),
   };
 }

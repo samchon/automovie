@@ -95,4 +95,55 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     assert.ok(Math.abs(exact.value[0]!.distance - 0.4) < 1e-9);
     assert.deepEqual(reader.readPair("apart", 0, 1, 0.05, places, 0.5), exact.value[0]);
   });
+
+  test("readClearances and prepareClearanceReader never leak prior-pair ball witnesses across inside/concentric pruned pairs", (): void => {
+    const ballSmall: IAutoMovieRigSolid = {
+      kind: "sphere",
+      id: "small",
+      material: "stone",
+      radius: 0.1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+    };
+    const ballBig: IAutoMovieRigSolid = {
+      kind: "sphere",
+      id: "big",
+      material: "stone",
+      radius: 2,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+    };
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [ballSmall] },
+        { parent: -1, line: null, solids: [ballSmall] },
+        { parent: -1, line: null, solids: [ballBig] },
+      ],
+    });
+    assert.ok(prepared.success);
+    // Pair 0 (0 vs 1): far apart at x = 0 and x = 10 -> populates ball scratch with x witnesses.
+    // Pair 1 (0 inside 2): concentric at x = 0 with margin 1.9 m > near = 0.5 -> pruned (!far && !hit), must NOT leak x = 10 witnesses!
+    const places = Float64Array.of(
+      0, 0, 0, 0, 0, 0, 1,
+      10, 0, 0, 0, 0, 0, 1,
+      0, 0, 0, 0, 0, 0, 1,
+    );
+    const pairs = [
+      { type: "apart" as const, a: 0, b: 1, gap: 0 },
+      { type: "inside" as const, a: 0, b: 2, gap: 0 },
+    ];
+    const direct = AutoMoviePhysicsClearanceReading.read({
+      bodies: prepared.value,
+      pairs,
+      places,
+      near: 0.5,
+    });
+    assert.ok(direct.success);
+    assert.equal(direct.value[1]!.exact, false);
+    assert.deepEqual(direct.value[1]!.pointA, { x: 0, y: 0, z: 0 });
+    assert.deepEqual(direct.value[1]!.pointB, { x: 0, y: 0, z: 0 });
+    assert.deepEqual(direct.value[1]!.normal, { x: 0, y: 1, z: 0 });
+
+    const reader = prepareClearanceReader(prepared.value);
+    const batched = reader.readBatch(pairs, places, 0.5);
+    assert.deepEqual(batched[1], direct.value[1]);
+  });
 });

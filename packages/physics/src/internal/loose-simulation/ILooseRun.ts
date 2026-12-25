@@ -61,13 +61,13 @@ export interface ILooseRun {
   readonly unlapped: { readonly key: number; readonly place: readonly [number, number, number] }[];
 
   /** Precomputed link poses shared across readWalls and pressFacets within this substep. */
-  readonly poses?: Float64Array;
+  poses?: Float64Array;
 
   /** Precomputed solid AABBs shared across readWalls and pressFacets within this substep. */
-  readonly solidBoxes?: Float64Array;
+  solidBoxes?: Float64Array;
 
   /** Persistent refitted solid AABB BVH shared across readWalls and pressFacets within this substep. */
-  readonly solidTree?: IBoxTree | null;
+  solidTree?: IBoxTree | null;
 }
 export namespace ILooseRun {
   /** A touch that parts with a share of the speed with which both met. */

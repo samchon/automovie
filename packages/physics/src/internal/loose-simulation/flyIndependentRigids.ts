@@ -8,6 +8,7 @@ import { writeRoot } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
+import { leavesOf } from "./leavesOf";
 import { listNearPairs } from "./listNearPairs";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
@@ -38,10 +39,21 @@ export function flyIndependentRigids(
     (start === span.start && span.pushes.length > 0)
   )
     return null;
-  // Reject if any solid of a rigid body interacts with a mesh wall or cord pair.
+  // Reject if any solid of a rigid body interacts with a mesh wall, mesh hold, or cord pair.
   if (span.meshes) {
     for (const wall of span.meshes.walls.values())
       if (solids[wall.solid]!.rigid >= 0) return null;
+    for (const holdIndex of span.meshes.holds) {
+      const { a, b, over } = one.holds[holdIndex]!;
+      for (const end of [a, ...(over ?? []), b])
+        for (const leaf of leavesOf(end))
+          if (
+            leaf.rigid >= 0 ||
+            (leaf.site !== undefined && leaf.site.root.rigid >= 0) ||
+            (leaf.along?.axes !== undefined && leaf.along.axes.root.rigid >= 0)
+          )
+            return null;
+    }
   }
   if (span.pairs.some(({ solid }) => solids[solid]!.rigid >= 0)) return null;
   const frames: readonly Float64Array[] = solids.map(({ rigid, shift }, solid) =>

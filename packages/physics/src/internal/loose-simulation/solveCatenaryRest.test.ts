@@ -119,4 +119,21 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     assert.ok(Math.abs(solved.places[4]! - solved.places[16]!) < 1e-6);
     assert.ok(Math.abs(solved.places[7]! - solved.places[13]!) < 1e-6);
   });
+
+  test("handles very slack narrow-span catenaries without negative asinh cancellation", (): void => {
+    // Narrow horizontal span 0.01 m with total length 2.0 m produces large negative v = s0 / a << -1e8.
+    const rest: number[] = [
+      0, 0, 0,
+      0.0025, 0.5, 0,
+      0.005, 1.0, 0,
+      0.0075, 0.5, 0,
+      0.01, 0, 0,
+    ];
+    const { one, laid } = makeCordCase([0, 4], rest);
+    const solved = solveCatenaryRest(one, laid);
+    for (let i: number = 0; i < solved.places.length; ++i)
+      assert.ok(Number.isFinite(solved.places[i]!), `non-finite coordinate at ${i}: ${solved.places[i]}`);
+    // Midpoint hangs below pins at y = 2.
+    assert.ok(solved.places[7]! < 1.2, `expected deep sag below 1.2, got ${solved.places[7]}`);
+  });
 });

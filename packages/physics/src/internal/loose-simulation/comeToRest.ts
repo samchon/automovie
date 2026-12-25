@@ -36,8 +36,8 @@ export function comeToRest(
   const histX: Float64Array[] = [];
   const histG: Float64Array[] = [];
   let prevResidual: number = Infinity;
-  const confirmDuration: number = one.meshes ? Math.min(lasts, 2 / 60) : lasts;
-  for (let frame: number = 0; frame < 60 * longest; ++frame) {
+  const totalFrames: number = Math.ceil(60 * longest);
+  for (let frame: number = 0; frame < totalFrames; ++frame) {
     const frameStart: number = start + frame / 60;
     const stop: number = start + (frame + 1) / 60;
     const beforeStep: ILooseState = state;
@@ -56,15 +56,17 @@ export function comeToRest(
     frames.push({ start: begin, end, fault });
     ({ span: holds, state } = read);
     const stepDelta: number = measureApart(one, state, beforeStep);
-    const maxSpd: number = maxLinearSpeed(state);
-    if (measureApart(one, state, mark) > way || maxSpd / 60 > way) {
+    const markDelta: number = measureApart(one, state, mark);
+    if (markDelta > way) {
       [mark, since] = [state, stop];
-    } else if (stop - since >= confirmDuration && stop >= start + shuts) {
+    } else if (stop - since >= lasts && stop >= start + shuts) {
       return { state, moves: null, since, frames };
     }
-    // Apply safeguarded Anderson acceleration on pure-mesh quasi-static relaxation once holds have shut
-    // and motion is smoothly contracting (avoiding free-falling unsupported cloth).
+    // Apply safeguarded Anderson acceleration only when another stepFrame follows to project constraints
+    // and outside the final `lasts` confirmation window.
     if (
+      frame + 1 < totalFrames &&
+      markDelta > way &&
       one.meshes !== null &&
       one.cords.length === 0 &&
       one.rigids.length === 0 &&

@@ -19,7 +19,35 @@ export function prepareWaveSum(
   steepness: number,
   maximumWavenumber: number,
   waves: readonly IFluidWave[],
+  reach: number = waves.reduce(
+    (sum, wave) => sum + AutoMovieGeometryMath.hypot(wave.shiftX, wave.shiftZ),
+    0,
+  ),
 ): AutoMoviePhysicsFluidWaves.IPrepared {
+  const count: number = waves.length;
+  const ampArr = new Float64Array(count);
+  const kxArr = new Float64Array(count);
+  const kzArr = new Float64Array(count);
+  const shiftXArr = new Float64Array(count);
+  const shiftZArr = new Float64Array(count);
+  const slopeXArr = new Float64Array(count);
+  const slopeZArr = new Float64Array(count);
+  const xxArr = new Float64Array(count);
+  const xzArr = new Float64Array(count);
+  const zzArr = new Float64Array(count);
+  for (let i: number = 0; i < count; ++i) {
+    const wave: IFluidWave = waves[i]!;
+    ampArr[i] = wave.amplitude;
+    kxArr[i] = wave.kx;
+    kzArr[i] = wave.kz;
+    shiftXArr[i] = wave.shiftX;
+    shiftZArr[i] = wave.shiftZ;
+    slopeXArr[i] = wave.slopeX;
+    slopeZArr[i] = wave.slopeZ;
+    xxArr[i] = wave.xx;
+    xzArr[i] = wave.xz;
+    zzArr[i] = wave.zz;
+  }
   // Tessendorf, eqs. 29–30. A rest-position error d changes each phase
   // by at most |k| d, which can move the normal even for sub-millimetre d.
   const tolerance: number =
@@ -236,10 +264,95 @@ export function prepareWaveSum(
 
   return {
     crest,
+    reach,
     at: (x, z, t) => sample(x, z, fillPhasesAt(t, timePhasesAt)),
     frame: (t) => {
       const phases = phasesAt(t);
       return (x, z) => sample(x, z, phases);
+    },
+    lagrangian: (t) => {
+      const phases = phasesAt(t);
+      return {
+        sampleInto: (
+          x: number,
+          z: number,
+          position: Float64Array | Float32Array,
+          positionOffset: number = 0,
+          normal: Float64Array | Float32Array | null = null,
+          normalOffset: number = 0,
+        ): void => {
+          let px: number = x;
+          let py: number = level;
+          let pz: number = z;
+          if (normal === null) {
+            for (let i: number = 0; i < count; ++i) {
+              const angle: number = checkedWavePhase(
+                kxArr[i]! * x + kzArr[i]! * z + phases[i]!,
+              );
+              const sine: number = AutoMovieGeometryMath.sin(angle);
+              px -= shiftXArr[i]! * sine;
+              py += ampArr[i]! * AutoMovieGeometryMath.cos(angle);
+              pz -= shiftZArr[i]! * sine;
+            }
+            if (
+              AutoMovieGeometryMath.overflowsBinary64(px) ||
+              AutoMovieGeometryMath.overflowsBinary64(pz)
+            )
+              throw new RangeError(
+                "The fluid particle position is unrepresentable.",
+              );
+            position[positionOffset] = px;
+            position[positionOffset + 1] = py;
+            position[positionOffset + 2] = pz;
+            return;
+          }
+          let hx: number = 0;
+          let hz: number = 0;
+          let xx: number = 1;
+          let xz: number = 0;
+          let zz: number = 1;
+          for (let i: number = 0; i < count; ++i) {
+            const angle: number = checkedWavePhase(
+              kxArr[i]! * x + kzArr[i]! * z + phases[i]!,
+            );
+            const sine: number = AutoMovieGeometryMath.sin(angle);
+            const cosine: number = AutoMovieGeometryMath.cos(angle);
+            px -= shiftXArr[i]! * sine;
+            py += ampArr[i]! * cosine;
+            pz -= shiftZArr[i]! * sine;
+            hx -= slopeXArr[i]! * sine;
+            hz -= slopeZArr[i]! * sine;
+            xx -= xxArr[i]! * cosine;
+            xz -= xzArr[i]! * cosine;
+            zz -= zzArr[i]! * cosine;
+          }
+          if (
+            AutoMovieGeometryMath.overflowsBinary64(px) ||
+            AutoMovieGeometryMath.overflowsBinary64(pz)
+          )
+            throw new RangeError(
+              "The fluid particle position is unrepresentable.",
+            );
+          position[positionOffset] = px;
+          position[positionOffset + 1] = py;
+          position[positionOffset + 2] = pz;
+          const scale: number = Math.max(1, Math.abs(hx), Math.abs(hz));
+          const scaledHx: number = hx / scale;
+          const scaledHz: number = hz / scale;
+          const nx: number = xz * scaledHz - zz * scaledHx;
+          const ny: number = (xx * zz - xz * xz) / scale;
+          const nz: number = xz * scaledHx - xx * scaledHz;
+          const norm: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
+          const up: number = ny / norm;
+          if (!(up > 0))
+            throw new RangeError(
+              "The upward fluid surface normal is unrepresentable.",
+            );
+          normal[normalOffset] = nx / norm;
+          normal[normalOffset + 1] = up;
+          normal[normalOffset + 2] = nz / norm;
+        },
+      };
     },
     particle: (x, z, t) => {
       const phases: Float64Array = phasesOver(

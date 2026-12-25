@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IFluidWave } from "./IFluidWave";
 import { prepareWaveSum } from "./prepareWaveSum";
 
@@ -114,4 +115,45 @@ test("throws on an unrepresentable phase, particle, normal or inverse", () => {
     message:
       "The fluid surface inverse could not resolve the rest coordinates and wave phase to film resolution.",
   });
+});
+
+test("lagrangian(t).sampleInto matches particle position, analytical surface normal, and reach bound", () => {
+  const surface = prepareWaveSum(0, 0.25, 0.5, 1, [trochoid], 0.5);
+  assert.equal(surface.reach, 0.5);
+  const pos = new Float64Array(6);
+  const norm = new Float64Array(6);
+  const frame = surface.lagrangian(0.4);
+  const x0: number = Math.PI / 3;
+  const z0: number = -0.7;
+  frame.sampleInto(x0, z0, pos, 3, norm, 3);
+  const expectedPt = surface.particle(x0, z0, 0.4);
+  close(pos[3]!, expectedPt.x, 1e-15);
+  close(pos[4]!, expectedPt.y, 1e-15);
+  close(pos[5]!, expectedPt.z, 1e-15);
+  const eulerian = surface.at(expectedPt.x, expectedPt.z, 0.4);
+  closeVector({ x: norm[3]!, y: norm[4]!, z: norm[5]! }, eulerian.normal, 1e-3);
+
+  // Wind sea prepared through the public AutoMoviePhysicsFluidWaves API exposes reach and lagrangian().
+  const sea = AutoMoviePhysicsFluidWaves.prepare(
+    {
+      type: "sea",
+      level: 0.2,
+      wind: { x: 6, y: 0, z: 2 },
+      shortest: 0.5,
+      count: 16,
+      choppiness: 0.6,
+      seed: "wave-test",
+    },
+    9.81,
+  );
+  assert.ok(sea.success);
+  assert.ok(sea.value.reach > 0 && sea.value.crest > 0);
+  const seaPos = new Float32Array(3);
+  const seaNorm = new Float32Array(3);
+  sea.value.lagrangian(1.25).sampleInto(1.5, -2.0, seaPos, 0, seaNorm, 0);
+  const seaPt = sea.value.particle(1.5, -2.0, 1.25);
+  close(seaPos[0]!, seaPt.x, 1e-5);
+  close(seaPos[1]!, seaPt.y, 1e-5);
+  close(seaPos[2]!, seaPt.z, 1e-5);
+  assert.ok(seaNorm[1]! > 0 && Math.abs(Math.hypot(seaNorm[0]!, seaNorm[1]!, seaNorm[2]!) - 1) < 1e-5);
 });

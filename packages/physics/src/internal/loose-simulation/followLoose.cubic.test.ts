@@ -112,4 +112,38 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
       `cubic lag offset ${tipX - u5} vs ${expectedOffset}`,
     );
   });
+
+  test("does not skip a multi-piece curve whose endpoints and thirds return to zero", (): void => {
+    // Piece 0 ([0, 1]): moves from 0 to 1 and back; Piece 1 ([1, 2]): stays at 0.
+    // Even if sampled coarsely at [0, 2], piece knots split at t = 1 and isQuiet returns false.
+    const multiPlace: IAutoMovieStagedCurve = {
+      kind: "place",
+      width: 3,
+      times: Float64Array.of(0, 1, 2),
+      coefficients: Float64Array.of(
+        // piece 0: x(t) = 4 t (1 - t) = 4t - 4t^2, y = 0, z = 0
+        0, 4, -4, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+        // piece 1: x = 0, y = 0, z = 0
+        0, 0, 0, 0,   0, 0, 0, 0,  0, 0, 0, 0,
+      ),
+    };
+    const props = makeProps([[0], [0], [0]]);
+    const custom: IProps = {
+      ...props,
+      interval: { start: 0, end: 2 },
+      bodies: [
+        {
+          ...props.bodies[0]!,
+          pieces: {
+            ...props.bodies[0]!.pieces,
+            interval: { start: 0, end: 2 },
+            place: multiPlace,
+          },
+        },
+      ],
+    };
+    const result = AutoMoviePhysicsLooseFollowing.follow(custom);
+    assert.ok(result.success);
+    assert.ok(result.value.step < 1.5, `must not skip active multi-piece span in one 2 s jump, got step=${result.value.step}`);
+  });
 });

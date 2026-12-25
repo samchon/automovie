@@ -41,26 +41,35 @@ const SAME: number = 1 / 1_024;
 /** Places of sheets and volumes that are kept of a stretch. Their small steps lie closer than anything that is seen. */
 const KEPT: number = 4;
 
-/** Derive substep count for `[start, end]` from physical CFL, stiffness, contact activity, and tolerance. */
+/** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
 function chooseStepCount(
   one: ILooseCase,
   span: ILooseSpan,
   from: ILooseState,
   start: number,
   end: number,
-  settles: boolean,
+  _settles: boolean,
 ): number {
   const dt: number = end - start;
   const { meshes, cords, rigids, holds, distance, props: { gravity } } = one;
   const maxRate: number = MAX_STEPS[meshes ? 1 : 0];
-  let maxSpeed: number = 0;
-  for (let i: number = 0; i < from.speeds.length; i += 3) {
-    const vx: number = from.speeds[i]!;
-    const vy: number = from.speeds[i + 1]!;
-    const vz: number = from.speeds[i + 2]!;
-    const spd: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
-    if (spd > maxSpeed) maxSpeed = spd;
+  if (meshes) {
+    // Preserve full XPBD compliance for sheets and volumes; stepLoose is already skipped when cords/rigids are absent or flown.
+    return Math.max(1, Math.ceil(maxRate * dt - SAME));
   }
+  const hasClosing: boolean = holds.some(
+    (hold) => hold.closes !== undefined && hold.closes > 0 && start < hold.during.start + hold.closes,
+  );
+  const hasContactsOrConstraints: boolean =
+    span.pairs.length > 0 ||
+    span.meets.length > 0 ||
+    hasClosing ||
+    one.joints.some(({ off }) => off === null) ||
+    cords.length > 0;
+  if (hasContactsOrConstraints)
+    return Math.max(1, Math.ceil(maxRate * dt - SAME));
+
+  let maxSpeed: number = 0;
   let minReach: number = Infinity;
   for (let r: number = 0; r < rigids.length; ++r) {
     const at: number = STATE * r;
@@ -81,31 +90,10 @@ function chooseStepCount(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const vBound: number = maxSpeed + gMag * dt;
-  const hasClosing: boolean = holds.some(
-    (hold) => hold.closes !== undefined && hold.closes > 0 && start < hold.during.start + hold.closes,
-  );
-  if (meshes) {
-    const charLen: number = Math.max(0.01, distance * 10);
-    const cflRate: number = Math.ceil(vBound / (0.25 * charLen));
-    const floorRate: number = settles && !hasClosing ? 240 : hasClosing ? 960 : 480;
-    const rate: number = Math.min(maxRate, Math.max(floorRate, cflRate));
-    return Math.max(1, Math.ceil(rate * dt - SAME));
-  }
-  const hasContactsOrHolds: boolean =
-    span.pairs.length > 0 ||
-    span.meets.length > 0 ||
-    hasClosing ||
-    one.joints.some(({ off }) => off === null) ||
-    cords.length > 0;
-  const charLen: number = Math.max(0.02, Number.isFinite(minReach) ? minReach : 0.1);
-  const cflRate: number = Math.ceil(vBound / (0.25 * charLen));
-  const floorRate: number = !hasContactsOrHolds && maxSpeed <= 0.1
-    ? 120
-    : hasContactsOrHolds
-      ? 480
-      : 240;
-  const rate: number = Math.min(maxRate, Math.max(floorRate, cflRate));
-  return Math.max(1, Math.ceil(rate * dt - SAME));
+  const charLen: number = Number.isFinite(minReach) ? minReach : distance;
+  const cflSteps: number = charLen > 0 ? Math.ceil((vBound * dt) / (0.25 * charLen)) : 1;
+  const maxSteps: number = Math.max(1, Math.ceil(maxRate * dt - SAME));
+  return Math.min(maxSteps, Math.max(1, cflSteps));
 }
 
 /**
@@ -162,7 +150,7 @@ export function stepFrame(
   let passed: boolean = false;
   let begin: number = start;
   const flownRigids =
-    one.cords.length === 0 && one.rigids.length > 0 && span.meshes !== null
+    !settles && one.cords.length === 0 && one.rigids.length > 0 && span.meshes !== null
       ? flyIndependentRigids(one, span, state, start, end)
       : null;
   for (let turn: number = 0; turn < count;) {

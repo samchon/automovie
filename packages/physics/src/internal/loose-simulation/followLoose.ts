@@ -16,6 +16,7 @@ import { carryMatter } from "./carryMatter";
 import { endBase } from "./endBase";
 import { hangPoints } from "./hangPoints";
 import { isHeld } from "./isHeld";
+import { isQuiet } from "./isQuiet";
 import { keepOut } from "./keepOut";
 import { lagFrame } from "./lagFrame";
 import { listFrames } from "./listFrames";
@@ -102,8 +103,9 @@ export function followLoose(
       frames.push(stillFrame);
       ({ state } = stillFrame);
     } else if (pairs.length === 0) {
-      // Closed-form cubic-input adaptive stepping with tolerance-driven subdivision (no unconditional 60 Hz polling).
-      const minStep: number = 1 / 60;
+      // Split at underlying curve/law knots first so every closed-form cubic check stays within a single polynomial piece.
+      const pieceKnots: readonly number[] = listPieceKnots(one, start, end);
+      const minStep: number = Math.max(one.time, (end - start) / 4096);
       const tol: number = one.distance;
       const stepSpan = (a: number, b: number, fromState: ILooseState): ILooseState => {
         const dt: number = b - a;
@@ -143,7 +145,8 @@ export function followLoose(
         const afterFirst: ILooseState = stepSpan(a, mid, fromState);
         return stepSpan(mid, b, afterFirst);
       };
-      state = stepSpan(start, end, state);
+      for (let i: number = 0; i + 1 < pieceKnots.length; ++i)
+        state = stepSpan(pieceKnots[i]!, pieceKnots[i + 1]!, state);
     } else {
       for (const [first, last] of listFrames(start, end)) {
         const frame: ILooseFrame = lagFrame(one, span, lag, pairs, state, first, last);
@@ -193,7 +196,7 @@ function standAsLaid(part: IAutoMovieRigLoose): IAutoMovieRigLoose {
     : part;
 }
 
-/** Whether target hang places and current loose state are stationary across `[start, end]`. */
+/** Whether target hang places and current loose state are certified stationary across `[start, end]`. */
 function isStationaryLagSpan(
   one: ILooseCase,
   span: ILooseSpan,
@@ -203,25 +206,44 @@ function isStationaryLagSpan(
   end: number,
 ): boolean {
   if (span.shape !== null || end <= start) return false;
+  // Require certified quietness across the entire interval so oscillating curves are never skipped.
+  if (!isQuiet(one, start, end)) return false;
   const tol: number = Math.max(1e-9, one.distance * 1e-3);
   for (let k: number = 0; k < state.speeds.length; ++k)
     if (Math.abs(state.speeds[k]!) > tol) return false;
-  const mid: number = start + (end - start) * 0.5;
-  const third: number = start + (end - start) / 3;
   const atStart = hangPoints(one, lag, span.base(start), start, "right");
-  const atThird = hangPoints(one, lag, span.base(third), third, "left");
-  const atMid = hangPoints(one, lag, span.base(mid), mid, "left");
-  const atEnd = hangPoints(one, lag, span.base(end), end, "left");
   const p0: Float64Array = atStart.places;
-  for (let k: number = 0; k < p0.length; ++k) {
-    const v: number = p0[k]!;
-    if (
-      Math.abs(state.places[k]! - v) > tol ||
-      Math.abs(atThird.places[k]! - v) > tol ||
-      Math.abs(atMid.places[k]! - v) > tol ||
-      Math.abs(atEnd.places[k]! - v) > tol
-    )
-      return false;
-  }
+  for (let k: number = 0; k < p0.length; ++k)
+    if (Math.abs(state.places[k]! - p0[k]!) > tol) return false;
   return true;
+}
+
+/** Collect all interior curve and law knots inside `(start, end)` so each sub-interval is a single polynomial piece. */
+function listPieceKnots(one: ILooseCase, start: number, end: number): readonly number[] {
+  const raw: number[] = [];
+  const addCurve = (times: Float64Array | undefined): void => {
+    if (!times) return;
+    for (let i: number = 0; i < times.length; ++i) {
+      const t: number = times[i]!;
+      if (t > start && t < end) raw.push(t);
+    }
+  };
+  for (const { move } of one.movers) {
+    addCurve(move.place.times);
+    addCurve(move.attitude.times);
+  }
+  for (const { move } of one.shifts) {
+    addCurve(move.place.times);
+    addCurve(move.attitude.times);
+  }
+  for (const { law } of one.laws) addCurve(law.size?.times);
+  if (raw.length === 0) return [start, end];
+  raw.sort((a, b) => a - b);
+  const out: number[] = [start];
+  const eps: number = Math.max(1e-12, one.time * 1e-3);
+  for (const t of raw) {
+    if (t > out[out.length - 1]! + eps && t < end - eps) out.push(t);
+  }
+  out.push(end);
+  return out;
 }

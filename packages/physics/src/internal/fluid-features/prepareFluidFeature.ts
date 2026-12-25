@@ -65,14 +65,13 @@ export function prepareFluidFeature(
     throw new Error(
       `fluid feature "${feature.id}" binds fluid domain "${feature.domain}", not "${domain.id}"`,
     );
-  const replay: (step: number) => IAutoMovieFluidState =
-    prepareFluidDomainReplay(domain, history);
   const surface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
     prepareFluidSurfaceGeometry(domain);
   const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
     prepareFluidDrops(domain);
   if (feature.mode === "static") {
-    const state: IAutoMovieFluidState = replay(0);
+    // Avoid pre-baking maxSteps PDE steps for static features that only ever read step 0.
+    const state: IAutoMovieFluidState = prepareFluidDomainReplay(domain, { steps: 0 })(0);
     const baked = freezeFrame(state, surface(state));
     return (): IAutoMovieFluidFeatureFrame => ({
       feature: feature.id,
@@ -81,6 +80,8 @@ export function prepareFluidFeature(
       drops: drops(baked.state),
     });
   }
+  const replay: (step: number) => IAutoMovieFluidState =
+    prepareFluidDomainReplay(domain, history);
   const customHistory: boolean =
     history.stride !== undefined ||
     history.bytes !== undefined ||
