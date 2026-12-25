@@ -156,7 +156,7 @@ function trunk(z: number): IAutoMovieMotionPlacing {
 /** Both palms on their way once round the shoulders: ahead and up, over the head and back, down behind, and home. */
 function arms(phase: 0 | 1 | 2 | 3): readonly IAutoMovieMotionPlacing[] {
   const [out, up, ahead] = ([[0.62, 0.69, 0.59], [0.69, 1.07, -0.17], [0.79, 0.09, -0.52], [0.62, -0.34, 0.28]] as const)[phase];
-  return SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: limbs.arms({ x: side === "left" ? out : -out, y: up, z: ahead }), spread: { distance: 0.06, angle: 60 } }));
+  return SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: limbs.arms({ x: out * outOf(side), y: up, z: ahead }), spread: { distance: 0.06, angle: 60 } }));
 }
 
 /** Legs of the walk before a slip. */

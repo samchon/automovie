@@ -9,22 +9,23 @@ import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
 import { weightHeld as weight } from "./weightHeld";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
 /** Bends down to a barbell, grips it, stands up with it, takes it to where an exercise begins, and does the exercise. */
 export function barLift(name: string, begins: barLift.Begin, moves: readonly setCase.IPosition[], { also, feet = barLift.STANDS, balanced, grip = barLift.GRIP, turn, shaft }: barLift.ILift): IStagedCase {
-  const { FLOOR, HANG, RACK, OVER, AHEAD, LOOSE, GRIPPED } = barLift;
+  const { FLOOR, HANG, RACK, OVER, AHEAD, GRIPPED } = barLift;
   const at = (y: number, z: number) => ({ feet: [weight.barAt(grip, limbs.metre(y), limbs.metre(z))] });
   const onGround = { feet: [weight.barAt(grip, weight.DISC, AHEAD)] };
   return setCase(name, {
     positions: [
       { ...FLOOR, hands: onSides({ fingers: FINGERS.eased }), feet: [], name: "bends", arrives: 1.1 }, { ...FLOOR, ...onGround, name: "grips", arrives: 0.4 },
       ...(begins === null ? [] : [{ ...HANG, ...at(0.86, 0.14), name: "stands", arrives: 1.1 }]),
-      ...(begins === null || begins === "thighs" ? [] : [{ hips: limbs.metres({ y: 0.03, z: 0.02 }), arms: LOOSE, hands: GRIPPED, ...at(1.15, 0.18), name: "shrugs", arrives: 0.4 }, { ...RACK, ...at(barLift.SHOULDERS, 0.15), name: "racked", arrives: 0.4 }]),
+      ...(begins === null || begins === "thighs" ? [] : [{ hips: limbs.metres({ y: 0.03, z: 0.02 }), arms: HANGING, hands: GRIPPED, ...at(1.15, 0.18), name: "shrugs", arrives: 0.4 }, { ...RACK, ...at(barLift.SHOULDERS, 0.15), name: "racked", arrives: 0.4 }]),
       ...(begins === "shoulders" ? [{ ...RACK, ...at(barLift.SHOULDERS, 0.15), name: "ready", arrives: 0.6 }] : []),
       ...(begins === "overhead" || begins === "back" ? [{ ...OVER, ...at(barLift.OVERHEAD, 0.01), name: "raised", arrives: 0.8 }] : []),
-      ...(begins === "back" ? [{ hips: {}, arms: LOOSE, hands: GRIPPED, name: "shouldered", arrives: 0.8 }] : []),
+      ...(begins === "back" ? [{ hips: {}, arms: HANGING, hands: GRIPPED, name: "shouldered", arrives: 0.8 }] : []),
       ...moves,
     ],
     contacts: [...feet, ...SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "still" }, turn, shaft))],
@@ -70,14 +71,13 @@ export namespace barLift {
   /** Metres up and ahead to about where a bar lies on the upper back of a body that stands. */
   export const YOKE = [1.41, -0.11] as const;
 
-  export const LOOSE = [0, 5] as const;
   export const REACHED = [175, 5] as const;
   export const GRIPPED = onSides({ fingers: FINGERS.gripped });
 
   /** The body bent down to the bar with a long back, upright with the bar at the thighs, on the shoulders and over the head. */
-  export const FLOOR = { hips: limbs.metres({ y: -0.38, z: -0.33 }), chest: limbs.metres({ z: -0.07 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, weight.DISC, AHEAD)] } as const;
-  export const HANG = { hips: {}, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(0.86), limbs.metre(0.14))] } as const;
-  export const RACK = { hips: {}, chest: limbs.metres({ z: -0.02 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(SHOULDERS), limbs.metre(0.15))] } as const;
+  export const FLOOR = { hips: limbs.metres({ y: -0.38, z: -0.33 }), chest: limbs.metres({ z: -0.07 }), arms: HANGING, hands: GRIPPED, feet: [weight.barAt(GRIP, weight.DISC, AHEAD)] } as const;
+  export const HANG = { hips: {}, arms: HANGING, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(0.86), limbs.metre(0.14))] } as const;
+  export const RACK = { hips: {}, chest: limbs.metres({ z: -0.02 }), arms: HANGING, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(SHOULDERS), limbs.metre(0.15))] } as const;
   export const OVER = { hips: {}, arms: REACHED, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(OVERHEAD), limbs.metre(0.01))] } as const;
 
   /** Down until the hips are at the height of the knees. */

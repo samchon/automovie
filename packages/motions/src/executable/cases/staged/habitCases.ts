@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeHairTie, AutoMovieArchetypeHandkerchief, AutoMovieArchetypeScarf } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieInstantReference } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
@@ -196,7 +197,7 @@ function sleeves(): IStagedCase {
     // Arms from the wrist toward the elbow, and the seconds of the way there.
     const on = ([up, arrives]: readonly [number, number]): handCase.IStroke => ({
       arrives, hands: { [arm]: { fingers: FINGERS.eased, at: shown }, [otherOf(arm)]: { fingers: FINGERS.pinched } },
-      meets: [[`${otherOf(arm)}IndexPad`, facing(shifted(onPart("a", `${arm}Wrist`), limbs.arms({ y: 0.02, x: arm === "left" ? -up : up }))), tilted(70)]],
+      meets: [[`${otherOf(arm)}IndexPad`, facing(shifted(onPart("a", `${arm}Wrist`), limbs.arms({ y: 0.02, x: -up * outOf(arm) }))), tilted(70)]],
     });
     return [on([0.02, 0.5]), on([0.12, 0.5]), on([0.12, 0.3]), on([0.26, 0.5])];
   };
@@ -293,7 +294,7 @@ function wipes(): readonly IStagedCase[] {
     const dab = facing(onPart("cloth", "centerDab"));
     const [first, ...others] = stops.map(([site, off, arrives]) => propAct.comes(dab, shifted(onPart("a", site), { y: off }), arrives, tilted(60)));
     return companyCase(name, {
-      seconds: 0.3 + seconds + 0.8, things: () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeHandkerchief.create({ location: here(), id: "cloth", ...AutoMovieArchetypeHandkerchief.REFERENCE }, 1), at: { x: 0, y: 0, z: 0 } }))],
+      seconds: 0.3 + seconds + 0.8, things: () => [inHand.loose(AutoMovieArchetypeHandkerchief.create({ location: here(), id: "cloth", ...AutoMovieArchetypeHandkerchief.REFERENCE }, 1))],
       does: () => [
         // The face of the cloth that dabs looks away from the palm.
         inHand.pinched("cloth", { site: "grip", out: AXES.down, fingers: AXES.back }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.3, null),

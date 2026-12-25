@@ -183,8 +183,8 @@ function paired(name: string, takes: readonly AutoMovieBodySide[]): IStagedCase 
 /** The numbers of a style for one hand. */
 function thrown(style: keyof typeof STYLES, side: AutoMovieBodySide): Pick<ballAct.IThrow, "hands" | "release" | "back" | "delivery" | "chest"> {
   const { release, back, delivery, lies, chest }: IStyle = STYLES[style];
-  const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: side === "left" ? -x : x, y, z });
-  const [winds, comes] = (chest ?? [0, 0]).map((degrees) => (side === "left" ? -degrees : degrees)) as [number, number];
+  const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: -x * outOf(side), y, z });
+  const [winds, comes] = (chest ?? [0, 0]).map((degrees) => (-degrees * outOf(side))) as [number, number];
   return { hands: [{ side, lies: mirrored(lies) }], release: mirrored(release), back: mirrored(back), delivery, ...(chest === undefined ? {} : { chest: [winds, comes] }) };
 }
 

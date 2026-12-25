@@ -1,6 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
@@ -191,7 +192,7 @@ export namespace tumbleWay {
 
   /** A palm that bears on the ground, or on another level site, with the fingers some degrees to the left of ahead, or anywhere when absent. */
   export function palm(side: AutoMovieBodySide, { x, z }: IPlace, span: ISpan, turn?: number, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
-    return { a: shifted(on, { x, z }, turnedBy("y", turn ?? 0)), b: onPart("a", `${side}Palm`), hold: { ...PLACED, turnX: bounded(25), turnY: turn === undefined ? { type: "open" } : bounded(35), turnZ: bounded(25) }, ...span };
+    return { a: shifted(on, { x, z }, turnedBy("y", turn ?? 0)), b: onPart("a", `${side}Palm`), hold: { ...PLACED, turnX: bounded(25), turnY: turn === undefined ? OPEN : bounded(35), turnZ: bounded(25) }, ...span };
   }
 
   /** A sole on the ground, or on another level site, with the toes some degrees to the left of ahead. */

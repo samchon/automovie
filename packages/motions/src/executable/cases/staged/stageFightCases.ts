@@ -26,16 +26,16 @@ export function stageFightCases(): readonly IStagedCase[] {
   return [
     quarrel("slap", [{ end: hand("Palm"), on: struck("leftJaw"), back: v(-0.4, -0.05, -0.1), along: v(1, 0, 0.15), speed: 4, chest: [-20, 15] }], { gives: turnsHead(-28) }),
     quarrel("backhand", [{ end: hand("HandBack"), on: struck("rightJaw"), back: v(0.3, -0.05, -0.12), along: v(-1, 0, 0.15), speed: 4, chest: [35, 5] }], { gives: turnsHead(28) }),
-    quarrel("poke", [1, 2].map(() => ({ end: hand("IndexTip"), on: struck("sternum"), back: v(0, 0, -0.08), along: v(0, 0, 1), speed: 0.4 })), { shape: "one", gives: leansBack(0.05) }),
-    quarrel("shove", [{ end: hand("Palm"), on: struck("sternum"), back: v(-0.02, 0, -0.14), along: v(0, 0, 1), speed: 1.2 }], { gives: leansBack(0.12) }),
+    quarrel("poke", [1, 2].map(() => ({ end: hand("IndexTip"), on: struck("sternum"), back: v(0, 0, -0.08), along: AXES.ahead, speed: 0.4 })), { shape: "one", gives: leansBack(0.05) }),
+    quarrel("shove", [{ end: hand("Palm"), on: struck("sternum"), back: v(-0.02, 0, -0.14), along: AXES.ahead, speed: 1.2 }], { gives: leansBack(0.12) }),
     // Both palms on the two sides of the chest.
-    quarrel("shove-both", SIDES.map((side) => ({ end: hand("Palm", side), on: struck(side === "left" ? "rightChest" : "leftChest"), back: v(0, 0, -0.14), along: v(0, 0, 1), speed: 1.2 })), { together: true, gives: leansBack(0.14) }),
+    quarrel("shove-both", SIDES.map((side) => ({ end: hand("Palm", side), on: struck(side === "left" ? "rightChest" : "leftChest"), back: v(0, 0, -0.14), along: AXES.ahead, speed: 1.2 })), { together: true, gives: leansBack(0.14) }),
     // The palm passes the jaw half a hand and a whole hand off it.
     ...([["stage-slap", 0.095], ["stage-slap-wide", 0.19]] as const).map(([name, off]) => clear(name, {
-      blow: { end: hand("Palm"), on: beside("leftJaw", off), back: v(-0.35, -0.05, 0), along: v(1, 0, 0), speed: 4, chest: [-20, 15] }, region: "leftJaw", least: off - 0.02, most: off + 0.03,
+      blow: { end: hand("Palm"), on: beside("leftJaw", off), back: v(-0.35, -0.05, 0), along: AXES.left, speed: 4, chest: [-20, 15] }, region: "leftJaw", least: off - 0.02, most: off + 0.03,
     })),
-    clear("stage-palm-strike", { blow: { end: hand("Palm"), on: beside("sternum", 0.2), back: v(-0.1, -0.05, -0.25), along: v(0, 0, 1), speed: null, chest: [-15, 10] }, region: "sternum", distance: 0.9, least: 0.05, most: 0.27, nearer: 0.15 }),
-    clear("stage-headbutt", { blow: { end: onPart("a", "forehead"), on: beside("noseBridge", 0.12), back: v(0, 0.04, -0.2), along: v(0, 0, 1), speed: null }, region: "noseBridge", least: 0.03, most: 0.19, nearer: 0.05 }),
+    clear("stage-palm-strike", { blow: { end: hand("Palm"), on: beside("sternum", 0.2), back: v(-0.1, -0.05, -0.25), along: AXES.ahead, speed: null, chest: [-15, 10] }, region: "sternum", distance: 0.9, least: 0.05, most: 0.27, nearer: 0.15 }),
+    clear("stage-headbutt", { blow: { end: onPart("a", "forehead"), on: beside("noseBridge", 0.12), back: v(0, 0.04, -0.2), along: AXES.ahead, speed: null }, region: "noseBridge", least: 0.03, most: 0.19, nearer: 0.05 }),
   ];
 }
 

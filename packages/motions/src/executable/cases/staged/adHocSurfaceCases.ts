@@ -31,6 +31,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { walkWay } from "./walkWay";
 import { wayCase } from "./wayCase";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IPosition = setCase.IPosition;
 type IMeets = NonNullable<IPosition["meets"]>;
@@ -94,7 +95,7 @@ interface IPerch {
 /** Down onto the wall behind the person, two seconds there, and up again. */
 function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses, stays = false }: IPerch): IStagedCase {
   const seat = { y: -0.03, z: PERCH } as const;
-  const sits = { over: seat, hips: {}, chest: limbs.metres({ x: aside, z: ahead }), arms: LOOSE, hands: FREE, meets } as const;
+  const sits = { over: seat, hips: {}, chest: limbs.metres({ x: aside, z: ahead }), arms: HANGING, hands: FREE, meets } as const;
   const far: number = crosses === "right" ? 1 : -1;
   const place = { x: crosses === undefined ? 0 : far * 0.22 - (0.09 * outOf(crosses)), z: 0.1 } as const;
   const feet = (side: AutoMovieBodySide): readonly AutoMovieMotionPassage.ICourse.IContact[] => side !== crosses
@@ -108,7 +109,7 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
     { ...sits, name: "contact", arrives: 0.3, meets: [], arms: [20, 10], hands: undefined }, { ...sits, name: "seated", arrives: 0.4 },
     { ...sits, name: "rested", arrives: 0.4 }, { ...sits, name: "rise", arrives: 1.4 },
     ...(stays ? [] : [
-      { ...sits, name: "gathered", arrives: 0.3, over: undefined, hips: seat, chest: limbs.metres({ z: 0.04 }), meets: [], arms: [25, 10], hands: undefined } as const, { name: "up", arrives: 0.5, hips: {}, arms: LOOSE }, { name: "stood", arrives: 0.4, hips: {}, arms: LOOSE },
+      { ...sits, name: "gathered", arrives: 0.3, over: undefined, hips: seat, chest: limbs.metres({ z: 0.04 }), meets: [], arms: [25, 10], hands: undefined } as const, { name: "up", arrives: 0.5, hips: {}, arms: HANGING }, { name: "stood", arrives: 0.4, hips: {}, arms: HANGING },
     ]),
   ];
   return setCase(`surface-perch-${name}`, {
@@ -136,14 +137,14 @@ function propped(foot: AutoMovieBodySide, bends: boolean): IStagedCase {
   const stands: AutoMovieBodySide = otherOf(foot);
   const over = { x: 0.07 * outOf(stands), y: -0.02 };
   const rest: Omit<IPosition, "name" | "arrives"> = bends
-    ? { hips: { x: over.x / 2, y: -0.07, z: 0.02 }, chest: { x: 0.02 * outOf(foot), z: 0.26 }, arms: LOOSE, hands: { [foot]: {} }, meets: [rests(`${foot}Forearm`, `${foot}ThighFront`)] }
-    : { hips: { x: over.x / 2, y: -0.02, z: 0.04 }, arms: LOOSE };
+    ? { hips: { x: over.x / 2, y: -0.07, z: 0.02 }, chest: { x: 0.02 * outOf(foot), z: 0.26 }, arms: HANGING, hands: { [foot]: {} }, meets: [rests(`${foot}Forearm`, `${foot}ThighFront`)] }
+    : { hips: { x: over.x / 2, y: -0.02, z: 0.04 }, arms: HANGING };
   const up = [footRaised(foot, { y: BOX + 0.07, z: 0.16 })];
   return setCase(`surface-foot-prop-${foot}${bends ? "" : "-upright"}`, {
     positions: [
-      { name: "loads", arrives: 0.4, hips: over, arms: LOOSE }, { name: "lifts", arrives: 0.4, hips: over, arms: LOOSE, feet: up }, { name: "placed", arrives: 0.3, hips: over, arms: LOOSE },
-      { ...rest, name: "rest", arrives: 0.5 }, { ...rest, name: "relax", arrives: 2 }, { name: "leaves", arrives: 0.5, hips: over, arms: LOOSE },
-      { name: "lowers", arrives: 0.35, hips: over, arms: LOOSE, feet: up }, { name: "down", arrives: 0.4, hips: over, arms: LOOSE }, { name: "stood", arrives: 0.4, hips: {}, arms: LOOSE },
+      { name: "loads", arrives: 0.4, hips: over, arms: HANGING }, { name: "lifts", arrives: 0.4, hips: over, arms: HANGING, feet: up }, { name: "placed", arrives: 0.3, hips: over, arms: HANGING },
+      { ...rest, name: "rest", arrives: 0.5 }, { ...rest, name: "relax", arrives: 2 }, { name: "leaves", arrives: 0.5, hips: over, arms: HANGING },
+      { name: "lowers", arrives: 0.35, hips: over, arms: HANGING, feet: up }, { name: "down", arrives: 0.4, hips: over, arms: HANGING }, { name: "stood", arrives: 0.4, hips: {}, arms: HANGING },
     ],
     contacts: [
       ...FOOT_PARTS.map((part) => footing(`${stands}${part}`, {}, { from: "begin", to: null, sets: null })),
@@ -171,7 +172,6 @@ function braces(side: AutoMovieBodySide): IMeets[number] {
   return [`${side}Palm`, facing(place), tilted(30)];
 }
 
-const LOOSE = [0, 5] as const;
 
 /** The hands go to what they touch. */
 const FREE: NonNullable<IPosition["hands"]> = { left: {}, right: {} };

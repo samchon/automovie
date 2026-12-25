@@ -1,6 +1,7 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -89,7 +90,7 @@ const [GRIP, POINT] = [onPart("sword", "grip"), onPart("sword", "tip")];
 
 /** For the hand of one side. All is stated for the right one. */
 function mirrored<T extends IGuard>({ grip, blade, edge }: T, side: AutoMovieBodySide): IGuard {
-  const of = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(side === "left" ? -x : x, y, z);
+  const of = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(-x * outOf(side), y, z);
   return { grip: of(grip), blade: of(blade), edge: of(edge) };
 }
 
@@ -160,8 +161,8 @@ interface ICut {
 /** The edge comes from the side after which the line is named, and meets the mark. */
 function cut(name: string, from: keyof typeof LINES, { kind = "sword", side = "right", mark = MARK, times: [preparation, delivery] = [0.45, 0.2], speed = 6 }: ICut): IStagedCase {
   const [out, up] = LINES[from];
-  const source = { x: side === "left" ? out : -out, y: up };
-  const place: IAutoMovieVector3 = { ...mark, x: side === "left" ? -mark.x : mark.x };
+  const source = { x: out * outOf(side), y: up };
+  const place: IAutoMovieVector3 = { ...mark, x: -mark.x * outOf(side) };
   return companyCase(name, {
     seconds: 2.4, things: () => [bladeAct.thing(kind)],
     does: () => [
@@ -211,7 +212,7 @@ interface IThrust {
 
 /** The point comes straight ahead. */
 function thrust(name: string, { kind = "sword", side = "right", on, spares, step }: IThrust): IStagedCase {
-  const place: IAutoMovieVector3 = { ...on, x: side === "left" ? -on.x : on.x };
+  const place: IAutoMovieVector3 = { ...on, x: -on.x * outOf(side) };
   const point = onPart(kind, "tip");
   const ends: number = step === undefined || step.returns ? 0 : step.metres;
   return companyCase(name, {
@@ -219,11 +220,11 @@ function thrust(name: string, { kind = "sword", side = "right", on, spares, step
     does: () => [
       ...(step === undefined ? [] : [lungeWay({ side: "right", metres: step.metres, returns: step.returns, sinks: 0.04 + 0.25 * step.metres })]), ...bladeAct.held({ thing: kind, side }),
       ...bladeAct.strikes({
-        kind, side, site: "tip", on: worldAt(place), from: BEGIN, back: v(0, -0.02, step === undefined ? -0.35 : -0.35 - 0.5 * step.metres), along: v(0, 0, 1), speed: spares === undefined ? 3 : null, stands: bladeAct.AHEADS, chest: side === "left" ? [25, -20] : [-25, 20],
+        kind, side, site: "tip", on: worldAt(place), from: BEGIN, back: v(0, -0.02, step === undefined ? -0.35 : -0.35 - 0.5 * step.metres), along: AXES.ahead, speed: spares === undefined ? 3 : null, stands: bladeAct.AHEADS, chest: side === "left" ? [25, -20] : [-25, 20],
         ...(step === undefined ? {} : { preparation: at("goes/loads"), delivery: at("goes/plants") }), returns: ends,
       }),
       seen.past(point, onPart(kind, "grip"), AXES.ahead, "blow/contact", { least: 0.9 * (bladeAct.REACH[kind].ends - 0.04) }),
-      ...(spares === undefined ? [] : [seen.apart(point, worldAt({ ...FAR, x: side === "left" ? -FAR.x : FAR.x }), ["blow/begin", "blow/end"], { least: spares })]),
+      ...(spares === undefined ? [] : [seen.apart(point, worldAt({ ...FAR, x: -FAR.x * outOf(side) }), ["blow/begin", "blow/end"], { least: spares })]),
       ...(step === undefined ? [] : [
         seen.moved("rightSole", "blow/begin", "goes/plants", { least: limbs.metre(step.metres - 0.05) }, AXES.ahead), seen.moved("leftToePads", "blow/begin", "goes/plants", { most: limbs.leg(0.021) }),
         seen.moved("rightSole", "blow/begin", "goes/stands", step.returns ? { most: 0.03 } : { least: limbs.metre(step.metres - 0.05) }), ...(step.returns ? [] : [seen.moved("leftSole", "goes/plants", "goes/stands", { least: limbs.leg(0.162) }, AXES.ahead)]),
@@ -238,7 +239,7 @@ function riposte(): IStagedCase {
     seconds: 3.2, things: () => [bladeAct.thing("sword")],
     does: () => [
       ...bladeAct.held({ thing: "sword" }), ...bladeAct.guards({ ...PARRIES.highInside, id: "bind", arrives: 0.4, lasts: 0.6 }), seen.moved(POINT, "bind/arrival", "bind/end", { most: 0.05 }),
-      ...bladeAct.strikes({ kind: "sword", site: "tip", on: worldAt(FAR), from: at("bind/end"), back: v(0.05, 0, -0.3), along: v(0, 0, 1), speed: 3, stands: bladeAct.AHEADS, preparation: 0.3 }),
+      ...bladeAct.strikes({ kind: "sword", site: "tip", on: worldAt(FAR), from: at("bind/end"), back: v(0.05, 0, -0.3), along: AXES.ahead, speed: 3, stands: bladeAct.AHEADS, preparation: 0.3 }),
     ],
   });
 }

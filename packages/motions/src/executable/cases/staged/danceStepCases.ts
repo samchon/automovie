@@ -22,6 +22,7 @@ import type { sized } from "../../../internal/whole-body/sized";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -67,7 +68,7 @@ function stepped(name: string, steps: readonly IStep[]): IStagedCase {
           { name: `beat${n}`, arrives: BEAT * 0.45, hips: index === steps.length - 1 ? limbs.legs({ x: 0, y: -0.011 }) : over(otherOf(next), n), arms: SOFT, hands: swings },
         ];
       }),
-      { name: "stood", arrives: 0.5, hips: {}, arms: [0, 5] },
+      { name: "stood", arrives: 0.5, hips: {}, arms: HANGING },
     ],
     contacts: SIDES.flatMap((side) => {
       const own = steps.flatMap(([foot], index) => (foot === side ? [index] : []));
@@ -107,7 +108,7 @@ function sways(): IStagedCase {
 /** Both feet stay while the hips go through the positions, and then the person stands. */
 function planted(name: string, positions: readonly setCase.IPosition[], also: readonly IAutoMovieStagingStatement[]): IStagedCase {
   return setCase(`exercise-dance-${name}`, {
-    positions: [...positions, { name: "stood", arrives: 0.5, hips: {}, arms: [0, 5] }],
+    positions: [...positions, { name: "stood", arrives: 0.5, hips: {}, arms: HANGING }],
     contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: [{ bodies: ["a"], from: "begin", to: null }],
     also,
   });
@@ -121,12 +122,12 @@ function spin(name: string, arched: boolean): IStagedCase {
     frame: onPart("a"), in: { type: "world" }, place: limbs.metres({ x: 0.09, y: limbs.HIPS + y, z: 0.1 }), facing: degrees, spread: { distance: 0.05, angle: 10 },
   });
   const pads: IAutoMovieFrameReference = onPart("ground", "top");
-  const up = { at: { ...limbs.reach(0.207, 1.172, 0.207), fingers: { x: -0.3, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } } as const;
+  const up = { at: { ...limbs.reach(0.207, 1.172, 0.207), fingers: { x: -0.3, y: 1, z: 0 }, palm: AXES.ahead } } as const;
   const round = onSides({ at: { ...limbs.reach(0.207, 0.086, 0.552), fingers: { x: -0.9, y: 0, z: 0.4 }, palm: { x: -0.3, y: 0, z: -0.9 } } });
   const turning: handCase.IStroke["hands"] = arched ? { right: up, left: { at: armAt(15, 60) } } : round;
   return handCase(`exercise-dance-${name}`, {
     back: 0.5,
-    strokes: [{ arrives: 0.3 + BEAT, hands: arched ? turning : onSides({ at: { ...limbs.reach(0.948, 0.207, 0.431), fingers: { x: 0.9, y: 0, z: 0.4 }, palm: { x: 0, y: 0, z: 1 } } }) }, { arrives: BEAT / 2, lasts: BEAT * 1.5, hands: turning }, { arrives: BEAT, hands: onSides({ at: armAt(10, 40, 0.517) }) }],
+    strokes: [{ arrives: 0.3 + BEAT, hands: arched ? turning : onSides({ at: { ...limbs.reach(0.948, 0.207, 0.431), fingers: { x: 0.9, y: 0, z: 0.4 }, palm: AXES.ahead } }) }, { arrives: BEAT / 2, lasts: BEAT * 1.5, hands: turning }, { arrives: BEAT, hands: onSides({ at: armAt(10, 40, 0.517) }) }],
     stands: () => [AutoMovieMotionPassage.course({
       id: "set", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "beat4", to: null }],
       beats: [

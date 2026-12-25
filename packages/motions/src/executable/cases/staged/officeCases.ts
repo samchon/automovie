@@ -70,7 +70,7 @@ function lids(): readonly IStagedCase[] {
       propAct.drives({
         id: "turns", from: BEGIN, joint: ["laptop", "hinge"], arrives: 0.7, values: [[to, turns]], lasts: 0.1,
         // The pads follow the edge while the wrist turns less than the lid.
-        join: worked(gripOf({ on: onPart("laptop", "lidGrip"), fingers: AXES.ahead, hold: { turnX: { type: "open" }, turnY: bounded(40), turnZ: bounded(40) } })),
+        join: worked(gripOf({ on: onPart("laptop", "lidGrip"), fingers: AXES.ahead, hold: { turnX: OPEN, turnY: bounded(40), turnZ: bounded(40) } })),
       }),
       propAct.home(at("turns/end")),
       ...steadies("steadies", "left", BEGIN, { a: onPart("laptop", "palmRestSteady"), b: facing(onPart("a", "leftPalm")), hold: propAct.nearly(20) }, 0.6, "turns/end"),

@@ -37,7 +37,7 @@ export function gaitCases(): readonly IStagedCase[] {
     walked("walk-slow", PACES.slow), walked("walk-normal", PACES.normal), walked("walk-fast", PACES.fast),
     wayCase("gait-walk-path", {
       goes: wayCase.walks({ steps: CORNER, by: "leg", seconds: 0.6, arms: { swings: 0.41, out: 0.48 } }),
-      also: () => [seen.leans("rightUpperArm", "leftUpperArm", { x: 0, y: 0, z: -1 }, `goes/land${CORNER.length}`, { most: 12 })],
+      also: () => [seen.leans("rightUpperArm", "leftUpperArm", AXES.back, `goes/land${CORNER.length}`, { most: 12 })],
     }),
     ran("jog", RUNS.jog), ran("sprint", RUNS.sprint, false), ran("run-jog", RUNS.jog), ran("run-run", RUNS.run), ran("run-sprint", RUNS.sprint, false),
     // Eyes and mouth are wide open, and the head turns to what comes behind.
@@ -53,7 +53,7 @@ export function gaitCases(): readonly IStagedCase[] {
     meets("approach", { points: [{ z: 1.8 }], step: 0.6 }, 1, FACING),
     meets("confront", { points: [{ z: 2.2 }], step: 0.6 }, 0.6, FACING), meets("confront-farther", { points: [{ z: 1.8 }], step: 0.6 }, 1, FACING),
     // Round the other person, to their back and to their left.
-    meets("follow", { points: [{ x: 0.85, z: 2.2 }, { x: 0.85, z: 3.8 }, { z: 4.6 }], step: 0.6, ends: 180 }, 1.7, { x: 0, y: 0, z: 1 }),
+    meets("follow", { points: [{ x: 0.85, z: 2.2 }, { x: 0.85, z: 3.8 }, { z: 4.6 }], step: 0.6, ends: 180 }, 1.7, AXES.ahead),
     meets("escort", { points: [{ x: -1, z: 3 }], step: 0.6, ends: 180 }, 1, { x: -1, y: 0, z: 0 }),
     together("follow-walker", { x: 0, z: -1.6 }), together("follow-walker-close", { x: 0, z: -1 }), together("escort-walker", { x: 1, z: 0 }), together("escort-walker-right", { x: -0.8, z: 0 }),
   ];

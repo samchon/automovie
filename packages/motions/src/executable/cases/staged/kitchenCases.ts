@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeFood, AutoMovieArchetypeFoodPortion, AutoMovieArchetypeFryingPan, AutoMovieArchetypeKitchenUtensil, AutoMovieArchetypeSpoon, AutoMovieArchetypeTableKnife, AutoMovieArchetypeTableware } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { after } from "../../../internal/statement/after";
@@ -167,7 +168,7 @@ function pressed(site: string, when: IAutoMovieInstantReference, height: number)
 
 /** Both palms push the dough away, fold it back and turn it, with the weight of the trunk behind. */
 function kneads(): IStagedCase {
-  const palm = (side: AutoMovieBodySide, y: number, z: number, spread: number): IAutoMovieFrameReference => outAt({ x: side === "left" ? spread : -spread, y: TOP + y, z }, AXES.down, AXES.ahead);
+  const palm = (side: AutoMovieBodySide, y: number, z: number, spread: number): IAutoMovieFrameReference => outAt({ x: spread * outOf(side), y: TOP + y, z }, AXES.down, AXES.ahead);
   const [seconds, leans] = [1.3, { "chest.flexion": 25 }];
   return companyCase("kitchen-knead", {
     seconds: 0.3 + 0.6 + 2 * seconds + 0.9, tables: [workBench()], boxes: [dough(0.5, { width: 0.2, height: 0.06, depth: 0.2, sites: { "under left": [3, 3] } })],
@@ -236,7 +237,7 @@ function moved(name: string, seconds: number, moves: (from: IAutoMovieInstantRef
     does: () => [
       propAct.takes({
         id: "takes", from: BEGIN, thing: "pan", grip: barGrip.join("right", { on: onPart("pan", "grip"), radius: HANDLE, hold: "firm" }), lies: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.8, holds: at("puts/leaves"),
-        closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" },
+        closes: propAct.WHOLE_HAND,
       }),
       ...moves(at("takes/end")), propAct.puts({ id: "puts", from: at(last), thing: "pan", on: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.6 }), seen.moved(onPart("pan"), "takes/contact", "puts/leaves", { most: 0.004 }),
     ],

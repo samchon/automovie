@@ -80,12 +80,12 @@ function raises(): readonly IStagedCase[] {
   const pumped = (up: number): handCase.IHand => ({ fingers: FINGERS.fist, at: { out: limbs.arm(0.38), up: limbs.arm(up), ahead: limbs.arm(0.42), fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.3, y: 0, z: -1 } } });
   return [
     handCase("self-stretch", {
-      back: 1.2, strokes: [{ arrives: 1.2, lasts: 1.5, hands: onSides({ fingers: FINGERS.flat, at: { out: limbs.arm(0.24), up: limbs.arm(1.29), ahead: limbs.arm(0.1), fingers: { x: 0, y: 1, z: 0 }, palm: { x: -0.4, y: 0, z: 1 } } }) }],
+      back: 1.2, strokes: [{ arrives: 1.2, lasts: 1.5, hands: onSides({ fingers: FINGERS.flat, at: { out: limbs.arm(0.24), up: limbs.arm(1.29), ahead: limbs.arm(0.1), fingers: AXES.up, palm: { x: -0.4, y: 0, z: 1 } } }) }],
       also: SIDES.map((side) => over(side, "gesture/stroke0")),
     }),
     // The arms make a V: each fist is over the head and outside its shoulder.
     handCase("self-victory", {
-      back: 0.7, strokes: [{ arrives: 0.5, lasts: 1.2, hands: onSides({ fingers: FINGERS.fist, at: { out: limbs.arm(0.83), up: limbs.arm(1.1), ahead: limbs.arm(0.03), fingers: { x: 0.55, y: 0.83, z: 0 }, palm: { x: 0, y: 0, z: 1 } } }) }],
+      back: 0.7, strokes: [{ arrives: 0.5, lasts: 1.2, hands: onSides({ fingers: FINGERS.fist, at: { out: limbs.arm(0.83), up: limbs.arm(1.1), ahead: limbs.arm(0.03), fingers: { x: 0.55, y: 0.83, z: 0 }, palm: AXES.ahead } }) }],
       also: SIDES.map((side) => over(side, "gesture/stroke0")),
     }),
     // The fist rises from beside the chest to the height of the face at every pump.

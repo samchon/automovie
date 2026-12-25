@@ -7,7 +7,6 @@ import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionJuggling } from "../../../templates/activity/exercise/AutoMovieMotionJuggling";
@@ -57,7 +56,7 @@ function twoBalls(): IStagedCase {
     ...["juggle/thrown", "juggle/caught"].flatMap((when) => SIDES.map((side) => seen.apart(onPart(ballOf(side), "grip"), `${side}Palm`, when, { most: BALL + 0.02 }))),
     // Half way from hand to hand, the first throw is about half a metre over both.
     seen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, AXES.up),
-  ], undefined, () => SIDES.map((side) => inHand.placed(placeModel({ declaration: AutoMovieArchetypeBall.create({ location: here(), kind: "tennis", id: ballOf(side) }, 1), at: { x: 0, y: 0, z: 0 } }))));
+  ], undefined, () => SIDES.map((side) => inHand.loose(AutoMovieArchetypeBall.create({ location: here(), kind: "tennis", id: ballOf(side) }, 1))));
 }
 
 /** The ball in the middle of a palm that looks up. */
@@ -91,7 +90,7 @@ const PASS: number = 2;
 const BALL: number = 0.033;
 
 /** Each palm looks up. It throws and catches at these places and swings low between them. */
-const UPWARD = { fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: 1, z: 0 } } as const;
+const UPWARD = { fingers: AXES.ahead, palm: AXES.up } as const;
 const OUTER: handAt.IPlace = { ...limbs.reach(0.414, -0.207, 0.552), ...UPWARD };
 const INNER: handAt.IPlace = { ...limbs.reach(0.172, -0.207, 0.552), ...UPWARD };
 const LOW: handAt.IPlace = { ...limbs.reach(0.293, -0.293, 0.552), ...UPWARD };

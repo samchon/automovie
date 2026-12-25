@@ -17,6 +17,7 @@ import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Stances set against a force that is yet to come, and a kerb that is stepped over.
@@ -30,7 +31,7 @@ export function footholdCases(): readonly IStagedCase[] {
 /** One foot goes back, the hips sink between both, and the palms look ahead before the breast. */
 function braces(kind: "push" | "impact"): IStagedCase {
   const hands = onSides({ fingers: FINGERS.five, at: { out: limbs.arm(0.28), up: limbs.arm(0.03), ahead: kind === "push" ? limbs.arm(0.73) : limbs.arm(0.59), fingers: { x: 0.1, y: 1, z: 0.15 }, palm: AXES.ahead } });
-  const pose = { hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }), arms: [0, 5], hands } as const;
+  const pose = { hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }), arms: HANGING, hands } as const;
   const way = stanceWay.into({ by: limbs.legOf("a"), right: { x: -0.05, z: -0.42 }, pose });
   return setCase(`standing-brace-${kind}`, {
     positions: [...way.positions, { ...pose, name: "holds", arrives: 1.5 }], contacts: [...way.contacts, ...way.on(null)],
@@ -64,4 +65,3 @@ function stepsOver(lead: AutoMovieBodySide): IStagedCase {
   });
 }
 
-const HANGING = [0, 5] as const;

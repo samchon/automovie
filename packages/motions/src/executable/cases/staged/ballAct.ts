@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBall } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -233,5 +234,5 @@ export namespace ballAct {
 }
 
 const MIDDLE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
-const LIES: IAutoMovieDirections = { ...MIDDLE, turnX: bounded(10), turnY: { type: "open" }, turnZ: bounded(10) };
+const LIES: IAutoMovieDirections = { ...MIDDLE, turnX: bounded(10), turnY: OPEN, turnZ: bounded(10) };
 const LEVEL: IAutoMovieDirections = { turnX: bounded(10), turnY: bounded(10), turnZ: bounded(10) };

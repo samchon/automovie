@@ -11,7 +11,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -58,10 +57,7 @@ function fingers(side: AutoMovieBodySide, notes: INotes, hold?: voiceOf.IHow["ho
 }
 
 function guitar(handed: AutoMovieBodySide = "right"): IPlacedModel {
-  return inHand.placed(placeModel({
-    at: { x: 0, y: 0, z: 0 },
-    declaration: AutoMovieArchetypeGuitar.create({ location: here(), id: "guitar", handed, bodyLength: 0.508, bodyWidth: 0.397, bodyDepth: 0.124, mass: 1.93, neckThickness: 0.022, head: 0.19, headWidthRatio: 1.6 }, 1),
-  }));
+  return inHand.loose(AutoMovieArchetypeGuitar.create({ location: here(), id: "guitar", handed, bodyLength: 0.508, bodyWidth: 0.397, bodyDepth: 0.124, mass: 1.93, neckThickness: 0.022, head: 0.19, headWidthRatio: 1.6 }, 1));
 }
 
 /** Two stopped strings that one stroke sounds, and the thigh or the strap that bears the guitar. */
@@ -73,7 +69,7 @@ function chord(on: "lap" | "strap"): IStagedCase {
     seconds: 1.8 + 0.4,
     things: () => [
       guitar(),
-      ...(on === "lap" ? [] : [inHand.placed(placeModel({ at: { x: 0, y: 0, z: 0 }, declaration: AutoMovieArchetypeInstrumentAccessory.create({ location: here(), id: "strap", kind: "guitarStrap", ...AutoMovieArchetypeInstrumentAccessory.REFERENCE.guitarStrap }) }))]),
+      ...(on === "lap" ? [] : [inHand.loose(AutoMovieArchetypeInstrumentAccessory.create({ location: here(), id: "strap", kind: "guitarStrap", ...AutoMovieArchetypeInstrumentAccessory.REFERENCE.guitarStrap }))]),
     ],
     does: () => [
       ...(on === "lap"

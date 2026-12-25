@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
@@ -92,7 +93,7 @@ function rolls(): readonly IStagedCase[] {
     const bent = (turn: number): playRows.IShown => {
       const flexion: number = (bow - back) / 2 + ((bow + back) / 2) * Math.cos(2 * Math.PI * turn);
       // A positive abduction lies over to the right.
-      const abduction: number = (way === "left" ? -tilt : tilt) * Math.sin(2 * Math.PI * turn);
+      const abduction: number = (-tilt * outOf(way)) * Math.sin(2 * Math.PI * turn);
       return { "neck.flexion": flexion / 2, "head.flexion": flexion / 2, "neck.abduction": abduction / 2, "head.abduction": abduction / 2, ...wears };
     };
     const looksDown = { type: "angle", a: { type: "world" }, axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead, about: ACROSS_LEFT } as const;
@@ -135,7 +136,7 @@ function cracks(): readonly IStagedCase[] {
   return [
     signCase("gesture-crack-knuckles-fist", {
       near: {
-        lead: { fingers: FINGERS.cupped }, other: { fingers: FINGERS.fist, at: { out: 0, up: 0, ahead: 0.43, fingers: { x: -0.8, y: 0, z: 0.6 }, palm: { x: 0, y: 0, z: -1 } } }, meets: [{ end: "leadPalm", on: "otherHandBack", hold: tilted(50) }],
+        lead: { fingers: FINGERS.cupped }, other: { fingers: FINGERS.fist, at: { out: 0, up: 0, ahead: 0.43, fingers: { x: -0.8, y: 0, z: 0.6 }, palm: AXES.back } }, meets: [{ end: "leadPalm", on: "otherHandBack", hold: tilted(50) }],
       },
       times: { arrives: 0.5, lasts: 0.9, back: 0.6 }, face: FACES.determined,
     }),

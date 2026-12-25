@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { otherOf } from "../../../internal/whole-body/otherOf";
@@ -76,8 +77,8 @@ const BLOWS = {
   rearHook: { own: "rear", end: fightAct.knuckles, on: "leftJaw", distance: 0.87, back: v(-0.3, -0.08, -0.22), along: v(0.95, 0, 0.3), speed: 7.5, drives: 0.15, chest: [-25, 45], elbow: [85, 65, 105] },
   leadUppercut: { own: "lead", end: fightAct.knuckles, on: "chin", distance: 0.82, back: v(0.05, -0.4, -0.2), along: v(0, 0.92, 0.4), speed: 7, drives: 0.16, chest: [15, -25], elbow: [80, 55, 105], sinks: 0.12 },
   rearUppercut: { own: "rear", end: fightAct.knuckles, on: "chin", distance: 0.84, back: v(-0.1, -0.42, -0.25), along: v(0, 0.92, 0.4), speed: 7.5, drives: 0.17, chest: [-30, 35], elbow: [80, 55, 105], sinks: 0.12 },
-  chainPunch: { own: "lead", end: fightAct.knuckles, on: "sternum", distance: 0.93, back: v(0, -0.05, -0.35), along: v(0, 0, 1), speed: 5, drives: 0.13, chest: [0, -8] },
-  rearChainPunch: { own: "rear", end: fightAct.knuckles, on: "sternum", distance: 0.93, back: v(0, -0.05, -0.35), along: v(0, 0, 1), speed: 5, drives: 0.13, chest: [0, 8] },
+  chainPunch: { own: "lead", end: fightAct.knuckles, on: "sternum", distance: 0.93, back: v(0, -0.05, -0.35), along: AXES.ahead, speed: 5, drives: 0.13, chest: [0, -8] },
+  rearChainPunch: { own: "rear", end: fightAct.knuckles, on: "sternum", distance: 0.93, back: v(0, -0.05, -0.35), along: AXES.ahead, speed: 5, drives: 0.13, chest: [0, 8] },
   backfist: { own: "lead", end: site("HandBack"), on: "leftJaw", distance: 0.95, back: v(-0.3, -0.02, -0.25), along: v(0.85, 0, 0.5), speed: 5.5, drives: 0.14, chest: [-10, -40] },
   hammerfist: { own: "rear", end: fightAct.bottomOf, on: "sternum", distance: 0.85, back: v(-0.05, 0.45, -0.15), along: v(0, -0.85, 0.5), speed: 6, drives: 0.16, chest: [-20, 25], elbow: [60, 30, 90] },
   palmHeel: { own: "rear", end: (side) => fightAct.placeOf(onPart("a", `${side}Palm`)), on: "chin", distance: 1, back: v(-0.12, -0.08, -0.45), along: STRAIGHT, speed: 7, drives: 0.14, chest: [-25, 40], elbow: [18, 0, 35] },
@@ -89,14 +90,14 @@ const BLOWS = {
   headbutt: { own: "lead", end: () => onPart("a", "forehead"), on: "noseBridge", distance: 0.76, back: v(0, 0.03, -0.28), along: v(0, -0.1, 1), speed: 3, drives: 0.18, push: 0.18 },
   sideKick: { own: "lead", end: site("Heel"), on: "abdomen", distance: 1.1, back: v(0, -0.1, -0.5), along: STRAIGHT, speed: 7, drives: 0.18, kicks: true, faces: [-65, -85] },
   backKick: { own: "rear", end: site("Heel"), on: "abdomen", distance: 1.3, back: v(0, -0.25, -0.5), along: STRAIGHT, speed: 7, drives: 0.2, kicks: true, faces: [-165, -180] },
-  hookKick: { own: "lead", end: site("Heel"), on: "leftRibs", distance: 0.95, back: v(-0.45, 0, -0.1), along: v(1, 0, 0), speed: 8, drives: 0.16, kicks: true, faces: [-90, -65] },
+  hookKick: { own: "lead", end: site("Heel"), on: "leftRibs", distance: 0.95, back: v(-0.45, 0, -0.1), along: AXES.left, speed: 8, drives: 0.16, kicks: true, faces: [-90, -65] },
   crescentKick: { own: "rear", end: site("Sole"), on: "leftRibs", distance: 1.12, back: v(-0.5, -0.1, -0.15), along: v(1, 0, 0.1), speed: 8, drives: 0.18, kicks: true, faces: [5, 25] },
   meiaLuaDeFrente: { own: "rear", end: site("Sole"), on: "leftRibs", distance: 1.12, back: v(-0.55, -0.3, -0.3), along: v(1, 0.1, 0.1), speed: 7, drives: 0.22, kicks: true, faces: [0, 30] },
   armada: { own: "rear", end: site("Heel"), on: "rightRibs", distance: 1.1, back: v(0.5, -0.05, -0.1), along: v(-1, 0, 0.1), speed: 8, drives: 0.2, kicks: true, faces: [-230, -310], spins: true },
   axeKick: { own: "rear", end: site("Heel"), on: "sternum", distance: 1.18, back: v(0, 0.33, -0.1), along: v(0, -0.93, 0.3), speed: 6, drives: 0.16, kicks: true, faces: [5, 10] },
-  stomp: { own: "rear", end: site("Sole"), on: "leftFootTop", distance: 0.75, back: v(0, 0.35, -0.15), along: v(0, -1, 0), speed: 4, drives: 0.2, kicks: true, faces: [0, 0], push: 0.04 },
-  legSweep: { own: "lead", end: site("Sole"), on: "rightFoot", distance: 0.7, back: v(0.4, 0, -0.1), along: v(-1, 0, 0), speed: 5, drives: 0.18, kicks: true, faces: [15, -15], push: 0.02, sinks: 0.2 },
-  spinningHookKick: { own: "rear", end: site("Heel"), on: "rightRibs", distance: 1.12, back: v(0.5, 0, -0.15), along: v(-1, 0, 0), speed: 9, drives: 0.18, kicks: true, faces: [-190, -260], spins: true },
+  stomp: { own: "rear", end: site("Sole"), on: "leftFootTop", distance: 0.75, back: v(0, 0.35, -0.15), along: AXES.down, speed: 4, drives: 0.2, kicks: true, faces: [0, 0], push: 0.04 },
+  legSweep: { own: "lead", end: site("Sole"), on: "rightFoot", distance: 0.7, back: v(0.4, 0, -0.1), along: AXES.right, speed: 5, drives: 0.18, kicks: true, faces: [15, -15], push: 0.02, sinks: 0.2 },
+  spinningHookKick: { own: "rear", end: site("Heel"), on: "rightRibs", distance: 1.12, back: v(0.5, 0, -0.15), along: AXES.right, speed: 9, drives: 0.18, kicks: true, faces: [-190, -260], spins: true },
   roundKick: { own: "rear", end: site("Shin"), on: "abdomen", distance: 1.15, back: v(-0.35, -0.3, -0.42), along: v(0.55, 0.1, 0.83), speed: 9, drives: 0.17, kicks: true, faces: [15, 65] },
   switchKick: { own: "lead", end: site("Shin"), on: "abdomen", distance: 1.15, back: v(0.35, -0.3, -0.42), along: v(-0.55, 0.1, 0.83), speed: 9, drives: 0.17, kicks: true, switches: true, faces: [-15, -65] },
   pushKick: { own: "lead", end: site("ToePads"), on: "abdomen", distance: 1.08, back: v(0, -0.15, -0.5), along: v(0, 0.1, 1), speed: 5, drives: 0.2, kicks: true, faces: [-10, -20] },
@@ -109,7 +110,7 @@ const BLOWS = {
 function struck(name: string, stated: IBlow, lead: AutoMovieBodySide): IStagedCase {
   const { distance, speed, drives, chest = [0, 0], elbow, kicks = false, switches = false, push, sinks, spins = false } = stated;
   const { faces = [0.4 * chest[0], 0.4 * chest[1]] } = stated;
-  const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(lead === "left" ? x : -x, y, z);
+  const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(x * outOf(lead), y, z);
   const degrees = ([a, b]: readonly [number, number]): readonly [number, number] => (lead === "left" ? [a, b] : [-a, -b]);
   const side: AutoMovieBodySide = stated.own === "lead" ? lead : otherOf(lead);
   const on: string = lead === "left" ? stated.on : stated.on.startsWith("left") ? stated.on.replace("left", "right") : stated.on.replace("right", "left");
@@ -163,7 +164,7 @@ function chain(): IStagedCase {
         const side: AutoMovieBodySide = n % 2 === 1 ? "left" : "right";
         return fightAct.blows({
           // A hand sets out again as the other one lands.
-          id: `chain${n}`, from: n === 1 ? at("goes/guard") : n === 2 ? at("chain1/turn") : at(`chain${n - 1}/turn`, 0.02), end: fightAct.knuckles(side), on: onPart("b", "sternum"), back: v(0, -0.06, -0.3), along: v(0, 0, 1), speed: 4.5,
+          id: `chain${n}`, from: n === 1 ? at("goes/guard") : n === 2 ? at("chain1/turn") : at(`chain${n - 1}/turn`, 0.02), end: fightAct.knuckles(side), on: onPart("b", "sternum"), back: v(0, -0.06, -0.3), along: AXES.ahead, speed: 4.5,
           preparation: n === 1 ? first : each, delivery: each, finish: 0.1, returns: n > 2 ? [fightAct.raised(side)] : [],
         });
       }),

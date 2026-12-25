@@ -17,6 +17,7 @@ import { standsOn } from "./standsOn";
 import { tilted } from "./tilted";
 import { SIDES } from "./SIDES";
 import { outOf } from "./outOf";
+import { HANGING } from "./HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type ISpan = Pick<IContact, "from" | "to" | "sets">;
@@ -62,32 +63,32 @@ export function floorWays({ body, stood, act, ground, lay }: floorWays.IWho) {
   ];
 
   /** The body of a front support: hips and chest on the line from the shoulders over the palms to the toes. */
-  const front = (): floorWays.IPose => ({ hips: legs({ y: -0.55, z: 0.02 }), chest: legs({ z: 0.33 }), arms: LOOSE, hands: FREE, feet: [chestUp(leg(0.56))] });
+  const front = (): floorWays.IPose => ({ hips: legs({ y: -0.55, z: 0.02 }), chest: legs({ z: 0.33 }), arms: HANGING, hands: FREE, feet: [chestUp(leg(0.56))] });
 
   /** The body on hands and knees. */
-  const allFours = (): floorWays.IPose => ({ hips: legs({ y: -0.47, z: KNEES }), chest: legs({ z: 0.34 }), arms: LOOSE, hands: FREE });
+  const allFours = (): floorWays.IPose => ({ hips: legs({ y: -0.47, z: KNEES }), chest: legs({ z: 0.34 }), arms: HANGING, hands: FREE });
 
   /** The body on its seat, almost upright. */
-  const sitting = (): floorWays.IPose => ({ hips: legs({ y: -0.88, z: SEAT }), chest: legs({ z: SEAT - 0.075 }), arms: LOOSE, hands: FREE });
+  const sitting = (): floorWays.IPose => ({ hips: legs({ y: -0.88, z: SEAT }), chest: legs({ z: SEAT - 0.075 }), arms: HANGING, hands: FREE });
 
   /** The body on its back, with the arms beside it. */
-  const lying = (): floorWays.IPose => ({ hips: legs({ y: -0.89, z: SEAT }), chest: legs({ z: SEAT - 0.32 }), arms: LOOSE, feet: [chestUp(leg(0.12))] });
+  const lying = (): floorWays.IPose => ({ hips: legs({ y: -0.89, z: SEAT }), chest: legs({ z: SEAT - 0.32 }), arms: HANGING, feet: [chestUp(leg(0.12))] });
 
   /** The body on its front. */
-  const flat = (): floorWays.IPose => ({ hips: legs({ y: -0.87, z: 0 }), chest: legs({ z: 0.32 }), arms: LOOSE, hands: FREE, feet: [chestUp(leg(0.13))] });
+  const flat = (): floorWays.IPose => ({ hips: legs({ y: -0.87, z: 0 }), chest: legs({ z: 0.32 }), arms: HANGING, hands: FREE, feet: [chestUp(leg(0.13))] });
 
   /** Both palms come to the ground ahead of the feet. */
-  const FOLDS: floorWays.IPosition = { name: "folds", arrives: 0.8, hips: legs({ y: -0.43, z: -0.24 }), chest: legs({ z: 0.09 }), arms: LOOSE, hands: FREE };
+  const FOLDS: floorWays.IPosition = { name: "folds", arrives: 0.8, hips: legs({ y: -0.43, z: -0.24 }), chest: legs({ z: 0.09 }), arms: HANGING, hands: FREE };
 
   /**
    * Onto both palms, and then one foot after the other back, until the body is one line from the
    * head to the heels. The palms and the toe pads bear it.
    */
   const plank = ({ folds, passes = { hips: legs({ y: -0.52, z: 0 }), chest: legs({ z: 0.32 }) }, pose = front(), back = leg(BACK), lift = leg(0.085), palms, toes }: floorWays.IPlank = {}): floorWays.IWay => {
-    const stepping = { ...passes, arms: LOOSE, hands: FREE } as const;
+    const stepping = { ...passes, arms: HANGING, hands: FREE } as const;
     return {
       positions: [
-        { ...FOLDS, ...folds }, { name: "steps", arrives: 0.3, hips: legs({ y: -0.45, z: -0.11 }), chest: legs({ z: 0.22 }), arms: LOOSE, hands: FREE, ...folds, feet: [footRaised("right", { y: lift, z: sized.times(back, 0.5) })] },
+        { ...FOLDS, ...folds }, { name: "steps", arrives: 0.3, hips: legs({ y: -0.45, z: -0.11 }), chest: legs({ z: 0.22 }), arms: HANGING, hands: FREE, ...folds, feet: [footRaised("right", { y: lift, z: sized.times(back, 0.5) })] },
         { ...stepping, name: "stepped", arrives: 0.3 }, { ...stepping, name: "follows", arrives: 0.3, feet: [footRaised("left", { y: lift, z: sized.times(back, 0.5) })] },
         { ...pose, name: "plank", arrives: 0.3 },
       ],
@@ -107,7 +108,7 @@ export function floorWays({ body, stood, act, ground, lay }: floorWays.IWho) {
 
   /** Down on both palms and then on both knees, with the hips over the knees. The palms, the knees and the toe pads bear the body. */
   const fours = (): floorWays.IWay => {
-    const passes = { hips: legs({ y: -0.48, z: 0.02 }), chest: legs({ z: 0.34 }), arms: LOOSE, hands: FREE } as const;
+    const passes = { hips: legs({ y: -0.48, z: 0.02 }), chest: legs({ z: 0.34 }), arms: HANGING, hands: FREE } as const;
     const half = legs({ y: 0.055, z: SHANK / 2 });
     return {
       positions: [
@@ -128,7 +129,7 @@ export function floorWays({ body, stood, act, ground, lay }: floorWays.IWho) {
   /** Into a crouch, back onto both palms behind the body, and down on the seat with bent knees. The seat, the heels and the toe pads bear it. */
   const seated = (): floorWays.IWay => ({
     positions: [
-      { name: "crouches", arrives: 0.7, hips: legs({ y: -0.54, z: -0.215 }), chest: legs({ z: 0.02 }), arms: [30, 5] }, { name: "props", arrives: 0.4, hips: legs({ y: -0.71, z: -0.43 }), chest: legs({ z: -0.645 }), arms: LOOSE, hands: FREE },
+      { name: "crouches", arrives: 0.7, hips: legs({ y: -0.54, z: -0.215 }), chest: legs({ z: 0.02 }), arms: [30, 5] }, { name: "props", arrives: 0.4, hips: legs({ y: -0.71, z: -0.43 }), chest: legs({ z: -0.645 }), arms: HANGING, hands: FREE },
       { ...sitting(), name: "seated", arrives: 0.4 },
     ],
     contacts: SIDES.flatMap((side) => [
@@ -249,7 +250,6 @@ const BACKS: readonly string[] = ["upperBack", "headBack"];
 const FRONTS: readonly string[] = ["abdomen", "sternum"];
 
 const FREE: NonNullable<floorWays.IPosition["hands"]> = { left: {}, right: {} };
-const LOOSE = [0, 5] as const;
 
 /** Legs ahead of the feet to the palms, and to each side of the middle. */
 const REACH: number = 0.54;

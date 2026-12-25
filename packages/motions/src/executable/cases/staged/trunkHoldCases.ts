@@ -24,6 +24,7 @@ import type { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -36,13 +37,13 @@ export function trunkHoldCases(): readonly IStagedCase[] {
 /** From the front the elbows come under the shoulders, and one line from head to heels rests on forearms and toes for two and a half seconds. */
 function forearmPlank(): IStagedCase {
   const down: floorWay.IWay = floorWay.prone();
-  const held: IPose = { hips: limbs.legs({ y: -0.758, z: 0.059 }), chest: limbs.legs({ z: 0.387 }), arms: LOOSE, hands: FLAT, feet: [floorWay.chestUp(limbs.leg(0.29))] };
+  const held: IPose = { hips: limbs.legs({ y: -0.758, z: 0.059 }), chest: limbs.legs({ z: 0.387 }), arms: HANGING, hands: FLAT, feet: [floorWay.chestUp(limbs.leg(0.29))] };
   const onElbow = (side: AutoMovieBodySide): IContact => ({
     ...floorWay.lain(`${side}Elbow`, { from: "props", to: "lies", sets: "prone" }), a: shifted(onPart("ground", "top"), { x: 0.2 * outOf(side), z: 0.56 }), hold: { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
   });
   return setCase("trunk-hold-forearm-plank", {
     positions: [
-      ...down.positions, { hips: limbs.legs({ y: -0.871, z: 0.022 }), chest: limbs.legs({ z: 0.355 }), arms: LOOSE, hands: FLAT, feet: [floorWay.chestUp(limbs.leg(0.269))], name: "props", arrives: 1 },
+      ...down.positions, { hips: limbs.legs({ y: -0.871, z: 0.022 }), chest: limbs.legs({ z: 0.355 }), arms: HANGING, hands: FLAT, feet: [floorWay.chestUp(limbs.leg(0.269))], name: "props", arrives: 1 },
       { ...held, name: "plank2", arrives: 0.8 }, { ...held, name: "held", arrives: 2.5 }, { ...floorWay.flat(), name: "lies", arrives: 1 },
     ],
     contacts: [
@@ -114,7 +115,7 @@ function superman(): IStagedCase {
   const down: floorWay.IWay = floorWay.prone();
   // The ground is ahead of the chest.
   const flown = (ahead: number, y: number): IPose => ({
-    ...floorWay.flat(), arms: OVER, hands: onSides({ fingers: FINGERS.flat, at: { ...OVERHEAD, ahead, palm: { x: 0, y: 0, z: 1 } } }), feet: [floorWay.chestUp(limbs.leg(0.129)), ...SIDES.map((side) => floorWay.raised(`${side}Foot`, limbs.legs({ y, z: -0.925 })))],
+    ...floorWay.flat(), arms: OVER, hands: onSides({ fingers: FINGERS.flat, at: { ...OVERHEAD, ahead, palm: AXES.ahead } }), feet: [floorWay.chestUp(limbs.leg(0.129)), ...SIDES.map((side) => floorWay.raised(`${side}Foot`, limbs.legs({ y, z: -0.925 })))],
   });
   return setCase("trunk-hold-superman", {
     positions: [
@@ -131,7 +132,7 @@ function superman(): IStagedCase {
 
 /** Both palms on the edge of a bench behind the body and both heels far ahead, the elbows lower the hips in front of the bench. */
 function benchDip(variant: string, low: NonNullable<setCase.IPosition["hips"]>, chest: number, elbow: readonly [number, number]): IStagedCase {
-  const top: IPose = { hips: limbs.legs({ y: -0.473, z: -0.108 }), chest: limbs.legs({ z: -0.183 }), arms: LOOSE, hands: FLAT };
+  const top: IPose = { hips: limbs.legs({ y: -0.473, z: -0.108 }), chest: limbs.legs({ z: -0.183 }), arms: HANGING, hands: FLAT };
   const bottom: IPose = { ...top, hips: low, chest: limbs.legs({ z: chest }) };
   const stands: IPose = { ...top, hips: limbs.legs({ y: -0.43, z: -0.086 }), chest: limbs.legs({ z: -0.151 }) };
   const step = (side: AutoMovieBodySide): IPose => ({ ...stands, feet: [footRaised(side, limbs.legs({ y: 0.065, z: HEELS / 2 }))] });
@@ -165,11 +166,10 @@ const HELD = ["set/plank2", "set/held"] as const;
 /** Legs ahead to the heels of a bench dip. */
 const HEELS: number = 0.667;
 
-const LOOSE = [0, 5] as const;
 const OVER = [170, 0] as const;
 const UPRIGHT = [90, 0] as const;
 const FLAT = onSides({ fingers: FINGERS.flat });
 
 /** A long arm beside the head, and one square to the chest. */
-const OVERHEAD: handAt.IPlace = { ...limbs.reach(0.259, 1.31, 0.086), fingers: { x: 0, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } };
-const AHEAD_OF: handAt.IPlace = { ...limbs.reach(0.345, 0.345, 0.983), fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } };
+const OVERHEAD: handAt.IPlace = { ...limbs.reach(0.259, 1.31, 0.086), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } };
+const AHEAD_OF: handAt.IPlace = { ...limbs.reach(0.345, 0.345, 0.983), fingers: AXES.ahead, palm: { x: -1, y: 0, z: 0 } };

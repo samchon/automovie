@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeAccessHardware, AutoMovieArchetypeDoor } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
@@ -97,7 +98,7 @@ function knock(): IStagedCase {
     seconds: 3.2, things: () => [door()],
     does: () => [
       propAct.shapes("fist", BEGIN, "right", FINGERS.fist, 0.5, 1.4),
-      propAct.presses("raps", BEGIN, knuckles, [[leaf, 0.8, 0.06], [leaf, 0.22, 0.06], [leaf, 0.22, 0.06]], { clear: 0.06, hold: { ...propAct.nearly(35), x: { type: "open" } } }),
+      propAct.presses("raps", BEGIN, knuckles, [[leaf, 0.8, 0.06], [leaf, 0.22, 0.06], [leaf, 0.22, 0.06]], { clear: 0.06, hold: { ...propAct.nearly(35), x: OPEN } }),
       propAct.home(at("raps/end"), "right", 0.6),
     ],
   });

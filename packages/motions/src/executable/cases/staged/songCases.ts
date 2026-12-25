@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeCraftTool, AutoMovieArchetypeMicrophone, AutoMovieArchetypeWindInstrument } from "@automovie/archetypes";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -8,7 +9,6 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
@@ -16,6 +16,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -103,7 +104,7 @@ function blown(kind: "flute" | "saxophone" | "trumpet"): IStagedCase {
   const arch = (degrees: number) => ({ "chest.flexion": degrees });
   return companyCase(`ensemble-wind-${kind}`, {
     seconds: lead + 8 * beat + 0.8,
-    things: () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeWindInstrument.create({ location: here(), id: "horn", kind, ...AutoMovieArchetypeWindInstrument.REFERENCE[kind] }), at: { x: 0, y: 0, z: 0 } }))],
+    things: () => [inHand.loose(AutoMovieArchetypeWindInstrument.create({ location: here(), id: "horn", kind, ...AutoMovieArchetypeWindInstrument.REFERENCE[kind] }))],
     does: () => [
       // The left hand has it from the begin on, and brings it to the lips.
       inHand.holds("horn", barGrip.join("left", { on: onPart("horn", left), radius: 0.013, hold: "firm" })), handShown({ side: "left", shape: "rounded", from: STAGE_START, lasts: null }), handShown({ shape: "rounded", from: STAGE_START, arrives: 0.5, lasts: null }),
@@ -141,7 +142,7 @@ function sung(): IStagedCase {
   const off = (metres: number, arrives: number) => propAct.comes(head, facing(shifted(onPart("a", "mouth"), { y: metres })), arrives, propAct.nearly(50));
   return companyCase("ensemble-sing-handheld", {
     seconds: 0.3 + 0.8 + 2.5 + 0.6 + 2.5 + 1,
-    things: () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1), at: { x: 0, y: 0, z: 0 } }))],
+    things: () => [inHand.loose(AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1))],
     does: () => [
       inHand.round("right", "mic", "grip", 0.017), handShown({ shape: "gripped", from: STAGE_START, lasts: null }), ...phrases(1.1, 0.6, 1),
       propAct.brings("softly", at(STAGE_START.id, 0.3), [off(0.04, 0.8)], 2.5), propAct.brings("loudly", at("softly/end"), [off(0.1, 0.6)], 2.5), propAct.home(at("loudly/end"), "right", 0.9),
@@ -177,13 +178,13 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
       inHand.loose(AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1)),
     ],
     does: () => [
-      AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: worldAt({ x: 0, y: 0, z: z - foot }), b: facing(shifted(top, { y: -height, z: -foot })), hold: { turnX: { type: "open" }, turnZ: bounded(1) }, stance: UNSTATED }),
+      AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: worldAt({ x: 0, y: 0, z: z - foot }), b: facing(shifted(top, { y: -height, z: -foot })), hold: { turnX: OPEN, turnZ: bounded(1) }, stance: UNSTATED }),
       inHand.holds("mic", { a: onPart("mic", "head"), b: shifted(top, { y: STAND.sizes.clip + MIC }) }),
       AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: at(STAGE_START.id, 0.3), holds: [holds("right", height - 0.08), holds("left", height - 0.3)], arrives: 0.8, loads: 0.1, lasts, stance: UNSTATED, returns: [] }),
       ...phrases(1.2, change, belted),
       propAct.brings("the first phrase", STAGE_START, [stands(belted === 0 ? 6 : 0, 1.2)], 2.5), propAct.brings("the second phrase", at("the first phrase/end"), [stands(belted === 0 ? 0 : 6, change)], 2.5),
       propAct.keeps("stands again", at("the second phrase/end"), stands(0, 0.8)),
-      promised("it is nearer at full voice", here(), at(`the ${belted === 0 ? "first" : "second"} phrase/brought`), { type: "distance", from: worldAt({ x: 0, y: height, z }), to: top, along: { x: 0, y: 0, z: -1 } }, { least: 0.13, most: 0.17 }),
+      promised("it is nearer at full voice", here(), at(`the ${belted === 0 ? "first" : "second"} phrase/brought`), { type: "distance", from: worldAt({ x: 0, y: height, z }), to: top, along: AXES.back }, { least: 0.13, most: 0.17 }),
     ],
   });
 }

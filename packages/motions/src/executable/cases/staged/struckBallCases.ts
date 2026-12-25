@@ -5,7 +5,6 @@ import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
@@ -102,11 +101,11 @@ function baseballHit(): IStagedCase {
   const { gripTurn } = hitAct;
   return companyCase("sport-baseball-hit", {
     seconds: 3.6, persons: [{ id: "a", moves: true }],
-    things: () => [ballAct.ball("baseball"), inHand.placed(placeModel({ declaration: AutoMovieArchetypeBaseballBat.create({ location: here(), id: "bat", model: "s154", diameter: 0.064, handleDiameter: 2 * HANDLE }, 1), at: v(0, 0, 0) }))],
+    things: () => [ballAct.ball("baseball"), inHand.loose(AutoMovieArchetypeBaseballBat.create({ location: here(), id: "bat", model: "s154", diameter: 0.064, handleDiameter: 2 * HANDLE }, 1))],
     does: () => [
       strideWay({ side: "left", to: limbs.metres({ x: 0.2 }), loads: 0.5, sinks: 0.07 }), inHand.round("right", "bat", "primaryGrip", HANDLE),
       ...hitAct.hits({
-        end: strike, striker: { bodies: ["bat"] }, struck: { body: "ball", frame: onPart("ball", "grip"), radius: ballAct.RADIUS.baseball }, meets: v(0.08, 0.98, 0.86), toward: v(1, 0, 0), back: v(-0.5, 1.72, -0.2), through: v(0.6, 1.45, 0.3),
+        end: strike, striker: { bodies: ["bat"] }, struck: { body: "ball", frame: onPart("ball", "grip"), radius: ballAct.RADIUS.baseball }, meets: v(0.08, 0.98, 0.86), toward: AXES.left, back: v(-0.5, 1.72, -0.2), through: v(0.6, 1.45, 0.3),
         stands: { part: grip, turns: [gripTurn(v(0.7, 0.1, 0.7), v(-0.3, 0.85, -0.42)), gripTurn(v(1, 0, 0), v(0, 0, 1)), gripTurn(v(0, 0.2, -1), v(0.9, 0.3, 0.1))] },
         chest: [-45, 25, 60], leaves: 14, preparation: at("goes/plants"), delivery: 0.24, finish: 0.35, grips: [support],
       }),

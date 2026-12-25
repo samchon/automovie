@@ -1,5 +1,7 @@
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -139,7 +141,7 @@ function endOf(
       const [first, second, ...others] = moves.way.map(([x, z]) => ({ place: { x, y: 0, z } }));
       return {
         ...beside, type: "slides",
-        slides: { a: site, b: comes, hold: { ...hold, x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } }, way: { points: [first!, second!, ...others], attitude: { type: "free" }, pace: { type: "eased" } } },
+        slides: { a: site, b: comes, hold: { ...hold, x: OPEN, y: ZERO, z: OPEN }, way: { points: [first!, second!, ...others], attitude: { type: "free" }, pace: { type: "eased" } } },
       };
     }
     case "pats": {

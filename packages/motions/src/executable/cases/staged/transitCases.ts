@@ -156,7 +156,7 @@ function standing(): IStagedCase {
     seconds: 4.6, persons: [],
     things: (person) => {
       const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0.06, y: 0, z: 0.95 } });
-      return [inHand.placed(placeModel({ declaration: transitBus(), at: { x: 0, y: 0, z: 0 } })), { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: onPart("bus", "aisle") } } }];
+      return [inHand.loose(transitBus()), { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: onPart("bus", "aisle") } } }];
     },
     does: () => [
       goesWay("bus", { type: "world" }, [along(0, 0, 2.4), along(1.75, 4.2, 2.4), along(2.95, 5.64, 0), along(4.6, 5.64, 0)]),

@@ -7,7 +7,6 @@ import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -154,8 +153,8 @@ const STROKES = {
 
 function stroke(name: string, stated: IStroke, side: AutoMovieBodySide): IStagedCase {
   const { racket, speed, step, delivery, serves = false, backhand = false, shows } = stated;
-  const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(side === "left" ? -x : x, y, z);
-  const degrees = (value: number): number => (side === "left" ? -value : value);
+  const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(-x * outOf(side), y, z);
+  const degrees = (value: number): number => (-value * outOf(side));
   const other: AutoMovieBodySide = otherOf(side);
   const [meets, toward] = [mirrored(stated.meets), AutoMovieGeometryVector3.normalize(mirrored(stated.toward))];
   const [kind, size] = [RACKETS[racket].ball, RACKETS[racket].thickness];
@@ -194,13 +193,11 @@ const RACKETS = {
 
 function racketOf(kind: keyof typeof RACKETS): IPlacedModel {
   const { ball: _, radius: __, ...sizes } = RACKETS[kind];
-  return inHand.placed(placeModel({ declaration: AutoMovieArchetypeRacket.create({ ...sizes, location: here(), id: "racket", kind }, 1), at: v(0, 0, 0) }));
+  return inHand.loose(AutoMovieArchetypeRacket.create({ ...sizes, location: here(), id: "racket", kind }, 1));
 }
 
 function shuttle(): IPlacedModel {
-  return inHand.placed(placeModel({
-    declaration: AutoMovieArchetypeShuttlecock.create({ location: here(), id: "ball", corkDiameter: 2 * CORK, featherLength: 0.066, skirtDiameter: 0.063, mass: 0.005, rootWidth: 0.002, vaneThickness: 0.0005, vaneTipWidth: 0.012 }, 1), at: v(0, 0, 0),
-  }));
+  return inHand.loose(AutoMovieArchetypeShuttlecock.create({ location: here(), id: "ball", corkDiameter: 2 * CORK, featherLength: 0.066, skirtDiameter: 0.063, mass: 0.005, rootWidth: 0.002, vaneThickness: 0.0005, vaneTipWidth: 0.012 }, 1));
 }
 
 /** Metres from the middle of the cork to its nose. */

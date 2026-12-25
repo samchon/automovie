@@ -8,7 +8,6 @@ import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
@@ -117,9 +116,7 @@ function wipes(): IStagedCase {
     }),
     playRows("wears", feltCase.BEGIN, [[0, still(BREATH_FACES.weep)], [approach, BREATH_FACES.weep], [sum(WEEPING), BREATH_FACES.weep], [recover, still(BREATH_FACES.weep)]]),
     bursts("sobs", feltCase.BEGIN + approach, WEEPING),
-  ], undefined, () => [inHand.placed(placeModel({
-    declaration: AutoMovieArchetypeTissue.create({ location: here(), id: "tissue", length: 0.2, width: 0.2, thickness: 0.0004, mass: 0.0016 }), at: { x: 0, y: 0, z: 0 },
-  }))]);
+  ], undefined, () => [inHand.loose(AutoMovieArchetypeTissue.create({ location: here(), id: "tissue", length: 0.2, width: 0.2, thickness: 0.0004, mass: 0.0016 }))]);
 }
 
 /** The mouth opens for a shout, a scream, a call or a note, and the head goes back. */
@@ -174,7 +171,7 @@ function yawns(): readonly IStagedCase[] {
     }),
     handCase("distress-morning-stretch", {
       back: 1.4, wears: { ...BREATH_FACES.yawn, "chest.flexion": -6, "head.flexion": -8 },
-      strokes: [{ arrives: 1.6, lasts: 1, hands: Object.fromEntries(SIDES.map((side) => [side, { fingers: FINGERS.flat, at: { out: limbs.arm(0.28), up: limbs.arm(1.29), ahead: limbs.arm(0.14), fingers: { x: 0, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } } }])) }],
+      strokes: [{ arrives: 1.6, lasts: 1, hands: Object.fromEntries(SIDES.map((side) => [side, { fingers: FINGERS.flat, at: { out: limbs.arm(0.28), up: limbs.arm(1.29), ahead: limbs.arm(0.14), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } } }])) }],
       also: SIDES.map((side) => promised(`the ${side} wrist is over the crown`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Wrist`), along: AXES.up }, { least: 0 })),
     }),
   ];

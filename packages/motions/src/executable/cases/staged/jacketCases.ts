@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -127,7 +128,7 @@ function threads(id: string, from: IAutoMovieInstantReference, side: AutoMovieBo
 }
 
 const TILT = bounded(40);
-const SLEEVED: IAutoMovieDirections = { turnX: TILT, turnY: TILT, turnZ: { type: "open" } };
+const SLEEVED: IAutoMovieDirections = { turnX: TILT, turnY: TILT, turnZ: OPEN };
 
 /** The left hand lays the jacket on the shoulders, and then each arm goes through its sleeve. */
 function sleevesIn(): IStagedCase {

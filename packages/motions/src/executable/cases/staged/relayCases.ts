@@ -10,7 +10,6 @@ import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "../../../templates/interaction/handling/AutoMovieMotionExchange";
 import { AXES } from "./AXES";
@@ -41,7 +40,7 @@ export function relayCases(): readonly IStagedCase[] {
       AutoMovieMotionContact.hold({ id: "hands", location: here(), from: at(STAGE_START.id, REACHES), a: onPart("b", "leftPalm"), b: facing(onPart("a", "rightPalm")), hold: TOUCHES, arrives: ARRIVES, lasts: DWELL, stance: UNSTATED }),
       seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "hands/contact", { most: 0.05 }), seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "a goes/land15", { least: limbs.metre(0.2) }),
     ]),
-    relay("sport-relay-pass-baton", [inHand.placed(placeModel({ declaration: AutoMovieArchetypeRelayBaton.create({ location: here(), id: "baton", mass: 0.05 }, 1), at: { x: 0, y: 0, z: 0 } }))], baton),
+    relay("sport-relay-pass-baton", [inHand.loose(AutoMovieArchetypeRelayBaton.create({ location: here(), id: "baton", mass: 0.05 }, 1))], baton),
   ];
 }
 

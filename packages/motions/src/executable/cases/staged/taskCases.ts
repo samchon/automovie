@@ -74,7 +74,7 @@ function lined(name: string, { holds, end, first, stops, hold, also = [], ...sta
 
 /** A slender tool, which runs along its `+Z` to the tip. */
 function craftTool(id: string, kind: "paintbrush" | "needle" | "knittingNeedle"): IPlacedModel {
-  return inHand.placed(placeModel({ declaration: AutoMovieArchetypeCraftTool.create({ location: here(), id, kind }), at: { x: 0, y: 0, z: 0 } }));
+  return inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id, kind }));
 }
 
 /** Between the pads, with the palm over it and the fingers toward the tip. The site that holds it looks down. */

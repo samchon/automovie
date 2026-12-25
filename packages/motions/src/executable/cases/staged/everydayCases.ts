@@ -43,6 +43,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { shoulders } from "../../../internal/expression/shoulders";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { says } from "./says";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * What a person does all day: stands, shifts the weight, tilts the head, sits down and looks about,
@@ -58,15 +59,14 @@ export function everydayCases(): readonly IStagedCase[] {
   ];
 }
 
-const LOOSE = [0, 5] as const;
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const WEIGHT = [{ bodies: ["a"], from: "begin", to: null }] as const;
 
 /** The hips go over one foot, and back if asked. */
 function shifts(side: AutoMovieBodySide, returns: boolean): IStagedCase {
-  const over = { hips: limbs.legs({ x: 0.11 * outOf(side) }), arms: LOOSE } as const;
+  const over = { hips: limbs.legs({ x: 0.11 * outOf(side) }), arms: HANGING } as const;
   return setCase(`everyday-shift-weight-${side}${returns ? "-and-return" : ""}`, {
-    positions: [{ ...over, name: "shifted", arrives: 0.8 }, { ...over, name: "kept", arrives: 0.5 }, ...(returns ? [{ name: "returned", arrives: 0.8, hips: {}, arms: LOOSE } as const] : [])],
+    positions: [{ ...over, name: "shifted", arrives: 0.8 }, { ...over, name: "kept", arrives: 0.5 }, ...(returns ? [{ name: "returned", arrives: 0.8, hips: {}, arms: HANGING } as const] : [])],
     contacts: seatWay.feet(), balanced: WEIGHT, also: [seen.moved(onPart("a"), "set/begin", "set/shifted", side === "left" ? { least: limbs.leg(0.1), most: limbs.leg(0.12) } : { least: limbs.leg(-0.12), most: limbs.leg(-0.1) }, AXES.left)],
   });
 }
@@ -158,10 +158,10 @@ function types(way: "standing" | "seated" | "pause"): IStagedCase {
 
 /** The straight body leans on its back against a wall and stands up again. */
 function leansBack(): IStagedCase {
-  const [wall, leans] = [0.24, { hips: limbs.legs({ z: -0.08 }), chest: limbs.legs({ z: -0.14 }), arms: LOOSE }] as const;
+  const [wall, leans] = [0.24, { hips: limbs.legs({ z: -0.08 }), chest: limbs.legs({ z: -0.14 }), arms: HANGING }] as const;
   const face = shifted(worldAt({ x: 0, y: 1.3, z: -wall }), undefined, turnedBy("x", 90));
   return setCase("everyday-lean-back", {
-    beside: () => [], positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }],
+    beside: () => [], positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.8 }],
     contacts: [...seatWay.feet(), { a: face, b: onPart("a", "upperBack"), hold: { ...tilted(35), x: OPEN, y: ZERO, z: OPEN }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }],
     also: [seen.past("yoke", onPart("a"), AXES.ahead, ["set/contact", "set/release"], { most: limbs.leg(-0.033) }), seen.moved("sternum", "set/begin", "set/stood", { most: limbs.leg(0.021) })],
@@ -170,9 +170,9 @@ function leansBack(): IStagedCase {
 
 /** One forearm bears on a counter over straight legs. */
 function leansForearm(): IStagedCase {
-  const leans = { hips: limbs.legs({ x: 0.02, z: 0.03 }), chest: limbs.legs({ x: 0.03, z: 0.13 }), arms: LOOSE, hands: { left: { fingers: FINGERS.eased } } } as const;
+  const leans = { hips: limbs.legs({ x: 0.02, z: 0.03 }), chest: limbs.legs({ x: 0.03, z: 0.13 }), arms: HANGING, hands: { left: { fingers: FINGERS.eased } } } as const;
   return goesOn("everyday-lean-forearm", setCase("everyday-lean-forearm", {
-    positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }],
+    positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.8 }],
     contacts: [...seatWay.feet(), { a: tableAt.spot({ x: 0.2 }), b: onPart("a", "leftForearm"), hold: { ...tilted(70), x: SOME, y: ZERO, z: SOME }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }], also: [seen.past("yoke", onPart("a"), AXES.ahead, ["set/contact", "set/release"], { least: limbs.leg(0.033) })],
   }), { seconds: 0, tables: [tableAt({ x: 0, y: 1.05, z: 0.36 }, { kind: "counter" })], does: () => [] });
@@ -200,7 +200,7 @@ function layers(): readonly IStagedCase[] {
   const dejected: playRows.IShown = { "chest.flexion": 14, "neck.flexion": 10, "head.flexion": 6, ...shoulders({ up: -5, ahead: 8 }), ...FACES.defeated };
   const looks = (left: number, down: number): playRows.IShown => ({ "leftEye.twist": left, "rightEye.twist": left, "leftEye.flexion": down, "rightEye.flexion": down });
   const drifts = (name: string, places: readonly (readonly [x: number, z: number])[], each: number, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase => setCase(`layer-${name}`, {
-    positions: places.map(([x, z], index) => ({ name: `sway${index}`, arrives: each, hips: limbs.legs({ x, z }), arms: LOOSE })), contacts: seatWay.feet(), balanced: WEIGHT, also,
+    positions: places.map(([x, z], index) => ({ name: `sway${index}`, arrives: each, hips: limbs.legs({ x, z }), arms: HANGING })), contacts: seatWay.feet(), balanced: WEIGHT, also,
   });
   const nods: playRows.IShown = { "head.flexion": 5, ...pair({ browOuterUp: 0.2 }), browInnerUp: 0.3 };
   return [
@@ -234,7 +234,7 @@ function laughs(): IStagedCase {
     does: () => [
       propAct.takes({
         id: "picks", from: BEGIN, thing: "load", grip: barGrip.join("right", { on: onPart("load", "rightGrip"), radius: 0.018 }), lies: tableAt.spot(), clear: 0.08, arrives: 0.4, loads: 0.2,
-        closes: { side: "right", digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, carry: comesTo(load, worldAt({ ...place, y: 0.95 }), 0.55), stays: null,
+        closes: { side: "right", ...propAct.WHOLE_HAND }, carry: comesTo(load, worldAt({ ...place, y: 0.95 }), 0.55), stays: null,
       }),
       playRows("laughs", 1.5, [...pulsed({ "chest.flexion": 0, ...shoulders({}) }, [{ "chest.flexion": 8, ...shoulders({ up: 8 }) }], { count: 4, seconds: 0.3 })]), playRows("grins", 1.3, [[0, still(FACES.grin)], [0.3, FACES.grin], [1, FACES.grin], [0.4, still(FACES.grin)]]),
       seen.bent("chest", "laughs/key1", 6, 10),

@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeChopsticks, AutoMovieArchetypeFork, AutoMovieArchetypeScissors, AutoMovieArchetypeSpoon, AutoMovieArchetypeTableKnife, AutoMovieArchetypeWheelService } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
@@ -144,7 +146,7 @@ function opens(name: "jar" | "bottle", vessel: IRound, lid: Omit<IRound, "length
       propAct.leads("opens", BEGIN, rim, [[over(0.04, -30), 0.7], [over(0, -30), 0.25], [over(risen, 30), 0.6], [over(0.04, 30), 0.35]], within(4)),
       {
         type: "relation", id: "on the thread", location: here(), during: threaded, meet: "frames", a: mouth, b: rim,
-        hold: { x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "held", value: 0 }, turnX: { type: "held", value: 0 }, turnY: { type: "open" }, turnZ: { type: "held", value: 0 } },
+        hold: { x: ZERO, y: OPEN, z: ZERO, turnX: ZERO, turnY: OPEN, turnZ: ZERO },
       },
       {
         type: "coupling", id: "thread", location: here(), during: threaded,

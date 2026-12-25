@@ -53,7 +53,7 @@ function bows(): readonly IStagedCase[] {
       ...bowed(polite), back: polite.rises,
       strokes: [{
         arrives: polite.lowers, lasts: polite.stays, meets: [["rightPalm", facing(onPart("a", "leftHandBack")), tilted(20)]],
-        hands: { left: { fingers: FINGERS.flat, at: { out: limbs.arm(0.07), up: limbs.arm(-0.57), ahead: limbs.arm(0.29), fingers: { x: -0.8, y: -0.6, z: 0 }, palm: { x: 0, y: 0, z: -1 } } }, right: { fingers: FINGERS.flat } },
+        hands: { left: { fingers: FINGERS.flat, at: { out: limbs.arm(0.07), up: limbs.arm(-0.57), ahead: limbs.arm(0.29), fingers: { x: -0.8, y: -0.6, z: 0 }, palm: AXES.back } }, right: { fingers: FINGERS.flat } },
       }],
     }),
     touchCase("gesture-bow-formal", {

@@ -10,7 +10,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -40,6 +39,7 @@ import { standsStill } from "./standsStill";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 import { withThings } from "./withThings";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Somebody helps another one down on a seat or up from a seat or the floor, offers an arm, and pats
@@ -53,7 +53,6 @@ export function helpCases(): readonly IStagedCase[] {
 
 type IHolds = AutoMovieMotionGrappling.IClinch["holds"];
 
-const HANGING = [0, 5] as const;
 
 /** A helper who faces the person, holds them between two moments and leans back a little against the weight. */
 function helped(name: string, shown: IStagedCase, { z, holds, from, arrives, lasts }: { readonly z: number; readonly holds: IHolds; readonly from: IAutoMovieInstantReference; readonly arrives: IAutoMovieInstantReference; readonly lasts: IAutoMovieInstantReference }): IStagedCase {
@@ -135,9 +134,7 @@ function carried(name: string, seconds: number, lies: IAutoMovieFrameOffset, doe
 }
 
 function infant(): IPlacedModel {
-  return inHand.placed(placeModel({
-    declaration: AutoMovieArchetypeInfant.create({ location: here(), id: "infant", length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }), at: { x: 0, y: 0, z: 0 },
-  }));
+  return inHand.loose(AutoMovieArchetypeInfant.create({ location: here(), id: "infant", length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }));
 }
 
 /** Upright at the left shoulder with the face over it. The other hand pats the back four times. */

@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStagePrimingWire, AutoMovieArchetypeStageSpongeRammer } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -114,7 +115,7 @@ function primed(): IStagedCase {
     seconds: 2.8, persons: [{ id: "a", ...POSTS.n3 }], things: () => [gun(), primer(), friction()],
     does: () => [
       ...stands(), inHand.holds("friction", { a: onPart("friction"), b: shifted(head, undefined, turnedBy("z", 90)) }), inHand.holds("primer", { a: b, b: a }, at("seats/leaves")), closes("primer closes", "a", "right", "pinched", STAGE_START, at("seats/leaves")),
-      propAct.puts({ id: "seats", from: BEGIN, thing: "primer", on: shifted(VENT, { y: HEAD - TUBE.length }), hold: { turnY: { type: "open" } }, arrives: 1.2, clear: TUBE.length }),
+      propAct.puts({ id: "seats", from: BEGIN, thing: "primer", on: shifted(VENT, { y: HEAD - TUBE.length }), hold: { turnY: OPEN }, arrives: 1.2, clear: TUBE.length }),
       seen.apart(head, VENT, "seats/end", { most: HEAD + 0.002 }), seen.apart("rightPalm", VENT, "seats/end", { least: 0.15 }),
     ],
   });
@@ -145,10 +146,10 @@ function traversed(): IStagedCase {
     seconds: 4, persons: [{ id: "a", ...POSTS.trail }], things: () => [gun()],
     does: () => [
       ...JOINTS.map((joint) => jointKept("gun", joint, 0)),
-      AutoMovieMotionContact.hold({ id: "gun turns", location: here(), from: STAGE_START, a: held(root, STAGE_START), b: root, hold: { turnY: { type: "open" } }, lasts: null, stance: UNSTATED }),
+      AutoMovieMotionContact.hold({ id: "gun turns", location: here(), from: STAGE_START, a: held(root, STAGE_START), b: root, hold: { turnY: OPEN }, lasts: null, stance: UNSTATED }),
       follows("takes", BEGIN, barGrip.join("right", { on: handle, radius: 0.022, turn: 180 }), 1, 1.5), closes("right closes", "a", "right", "gripped", BEGIN, at("takes/end")), goesBack("a", "right", at("takes/end")),
       AutoMovieMotionReach.bring({
-        id: "draws", location: here(), from: at("takes/contact"), end: handle, target: shifted(held(handle, STAGE_START), { z: 0.12 }), hold: { x: { type: "open" }, y: { type: "open" } }, arrives: 1.2, stays: null, stance: UNSTATED,
+        id: "draws", location: here(), from: at("takes/contact"), end: handle, target: shifted(held(handle, STAGE_START), { z: 0.12 }), hold: { x: OPEN, y: OPEN }, arrives: 1.2, stays: null, stance: UNSTATED,
       }),
       seen.apart("rightPalm", handle, ["takes/contact", "takes/end"], { most: 0.05 }), seen.moved(MUZZLE, "takes/contact", "draws/arrival", { least: -0.055, most: -0.03 }, AXES.left),
     ],
@@ -214,7 +215,7 @@ function drill(name: string, word: number | null): IStagedCase {
       // The staff is out of the way while the shot is loaded.
       AutoMovieMotionReach.bring({ ...propAct.comes(onPart("staff", "sponge"), worldAt({ x: 0.3, y: 1.4, z: 1.15 }), 0.6), id: "staff waits", location: here(), from: at("sponges/end"), stays: at("loads/end"), stance: UNSTATED }),
       AutoMovieMotionReach.bring({ ...propAct.comes(onPart("staff", "sponge"), worldAt({ x: 0.45, y: 1.4, z: 1.4 }), 0.8), id: "staff is clear", location: here(), from: at("rams/end"), stays: null, stance: UNSTATED }),
-      ...loads({ person: "n2", id: "loads", from: at("sponges/end") }, at("rams/begin")), ...rams({ person: "n1", id: "rams", from: at("loads/end") }, { b: facing(ROUND), hold: { turnY: { type: "open" } } }, fire), ...pricks({ person: "n3", id: "pricks", from: at("rams/end") }),
+      ...loads({ person: "n2", id: "loads", from: at("sponges/end") }, at("rams/begin")), ...rams({ person: "n1", id: "rams", from: at("loads/end") }, { b: facing(ROUND), hold: { turnY: OPEN } }, fire), ...pricks({ person: "n3", id: "pricks", from: at("rams/end") }),
       ...points({ person: "gunner", id: "points", from: at("pricks/end") }, 90), ...pulls({ person: "n4", id: "pulls", from: begins }), ...breaks(fire),
       // Both go back from the breech first, and then out behind the wheel.
       standsUntil("gunner", at("gunner clears/begin")), standsUntil("n3", at("n3 clears/begin")), clears("gunner", at("gunner right goes home/end"), [{ z: -1.45 }]), clears("n3", at("gunner clears/land2"), [{ x: -0.65 }, { x: -0.65, z: -1.05 }]),
@@ -237,7 +238,7 @@ function sponges(duty: IDuty): IDoes {
 /** The staff is turned end for end about the right hand, and its other end drives the shot. */
 function rams(duty: IDuty, round: { readonly b: IAutoMovieMotionJoin["b"]; readonly hold: NonNullable<IAutoMovieMotionJoin["hold"]> } = { b: onPart("shot", "body"), hold: propAct.ANYHOW }, holds: IAutoMovieInstantReference | null = null): IDoes {
   return strokes(duty, "rammer", {
-    guide: { a: MUZZLE, b: round.b, hold: { ...round.hold, y: { type: "open" } } }, between: { a: { bodies: ["staff"] }, b: { bodies: ["shot"] } }, law: { type: "solid" }, holds,
+    guide: { a: MUZZLE, b: round.b, hold: { ...round.hold, y: OPEN } }, between: { a: { bodies: ["staff"] }, b: { bodies: ["shot"] } }, law: { type: "solid" }, holds,
   });
 }
 
@@ -257,7 +258,7 @@ function strokes({ person, id, from }: IDuty, end: "sponge" | "rammer", pushes: 
 /** The shot is put just into the mouth, where it stays until a moment. `null`, to the end. */
 function loads({ person, id, from }: IDuty, stays: IAutoMovieInstantReference | null): IDoes {
   return [AutoMovieMotionHandling.putDown({
-    id, location: here(), from, grip: null, place: { a: shifted(MUZZLE, { y: -0.05 }), b: ROUND, clear: 0.12 + CHARGE.length, hold: { turnY: { type: "open" } } },
+    id, location: here(), from, grip: null, place: { a: shifted(MUZZLE, { y: -0.05 }), b: ROUND, clear: 0.12 + CHARGE.length, hold: { turnY: OPEN } },
     arrives: 0.9, releases: 0.2, opens: null, returns: goesHome({ person }), stays, stance: UNSTATED,
   })];
 }
@@ -385,7 +386,7 @@ const ROLLS = ["recoil", "leftSpin", "rightSpin"] as const;
 const JOINTS = [...ROLLS, "screw", "lanyard"] as const;
 
 /** A tool in a bore or in the vent goes along it and may turn about it. */
-const ALONG = { y: { type: "open" }, turnY: { type: "open" } } as const;
+const ALONG = { y: OPEN, turnY: OPEN } as const;
 
 /** The primer: its long tube of 1.75 in, a width and a mass that are chosen, and metres of it that stay above the vent. */
 const TUBE = { length: 1.75 * 0.0254, diameter: 0.0048, mass: 0.004 } as const;

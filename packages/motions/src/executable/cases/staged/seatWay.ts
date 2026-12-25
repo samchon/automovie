@@ -1,5 +1,6 @@
 import type { IAutoMovieFrameReference } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -15,6 +16,7 @@ import { seatOf } from "./seatOf";
 import type { setCase } from "./setCase";
 import type { sized } from "../../../internal/whole-body/sized";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -39,7 +41,7 @@ export namespace seatWay {
   export function sitting(ahead: sized.ILength = 0): IPose {
     const chest = onPart("a", "chest");
     const over = shifted(held(chest, STAGE_START), limbs.legs({ z: BACK }));
-    return { hips: limbs.legs({ y: LOW, z: BACK }), chest: null, feet: [{ frame: chest, in: over, place: { x: 0, z: ahead }, spread: { distance: 0.04, angle: 15 } }], arms: LOOSE };
+    return { hips: limbs.legs({ y: LOW, z: BACK }), chest: null, feet: [{ frame: chest, in: over, place: { x: 0, z: ahead }, spread: { distance: 0.04, angle: 15 } }], arms: HANGING };
   }
 
   /** The body that still stands and bends over the feet, with the hips on their way to the seat. */
@@ -59,13 +61,13 @@ export namespace seatWay {
 
   /** The body on both feet, ahead of where it sat. */
   export function risen(): IPose {
-    return { hips: limbs.legs({ y: -LOW, z: -BACK }), chest: limbs.legs({ z: -BACK }), arms: LOOSE };
+    return { hips: limbs.legs({ y: -LOW, z: -BACK }), chest: limbs.legs({ z: -BACK }), arms: HANGING };
   }
 
   /** The seat bears the body where it then is. */
   export function bears(span: Pick<IContact, "from" | "to" | "sets">, on: IAutoMovieFrameReference = seatOf.TOP): IContact {
     const kept = { type: "kept", at: span.from === "begin" ? STAGE_START : at(`set/${span.from}`) } as const;
-    return { a: on, b: onPart("a", "seat"), hold: { ...tilted(50), x: kept, y: { type: "held", value: 0 }, z: kept }, ...span };
+    return { a: on, b: onPart("a", "seat"), hold: { ...tilted(50), x: kept, y: ZERO, z: kept }, ...span };
   }
 
   /** Both feet stay where they are to the end. */
@@ -85,5 +87,4 @@ export namespace seatWay {
     };
   }
 
-  const LOOSE = [0, 5] as const;
 }

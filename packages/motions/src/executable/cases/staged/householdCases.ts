@@ -122,7 +122,7 @@ function inhales(): IStagedCase {
     seconds: 5, tables: [shelf()], things: () => [lying(AutoMovieArchetypeInhaler.create({ location: here(), id: "inhaler", width, travel, mass: 0.03 }), { at: SHELF, facing: 180 })],
     does: () => [
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "inhaler", grip: gripOf({ on: onPart("inhaler", "grip"), out: { x: 0, y: 0, z: -1 }, fingers: AXES.up, at: { x: 0, y: 0, z: -width / 2 }, before: { y: 0.01, z: 0.05 } }), lies: onShelf, base: "foot", arrives: 0.7, clear: 0.06,
+        id: "takes", from: BEGIN, thing: "inhaler", grip: gripOf({ on: onPart("inhaler", "grip"), out: AXES.back, fingers: AXES.up, at: { x: 0, y: 0, z: -width / 2 }, before: { y: 0.01, z: 0.05 } }), lies: onShelf, base: "foot", arrives: 0.7, clear: 0.06,
         closes: { digits: ["Thumb", "Middle", "Ring"], open: "cupped" },
       }),
       propAct.brings("inhales", at("takes/end"), [propAct.comes(piece, lips, 0.8, propAct.within(12))], 1.6), propAct.leads("lowers", at("inhales/end"), onPart("inhaler"), [[worldAt({ x: -0.2, y: 1.05, z: 0.32 }), 0.7]], nearly(20)),

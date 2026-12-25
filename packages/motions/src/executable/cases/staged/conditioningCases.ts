@@ -33,6 +33,7 @@ import { onSides } from "./onSides";
 import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
 import { setCase } from "./setCase";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -54,11 +55,11 @@ function aSkip(lead: AutoMovieBodySide): IStagedCase {
     positions: turns.flatMap((side): readonly setCase.IPosition[] => {
       const [n, x]: readonly [string, number] = [named(side), 0.07 * outOf(otherOf(side))];
       const knee = (rise: number): IPose["feet"] => [floorWay.raised(`${side}LowerLeg`, limbs.metres({ y: 0.865 + rise, z: 0.42 })), floorWay.raised(`${side}Foot`, limbs.metres({ y: 0.44 + rise, z: 0.35 }))];
-      const arms: Pick<IPose, "arms" | "hands"> = { arms: LOOSE, hands: { [side]: { fingers: FINGERS.eased, at: armAt(-20, 90) }, [otherOf(side)]: { fingers: FINGERS.eased, at: armAt(45, 90) } } };
+      const arms: Pick<IPose, "arms" | "hands"> = { arms: HANGING, hands: { [side]: { fingers: FINGERS.eased, at: armAt(-20, 90) }, [otherOf(side)]: { fingers: FINGERS.eased, at: armAt(45, 90) } } };
       return [
         { hips: limbs.metres({ x, y: -0.06 }), ...arms, feet: knee(-0.06), name: `loaded${n}`, arrives: 0.25 }, { hips: limbs.metres({ x, y: 0.04 }), ...arms, feet: knee(0.04), name: `takeoff${n}`, arrives: 0.13 },
         { hips: null, ...arms, feet: knee(0.04 + APEX), name: `apex${n}`, arrives: HOP / 2 }, { hips: null, ...arms, feet: knee(0.04), name: `landed${n}`, arrives: HOP / 2 },
-        { hips: limbs.metres({ x, y: -0.05 }), ...arms, feet: knee(-0.05), sets: `landed${n}`, name: `absorbed${n}`, arrives: 0.13 }, { hips: {}, arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: armAt(10, 60) }), name: `down${n}`, arrives: 0.2 },
+        { hips: limbs.metres({ x, y: -0.05 }), ...arms, feet: knee(-0.05), sets: `landed${n}`, name: `absorbed${n}`, arrives: 0.13 }, { hips: {}, arms: HANGING, hands: onSides({ fingers: FINGERS.eased, at: armAt(10, 60) }), name: `down${n}`, arrives: 0.2 },
       ];
     }),
     contacts: turns.flatMap((side, index): readonly IContact[] => {
@@ -85,7 +86,7 @@ function aSkip(lead: AutoMovieBodySide): IStagedCase {
 
 /** Both feet on the pedals of a bike that stands, which turn twice in two seconds. */
 function cycling(): IStagedCase {
-  const pose: IPose = { hips: {}, chest: limbs.metres({ z: 0.155 }), arms: LOOSE, hands: GRIPPED };
+  const pose: IPose = { hips: {}, chest: limbs.metres({ z: 0.155 }), arms: HANGING, hands: GRIPPED };
   const ride = ["set/drive1", "set/pedalled"] as const;
   return satCase("machine-cycling", { on: { x: 0, y: 0.8, z: -0.2 }, sole: 0.32 }, {
     positions: [{ ...pose, name: "ready", arrives: 1.4 }, { ...pose, name: "drive1", arrives: 0.3 }, { ...pose, name: "half1", arrives: 0.5 }, { ...pose, name: "drive2", arrives: 0.5 }, { ...pose, name: "pedalled", arrives: 1 }],
@@ -117,15 +118,15 @@ function cycling(): IStagedCase {
 function rowing(): IStagedCase {
   // The machine fixes the foot plates. The hips, the chest over them and the handle go so far from there as the legs, the trunk and the arms are long.
   const at = (hips: number, lean: number, handle: number | null): IPose => ({
-    over: { z: PLATES - ROWER }, hips: limbs.metres({ z: hips }), chest: limbs.metres({ z: hips + lean }), arms: LOOSE, hands: GRIPPED,
+    over: { z: PLATES - ROWER }, hips: limbs.metres({ z: hips }), chest: limbs.metres({ z: hips + lean }), arms: HANGING, hands: GRIPPED,
     ...(handle === null ? {} : { feet: [{ frame: shifted(onPart("machine", "leftGrip"), { x: -0.125 }), in: shifted({ type: "world" }, { z: PLATES }), place: { x: 0, z: limbs.metre(handle) }, spread: { distance: 0.03, angle: 10 } }] }),
   });
   const [caught, driven, finished, away]: readonly [IPose, IPose, IPose, IPose] = [at(-0.51, 0.13, 0.14), at(-0.93, 0.045, -0.4), at(-0.93, -0.065, -0.79), at(-0.93, 0.045, -0.42)];
-  const raised = (side: AutoMovieBodySide): IPose => ({ hips: {}, arms: LOOSE, feet: [floorWay.raised(`${side}Foot`, { y: 0.48, z: 0.5 })] });
+  const raised = (side: AutoMovieBodySide): IPose => ({ hips: {}, arms: HANGING, feet: [floorWay.raised(`${side}Foot`, { y: 0.48, z: 0.5 })] });
   const handle = onPart("machine", "leftGrip");
   return satCase("machine-rowing", { on: { x: 0, y: SEAT, z: ROWER } }, {
     positions: [
-      { ...raised("right"), name: "rightUp", arrives: 0.5 }, { hips: {}, arms: LOOSE, name: "rightOn", arrives: 0.4 }, { ...raised("left"), name: "leftUp", arrives: 0.5 }, { hips: {}, arms: LOOSE, name: "leftOn", arrives: 0.4 }, { ...at(-0.51, 0.13, null), name: "catch1", arrives: 0.9 },
+      { ...raised("right"), name: "rightUp", arrives: 0.5 }, { hips: {}, arms: HANGING, name: "rightOn", arrives: 0.4 }, { ...raised("left"), name: "leftUp", arrives: 0.5 }, { hips: {}, arms: HANGING, name: "leftOn", arrives: 0.4 }, { ...at(-0.51, 0.13, null), name: "catch1", arrives: 0.9 },
       ...TWICE.flatMap((n) => [{ ...driven, name: `legsEnd${n}`, arrives: 0.6 }, { ...finished, name: `finish${n}`, arrives: 0.4 }, { ...away, name: `handsAway${n}`, arrives: 0.4 }, { ...caught, name: n === 1 ? "catch2" : "returned", arrives: 0.8 }]),
     ],
     contacts: [
@@ -151,8 +152,8 @@ function rowing(): IStagedCase {
 /** Three jumps over a rope that goes round once for each, turned by hands that stay beside the hips. */
 function jumpRope(): IStagedCase {
   // A bar along the way of the hands, with both thumbs in.
-  const turns: handAt.IPlace = { from: "world", out: limbs.metre(0.386), up: limbs.metre(0.99), ahead: limbs.metre(0.05), fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } };
-  const pose: Pick<IPose, "arms" | "hands"> = { arms: LOOSE, hands: onSides({ fingers: FINGERS.gripped, at: turns }) };
+  const turns: handAt.IPlace = { from: "world", out: limbs.metre(0.386), up: limbs.metre(0.99), ahead: limbs.metre(0.05), fingers: AXES.ahead, palm: AXES.down };
+  const pose: Pick<IPose, "arms" | "hands"> = { arms: HANGING, hands: onSides({ fingers: FINGERS.gripped, at: turns }) };
   const flight: number = 0.25;
   const apex: number = (STAGE_GRAVITY * flight ** 2) / 8;
   const rest = (part: string, n: number): IContact => footing(part, {}, { from: n === 1 ? "begin" : `landed${n - 1}`, to: part.endsWith("Heel") ? `low${n}` : `takeoff${n}`, sets: null });
@@ -217,7 +218,6 @@ const SEAT: number = 0.3556;
 const ROWER: number = 0.05;
 const PLATES: number = 0.76;
 
-const LOOSE = [0, 5] as const;
 const GRIPPED = onSides({ fingers: FINGERS.gripped });
 const KEPT = { type: "kept", at: at(STAGE_START.id) } as const;
 

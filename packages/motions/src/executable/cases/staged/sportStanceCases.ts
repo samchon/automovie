@@ -1,11 +1,11 @@
 import { AutoMovieArchetypeBaseballBat, AutoMovieArchetypeRacket } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieModelDeclaration, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { v } from "../../../internal/statement/v";
 import { bounded } from "../../../internal/statement/bounded";
@@ -71,7 +71,7 @@ interface IAddress {
 function addressed(name: string, { model, grip, other, radii: [right, left], width, sinks, place, turn, chest, shows }: IAddress): IStagedCase {
   const [tool, support] = [onPart(model.id, grip), onPart(model.id, other)];
   return companyCase(name, {
-    seconds: 3, persons: [{ id: "a", moves: true }], things: () => [inHand.placed(placeModel({ declaration: model, at: v(0, 0, 0) }))],
+    seconds: 3, persons: [{ id: "a", moves: true }], things: () => [inHand.loose(model)],
     does: () => [
       strideWay({ side: "left", to: limbs.metres({ x: width - 0.18 }), loads: 0.4, bears: 0.5, sinks, share: 0.5 }), inHand.round("right", model.id, grip, right),
       ...propAct.steadies("left hand closes", "left", at(STAGE_START.id, 0.3), barGrip.join("left", { on: support, radius: left, turn: 180 }), 0.6, null),
@@ -93,7 +93,7 @@ function splitStep(): IStagedCase {
     ],
     contacts: SIDES.flatMap((side) => [
       footing(`${side}Heel`, {}, { from: "begin", to: "low", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "takeoff", sets: null }),
-      stanceWay.placed(side, { x: side === "left" ? WIDER : -WIDER }, { from: "land", to: null, sets: "takeoff" }, limbs.legOf("a")),
+      stanceWay.placed(side, { x: WIDER * outOf(side) }, { from: "land", to: null, sets: "takeoff" }, limbs.legOf("a")),
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "low" }, { bodies: ["a"], from: "absorbed", to: null }],
     also: [

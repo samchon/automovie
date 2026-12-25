@@ -52,7 +52,7 @@ export function reachCases(): readonly IStagedCase[] {
             }),
             // The handle lies below a hand that hangs at the side.
             promised("the hips sink", here(), at("takes/contact"), {
-              type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: { x: 0, y: 1, z: 0 },
+              type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.up,
             }, { most: limbs.leg(-0.022) }),
           ],
         };
@@ -76,7 +76,7 @@ export function reachCases(): readonly IStagedCase[] {
                   ...["Middle", "Ring", "Little"].map((digit) => ({ coordinate: { body: "a", of: `right${digit}Proximal`, axis: "flexion" }, value: 80, spread: 2 })),
                 ],
               }],
-              aims: [{ frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: fromChest({ x: -0.2, y: 0.15, z: 1.2 }), within: 2, arrives: 0.6 }],
+              aims: [{ frame: tip, axis: AXES.up, toward: fromChest({ x: -0.2, y: 0.15, z: 1.2 }), within: 2, arrives: 0.6 }],
               returns: [{ end: tip, target: held(tip, STAGE_START), arrives: 0.4, stance: UNSTATED }],
             }),
             promised("the finger is raised", here(), at("points/stroke0"), { type: "distance", from: held(tip, STAGE_START), to: tip }, { least: limbs.metre(0.3) }),
@@ -97,7 +97,7 @@ export function reachCases(): readonly IStagedCase[] {
         return {
           seconds: 1.3, bodies: [GROUND, placed.body], declarations: [placed.declaration], misses: ["points/way/points"],
           statements: [AutoMovieMotionReach.look({
-            id: "points", location: here(), from: STAGE_START, frame: onPart("a", "rightIndexTip"), axis: { x: 0, y: 1, z: 0 },
+            id: "points", location: here(), from: STAGE_START, frame: onPart("a", "rightIndexTip"), axis: AXES.up,
             toward: fromChest({ x: 0, y: 0.1, z: -0.5 }), within: 2, arrives: 0.6, lasts: 0.4,
             by: ["x", "y", "twist"].map((axis) => ({ body: "a", of: "rightUpperArm", axis })),
           })],

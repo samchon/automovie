@@ -93,7 +93,7 @@ function poursAndServes(): IStagedCase {
     does: () => [
       propAct.shapes("spreads", BEGIN, "left", FINGERS.cupped, 0.5, at("puts bag/leaves")),
       propAct.takes({
-        id: "takes bag", from: BEGIN, thing: "bag", lies: worldAt(place), arrives: 0.7, closes: { side: "left", digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" },
+        id: "takes bag", from: BEGIN, thing: "bag", lies: worldAt(place), arrives: 0.7, closes: { side: "left", ...propAct.WHOLE_HAND },
         grip: gripOf({ side: "left", on: onPart("bag"), at: { x: bagWidth / 2, y: bagHeight / 2, z: 0 }, out: AXES.left, fingers: AXES.ahead, before: {} }),
         holds: at("puts bag/leaves"), carry: comesTo(onPart("bag"), worldAt({ ...place, y: TOP + 0.15 }), 0.3),
       }),
@@ -131,7 +131,7 @@ function scoopsAndServes(): IStagedCase {
       propAct.takes({
         id: "takes scoop", from: BEGIN, thing: "scoop", lies: bowlAt(lies), arrives: 0.7, holds: at("puts scoop/leaves"), stays: null,
         grip: barGrip.join("right", { on: shifted(onPart("scoop"), { y: cupDepth - handleThickness / 2, z: cupDiameter / 2 + handleLength / 2 }, turnedBy("y", 90)), radius: handleThickness / 2, hold: "firm" }),
-        closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" },
+        closes: propAct.WHOLE_HAND,
       }),
       propAct.passes("scoops", at("takes scoop/lifts"), strokes),
       // The scoop comes up out of the food with its cup full.

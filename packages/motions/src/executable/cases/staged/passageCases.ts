@@ -59,7 +59,7 @@ function carried(name: string, seconds: number, does: () => readonly (IAutoMovie
         declaration: AutoMovieArchetypeHolster.create({ location: here(), id: "sheath", kind: "sheath", blade: "knife", length: 0.34, width: 0.045, thickness: 0.016, wall: 0.004, throat: 0.04, throatLip: 0.006, mass: 0.1 }, 1),
         at: { x: -0.25, y: 0.6, z: 0.25 }, fixed: true,
       }),
-      inHand.placed(placeModel({ declaration: AutoMovieArchetypeSword.create({ location: here(), id: "knife", kind: "knife", bladeLength: BLADE, bladeWidth: 0.028, hiltLength: 0.12, balance: 0.02, mass: 0.28 }, 1), at: { x: 0, y: 0, z: 0 } })),
+      inHand.loose(AutoMovieArchetypeSword.create({ location: here(), id: "knife", kind: "knife", bladeLength: BLADE, bladeWidth: 0.028, hiltLength: 0.12, balance: 0.02, mass: 0.28 }, 1)),
     ],
     does,
   });

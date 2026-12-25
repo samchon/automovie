@@ -8,7 +8,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
@@ -41,6 +40,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { bounded } from "../../../internal/statement/bounded";
 import { turnCase } from "./turnCase";
 import { withThings } from "./withThings";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Poses for a lens at eye height three metres ahead: a model who turns the trunk out of the line,
@@ -117,7 +117,7 @@ function posed(name: string, { turn, back, hips, wears, meets = [], hands = {}, 
       ...(steps ? [{ name: "loads", arrives: 0.35, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms }, { name: "steps", arrives: 0.3, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms, feet: [lifted] }] : []),
       { ...shown, name: "posed", arrives: steps ? 0.35 : 0.8, feet: trunk(hips) }, { ...shown, name: "kept", arrives: 1.8, feet: trunk(hips) },
       ...(steps ? [{ name: "unloads", arrives: 0.35, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms }, { name: "returns", arrives: 0.3, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms, feet: [lifted] }] : []),
-      { name: "home", arrives: steps ? 0.35 : 0.8, hips: {}, arms: [0, 5] },
+      { name: "home", arrives: steps ? 0.35 : 0.8, hips: {}, arms: HANGING },
     ],
     contacts: FOOT_PARTS.flatMap((part) => [
       footing(`right${part}`, {}, { from: "begin", to: null, sets: null }),
@@ -171,7 +171,7 @@ function beforeStand(): IStagedCase {
 }
 
 function phone(): IPlacedModel {
-  return inHand.placed(placeModel({ declaration: AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }), at: { x: 0, y: 0, z: 0 } }));
+  return inHand.loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }));
 }
 
 /** The front of the phone looks at the face from a place, upright. */
@@ -201,7 +201,7 @@ function onStick(): IStagedCase {
   const screen = onPart("phone", "face");
   return companyCase("showcase-selfie-stick", {
     seconds: 4.1,
-    things: () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeSelfieStick.create({ location: here(), id: "stick", ...AutoMovieArchetypeSelfieStick.REFERENCE }), at: { x: 0, y: 0, z: 0 } })), phone()],
+    things: () => [inHand.loose(AutoMovieArchetypeSelfieStick.create({ location: here(), id: "stick", ...AutoMovieArchetypeSelfieStick.REFERENCE })), phone()],
     does: () => [
       inHand.round("left", "stick", "grip", 0.014, { turn: 180 }), propAct.shapes("closes", STAGE_START, "left", FINGERS.gripped, 0.2, null), jointKept("stick", "extension", 0.5), jointKept("stick", "clampPitch", 90),
       inHand.holds("phone", { a: onPart("phone"), b: shifted(onPart("stick", "phoneMount"), undefined, turnedBy("y", -90)) }),

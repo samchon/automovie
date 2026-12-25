@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeExerciseMat } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -26,6 +27,7 @@ import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { tumbleWay } from "./tumbleWay";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -124,15 +126,15 @@ function getsUp(): IStagedCase {
 /** Onto the left knee, onto all fours, down over the left hip and onto the back. */
 function goesDown(): IStagedCase {
   const [knee, back, side] = [-0.398, -0.946, 0.43] as const;
-  const over = { hips: limbs.legs({ x: -0.075 }), arms: LOOSE } as const;
-  const fours: IPose = { hips: limbs.legs({ y: -0.473, z: knee }), chest: limbs.legs({ z: knee + 0.323 }), arms: LOOSE, hands: FREE };
-  const lying: IPose = { hips: limbs.legs({ x: side, y: -0.892, z: -0.484 }), chest: limbs.legs({ x: side, z: -0.806 }), arms: LOOSE, feet: [floorWay.chestUp(limbs.leg(0.118))] };
+  const over = { hips: limbs.legs({ x: -0.075 }), arms: HANGING } as const;
+  const fours: IPose = { hips: limbs.legs({ y: -0.473, z: knee }), chest: limbs.legs({ z: knee + 0.323 }), arms: HANGING, hands: FREE };
+  const lying: IPose = { hips: limbs.legs({ x: side, y: -0.892, z: -0.484 }), chest: limbs.legs({ x: side, z: -0.806 }), arms: HANGING, feet: [floorWay.chestUp(limbs.leg(0.118))] };
   const tucked = (which: AutoMovieBodySide, from: string): readonly IContact[] => [floorWay.tucked(which, limbs.leg(back), { from, to: "hip", sets: null }), floorWay.knee(which, limbs.leg(knee), { from: from === "back" ? "knee" : from, to: "hip", sets: from === "back" ? "back" : null })];
   return setCase("floor-go-down", {
     positions: [
-      { ...over, name: "loads", arrives: 0.3 }, { hips: limbs.legs({ x: -0.075, y: -0.032, z: -0.054 }), arms: LOOSE, name: "out", arrives: 0.25, feet: [footRaised("left", limbs.legs({ y: 0.065, z: back / 2 }))] }, { hips: limbs.legs({ y: -0.129, z: -0.387 }), arms: LOOSE, name: "back", arrives: 0.25 },
-      { hips: limbs.legs({ y: -0.473, z: knee }), arms: LOOSE, name: "knee", arrives: 0.5 }, { ...fours, name: "palms", arrives: 0.6 }, { ...fours, name: "follows", arrives: 0.3, feet: [footRaised("right", limbs.legs({ y: 0.054, z: back / 2 }))] }, { ...fours, name: "hands", arrives: 0.3 },
-      { hips: limbs.legs({ x: side, y: -0.828, z: -0.484 }), chest: limbs.legs({ x: 0.301, z: -0.237 }), arms: LOOSE, hands: FREE, name: "hip", arrives: 0.9 },
+      { ...over, name: "loads", arrives: 0.3 }, { hips: limbs.legs({ x: -0.075, y: -0.032, z: -0.054 }), arms: HANGING, name: "out", arrives: 0.25, feet: [footRaised("left", limbs.legs({ y: 0.065, z: back / 2 }))] }, { hips: limbs.legs({ y: -0.129, z: -0.387 }), arms: HANGING, name: "back", arrives: 0.25 },
+      { hips: limbs.legs({ y: -0.473, z: knee }), arms: HANGING, name: "knee", arrives: 0.5 }, { ...fours, name: "palms", arrives: 0.6 }, { ...fours, name: "follows", arrives: 0.3, feet: [footRaised("right", limbs.legs({ y: 0.054, z: back / 2 }))] }, { ...fours, name: "hands", arrives: 0.3 },
+      { hips: limbs.legs({ x: side, y: -0.828, z: -0.484 }), chest: limbs.legs({ x: 0.301, z: -0.237 }), arms: HANGING, hands: FREE, name: "hip", arrives: 0.9 },
       { hips: limbs.legs({ x: side, y: -0.882, z: -0.484 }), chest: limbs.legs({ x: side, z: -0.731 }), arms: [30, 5], name: "rolls", arrives: 0.7, feet: SIDES.map((which) => footRaised(which, limbs.legs({ x: side - 0.032, y: 0.269, z: -0.215 }))) }, { ...lying, name: "lain", arrives: 0.7 }, { ...lying, name: "held", arrives: 1 },
     ],
     contacts: [
@@ -151,8 +153,8 @@ function onMat(): IStagedCase {
   const [top, middle, palms] = [0.05, 1.3, 1.022] as const;
   /** The level of the mat over the place where the body stood. */
   const MAT: IAutoMovieFrameReference = shifted(onPart("mat", "top"), { z: -middle });
-  const kneels = { hips: limbs.legs({ y: -0.419, z: 0.387 }), arms: LOOSE } as const;
-  const lying: IPose = { hips: limbs.legs({ y: -0.817, z: 0.624 }), chest: limbs.legs({ z: 0.946 }), arms: LOOSE, hands: FREE, feet: [{ ...floorWay.chestUp(limbs.leg(0.129)), in: MAT }] };
+  const kneels = { hips: limbs.legs({ y: -0.419, z: 0.387 }), arms: HANGING } as const;
+  const lying: IPose = { hips: limbs.legs({ y: -0.817, z: 0.624 }), chest: limbs.legs({ z: 0.946 }), arms: HANGING, hands: FREE, feet: [{ ...floorWay.chestUp(limbs.leg(0.129)), in: MAT }] };
   const kept = ["set/lain", "set/held"] as const;
   return setCase("floor-lie-down-on-mat", {
     beside: () => [placeModel({ declaration: AutoMovieArchetypeExerciseMat.create({ location: here(), id: "mat", length: 2.4, width: 1.2, thickness: top, mass: 6 }), at: { x: 0, y: 0, z: middle }, fixed: true })],
@@ -195,8 +197,8 @@ function sits(name: string, pose: IPose, legs: readonly string[], shows: (when: 
 function rises(from: string): Pick<floorWay.IWay, "positions" | "contacts" | "balanced"> {
   return {
     positions: [
-      { hips: limbs.legs({ y: -0.882, z: SEAT }), chest: limbs.legs({ z: SEAT - 0.215 }), arms: LOOSE, hands: FREE, name: "leans", arrives: 0.5 }, { hips: limbs.legs({ y: -0.71, z: -0.43 }), chest: limbs.legs({ z: -0.538 }), arms: LOOSE, hands: FREE, name: "lifted", arrives: 0.4 },
-      { hips: limbs.legs({ y: -0.538, z: -0.215 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 5], name: "gathers", arrives: 0.5 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }, { hips: {}, arms: LOOSE, name: "rests", arrives: 0.3 },
+      { hips: limbs.legs({ y: -0.882, z: SEAT }), chest: limbs.legs({ z: SEAT - 0.215 }), arms: HANGING, hands: FREE, name: "leans", arrives: 0.5 }, { hips: limbs.legs({ y: -0.71, z: -0.43 }), chest: limbs.legs({ z: -0.538 }), arms: HANGING, hands: FREE, name: "lifted", arrives: 0.4 },
+      { hips: limbs.legs({ y: -0.538, z: -0.215 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 5], name: "gathers", arrives: 0.5 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.8 }, { hips: {}, arms: HANGING, name: "rests", arrives: 0.3 },
     ],
     contacts: SIDES.flatMap((side) => [floorWay.palm(side, limbs.legs({ x: 0.237, z: SEAT - 0.215 }), { from: "leans", to: "lifted", sets: from }), footing(`${side}Heel`, {}, { from: "stood", to: null, sets: "gathers" })]),
     balanced: [{ bodies: ["a"], from: "gathers", to: null }],
@@ -212,7 +214,7 @@ function ended(contacts: readonly IContact[]): readonly IContact[] {
 function rests(part: string, span: Pick<IContact, "from" | "to" | "sets">, act: string): IContact {
   const kept = { type: "kept", at: at(`${act}/${span.from}`) } as const;
   const hold: IAutoMovieDirections = part.endsWith("Hip") || part.endsWith("Ribs") ? tilted(60) : { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
-  return { a: GROUND, b: onPart("a", part), hold: { ...hold, x: kept, y: { type: "held", value: 0 }, z: kept }, ...span };
+  return { a: GROUND, b: onPart("a", part), hold: { ...hold, x: kept, y: ZERO, z: kept }, ...span };
 }
 
 function stands(when: string): IAutoMovieStagingStatement {
@@ -221,7 +223,6 @@ function stands(when: string): IAutoMovieStagingStatement {
 
 const GROUND: IAutoMovieFrameReference = onPart("ground", "top");
 const FOURS: readonly string[] = SIDES.flatMap((side) => [`${side}Palm`, `${side}Knee`, `${side}ToePads`]);
-const LOOSE = [0, 5] as const;
 const FREE = { left: {}, right: {} } as const;
 
 /** Legs ahead of the feet to where the seat comes down. */

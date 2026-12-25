@@ -21,6 +21,7 @@ import { promised } from "./promised";
 import { rollWay } from "./rollWay";
 import { setCase } from "./setCase";
 import { tumbleWay } from "./tumbleWay";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -34,7 +35,6 @@ export function floorGaitCases(): readonly IStagedCase[] {
 }
 
 const GROUND = onPart("ground", "top");
-const LOOSE = [0, 5] as const;
 const FREE = { left: {}, right: {} } as const;
 
 /** Legs of a stride. */
@@ -59,7 +59,7 @@ function crawls(): IStagedCase {
 /** The same on hands and feet, with both knees off the ground. */
 function bearCrawls(): IStagedCase {
   const back: number = -0.667;
-  const down: floorWay.IWay = floorWay.plank({ back: limbs.leg(back), pose: { hips: limbs.legs({ y: -0.43, z: -0.054 }), chest: limbs.legs({ z: 0.258 }), arms: LOOSE, hands: FREE } });
+  const down: floorWay.IWay = floorWay.plank({ back: limbs.leg(back), pose: { hips: limbs.legs({ y: -0.43, z: -0.054 }), chest: limbs.legs({ z: 0.258 }), arms: HANGING, hands: FREE } });
   return goes("floor-bear-crawl", down, FEET, {
     from: "plank", count: 2, bearers: onHandsAndFeet(back, (side, hand) => ((side === "left") === hand ? 0 : 0.5)), hips: [[0, 0.57, -0.054], [1, 0.57, -0.054 + STRIDE]],
     also: [rollWay.faces("down", ["crawls/begin", "crawls/end"]), covers("crawls", 2 * STRIDE), ...kneesClear("crawls/end"), ...swings("crawls", 2, [["leftPalm", "rightSole"], ["rightPalm", "leftSole"]])],
@@ -70,7 +70,7 @@ function bearCrawls(): IStagedCase {
 function inchworm(): IStagedCase {
   const [back, count] = [-0.215, 2] as const;
   const [y, z] = [0.914, 0] as const;
-  const folded = { hips: limbs.legs({ y: y - 1, z }), chest: limbs.legs({ z: z + 0.29 }), arms: LOOSE, hands: FREE } as const;
+  const folded = { hips: limbs.legs({ y: y - 1, z }), chest: limbs.legs({ z: z + 0.29 }), arms: HANGING, hands: FREE } as const;
   const down: floorWay.IWay = floorWay.plank({ back: limbs.leg(back), lift: limbs.leg(0.054), passes: folded, pose: folded });
   const lands: number = back + count * STRIDE;
   return goes("floor-inchworm", down, FEET, {
@@ -90,7 +90,7 @@ function inchworm(): IStagedCase {
 function crabWalks(): IStagedCase {
   const sat: floorWay.IWay = floorWay.seated();
   const palms: number = -0.806;
-  const pose = { hips: limbs.legs({ y: -0.538, z: -0.452 }), chest: limbs.legs({ z: -0.71 }), arms: LOOSE, hands: FREE } as const;
+  const pose = { hips: limbs.legs({ y: -0.538, z: -0.452 }), chest: limbs.legs({ z: -0.71 }), arms: HANGING, hands: FREE } as const;
   const down: Pick<floorWay.IWay, "positions" | "contacts" | "balanced"> = {
     positions: [...sat.positions, { ...pose, name: "lifted", arrives: 0.6 }], balanced: sat.balanced,
     contacts: [

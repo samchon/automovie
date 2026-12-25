@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeDart, AutoMovieArchetypeTarget } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
@@ -66,7 +67,7 @@ function dart(name: string, side: AutoMovieBodySide, { windup, shows }: { readon
     ],
     does: () => [
       // The thumb lies on one side of the dart, which looks ahead out of the hand.
-      inHand.pinched("dart", { side, site: "grip", out: { x: 0, y: 0, z: -out }, fingers: { x: 0, y: 1, z: 0 } }, at("throw/release")), propAct.shapes("fingers hold", STAGE_START, side, FINGERS.pinched, 0.2, at("throw/release")),
+      inHand.pinched("dart", { side, site: "grip", out: { x: 0, y: 0, z: -out }, fingers: AXES.up }, at("throw/release")), propAct.shapes("fingers hold", STAGE_START, side, FINGERS.pinched, 0.2, at("throw/release")),
       AutoMovieMotionThrowing.throwObject({
         id: "throw", location: here(), from: at(STAGE_START.id, 0.3), thrown: DART, grips: [], windup, leaves: { type: "place", target: worldAt({ ...BULL, z: BULL.z - LONG }), arrives: FLIGHT }, preparation: 0.6, delivery: DELIVERY, finish: 0.2,
         bearings: [], balanced: [], root: null, named: [], free: [], goes: null, guides: [], opens: { bends: [first!, ...others], arrives: 0.08 }, returns: [ballAct.hangs("a", side, 0)],
@@ -93,4 +94,4 @@ const FLIGHT: number = 0.4;
 const DELIVERY: number = 0.15;
 
 const SOME = bounded(20);
-const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: { type: "open" } };
+const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: OPEN };

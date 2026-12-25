@@ -122,7 +122,7 @@ function line({ id, side, across, along }: ILine): IAutoMovieStagingBody {
   const { x, y, z } = domed((across * WIDE) / 8, (along * WIDE) / 8);
   return softThing.cord({
     id, in: onPart("a"), matter: "canopyLine", sites: { low: 0, held: 0.05, top: 1 },
-    from: { x: side === "left" ? SHOULDER.x : -SHOULDER.x, y: SHOULDER.y, z: 0 }, to: { x, y: SHOULDER.y + ABOVE + y, z },
+    from: { x: SHOULDER.x * outOf(side), y: SHOULDER.y, z: 0 }, to: { x, y: SHOULDER.y + ABOVE + y, z },
   });
 }
 

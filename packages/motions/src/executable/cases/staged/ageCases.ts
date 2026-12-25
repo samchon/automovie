@@ -38,6 +38,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { turnCase } from "./turnCase";
 import { walkCase } from "./walkCase";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Movements that tell an age: the careful ways between seat and feet of the old, hops, a twirl and
@@ -96,7 +97,7 @@ function sits(): IStagedCase {
 function hops(foot: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCase {
   const other: AutoMovieBodySide = otherOf(foot);
   const middle: number = 0.09 * outOf(foot);
-  const arms = onSides({ at: { out: limbs.arm(0.96), up: limbs.arm(0.03), ahead: limbs.arm(0.09), fingers: { x: 1, y: -0.2, z: 0 }, palm: { x: 0, y: -1, z: 0 } } });
+  const arms = onSides({ at: { out: limbs.arm(0.96), up: limbs.arm(0.03), ahead: limbs.arm(0.09), fingers: { x: 1, y: -0.2, z: 0 }, palm: AXES.down } });
   const folded = (z: number) => footRaised(other, limbs.legs({ y: 0.38, z: z - 0.33 }));
   const over = (z: number, y: number) => ({ hips: limbs.legs({ x: middle, y, z }), chest: limbs.legs({ x: middle, z: z + 0.03 }), arms: HANGING, hands: arms });
   const each = [1, 2, 3].flatMap((n) => {
@@ -129,7 +130,7 @@ function hops(foot: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCas
 
 /** Once round to the left on small steps, with both arms out. */
 function twirl(): IStagedCase {
-  const arms = onSides({ at: { out: limbs.arm(1.13), up: limbs.arm(0.21), ahead: 0, fingers: { x: 1, y: 0, z: 0 }, palm: { x: 0, y: -1, z: 0 } } });
+  const arms = onSides({ at: { out: limbs.arm(1.13), up: limbs.arm(0.21), ahead: 0, fingers: { x: 1, y: 0, z: 0 }, palm: AXES.down } });
   return turnCase("age-twirl", { steps: [["left", 90, 0.35], ["right", 180, 0.3], ["left", 270, 0.3], ["right", 360, 0.3], ["left", 360, 0.35]], hands: arms, wears: FACES.grin, back: 0.6 });
 }
 
@@ -157,7 +158,7 @@ function tugs(): IStagedCase {
 
 /** Wide and flat steps with both hands beside the ears, the trunk rolling, and one near fall. */
 function toddles(): IStagedCase {
-  const up: handAt.IPlace = { out: limbs.arm(0.56), up: limbs.arm(0.61), ahead: limbs.arm(0.21), fingers: { x: 0.2, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } };
+  const up: handAt.IPlace = { out: limbs.arm(0.56), up: limbs.arm(0.61), ahead: limbs.arm(0.21), fingers: { x: 0.2, y: 1, z: 0.2 }, palm: AXES.ahead };
   const rolls = (degrees: number): playRows.IShown => ({ "spine.abduction": degrees });
   return walkCase("toddler", {
     step: 0.22, seconds: 0.55, steps: 8, wide: 0.05, lifts: 0.065, lowers: -0.022, bobs: 0.011, shared: 0.35, wears: FACES.alert, strays: [[0, 0], [0.03, -0.02], [0, 0.03], [-0.03, 0], [0.02, 0.02]],
@@ -181,7 +182,6 @@ function plops(): IStagedCase {
 }
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const HANGING = [0, 5] as const;
 
 /** Legs of one hop. */
 const HOP: number = 0.27;

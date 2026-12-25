@@ -20,6 +20,7 @@ import { promised } from "./promised";
 import { limbs } from "./limbs";
 import type { sized } from "../../../internal/whole-body/sized";
 import { setCase } from "./setCase";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -156,7 +157,6 @@ function seen(n: number, [least, most]: readonly [number, number]): readonly IAu
 }
 
 const TWICE: readonly number[] = [1, 2];
-const HANGING = [0, 5] as const;
 
 /** Seconds in the air, of a step down and of the stand between two jumps. */
 const FLIGHT: number = 0.45;

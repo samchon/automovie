@@ -2,6 +2,7 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeCookingPot, AutoMovieArchetypePullUpBar, AutoMovieArchetypeTable, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -50,6 +51,7 @@ import { softMatter } from "./softMatter";
 import { softThing } from "./softThing";
 import { standsUntil } from "./standsUntil";
 import { tableAt } from "./tableAt";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Several persons do one work: a pail goes down a line, a table through a door, somebody is drawn
@@ -200,7 +202,7 @@ function hauledUp(): IStagedCase {
   /** Drawn up, so far under where the hips stand on top. */
   const up = { ...hung, over: { y: EDGE } } as const;
   const onTop = (part: string, x: number, z: number, from: string, sets: string) => ({
-    a: shifted(worldAt({ x, y: EDGE, z }), undefined, turnedBy("y", 180)), b: onPart("a", part), hold: { turnX: { type: "open" }, turnY: bounded(30) }, from, to: null, sets,
+    a: shifted(worldAt({ x, y: EDGE, z }), undefined, turnedBy("y", 180)), b: onPart("a", part), hold: { turnX: OPEN, turnY: bounded(30) }, from, to: null, sets,
   } as const);
   return setCase("collaboration-haul-up", {
     fingers: FINGERS.cupped,
@@ -208,7 +210,7 @@ function hauledUp(): IStagedCase {
       { ...hung, name: "reaches", arrives: 0.8, hips: limbs.metres({ y: 0.06, z: 0 }), hands: onSides({ fingers: FINGERS.eased }) }, { ...hung, name: "grips", arrives: 0.3, hips: limbs.metres({ y: 0.06 }) }, { ...hung, name: "hangs", arrives: 0.5, hips: limbs.metres({ y: 0.05, z: -0.02 }) },
       { ...hung, name: "offered", arrives: 0.6, hips: limbs.metres({ y: 0.06, z: -0.03 }) }, { ...up, name: "heave1", arrives: 0.8, hips: limbs.metres({ y: -1.62, z: -0.08 }) }, { ...up, name: "heave2", arrives: 0.8, hips: limbs.metres({ y: -1.07, z: -0.05 }), chest: limbs.metres({ z: 0.14 }) },
       { ...up, name: "kneeUp", arrives: 0.7, hips: limbs.metres({ y: -0.62, z: 0.08 }), chest: limbs.metres({ z: 0.32 }) }, { ...up, name: "footUp", arrives: 0.8, hips: limbs.metres({ y: -0.42, z: 0.24 }), chest: limbs.metres({ z: 0.4 }), hands: { left: {} } },
-      { name: "stood", arrives: 0.8, hips: { y: EDGE, z: 0.35 }, arms: [0, 5], hands: { left: {} } }, { name: "stands", arrives: 0.8, hips: { y: EDGE, z: 0.35 }, arms: [0, 5] },
+      { name: "stood", arrives: 0.8, hips: { y: EDGE, z: 0.35 }, arms: HANGING, hands: { left: {} } }, { name: "stands", arrives: 0.8, hips: { y: EDGE, z: 0.35 }, arms: HANGING },
     ],
     contacts: [
       ...SIDES.flatMap((side) => [footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "grips", sets: null })]),

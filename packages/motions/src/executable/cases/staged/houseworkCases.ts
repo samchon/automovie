@@ -4,6 +4,7 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -304,7 +305,7 @@ function poured(id: string, from: IAutoMovieInstantReference, stops: readonly [I
   });
   return [...letsOut("can", from, [[0, 0], ...water]), propAct.leads(id, from, onPart("can", "roseHead"), [rose(first), ...others.map(rose)], ANYHOW), propAct.leads(`${id} tips`, from, onPart("can"), [tipped(first), ...others.map(tipped)], { ...within(4), ...ANYWHERE })];
 }
-const ANYWHERE: IAutoMovieDirections = { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } };
+const ANYWHERE: IAutoMovieDirections = { x: OPEN, y: OPEN, z: OPEN };
 const can = () => AutoMovieArchetypeWateringCan.create({ location: here(), id: "can", ...AutoMovieArchetypeWateringCan.REFERENCE, stream: { flow: 0.0001, speed: 0.5, falls: GAP, color: letsOut.WATER } });
 
 /** Two plants are watered one after the other, and the can goes back to its place. */
@@ -314,7 +315,7 @@ function watersPlants(): IStagedCase {
   return companyCase("housework-water-plants", {
     seconds: 0.3 + 0.8 + 0.3 + 2 * 4.2 + 0.9 + 0.2 + 0.7, tables: [workBench()], boxes: [planter()], things: () => [lying(can(), { at: workBench.place(-0.32, 0.55) })],
     does: () => [
-      propAct.takes({ id: "takes", from: BEGIN, thing: "can", grip: worked(barGrip.join("right", { on: onPart("can", "topGrip"), radius: 0.011, hold: "firm" })), lies: spot, arrives: 0.8, clear: 0.1, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
+      propAct.takes({ id: "takes", from: BEGIN, thing: "can", grip: worked(barGrip.join("right", { on: onPart("can", "topGrip"), radius: 0.011, hold: "firm" })), lies: spot, arrives: 0.8, clear: 0.1, closes: propAct.WHOLE_HAND, holds: at("puts/leaves") }),
       ...poured("pours", at("takes/end"), [...plant(place[0]), ...plant(place[1])]), propAct.puts({ id: "puts", from: at("pours/arrival13"), thing: "can", on: spot, arrives: 0.9, clear: 0.1, returns: { arrives: 0.6 } }),
       seen.moved(onPart("can", "rearGrip"), "pours/arrival0", "pours/arrival1", { least: 0.15 }, AXES.up),
     ],

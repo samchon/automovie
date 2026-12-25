@@ -115,7 +115,7 @@ function grenade(side: AutoMovieBodySide): IStagedCase {
 /** The hand goes back over the rear foot, the other foot strides ahead, and trunk and arm follow it over the front leg. */
 function thrown(name: string, side: AutoMovieBodySide, { declaration, held, grip, fingers, release, back, leaves, stride, seconds, boxes = [], also }: IMissile): IStagedCase {
   const front: AutoMovieBodySide = otherOf(side);
-  const own = ({ x, ...place }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: side === "left" ? -x : x, ...place });
+  const own = ({ x, ...place }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: -x * outOf(side), ...place });
   /** Shares of the stride over which the hips are, metres by which they sink, and degrees by which they turn to the throwing side. */
   const over = (share: number, sinks: number, turned: number) => ({
     root: { ...setCase.hipsAt(limbs.metres({ y: -sinks, z: share * stride })), facing: outOf(side) * turned }, named: [setCase.chestAt(limbs.metres({ z: share * stride + 0.12 * (share - 0.25) }))],

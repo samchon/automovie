@@ -7,6 +7,7 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import type { handCase } from "./handCase";
@@ -19,6 +20,7 @@ import type { sized } from "../../../internal/whole-body/sized";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { bounded } from "../../../internal/statement/bounded";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -141,11 +143,10 @@ export namespace idleCase {
   /** One hand in the other before the body, so far beside the height of the chest and ahead of it. */
   export function clasped(up: sized.ILength = 0, ahead: sized.ILength = limbs.arm(0.42), right: NonNullable<handCase.IHand["fingers"]> = FINGERS.clasped): IHands {
     return {
-      hands: { left: { fingers: FINGERS.clasped, at: { out: 0, up, ahead, fingers: { x: -0.5, y: 0.5, z: 0.7 }, palm: { x: 0, y: 1, z: 0 } } }, right: { fingers: right } },
+      hands: { left: { fingers: FINGERS.clasped, at: { out: 0, up, ahead, fingers: { x: -0.5, y: 0.5, z: 0.7 }, palm: AXES.up } }, right: { fingers: right } },
       meets: [["rightPalm", facing(onPart("a", "leftPalm")), propAct.nearly(20)]],
     };
   }
 }
 
-const HANGING = [0, 5] as const;
 const ALWAYS: setCase.ISet["balanced"] = [{ bodies: ["a"], from: "begin", to: null }];

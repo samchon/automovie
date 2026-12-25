@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -32,6 +33,7 @@ import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { strideWay } from "./strideWay";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Volleyball, handball, football and basketball: a serve, a spike, a block, a dig, a set, a throw
@@ -139,7 +141,7 @@ function authored(): IStagedCase {
     fingers: FINGERS.fist, balanced: [{ bodies: ["a"], from: "begin", to: null }],
     positions: [
       { ...low, name: "ready", arrives: 0.4 }, { ...low, name: "strokeStart", arrives: 0.05 }, { ...high, name: "stroke", arrives: 0.15 }, { ...high, name: "strokeEnd", arrives: 0.2 }, { ...high, name: "relax", arrives: 0.1 },
-      { name: "home", arrives: 0.6, hips: {}, arms: [0, 5] },
+      { name: "home", arrives: 0.6, hips: {}, arms: HANGING },
     ],
     contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
     also: SIDES.flatMap((side) => [seen.past(`${side}Hand`, "crown", AXES.up, "set/stroke", { least: 0 }), seen.past(`${side}Hand`, `${side}UpperArm`, AXES.ahead, "set/stroke", { least: 0 })]),
@@ -272,4 +274,4 @@ const DRIVES: number = 0.24;
 const COMES: number = 1.1;
 
 const SOME = bounded(25);
-const MEET: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: SOME, turnY: { type: "open" }, turnZ: SOME };
+const MEET: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: SOME, turnY: OPEN, turnZ: SOME };

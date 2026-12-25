@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -18,6 +19,6 @@ export function sitsStill(person: string, location: IAutoMovieCompilerLocation |
   return AutoMovieMotionContact.bear({
     id: `${person} sits`, location, from: STAGE_START, lasts: null, balanced: [person], pose: UNSTATED,
     // The pelvis tips over the seat bones as the trunk leans.
-    ends: [{ a: seat, b: onPart(person, "seat"), hold: { ...keptFrom(STAGE_START), turnX: { type: "open" } } }, ...soles],
+    ends: [{ a: seat, b: onPart(person, "seat"), hold: { ...keptFrom(STAGE_START), turnX: OPEN } }, ...soles],
   });
 }

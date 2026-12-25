@@ -97,7 +97,7 @@ function cello(name: string, below: number, first: number): IStagedCase {
   return seated(companyCase(name, {
     seconds: LEAD + 6 * second + 0.8,
     things: () => [
-      inHand.placed(placeModel({ declaration: AutoMovieArchetypeCello.create({ location: here(), id: "instrument", kind: "cello", ...AutoMovieArchetypeCello.REFERENCE.cello }), at: { x: 0, y: 0, z: 0 } })),
+      inHand.loose(AutoMovieArchetypeCello.create({ location: here(), id: "instrument", kind: "cello", ...AutoMovieArchetypeCello.REFERENCE.cello })),
       bow(() => AutoMovieArchetypeCello.create({ location: here(), id: "bow", kind: "bow", ...AutoMovieArchetypeCello.REFERENCE.bow })),
     ],
     does: () => [
@@ -115,7 +115,7 @@ function cello(name: string, below: number, first: number): IStagedCase {
 }
 
 function bow(declared: () => Parameters<typeof placeModel>[0]["declaration"]): IPlacedModel {
-  return inHand.placed(placeModel({ declaration: declared(), at: { x: 0, y: 0, z: 0 } }));
+  return inHand.loose(declared());
 }
 
 /** Seconds before the first stroke of the cello. */

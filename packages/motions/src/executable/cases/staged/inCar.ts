@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
@@ -90,7 +91,7 @@ export namespace inCar {
 
 function seat(side: "driver" | "passenger") {
   // The pelvis tips over the seat bones as the trunk leans.
-  return { a: inCar.cushion(side), b: onPart("a", "seat"), hold: { ...keptFrom(STAGE_START), turnX: { type: "open" } } } as const;
+  return { a: inCar.cushion(side), b: onPart("a", "seat"), hold: { ...keptFrom(STAGE_START), turnX: OPEN } } as const;
 }
 function sole(side: AutoMovieBodySide) {
   return FOOT_PARTS.map((part) => ({ a: onPart("car", "driverLeftRest"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));

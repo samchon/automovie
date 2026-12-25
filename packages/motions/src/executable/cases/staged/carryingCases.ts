@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBox, AutoMovieArchetypeDrinkware, AutoMovieArchetypeKettlebell, AutoMovieArchetypeServingTray } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -135,7 +136,7 @@ function lowered(lead: AutoMovieBodySide): IStagedCase {
 /** Both palms push a box over the table to the left. */
 function slid(): IStagedCase {
   const [right, left] = [PLAIN.grip("right"), PLAIN.grip("left")];
-  const flat: IAutoMovieDirections = { x: { type: "open" }, z: { type: "open" } };
+  const flat: IAutoMovieDirections = { x: OPEN, z: OPEN };
   return loaded("carry-slide-on-surface", PLAIN, {
     seconds: 2.2,
     does: () => [
@@ -270,7 +271,7 @@ function droppedBall(): IStagedCase {
 /** A cup in the fist. */
 function droppedCup(): IStagedCase {
   return dropped("release-dropped-cup", "cup", barGrip.join("right", { on: upright(shifted(onPart("cup"), { y: 0.03 })), radius: 0.035, hold: "firm" }), {
-    things: () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "cup", kind: "cup" }), at: HELD }))],
+    things: () => [inHand.loose(AutoMovieArchetypeDrinkware.create({ location: here(), id: "cup", kind: "cup" }))],
   });
 }
 
@@ -290,4 +291,4 @@ function dropped(name: string, thing: string, grip: IAutoMovieMotionJoin, there:
 }
 
 /** The bar of a kettlebell runs back and forth. */
-const SIDEWAYS: IAutoMovieDirections = { turnX: bounded(20), turnY: { type: "open" }, turnZ: bounded(20) };
+const SIDEWAYS: IAutoMovieDirections = { turnX: bounded(20), turnY: OPEN, turnZ: bounded(20) };

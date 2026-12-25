@@ -2,7 +2,6 @@ import { AutoMovieArchetypeCoin } from "@automovie/archetypes";
 
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
@@ -40,7 +39,7 @@ export function sleightCases(): readonly IStagedCase[] {
 /** The right hand holds the coin by its edge from the begin to the end. */
 function coin(name: string, strokes: handCase.IShown["strokes"], when: string): IStagedCase {
   return handCase(`expressive-coin-${name}`, {
-    strokes, back: 0.6, beside: () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeCoin.create({ location: here(), id: "coin", ...AutoMovieArchetypeCoin.REFERENCE }), at: { x: 0, y: 1, z: 0 } }))],
+    strokes, back: 0.6, beside: () => [inHand.loose(AutoMovieArchetypeCoin.create({ location: here(), id: "coin", ...AutoMovieArchetypeCoin.REFERENCE }))],
     also: [
       inHand.pinched("coin", { site: "edge", out: AXES.up, fingers: AXES.left }),
       seen.apart(onPart("coin"), "rightPalm", when, { most: limbs.arm(0.26) }), seen.apart(onPart("coin"), "leftPalm", when, { least: limbs.arm(0.26) }),

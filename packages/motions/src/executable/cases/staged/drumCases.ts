@@ -11,6 +11,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
@@ -46,7 +47,7 @@ function struck(name: string, site: string, drum: () => IPlacedModel): IStagedCa
     seconds: 1.4, things: () => [drum(), stick("right")],
     does: () => [
       ...held("right"), ...strokes("right", [[surface, 0.3 + 0.25 + FALL]], raised),
-      promised("the stick is off again", here(), at("right stroke0/end"), { type: "distance", from: surface, to: onPart("right", "face"), along: { x: 0, y: 1, z: 0 } }, { least: 0.05 }),
+      promised("the stick is off again", here(), at("right stroke0/end"), { type: "distance", from: surface, to: onPart("right", "face"), along: AXES.up }, { least: 0.05 }),
     ],
   });
 }
@@ -105,7 +106,5 @@ function held(side: AutoMovieBodySide): readonly IAutoMovieStagingGroup[] {
 
 /** A stick whose id is the side of the hand that has it. */
 function stick(side: AutoMovieBodySide): IPlacedModel {
-  return inHand.placed(placeModel({
-    declaration: AutoMovieArchetypeInstrument.createDrumstick({ location: here(), id: side, bead: 0.009, grip: 0.105, shaftFraction: 0.8, neckRatio: 0.55, mass: 0.05 }), at: { x: 0, y: 0, z: 0 },
-  }));
+  return inHand.loose(AutoMovieArchetypeInstrument.createDrumstick({ location: here(), id: side, bead: 0.009, grip: 0.105, shaftFraction: 0.8, neckRatio: 0.55, mass: 0.05 }));
 }

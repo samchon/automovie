@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBox, AutoMovieArchetypeDrinkware, AutoMovieArchetypePackingTools } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
@@ -72,7 +73,7 @@ function folds(fold: IFold, from: IAutoMovieInstantReference, value: number): re
     return [
       propAct.shapes(`${id} pinch`, from, side, FINGERS.pinched, 0.5, at(`${id}/end`)),
       // The pads follow the edge and turn less than the flap.
-      propAct.drives({ id, from, join: worked(gripOf({ side, on: edge, hold: { turnX: { type: "open" }, turnY: tilt(40), turnZ: tilt(40) } })), joint: ["box", flap], arrives: 0.6, values: [[value, 0.8]], lasts: 0.1 }),
+      propAct.drives({ id, from, join: worked(gripOf({ side, on: edge, hold: { turnX: OPEN, turnY: tilt(40), turnZ: tilt(40) } })), joint: ["box", flap], arrives: 0.6, values: [[value, 0.8]], lasts: 0.1 }),
       seen.moved(edge, `${id}/contact`, `${id}/value0`, { least: 0.15 }),
     ];
   });
@@ -135,7 +136,7 @@ function packs(): IStagedCase {
     seconds: 12, tables: [table()], things: () => [carton(160), lying(create({ location: here(), id: "dispenser", kind: "packingTapeDispenser", ...REFERENCE.packingTapeDispenser }), { at: { ...rest, y: TABLE } })],
     does: () => [
       ...folds("minors", BEGIN, 0), ...folds("majors", at("right minors/end"), 0),
-      propAct.takes({ id: "takes", from: at("right majors/end"), thing: "dispenser", grip: barGrip.join("right", { on: onPart("dispenser", "grip"), radius: 0.017, hold: "firm" }), lies: onTable(rest), arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
+      propAct.takes({ id: "takes", from: at("right majors/end"), thing: "dispenser", grip: barGrip.join("right", { on: onPart("dispenser", "grip"), radius: 0.017, hold: "firm" }), lies: onTable(rest), arrives: 0.7, closes: propAct.WHOLE_HAND, holds: at("puts/leaves") }),
       propAct.leads("lays", at("takes/end"), roller, [first!, ...others]), AutoMovieMotionPosture.play({ id: "unrolls", location: here(), from: at("takes/end"), body: "dispenser", pace: { type: "keyed" }, keys: [turn!, ...turns] }),
       propAct.puts({ id: "puts", from: at("lays/arrival6"), thing: "dispenser", on: onTable(rest), arrives: 0.7 }),
       ...steadies("steadies", "left", at("left majors/end"), { a: worldAt({ x: 0.06, y: LID, z: Z - 0.08 }), b: facing(onPart("a", "leftPalm")), hold: nearly(20) }, 0.6, "lays/arrival1").slice(0, 1),

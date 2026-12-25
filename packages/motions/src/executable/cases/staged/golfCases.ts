@@ -45,7 +45,7 @@ function drive(): IStagedCase {
     does: () => [
       ...stands(BALL),
       ...hitAct.hits({
-        from: at("goes/over"), end: FACE, striker: { bodies: ["club"] }, struck: GOLF, meets: BALL, toward: v(0.976, 0.214, 0), normal: v(1, 0, 0), back: v(-0.82, 1.94, -0.28), through: v(1.07, 1.94, -0.28),
+        from: at("goes/over"), end: FACE, striker: { bodies: ["club"] }, struck: GOLF, meets: BALL, toward: v(0.976, 0.214, 0), normal: AXES.left, back: v(-0.82, 1.94, -0.28), through: v(1.07, 1.94, -0.28),
         stands: { part: GRIP, turns: [held(v(-0.87, -0.4, 0.3), v(-0.5, 0.69, -0.52)), held(v(1, 0, 0), v(0, -0.8, 0.6)), held(v(-0.87, 0.4, -0.3), v(0.5, 0.69, -0.52))] },
         chest: [-75, 15, 75], leaves: 59, preparation: 0.75, delivery: 0.24, finish: 0.4,
       }),
@@ -65,7 +65,7 @@ function putt(): IStagedCase {
     does: () => [
       ...stands(ball, { butt: v(0, 0.995, -0.1), hips: -0.15, chest: 0.12 }),
       ...hitAct.hits({
-        from: at("goes/over"), end: FACE, striker: { bodies: ["club"] }, struck: GOLF, meets: ball, toward: v(1, 0, 0), back: v(-0.12, 0.07, 0.4), through: v(0.4, 0.07, 0.4),
+        from: at("goes/over"), end: FACE, striker: { bodies: ["club"] }, struck: GOLF, meets: ball, toward: AXES.left, back: v(-0.12, 0.07, 0.4), through: v(0.4, 0.07, 0.4),
         stands: { part: GRIP, turns: [held(v(0.93, -0.35, 0), v(-0.35, -0.93, 0.1)), held(v(1, 0, 0), v(0, -0.995, 0.1)), held(v(0.93, 0.35, 0), v(0.35, -0.93, 0.1))] },
         chest: [-8, 0, 8], leaves: 1.4, preparation: 0.5, delivery: 0.32, finish: 0.35,
       }),
@@ -110,12 +110,9 @@ function held(face: IAutoMovieVector3, shaft: IAutoMovieVector3) {
 
 function clubOf(kind: "driver" | "putter"): IPlacedModel {
   const sizes = { location: here(), id: "club", shaftDiameter: 0.013, gripLength: 0.2667, gripDiameter: 2 * HANDLE } as const;
-  return inHand.placed(placeModel({
-    declaration: kind === "driver"
+  return inHand.loose(kind === "driver"
       ? AutoMovieArchetypeGolfClub.create({ ...sizes, kind, headDensity: 2, length: 1.12, mass: 0.29, headHeight: 0.06, headWidth: 0.11, headDepth: 0.1 }, 1)
-      : AutoMovieArchetypeGolfClub.create({ ...sizes, kind, headDensity: 4.6, length: 0.86, mass: 0.5, headHeight: 0.03, headWidth: 0.1, headDepth: 0.025 }, 1),
-    at: v(0, 0, 0),
-  }));
+      : AutoMovieArchetypeGolfClub.create({ ...sizes, kind, headDensity: 4.6, length: 0.86, mass: 0.5, headHeight: 0.03, headWidth: 0.1, headDepth: 0.025 }, 1));
 }
 
 /** The sole of the club may brush the grass, and the ball bounces on it. */

@@ -9,6 +9,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { promised } from "./promised";
@@ -48,11 +49,11 @@ export function lineWalkCases(): readonly IStagedCase[] {
             ],
           }),
           ...([["rightSole", "swing1"], ["leftSole", "swing2"], ["rightSole", "swing3"]] as const).map(([foot, swing]) =>
-            promised(`${swing} is lifted`, here(), moment(swing), { type: "distance", from: onPart("ground", "top"), to: onPart("a", foot), along: { x: 0, y: 1, z: 0 } }, { least: 0.75 * LIFT })),
+            promised(`${swing} is lifted`, here(), moment(swing), { type: "distance", from: onPart("ground", "top"), to: onPart("a", foot), along: AXES.up }, { least: 0.75 * LIFT })),
           promised("the body goes along", here(), moment("footfall3"), {
-            type: "distance", from: held(onPart("a"), moment("footfall1")), to: onPart("a"), along: { x: 0, y: 0, z: 1 },
+            type: "distance", from: held(onPart("a"), moment("footfall1")), to: onPart("a"), along: AXES.ahead,
           }, { least: 0.45 }),
-          promised("it ends standing", here(), moment("end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: { x: 0, y: 1, z: 0 } }, { least: 0.9 * height }),
+          promised("it ends standing", here(), moment("end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: AXES.up }, { least: 0.9 * height }),
         ],
       };
     },

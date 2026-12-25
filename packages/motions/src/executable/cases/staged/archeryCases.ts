@@ -2,6 +2,7 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeBow, AutoMovieArchetypeStageQuiver, AutoMovieArchetypeStageShaftToken } from "@automovie/archetypes";
 import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -58,11 +59,11 @@ function takesArrow(): IStagedCase {
       inHand.holds("arrow", { a: point, b: facing(slot) }, at("takes/end")),
       // The hand may lie anywhere round the shaft.
       AutoMovieMotionHandling.takeFromCarrier({
-        id: "takes", location: here(), from: BEGIN, grip: onArrow({ turnZ: { type: "open" }, turnX: bounded(30) }), arrives: 0.55, loads: 0.12, holds: null,
+        id: "takes", location: here(), from: BEGIN, grip: onArrow({ turnZ: OPEN, turnX: bounded(30) }), arrives: 0.55, loads: 0.12, holds: null,
         closes: graspOf({ on: "arrow", digits: ["Thumb", "Index", "Middle"], open: "pinched" }), stance: UNSTATED,
       }),
       AutoMovieMotionHandling.drawFromCarrier({
-        id: "draws", location: here(), from: at("takes/end"), guide: { a: point, b: facing(slot), hold: { y: { type: "open" } } },
+        id: "draws", location: here(), from: at("takes/end"), guide: { a: point, b: facing(slot), hold: { y: OPEN } },
         free: { end: point, target: facing(shifted(slot, { y: TUBE + 0.03 })), arrives: 0.5, stance: UNSTATED },
         carry: propAct.comes(onPart("arrow", "nock"), bodyWish.aimed("a", { x: -0.1, y: 1.15, z: 0.35 }, TO_ARCHER), 0.7, propAct.nearly(15)),
       }),
@@ -137,14 +138,14 @@ function draws(anchor: "rightJaw" | "rightEar", lasts: number | IAutoMovieInstan
   return AutoMovieMotionShooting.drawBow({
     id: "draws", location: here(), from: at("nocks/leaves"), draws: [{ ...gripOf({ on: STRING, out: OUT_OF_SHAFT, fingers: TO_POINT, hold: propAct.within(25) }), lead: 1 }], meets: 0.2,
     anchors: [{ type: "placed", end: PADS, target: shifted(onPart("a", anchor), { y: 0.03 }) }], pulls: 0.9, raises: [raised(0.8)],
-    aims: [{ frame: GRIP, axis: { x: 0, y: -1, z: 0 }, toward: MARK, within: 2, arrives: 1.05 }], lasts, holds, stance: UNSTATED,
+    aims: [{ frame: GRIP, axis: AXES.down, toward: MARK, within: 2, arrives: 1.05 }], lasts, holds, stance: UNSTATED,
   });
 }
 
 /** The grip of the bow is out at the arm. How high it is on the line follows from the string and from the mark. */
 function raised(arrives: number): AutoMovieMotionReach.IThrough.IPlace {
   const about = bounded(0.06);
-  const [upright, open] = [bounded(8), { type: "open" }] as const;
+  const [upright, open] = [bounded(8), OPEN] as const;
   return propAct.comes(GRIP, bodyWish.aimed("a", LINE, TO_ARCHER, OUT), arrives, { x: about, z: about, turnX: open, turnY: upright, turnZ: open });
 }
 

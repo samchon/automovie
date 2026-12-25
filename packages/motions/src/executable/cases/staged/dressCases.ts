@@ -127,7 +127,7 @@ function helmet(): IStagedCase {
     seconds: 4.6, things: () => [thing()], tables: [workBench()],
     does: () => [
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "helmet", grip: palmed("right"), lies: workBench.spot(0, 0.42), arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves"),
+        id: "takes", from: BEGIN, thing: "helmet", grip: palmed("right"), lies: workBench.spot(0, 0.42), arrives: 0.7, closes: propAct.WHOLE_HAND, holds: at("puts/leaves"),
         carry: propAct.comes(onPart("helmet", "wear"), facing(shifted(onPart("a", "crown"), limbs.arms({ y: 0.24 }))), 1, propAct.nearly(15)),
       }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "helmet", on: onPart("a", "crown"), base: "wear", arrives: 0.8, clear: 0.1, releases: 0.5, returns: { arrives: 0.8 } }),
@@ -191,7 +191,7 @@ function medal(): IStagedCase {
         id: "puts", from: BEGIN, thing: "medal", on: neck, arrives: 0.8, clear: 0, releases: 0.5, returns: { arrives: 0.8 },
         through: [propAct.comes(onPart("medal"), shifted(onPart("b", "head"), { y: 0.3, z: -middle }), 1, propAct.within(25))],
       }),
-      seen.past(onPart("medal", "face"), onPart("b", "neck"), { x: 0, y: -1, z: 0 }, ["puts/leaves", "puts/end"], { least: 0.15 }),
+      seen.past(onPart("medal", "face"), onPart("b", "neck"), AXES.down, ["puts/leaves", "puts/end"], { least: 0.15 }),
     ],
   });
 }

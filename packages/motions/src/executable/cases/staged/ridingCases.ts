@@ -165,7 +165,7 @@ function trotted(): IStagedCase {
   return companyCase("riding-horse-trot", {
     seconds, persons: [],
     things: (person) => [
-      inHand.placed(placeModel({ declaration: horse(), at: { x: 0, y: 0, z: 0 } })), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
+      inHand.loose(horse()), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
     ],
     does: () => {
       const root: IAutoMovieRigidTransform = placeModel({ declaration: horse(), at: { x: 0, y: 0, z: 0 } }).body.start!.place;

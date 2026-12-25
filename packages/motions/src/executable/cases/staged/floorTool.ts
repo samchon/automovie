@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBroom, AutoMovieArchetypeMop } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -51,7 +52,7 @@ export namespace floorTool {
     const stop = ([x, z, leans, when]: IStroke): propAct.IStop => [shaftAt(kind, x, z, leans), when];
     return [
       propAct.slides({ id, from, on: onPart("ground", "top"), end: onPart(kind, "face"), arrives: first[3], tilt: SIZES[kind].tilt, points: [[first[0], first[1]], point(second), ...others.map(point)] }),
-      propAct.leads(`${id} leans`, from, shifted(onPart(kind, "upperGrip")), [stop(first), stop(second), ...others.map(stop)], { ...propAct.ANYHOW, y: { type: "open" } }),
+      propAct.leads(`${id} leans`, from, shifted(onPart(kind, "upperGrip")), [stop(first), stop(second), ...others.map(stop)], { ...propAct.ANYHOW, y: OPEN }),
     ];
   }
 

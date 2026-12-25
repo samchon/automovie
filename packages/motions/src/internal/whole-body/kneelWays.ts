@@ -16,6 +16,7 @@ import { tilted } from "./tilted";
 import { SIDES } from "./SIDES";
 import { otherOf } from "./otherOf";
 import { outOf } from "./outOf";
+import { HANGING } from "./HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<kneelWays.IPosition, "name" | "arrives">;
@@ -173,7 +174,6 @@ const LOWS = {
   deep: { hips: { y: -0.525, z: 0 }, chest: { z: 0.11 }, flat: false },
 } as const;
 
-const HANGING = [0, 5] as const;
 
 /** Seconds of the first shift of the weight, and of each of the three beats in which the second knee follows. */
 const LOAD: number = 0.3;

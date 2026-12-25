@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeHarp, AutoMovieArchetypeUprightPiano } from "@automovie/archetypes";
 import type { IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -74,7 +75,7 @@ function pedalled(): IStagedCase {
         ends: [
           { a: seatOf.TOP, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: ground }),
           // The foot tips over its heel, which stays.
-          { a: ground, b: onPart("a", "rightHeel"), hold: { ...keptFrom(STAGE_START), turnX: { type: "open" } } },
+          { a: ground, b: onPart("a", "rightHeel"), hold: { ...keptFrom(STAGE_START), turnX: OPEN } },
         ],
       }),
       curved(), ...played(),

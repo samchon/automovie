@@ -10,7 +10,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -263,7 +262,7 @@ function worked(control: string): IAutoMovieFrameReference {
 
 /** The tongue of the belt. What holds it places it. */
 function tongue(): IPlacedModel {
-  return inHand.placed(placeModel({ declaration: AutoMovieArchetypeSeatbeltTongue.create({ location: here(), id: "tongue", ...AutoMovieArchetypeSeatbeltTongue.REFERENCE }, 1), at: { x: 0, y: 0, z: 0 } }));
+  return inHand.loose(AutoMovieArchetypeSeatbeltTongue.create({ location: here(), id: "tongue", ...AutoMovieArchetypeSeatbeltTongue.REFERENCE }, 1));
 }
 
 /** Metres from the middle line of the rim to its surface. */

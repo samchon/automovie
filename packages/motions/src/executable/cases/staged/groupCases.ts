@@ -1,6 +1,7 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
 import { valuesOf } from "../../../internal/expression/valuesOf";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -83,7 +84,7 @@ function answers(person: IPerson, { waits, arrives, lasts, shows, palms, turnsAw
   const from: IAutoMovieInstantReference = at("cue", waits);
   const moved = `${person} shows`;
   const hand = (side: AutoMovieBodySide, [first, ...others]: NonNullable<IReaction["palms"]>): readonly IAutoMovieStagingStatement[] => {
-    const goes = ({ x, y, z }: IAutoMovieVector3, seconds: number) => propAct.comes(onPart(person, `${side}Palm`), bodyWish.spot(person, { x: side === "left" ? x : -x, y, z }), seconds);
+    const goes = ({ x, y, z }: IAutoMovieVector3, seconds: number) => propAct.comes(onPart(person, `${side}Palm`), bodyWish.spot(person, { x: x * outOf(side), y, z }), seconds);
     return [
       propAct.passes(`${person} ${side} hand`, from, [goes(first, arrives), ...others.map((place) => goes(place, 0.2))]),
       ...(person === "cheer" ? [AutoMovieMotionPosture.show({ id: `${person} ${side} fist`, location: here(), from, bends: digitBends(person, side, "fist"), arrives, lasts: null })] : []),

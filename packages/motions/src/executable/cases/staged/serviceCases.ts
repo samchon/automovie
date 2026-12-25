@@ -277,7 +277,7 @@ function steams(): IStagedCase {
     seconds: 8.6, tables: [workBench()],
     things: () => [cup(0.15), lying(cupFilling.pitcher({ color: "#f3ead8", seconds: FLOW, falls: 0.08 }), { at: workBench.place(STAND.x, STAND.z), facing: 90 })],
     does: () => [
-      propAct.takes({ id: "takes", from: BEGIN, thing: "pitcher", grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), lies: stands, arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
+      propAct.takes({ id: "takes", from: BEGIN, thing: "pitcher", grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), lies: stands, arrives: 0.7, closes: propAct.WHOLE_HAND, holds: at("puts/leaves") }),
       propAct.brings("steams", at("takes/end"), [propAct.comes(pitcher, place(-0.15, TOP + 0.18, 0.4), 0.5, SQUARE)], 1.2), propAct.leads("comes", at("steams/end"), pitcher, [[swirl(0.025, 0), 0.4]]),
       propAct.rounds({ id: "swirls", from: at("comes/arrival0"), end: pitcher, places: propAct.circle(swirl, 0.025), count: 4, seconds: 0.4 }), ...pours(at("swirls/end"), onPart("pitcher", "lip"), { turnX: { type: "held", value: 70 } }), ...cupFilling.runs(at("pours/tipped"), FLOW),
       propAct.puts({ id: "puts", from: at("pours/end"), thing: "pitcher", on: stands, arrives: 0.7 }), seen.apart(pitcher, swirl(0, 0), ["comes/arrival0", "swirls/end"], { least: 0.02, most: 0.03 }),

@@ -23,6 +23,7 @@ import { seated } from "./seated";
 import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Changes of what bears a sitter: up from a seat with the hands on the thighs or on the arms of the
@@ -120,4 +121,3 @@ function bounces(): IStagedCase {
   }));
 }
 
-const HANGING = [0, 5] as const;

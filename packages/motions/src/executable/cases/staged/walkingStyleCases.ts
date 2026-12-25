@@ -60,7 +60,7 @@ function quiet(): readonly IStagedCase[] {
   const stroll = { step: 0.55, seconds: 0.67 };
   const timid = { step: 0.42, seconds: 0.52, steps: 7 };
   const retreat = { step: 0.38, seconds: 0.46 };
-  const low: handAt.IPlace = { ...limbs.reach(0.397, -0.328, 0.362), fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } };
+  const low: handAt.IPlace = { ...limbs.reach(0.397, -0.328, 0.362), fingers: { x: 0.2, y: 0.1, z: 1 }, palm: AXES.down };
   return [
     walkCase("tiptoe", {
       step: 0.46, seconds: 0.57, balls: true, lowers: 0.002, ...swings([5, 12, 3], { out: 0.414 }), wears: { ...FACES.alert, "neck.flexion": 4 }, also: heelsUp(),
@@ -90,12 +90,12 @@ function quiet(): readonly IStagedCase[] {
     // Sideways along a wall behind the back, the palms turned to it.
     walkCase("sneak-along-wall", {
       way: "left", step: 0.35, seconds: 0.42, steps: 6, shared: 0.45, balls: true, lowers: -0.063, bobs: 0,
-      hands: () => ({ fingers: FINGERS.flat, at: { ...limbs.reach(0.534, -0.5, -0.086), fingers: { x: 0.5, y: -1, z: 0 }, palm: { x: 0, y: 0, z: -1 } } }),
+      hands: () => ({ fingers: FINGERS.flat, at: { ...limbs.reach(0.534, -0.5, -0.086), fingers: { x: 0.5, y: -1, z: 0 }, palm: AXES.back } }),
       wears: { ...FACES.alert, "chest.flexion": -3 }, also: heelsUp(),
     }),
     // Backward, with the eyes on what stands ahead and the open hands between.
     walkCase("retreat", {
-      ...retreat, way: "back", wide: 0.03, hands: () => ({ fingers: FINGERS.eased, at: { ...limbs.reach(0.345, 0.052, 0.5), fingers: { x: 0.1, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } } }),
+      ...retreat, way: "back", wide: 0.03, hands: () => ({ fingers: FINGERS.eased, at: { ...limbs.reach(0.345, 0.052, 0.5), fingers: { x: 0.1, y: 1, z: 0.2 }, palm: AXES.ahead } }),
       wears: { ...FACES.worried, "chest.flexion": 4 }, also: [AutoMovieMotionAttention.eyes({ body: "a", id: "watches", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt({ x: 0, y: 1.5, z: 3 }), arrives: 0.3, lasts: 5 * retreat.seconds })],
     }),
   ];

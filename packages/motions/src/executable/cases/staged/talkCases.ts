@@ -26,6 +26,7 @@ import { still } from "../../../internal/expression/still";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { touchCase } from "./touchCase";
 import { says } from "./says";
+import { AXES } from "./AXES";
 
 /**
  * Ways to talk and to listen: the chest leans, the head nods or lies over, the forearms beat, a hand comes to the
@@ -159,7 +160,7 @@ function watches(person: string, id: string, toward: IAutoMovieFrameReference, s
   const look = { location: here(), from: at(STAGE_START.id, second), toward, arrives: TURNS, lasts };
   return [
     AutoMovieMotionReach.look({
-      ...look, id: `${person} ${id} head`, frame: onPart(person, "head"), axis: { x: 0, y: 0, z: 1 }, within: 20,
+      ...look, id: `${person} ${id} head`, frame: onPart(person, "head"), axis: AXES.ahead, within: 20,
       by: ["neck", "head"].flatMap((of) => ["twist", "flexion"].map((axis) => ({ body: person, of, axis }))),
     }),
     AutoMovieMotionAttention.eyes({ ...look, body: person, id: `${person} ${id} ` }),

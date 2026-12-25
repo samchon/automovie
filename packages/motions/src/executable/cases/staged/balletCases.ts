@@ -23,6 +23,7 @@ import { onSides } from "./onSides";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Figures of ballet: a small and a deep bend of the turned-out knees, a rise onto the balls of the
@@ -46,7 +47,7 @@ const LOW: handAt.IPlace = { ...limbs.reach(0.207, -0.517, 0.345), fingers: { x:
 const OPEN: handAt.IPlace = { ...limbs.reach(1.069, 0.207, 0.276), fingers: { x: 1, y: -0.2, z: 0.3 }, palm: AXES.ahead };
 const BEFORE: handAt.IPlace = { ...limbs.reach(0.138, 0.086, 0.621), fingers: { x: -0.95, y: 0, z: 0.1 }, palm: AXES.back };
 const OVER: handAt.IPlace = { ...limbs.reach(0.207, 1.069, 0.241), fingers: { x: -0.7, y: 0.7, z: 0 }, palm: AXES.down };
-const placed = (place: handAt.IPlace) => ({ arms: [0, 5] as const, hands: onSides({ at: place, fingers: FINGERS.eased }) });
+const placed = (place: handAt.IPlace) => ({ arms: HANGING, hands: onSides({ at: place, fingers: FINGERS.eased }) });
 
 /** The hips sink straight between feet that stay flat, and come up again. `also` is what this bend promises beside that. */
 function bent(name: string, stance: IStance, sinks: number, opens: number, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase {
@@ -137,7 +138,7 @@ function pirouette(name: string, side: AutoMovieBodySide, turns: number): IStage
 function arabesque(): IStagedCase {
   const [over, foot] = [{ x: 0.09, y: -0.01, z: 0.05 }, onPart("a", "rightFoot")] as const;
   const behind = (y: number, z: number): IAutoMovieMotionPlacing => ({ frame: foot, in: held(foot, STAGE_START), place: { x: 0.05, y, z }, spread: { distance: 0.05, angle: 25 } });
-  const lines = { arms: [0, 5], hands: { left: { at: { ...limbs.reach(0.172, 0.379, 1.034), fingers: { x: -0.1, y: 0.1, z: 1 }, palm: AXES.down }, fingers: FINGERS.eased }, right: { at: { ...OPEN, palm: AXES.down }, fingers: FINGERS.eased } } } as const;
+  const lines = { arms: HANGING, hands: { left: { at: { ...limbs.reach(0.172, 0.379, 1.034), fingers: { x: -0.1, y: 0.1, z: 1 }, palm: AXES.down }, fingers: FINGERS.eased }, right: { at: { ...OPEN, palm: AXES.down }, fingers: FINGERS.eased } } } as const;
   const up = { ...lines, hips: over, chest: limbs.legs({ x: 0.097, z: 0.237 }), feet: [behind(0.6, -0.72)] } as const;
   return setCase("dance-ballet-arabesque", {
     positions: [

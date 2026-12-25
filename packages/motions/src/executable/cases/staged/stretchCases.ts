@@ -18,6 +18,7 @@ import { onSides } from "./onSides";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -44,7 +45,7 @@ function neckSide(): IStagedCase {
 /** One arm goes up beside the head, and the trunk bends away from it. */
 function overheadSide(): IStagedCase {
   const pose: IPose = {
-    hips: limbs.legs({ x: -0.043 }), chest: limbs.legs({ x: 0.054 }), arms: LOOSE, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.flat, at: { ...limbs.reach(0.034, 1.276, 0.086), fingers: { x: -0.3, y: 1, z: 0 }, palm: { x: -1, y: -0.3, z: 0 } } } },
+    hips: limbs.legs({ x: -0.043 }), chest: limbs.legs({ x: 0.054 }), arms: HANGING, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.flat, at: { ...limbs.reach(0.034, 1.276, 0.086), fingers: { x: -0.3, y: 1, z: 0 }, palm: { x: -1, y: -0.3, z: 0 } } } },
   };
   return standing("overheadSide", pose, 0.8, [
     seen.past("rightPalm", "crown", AXES.up, HELD, { least: limbs.arm(0.087) }), seen.bent("rightLowerArm", HELD, -2, 30), seen.leans("hips", "neck", AXES.up, HELD, { least: 8, most: 30 }), seen.past("neck", "hips", AXES.left, HELD, { least: limbs.leg(0.054) }),
@@ -55,7 +56,7 @@ function overheadSide(): IStagedCase {
 /** One arm lies across the chest, and the other hand draws it in at the elbow. */
 function crossBody(): IStagedCase {
   const pose: IPose = {
-    hips: {}, arms: LOOSE, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.flat, at: { ...limbs.reach(-0.552, 0.345, 0.362), fingers: { x: -1, y: 0, z: 0.1 }, palm: { x: 0, y: 0, z: -1 } } } },
+    hips: {}, arms: HANGING, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.flat, at: { ...limbs.reach(-0.552, 0.345, 0.362), fingers: { x: -1, y: 0, z: 0.1 }, palm: AXES.back } } },
   };
   return standing("crossBody", pose, 0.9, [seen.past("rightPalm", "leftUpperArm", AXES.left, HELD, { least: limbs.arm(0.035) }), seen.past("rightPalm", "leftUpperArm", AXES.up, HELD, { least: limbs.arm(-0.206), most: limbs.arm(0.206) })], [
     { a: onPart("a", "rightElbow"), b: onPart("a", "leftPalm"), hold: tilted(60), from: "posed", to: "released", sets: "still" },
@@ -67,8 +68,8 @@ function crossBody(): IStagedCase {
  * ankle gives 13 degrees alone, so the rear heel stands 3 cm over the ground.
  */
 function calf(): IStagedCase {
-  const over: IPose = { hips: limbs.legs({ y: -0.022, z: -0.108 }), arms: LOOSE };
-  const pose: IPose = { hips: limbs.legs({ y: -0.048, z: -0.09 }), chest: limbs.legs({ z: -0.032 }), arms: LOOSE };
+  const over: IPose = { hips: limbs.legs({ y: -0.022, z: -0.108 }), arms: HANGING };
+  const pose: IPose = { hips: limbs.legs({ y: -0.048, z: -0.09 }), chest: limbs.legs({ z: -0.032 }), arms: HANGING };
   return stepped("calf", { left: undefined, right: { z: -0.452 } }, over, pose, { from: "rightToePads", at: (span) => floorWay.tucked("right", limbs.leg(-0.452), span) }, [
     seen.bent("rightLowerLeg", HELD, -2, 12), seen.bent("leftLowerLeg", HELD, 20, 55), seen.moved("hips", "set/still", HELD, { most: limbs.leg(-0.044) }, AXES.ahead), seen.past("rightHeel", onPart("ground", "top"), AXES.up, HELD, { least: limbs.leg(-0.01), most: limbs.leg(0.048) }),
     seen.moved("rightToePads", "set/still", HELD, { most: limbs.leg(-0.431) }, AXES.ahead),
@@ -77,9 +78,9 @@ function calf(): IStagedCase {
 
 /** On one leg, the hand of the other side holds its foot behind the body. */
 function quadriceps(): IStagedCase {
-  const over: IPose = { hips: limbs.legs({ x: 0.086 }), arms: LOOSE };
+  const over: IPose = { hips: limbs.legs({ x: 0.086 }), arms: HANGING };
   const pose: IPose = {
-    hips: limbs.legs({ x: 0.086, z: 0.022 }), chest: limbs.legs({ x: 0.086, z: -0.011 }), arms: LOOSE, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.gripped } }, feet: [floorWay.raised("rightLowerLeg", limbs.legs({ x: -0.011, y: 0.556, z: -0.059 })), floorWay.raised("rightFoot", limbs.legs({ y: 0.952, z: -0.29 }))],
+    hips: limbs.legs({ x: 0.086, z: 0.022 }), chest: limbs.legs({ x: 0.086, z: -0.011 }), arms: HANGING, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.gripped } }, feet: [floorWay.raised("rightLowerLeg", limbs.legs({ x: -0.011, y: 0.556, z: -0.059 })), floorWay.raised("rightFoot", limbs.legs({ y: 0.952, z: -0.29 }))],
   };
   return setCase("stretch-quadriceps", {
     positions: [
@@ -97,12 +98,12 @@ function quadriceps(): IStagedCase {
 
 /** One foot far ahead on straight legs, the trunk folds sideways over it, with one hand down at its ankle and the other one up. */
 function triangle(): IStagedCase {
-  const over: IPose = { hips: null, feet: [floorWay.raised("hips", limbs.legs({ x: 0, y: 0.925, z: 0.376 }))], arms: LOOSE };
+  const over: IPose = { hips: null, feet: [floorWay.raised("hips", limbs.legs({ x: 0, y: 0.925, z: 0.376 }))], arms: HANGING };
   // The chest opens to the left, so the shoulders stand over each other.
   const pose: IPose = {
-    hips: null, chest: limbs.legs({ z: 0.71 }), arms: LOOSE,
+    hips: null, chest: limbs.legs({ z: 0.71 }), arms: HANGING,
     hands: {
-      left: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.022), up: limbs.leg(1.935), ahead: limbs.leg(0.892), fingers: { x: 0, y: 1, z: 0 }, palm: { x: 1, y: 0, z: 0 } } }, right: { fingers: FINGERS.flat, at: { from: "world", out: 0, up: limbs.leg(0.323), ahead: limbs.leg(0.86), fingers: { x: 0, y: -1, z: 0 }, palm: { x: -1, y: 0, z: 0 } } },
+      left: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.022), up: limbs.leg(1.935), ahead: limbs.leg(0.892), fingers: AXES.up, palm: { x: 1, y: 0, z: 0 } } }, right: { fingers: FINGERS.flat, at: { from: "world", out: 0, up: limbs.leg(0.323), ahead: limbs.leg(0.86), fingers: AXES.down, palm: { x: -1, y: 0, z: 0 } } },
     },
     feet: [floorWay.raised("hips", limbs.legs({ x: 0, y: 0.919, z: 0.355 })), floorWay.chestUp(limbs.leg(1.032)), floorWay.raised("rightUpperArm", limbs.legs({ y: 0.892 })), floorWay.raised("leftUpperArm", limbs.legs({ y: 1.323 }))],
   };
@@ -129,7 +130,7 @@ function folded(name: string, straight: readonly AutoMovieBodySide[], more: Pick
   const down: floorWay.IWay = floorWay.seated();
   const sits: IPose = { ...floorWay.sitting(), ...more };
   const over: IPose = {
-    hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.247 }), arms: LOOSE, hands: onSides({ fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.129), up: limbs.leg(0.172), ahead: limbs.leg(0.387), fingers: { x: 0, y: -0.15, z: 1 }, palm: { x: 0, y: -1, z: 0 } } }), feet: [floorWay.chestUp(limbs.leg(0.301)), ...(more.feet ?? [])],
+    hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.247 }), arms: HANGING, hands: onSides({ fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.129), up: limbs.leg(0.172), ahead: limbs.leg(0.387), fingers: { x: 0, y: -0.15, z: 1 }, palm: AXES.down } }), feet: [floorWay.chestUp(limbs.leg(0.301)), ...(more.feet ?? [])],
   };
   return setCase(name, {
     positions: [...down.positions, { ...sits, name: "long", arrives: 0.9 }, { ...over, name: "posed", arrives: 1.5 }, { ...over, name: "released", arrives: 3 }, { ...sits, name: "upright", arrives: 1.5 }],
@@ -189,12 +190,12 @@ function stepped(
   const { left, right } = feet;
   const way = stanceWay.into({ by: limbs.legOf("a"), ...(left === undefined ? {} : { left }), right, first: left === undefined ? "right" : "left", pose: over });
   // The right foot comes back first, and the left one turns back after it.
-  const back = { hips: limbs.legs({ x: 0.075, y: -0.022 }), arms: LOOSE } as const;
+  const back = { hips: limbs.legs({ x: 0.075, y: -0.022 }), arms: HANGING } as const;
   return setCase(`stretch-${kind}`, {
     positions: [
       ...way.positions, { ...pose, name: "posed", arrives: 1.1 }, { ...pose, name: "released", arrives: 3 }, { ...over, name: "rises", arrives: 1.1 },
       { ...back, feet: [footRaised("right", limbs.legs({ y: 0.054, z: (right.z ?? 0) / 2 }))], name: "stepsBack", arrives: 0.4 }, { ...back, name: "closed", arrives: 0.4 },
-      ...(left === undefined ? [] : [{ hips: limbs.legs({ x: -0.075, y: -0.022 }), arms: LOOSE, name: "shifts", arrives: 0.4 }, { hips: limbs.legs({ x: -0.075, y: -0.022 }), arms: LOOSE, feet: [footRaised("left", limbs.legs({ y: 0.043 }))], name: "turnsBack", arrives: 0.25 }]),
+      ...(left === undefined ? [] : [{ hips: limbs.legs({ x: -0.075, y: -0.022 }), arms: HANGING, name: "shifts", arrives: 0.4 }, { hips: limbs.legs({ x: -0.075, y: -0.022 }), arms: HANGING, feet: [footRaised("left", limbs.legs({ y: 0.043 }))], name: "turnsBack", arrives: 0.25 }]),
       { ...STANDS, name: "rest", arrives: 0.4 },
     ],
     contacts: [
@@ -207,7 +208,6 @@ function stepped(
 }
 
 const HELD = ["set/posed", "set/released"] as const;
-const LOOSE = [0, 5] as const;
-const STANDS: IPose = { hips: {}, arms: LOOSE };
+const STANDS: IPose = { hips: {}, arms: HANGING };
 const ALWAYS = [{ bodies: ["a"], from: "begin", to: null }] as const;
 const ALONG = bounded(0.12);

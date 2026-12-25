@@ -9,7 +9,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
@@ -195,9 +194,7 @@ function disarmed(taken: boolean): IStagedCase {
 }
 
 function knife(): IPlacedModel {
-  return inHand.placed(placeModel({
-    declaration: AutoMovieArchetypeSword.create({ location: here(), id: "knife", kind: "knife", bladeLength: 0.14, bladeWidth: 0.025, hiltLength: 0.11, balance: 0.04, mass: 0.22 }), at: { x: 0, y: 1, z: 0.25 },
-  }));
+  return inHand.loose(AutoMovieArchetypeSword.create({ location: here(), id: "knife", kind: "knife", bladeLength: 0.14, bladeWidth: 0.025, hiltLength: 0.11, balance: 0.04, mass: 0.22 }));
 }
 
 /** The knife is in the right hand from the begin on, its blade beyond the thumb. */

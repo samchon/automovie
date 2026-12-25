@@ -13,6 +13,7 @@ import {
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
@@ -70,7 +71,7 @@ function landingsFollow(): IStagedCase {
           // The rails of the shaft leave the car its way up and down.
           ...doors.map((door): IAutoMovieStagingStatement => ({
             type: "relation", id: `rails at ${door.body.id}`, location: here(), during: during(STAGE_START, null), meet: "frames",
-            a: riding(door, door.shaft), b: riding(car, { x: 0, y: 0, z: 0 }), hold: { y: { type: "open" } },
+            a: riding(door, door.shaft), b: riding(car, { x: 0, y: 0, z: 0 }), hold: { y: OPEN },
           })),
           AutoMovieMotionPosture.follow({
             id: "landings", location: here(), from: STAGE_START, lasts: null, couplings,

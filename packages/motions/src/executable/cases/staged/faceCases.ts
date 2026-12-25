@@ -5,6 +5,7 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -156,7 +157,7 @@ function watches(): readonly IStagedCase[] {
     const cuff = (toElbow: number, arrives: number): handCase.IStroke => ({
       arrives, hands: { [wears]: { fingers: FINGERS.eased, at: WRIST }, [other]: { fingers: FINGERS.pinched } },
       // The `+X` of a wrist runs to the left of a body whose arms are stretched out.
-      meets: [[`${other}IndexPad`, facing(shifted(onPart("a", `${wears}Wrist`), { x: wears === "left" ? -toElbow : toElbow, y: 0.01 })), tilted(60)]],
+      meets: [[`${other}IndexPad`, facing(shifted(onPart("a", `${wears}Wrist`), { x: -toElbow * outOf(wears), y: 0.01 })), tilted(60)]],
     });
     const arm: handCase.IStroke = { arrives: 0.5, lasts: hold + reacts, hands: { [wears]: { fingers: FINGERS.eased, at: WRIST } } };
     const last: string = shows === null ? "gesture/stroke1" : "gesture/stroke0";
@@ -341,7 +342,7 @@ function matches(): readonly IStagedCase[] {
       AutoMovieMotionFace.strikeMatch({
         id: "lights", location: here(), from: BEGIN, arrives: 0.8, takes: 0.2, burns: 0.8, stance: UNSTATED, returns: [goesHome({ arrives: 0.5 })],
         strikes: {
-          a: strip, b: head, hold: { ...propAct.nearly(70), x: { type: "open" }, y: ZERO, z: { type: "open" } },
+          a: strip, b: head, hold: { ...propAct.nearly(70), x: OPEN, y: ZERO, z: OPEN },
           way: { points: [{ place: { x: -0.02, y: 0, z: 0 } }, { place: { x: 0.02, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
         },
         // The strip looks to the right, and the box runs ahead.

@@ -35,9 +35,9 @@ const CRAWL: readonly [swimWay.IStroke, ...swimWay.IStroke[]] = [
   { share: 0.05, ...limbs.reach(0.207, 1.138, 0.138), fingers: { x: 0, y: 1, z: 0.2 }, palm: AXES.ahead },
   { share: 0.2, ...limbs.reach(0.241, 1.241, 0.172), fingers: { x: 0, y: 1, z: 0.2 }, palm: AXES.ahead },
   { share: 0.35, ...limbs.reach(0.345, 0.862, 0.69), fingers: { x: 0, y: 0.35, z: 0.94 }, palm: { x: 0, y: -1, z: 0.35 } },
-  { share: 0.5, ...limbs.reach(0.138, 0.172, 0.724), fingers: { x: -0.2, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } },
+  { share: 0.5, ...limbs.reach(0.138, 0.172, 0.724), fingers: { x: -0.2, y: 0, z: 1 }, palm: AXES.down },
   { share: 0.63, ...limbs.reach(0.345, -0.517, 0.207), fingers: { x: 0, y: -0.6, z: 0.8 }, palm: { x: 0, y: -0.8, z: -0.6 } },
-  { share: 0.72, ...limbs.reach(0.448, -0.448, -0.172), fingers: { x: 0, y: -1, z: 0 }, palm: { x: -1, y: 0, z: 0 } },
+  { share: 0.72, ...limbs.reach(0.448, -0.448, -0.172), fingers: AXES.down, palm: { x: -1, y: 0, z: 0 } },
   { share: 0.87, ...limbs.reach(0.69, 0.379, -0.138), fingers: { x: 0.2, y: 0.3, z: 1 }, palm: { x: 0, y: -1, z: 0.3 } },
 ];
 
@@ -79,7 +79,7 @@ function flies(): IStagedCase {
   const rows: readonly [swimWay.IStroke, ...swimWay.IStroke[]] = [
     { share: 0.05, ...limbs.reach(0.345, 1.172, 0.103), fingers: { x: 0, y: 1, z: 0.15 }, palm: AXES.ahead },
     { share: 0.2, ...limbs.reach(0.621, 1.034, 0.276), fingers: { x: 0.4, y: 1, z: 0.3 }, palm: { x: 0.4, y: -0.4, z: 1 } },
-    { share: 0.38, ...limbs.reach(0.172, 0.207, 0.724), fingers: { x: -0.3, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } },
+    { share: 0.38, ...limbs.reach(0.172, 0.207, 0.724), fingers: { x: -0.3, y: 0, z: 1 }, palm: AXES.down },
     { share: 0.52, ...limbs.reach(0.379, -0.517, 0.172), fingers: { x: 0, y: -0.6, z: 0.8 }, palm: { x: 0, y: -0.8, z: -0.6 } },
     { share: 0.6, ...limbs.reach(0.621, -0.379, -0.138), fingers: { x: 0.3, y: -1, z: 0 }, palm: { x: -1, y: -0.3, z: 0 } },
     { share: 0.8, ...limbs.reach(1.103, 0.483, -0.172), fingers: { x: 1, y: 0.2, z: 0 }, palm: AXES.ahead },
@@ -160,7 +160,7 @@ function falters(): IStagedCase {
     ...cycles, lying: "upright", marks: [{ at: 0, deep: 0.6 }, { at: cycles.begins, deep: 0.6, pitch: 5 }, sinks!, ...others], later: 0.3,
     // Both hands slap down in turn, and what they press on gives way.
     rows: [
-        { share: 0.2, ...limbs.reach(0.724, 0.862, 0.414), fingers: { x: 0.5, y: 1, z: 0.4 }, palm: AXES.ahead }, { share: 0.45, ...limbs.reach(0.828, 0.379, 0.552), fingers: { x: 0.6, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } },
+        { share: 0.2, ...limbs.reach(0.724, 0.862, 0.414), fingers: { x: 0.5, y: 1, z: 0.4 }, palm: AXES.ahead }, { share: 0.45, ...limbs.reach(0.828, 0.379, 0.552), fingers: { x: 0.6, y: 0.1, z: 1 }, palm: AXES.down },
         { share: 0.7, ...limbs.reach(0.655, -0.31, 0.345), fingers: { x: 0.3, y: -0.4, z: 1 }, palm: { x: 0, y: -1, z: -0.4 } }, { share: 0.9, ...limbs.reach(0.517, 0.172, 0.517), fingers: { x: 0.3, y: 1, z: 0.5 }, palm: AXES.ahead },
     ],
     moves: [
@@ -196,7 +196,7 @@ function pulls(): IStagedCase {
     ...cycles, lying: "prone", marks: [{ at: 0, deep }, { at: cycles.begins, deep }, { at: cycles.begins + 0.4, deep, z: 0.34 }, { at: cycles.begins + 0.65, deep, z: 0.46 }, { at: total, deep, z: stride }],
     rows: [
         { share: 0.2, ...limbs.reach(0.724, 0.862, 0.276), fingers: { x: 0.6, y: 1, z: 0.3 }, palm: { x: 0.6, y: -0.6, z: 0.8 } }, { share: 0.4, ...limbs.reach(0.345, 0.172, 0.655), fingers: { x: -0.3, y: 0.2, z: 1 }, palm: { x: -0.6, y: -1, z: 0 } },
-        { share: 0.55, ...limbs.reach(0.103, 0.276, 0.517), fingers: { x: 0, y: 1, z: 0.4 }, palm: { x: -1, y: 0, z: 0 } }, { share: 0.85, ...limbs.reach(0.103, 1.241, 0.103), fingers: { x: 0, y: 1, z: 0 }, palm: AXES.ahead }, { share: 1, ...limbs.reach(0.103, 1.276, 0.069), fingers: { x: 0, y: 1, z: 0 }, palm: AXES.ahead },
+        { share: 0.55, ...limbs.reach(0.103, 0.276, 0.517), fingers: { x: 0, y: 1, z: 0.4 }, palm: { x: -1, y: 0, z: 0 } }, { share: 0.85, ...limbs.reach(0.103, 1.241, 0.103), fingers: AXES.up, palm: AXES.ahead }, { share: 1, ...limbs.reach(0.103, 1.276, 0.069), fingers: AXES.up, palm: AXES.ahead },
     ],
     // The feet are turned up as they push, and straight at the end.
     moves: [[[0, legs(0, 2, 2, -30)], [0.35, legs(6, 6, 30, -10)], [0.65, legs(45, 24, 118, 15)], [0.83, legs(20, 30, 60, 10)], [1, legs(0, 2, 4, -35)]]],

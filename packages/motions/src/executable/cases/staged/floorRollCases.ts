@@ -1,5 +1,7 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -129,7 +131,7 @@ const READY: number = 0.3;
 const OVER: handAt.IPlace = { ...limbs.reach(0.276, 1.276, 0.069), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } };
 
 /** The back rolls about the level across it. */
-const ROUND: IAutoMovieDirections = { x: { type: "open" }, y: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: bounded(25) };
+const ROUND: IAutoMovieDirections = { x: OPEN, y: ZERO, turnX: OPEN, turnY: OPEN, turnZ: bounded(25) };
 
 /** The chin at the breast, a round back and the knees at the body. */
 const TUCK: playRows.IShown = {

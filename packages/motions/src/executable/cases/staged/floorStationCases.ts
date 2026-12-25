@@ -11,6 +11,7 @@ import { footing } from "./footing";
 import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { limbs } from "./limbs";
 import { setCase } from "./setCase";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
 
@@ -21,18 +22,18 @@ export function floorStationCases(): readonly IStagedCase[] {
 
 /** Hands down, both feet jump back, the chest goes to the ground and up again, both feet jump to the hands, and the body leaps with the arms up. */
 function burpee(): IStagedCase {
-  const crouch: IPose = { hips: limbs.legs({ y: -0.452, z: -0.129 }), chest: limbs.legs({ z: 0.194 }), arms: LOOSE, hands: FREE };
+  const crouch: IPose = { hips: limbs.legs({ y: -0.452, z: -0.129 }), chest: limbs.legs({ z: 0.194 }), arms: HANGING, hands: FREE };
   const flight: number = 0.4;
   const apex: number = (STAGE_GRAVITY * flight ** 2) / 8;
-  const kicks = (z: number, y: number): IPose => ({ hips: limbs.legs({ y: -0.43, z: 0 }), chest: limbs.legs({ z: 0.301 }), arms: LOOSE, hands: FREE, feet: SIDES.map((side) => footRaised(side, limbs.legs({ y, z }))) });
-  const chest: IPose = { hips: limbs.legs({ y: -0.86, z: 0.108 }), chest: limbs.legs({ z: 0.43 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.151))] };
+  const kicks = (z: number, y: number): IPose => ({ hips: limbs.legs({ y: -0.43, z: 0 }), chest: limbs.legs({ z: 0.301 }), arms: HANGING, hands: FREE, feet: SIDES.map((side) => footRaised(side, limbs.legs({ y, z }))) });
+  const chest: IPose = { hips: limbs.legs({ y: -0.86, z: 0.108 }), chest: limbs.legs({ z: 0.43 }), arms: HANGING, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.151))] };
   return setCase("floor-burpee", {
     positions: [
       { ...crouch, name: "palms1", arrives: 1 }, { ...kicks(BACK / 2, 0.108), name: "kicks1", arrives: 0.3 }, { ...floorWay.front(), name: "plank1", arrives: 0.3 },
       { ...chest, name: "chest1", arrives: 1 }, { ...chest, name: "held1", arrives: 0.2 }, { ...floorWay.front(), name: "press1", arrives: 1 },
       { ...kicks(BACK / 2, 0.108), name: "draws1", arrives: 0.3 }, { ...crouch, name: "tuck1", arrives: 0.3 }, { hips: limbs.legs({ y: -0.387, z: -0.129 }), chest: limbs.legs({ z: 0.108 }), arms: [40, 10], name: "drive1", arrives: 0.12 },
       { hips: limbs.legs({ y: 0.054 }), arms: UP, name: "takeoff1", arrives: 0.3 }, { hips: null, arms: UP, feet: SIDES.map((side) => footRaised(side, { y: apex + 0.03 })), name: "apex1", arrives: flight / 2 },
-      { hips: null, arms: UP, name: "landed1", arrives: flight / 2 }, { hips: limbs.legs({ y: -0.129, z: -0.086 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 10], sets: "landed1", name: "absorbed1", arrives: 0.3 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.6 },
+      { hips: null, arms: UP, name: "landed1", arrives: flight / 2 }, { hips: limbs.legs({ y: -0.129, z: -0.086 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 10], sets: "landed1", name: "absorbed1", arrives: 0.3 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.6 },
     ],
     contacts: SIDES.flatMap((side) => [
       floorWay.palm(side, limbs.legs({ x: 0.237, z: 0.538 }), { from: "palms1", to: "tuck1", sets: "still" }), footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "palms1", sets: null }),
@@ -51,7 +52,7 @@ function burpee(): IStagedCase {
 /** A stance on hands and feet for two seconds: one line from the head to the heels, or the hips high over both. */
 function holds(kind: "plank" | "downwardDog"): IStagedCase {
   const dog: boolean = kind === "downwardDog";
-  const pose: IPose = dog ? { hips: limbs.legs({ y: -0.048, z: -0.108 }), chest: limbs.legs({ z: 0.075 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.677))] } : floorWay.front();
+  const pose: IPose = dog ? { hips: limbs.legs({ y: -0.048, z: -0.108 }), chest: limbs.legs({ z: 0.075 }), arms: HANGING, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.677))] } : floorWay.front();
   const down: floorWay.IWay = floorWay.plank(dog ? { back: -0.42, passes: { hips: limbs.legs({ y: -0.194, z: -0.108 }), chest: limbs.legs({ z: 0.097 }) }, pose } : {});
   const held = ["set/plank", "set/held"] as const;
   return setCase(`floor-hold-${kind}`, {
@@ -64,7 +65,6 @@ function holds(kind: "plank" | "downwardDog"): IStagedCase {
   });
 }
 
-const LOOSE = [0, 5] as const;
 const UP = [170, 5] as const;
 const FREE = { left: {}, right: {} } as const;
 

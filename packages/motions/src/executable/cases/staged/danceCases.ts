@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -287,7 +288,7 @@ function charleston(): IStagedCase {
   const hips = (y: number, z: number = 0) => ({ root: setCase.hipsAt(limbs.metres({ y, z })) });
   /** The toes of a foot on the ground turn out, and in with a negative angle. */
   const swivels = (side: AutoMovieBodySide, degrees: number): IAutoMovieMotionPlacing =>
-    ({ frame: onPart("a", `${side}Foot`), in: held(onPart("a", `${side}Foot`), STAGE_START), facing: side === "left" ? degrees : -degrees, spread: { distance: 0.05, angle: 5 } });
+    ({ frame: onPart("a", `${side}Foot`), in: held(onPart("a", `${side}Foot`), STAGE_START), facing: degrees * outOf(side), spread: { distance: 0.05, angle: 5 } });
   const both = SIDES.map((side) => swivels(side, -14));
   const homes: IStroke = { hands: onSides({ at: armAt(5, 85, 0.448), fingers: FINGERS.flat }) };
   const swung = (ahead: AutoMovieBodySide): IStroke => ({ hands: { [ahead]: { at: armAt(60, 85, 0.379), fingers: FINGERS.flat }, [otherOf(ahead)]: { at: armAt(-35, 85, 0.379), fingers: FINGERS.flat } } });

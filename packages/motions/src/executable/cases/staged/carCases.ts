@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
@@ -165,5 +166,5 @@ function trunk(degrees: number): playRows.IShown {
 }
 
 /** Somewhere on the cushion, turned any way. */
-const SEATED: IAutoMovieDirections = { x: bounded(0.12), y: ZERO, z: bounded(0.1), turnX: { type: "open" }, turnY: { type: "open" }, turnZ: bounded(15) };
+const SEATED: IAutoMovieDirections = { x: bounded(0.12), y: ZERO, z: bounded(0.1), turnX: OPEN, turnY: OPEN, turnZ: bounded(15) };
 const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(20), turnZ: bounded(10) };

@@ -2,6 +2,7 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeDog, AutoMovieArchetypePlyoBox, AutoMovieArchetypePourVessel } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -123,7 +124,7 @@ function glances(from: number, toward: IAutoMovieFrameReference, twist: playRows
   return [
     playRows("trunk turns", from, [[0, still(twist)], [0.35, twist], [lasts, twist], [0.35, still(twist)]]), AutoMovieMotionReach.look({ ...glance, id: "head turns", frame: onPart("a", "head"), axis: AXES.ahead, within: 25 }), AutoMovieMotionAttention.eyes({ ...glance, body: "a", id: "sees" }),
     // The head comes back with the trunk.
-    propAct.passes("head comes back", at("head turns/end"), [propAct.comes(onPart("a", "head"), shifted(onPart("a", "chest"), { y: 0.27 }), 0.4, { x: { type: "open" }, y: { type: "open" }, z: { type: "open" }, turnX: ABOUT, turnY: ABOUT, turnZ: ABOUT })]),
+    propAct.passes("head comes back", at("head turns/end"), [propAct.comes(onPart("a", "head"), shifted(onPart("a", "chest"), { y: 0.27 }), 0.4, { x: OPEN, y: OPEN, z: OPEN, turnX: ABOUT, turnY: ABOUT, turnZ: ABOUT })]),
     seen.turned("head", "hips", "head turns/arrival", { least: -130, most: -40 }),
   ];
 }

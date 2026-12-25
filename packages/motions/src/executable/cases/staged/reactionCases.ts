@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -140,7 +141,7 @@ function thrown(): IStagedCase {
         ],
         contacts: [
           ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: part === "Heel" ? "still" : "loaded", sets: null }))),
-          { a: onPart("b", "lowerBack"), b: onPart("a", "abdomen"), hold: { x: OPEN, y: { type: "held", value: 0 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "loaded", to: "over", sets: "still" },
+          { a: onPart("b", "lowerBack"), b: onPart("a", "abdomen"), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "loaded", to: "over", sets: "still" },
           ...["seat", "lowerBack", "upperBack"].map(lain),
         ],
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }],

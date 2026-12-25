@@ -8,7 +8,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionYield } from "../../../primitives/outside/AutoMovieMotionYield";
 import { AXES } from "./AXES";
@@ -52,7 +51,7 @@ const ALOFT: handAt.IPlace = { out: limbs.arm(0.17), up: limbs.arm(0.03), ahead:
 const TRAVEL: number = 0.23;
 
 function umbrella(open: boolean): () => readonly IPlacedModel[] {
-  return () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeUmbrella.create({ location: here(), id: "umbrella", gripDiameter: 0.032, open }, 1), at: { x: 0, y: 0, z: 0 } }))];
+  return () => [inHand.loose(AutoMovieArchetypeUmbrella.create({ location: here(), id: "umbrella", gripDiameter: 0.032, open }, 1))];
 }
 
 /** The right hand holds the umbrella all the time. */
@@ -252,9 +251,7 @@ function goesInWind(): IStagedCase {
   const seconds: number = goesAlong.lasts(walk) + 0.5;
   return companyCase("weather-wind-walk", {
     seconds, persons: [{ id: "a", moves: true }],
-    things: () => [inHand.placed(placeModel({
-      declaration: AutoMovieArchetypeHat.create({ location: here(), id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1), at: { x: 0, y: 0, z: 0 },
-    }))],
+    things: () => [inHand.loose(AutoMovieArchetypeHat.create({ location: here(), id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1))],
     does: () => [
       // The place that rests on the head runs ahead along its own first axis.
       inHand.holds("hat", { a: shifted(onPart("hat", "wear"), undefined, turnedBy("y", 90)), b: facing(onPart("a", "crown")) }),

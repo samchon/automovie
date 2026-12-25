@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeLadder, AutoMovieArchetypePlyoBox, AutoMovieArchetypeTree } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { here } from "../../../internal/test/here";
@@ -52,7 +53,7 @@ function ladder(rungs: number): IPlacedModel {
 
 /** Whoever faces the ladder has the own left at `-X`. */
 function across(side: AutoMovieBodySide, metres: number): number {
-  return side === "left" ? -metres : metres;
+  return -metres * outOf(side);
 }
 
 /** A hand round a rung, and the ball of a foot on one. */

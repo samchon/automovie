@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingInterval, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -37,6 +38,7 @@ import { standsStill } from "./standsStill";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { shoulders } from "../../../internal/expression/shoulders";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /** Where a site of the person `a` lies, and what it holds there. */
 type IMeet = readonly [end: string, target: IAutoMovieFrameReference, hold: IAutoMovieDirections];
@@ -62,7 +64,7 @@ function resting(): readonly IStagedCase[] {
     kept("hip-and-pocket", [pocket, onHip("right")], eased, [elbowOut("right", STANDS)]),
     kept("crossed", [lies("leftPalm", "rightUpperArmOuter"), lies("rightPalm", "leftUpperArmOuter")], eased),
     kept("clasped-front", [["rightPalm", facing(onPart("a", "leftPalm")), CLOSED]], {
-      left: { fingers: FINGERS.clasped, at: { out: 0, up: 0, ahead: limbs.arm(0.42), fingers: { x: -0.5, y: 0.5, z: 0.7 }, palm: { x: 0, y: 1, z: 0 } } }, right: { fingers: FINGERS.clasped },
+      left: { fingers: FINGERS.clasped, at: { out: 0, up: 0, ahead: limbs.arm(0.42), fingers: { x: -0.5, y: 0.5, z: 0.7 }, palm: AXES.up } }, right: { fingers: FINGERS.clasped },
     }),
     // The arms hang beside the hips before they go behind them.
     handCase("rest-clasped-behind", {
@@ -74,7 +76,7 @@ function resting(): readonly IStagedCase[] {
     // The back of the head looks back, so its +X goes to the left.
     kept("behind-head", SIDES.map((side): IMeet => [`${side}Palm`, facing(shifted(onPart("a", "headBack"), limbs.arms({ x: 0.07 * outOf(side), y: 0, z: 0 }))), tilted(50)]), eased, SIDES.map((side) => elbowOut(side, STANDS, 0.1))),
     kept("chin-on-fist", [lies("leftPalm", "rightElbow")], {
-      left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.fist, at: { from: "head", out: 0, up: limbs.arm(-0.24), ahead: limbs.arm(0.16), fingers: { x: -0.2, y: 1, z: 0 }, palm: { x: 0, y: 0, z: -1 } } },
+      left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.fist, at: { from: "head", out: 0, up: limbs.arm(-0.24), ahead: limbs.arm(0.16), fingers: { x: -0.2, y: 1, z: 0 }, palm: AXES.back } },
     }),
   ];
 }
@@ -191,7 +193,7 @@ function clasping(): readonly IStagedCase[] {
   const { Thumb: _, ...four } = FINGERS.clasped;
   const rubbed = (degrees: number): playRows.IShown => ({ "leftThumbProximal.flexion": degrees });
   return [
-    clasped("formal", "right", { out: 0, up: limbs.arm(-0.73), ahead: limbs.arm(0.28), fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: { x: 0, y: 0, z: -1 } }, FINGERS.clasped, [0.6, 0.6], { "chest.flexion": -3 }),
+    clasped("formal", "right", { out: 0, up: limbs.arm(-0.73), ahead: limbs.arm(0.28), fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: AXES.back }, FINGERS.clasped, [0.6, 0.6], { "chest.flexion": -3 }),
     // Waiting for bad news: the upper thumb rubs a hundred times a minute.
     clasped("nervous", "left", { out: 0, up: limbs.arm(-0.35), ahead: limbs.arm(0.37), fingers: { x: -1, y: 0.1, z: 0.2 }, palm: { x: 0, y: -0.3, z: -1 } }, four, [0.45, 0.5], { "chest.flexion": 6, "head.flexion": 8, ...shoulders({ up: 8, ahead: 5 }), ...FACES.worried }, [
       playRows("rubs", 0.75, pulsed(rubbed(0), [rubbed(14)], { count: 5, seconds: 0.6 })),
@@ -257,7 +259,6 @@ function turned(share: number): playRows.IShown {
   return { "neck.twist": 8 * share, "head.twist": 14 * share };
 }
 
-const HANGING = [0, 5] as const;
 
 /** While a hand that has come once rests. */
 const STANDS: IAutoMovieStagingInterval = during(at("gesture/stroke0"), at("gesture/left0"));
@@ -278,4 +279,4 @@ const UNCROSSED: handAt.IPlace = { out: limbs.arm(0.17), up: limbs.arm(-0.03), a
 const FLAT: IAutoMovieDirections = { turnX: bounded(12), turnY: bounded(50), turnZ: bounded(12) };
 
 /** Two palms on each other, with the fingers across. */
-const CLOSED: IAutoMovieDirections = { turnX: bounded(25), turnY: { type: "open" }, turnZ: bounded(25) };
+const CLOSED: IAutoMovieDirections = { turnX: bounded(25), turnY: OPEN, turnZ: bounded(25) };

@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeStairs } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
@@ -51,7 +52,7 @@ export namespace stairWay {
   export function rails(hand: AutoMovieBodySide, from: IAutoMovieInstantReference, until: string | null): readonly IAutoMovieStagingGroup[] {
     // The rail of the left side of the flight is on the right of somebody who comes down.
     const { a, b, hold } = barGrip.join(hand, { on: onPart("stairs", "leftRail"), radius: RAIL, turn: 180 });
-    return propAct.steadies("rail", hand, from, { a, b, hold: { ...hold, x: { type: "open" } } }, 0.5, until);
+    return propAct.steadies("rail", hand, from, { a, b, hold: { ...hold, x: OPEN } }, 0.5, until);
   }
 
   const RAIL: number = 0.019;

@@ -92,7 +92,7 @@ function binoculars(): IStagedCase {
     strokes: [{ arrives: 0.7, lasts: 2.4, hands: { left: tube, right: tube } }],
     also: [
       playRows("searches", 1, [[0, level], [0.6, { "neck.twist": 12, "head.twist": 12 }], [1.1, { "neck.twist": -12, "head.twist": -12 }], [0.6, level]]),
-      ...SIDES.map((side) => promised(`the ${side} hand is before the eye`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: { x: 0, y: 0, z: 1 } }, { least: limbs.arm(0.138) })),
+      ...SIDES.map((side) => promised(`the ${side} hand is before the eye`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { least: limbs.arm(0.138) })),
     ],
   });
 }

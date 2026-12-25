@@ -1,5 +1,7 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -27,7 +29,7 @@ export namespace propAct {
     readonly from: IAutoMovieInstantReference;
     readonly thing: string;
 
-    /** The hand and the place on the thing, as `barGrip` and `gripOf` give them. */
+    /** The hand and the place on the thing, as `gripOf` gives them. Nobody leads here, so those of `barGrip` do as well. */
     readonly grip: IAutoMovieMotionJoin;
 
     /** What bears it until then, `null` where a further statement does. */
@@ -55,6 +57,9 @@ export namespace propAct {
     /** Metres by which it comes straight off its place. */
     readonly clear?: number;
   }
+
+  /** All digits close on a thing as thick as a bottle, a handle or a wrist. */
+  export const WHOLE_HAND = propAct.WHOLE_HAND as const satisfies ITakes["closes"];
 
   /** Take a thing off its place and bring it where it is used: `contact`, `lifts` and `end`. */
   export function takes({ id, from, thing, grip, lies, base, arrives, loads = 0.15, closes = {}, holds = null, carry = null, stays = 0, clear = 0.03 }: ITakes): IAutoMovieStagingGroup {
@@ -232,10 +237,15 @@ export namespace propAct {
     return AutoMovieMotionContact.hold({ ...join, id, location: here(), from, lead: 0, lasts, stance: UNSTATED });
   }
 
-  /** A hand that comes to something and follows it until a moment, and then goes home. `null`, it stays to the end. */
-  export function steadies(id: string, side: AutoMovieBodySide, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, until: string | IAutoMovieInstantReference | null): readonly IAutoMovieStagingGroup[] {
+  /**
+   * A hand that comes to something and follows it until a moment, and then goes home. `null`, it stays to the end.
+   *
+   * @param join The place on the thing first and the hand second, because the second one follows, as `barGrip` and `worked` give them.
+   * @param returns Seconds of the way home. `null`, a further statement says where it goes.
+   */
+  export function steadies(id: string, side: AutoMovieBodySide, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, until: string | IAutoMovieInstantReference | null, returns: number | null = 0.5): readonly IAutoMovieStagingGroup[] {
     return [
-      AutoMovieMotionContact.hold({ ...join, id, location: here(), from, arrives, lead: 1, lasts: typeof until === "string" ? at(until) : until, stance: UNSTATED }), ...(until === null ? [] : [home(at(`${id}/end`), side)]),
+      AutoMovieMotionContact.hold({ ...join, id, location: here(), from, arrives, lead: 1, lasts: typeof until === "string" ? at(until) : until, stance: UNSTATED }), ...(until === null || returns === null ? [] : [home(at(`${id}/end`), side, returns)]),
     ];
   }
 
@@ -282,7 +292,7 @@ export namespace propAct {
       ...(index === 0 || index === points.length - 1 ? { velocity: { x: 0, y: 0, z: 0 } } : {}),
     }));
     return AutoMovieMotionContact.slide({
-      id, location: here(), from, a: on, b: facing(end), hold: { ...nearly(tilt), x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
+      id, location: here(), from, a: on, b: facing(end), hold: { ...nearly(tilt), x: OPEN, y: ZERO, z: OPEN },
       way: { points: [first!, second!, ...others], attitude, pace: { type: "keyed" } }, lasts: total, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),
     });
   }
@@ -300,7 +310,7 @@ export namespace propAct {
    */
   export function nearly(degrees: number): IAutoMovieDirections {
     const tilt = bounded(degrees);
-    return { turnX: tilt, turnY: { type: "open" }, turnZ: tilt };
+    return { turnX: tilt, turnY: OPEN, turnZ: tilt };
   }
 
   /** Every turn within some degrees, a freedom as in `nearly`. */
@@ -310,8 +320,8 @@ export namespace propAct {
   }
 
   /** Every turn open. */
-  export const ANYHOW: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
+  export const ANYHOW: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
   /** All turns as those of the target. */
-  export const SQUARE: IAutoMovieDirections = { turnX: { type: "held", value: 0 }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 } };
+  export const SQUARE: IAutoMovieDirections = { turnX: ZERO, turnY: ZERO, turnZ: ZERO };
 }

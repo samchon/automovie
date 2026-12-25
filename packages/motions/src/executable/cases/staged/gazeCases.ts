@@ -93,7 +93,7 @@ function look(name: string, { degrees, waits, head, trunk }: ILook): IStagedCase
           AutoMovieMotionReach.look({ ...act, id: `${part}Back`, from: leaves, toward: aside(ORIGIN, 0), within: 3, arrives: 0.4, lasts: 0 }),
         ];
       };
-      const stands = { type: "distance" as const, from: onPart("ground", "top"), to: onPart("a"), along: { x: 0, y: 1, z: 0 } };
+      const stands = { type: "distance" as const, from: onPart("ground", "top"), to: onPart("a"), along: AXES.up };
       return {
         seconds: waits + 2.5, bodies: [GROUND, placed.body], declarations: [placed.declaration],
         statements: [

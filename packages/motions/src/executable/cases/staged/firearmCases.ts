@@ -2,6 +2,8 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeHandgun, AutoMovieArchetypeLongGun, AutoMovieArchetypeMagazine, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingCouplingMember, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { outOf } from "../../../internal/whole-body/outOf";
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -75,7 +77,7 @@ function drawn(): IStagedCase {
       // The index lies along the frame, off the trigger.
       propAct.shapes("right index", BEGIN, "right", { Index: FINGERS.one.Index }, 0.3, null),
       AutoMovieMotionHandling.drawFromCarrier({
-        id: "draws", location: here(), from: at("takes/end"), guide: { a: TAIL, b: seat(), hold: { y: { type: "open" } } },
+        id: "draws", location: here(), from: at("takes/end"), guide: { a: TAIL, b: seat(), hold: { y: OPEN } },
         free: propAct.comes(MUZZLE, shifted(MOUTH, { y: 0.03 }), 0.3), carry: propAct.comes(SIGHT, sighted({ x: -0.06, y: 1.2, z: 0.36 }, 0), 0.45, propAct.within(8)),
       }),
       seen.past(MUZZLE, MOUTH, AXES.up, "draws/drawn", { least: 0.02 }), ...along("draws/end", 0),
@@ -217,7 +219,7 @@ function boltWorked(): IStagedCase {
             id: "second rises", location: here(), from: STAGE_START, thing: onPart("second"), rest: well(lower), into: well(upper), by,
             way: [{ at: 0.03, place: { z: 0 } }, { at: length, place: { z: upper - lower } }], takes: first, arrives: last, lasts: null,
           }),
-          seen.moved(onPart("spent"), "bolt works/key2", "bolt works/key3", { least: stroke - 0.005 }, { x: 0, y: 0, z: -1 }),
+          seen.moved(onPart("spent"), "bolt works/key2", "bolt works/key3", { least: stroke - 0.005 }, AXES.back),
           seen.apart(onPart("spent"), onPart("rifle", "chamber"), "bolt works/end", { least: 0.3 }),
           seen.moved(onPart("first"), "bolt works/key1", "bolt works/key4", { most: 0.002 }), seen.apart(onPart("first"), chamber, "bolt works/end", { most: 0.002 }),
           seen.moved(onPart("second"), "bolt works/key4", "bolt works/end", { least: lower - upper - 0.002 }, AXES.up),
@@ -255,7 +257,7 @@ function unloaded(): IStagedCase {
         closes: graspOf({ on: "upper", digits: ["Thumb", "Index"], open: "pinched" }),
       }),
       AutoMovieMotionHandling.drawFromCarrier({
-        id: "draws", location: here(), from: at("takes/end"), guide: { a: onPart("upper"), b: lies(1), hold: { y: { type: "open" } } },
+        id: "draws", location: here(), from: at("takes/end"), guide: { a: onPart("upper"), b: lies(1), hold: { y: OPEN } },
         free: propAct.comes(onPart("upper"), shifted(lies(1), { y: -round.length }), 0.35), carry: propAct.comes(onPart("upper"), shifted(lies(1), { x: -0.08, y: -0.1, z: 0.08 }), 0.5, propAct.within(40)),
       }),
       AutoMovieMotionPosture.play({ id: "follower rises", location: here(), from: STAGE_START, body: "magazine", pace: { type: "keyed" }, keys: [follower(0, 2), follower(at("draws/drawn"), 2), follower(0.08, 1)] }),
@@ -271,7 +273,7 @@ function unloaded(): IStagedCase {
 /** Both open hands go up, stay there and come down again. Places and directions are those of the left hand, and the right one mirrors them. */
 function givesUp(name: string, place: IAutoMovieVector3, palm: IAutoMovieVector3, fingers: IAutoMovieVector3, shows: readonly IAutoMovieStagingStatement[]): IStagedCase {
   const raised = (side: AutoMovieBodySide) => {
-    const own = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: side === "left" ? x : -x, y, z });
+    const own = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: x * outOf(side), y, z });
     return propAct.comes(onPart("a", `${side}Palm`), bodyWish.aimed("a", own(place), own(palm), own(fingers)), 0.6, propAct.within(25));
   };
   return companyCase(name, {

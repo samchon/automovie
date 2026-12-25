@@ -84,7 +84,7 @@ function shot(): IStagedCase {
 /** The crossbow stands on its bow, a foot holds it down, and one or both hands draw the string up to the nut. */
 function spannedByHand(name: string, both: boolean): IStagedCase {
   const hooks = (side: AutoMovieBodySide): IAutoMovieMotionJoin => gripOf({
-    side, on: NOCK, at: { x: 0, y: 0, z: both ? (side === "right" ? -HOOK : HOOK) : 0 }, out: { x: 1, y: 0, z: 0 }, fingers: { x: 0, y: 1, z: 0 }, before: { y: 0.02, z: 0.07 }, hold: propAct.within(35),
+    side, on: NOCK, at: { x: 0, y: 0, z: both ? (side === "right" ? -HOOK : HOOK) : 0 }, out: AXES.left, fingers: AXES.up, before: { y: 0.02, z: 0.07 }, hold: propAct.within(35),
   });
   const wayIn = { steps: [{ side: "left", to: onPart("crossbow", "stirrup"), lift: 0.12, leans: 0.35 }], seconds: 0.9 } as const;
   const spanned = "spans/value0";
@@ -124,7 +124,7 @@ function cranked(): IStagedCase {
 /** A bolt comes from the front onto the groove, its nock to the string, and stays there. */
 function loaded(): IStagedCase {
   const nock = onPart("bolt", "nock");
-  const { a, b } = gripOf({ on: nock, at: { x: 0, y: -0.03, z: 0 }, out: { x: -1, y: 0, z: 0 }, fingers: { x: 0, y: -1, z: 0 } });
+  const { a, b } = gripOf({ on: nock, at: { x: 0, y: -0.03, z: 0 }, out: AXES.right, fingers: AXES.down });
   return companyCase("crossbow-load-bolt", {
     seconds: 2.6, things: () => [crossbow("stirrup", [SPANNED]), bolt(), ...trestle()],
     does: () => [

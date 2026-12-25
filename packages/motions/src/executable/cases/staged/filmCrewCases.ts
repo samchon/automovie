@@ -65,7 +65,7 @@ function clapped(): IStagedCase {
   const upright = { "spine.flexion": 0, "chest.flexion": 0 };
   return companyCase("film-crew-clapperboard", {
     seconds: lowered + lasts + 0.6, persons: [{ id: "a", moves: true }],
-    things: () => [inHand.placed(placeModel({ declaration: Gear.create({ location: here(), id: "slate", kind: "clapperboard", ...Gear.REFERENCE.clapperboard }), at: { x: 0, y: 0, z: 0 } }))],
+    things: () => [inHand.loose(Gear.create({ location: here(), id: "slate", kind: "clapperboard", ...Gear.REFERENCE.clapperboard }))],
     does: () => [
       standsUntil("a", at("goes out/begin")), inHand.round("right", "slate", "slateGrip", 0.004), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
       propAct.brings("shows", BEGIN, [comesTo(onPart("slate"), worldAt({ x: 0, y: 1.2, z: 0.42 }), 0.8)], at("claps/end")),

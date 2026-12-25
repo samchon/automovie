@@ -37,6 +37,7 @@ import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { softThing } from "./softThing";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * A bed is dug and planted at the feet, and a rod is cast, wound and pumped over water ahead.
@@ -55,7 +56,6 @@ export function outdoorCases(): readonly IStagedCase[] {
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const { loose, lying } = inHand;
 const { ANYHOW, nearly, steadies, within } = propAct;
-const HANGING = [0, 5] as const;
 
 /** The shovel at a place, its shaft leaning ahead by some degrees. */
 function shovelAt(x: number, y: number, z: number, leans: number = 0, from: IAutoMovieFrameReference = { type: "world" }): IAutoMovieFrameReference {
@@ -139,7 +139,7 @@ function plants(): IStagedCase {
       }),
     ],
     does: (from) => [
-      propAct.takes({ id: "takes", from, thing: "trowel", grip: gripOf({ on: onPart("trowel", "grip"), before: { y: 0.016, z: 0.03 } }), lies: shifted(ground, beside), arrives: 0.8, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("lays/leaves") }),
+      propAct.takes({ id: "takes", from, thing: "trowel", grip: gripOf({ on: onPart("trowel", "grip"), before: { y: 0.016, z: 0.03 } }), lies: shifted(ground, beside), arrives: 0.8, closes: propAct.WHOLE_HAND, holds: at("lays/leaves") }),
       propAct.leads("digs", at("takes/end"), blade, [
         [scoop(-0.02, 0.01, 0, { x: 0, y: 0.6, z: 0.8 }, { x: 0, y: -0.8, z: 0.6 }), 0.6], [scoop(-0.02, -0.05, 0.02, { x: 0, y: 0.8, z: 0.6 }, { x: 0, y: -0.6, z: 0.8 }), 0.4], [scoop(-0.02, 0.12, 0, AXES.up, AXES.ahead), 0.5], [scoop(-0.22, 0.12, 0.04, { x: -0.8, y: -0.6, z: 0 }, AXES.ahead), 0.5],
       ], hold),

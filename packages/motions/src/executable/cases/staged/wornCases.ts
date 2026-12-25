@@ -215,7 +215,7 @@ function shows(until: string, reach: number = 0.6): readonly IAutoMovieStagingSt
 function ring(): IStagedCase {
   const [turns, degrees, pace] = [3, 60, 0.35];
   // On the first bone of the finger, with the hole along it.
-  const finger: IAutoMovieFrameOffset = shifted({ type: "aimed", from: onPart("a", "leftRingProximal"), axis: { x: 0, y: -1, z: 0 }, toward: onPart("a", "leftRingIntermediate") }, { y: -0.018 });
+  const finger: IAutoMovieFrameOffset = shifted({ type: "aimed", from: onPart("a", "leftRingProximal"), axis: AXES.down, toward: onPart("a", "leftRingIntermediate") }, { y: -0.018 });
   const [first, ...others] = Array.from({ length: turns }).flatMap(() => [[degrees, pace], [0, pace]] as const);
   return companyCase("habit-twist-ring", {
     seconds: 4, things: () => [placed(AutoMovieArchetypeFingerRing.create({ location: here(), id: "ring", circumference: 0.058, wire: 0.002, mass: 0.004 }))],

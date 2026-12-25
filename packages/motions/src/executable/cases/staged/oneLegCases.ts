@@ -27,6 +27,7 @@ import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
 import { weightHeld as weight } from "./weightHeld";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IBalance = AutoMovieMotionPassage.ICourse.IBalance;
@@ -349,7 +350,6 @@ function lunged(front: AutoMovieBodySide, moment: string): readonly IAutoMovieSt
 }
 
 const TWICE: readonly number[] = [1, 2];
-const HANGING = [0, 5] as const;
 
 /** Seconds of the first shift of the weight, of a step, of the way down, at the bottom, of the way up and at the top. */
 const LOAD: number = 0.35;

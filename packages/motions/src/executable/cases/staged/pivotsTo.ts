@@ -1,5 +1,7 @@
 import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -49,7 +51,7 @@ export namespace pivotsTo {
   export function stays(person: string, over: IAutoMovieInstantReference): readonly IAutoMovieStagingGroup[] {
     const lies = (part: string) => ({ a: onPart("ground", "top"), b: onPart(person, part), hold: keptFrom(over) });
     // A heel that has risen comes down where it then is.
-    const comesDown = (part: string) => ({ ...lies(part), hold: { ...keptFrom(over), y: { type: "held", value: 0 }, turnX: { type: "open" }, turnZ: { type: "open" } } as const });
+    const comesDown = (part: string) => ({ ...lies(part), hold: { ...keptFrom(over), y: ZERO, turnX: OPEN, turnZ: OPEN } as const });
     const stands = { location: here(), from: over, lasts: null, pose: UNSTATED } as const;
     return [
       AutoMovieMotionContact.bear({ ...stands, id: `${person} stands`, balanced: [person], ends: [lies("leftToePads"), lies("rightToePads")] }),

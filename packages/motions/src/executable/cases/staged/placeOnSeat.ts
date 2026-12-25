@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { here } from "../../../internal/test/here";
@@ -49,5 +50,5 @@ export namespace placeOnSeat {
   }
 
   /** The pelvis tips over the seat bones as the trunk leans. */
-  export const LEANS: IAutoMovieDirections = { ...keptFrom(STAGE_START), turnX: { type: "open" } };
+  export const LEANS: IAutoMovieDirections = { ...keptFrom(STAGE_START), turnX: OPEN };
 }

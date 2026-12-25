@@ -32,6 +32,7 @@ import { takesMatter } from "./takesMatter";
 import type { sized } from "../../../internal/whole-body/sized";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -59,7 +60,7 @@ function wakes(): IStagedCase {
   const [edge, feet] = [middle - 0.33, middle - 0.75];
   const placed = (x: number, y: number, facing: number, chest: { readonly x: number; readonly y: number; readonly z: number }): Pick<setCase.IPosition, "hips" | "chest" | "feet" | "arms"> => {
     const hips: IAutoMovieMotionPlacing = { frame: onPart("a"), in: { type: "world" }, place: { x, y, z }, facing, spread: { distance: 0.04, angle: 15 } };
-    return { hips: null, arms: [0, 5], feet: [hips, floorWay.raised("chest", chest)] };
+    return { hips: null, arms: HANGING, feet: [hips, floorWay.raised("chest", chest)] };
   };
   // The person faces the way out of the bed, to the right of who lay in it.
   const [sits, stands] = [placed(edge, HEIGHT + 0.11, -90, { x: edge, y: HEIGHT + 0.38, z }), placed(feet, 0.93, -90, { x: feet, y: 1.21, z })];

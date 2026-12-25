@@ -1,5 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeClinicalMedical, AutoMovieArchetypeWall } from "@automovie/archetypes";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
@@ -39,6 +40,7 @@ import { standsUntil } from "./standsUntil";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { bounded } from "../../../internal/statement/bounded";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Somebody is examined and gets an injection, faints, comes round, and is dragged away.
@@ -157,7 +159,6 @@ function injects(): IStagedCase {
 
 /** Lids shut, the jaw loose and the head to one side. */
 const LIMP = { ...pair({ eyeBlink: 1 }), jawOpen: 0.15, "head.abduction": 10 };
-const HANGING = [0, 5] as const;
 
 /** Down on the seat and on the back without a hand that catches, and lying there for some seconds. */
 function falls(holds: number): Pick<setCase.ISet, "positions" | "contacts" | "balanced"> & { readonly lasts: number } {
@@ -188,7 +189,7 @@ function faints(): IStagedCase {
 function slidesDownWall(): IStagedCase {
   const back: number = -0.42;
   const wall: IAutoMovieFrameReference = outAt({ x: 0, y: 1, z: back - 0.12 }, AXES.ahead, AXES.up);
-  const slides: IAutoMovieDirections = { ...tilted(40), x: OPEN, y: { type: "held", value: 0 }, z: OPEN };
+  const slides: IAutoMovieDirections = { ...tilted(40), x: OPEN, y: ZERO, z: OPEN };
   const lying: readonly string[] = ["seat"];
   const sits = { hips: { y: limbs.leg(-0.9), z: back }, chest: { z: back }, arms: HANGING } as const;
   const shown: IStagedCase = setCase("medical-wall-slump", {
@@ -243,7 +244,7 @@ function comesRound(): IStagedCase {
 /** Both palms under the arms of somebody who leans back, whose heels trail over the ground. */
 function drags(): IStagedCase {
   const gait = { way: { z: -1 }, step: 0.3, steps: 6, seconds: 0.6 } as const;
-  const trails: IAutoMovieDirections = { ...propAct.ANYHOW, x: OPEN, y: { type: "held", value: 0 }, z: OPEN };
+  const trails: IAutoMovieDirections = { ...propAct.ANYHOW, x: OPEN, y: ZERO, z: OPEN };
   const face = FACES.strained;
   return companyCase("medical-rescue-drag", {
     seconds: 0.3 + 1.2 + goesAlong.lasts(gait) + 0.5, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 0.35 }, moves: true }],

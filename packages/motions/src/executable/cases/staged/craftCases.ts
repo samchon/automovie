@@ -4,6 +4,7 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -54,7 +55,7 @@ export function craftCases(): readonly IStagedCase[] {
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** The tip of a tool meets a surface nearly square and may turn about the length of the tool. */
-const POINTING: IAutoMovieDirections = { turnX: bounded(40), turnY: bounded(40), turnZ: { type: "open" } };
+const POINTING: IAutoMovieDirections = { turnX: bounded(40), turnY: bounded(40), turnZ: OPEN };
 
 /** A place on a surface, metres along its axes and off it, whose `+Z` goes into the surface as the length of a tool does. */
 function into(surface: IAutoMovieFrameReference, x: number, z: number, off: number = 0): IAutoMovieFrameReference {

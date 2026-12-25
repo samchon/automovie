@@ -78,7 +78,7 @@ function listens(): IStagedCase {
   const worn = shifted(onPart("a", "neck"), { y: 0.03, z: 0.13 }, turnedBy("x", -90));
   return companyCase("ensemble-dj-headphones", {
     seconds: lead + 4 * beat + 1.2,
-    things: () => [deck(), inHand.placed(placeModel({ declaration: AutoMovieArchetypeHeadphones.create({ location: here(), id: "headphones", kind: "overEar", ...AutoMovieArchetypeHeadphones.REFERENCE.overEar }), at: { x: 0, y: 0, z: 0 } }))],
+    things: () => [deck(), inHand.loose(AutoMovieArchetypeHeadphones.create({ location: here(), id: "headphones", kind: "overEar", ...AutoMovieArchetypeHeadphones.REFERENCE.overEar }))],
     does: () => [
       nods(lead, 4, beat), inHand.holds("headphones", { a: onPart("headphones"), b: worn }, at("takes/lifts")),
       propAct.takes({

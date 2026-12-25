@@ -31,6 +31,7 @@ import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Squats, raised knees, stretches of a thigh, the side, a shoulder and the neck, and the pose of a tree.
@@ -80,7 +81,7 @@ function kneeRaise(side: AutoMovieBodySide): IStagedCase {
   const over: number = -0.086 * outOf(side);
   const each: readonly number[] = Array.from({ length: count }, (_, index) => index + 1);
   const other: AutoMovieBodySide = otherOf(side);
-  const hangs = { hips: limbs.legs({ x: over }), arms: [0, 5] } as const;
+  const hangs = { hips: limbs.legs({ x: over }), arms: HANGING } as const;
   const raised = [footRaised(side, limbs.legs({ y: 0.462, z: 0.452 }))];
   return setCase(`drill-kneeRaise-${side}`, {
     positions: [
@@ -88,7 +89,7 @@ function kneeRaise(side: AutoMovieBodySide): IStagedCase {
       ...each.flatMap((n) => [
         { ...hangs, name: `top${n}`, arrives: reach, feet: raised }, { ...hangs, name: `held${n}`, arrives: hold, feet: raised }, { ...hangs, name: `stood${n}`, arrives: reach }, { ...hangs, name: `ready${n}`, arrives: 0.2 },
       ]),
-      { name: "rest", arrives: 0.4, hips: {}, arms: [0, 5] },
+      { name: "rest", arrives: 0.4, hips: {}, arms: HANGING },
     ],
     contacts: [
       ...FOOT_PARTS.map((part) => footing(`${other}${part}`, {}, { from: "begin", to: null, sets: null })),
@@ -108,7 +109,7 @@ function quadStretch(side: AutoMovieBodySide): IStagedCase {
   const over: number = -0.086 * outOf(side);
   const [pad, instep] = [onPart("a", `${side}MiddlePad`), onPart("a", `${side}FootTop`)];
   return onOneLeg(`drill-quadStretch-${side}`, side, {
-    hips: limbs.legs({ x: over, z: 0.032 }), chest: limbs.legs({ x: over, z: -0.032 }), arms: [0, 5], feet: [footRaised(side, limbs.legs({ y: 1.043, z: -0.462 }))],
+    hips: limbs.legs({ x: over, z: 0.032 }), chest: limbs.legs({ x: over, z: -0.032 }), arms: HANGING, feet: [footRaised(side, limbs.legs({ y: 1.043, z: -0.462 }))],
     hands: { [side]: { fingers: HOOKED } }, meets: [[`${side}MiddlePad`, facing(instep), tilted(50)]],
   }, {
     also: [
@@ -129,7 +130,7 @@ function treePose(side: AutoMovieBodySide): IStagedCase {
   const other: AutoMovieBodySide = otherOf(side);
   const hip = onPart("a", `${side}UpperLeg`);
   return onOneLeg(`drill-treePose-${side}`, side, {
-    hips: limbs.legs({ x: -0.086 * out }), arms: [0, 5], hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.172, 1.31, 0.052), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } } }),
+    hips: limbs.legs({ x: -0.086 * out }), arms: HANGING, hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.172, 1.31, 0.052), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } } }),
   }, {
     stands: { a: shifted(onPart("a", `${other}ThighInner`), { z: -0.18 }), b: onPart("a", `${side}Sole`), hold: tilted(45) },
     also: [
@@ -146,11 +147,11 @@ function onOneLeg(name: string, side: AutoMovieBodySide, pose: Omit<setCase.IPos
   readonly also: setCase.ISet["also"];
 }): IStagedCase {
   const other: AutoMovieBodySide = otherOf(side);
-  const hangs = { hips: limbs.legs({ x: -0.086 * outOf(side) }), arms: [0, 5] } as const;
+  const hangs = { hips: limbs.legs({ x: -0.086 * outOf(side) }), arms: HANGING } as const;
   return setCase(name, {
     positions: [
       { ...hangs, name: "loaded", arrives: 0.4 }, { ...pose, name: "held", arrives: 1 }, { ...pose, name: "leaves", arrives: 2 },
-      { ...hangs, name: "stood", arrives: 1 }, { name: "rest", arrives: 0.4, hips: {}, arms: [0, 5] },
+      { ...hangs, name: "stood", arrives: 1 }, { name: "rest", arrives: 0.4, hips: {}, arms: HANGING },
     ],
     contacts: [
       ...FOOT_PARTS.flatMap((part) => [
@@ -171,7 +172,7 @@ function shoulderStretch(side: AutoMovieBodySide): IStagedCase {
     back: 1,
     strokes: [{
       arrives: 1, lasts: 2, meets: [[`${other}Palm`, facing(onPart("a", `${side}Elbow`)), tilted(45)]],
-      hands: { [side]: { fingers: FINGERS.flat, at: { ...limbs.reach(-0.534, 0.31, 0.621), fingers: { x: -0.8, y: 0, z: 0.6 }, palm: { x: 0, y: -1, z: 0 } } }, [other]: { fingers: FINGERS.eased } },
+      hands: { [side]: { fingers: FINGERS.flat, at: { ...limbs.reach(-0.534, 0.31, 0.621), fingers: { x: -0.8, y: 0, z: 0.6 }, palm: AXES.down } }, [other]: { fingers: FINGERS.eased } },
     }],
     also: ["stroke0", "left0"].flatMap((moment) => [
       promised(`the arm is straight at ${moment}`, here(), at(`gesture/${moment}`), { type: "coordinate", coordinate: { body: "a", of: `${side}LowerArm`, axis: "flexion" } }, { most: 20 }),
