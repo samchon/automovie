@@ -34,8 +34,7 @@ export function createWashbasinArchetype(
   const mixerRadius = scaled(0.5, quantity<Dimension>("tapDiameter"));
   const spoutRadius = scaled(0.5, quantity<Dimension>("spoutDiameter"));
   const turn = quantity<Dimension>("leverTurn");
-  // The middle of the deck that the centred bowl leaves behind itself.
-  const deck = scaled(0.25, difference(depth, bowlDepth));
+  const deck = quantity<Dimension>("deck");
   const mouth = sum(deck, quantity<Dimension>("tapReach"));
   const spoutAxis = sum(tapOutlet, spoutRadius);
   const back = difference(deck, mixerRadius);

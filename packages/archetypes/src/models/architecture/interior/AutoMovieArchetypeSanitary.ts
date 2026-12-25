@@ -99,6 +99,8 @@ export namespace AutoMovieArchetypeSanitary {
    * - `width`, `depth`, `length`: the fixture along `X`, out from the wall along
    *   `Z`, and a toilet's bowl front or a bath's length.
    * - `bowlWidth`, `bowlDepth`: a basin's opening.
+   * - `deck`: the middle of the deck behind that centred opening, out from the
+   *   basin's back, where the mixer stands. It follows from the two depths.
    * - `floorThickness`: a basin's bottom.
    * - `tapHeight`, `tapReach`, `tapOutlet`, `tapDiameter`, `spoutDiameter`,
    *   `leverWidth`, `leverHeight`, `leverDepth`: a basin mixer's, as
@@ -140,6 +142,7 @@ export namespace AutoMovieArchetypeSanitary {
     | "length"
     | "bowlWidth"
     | "bowlDepth"
+    | "deck"
     | "floorThickness"
     | "tapHeight"
     | "tapReach"

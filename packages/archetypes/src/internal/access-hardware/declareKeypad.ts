@@ -99,15 +99,8 @@ export function declareKeypad(
         ),
       ),
     ],
-    // Neighbouring keys keep their room, and all clear the reader.
-    relations: [
-      {
-        type: "apart",
-        things: caps,
-        from: [...caps, "cardReader"],
-        distance: scaled(build.keyRoom, keySize),
-      },
-    ],
+    // No key enters another or the reader.
+    relations: [{ type: "apart", things: caps, from: [...caps, "cardReader"] }],
     joints: KEYS.map(({ id }) => ({
       id,
       kind: "slider" as const,

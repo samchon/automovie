@@ -20,6 +20,5 @@ export const PAYMENT_BUILD: AutoMovieArchetypePaymentHardware.IBuild = {
   screen: { x: 0, y: 0.13, width: 0.78, height: 0.26 },
   keyHeight: 2.5,
   keyBevel: 0.5,
-  keyGap: 0.1,
   keypadRim: 0.1,
 };

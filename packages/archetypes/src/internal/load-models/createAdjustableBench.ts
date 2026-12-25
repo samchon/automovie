@@ -69,11 +69,21 @@ export function createAdjustableBench(
       drop: { operator: "+", left: { dimension: "pad" }, right: { operator: "*", left: 0.5, right: { dimension: "axle" } } },
       backNose: { type: "distance", offsets: ["backInset", "drop"] },
       seatNose: { type: "distance", offsets: ["seatInset", "drop"] },
+      // Between the spine and the yoke, whose risers lift the arms to the axles
+      // from below the circle of either pad's inner corner.
+      post: {
+        operator: "-",
+        left: { operator: "-", left: { dimension: "height" }, right: { dimension: "drop" } },
+        right: {
+          operator: "+",
+          left: { operator: "max", left: { dimension: "backNose" }, right: { dimension: "seatNose" } },
+          right: { operator: "*", left: 2.5, right: { dimension: "tube" } },
+        },
+      },
     },
     constraints: [
       { terms: { backInset: 1, prop: 1, back: -1 }, maximum: 0, reason: "The support stands under the back pad." },
-      { terms: { backNose: 1, drop: 1, tube: 2.5, height: -1 }, maximum: 0, reason: "The yoke that carries the back's axle stands over the spine." },
-      { terms: { seatNose: 1, drop: 1, tube: 2.5, height: -1 }, maximum: 0, reason: "The yoke that carries the seat's axle stands over the spine." },
+      { terms: { post: 1 }, minimum: 0, open: "minimum", reason: "The yoke that carries both axles stands over the spine on its post." },
       // It takes the farthest place of a corner on its whole circle, so a back
       // that rises only a little is held to a slightly wider gap than it needs.
       {

@@ -13,6 +13,7 @@ export const SANITARY_UNITS: Readonly<
   length: "m",
   bowlWidth: "m",
   bowlDepth: "m",
+  deck: "m",
   floorThickness: "m",
   tapHeight: "m",
   tapReach: "m",

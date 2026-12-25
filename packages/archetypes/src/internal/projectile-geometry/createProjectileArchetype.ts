@@ -138,17 +138,6 @@ export function createProjectileArchetype(
             reason: "The length holds the body and the fuze on it.",
           }]
         : []),
-      // The rows below keep the grip and the parts on the round shaft.
-      {
-        terms: { pinch: 1.5, length: -1 },
-        maximum: 0,
-        reason: "Nocking pinch handle must lie on the shaft.",
-      },
-      {
-        terms: { pinch: 1.5, head: 1, length: -1 },
-        maximum: 0,
-        reason: "Nocking pinch handle must lie on the shaft behind its head.",
-      },
       {
         terms: { featherPlace: 1, featherLength: 1, length: -1 },
         maximum: 0,

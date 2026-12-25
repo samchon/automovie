@@ -48,6 +48,8 @@ export function declareProjectileShaft(
     id: params.id ?? "projectile",
     name,
     draw,
+    // The nocking fingers take the shaft behind its head.
+    relations: [{ type: "inside", things: [{ site: "nockGrip" }], of: "shaft" }],
     parts: [
       {
         id: "shaft",

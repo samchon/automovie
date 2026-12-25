@@ -37,4 +37,5 @@ export const BENCH_UNITS: Readonly<
   drop: "m",
   backNose: "m",
   seatNose: "m",
+  post: "m",
 };

@@ -13,7 +13,6 @@ export const ACCESS_BUILD: Readonly<AutoMovieArchetypeAccessHardware.IBuild> = {
   blade: KEY_BLADE_CORNERS,
   keyHeight: 0.2,
   keyBevel: 0.04,
-  keyRoom: 0.1,
   readerWidth: 0.8,
   readerHeight: 0.1,
   readerBevel: 0.02,

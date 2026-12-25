@@ -170,9 +170,6 @@ export namespace AutoMovieArchetypePaymentHardware {
     /** A key's bevel, in key travels. */
     keyBevel: number;
 
-    /** The least room between two keys, of a key's size. */
-    keyGap: number;
-
     /** The keypad's plate beyond its outer keys, of a key's size. */
     keypadRim: number;
   }

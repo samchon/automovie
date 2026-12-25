@@ -104,7 +104,6 @@ export function declareCardTerminal(
         type: "apart",
         things: ["pin1Cap"],
         from: ["pin2Cap", "pin4Cap"],
-        distance: scaled(build.keyGap, keySize),
       },
     ],
     parts: [

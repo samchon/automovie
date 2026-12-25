@@ -116,9 +116,6 @@ export namespace AutoMovieArchetypeAccessHardware {
     /** Bevel of a keypad's keys, a share of the key. */
     keyBevel: number;
 
-    /** The least room between two keys and to the reader, a share of the key. */
-    keyRoom: number;
-
     /** Width of a keypad's card reader, a share of the plate's. */
     readerWidth: number;
 

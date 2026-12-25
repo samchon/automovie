@@ -70,16 +70,11 @@ export function declareAdjustableBench(
     right: { operator: "+", left: halfGap, right: backInset },
   } as const;
   const ahead = { operator: "+", left: halfGap, right: seatInset } as const;
-  /** How far the yoke's top lies under the axles, less half of a tube. */
+  /** The height of the risers between the yoke and the arms. */
   const swept = {
     operator: "max",
     left: { dimension: "backNose" },
     right: { dimension: "seatNose" },
-  } as const;
-  const yoke = {
-    operator: "-",
-    left: level,
-    right: { operator: "+", left: swept, right: halfTube },
   } as const;
   /** Between the two arms: the pad and half an axle's play on either side. */
   const between = { operator: "+", left: width, right: axle } as const;
@@ -147,7 +142,7 @@ export function declareAdjustableBench(
         shape: {
           type: "box",
           width: tube,
-          height: { operator: "-", left: yoke, right: { operator: "*", left: 2, right: tube } },
+          height: { dimension: "post" },
           depth: tube,
         },
       },

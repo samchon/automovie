@@ -6,6 +6,9 @@ import type {
 
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { SANITARY_ADA } from "./SANITARY_ADA";
 import { SANITARY_BANDS } from "./SANITARY_BANDS";
@@ -60,6 +63,13 @@ export function drawSanitary(
                 ...authoredLimit("m", "The spout is no thicker than the mixer."),
                 maximum: "tapDiameter",
               },
+            },
+            laws: {
+              // The middle of the deck that the centred bowl leaves behind itself.
+              deck: scaled(
+                0.25,
+                difference(quantity<Dimension>("depth"), quantity<Dimension>("bowlDepth")),
+              ),
             },
             choices: {
               source: specimenChoice<Dimension>(
@@ -201,18 +211,18 @@ const ROWS: Readonly<
       reason: "The bowl lies between the basin's sides.",
     },
     {
-      terms: { depth: 0.5, bowlDepth: -0.5, tapDiameter: -1 },
+      terms: { deck: 1, tapDiameter: -0.5 },
       minimum: 0,
       reason: "The mixer stands on the deck behind the bowl.",
     },
 
     {
-      terms: { tapReach: 1, depth: -0.25, bowlDepth: 0.25 },
+      terms: { tapReach: 1, deck: -1 },
       minimum: 0,
       reason: "The water falls into the bowl, not on the deck.",
     },
     {
-      terms: { tapReach: 1, depth: -0.25, bowlDepth: -0.75 },
+      terms: { tapReach: 1, deck: -1, bowlDepth: -1 },
       maximum: 0,
       reason: "The water falls into the bowl, not before it.",
     },

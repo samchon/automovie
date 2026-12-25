@@ -125,8 +125,7 @@ export function createBeerTap(
     },
     relations: [
       { type: "on", things: ["column"], of: "base" },
-      // Room for a column between the two.
-      { type: "apart", things: ["head"], from: ["base"], distance: 0.001 },
+      { type: "apart", things: ["head"], from: ["base"] },
       // A glass has room under them only over the base and the counter.
       { type: "apart", things: ["left-spout", "right-spout"], from: ["base"] },
       { type: "above", things: ["left-spout", "right-spout"] },

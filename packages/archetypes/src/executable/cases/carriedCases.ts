@@ -1401,7 +1401,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "carried-stage-shaft-token-pinched-on-its-head": [
       { pinch: 0.495 },
-      "Nocking pinch handle must lie on the shaft behind its head.",
+      "nockGrip reaches",
     ],
     "carried-stage-shaft-token-without-a-length": [
       { length: undefined },
