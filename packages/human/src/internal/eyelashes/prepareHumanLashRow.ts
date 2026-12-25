@@ -140,8 +140,6 @@ export function prepareHumanLashRow(
       corners,
       weights,
       seat: readHumanLashSeat(positions, { corners, weights }),
-      // charbaby's lean along the lid, by which its lashes turn.
-      fan: lateral * (0.51 * s - 0.12),
       length: long,
       path,
       radius: thick / 2,

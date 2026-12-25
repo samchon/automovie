@@ -17,8 +17,9 @@ import type { IHumanLashRoot } from "./IHumanLashRoot";
  * bend. A lash bends in a plane that points ahead, so a face from the front sees
  * the first strip and a face from the side the second one, each in the full
  * width of the lash. Both show one picture. The strips keep as few stations as hold the
- * lashes within their own width of their curve on average: a piece of length
- * `s` that turns by `a` leaves its arc by `s a / 8`.
+ * lashes within a quarter of their own width of their curve on average, so that a near
+ * picture shows no corner: a piece of length `s` that turns by `a` leaves its arc by
+ * `s a / 8`.
  *
  * @param lashes Lashes of one side, each in the axes of the rest skin.
  * @returns For each lash the card with its first strip, and the rails of the
@@ -50,7 +51,7 @@ export function layHumanLashCards(
     1,
     Math.min(
       stations - 1,
-      Math.floor((stations - 1) * Math.sqrt(8 * wide / Math.max(1e-9, bent))),
+      Math.floor((stations - 1) * Math.sqrt(2 * wide / Math.max(1e-9, bent))),
     ),
   );
   const rows: number[] = [];

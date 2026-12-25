@@ -12,7 +12,7 @@ import { turnHumanLidRay } from "./turnHumanLidRay";
  * Extend lid and outer-face motions across the orbital skin patch.
  *
  * Uses the cotangent Dirichlet solve of PMP in globe coordinates
- * (turn about its middle, radial clearance) combined with a precomputed scalar
+ * (turn about its middle, distance to it) combined with a precomputed scalar
  * harmonic coordinate `s = H(1, 0)` (Joshi et al. 2007, SIGGRAPH 2007) and
  * C¹ Hermite weights:
  *   - inner lid-shelf field: `H(u_inner, 0) * s * (3 - 2s)`
@@ -23,6 +23,10 @@ import { turnHumanLidRay } from "./turnHumanLidRay";
  * overshoot), linear superposition between direct cheek/lid channels and
  * driven lid keys, and C¹ zero normal-derivative across the zig-zag spherical
  * outer orbital boundary.
+ *
+ * The skin is a plate some millimetres before the globe. It carries its own distance to the
+ * middle of the eye along and does not follow the globe under it: a clearance measured over
+ * the cornea would leave the step at the edge of the cornea in a lid that has closed.
  *
  * Precomputes flat inner/outer boundary edge tables, Hermite weights and
  * reusable RHS scratch buffers once per eye so all 36+ lid/gaze keys avoid
@@ -56,11 +60,9 @@ export function prepareHumanLidExterior(
   // once in the order of `field.boundary`.
   const innerVertsList: number[] = [];
   const innerRest: AutoMovieVector3Tuple[] = [];
-  const innerGapList: number[] = [];
   const innerSlotOf: Map<number, number> = new Map();
 
   const outerVertsList: number[] = [];
-  const outerGapList: number[] = [];
   const outerRest: AutoMovieVector3Tuple[] = [];
   const outerSlotOf: Map<number, number> = new Map();
 
@@ -98,7 +100,6 @@ export function prepareHumanLidExterior(
       innerSlotOf.set(v, slot);
       innerVertsList.push(v);
       innerRest.push(anchor.rest);
-      innerGapList.push(anchor.gap);
       inEdgeRowList.push(row);
       inEdgeSlotList.push(slot);
       inEdgeWeightList.push(w);
@@ -112,7 +113,6 @@ export function prepareHumanLidExterior(
     const py: number = positions[3 * v + 1]! - side.centre[1];
     const pz: number = positions[3 * v + 2]! - side.centre[2];
     outerRest.push([px, py, pz]);
-    outerGapList.push(Math.hypot(px, py, pz) - side.radius(px, py, pz));
     outEdgeRowList.push(row);
     outEdgeSlotList.push(slot);
     outEdgeWeightList.push(w);
@@ -120,11 +120,9 @@ export function prepareHumanLidExterior(
 
   const innerCount: number = innerVertsList.length;
   const innerVerts: Int32Array = Int32Array.from(innerVertsList);
-  const innerGap: Float64Array = Float64Array.from(innerGapList);
 
   const outerCount: number = outerVertsList.length;
   const outerVerts: Int32Array = Int32Array.from(outerVertsList);
-  const outerGap: Float64Array = Float64Array.from(outerGapList);
 
   const inEdgeCount: number = inEdgeRowList.length;
   const inEdgeRow: Int32Array = Int32Array.from(inEdgeRowList);
@@ -143,17 +141,17 @@ export function prepareHumanLidExterior(
   const faceVerts: Int32Array = new Int32Array(faceCount);
   const faceUnknown: Int32Array = new Int32Array(faceCount);
   const faceRest: AutoMovieVector3Tuple[] = [];
-  const faceGap: Float64Array = new Float64Array(faceCount);
+  const faceSize: Float64Array = new Float64Array(faceCount);
   const faceInW: Float64Array = new Float64Array(faceCount);
   const faceOutW: Float64Array = new Float64Array(faceCount);
   let fIdx: number = 0;
-  for (const [v, { rest, gap }] of face) {
+  for (const [v, { rest }] of face) {
     const unk: number = field.row[v]!;
     const s: number = Math.max(0, Math.min(1, harmonicCoord[unk]!));
     faceVerts[fIdx] = v;
     faceUnknown[fIdx] = unk;
     faceRest.push(rest);
-    faceGap[fIdx] = gap;
+    faceSize[fIdx] = Math.hypot(...rest);
     faceInW[fIdx] = s * (3 - 2 * s);
     faceOutW[fIdx] = (1 - s) * (1 + 2 * s);
     ++fIdx;
@@ -163,20 +161,18 @@ export function prepareHumanLidExterior(
   const innerDelta: Float64Array = new Float64Array(4 * innerCount);
   const outerPresent: Uint8Array = new Uint8Array(outerCount);
   const outerDelta: Float64Array = new Float64Array(4 * outerCount);
-  // The three parts of the turn and the clearance of each row in turn.
+  // The three parts of the turn and the distance of each row in turn.
   const load: Float64Array = new Float64Array(4 * nUnknowns);
 
-  /** Turn and clearance that a vertex gained since rest. */
+  /** Turn and distance that a vertex gained since rest. */
   function writeDelta(
     slot: number,
     place: AutoMovieVector3Tuple,
     rest: AutoMovieVector3Tuple,
-    gap: number,
-    radius: IHumanLidRig.ISide["radius"],
     out: Float64Array,
   ): void {
     out.set(measureHumanLidTurn(rest, place), 4 * slot);
-    out[4 * slot + 3] = Math.hypot(...place) - radius(...place) - gap;
+    out[4 * slot + 3] = Math.hypot(...place) - Math.hypot(...rest);
   }
 
   /** Unit direction of a face vertex under a turn. */
@@ -222,8 +218,6 @@ export function prepareHumanLidExterior(
         s,
         [start[0] + (shift?.[0] ?? 0), start[1] + (shift?.[1] ?? 0), start[2] + (shift?.[2] ?? 0)],
         innerRest[s]!,
-        innerGap[s]!,
-        radius,
         innerDelta,
       );
     }
@@ -243,8 +237,6 @@ export function prepareHumanLidExterior(
         s,
         [sx + (shift?.[0] ?? 0), sy + (shift?.[1] ?? 0), sz + (shift?.[2] ?? 0)],
         outerRest[s]!,
-        outerGap[s]!,
-        radius,
         outerDelta,
       );
     }
@@ -258,7 +250,8 @@ export function prepareHumanLidExterior(
       const both = (k: number): number => near[i + k]! * inW + (far ? far[i + k]! * outW : 0);
       const [dx, dy, dz]: AutoMovieVector3Tuple = turned(idx, both(0), both(1), both(2));
       const p: AutoMovieVector3Tuple = samples.get(v)!.point;
-      const distance: number = radius(dx, dy, dz) + faceGap[idx]! + both(3);
+      // A thin edge that comes to lie before the cornea still stays out of it.
+      const distance: number = Math.max(radius(dx, dy, dz), faceSize[idx]! + both(3));
       p[0] = dx * distance;
       p[1] = dy * distance;
       p[2] = dz * distance;
@@ -279,7 +272,7 @@ export function prepareHumanLidExterior(
       outerPresent[s] = 1;
       hasOuter = true;
       const [x, y, z]: AutoMovieVector3Tuple = outerRest[s]!;
-      writeDelta(s, [x + shift[0], y + shift[1], z + shift[2]], outerRest[s]!, outerGap[s]!, side.radius, outerDelta);
+      writeDelta(s, [x + shift[0], y + shift[1], z + shift[2]], outerRest[s]!, outerDelta);
     }
     const result: Map<number, AutoMovieVector3Tuple> = new Map();
     if (!hasOuter) return result;
@@ -291,7 +284,7 @@ export function prepareHumanLidExterior(
       const outW: number = faceOutW[idx]!;
       const [dx, dy, dz]: AutoMovieVector3Tuple = turned(idx, far[i]! * outW, far[i + 1]! * outW, far[i + 2]! * outW);
       const distance: number =
-        side.radius(dx, dy, dz) + faceGap[idx]! + far[i + 3]! * outW;
+        Math.max(side.radius(dx, dy, dz), faceSize[idx]! + far[i + 3]! * outW);
       result.set(v, [
         cx + dx * distance - positions[3 * v]!,
         cy + dy * distance - positions[3 * v + 1]!,

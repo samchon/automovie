@@ -639,6 +639,38 @@ describe("deriveHumanLidRig", (): void => {
     assert.ok(nclose(pz, offset, 1e-12));
   });
 
+  test("a lid that has left the cornea keeps no step of it", (): void => {
+    const eye: IEye = EYES.middle;
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids(eye);
+    /** A cornea one millimetre proud, which ends in a step 0.5 rad off the gaze. */
+    const radius = (x: number, y: number, z: number): number =>
+      eye.radius + (Math.atan2(Math.hypot(y, z), x) < 0.5 ? 0.001 : 0);
+    const r: number = eye.radius + 0.0002;
+    const x: number = eye.radius + 0.004;
+    // Two points of the skin on either side of the step, as far from the middle of the eye.
+    const place = (angle: number, lateral: number): AutoMovieVector3Tuple =>
+      [x * Math.cos(angle), x * Math.sin(angle) * Math.cos(lateral), x * Math.sin(angle) * Math.sin(lateral)];
+    const points: AutoMovieVector3Tuple[] = [
+      [0.8 * r, 0, -0.6 * r], [0.8 * r, 0.6 * r, 0], [0.8 * r, 0, 0.6 * r], [0.8 * r, -0.6 * r, 0],
+      place(0.48, 0), place(0.52, 0), place(0.5, 0.2), place(0.5, -0.2),
+    ];
+    const side: IHumanLidRig.ISide = {
+      ...lids.sides[0]!, centre: [0, 0, 0], radius: (): number => eye.radius, equator: eye.radius,
+      margins: [[0, 1, 2], [0, 3, 2]], vertices: [0, 1, 2, 3, 4, 5],
+      gaps: Float64Array.from(points.slice(0, 6), (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - eye.radius),
+    };
+    const binding: IHumanLidRig.ISide["surface"] = prepareHumanLidSurface(side, {
+      positions: points.flat(), indices: [4, 6, 5, 4, 5, 7],
+      coordinates: points.flatMap((_: AutoMovieVector3Tuple, i: number): number[] => [i < 4 ? 0 : 1, 0, 0]),
+      owners: ["eye.pocket", "trunk"],
+    });
+    assert.ok(binding);
+    const samples: Map<number, IHumanLidSample> = new Map(points.map((p, i): [number, IHumanLidSample] =>
+      [i, { point: [...p], posed: [...p], gap: 0, upper: 0, lower: 0, conform: 0 }]));
+    binding.project(samples, radius, 0, 0, new Map());
+    for (const v of [4, 5]) assert.ok(nclose(Math.hypot(...samples.get(v)!.point), x, 1e-12), `vertex ${v} took the step`);
+  });
+
   test("extends direct cheekSquint displacements smoothly across the orbital patch with C1 Hermite harmonic weights", (): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
     const r: number = RADIUS + 0.0002;

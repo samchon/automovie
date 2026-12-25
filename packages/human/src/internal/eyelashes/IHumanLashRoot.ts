@@ -25,9 +25,6 @@ export interface IHumanLashRoot {
   /** The root on the rest skin, metres. */
   seat: AutoMovieVector3Tuple;
 
-  /** Lateral lean of the direction the root turns by, over its forward part. */
-  fan: number;
-
   /**
    * Shaft length along its centreline, metres.
    *

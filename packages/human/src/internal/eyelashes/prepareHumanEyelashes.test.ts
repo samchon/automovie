@@ -393,7 +393,7 @@ test("a lash on a triangle that a pose folds away keeps its shape", (): void => 
   });
 });
 
-test("closing lids carry their own lashes, which turn down by a share of the lid's own turn", (): void => {
+test("closing lids carry their own lashes, which turn down with the lid", (): void => {
   const fixture: IEyes = eyes();
   const sets: IHumanLashSet[] = prepareHumanEyelashes(fixture.skin)(pair(12, 12)).value;
   const still: IHumanLashShafts[] = sets.map((set: IHumanLashSet): IHumanLashShafts => set.sample(fixture.rest));
@@ -411,15 +411,15 @@ test("closing lids carry their own lashes, which turn down by a share of the lid
         Array.from(still[index]!.points.subarray(3 * rings * upper)),
       );
       for (let lash: number = 0; lash < upper; ++lash) {
-        const [root, tip]: number[] = [0, set.segments].map((k: number): number => shafts.points[3 * (rings * lash + k) + 1]!);
-        height += tip!;
-        // The shaft falls at its root, by less than the lid does.
-        const rise = (points: ArrayLike<number>): number => Math.atan2(
-          points[3 * (rings * lash + 1) + 1]! - points[3 * rings * lash + 1]!,
-          points[3 * (rings * lash + 1)]! - points[3 * rings * lash]!,
-        );
-        const fall: number = rise(still[index]!.points) - rise(shafts.points);
-        assert.ok(fall >= -1e-12 && fall <= weight * HEIGHT + 1e-12, `${set.side} ${lash} ${weight}: ${fall} ${root}`);
+        height += shafts.points[3 * (rings * lash + set.segments) + 1]!;
+        // The shaft keeps its place to the ray from the middle of the eye through its root.
+        const lean = (points: ArrayLike<number>): number => {
+          const base: AutoMovieVector3Tuple = point(points, rings * lash);
+          const end: AutoMovieVector3Tuple = point(points, rings * lash + set.segments);
+          return base.reduce((sum: number, value: number, k: number): number =>
+            sum + (value - fixture.centres[set.side][k]!) * (end[k]! - value), 0);
+        };
+        assert.ok(nclose(lean(shafts.points), lean(still[index]!.points), 1e-12), `${set.side} ${lash} ${weight}`);
       }
     });
     assert.ok(height < previous, `upper tips fall as the lids close: ${weight}`);
@@ -506,7 +506,7 @@ test("each lash has two crossed strips at its own root, which bend with it and s
           sum + (b![axis]! - a![axis]!) * (d![axis]! - c![axis]!), 0);
         assert.ok(Math.abs(slope) <= 1e-6 * distance(a!, b!) * distance(c!, d!));
       }
-      // The points between two stations stay within a lash's width of the strip on average.
+      // The points between two stations stay within a quarter of a lash's width of the strip on average.
       let far: number = 0;
       for (let k: number = 0; k <= set.segments; ++k) {
         const at: AutoMovieVector3Tuple = point(shafts, (set.segments + 1) * lash + k);
@@ -518,7 +518,7 @@ test("each lash has two crossed strips at its own root, which bend with it and s
       gap += far;
       diameters += 2 * root.radius;
     });
-    assert.ok(gap <= diameters, `${gap / diameters}`);
+    assert.ok(gap <= diameters / 4, `${gap / diameters}`);
     const faces: AutoMovieVector3Tuple[] = [];
     let area: number = 0;
     let texture: number = 0;
