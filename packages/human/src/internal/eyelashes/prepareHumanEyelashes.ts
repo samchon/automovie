@@ -1,7 +1,9 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
   IAutoMovieHumanEyelash,
   IAutoMovieMesh,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
@@ -168,12 +170,17 @@ export function prepareHumanEyelashes(
     }
     const lids: readonly [readonly number[], readonly number[]] | undefined =
       margins.get(side === "right" ? 1 : -1);
-    if (lids === undefined)
+    const bone: IAutoMovieResolvedBone | undefined = skin.restBones.find(
+      (entry: IAutoMovieResolvedBone): boolean => entry.bone === `${side}Eye`,
+    );
+    if (lids === undefined || bone === undefined)
       return {
         success: false, diagnostics: [{
-          side, row: null, path: `$skin.eyelid.${side}`, vertex: null, reason: "the eye has no lid margins",
+          side, row: null, path: `$skin.eyelid.${side}`, vertex: null,
+          reason: lids === undefined ? "the eye has no lid margins" : "the eye has no joint",
         }],
       };
+    const eye: AutoMovieVector3Tuple = [bone.worldPosition.x, bone.worldPosition.y, bone.worldPosition.z];
     // The margins run toward the wearer's right.
     const [first, second]: number[][] = lids.map(
       (path: readonly number[]): number[] =>
@@ -188,6 +195,7 @@ export function prepareHumanEyelashes(
       prepareHumanLashRow(
         skinned,
         raised ? first! : second!,
+        eye,
         side,
         "upper",
         own,
@@ -197,6 +205,7 @@ export function prepareHumanEyelashes(
       prepareHumanLashRow(
         skinned,
         raised ? second! : first!,
+        eye,
         side,
         "lower",
         own,

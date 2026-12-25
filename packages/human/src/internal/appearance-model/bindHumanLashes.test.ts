@@ -54,11 +54,12 @@ function rigid(): (readonly [number, number])[][] {
 function lashes(): IHumanLashSet {
   const roots: IHumanLashRoot[] = [0.25, 0.75].map((weight: number, order: number): IHumanLashRoot => ({
     side: "left", row: "upper", order, corners: [1, 2, 5], weights: [1 - weight, weight, 0],
-    // The triangle's axes are +Z, -X and -Y; the shaft bends upwards as it runs ahead.
-    path: Float64Array.of(0, 0, 0, 0, -0.004, -0.001, 0.001, -0.007, -0.005),
+    seat: [0.1, 1, 0.004 * (1 + weight)], fan: 0,
+    // The shaft bends upwards as it runs ahead.
+    path: Float64Array.of(0, 0, 0, 0.004, 0.001, 0, 0.007, 0.005, 0.001),
     length: 0.01, radius: 0.00005,
   }));
-  const row: IHumanLashRow = { side: "left", row: "upper", span: 0.01, roots };
+  const row: IHumanLashRow = { side: "left", row: "upper", eye: [0.088, 1, 0], span: 0.01, roots };
   const empty: IHumanLashRow = { ...row, row: "lower", roots: [] };
   return {
     side: "left", color: "black", length: 10, rows: [row, empty], count: 2, segments: 2,
@@ -170,13 +171,24 @@ test("every point of a lash moves with its root, and only a still shape is left 
     assert.ok(Vector.distance(move, [0, 0, 0.00025]) < SINGLE, `vertex ${vertex}: ${move}`);
   }
 
-  // A rolled lid rolls its lashes: the same rigid turn at every vertex.
+  // A rolled lid turns its lashes by a share of the way: 0.34 of the root's own turn, and
+  // 0.28 of the angle it falls by. Every vertex of a lash turns alike about its root.
+  const root: AutoMovieVector3Tuple = [0.1, 1, 0];
+  const share: number = 0.34 * turn + 0.28 * Math.atan2(roll(root)[1] - 1, 0.012);
+  function carry([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+    const [ox, oy]: AutoMovieVector3Tuple = roll(root);
+    return [
+      ox + (x - 0.1) * Math.cos(share) - (y - 1) * Math.sin(share),
+      oy + (x - 0.1) * Math.sin(share) + (y - 1) * Math.cos(share),
+      z,
+    ];
+  }
   assert.equal(blink!.weight, weight);
   assert.equal("weight" in lateral!, false);
   const rolled: number[] = posed(part, blink!);
   for (let vertex: number = 0; vertex < vertices; ++vertex)
     assert.ok(
-      Vector.distance(at(rolled, vertex), roll(at(part.mesh.positions, vertex))) < 2 * SINGLE, `vertex ${vertex}`,
+      Vector.distance(at(rolled, vertex), carry(at(part.mesh.positions, vertex))) < 2 * SINGLE, `vertex ${vertex}`,
     );
 });
 

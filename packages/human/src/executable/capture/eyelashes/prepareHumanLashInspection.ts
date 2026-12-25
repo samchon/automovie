@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryMeshRayQueryOperations as Ray,
 } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieMeshRayCaster,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -12,7 +13,7 @@ import type { IHumanLashRoot } from "../../../internal/eyelashes/IHumanLashRoot"
 import type { IHumanLashSet } from "../../../internal/eyelashes/IHumanLashSet";
 import type { IHumanLashShafts } from "../../../internal/eyelashes/IHumanLashShafts";
 import type { IHumanLashSkin } from "../../../internal/eyelashes/IHumanLashSkin";
-import { readHumanLashFrame } from "../../../internal/eyelashes/readHumanLashFrame";
+import { readHumanLashSeat } from "../../../internal/eyelashes/readHumanLashSeat";
 import type { IHumanLashMeasurement } from "./IHumanLashMeasurement";
 import type { IHumanLashObstacle } from "./IHumanLashObstacle";
 
@@ -52,11 +53,10 @@ export function prepareHumanLashInspection(
     );
     if (frame === undefined) return new Uint32Array();
     const { x, y, z }: IAutoMovieVector3 = frame.worldPosition;
-    const root: Float64Array = new Float64Array(12);
     let reach: number = 0;
     for (const lash of roots) {
-      readHumanLashFrame(rest, lash, root);
-      reach = Math.max(reach, length + Math.hypot(root[0]! - x, root[1]! - y, root[2]! - z));
+      const root: AutoMovieVector3Tuple = readHumanLashSeat(rest, lash);
+      reach = Math.max(reach, length + Math.hypot(root[0] - x, root[1] - y, root[2] - z));
     }
     const near: number[] = [];
     for (let offset: number = 0; offset + 2 < indices!.length; offset += 3) {
@@ -88,13 +88,12 @@ export function prepareHumanLashInspection(
       ...set.rows[0].roots,
       ...set.rows[1].roots,
     ];
-    const frame: Float64Array = new Float64Array(12);
     let attachment: number = 0;
     roots.forEach((root: IHumanLashRoot, lash: number): void => {
       const start: number = 3 * rings * lash;
-      readHumanLashFrame(positions, root, frame);
+      const on: AutoMovieVector3Tuple = readHumanLashSeat(positions, root);
       attachment = Math.max(attachment, Math.hypot(
-        points[start]! - frame[0]!, points[start + 1]! - frame[1]!, points[start + 2]! - frame[2]!,
+        points[start]! - on[0], points[start + 1]! - on[1], points[start + 2]! - on[2],
       ));
     });
     const upper: number = set.rows[0].roots.length;

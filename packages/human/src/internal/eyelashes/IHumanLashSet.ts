@@ -36,11 +36,10 @@ export interface IHumanLashSet {
   vertices: Uint32Array;
 
   /**
-   * Pose the lashes on the current skin of the same generation. A lash whose
-   * root the pose collapses has no length there.
+   * Pose the lashes on the current skin of the same generation.
    *
-   * @param positions Current skin positions, three per vertex, metres; only
-   *   `vertices` are read.
+   * @param positions Current skin positions with the head at rest, three per
+   *   vertex, metres; only `vertices` are read.
    * @param out Buffers to fill, allocated when omitted.
    * @returns The filled shafts.
    * @throws {Error} If the positions belong to another generation or the

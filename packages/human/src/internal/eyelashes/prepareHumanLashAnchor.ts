@@ -3,7 +3,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLashAnchor } from "./IHumanLashAnchor";
 import type { IHumanLashSurface } from "./IHumanLashSurface";
-import { readHumanLashFrame } from "./readHumanLashFrame";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
@@ -35,18 +34,12 @@ export function prepareHumanLashAnchor(
       high[k] = Math.max(high[k]!, positions[3 * vertex + k]! + reach);
     }
   const near: number[] = [];
-  const frame: Float64Array = new Float64Array(12);
   for (let offset: number = 0; offset < indices.length; offset += 3) {
     const [a, b, c]: number[] = [
       indices[offset]!,
       indices[offset + 1]!,
       indices[offset + 2]!,
     ];
-    // A triangle without area has no frame to hold a shaft.
-    if (
-      !readHumanLashFrame(positions, { corners: [a!, b!, c!], weights: [1, 0, 0] }, frame)
-    )
-      continue;
     if ([0, 1, 2].every((k: number): boolean => {
       const [x, y, z]: number[] = [positions[3 * a! + k]!, positions[3 * b! + k]!, positions[3 * c! + k]!];
       return Math.max(x!, y!, z!) >= low[k]! && Math.min(x!, y!, z!) <= high[k]!;

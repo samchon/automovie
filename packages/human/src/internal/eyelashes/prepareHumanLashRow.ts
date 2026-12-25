@@ -9,7 +9,7 @@ import type { IHumanLashRoot } from "./IHumanLashRoot";
 import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashSurface } from "./IHumanLashSurface";
 import { prepareHumanLashAnchor } from "./prepareHumanLashAnchor";
-import { readHumanLashFrame } from "./readHumanLashFrame";
+import { readHumanLashSeat } from "./readHumanLashSeat";
 
 /**
  * Grow one lid's lashes on the rest skin.
@@ -24,6 +24,7 @@ import { readHumanLashFrame } from "./readHumanLashFrame";
  *
  * @param surface Rest skin.
  * @param rim Body vertices of the lid's back edge, medial to lateral.
+ * @param eye Centre of the eye.
  * @param side The wearer's side.
  * @param row The lid.
  * @param law The lash law.
@@ -34,6 +35,7 @@ import { readHumanLashFrame } from "./readHumanLashFrame";
 export function prepareHumanLashRow(
   surface: Pick<IHumanLashSurface, "indices" | "positions">,
   rim: readonly number[],
+  eye: AutoMovieVector3Tuple,
   side: "left" | "right",
   row: "upper" | "lower",
   law: IHumanLashLaw,
@@ -77,7 +79,6 @@ export function prepareHumanLashRow(
       .map(([, i]: [number, number]): number => i),
   );
   const roots: IHumanLashRoot[] = [];
-  const frame: Float64Array = new Float64Array(12);
   let segment: number = 1;
   for (let i: number = 0; i < candidates; ++i) {
     // Every follicle draws, so that a change of their number moves no other lash.
@@ -118,7 +119,6 @@ export function prepareHumanLashRow(
       from[1] + t * (to[1] - from[1]),
       from[2] + t * (to[2] - from[2]),
     ]);
-    readHumanLashFrame(positions, { corners, weights }, frame);
     const path: Float64Array = new Float64Array(3 * (law.segments + 1));
     let [x, y, z]: AutoMovieVector3Tuple = [0, 0, 0];
     for (let k: number = 1; k <= law.segments; ++k) {
@@ -131,13 +131,7 @@ export function prepareHumanLashRow(
       x += step * Math.cos(a);
       y += step * away * Math.sin(a);
       z += step * lateral * aside;
-      for (let axis: number = 0; axis < 3; ++axis)
-        path[3 * k +
-          axis] =
-          x * frame[3 +
-          3 * axis]! + y * frame[4 +
-          3 * axis]! + z * frame[5 +
-          3 * axis]!;
+      path.set([x, y, z], 3 * k);
     }
     roots.push({
       side,
@@ -145,12 +139,15 @@ export function prepareHumanLashRow(
       order: roots.length,
       corners,
       weights,
+      seat: readHumanLashSeat(positions, { corners, weights }),
+      // charbaby's lean along the lid, by which its lashes turn.
+      fan: lateral * (0.51 * s - 0.12),
       length: long,
       path,
       radius: thick / 2,
     });
   }
-  return { side, row, span, roots };
+  return { side, row, eye, span, roots };
 }
 
 /** One stream per row, so that no row moves another. */

@@ -1,17 +1,22 @@
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashShafts } from "./IHumanLashShafts";
-import { readHumanLashFrame } from "./readHumanLashFrame";
+import { readHumanLashSeat } from "./readHumanLashSeat";
 
 /**
  * Pose every lash of one side on the current skin.
  *
- * A shaft is rigid and turns with the triangle under its root. Where a pose
- * collapses that triangle, the lash has no direction and shrinks to its root.
+ * A shaft is rigid and keeps its root on the skin. It turns with the height of that root
+ * about the eye, a share of the way that the lid itself turns, and not with the triangle
+ * under it: the triangles of a margin shear and fold as the lid closes.
  *
- * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `attach`: the placing.
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the direction of a lash
+ *   from the place of its root about the eye, the roll of the upper lid and their constants
  *
  * @param rows The side's rows.
- * @param positions Current skin positions, metres.
+ * @param positions Current skin positions with the head at rest, metres.
  * @param out Receives the shafts.
  */
 export function sampleHumanLashShafts(
@@ -19,16 +24,40 @@ export function sampleHumanLashShafts(
   positions: ArrayLike<number>,
   out: IHumanLashShafts,
 ): void {
-  const frame: Float64Array = new Float64Array(12);
   const { points }: IHumanLashShafts = out;
   let at: number = 0;
-  for (const { roots } of rows)
+  for (const { row, eye, roots } of rows)
     for (const root of roots) {
-      if (!readHumanLashFrame(positions, root, frame)) frame.fill(0, 3);
-      const { path }: typeof root = root;
-      for (let k: number = 0; k < path.length; k += 3)
-        for (let axis: number = 0; axis < 3; ++axis)
-          points[at++] = frame[axis]! + path[k]! * frame[3 + axis]! +
-            path[k + 1]! * frame[6 + axis]! + path[k + 2]! * frame[9 + axis]!;
+      const { seat, fan, path }: typeof root = root;
+      const now: AutoMovieVector3Tuple = readHumanLashSeat(positions, root);
+      const before: AutoMovieVector3Tuple = direct(V.sub(seat, eye), fan, row, 0);
+      const after: AutoMovieVector3Tuple = direct(V.sub(now, eye), fan, row, row === "lower" ? 0 : clamp(
+        0.28 * Math.atan2(now[1] - seat[1], Math.max(0.008, seat[0] - eye[0])), -0.22, 0.13,
+      ));
+      // The shortest turn from one direction to the other.
+      const axis: AutoMovieVector3Tuple = V.cross(before, after);
+      const share: number = 1 / Math.max(1e-10, 1 + V.dot(before, after));
+      for (let k: number = 0; k < path.length; k += 3) {
+        const way: AutoMovieVector3Tuple = [path[k]!, path[k + 1]!, path[k + 2]!];
+        const once: AutoMovieVector3Tuple = V.cross(axis, way);
+        const twice: AutoMovieVector3Tuple = V.cross(axis, once);
+        for (let c: number = 0; c < 3; ++c)
+          points[at++] = now[c]! + way[c]! + once[c]! + share * twice[c]!;
+      }
     }
+}
+
+const { clamp }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
+
+/** Direction in which a lash leaves the lid, for a root this far from the centre of the eye. */
+function direct(
+  [ahead, up]: AutoMovieVector3Tuple,
+  fan: number,
+  row: "upper" | "lower",
+  roll: number,
+): AutoMovieVector3Tuple {
+  const angle: number = roll +
+    clamp(0.34 * Math.atan2(up, Math.max(ahead, 0.005)) - (row === "upper" ? 0.16 : 0.15), -0.77, 0.61);
+  const size: number = Math.hypot(1, fan);
+  return [Math.cos(angle) / size, Math.sin(angle) / size, fan / size];
 }

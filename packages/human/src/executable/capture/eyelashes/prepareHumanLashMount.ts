@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanAppearance } from "@automovie/interface";
+import type { IAutoMovieHumanAppearance, IAutoMovieResolvedBone } from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import { AutoMovieRenderSceneShadow } from "@automovie/render";
 import * as THREE from "three";
@@ -29,8 +29,8 @@ import type { IHumanLashMount } from "./IHumanLashMount";
  * Draw authored lashes on one live instance and pose them on its drawn skin.
  *
  * Each side is one mesh in the model root, which draws the body's own frame.
- * `update` reads the drawn positions of the roots' vertices, then samples and
- * rewrites the side's buffers in place. Single lashes borrow one direct hair
+ * `update` reads the drawn positions of the roots' vertices, carries them back to
+ * the head's rest, samples there, and rewrites the side's buffers in place. Single lashes borrow one direct hair
  * surface per dye, and cards have one of their own with their picture;
  * geometry never depends on it. The rows sample the prepared
  * rest skin, so any change of the instance's rest shape or of the skin's
@@ -60,11 +60,32 @@ export function prepareHumanLashMount(
   );
   const materials: IHumanHairMaterials = prepareHumanHairMaterials();
   const drawn: Map<"left" | "right", IDrawnSide> = new Map();
+  const still: IAutoMovieResolvedBone | undefined = skin.restBones.find(
+    ({ bone }: IAutoMovieResolvedBone): boolean => bone === "head",
+  );
+  const head: THREE.Object3D | undefined = instance.model.bones.get("head");
+  const back: THREE.Matrix4 = new THREE.Matrix4();
+  if (still !== undefined) {
+    const { worldPosition: at, worldRotation: turn }: IAutoMovieResolvedBone = still;
+    back.compose(
+      new THREE.Vector3(at.x, at.y, at.z), new THREE.Quaternion(turn.x, turn.y, turn.z, turn.w), new THREE.Vector3(1, 1, 1),
+    ).invert();
+  }
+  const settled: Float64Array = new Float64Array(body.positions.length);
+  const point: THREE.Vector3 = new THREE.Vector3();
   let disposed: boolean = false;
 
   function check(): void {
     if (disposed) throw new Error("The lash mount has been disposed.");
     body.check();
+  }
+
+  /** Motion of the head from its rest, in the frame the body is drawn in. */
+  function moved(): THREE.Matrix4 {
+    const motion: THREE.Matrix4 = new THREE.Matrix4();
+    if (still === undefined || head === undefined) return motion;
+    instance.model.object.updateWorldMatrix(true, true);
+    return motion.copy(instance.model.object.matrixWorld).invert().multiply(head.matrixWorld).multiply(back);
   }
 
   function release(side: "left" | "right"): void {
@@ -152,9 +173,16 @@ export function prepareHumanLashMount(
     },
     update(): void {
       check();
+      const motion: THREE.Matrix4 = moved();
+      const undo: THREE.Matrix4 = motion.clone().invert();
       for (const entry of drawn.values()) {
         body.read(entry.set.vertices);
-        entry.set.sample(body.positions, entry.shafts);
+        for (const vertex of entry.set.vertices)
+          point.fromArray(body.positions, 3 * vertex).applyMatrix4(undo).toArray(settled, 3 * vertex);
+        entry.set.sample(settled, entry.shafts);
+        const { points }: IHumanLashShafts = entry.shafts;
+        for (let i: number = 0; i < points.length; i += 3)
+          point.fromArray(points, i).applyMatrix4(motion).toArray(points, i);
         entry.mesh.write(entry.shafts);
         const geometry: THREE.BufferGeometry = entry.object.geometry;
         geometry.getAttribute("position").needsUpdate = true;

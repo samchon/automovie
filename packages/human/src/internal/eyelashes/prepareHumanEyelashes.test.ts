@@ -2,6 +2,8 @@ import { nclose } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -107,7 +109,11 @@ function eyes(blind?: Side): IEyes {
       bodyMesh: { positions, indices, normals: null, uvs: null, skin: null },
       coordinates: Float64Array.from(coordinates),
       owners,
-      restBones: [],
+      restBones: (["left", "right"] as const).map((side: Side): IAutoMovieResolvedBone => {
+        const [x, y, z]: AutoMovieVector3Tuple = centres[side];
+        const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+        return { bone: `${side}Eye`, worldPosition: { x, y, z }, localRotation: identity, worldRotation: identity };
+      }),
     },
     rest: positions,
     theta: Float64Array.from(angles),
@@ -296,6 +302,11 @@ test("faults are located per side, in order, and a length outside grows as the n
   assert.deepEqual(oneEyed.diagnostics, [
     { side: "right", row: null, path: "$skin.eyelid.right", vertex: null, reason: "the eye has no lid margins" },
   ]);
+  const { skin }: IEyes = eyes();
+  assert.deepEqual(prepareHumanEyelashes({ ...skin, restBones: skin.restBones.slice(0, 1) })(pair(0, 10)), {
+    success: false, value: [],
+    diagnostics: [{ side: "right", row: null, path: "$skin.eyelid.right", vertex: null, reason: "the eye has no joint" }],
+  });
 });
 
 test("a pocket cut straight from the skin grows whole rows on both lids", (): void => {
@@ -346,42 +357,26 @@ test("a dye reuses its side's rows, a length re-places its side alone, and a sta
   assert.throws((): IHumanLashOutcome => read(pair(12, 12)), /Stale lash skin generation/u);
 });
 
-test("posed lashes replay bitwise and move rigidly with the skin", (): void => {
-  const { skin, rest }: IEyes = eyes();
-  const first: IHumanLashSet[] = prepareHumanEyelashes(skin)(pair(10, 14)).value;
-  const second: IHumanLashSet[] = prepareHumanEyelashes(skin)(pair(10, 14)).value;
-  // Rodrigues' rotation by 0.7 rad about (1, 2, 3), then a translation.
-  const norm: number = Math.sqrt(14);
-  const x: number = 1 / norm;
-  const y: number = 2 / norm;
-  const z: number = 3 / norm;
-  const c: number = Math.cos(0.7);
-  const s: number = Math.sin(0.7);
-  const q: number[] = [
-    c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s,
-    y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s,
-    z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c),
-  ];
-  function move(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return [
-      q[0]! * v[0] + q[1]! * v[1] + q[2]! * v[2] + 0.1,
-      q[3]! * v[0] + q[4]! * v[1] + q[5]! * v[2] - 0.2,
-      q[6]! * v[0] + q[7]! * v[1] + q[8]! * v[2] + 0.3,
-    ];
-  }
-  const moved: number[] = [];
-  for (let v: number = 0; v < rest.length / 3; ++v) moved.push(...move(point(rest, v)));
+test("posed lashes replay bitwise and keep their shape in every pose", (): void => {
+  const fixture: IEyes = eyes();
+  const first: IHumanLashSet[] = prepareHumanEyelashes(fixture.skin)(pair(10, 14)).value;
+  const second: IHumanLashSet[] = prepareHumanEyelashes(fixture.skin)(pair(10, 14)).value;
+  const posed: number[] = roll(fixture, (theta: number): number => -HEIGHT * Math.sin(theta));
   first.forEach((set: IHumanLashSet, index: number): void => {
-    const still: IHumanLashShafts = set.sample(rest);
+    const still: IHumanLashShafts = set.sample(fixture.rest);
     // Replay is exact by contract: same skin, same streams, same arithmetic.
-    assert.deepEqual(Array.from(second[index]!.sample(rest).points), Array.from(still.points));
-    const carried: IHumanLashShafts = set.sample(moved);
-    for (let i: number = 0; i < still.points.length / 3; ++i)
-      assert.ok(distance(point(carried.points, i), move(point(still.points, i))) <= 1e-12);
+    assert.deepEqual(Array.from(second[index]!.sample(fixture.rest).points), Array.from(still.points));
+    const carried: IHumanLashShafts = set.sample(posed);
+    roots(set).forEach((_: IHumanLashRoot, lash: number): void => {
+      const [before, after]: AutoMovieVector3Tuple[][] = [shaft(set, still, lash), shaft(set, carried, lash)];
+      for (let a: number = 0; a < before!.length; ++a)
+        for (let b: number = 0; b < a; ++b)
+          assert.ok(nclose(distance(after![a]!, after![b]!), distance(before![a]!, before![b]!), 1e-12));
+    });
   });
 });
 
-test("a lash whose root a pose collapses shrinks to it, and the others keep their shape", (): void => {
+test("a lash on a triangle that a pose folds away keeps its shape", (): void => {
   const { skin, rest }: IEyes = eyes();
   const set: IHumanLashSet = prepareHumanEyelashes(skin)(pair(10, 10)).value[0]!;
   const still: IHumanLashShafts = set.sample(rest);
@@ -391,17 +386,14 @@ test("a lash whose root a pose collapses shrinks to it, and the others keep thei
   const shafts: IHumanLashShafts = set.sample(posed);
   roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
     const line: AutoMovieVector3Tuple[] = shaft(set, shafts, lash);
-    if (root.corners.every((vertex: number): boolean => [a, b, c].includes(vertex)))
-      for (const at of line) assert.ok(distance(at, point(rest, a)) <= 1e-12);
-    else if (!root.corners.some((vertex: number): boolean => vertex === b || vertex === c))
+    if (lash === 0) assert.ok(distance(line[0]!, point(rest, a)) <= 1e-12);
+    assert.ok(nclose(distance(line.at(-1)!, line[0]!), distance(root.path.slice(-3) as unknown as AutoMovieVector3Tuple, [0, 0, 0]), 1e-12));
+    if (!root.corners.some((vertex: number): boolean => vertex === b || vertex === c))
       assert.deepEqual(line, shaft(set, still, lash));
   });
-  const mesh: IHumanLashMesh = prepareHumanLashMesh(set, "tube");
-  mesh.write(shafts);
-  assert.ok([...mesh.positions, ...mesh.normals].every(Number.isFinite));
 });
 
-test("closing lids carry their own lashes, and a rigid lid turn carries them rigidly", (): void => {
+test("closing lids carry their own lashes, which turn down by a share of the lid's own turn", (): void => {
   const fixture: IEyes = eyes();
   const sets: IHumanLashSet[] = prepareHumanEyelashes(fixture.skin)(pair(12, 12)).value;
   const still: IHumanLashShafts[] = sets.map((set: IHumanLashSet): IHumanLashShafts => set.sample(fixture.rest));
@@ -418,28 +410,21 @@ test("closing lids carry their own lashes, and a rigid lid turn carries them rig
         Array.from(shafts.points.subarray(3 * rings * upper)),
         Array.from(still[index]!.points.subarray(3 * rings * upper)),
       );
-      for (let lash: number = 0; lash < upper; ++lash)
-        height += shafts.points[3 * (rings * lash + set.segments) + 1]!;
+      for (let lash: number = 0; lash < upper; ++lash) {
+        const [root, tip]: number[] = [0, set.segments].map((k: number): number => shafts.points[3 * (rings * lash + k) + 1]!);
+        height += tip!;
+        // The shaft falls at its root, by less than the lid does.
+        const rise = (points: ArrayLike<number>): number => Math.atan2(
+          points[3 * (rings * lash + 1) + 1]! - points[3 * rings * lash + 1]!,
+          points[3 * (rings * lash + 1)]! - points[3 * rings * lash]!,
+        );
+        const fall: number = rise(still[index]!.points) - rise(shafts.points);
+        assert.ok(fall >= -1e-12 && fall <= weight * HEIGHT + 1e-12, `${set.side} ${lash} ${weight}: ${fall} ${root}`);
+      }
     });
     assert.ok(height < previous, `upper tips fall as the lids close: ${weight}`);
     previous = height;
   }
-  // Every upper column turned by one angle; a lash that reads no canthus turns with it exactly.
-  const angle: number = -0.2;
-  const posed: number[] = roll(fixture, (): number => angle);
-  sets.forEach((set: IHumanLashSet, index: number): void => {
-    const shafts: IHumanLashShafts = set.sample(posed);
-    const rings: number = set.segments + 1;
-    const centre: AutoMovieVector3Tuple = fixture.centres[set.side];
-    const carried: IHumanLashRoot[] = set.rows[0].roots.filter((root: IHumanLashRoot): boolean =>
-      root.corners.every((vertex: number): boolean => Math.sin(fixture.theta[vertex]!) > 1e-9));
-    assert.ok(carried.length >= 0.8 * set.rows[0].roots.length);
-    for (const root of carried)
-      for (let k: number = 0; k < rings; ++k) {
-        const at: number = rings * root.order + k;
-        assert.ok(distance(point(shafts.points, at), turn(point(still[index]!.points, at), centre, angle)) <= 1e-12);
-      }
-  });
 });
 
 test("tube and ribbon buffers wrap each posed shaft at its tapered radius", (): void => {
