@@ -44,17 +44,17 @@ export namespace AutoMovieKinematicsSkinKeys {
    * Solve the contacts, the correctives and the strain of all skins of a body as keys over an
    * interval.
    *
-   * Between two keys the blend stays within three rows of a picture that the body fills, and
-   * within a fiftieth of the lever of a small fold. A skin that nothing of this changes has no
-   * track, and neither has a body that does not exist in the interval.
+   * The poses are read once for each picture. At every second that is solved, the blend of two keys
+   * stays within three rows of a picture that the body fills, and within a fiftieth of the lever of
+   * a small fold. What begins and ends between two of these seconds is not seen. A skin that nothing
+   * of this changes has no track, and neither has a body that does not exist in the interval.
    *
    * The first and the last second of the interval always have a key, solved from that second
    * alone. So a longer time can be asked in short intervals that share their ends, in any order
    * and by several callers, and both sides of an end that is no jump have one surface.
    *
    * A skin that cannot follow, because its model has no rig or not all of its links, is told as
-   * `missing` and has no track. One that stays further off than stated after its steps were halved
-   * is told as a warning `missed` and is there all the same.
+   * `missing` and has no track.
    */
   export function choose(
     props: IProps,

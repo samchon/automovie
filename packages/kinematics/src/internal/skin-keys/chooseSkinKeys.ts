@@ -21,8 +21,6 @@ import { pointsAt } from "../staged-motion/pointsAt";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IDrawnRig } from "./IDrawnRig";
 import type { ISkinFold } from "./ISkinFold";
-import type { ISkinPart } from "./ISkinPart";
-import type { ISkinPoseKey } from "./ISkinPoseKey";
 import type { ISkinReaches } from "./ISkinReaches";
 import type { ISkinSteps } from "./ISkinSteps";
 import { cutSkinMotion } from "./cutSkinMotion";
@@ -32,7 +30,6 @@ import { linkWay } from "./linkWay";
 import { listSkinFolds } from "./listSkinFolds";
 import { measureSkinReaches } from "./measureSkinReaches";
 import { prepareDrawnRig } from "./prepareDrawnRig";
-import { probeDeepest } from "./probeDeepest";
 
 const PRODUCER: string = "AutoMovieKinematicsSkinKeys.choose";
 
@@ -42,6 +39,8 @@ const LEVER_SHARE: number = 1 / 50;
 /**
  * Solve the skins of one body over an interval and keep the surfaces between which the straight
  * blend stays as near as the picture can show.
+ *
+ * The poses are read once for each picture. The choice of keys solves only those that it needs.
  */
 export function chooseSkinKeys(
   { motion: whole, body: number, model, prepared, interval }: AutoMovieKinematicsSkinKeys.IProps,
@@ -61,7 +60,7 @@ export function chooseSkinKeys(
   const body: IAutoMovieStagedBody = motion.bodies[0]!;
   const { rig, coordinates, still } = body;
   const { poser, skins, lost } = prepared ?? AutoMovieGeometrySkinKeys.prepareModel(model);
-  const findings: StagedFinding[] = lost.map((part) =>
+  const findings: readonly StagedFinding[] = lost.map((part) =>
     stagedFinding(PRODUCER, {
       kind: "missing",
       segments: ["model", "parts", part],
@@ -77,6 +76,9 @@ export function chooseSkinKeys(
   const drawn: IDrawnRig = prepareDrawnRig(rig, model.rig);
   const { links, coordinates: own } = drawn.poser.rig;
   const linkNumbers: ReadonlyMap<string, number> = new Map(links.map(({ id }, index) => [id, index]));
+  const parts: readonly ISkinSteps[] = cutSkinSteps({
+    motion, body: 0, interval, longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
+  });
   const tracks: readonly IAutoMovieSkinTrack[] = skins.map(solve);
   return answerWith<readonly IAutoMovieSkinTrack[]>(
     tracks.filter(({ keys }) => keys.length > 0),
@@ -87,77 +89,41 @@ export function chooseSkinKeys(
     const { mesh, rest, reach, reads } = skin;
     const levers: ISkinReaches = measureSkinReaches(mesh, rest);
     const linkOf = (id: string): number => linkNumbers.get(id)!;
-    const folds: readonly ISkinFold[] = listSkinFolds(
-      mesh, levers, (id) => drawn.carriers[linkOf(id)]!, (link) => rig.links[link]!.parent,
-    );
     const most: number = sizeOf(mesh.positions) * AutoMovieGeometrySkinKeys.SIZE_SHARE;
-    const tolerance = (lever: number): number => Math.min(most, lever * LEVER_SHARE);
-    const limits: Float64Array = limitSkinMiss(mesh, levers, tolerance);
+    const limits: Float64Array = limitSkinMiss(mesh, levers, (lever) => Math.min(most, lever * LEVER_SHARE));
     const miss = AutoMovieGeometrySkinKeys.prepareMiss(reach, limits.length, limits);
 
     /** The numbers of both rigs that move this skin. The others must not ask for a solve. */
-    const leading: readonly number[] = turning(rig, folds, new Set());
+    const leading: readonly number[] = turning(
+      rig,
+      listSkinFolds(mesh, levers, (id) => drawn.carriers[linkOf(id)]!, (link) => rig.links[link]!.parent),
+      new Set(),
+    );
     const following: readonly number[] = turning(
       drawn.poser.rig,
       listSkinFolds(mesh, levers, linkOf, (link) => links[link]!.parent),
       new Set(reads),
     );
-    const keys: IAutoMovieSkinTrack.IKey[] = cutSkinSteps({
-      motion, body: 0, interval, folds, reaches: listReaches(skin), tolerance,
-      // The curves decide a shorter step where they are quick.
-      longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
-    }).flatMap((steps) => {
-      const part: ISkinPart = partOf(steps);
-      let [solved, off]: ReturnType<typeof choose> = choose(part);
-      let last: ISkinPart = part;
-      if (off && off.times > 1) {
-        last = part.halve();
-        [solved, off] = choose(last);
-        if (off && off.times > 1) tellMiss(skin.part, last.secondOf(off.pose), off.times);
-      }
-      return solved.map(({ pose, value }) => ({ second: last.secondOf(pose), surface: value }));
-    });
-    return { part: skin.part, reach, keys };
+    return { part: skin.part, reach, keys: parts.flatMap(choose) };
 
-    /** Choose the keys of an interval, and measure their blend where the skins press each other most. */
-    function choose(
-      part: ISkinPart,
-    ): [keys: readonly ISkinPoseKey[], off: { readonly pose: number; readonly times: number } | null] {
-      const posedAt = (pose: number) => drawn.pose(part.valuesOf(pose));
-      const solved: readonly ISkinPoseKey[] = AutoMovieGeometryMotionKeys.select(
-        part.poses,
-        (pose) => skin.solve(posedAt(pose)),
-        miss,
-        1,
-      ).map(({ pose, value }) => ({ pose, value: skin.shade(posedAt(pose), value) }));
-      const probe: ReturnType<typeof probeDeepest> = probeDeepest(solved);
-      return [
-        solved,
-        probe && {
-          pose: probe.pose,
-          times: miss(probe.from.value, probe.to.value, probe.share, skin.solve(posedAt(probe.pose))),
-        },
-      ];
-    }
-
-    function partOf({ start, end, count }: ISkinSteps): ISkinPart {
+    /** Choose the keys of an interval without a jump, read from inside of it. */
+    function choose({ start, end, count }: ISkinSteps): readonly IAutoMovieSkinTrack.IKey[] {
       const secondOf = (pose: number): number =>
         pose === count ? end : start + (pose * (end - start)) / count;
       const valuesOf = (pose: number): Float64Array =>
         valuesAt(secondOf(pose), pose === count && end > start ? "left" : "right");
-      return {
-        secondOf,
-        valuesOf,
-        halve: () => partOf({ start, end, count: 2 * count }),
-        poses: Array.from({ length: count + 1 }, (_, pose): Float64Array => {
-          const values: Float64Array = valuesOf(pose);
-          const { values: posed } = drawn.pose(values);
-          return Float64Array.of(
-            ...leading.map((one) => scaled(rig.coordinates[one]!, values[one]!)),
-            ...following.map((one) => scaled(own[one]!, posed[one]!)),
-          );
-        }),
-      };
+      const posedAt = (pose: number) => drawn.pose(valuesOf(pose));
+      // Turns count in radians, so that a turn and a slide weigh alike.
+      const poses: readonly Float64Array[] = Array.from({ length: count + 1 }, (_, pose): Float64Array => {
+        const values: Float64Array = valuesOf(pose);
+        const { values: posed } = drawn.pose(values);
+        return Float64Array.of(
+          ...leading.map((one) => scaled(rig.coordinates[one]!, values[one]!)),
+          ...following.map((one) => scaled(own[one]!, posed[one]!)),
+        );
+      });
+      return AutoMovieGeometryMotionKeys.select(poses, (pose) => skin.solve(posedAt(pose)), miss, 1)
+        .map(({ pose, value }) => ({ second: secondOf(pose), surface: skin.shade(posedAt(pose), value) }));
     }
   }
 
@@ -171,29 +137,6 @@ export function chooseSkinKeys(
     });
     return values;
   }
-
-  /** What the staged channels move of a skin, by their numbers in the staged rig. */
-  function listReaches({ moves }: AutoMovieGeometrySkinKeys.ISkin): ReadonlyMap<number, number> {
-    return new Map([...moves].flatMap(([channel, metres]) => {
-      const { of } = own[channel]!;
-      const same: number = rig.coordinates.findIndex((one) => one.motion === "channel" && one.of === of);
-      return same < 0 ? [] : [[same, metres] as const];
-    }));
-  }
-
-  function tellMiss(part: string, second: number, times: number): void {
-    findings.push({
-      ...stagedFinding(PRODUCER, {
-        kind: "missed",
-        segments: ["model", "parts", part],
-        value: second,
-        expected: "A blend of two keys within the stated distance of the solved surface",
-        reason: `At ${second.toFixed(3)} s the skin of "${part}" of ${body.id} lies ${times.toFixed(1)} times as far from its solved surface as it may.`,
-        fix: "Let the motion fold the skin less quickly there.",
-      }),
-      severity: "warning",
-    });
-  }
 }
 
 /** Numbers of the coordinates between both sides of the folds, with further ones, rising. */
@@ -203,7 +146,7 @@ function turning(
   further: ReadonlySet<number>,
 ): readonly number[] {
   const moved: ReadonlySet<number> = new Set(
-    folds.flatMap(({ from, to }) => linkWay(links, from, to).map(({ link }) => link)),
+    folds.flatMap(({ from, to }) => linkWay(links, from, to)),
   );
   return coordinates.flatMap(({ link }, index) =>
     moved.has(link) || further.has(index) ? [index] : [],

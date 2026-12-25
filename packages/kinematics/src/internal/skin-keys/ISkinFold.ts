@@ -1,11 +1,8 @@
 /** Two links between which a skin folds. */
 export interface ISkinFold {
-  /** Number of the link that it is seen from. */
+  /** Number of the link on one side. */
   readonly from: number;
 
-  /** Number of the link that carries the skin. */
+  /** Number of the link on the other side. */
   readonly to: number;
-
-  /** Distance of the farthest point of that skin from the origin of its link, metres. */
-  readonly radius: number;
 }

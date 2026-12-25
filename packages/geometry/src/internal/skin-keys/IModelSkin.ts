@@ -29,12 +29,6 @@ export interface IModelSkin {
   readonly reads: readonly number[];
 
   /**
-   * Greatest way that a unit of each channel moves a point, metres, by the number of the channel.
-   * A target that follows a curve is left out, because its rate jumps at the corners.
-   */
-  readonly moves: ReadonlyMap<number, number>;
-
-  /**
    * Solve the surface of a pose. It is not lit yet.
    *
    * @param weights The weights of all targets of the mesh as they are drawn. Without them the pose gives them.

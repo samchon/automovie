@@ -7,7 +7,6 @@ import type {
   IAutoMovieSkinTrack,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IFittedContact } from "../implicit-surface/IFittedContact";
 import type { IImplicitRegionIndex } from "../implicit-surface/IImplicitRegionIndex";
 import { carryFittedContact } from "../implicit-surface/carryFittedContact";
@@ -88,7 +87,6 @@ export function prepareModelSkins(
     let fitted: IFittedContact | null | undefined = first?.fitted;
     let solver: ISkinSolver | undefined;
     let reads: readonly number[] | undefined;
-    let moves: ReadonlyMap<number, number> | undefined;
     const skin: IModelSkin = {
       part,
       mesh,
@@ -99,9 +97,6 @@ export function prepareModelSkins(
       },
       get reads(): readonly number[] {
         return (reads ??= listReads(targets, shares));
-      },
-      get moves(): ReadonlyMap<number, number> {
-        return (moves ??= listMoves(targets, shares));
       },
       solve: (posed, weights) => solverOf().solve(requestOf(posed, weights)),
       draw: (posed, weights) => {
@@ -162,20 +157,4 @@ export function prepareModelSkins(
     });
     return [...found];
   }
-}
-
-function listMoves(
-  targets: readonly IAutoMovieMeshMorphTarget[],
-  shares: readonly (readonly ITargetShare[])[],
-): ReadonlyMap<number, number> {
-  const moves: Map<number, number> = new Map();
-  targets.forEach(({ weight, positions }, index): void => {
-    if (weight) return;
-    let most: number = 0;
-    for (let at: number = 0; at < positions.length; at += 3)
-      most = Math.max(most, hypotBinary64(positions[at]!, positions[at + 1]!, positions[at + 2]!));
-    for (const { channel, factor } of shares[index]!)
-      moves.set(channel, (moves.get(channel) ?? 0) + Math.abs(factor) * most);
-  });
-  return moves;
 }

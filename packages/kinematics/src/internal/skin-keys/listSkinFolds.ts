@@ -8,9 +8,6 @@ import type { ISkinReaches } from "./ISkinReaches";
  * resolved, and with correctives or strain each joint between the links of the
  * skin.
  *
- * Both links of a contact are seen from each other, because the further point
- * decides how fast they close.
- *
  * @param reaches The levers of the skin, as `measureSkinReaches` gives them.
  * @param linkOf Number of the link that carries what follows a link of the model.
  * @param parentOf Number of the link above a link, -1 above the root.
@@ -22,21 +19,15 @@ export function listSkinFolds(
   parentOf: (link: number) => number,
 ): readonly ISkinFold[] {
   const folds: Map<string, ISkinFold> = new Map();
-  const add = (from: number, to: number, radius: number): void => {
-    if (from === to) return;
-    const key: string = `${from}:${to}`;
-    folds.set(key, { from, to, radius: Math.max(radius, folds.get(key)?.radius ?? 0) });
+  const add = (from: number, to: number): void => {
+    if (from !== to) folds.set(`${from}:${to}`, { from, to });
   };
-  if (contact) {
-    const { carriers, pairs } = contact;
-    for (const [a, b] of pairs) {
-      add(linkOf(carriers[a]!), linkOf(carriers[b]!), reaches.regions[b]!);
-      add(linkOf(carriers[b]!), linkOf(carriers[a]!), reaches.regions[a]!);
-    }
-  }
-  reaches.joints.forEach((radius, joint): void => {
+  if (contact)
+    for (const [a, b] of contact.pairs)
+      add(linkOf(contact.carriers[a]!), linkOf(contact.carriers[b]!));
+  reaches.joints.forEach((reach, joint): void => {
     const link: number = linkOf(skin!.joints[joint]!);
-    if (radius > 0 && parentOf(link) >= 0) add(parentOf(link), link, radius);
+    if (reach > 0 && parentOf(link) >= 0) add(parentOf(link), link);
   });
   return [...folds.values()];
 }

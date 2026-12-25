@@ -22,17 +22,17 @@ function folds(mesh: object): ReturnType<typeof listSkinFolds> {
 }
 
 describe("listSkinFolds", (): void => {
-  test("sees a contact from both sides, each with the reach of the other", (): void => {
+  test("follows a contact between the links that carry its sides", (): void => {
     const contact = { carriers: ["hips", "spine", "neck"], vertexRegions: [0, 1, 2], regions: [], clearance: 0 };
-    assert.deepEqual(folds({ contact: { ...contact, pairs: [[0, 1]] } }), [{ from: 0, to: 1, radius: 0.5 }, { from: 1, to: 0, radius: 0.25 }]);
-    // Two regions on one link have the greater reach, and never fold against each other.
-    assert.deepEqual(folds({ contact: { ...contact, pairs: [[0, 1], [0, 2], [1, 2]] } }), [{ from: 0, to: 1, radius: 0.75 }, { from: 1, to: 0, radius: 0.25 }]);
+    assert.deepEqual(folds({ contact: { ...contact, pairs: [[0, 1]] } }), [{ from: 0, to: 1 }]);
+    // Two regions on one link are one side, and never fold against each other.
+    assert.deepEqual(folds({ contact: { ...contact, pairs: [[0, 1], [0, 2], [1, 2]] } }), [{ from: 0, to: 1 }]);
   });
 
   test("follows every joint of a skin with correctives or strain, and none without", (): void => {
     const skin = { joints: ["hips", "spine", "neck"], influences: 2, boneIndices: [0, 1, 1, 2, 2, 0], weights: [1, 0, 1, 0, 1, 0] };
     assert.deepEqual(folds({ skin }), []);
-    assert.deepEqual(folds({ skin: { ...skin, strain: { maximum: 2, radii: [] } } }), [{ from: 0, to: 1, radius: 0.75 }]);
+    assert.deepEqual(folds({ skin: { ...skin, strain: { maximum: 2, radii: [] } } }), [{ from: 0, to: 1 }]);
     assert.deepEqual(folds({}), []);
   });
 });
