@@ -1,0 +1,37 @@
+/**
+ * Model products that depend only on structural placement, solids, joints, affordances,
+ * sites, masses, moments, and rest links, without display-only meshes, lights, material
+ * appearance checks, or relation sweeps.
+ */
+export const STRUCTURAL_PRODUCTS: ReadonlySet<string> = new Set([
+  "dimensions",
+  "provenance",
+  "solids",
+  "joints",
+  "affordances",
+  "sites",
+  "contacts",
+  "fixedParts",
+  "statedRig",
+  "masses",
+  "properties",
+  "moments",
+  "unweighed",
+  "restLinks",
+  "drivenParts",
+  "jointMoment",
+  "jointResistance",
+  "moment",
+  "freedoms",
+  "friction",
+  "frictions",
+  "surface",
+  "substances",
+  "yields",
+  "acoustic",
+  "restitution",
+  "drag",
+  "outcome",
+  "body",
+  "entity",
+]);

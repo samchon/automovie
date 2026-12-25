@@ -31,13 +31,16 @@ import { placedModelPath } from "./placedModelPath";
  * is placed, and they are handed on, each once.
  */
 export function environmentInput(
-  request: IAutoMovieCompilerRequest, selection: IAutoMovieCompilerSelection<"environment">,
+  request: IAutoMovieCompilerRequest,
+  selection: IAutoMovieCompilerSelection<"environment">,
+  structural: boolean = false,
 ): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IEnvironmentInput | null> {
   type Reference = IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>;
   type Binding = IAutoMovieCompilerModel & {
     [ENVIRONMENT_MODEL]: (
       selection: IAutoMovieCompilerModel.ISource,
       seed?: number,
+      structural?: boolean,
     ) => ReturnType<IAutoMovieCompilerModel["compile"]>;
   };
   const scope: readonly IAutoMovieCompilerOwner[] = selection.scope ?? [];
@@ -211,21 +214,33 @@ export function environmentInput(
           else dependency(e);
         }
       }
+      const needsParts: boolean =
+        !structural ||
+        body.type === "furnishing" ||
+        body.type === "building" ||
+        body.type === "carrier" ||
+        (drawn.get(node) ?? []).some(({ values, open }) => values !== undefined || (open?.length ?? 0) > 0);
       // What stands still reads no joints, so it keeps its own copy.
       const common = shared && pathNode(shared,
-        [kind.still ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
+        [kind.still ? "still" : "jointed", needsParts ? "full" : "structural", target, ref.id, ...ownerPath(address.value)]);
       let base = common?.value;
       if (!base) {
         const publication = model[ENVIRONMENT_MODEL](
           { target, id: ref.id, scope: address.value },
           seed,
+          !needsParts,
         );
         if (!publication.success) hand(publication.errors);
         if (publication.value === null) {
           missing = true;
           continue;
         }
-        const scene = model.product(publication.value, { type: "scene" });
+        const scene = needsParts
+          ? model.product(publication.value, { type: "scene" })
+          : null;
+        const affordances = needsParts
+          ? null
+          : model.product(publication.value, { type: "affordances" });
         const fixed = model.product(publication.value, { type: "fixedParts" });
         const joints = kind.still
           ? { success: true as const, value: [] }
@@ -234,13 +249,24 @@ export function environmentInput(
           ? { success: true as const, value: null }
           : model.product(publication.value, { type: "statedRig" });
         const solids = model.product(publication.value, { type: "solids" });
-        for (const result of [scene, fixed, joints, rig, solids])
-          if (
-          !result.success
-        )
-          hand(result.errors);
+        for (const result of [scene, affordances, fixed, joints, rig, solids])
+          if (result !== null && !result.success) hand(result.errors);
+        const resolvedScene = scene !== null
+          ? scene.value
+          : affordances?.value !== null && affordances?.value !== undefined
+            ? {
+                id: publication.value.model.id,
+                name: publication.value.model.name,
+                origin: "generated" as const,
+                parts: [],
+                materials: [],
+                body: null,
+                affordances: affordances.value,
+                asset: null,
+              }
+            : null;
         if (
-          scene.value === null ||
+          resolvedScene === null ||
           fixed.value === null ||
           joints.value === null ||
           solids.value === null
@@ -248,7 +274,7 @@ export function environmentInput(
           missing = true;
           continue;
         }
-        base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
+        base = { publication: publication.value, scene: resolvedScene, fixed: fixed.value,
           joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
         if (common) common.value = base;
       }
