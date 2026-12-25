@@ -28,8 +28,7 @@ import { prepareHumanSkinFacets } from "./prepareHumanSkinFacets";
  * nothing, and a chart of its own would waste atlas space.
  *
  * @reference [xatlas](https://github.com/jpcy/xatlas): its clustered charts, ported with
- *   their default weights, cost limit and single iteration. It is derived from thekla_atlas
- *   (MIT)
+ *   their default weights, cost limit and single iteration (derived from thekla_atlas)
  *
  * @param positions Flat rest positions, metres.
  * @param corners Triangle vertex indices, three per triangle.

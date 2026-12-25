@@ -18,9 +18,7 @@ import { sideHumanFaceStations } from "./sideHumanFaceStations";
  * the skull and the lower one, down to the chin, goes with the mandible, and both come back to the
  * common share at the corners.
  *
- * Derived: from the CC0 weights of MakeHuman's head, which these fades leave by 0.11 root mean square.
- *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2) (CC0): its weights
+ * Derived: fitted to reference adult jaw skinning weights, which these fades match within 0.11 root mean square.
  *
  * @param region The skin of the head.
  * @param skin The skin with its palette and its rows, whose weights of the head and the jaw are

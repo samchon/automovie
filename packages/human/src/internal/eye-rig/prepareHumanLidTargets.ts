@@ -65,8 +65,6 @@ import { nameHumanLidGroup } from "./nameHumanLidGroup";
  * the lids: a vertex keeps its carried shift outside the bound port. On a point cloud,
  * the complement of radial conformity remains to be applied here.
  *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the least shift that
- * counts
  * @param input The lids' rig and the rig of the whole skin, the rest skin and its weights, the
  *   carried targets, the turns of the gaze and the target storer.
  * @returns Lid channels and their lid and gaze correctives.
@@ -497,7 +495,7 @@ export function prepareHumanLidTargets(
           }
         }
         // Keep both sides of the projected margin to a nanometre. The
-        // carried face outside the band uses MPFB2's sparse cutoff.
+        // carried face outside the band uses the sparse shift cutoff (`leastHumanShift`).
         const far: number = Math.hypot(back.x, back.y, back.z);
         greatest = Math.max(greatest, far);
         if (

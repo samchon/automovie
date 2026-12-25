@@ -8,7 +8,7 @@ import type { IHumanFaceMotion } from "./IHumanFaceMotion";
  * (`HUMAN_LIP_CLOSURE`), so none of them has a motion here. The `shifts` of a motion of the lids are
  * what its muscle draws of the skin round them, and its `lids` the way of the lids themselves.
  *
- * Derived: the shifts are those of the CC0 face targets of MakeHuman at the same places, over the
+ * Derived: the shifts are measured from reference facial action targets at the same places, over the
  * distance between that head's eyes, rounded to a hundredth. Of the places that a target moves, only
  * those are stated without which the skin between them comes out otherwise. No target was measured
  * for the muscles that the 52 channels do not separate, so their shifts are marked as estimates. The ways of the lids are
@@ -19,8 +19,7 @@ import type { IHumanFaceMotion } from "./IHumanFaceMotion";
  *   motion.
  * @reference K. Waters, "A muscle model for animating three-dimensional facial expression",
  *   SIGGRAPH 1987, doi:10.1145/37401.37405: skin that follows the end of a muscle and fades to rest.
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2) and
- *   [Anny](https://github.com/naver/anny) (CC0): the measured shifts of their face units, and the turns of the lids in `eyeWide`,
+ * @reference [Anny](https://github.com/naver/anny): the measured shifts of its face units, and the turns of the lids in `eyeWide`,
  *   `eyeSquint` and `cheekSquint`
  */
 export const HUMAN_FACE_MOTIONS: Readonly<Record<string, IHumanFaceMotion>> = {

@@ -409,7 +409,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     });
     assert.equal(res.success, true);
     const openPos = inst.positions();
-    // The jaw's weight at each lip, which MPFB2's weights carry onto the face.
+    // The jaw's weight at each lip carried onto the face skin.
     const skin = prepared.bodyMesh.skin!;
     const stride: number = skin.influences ?? 4;
     const jawWeight = (v: number): number => {

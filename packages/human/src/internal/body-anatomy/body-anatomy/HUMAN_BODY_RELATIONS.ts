@@ -17,13 +17,10 @@ import type { HumanSexPair } from "../HumanSexPair";
  * - `craniovertebralAngle`: degrees, the rise of the line from cervicale to tragion in
  *   natural standing (Raine and Twomey 1997, Arch. Phys. Med. Rehabil. 78:1215-1223).
  * - `hipForward`: the hip joint's centre forward of the ankles' midpoint, negative behind.
- *   ESTIMATE: the mean of two bodies, the average young woman and man of MakeHuman,
- *   between the joints that its rig states.
+ *   ESTIMATE: mean across two reference adult bodies (female and male) between the ankle
+ *   midpoint and hip joint centre.
  * - `cervicaleForward`: the skin at cervicale forward of the same midpoint. ESTIMATE: on
  *   the same two bodies, the hindmost skin of the midline at the height of the neck's joint.
- *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the two bodies and the
- *   joints of their rig
  */
 export const HUMAN_BODY_RELATIONS = {
   wristSkinBreadth: { of: "forearmCircumference", value: both(2 * (0.1713 - 0.199 - 0.0535 + 0.1922)) },

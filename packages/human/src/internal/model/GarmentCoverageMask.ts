@@ -3,13 +3,9 @@ import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 /**
  * Disjoint convex portions of a single skin triangle in homogeneous
  * barycentric coordinates. Clip successively by the three signed corner
- * values of each boundary, retaining each rejected portion exactly once.
- *
- * The clipping follows how CGAL intersects two triangles. The positive denominator is the
- * sum of a point's three weights.
- *
- * @reference [CGAL](https://github.com/CGAL/cgal): the clipping of two triangles, its
- * principle alone
+ * values of each boundary using exact rational half-plane clipping,
+ * retaining each rejected portion exactly once. The positive denominator is
+ * the sum of a point's three weights.
  */
 export class GarmentCoverageMask {
   private polygons: Point[][] = [

@@ -65,8 +65,6 @@ const { UP } = AutoMovieGeometryVectorsOperations;
  * the ankle, heel and ball surveys, both bands' pivots and radii, all five
  * toe roots with radii and the endpoint of the distal hallux.
  *
- * @reference [MakeHuman](https://github.com/makehumancommunity/makehuman): the place of
- * the forearm's greatest girth
  * @reference [three.js](https://github.com/mrdoob/three.js): the index of a cloned
  * skeleton and the cap of its cylinder
  * @throws Error for an unsupported selection, missing required bone or
@@ -910,10 +908,10 @@ export function resolveRingModules(
       halfHipSpan !== undefined && halfHipSpan > 0
         ? Math.min(proximal, 0.85 * halfHipSpan)
         : proximal;
-    // The forearm's greatest girth lies 0.18 and 0.22 of the way from the elbow
-    // to the wrist on MakeHuman's average woman and man (CC0). Calf at the mean
-    // of ANSUR 1988 men's and women's axial sites measured down from the knee:
-    // 0.346 and 0.359.
+    // ESTIMATE: the forearm's greatest girth lies around 0.18 to 0.22 of the way
+    // from the elbow to the wrist on reference adult bodies (mean 0.20). Calf at
+    // the mean of ANSUR 1988 men's and women's axial sites measured down from the
+    // knee: 0.346 and 0.359.
     const middleShare: number = lowerArm ? 0.2 : lowerLeg ? 0.3525 : 0.5;
     const middleRadius: number =
       upperArm || upperLeg ? (bone.radius + distal) / 2 : bone.radius;

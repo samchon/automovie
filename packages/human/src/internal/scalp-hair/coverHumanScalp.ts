@@ -12,10 +12,8 @@ import type { IHumanHairStrands } from "./IHumanHairStrands";
  * Hair that lies at random over an area of its own leaves a share of 1 / e bare.
  *
  * A part and a hairline keep their skin, because hair leaves both and gives its area
- * to the skin beside them.
- *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the skin under
- *   hair is tinted by the colour of the hair. The method alone is taken.
+ * to the skin beside them. Under hair coverage, the scalp is tinted toward the hair
+ * colour in proportion to coverage.
  *
  * @param strands Hair of the cut. Short hairs of one row are joined by links
  *   without width.
