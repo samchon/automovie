@@ -673,10 +673,9 @@ export function installHumanModel(
               ], layers, cut, readSection));
               const neutral: IProjection<"wearer"> = results.wearer!();
               const untold = cuts.success ? [] : cuts.errors;
-              if (!cuts.value.length || !neutral.success) return {
-                success: false, value: null,
-                errors: [...untold, ...(neutral.success ? [] : neutral.errors)],
-              };
+              if (!neutral.success) return { success: false, value: null, errors: [...untold, ...neutral.errors] };
+              // The person stands there without the garments that cannot be worn.
+              if (!cuts.value.length) return { success: false, value: [], errors: untold };
               const centers: Record<string, IAutoMovieVector3> = {};
               const sections: ISurface["sections"] = surface()?.sections;
               for (const { at } of layers)

@@ -37,7 +37,7 @@ import { separated } from "./separated";
  *
  * What is wrong with a layer is told beside the layers that could be placed. A layer that has no place is left out by
  * itself, and the next one lies on those that are there. A garment that the solver could not bring to rest, or that does
- * not fit, is worn as well as it can be.
+ * not fit, is worn as well as it can be. A wearer whose left side is not known wears nothing.
  *
  * @param layers The supports of the cuts, innermost first. Each may state its `index` in the dressing, which the findings
  *   name. Absent: its place in this list.
@@ -54,14 +54,14 @@ export function placeDressingLayers(
 ): IAutoMovieResult<
   IAutoMovieModelProducts["layers"],
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
-  IAutoMovieModelProducts["layers"] | null
+  IAutoMovieModelProducts["layers"]
 > {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const warnings: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const placed: IAutoMovieModelProducts.ILayer[] = [];
   const axis = garmentLeftAxis(wearer);
   if (!axis.success) return {
-    success: false, value: null,
+    success: false, value: [],
     errors: [humanFinding("human.layers", "range", ["wearer", "pairs"], "a directed pair of joints", axis.errors[0]!.reason)],
   };
   const left: IAutoMovieVector3 = axis.value;

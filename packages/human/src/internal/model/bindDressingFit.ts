@@ -48,7 +48,7 @@ export function bindDressingFit(
 ): IAutoMovieResult<
   IAutoMovieGarmentStretchFit,
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
-  IAutoMovieGarmentStretchFit | null
+  IAutoMovieGarmentStretchFit
 > {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const layers: IAutoMovieGarmentStretchFit.ILayer[] = [];
@@ -86,7 +86,6 @@ export function bindDressingFit(
     if (!present) errors.push(humanFinding("human.fit", "reference", ["coverage", "regions", index],
       "a garment assigned to this region", `${region.name}: No layer covers the requested region.`, region.name));
   }
-  if (errors.length && !layers.length) return { success: false, value: null, errors };
   const rest: Float64Array = Float64Array.from(wearer.positions);
   const neutral: IAutoMovieModelProducts["wearer"] = {
     positions: rest,

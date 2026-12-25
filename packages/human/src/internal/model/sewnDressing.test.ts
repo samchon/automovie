@@ -163,6 +163,31 @@ test("one faulty garment of three leaves the two others on the person in their o
   }
 });
 
+test("a person whose only garment cannot be worn stands there without it, with the finding", () => {
+  const stand = post(0.06);
+  const dressing: IAutoMovieDressing = {
+    type: "dressing", id: "stand", location,
+    wearer: { type: "surface", positions: stand.positions, indices: stand.indices, joints: {} },
+    layers: [{
+      id: "tube", location, garment: declaration, color: "#124155",
+      at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0, stretch: 0.05,
+    }],
+  };
+  const compiler = new AutoMovieCompiler();
+  try {
+    const dressed = compiler.model.product(dressing, { type: "dressed" });
+    assert.ok(!dressed.success);
+    assert.deepEqual(dressed.errors.map(({ path }) => path), ["$.layers[0].clearance"]);
+    assert.deepEqual(dressed.value?.layers, []);
+    assert.deepEqual(dressed.value?.body[0]!.positions, Array.from(stand.positions));
+    const scene = compiler.model.product(dressing, { type: "scene" });
+    assert.ok(!scene.success);
+    assert.deepEqual(scene.value?.parts.map(({ id }) => id), ["body.0"]);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("a cuff is held round the one of two legs that its layer names", () => {
   const legs = body(12, ...[0, 0.5].map((x) => [0.7, 1.2].map((y): Section => [x, y, 0.06, 0.06, 0.06])));
   const compiler = new AutoMovieCompiler();
