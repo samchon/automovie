@@ -2,15 +2,14 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 
 import { createLayoutSample } from "./createLayoutSample";
 
-let layout: string | undefined;
-
 /**
- * The digest of the form in which bytes are written, made once.
+ * The digest of the form in which bytes are written.
  *
  * It is the digest of one encoded sample, so a change of the encoder or of the header
- * changes it without a version number that somebody has to remember.
+ * changes it without a version number that somebody has to remember. The sample is a few
+ * hundred bytes, next to nothing beside the motion that is read or written with it, so nothing
+ * is kept.
  */
 export function describeLayout(): string {
-  layout ??= Plain.digestPlainContent(createLayoutSample());
-  return layout;
+  return Plain.digestPlainContent(createLayoutSample());
 }
