@@ -80,7 +80,7 @@ test("T landmarks preserve units, parent order and coincident control identities
   assert.equal(humanObservedSkeleton(observations.slice(1)).success, false);
   assert.equal(humanObservedSkeleton([...observations, observations[0]!]).success, false);
   const anatomy: ReturnType<typeof humanAnthropometry> = humanAnthropometry({
-    stature: 1800, chestDepth: 200, chestBreadth: 320, axillaryArmCircumference: 300,
+    stature: 1800, neckCircumference: 370, chestDepth: 200, chestBreadth: 320, axillaryArmCircumference: 300,
     forearmCircumference: 240, thighCircumference: 520, calfCircumference: 360,
   });
   assert.ok(anatomy.success);

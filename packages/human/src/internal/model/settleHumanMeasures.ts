@@ -95,6 +95,7 @@ const SHARES: number = 32;
 interface IField {
   readonly path: readonly string[];
   readonly optional: boolean;
+  readonly span: number | undefined;
   readonly admits: (value: number) => boolean;
 }
 
@@ -111,29 +112,38 @@ function fieldsOf(measures: object, path: readonly string[]): IField[] {
   if (rule?.type !== "range" && rule?.type !== "measure") return [];
   const value: number | undefined = read(measures, path);
   const { admits }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
+  const span: number | undefined =
+    rule.type === "range" && rule.max - rule.min < Number.MAX_SAFE_INTEGER
+      ? rule.max - rule.min
+      : undefined;
   return value !== undefined && admits(value)
-    ? [{ path, optional: rule.optional === true, admits }]
+    ? [{ path, optional: rule.optional === true, span, admits }]
     : [];
 }
 
-/** Move the one measure that ends a contradiction by the smallest distance, at most by the greatest measure of the law. */
+/** Move the one measure that ends a contradiction by the smallest share of its own scale, at most by the greatest measure of the law. */
 function move<Measures extends object>(
   measures: Measures, fields: readonly IField[], accepts: (
     measures: Measures,
   ) => boolean,
 ): Measures | null {
-  const span: number = Math.max(...fields.map(({ path }): number => Math.abs(read(measures, path) ?? 0)));
+  const lawSpan: number = Math.max(
+    1,
+    ...fields.map(({ path }): number => Math.abs(read(measures, path) ?? 0)),
+  );
   for (const optional of [true, false]) {
     let best: Measures | null = null;
-    let nearest: number = 1;
+    let nearest: number = Infinity;
     for (const field of fields) {
       if (field.optional !== optional) continue;
       const asked: number | undefined = read(measures, field.path);
       if (asked === undefined) continue;
+      const fieldSpan: number = field.span ?? (Math.abs(asked) > 0 ? Math.abs(asked) : lawSpan);
+      const limit: number = Math.max(1, lawSpan / fieldSpan);
       for (const sign of [-1, 1]) {
         let refused: number = asked;
-        for (let share: number = FIRST_STEP; share < nearest; share *= GROWTH) {
-          const value: number = asked + sign * share * span;
+        for (let share: number = FIRST_STEP; share < nearest && share <= limit; share *= GROWTH) {
+          const value: number = asked + sign * share * fieldSpan;
           if (!field.admits(value)) break;
           if (!accepts(write(measures, field.path, value))) {
             refused = value;
@@ -143,10 +153,13 @@ function move<Measures extends object>(
             refused,
             value,
             (trial) => accepts(write(measures, field.path, trial)),
-            Math.min(MOVE_TOLERANCE, span * 1e-6),
+            Math.min(MOVE_TOLERANCE, fieldSpan * 1e-6),
           );
-          nearest = Math.abs(drawn - asked) / span;
-          best = write(measures, field.path, drawn);
+          const distance: number = Math.abs(drawn - asked) / fieldSpan;
+          if (distance < nearest) {
+            nearest = distance;
+            best = write(measures, field.path, drawn);
+          }
           break;
         }
       }

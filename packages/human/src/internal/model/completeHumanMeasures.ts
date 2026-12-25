@@ -30,8 +30,10 @@ export function completeHumanMeasures(
     const { length, breadth, ankle }: IHumanFootFrame.IDimensions = definition.foot(side);
     return { footLength: length, footBreadth: breadth, ankleHeight: ankle };
   };
+  const resolvedHead: IAutoMovieHumanParameters["head"] = humanHeadAnatomyResolve(stated, definition.measures);
+  if (stated.head.mandibularProtrusion === undefined) delete resolvedHead.mandibularProtrusion;
   return {
-    head: fill(stated.head, humanHeadAnatomyResolve(stated, definition.measures)),
+    head: fill(stated.head, resolvedHead),
     extremities: fill(stated.extremities, {
       hands: { left: hand("left"), right: hand("right") },
       feet: { left: foot("left"), right: foot("right") },

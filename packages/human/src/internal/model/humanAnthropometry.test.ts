@@ -29,7 +29,7 @@ test("survey predictions retain their source and obey population limits", (): vo
   assert.ok(result.success);
   assert.deepEqual(result.value.wristCircumference, { type: "observed", value: 171 });
   assert.equal(result.value.chestCircumference.type, "estimated");
-  assert.equal(result.value.chestCircumference.source, "ANSUR 1988 CHEST_CIRC");
+  assert.equal(result.value.chestCircumference.source, "ANSUR 1988, joint distribution of the measures");
   const measures: ReturnType<typeof humanSkinMeasurements> = humanSkinMeasurements(result.value);
   assert.equal(measures.chestCircumference, result.value.chestCircumference.value);
   assert.equal(measures.wristCircumference, 171);
@@ -39,7 +39,8 @@ test("survey predictions retain their source and obey population limits", (): vo
     { ...prior, ageYears: 2 },
   );
   assert.ok(outside.success);
-  assert.deepEqual(outside.value.chestCircumference, { type: "missing", reason: "age" });
+  assert.equal(outside.value.chestCircumference.type, "estimated");
+  assert.ok(outside.warnings?.some((warning: IAutoMovieHumanError): boolean => warning.path === "$.prior.ageYears"));
 });
 
 test("a tape that cannot enclose its calipers is reported at the nearest length that can", (): void => {

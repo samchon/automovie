@@ -23,11 +23,19 @@ type IParameters = IAutoMovieHumanParameters;
  * The relations among a person's measures that the figure and the skin are built
  * on, each judged by the law that builds the part.
  *
- * The limbs hang from the shoulders and from the head's joints, so the head is
- * judged before the shoulders and the shoulders before the limbs.
+ * The head's joints read the eye globes, and the limbs hang from the shoulders
+ * and from the head's joints, so the eye globes are judged before the head, the
+ * head before the shoulders and the shoulders before the limbs.
  */
 export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
   HUMAN_TAPE_LAW,
+  ...(["left", "right"] as const).map((
+    side: AutoMovieBodySide,
+  ): IHumanMeasureLaw<IParameters> => ({
+    fields: [["head", "face", "eyeGlobe", side]],
+    judge: (person: IParameters): string | null =>
+      refusal((): void => void resolveHumanEyeGlobe(person.head.face.eyeGlobe?.[side])),
+  })),
   {
     fields: [
       ...[
@@ -53,13 +61,6 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
       });
     },
   },
-  ...(["left", "right"] as const).map((
-    side: AutoMovieBodySide,
-  ): IHumanMeasureLaw<IParameters> => ({
-    fields: [["head", "face", "eyeGlobe", side]],
-    judge: (person: IParameters): string | null =>
-      refusal((): void => void resolveHumanEyeGlobe(person.head.face.eyeGlobe?.[side])),
-  })),
   {
     fields: [
       "biacromialBreadth", "acromialHeight", "cervicaleHeight", "suprasternaleHeight",

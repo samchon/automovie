@@ -45,6 +45,10 @@ export function inferHumanBody(
       : [selected]
   ) {
     if (observed[key] !== undefined) continue;
+    if (covariates === null) {
+      missing.push({ key, reason: "covariates" });
+      continue;
+    }
     if (!Object.hasOwn(HUMAN_MEASURE_TABLE.female, key)) {
       missing.push({ key, reason: "unmodelled" });
       continue;

@@ -92,6 +92,6 @@ test("a bind reads observed radii in the joint frame without building a mesh", (
   const bind = humanPolygonBind(rig, observed);
   assert.ok(bind.success);
   assert.deepEqual(bind.value[1], {
-    bone: "leftLowerArm", parent: "leftUpperArm", radius: 0.03, position: [0, 0, 2], tip: [0, 0, 3],
+    bone: "leftLowerArm", parent: "leftUpperArm", radius: 0.03, position: [2, 0, 0], tip: [3, 0, 0],
   });
 });

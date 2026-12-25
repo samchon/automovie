@@ -150,7 +150,7 @@ test("distinguishes a measure without a survey from missing observations and con
     [standard, 17, 78, "highHipCircumference", "unmodelled"],
     [{ ...standard, wristSkinBreadth: 110 }, 30, 80, "wristCircumference", "conflict"],
     [{ ...standard, posteriorCrotchLength: 800 }, 25, 78, "crotchLength", "conflict"],
-    [{ ...standard, crotchLength: 300 }, 25, 78, "posteriorCrotchLength", "conflict"],
+    [{ ...standard, crotchLength: 150 }, 25, 78, "posteriorCrotchLength", "conflict"],
   ] as const) {
     const result: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
       AutoMovieHumanParameters.estimateBody(input, { type: "mass", ageYears, massKg });
