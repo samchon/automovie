@@ -7,6 +7,7 @@ import type {
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { of } from "../rigid-transforms/transform";
 import { prepareAxisAngle } from "../rotation/quaternion";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { ICoursePath } from "./ICoursePath";
 
 /**
@@ -72,7 +73,7 @@ function read(
   if (laid.length === 0) throw new RangeError("A path needs a piece");
   if (closed) {
     const apart: number = Math.hypot(x - start[0], z - start[1]);
-    const off: number = Math.abs(heading - 360 * Math.round(heading / 360));
+    const off: number = Math.abs(nearestCycle(heading, 0, 360));
     if (apart > CLOSES * way || off > 360 * CLOSES)
       throw new RangeError(
         `A closed path ends where it starts, and this one ends ${apart} m and ${off} degrees off`,

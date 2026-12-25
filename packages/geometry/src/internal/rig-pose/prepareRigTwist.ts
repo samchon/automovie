@@ -13,6 +13,7 @@ import type { INumberedRig } from "./INumberedRig";
 import type { IRigTwist } from "./IRigTwist";
 import { findRigNumber } from "./findRigNumber";
 import { linkTurn } from "./linkTurn";
+import { twistAbout } from "./twistAbout";
 
 /**
  * Prepare the turn that spreads the twist of a segment.
@@ -63,7 +64,7 @@ export function prepareRigTwist(
       let start: IAutoMovieQuaternion = own(frames);
       let [inherited, carried]: [number, number] = [0, 0];
       if (base) {
-        const twist: number = projectedTwist(axis, between(base(frames), start));
+        const twist: number = twistAbout(axis, between(base(frames), start));
         if (carriesEnd) {
           carried = twist;
           start = multiply(start, about(-carried * RAD2DEG));
@@ -90,18 +91,6 @@ function between(from: IAutoMovieQuaternion, to: IAutoMovieQuaternion): IAutoMov
     if (Math.abs(q.z) >= Math.abs(sign)) sign = q.z;
   }
   return sign < 0 ? { x: -q.x, y: -q.y, z: -q.z, w: -q.w } : q;
-}
-
-/**
- * The twist that leaves a swing square to the axis (Dobrowolski 2015, "Swing-twist decomposition
- * in Clifford algebra", arXiv:1506.05481).
- *
- * It is the roll that pixiv's three-vrm (52e0060, MIT) takes in
- * `packages/three-vrm-node-constraint/src/VRMRollConstraint.ts` `update`: the turn less the
- * shortest arc of its axis.
- */
-function projectedTwist(axis: IAutoMovieVector3, turn: IAutoMovieQuaternion): number {
-  return 2 * atan2Binary64(V.dot(axis, turn), turn.w);
 }
 
 /**

@@ -9,6 +9,7 @@ import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeome
 import { acosBinary64, atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { INumberedRig } from "./INumberedRig";
 import type { IPosedRig } from "./IPosedRig";
 import { findRigNumber } from "./findRigNumber";
@@ -222,7 +223,7 @@ export function prepareRigFloor(
         const peak: number = atan2Binary64(sine, cosine) * RAD2DEG;
         const half: number =
           acosBinary64(Math.min(1, Math.max(-1, (need - middle) / reach))) * RAD2DEG;
-        const away: number = asked - peak - 360 * Math.round((asked - peak) / 360);
+        const away: number = nearestCycle(asked - peak, 0, 360);
         const { least, most }: IAutoMovieRigRange = roomInSums(rig, coordinate, values);
         const stopped: number = asked - away + (away < 0 ? -half : half);
         values[coordinate] = Math.min(most, Math.max(least, stopped));

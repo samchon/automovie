@@ -14,6 +14,7 @@ import {
 } from "../rotation/quaternion";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { nearTurn } from "./nearTurn";
+import { twistAbout } from "./twistAbout";
 
 /** Length below which a direction in a plane is only rounding and tells no angle. */
 const SMALL: number = 1e-9;
@@ -115,9 +116,8 @@ function angleAbout(
   return atan2Binary64(V.dot(axis, V.cross(start!, end!)), V.dot(start!, end!)) * RAD2DEG;
 }
 
-/** The part of a turn about a unit direction that leaves a swing square to it. */
 function twistOf(axis: IAutoMovieVector3, turn: IAutoMovieQuaternion): number {
-  return 2 * atan2Binary64(V.dot(axis, turn), turn.w) * RAD2DEG;
+  return twistAbout(axis, turn) * RAD2DEG;
 }
 
 function outside({ range }: ITurnAxis, degrees: number): number {

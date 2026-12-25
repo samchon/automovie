@@ -1,18 +1,18 @@
 import type {
   IAutoMovieResolvedCoordinate,
-  IAutoMovieResolvedLink,
   IAutoMovieResolvedRig,
   IAutoMovieRig,
   IAutoMovieRigCoordinate,
   IAutoMovieRigCoupling,
-  IAutoMovieRigFreedom,
-  IAutoMovieRigJoint,
 } from "@automovie/interface";
 
+import type { IRigLayout } from "../rig-reading/IRigLayout";
+import type { IRigNames } from "../rig-reading/IRigNames";
+import { layRigOut } from "../rig-reading/layRigOut";
+import { numberRigNames } from "../rig-reading/numberRigNames";
+import { openReport } from "../rig-reading/openReport";
 import type { INumberedRig } from "./INumberedRig";
 import { findRigNumber } from "./findRigNumber";
-
-type Writable<T> = { -readonly [Key in keyof T]: T[Key] };
 
 /**
  * Give the links, coordinates and couplings of a rig their numbers, for a reader of poses.
@@ -23,61 +23,19 @@ type Writable<T> = { -readonly [Key in keyof T]: T[Key] };
  * Whoever admits the rig tells all of it.
  */
 export function numberRig(rig: IAutoMovieRig): INumberedRig {
-  const joints: readonly IAutoMovieRigJoint[] = rig.joints ?? [];
-  const links: Writable<IAutoMovieResolvedLink>[] = [];
-  const coordinates: Writable<IAutoMovieResolvedCoordinate>[] = [];
-  const freedoms: (IAutoMovieRigFreedom | null)[] = [];
-  const behind: Map<string, number[]> = new Map();
-  joints.forEach(({ parent }, index): void => {
-    const own: number[] | undefined = behind.get(parent);
-    if (own) own.push(index);
-    else behind.set(parent, [index]);
-  });
-
-  const visit = (id: string, parent: number, joint: number): void => {
-    const link: number = links.length;
-    const first: number = coordinates.length;
-    if (joint >= 0) addJoint(joints[joint]!, link);
-    const count: number = coordinates.length - first;
-    const own: Writable<IAutoMovieResolvedLink> = {
-      id,
-      parent,
-      last: link,
-      joint,
-      first: count > 0 ? first : -1,
-      count,
-    };
-    links.push(own);
-    for (const next of behind.get(id) ?? []) visit(joints[next]!.child, link, next);
-    own.last = links.length - 1;
-  };
-  const carried: ReadonlySet<string> = new Set(joints.map(({ child }) => child));
-  const root = rig.links.find(({ id }) => !carried.has(id));
-  if (root) visit(root.id, -1, -1);
-
-  for (const { id, unit, range, rest } of rig.channels ?? []) {
-    freedoms.push(null);
-    coordinates.push({
-      of: id,
-      axis: null,
-      link: -1,
-      motion: "channel",
-      unit,
-      least: range?.least ?? -Infinity,
-      most: range?.most ?? Infinity,
-      rest,
-      by: null,
-    });
-  }
-  freedoms.forEach((freedom, number): void => {
-    if (!freedom?.rangeBy) return;
-    const { coordinate, rows } = freedom.rangeBy;
-    const other: number = findRigNumber(coordinates, coordinate);
-    if (other >= 0)
-      coordinates[number]!.by = {
+  const names: IRigNames = numberRigNames(rig, openReport());
+  const layout: IRigLayout = layRigOut(rig, names, orderLinks(rig, names));
+  const { links } = layout;
+  const coordinates: readonly IAutoMovieResolvedCoordinate[] = layout.coordinates.map((one, number) => {
+    const { coordinate, rows } = layout.freedoms[number]?.rangeBy ?? {};
+    const other: number = coordinate ? findRigNumber(layout.coordinates, coordinate) : -1;
+    return other < 0 ? one : {
+      ...one,
+      by: {
         coordinate: other,
-        rows: Float64Array.from(rows.flatMap(({ at, least, most }) => [at, least, most])),
-      };
+        rows: Float64Array.from(rows!.flatMap(({ at, least, most }) => [at, least, most])),
+      },
+    };
   });
   return {
     rig,
@@ -88,34 +46,6 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
       return read ? [read] : [];
     }),
   };
-
-  function addJoint({ id, motion }: IAutoMovieRigJoint, link: number): void {
-    const add = (
-      axis: string,
-      kind: IAutoMovieResolvedCoordinate["motion"],
-      freedom: IAutoMovieRigFreedom,
-    ): void => {
-      freedoms.push(freedom);
-      coordinates.push({
-        of: id,
-        axis,
-        link,
-        motion: kind,
-        unit: kind === "slide" ? "m" : "deg",
-        least: freedom.range?.least ?? -Infinity,
-        most: freedom.range?.most ?? Infinity,
-        rest: freedom.rest,
-        by: null,
-      });
-    };
-    if (motion.type === "axes")
-      for (const axis of motion.axes) add(axis.id, axis.motion, axis);
-    else {
-      add("x", "swing-x", motion.x);
-      add("y", "swing-y", motion.y);
-      add("twist", "twist", motion.twist);
-    }
-  }
 
   /** Numbers of a coordinate, or of all parts of a share. Empty when nothing has the name. */
   function find(name: IAutoMovieRigCoordinate): readonly number[] {
@@ -192,4 +122,35 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
     const { crank, rod, offset = 0, dead = 0 } = coupling;
     return { type: "rod", leader, follower, crank, rod, offset, dead };
   }
+}
+
+/**
+ * The links that hang on the first one that no joint carries, depth first, by their numbers.
+ *
+ * Only the first joint that leads to a link carries it. So each link stands there once, whatever
+ * ring the joints close.
+ */
+function orderLinks({ links, joints = [] }: IAutoMovieRig, { frames }: IRigNames): readonly number[] {
+  const numberOf = (id: string): number => {
+    const found = frames.get(id);
+    return found?.kind === "link" ? found.index : -1;
+  };
+  const carried: Set<number> = new Set();
+  const behind: Map<number, number[]> = new Map();
+  for (const { parent, child } of joints) {
+    const [above, below]: readonly [number, number] = [numberOf(parent), numberOf(child)];
+    if (below < 0 || carried.has(below)) continue;
+    carried.add(below);
+    if (behind.has(above)) behind.get(above)!.push(below);
+    else behind.set(above, [below]);
+  }
+  const root: number = links.findIndex(({ id }, link) => numberOf(id) === link && !carried.has(link));
+  const order: number[] = [];
+  const open: number[] = root < 0 ? [] : [root];
+  while (open.length > 0) {
+    const link: number = open.pop()!;
+    order.push(link);
+    open.push(...(behind.get(link) ?? []).reverse());
+  }
+  return order;
 }
