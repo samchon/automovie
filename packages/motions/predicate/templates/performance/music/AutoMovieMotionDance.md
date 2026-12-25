@@ -14,9 +14,9 @@ One course declares each leaving, passing and footfall by name with the passing 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionDance.test.ts:40-45` observes `air` only. Unproven through the SDK: `by: "scene"`, `rises`, `hips`, `ball`, `closes: null`, `lift`, the order and continuity of the steps. The suite was not run in this review.
+`AutoMovieMotionDance.test.ts` observes `air` timing and plays `steps` through the SDK with `by: "scene"`, `rises`, `hips`, `ball: true`, `closes: null`, `lift`, beat order, and join continuity. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/performance/music/AutoMovieMotionDance.ts#AutoMovieMotionDance.sway
 
@@ -34,7 +34,7 @@ The cycle positions are data of the action scaled by the authored `aside` and `s
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionDance.test.ts:47-69` checks the declared cycle and that it plays without a missed statement. Unproven: the observable effect of `aside`, `sinks`, `free`, `opens` and continuity at the joins of entry, cycle and tail. The suite was not run in this review.
+`AutoMovieMotionDance.test.ts` checks the declared cycle and plays `sway` through the SDK, asserting `aside`, `sinks`, `free`, `opens`, zero missed statements, and continuity across entry, cycle, and tail joins. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 

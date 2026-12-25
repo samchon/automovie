@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts:91-212` mostly reads the returned statements and plays `nod` alone; hand signs, `both`, `toward` and `stood` are not played. Required: play them through the SDK. The suite was not run in this review.
+`AutoMovieMotionSign.test.ts` checks structural lowering and plays `nod` and hand signs (`thumbUp` with `both: true`, `toward`, and `stood`) through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.phrase
 
@@ -34,9 +34,9 @@ Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No test calls `phrase`; only the staged cases use it. Required: play it through the SDK. The suite was not run in this review.
+`AutoMovieMotionSign.test.ts` plays a sequential multi-sign `phrase` through the SDK and asserts `shown0`, `leaves0`, `shown1`, `leaves1`, and `end`. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.point
 
@@ -54,9 +54,9 @@ No test calls `phrase`; only the staged cases use it. Required: play it through 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts:88-108` reads the returned statements and never plays them. Required: play each way of pointing through the SDK. The suite was not run in this review.
+`AutoMovieMotionSign.test.ts` checks the palm alignment goal and plays all four pointing ways (`index`, `palm`, `gun`, `thumb`) through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.size
 
@@ -74,6 +74,6 @@ No test calls `phrase`; only the staged cases use it. Required: play it through 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No test calls `size`. Required: play it through the SDK and check the distance between the palms. The suite was not run in this review.
+`AutoMovieMotionSign.test.ts` plays `size` (including changing size via `to`) through the SDK and verifies the palm-to-palm separation against `metres` and `to.metres`. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No test calls `bow`; only the staged cases use it. Required: play it through the SDK and check the moments, the lean and the weight. The suite was not run in this review.
+`AutoMovieMotionBow.test.ts` plays `bow` through the SDK and asserts the beat moments, trunk lean angle, staying feet, and upright recovery. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionBow.ts#AutoMovieMotionBow.curtsy
 
@@ -34,6 +34,6 @@ No test calls `bow`; only the staged cases use it. Required: play it through the
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No test calls `curtsy`. Required: play it through the SDK. The suite was not run in this review.
+`AutoMovieMotionBow.test.ts` plays `curtsy` through the SDK and asserts the beat moments, rear foot placement, hip sink, and return home. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

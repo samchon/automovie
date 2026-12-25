@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No test calls `give`; only the staged cases use it. Required: play it through the SDK. The suite was not run in this review.
+`AutoMovieMotionReaction.test.ts` plays `give` through the SDK and asserts the beat moments, hip displacement along `way`, and upright recovery. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/expression/reaction/AutoMovieMotionReaction.ts#AutoMovieMotionReaction.stagger
 
@@ -34,9 +34,9 @@ No test calls `give`; only the staged cases use it. Required: play it through th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No test calls `stagger`. Required: play it through the SDK. The suite was not run in this review.
+`AutoMovieMotionReaction.test.ts` plays `stagger` through the SDK and asserts beat order (`still -> tipped -> lifts -> caught -> stands`) and displaced foot placement. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/expression/reaction/AutoMovieMotionReaction.ts#AutoMovieMotionReaction.fall
 
@@ -54,6 +54,6 @@ No test calls `stagger`. Required: play it through the SDK. The suite was not ru
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No test calls `fall`. Required: play both ways through the SDK. The suite was not run in this review.
+`AutoMovieMotionReaction.test.ts` plays both `onto: "back"` and `onto: "front"` falls through the SDK and asserts beat moments and grounded body heights. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

@@ -10,8 +10,10 @@ import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionSign } from "./AutoMovieMotionSign";
 
 /** Finds a nested statement by id along a chain of groups. */
@@ -223,5 +225,79 @@ describe("Signs by their names", (): void => {
     const strokes = findStatement(group, "way", "strokes", "way");
     assert.ok(strokes.type === "group");
     assert.ok(strokes.statements.some((statement) => statement.id === "shape1"));
+  });
+
+  test("give plays hand signs with both, toward, and stood through the SDK", (): void => {
+    const person = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
+    const played = playActs({
+      seconds: 2.5, bodies: [{ ...person.body, fixed: true }], declarations: [person.declaration], compiler: compiler!,
+      statements: [AutoMovieMotionSign.give({
+        id: "thumbs", from: { ...STAGE_START, offset: 0.1 }, stood: { ...STAGE_START, offset: 0.1 },
+        body: "a", side: "right", both: true, sign: "thumbUp",
+        toward: worldAt({ x: 0, y: 1.5, z: 2 }),
+        times: timesOf("thumbUp", { arrives: 0.4, lasts: 0.5, back: 0.4 }),
+      })],
+    });
+    assertNear(played.second("thumbs/shown"), 0.5, "shown");
+    assertNear(played.second("thumbs/leaves"), 1.0, "leaves");
+    assertNear(played.second("thumbs/end"), 1.4, "end");
+    for (const side of ["left", "right"] as const) {
+      assert.ok(played.frame("a", `${side}Palm`, 0.75).position.y > played.frame("a", `${side}Palm`, 0).position.y + 0.15, `${side} hand raised for both=true thumbUp`);
+    }
+  });
+
+  test("phrase plays sequential signs through the SDK", (): void => {
+    const person = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
+    const played = playActs({
+      seconds: 3, bodies: [{ ...person.body, fixed: true }], declarations: [person.declaration], compiler: compiler!,
+      statements: [AutoMovieMotionSign.phrase({
+        id: "says", from: STAGE_START, body: "a", side: "right",
+        signs: [
+          { sign: "thumbUp", times: timesOf("thumbUp", { arrives: 0.4, lasts: 0.4, back: 0.3 }) },
+          { sign: "nod", times: timesOf("nod", { arrives: 0.3, count: 0, lasts: 0.3, back: 0.3 }) },
+        ],
+      })],
+    });
+    assertNear(played.second("says/shown0"), 0.4, "shown0");
+    assertNear(played.second("says/leaves0"), 0.8, "leaves0");
+    assertNear(played.second("says/shown1"), 1.1, "shown1");
+    assertNear(played.second("says/leaves1"), 1.4, "leaves1");
+    assertNear(played.second("says/end"), 1.7, "end");
+  });
+
+  test("point plays each pointing way (index, palm, gun, thumb) through the SDK", (): void => {
+    const person = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
+    const target = worldAt({ x: 0.4, y: 1.4, z: 2 });
+    for (const way of ["index", "palm", "gun", "thumb"] as const) {
+      const played = playActs({
+        seconds: 1.6, bodies: [{ ...person.body, fixed: true }], declarations: [person.declaration], compiler: compiler!,
+        statements: [AutoMovieMotionSign.point({
+          id: "points", from: STAGE_START, body: "a", side: "right", with: way, toward: target,
+          arrives: 0.4, lasts: 0.4, back: 0.4, within: way === "palm" ? { aim: 4, palmUp: 45 } : { aim: 4 },
+        })],
+      });
+      assertNear(played.second("points/stroke0"), 0.4, `${way} stroke0`);
+      assertNear(played.second("points/left0"), 0.8, `${way} left0`);
+      assertNear(played.second("points/end"), 1.2, `${way} end`);
+      assert.ok(played.frame("a", "rightPalm", 0.6).position.y > played.frame("a", "rightPalm", 0).position.y + 0.1, `${way} raises hand`);
+    }
+  });
+
+  test("size plays through the SDK and separates both palms by the stated metres", (): void => {
+    const person = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
+    const played = playActs({
+      seconds: 2.5, bodies: [{ ...person.body, fixed: true }], declarations: [person.declaration], compiler: compiler!,
+      statements: [AutoMovieMotionSign.size({
+        id: "measures", from: STAGE_START, body: "a", metres: 0.25, to: { metres: 0.45, arrives: 0.5 },
+        fingers: "flat", place: { up: 0.1, ahead: 0.45 }, arrives: 0.5, lasts: 0.4, back: 0.4,
+      })],
+    });
+    assertNear(played.second("measures/stroke0"), 0.5, "first size moment");
+    assertNear(played.second("measures/stroke1"), 1.0, "second size moment");
+    assertNear(played.second("measures/end"), 1.8, "end");
+    const width0: number = distanceOf(played.frame("a", "leftPalm", 0.5).position, played.frame("a", "rightPalm", 0.5).position);
+    const width1: number = distanceOf(played.frame("a", "leftPalm", 1.2).position, played.frame("a", "rightPalm", 1.2).position);
+    assertNear(width0, 0.25, "initial palm separation", 0.03);
+    assertNear(width1, 0.45, "updated palm separation", 0.03);
   });
 });
