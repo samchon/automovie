@@ -953,6 +953,59 @@ describe("Reading of a staging", (): void => {
     assert.deepEqual(drawn({ ...unseeded, law: "normal" }, 20, manner), some);
   });
 
+  test("an exact bound with the same unkeyed drawn number draws once for both least and most", (): void => {
+    const dwell = {
+      type: "drawn",
+      law: "even",
+      mean: 0.5,
+      deviation: 0.2,
+      per: "occurrence",
+      seed: 7,
+    } as const;
+    // Equal unkeyed drawn bounds (whether shared by reference or cloned) must produce one exact duration
+    // rather than two independent draws that can invert least > most.
+    const staged = acceptStaged(readStaged(stageSixLegged([
+      START,
+      { type: "instant", id: "leaves", bounds: [{ after: at("start"), least: dwell, most: { ...dwell } }] },
+      {
+        type: "cycle",
+        id: "exactCycle",
+        from: at("start"),
+        until: { type: "passes", count: 2 },
+        period: { least: dwell, most: { ...dwell } },
+        members: [{ phase: 0, statements: [] }],
+      },
+      {
+        type: "instant",
+        id: "spread",
+        bounds: [{
+          after: at("start"),
+          least: { ...dwell, mean: 0.2, deviation: 0.05 },
+          most: { ...dwell, mean: 0.8, deviation: 0.05 },
+        }],
+      },
+    ])));
+    const leaves = staged.statements.find(({ statement }) => statement.id === "leaves")?.statement;
+    assert.ok(leaves?.type === "instant");
+    const bound = leaves.bounds?.[0];
+    assert.ok(bound !== undefined && typeof bound.least === "number" && typeof bound.most === "number");
+    assert.equal(bound.least, bound.most);
+    assert.ok(bound.least >= 0.3 && bound.least <= 0.7);
+
+    const cycleDurations = staged.durations.filter((d) => d.statement?.path[0] === "exactCycle");
+    assert.equal(cycleDurations.length, 2);
+    for (const d of cycleDurations) {
+      assert.equal(d.least, d.most);
+      assert.ok(d.least >= 0.3 && d.least <= 0.7);
+    }
+
+    const spread = staged.statements.find(({ statement }) => statement.id === "spread")?.statement;
+    assert.ok(spread?.type === "instant");
+    const spreadBound = spread.bounds?.[0];
+    assert.ok(spreadBound !== undefined && typeof spreadBound.least === "number" && typeof spreadBound.most === "number");
+    assert.ok(spreadBound.least < spreadBound.most);
+  });
+
   test("a scattered place stays within its bounds on both sides", (): void => {
     const passes: number = 4000;
     const { statements } = acceptStaged(readStaged(stageSixLegged([START, {
