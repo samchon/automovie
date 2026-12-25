@@ -75,9 +75,11 @@ export function measureBoundedSupport(
       [-1, 0, -Infinity],
       [0, -1, -Infinity],
     ];
+    const wantGap: number = Math.max(tolerance, near);
     let region: ILoadRegion = { bears: false, sides: [], corners: [] };
     for (let round: number = 0; round < MAX_ROUNDS; ++round) {
       const known: number = places.length;
+      let unmetGap: boolean = false;
       for (const [x, z, most] of ways) {
         const { type, place } = reach(x, z);
         if (type === "none") {
@@ -105,11 +107,11 @@ export function measureBoundedSupport(
           );
         }
         if (type === "stalled") return undefined;
-        if (
-          most === -Infinity ||
-          x * place.x + z * place.z - most >
-            Math.max(tolerance, near, ROUNDING * Math.abs(most))
-        ) {
+        // Separate requested geometric accuracy `wantGap` from large-coordinate scale:
+        // never skip refinement by inflating `wantGap` with `1e-6 * Math.abs(most)`.
+        const gap: number =
+          most === -Infinity ? Infinity : x * place.x + z * place.z - most;
+        if (gap > wantGap) {
           let duplicate: boolean = false;
           for (let i: number = 0; i < places.length; ++i) {
             const other: ILoadPlace = places[i]!;
@@ -122,6 +124,7 @@ export function measureBoundedSupport(
             }
           }
           if (!duplicate || places.length === 0) places.push(place);
+          else if (most !== -Infinity) unmetGap = true;
         }
       }
       region = boundLoadPlaces(places, near);
@@ -129,9 +132,10 @@ export function measureBoundedSupport(
         ways = region.sides.map(({ x, z, most }) => [x, z, most]);
         continue;
       }
+      if (unmetGap) return undefined;
 
       // Check whether any side or corner touched the artificial `±box` boundary.
-      const clipLimit: number = (1 - ROUNDING) * box;
+      const clipLimit: number = (1 - CLIP_MARGIN) * box;
       const clippedSides: {
         readonly index: number;
         readonly x: number;
@@ -251,8 +255,8 @@ export function measureBoundedSupport(
  */
 const OPEN: number = 1e3;
 
-/** Part of a distance by which the program may round it. */
-const ROUNDING: number = 1e-6;
+/** Relative margin inside `±box` that flags a clipped artificial box boundary. */
+const CLIP_MARGIN: number = 1e-6;
 
 /** Maximum box expansions for large finite regions extending past `±OPEN * length`. */
 const MAX_BOX_EXPANDS: number = 4;

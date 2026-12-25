@@ -137,11 +137,23 @@ export function probeUnboxedDirection(
       lower: recLower,
       upper: recUpper,
     });
-    if (
-      recResult.success &&
-      verifyRecessionRay(recCsc.matrix, recResult.value.x, recLower, recUpper, system.rows, dx, dz)
-    )
-      return { type: "unbounded" };
+    if (recResult.success) {
+      return verifyRecessionRay(
+        recCsc.matrix,
+        recResult.value.x,
+        recLower,
+        recUpper,
+        system.rows,
+        dx,
+        dz,
+      )
+        ? { type: "unbounded" }
+        : { type: "stalled" };
+    }
+    const noRay: boolean = recResult.errors.some(
+      ({ quadraticStatus }) => quadraticStatus === "infeasible",
+    );
+    if (!noRay) return { type: "stalled" };
 
     ensureLp();
     lpLinear[0] = -dx;
@@ -153,16 +165,15 @@ export function probeUnboxedDirection(
       lower,
       upper,
     });
-    if (!result.success) {
-      const unbounded: boolean = result.errors.some(
-        ({ quadraticStatus }) => quadraticStatus === "unbounded",
-      );
-      return unbounded ? { type: "unbounded" } : { type: "stalled" };
-    }
+    if (!result.success) return { type: "stalled" };
     const raw: readonly number[] = result.value.x;
     const xPos: number = raw[0]! * units[0]!;
     const zPos: number = raw[1]! * units[1]!;
-    if (!(Math.abs(xPos) < Infinity) || !(Math.abs(zPos) < Infinity))
+    if (
+      !(Math.abs(xPos) < Infinity) ||
+      !(Math.abs(zPos) < Infinity) ||
+      !verifyFiniteWitness(lpMatrix!, raw, lower, upper)
+    )
       return { type: "stalled" };
     return { type: "finite", x: xPos, z: zPos };
   });
@@ -181,35 +192,107 @@ function verifyRecessionRay(
   dz: number,
 ): boolean {
   const ar: Float64Array = new Float64Array(origRows);
-  const rowNormSq: Float64Array = new Float64Array(origRows);
-  let rNormSq: number = 0;
+  const rowMax: Float64Array = new Float64Array(origRows);
+  let rMax: number = 0;
   const { start, index, value } = matrix;
   for (let col: number = 0; col < matrix.columns; ++col) {
     const rVal: number = r[col]!;
     if (!(Math.abs(rVal) < Infinity)) return false;
-    rNormSq += rVal * rVal;
+    const absR: number = Math.abs(rVal);
+    if (absR > rMax) rMax = absR;
     for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
       const row: number = index[at]!;
       if (row >= origRows) continue;
       const a: number = value[at]!;
-      rowNormSq[row] = rowNormSq[row]! + a * a;
+      const absA: number = Math.abs(a);
+      if (absA > rowMax[row]!) rowMax[row] = absA;
       if (rVal !== 0) ar[row] = ar[row]! + a * rVal;
     }
   }
   const progress: number = dx * r[0]! + dz * r[1]!;
   if (!(Math.abs(progress - 1) <= RAY_TOL)) return false;
-  const rScale: number = Math.max(1, Math.sqrt(rNormSq));
+  let rNormSq: number = 0;
+  if (rMax > 0) {
+    for (let col: number = 0; col < matrix.columns; ++col) {
+      const s: number = r[col]! / rMax;
+      rNormSq += s * s;
+    }
+  }
+  const rScale: number = Math.max(1, rMax * Math.sqrt(rNormSq));
+  const rowNormSq: Float64Array = new Float64Array(origRows);
+  for (let col: number = 0; col < matrix.columns; ++col) {
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
+      const row: number = index[at]!;
+      if (row >= origRows) continue;
+      const mVal: number = rowMax[row]!;
+      if (mVal > 0) {
+        const s: number = value[at]! / mVal;
+        rowNormSq[row] = rowNormSq[row]! + s * s;
+      }
+    }
+  }
   for (let row: number = 0; row < origRows; ++row) {
     const v: number = ar[row]!;
     const lo: number = recLower[row]!;
     const hi: number = recUpper[row]!;
-    const rowNorm: number = Math.sqrt(rowNormSq[row]!);
-    if (rowNorm === 0) continue;
-    if (rowNorm <= 1e-12) {
-      if (rowNorm > 1e-14) return false;
+    const mVal: number = rowMax[row]!;
+    if (mVal === 0) continue;
+    if (mVal < 1e-290) return false;
+    const rowNorm: number = mVal * Math.sqrt(rowNormSq[row]!);
+    const tol: number = RAY_TOL * rowNorm * rScale;
+    if (!(v >= lo - tol && v <= hi + tol)) return false;
+  }
+  return true;
+}
+
+/** Verify that a finite directional LP solution satisfies all scaled system rows. */
+function verifyFiniteWitness(
+  matrix: Quadratic.IMatrix,
+  x: readonly number[],
+  lower: readonly number[],
+  upper: readonly number[],
+): boolean {
+  const ax: Float64Array = new Float64Array(matrix.rows);
+  const rowMax: Float64Array = new Float64Array(matrix.rows);
+  const { start, index, value } = matrix;
+  for (let col: number = 0; col < matrix.columns; ++col) {
+    const xVal: number = x[col]!;
+    if (!(Math.abs(xVal) < Infinity)) return false;
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
+      const row: number = index[at]!;
+      const a: number = value[at]!;
+      const absA: number = Math.abs(a);
+      if (absA > rowMax[row]!) rowMax[row] = absA;
+      if (xVal !== 0) ax[row] = ax[row]! + a * xVal;
+    }
+  }
+  const rowNormSq: Float64Array = new Float64Array(matrix.rows);
+  for (let col: number = 0; col < matrix.columns; ++col) {
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
+      const row: number = index[at]!;
+      const mVal: number = rowMax[row]!;
+      if (mVal > 0) {
+        const s: number = value[at]! / mVal;
+        rowNormSq[row] = rowNormSq[row]! + s * s;
+      }
+    }
+  }
+  for (let row: number = 0; row < matrix.rows; ++row) {
+    const v: number = ax[row]!;
+    const lo: number = lower[row]!;
+    const hi: number = upper[row]!;
+    const mVal: number = rowMax[row]!;
+    const boundScale: number = Math.max(
+      lo > -Infinity ? Math.abs(lo) : 0,
+      hi < Infinity ? Math.abs(hi) : 0,
+    );
+    if (mVal === 0) {
+      if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return false;
       continue;
     }
-    const tol: number = RAY_TOL * rowNorm * rScale;
+    if (mVal < 1e-290) return false;
+    const rowNorm: number = mVal * Math.sqrt(rowNormSq[row]!);
+    const tol: number = RAY_TOL * Math.max(rowNorm, boundScale);
     if (!(v >= lo - tol && v <= hi + tol)) return false;
   }
   return true;

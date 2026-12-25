@@ -22,6 +22,8 @@ export function outlineSharedLoad(
   contacts: readonly ISharedContact[],
   near: number,
 ): ILoadRegion {
+  if (contacts.some(({ least, most }) => least > most + ROUNDING))
+    return { bears: false, sides: [], corners: [] };
   if (contacts.every(({ least, most }) => least === 0 && most >= 1))
     return boundLoadPlaces(contacts.flatMap(({ corners }, index) =>
       corners.map(({ x, z }) => ({ x, z, bearers: [index] }))), near);

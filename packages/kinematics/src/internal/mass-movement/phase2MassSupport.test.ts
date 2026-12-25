@@ -5,10 +5,12 @@ import {
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
-import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
+import { findBoundedFeasiblePlace } from "./findBoundedFeasiblePlace";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureFlatSupport } from "./measureFlatSupport";
+import { measureMassLoads } from "./measureMassLoads";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
@@ -966,6 +968,420 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       assert.ok(
         read.value < 0 && Math.abs(read.value + missX) <= 2e-6,
         `x=+-65536 equal-share (${label}) expected reserve -${missX}, got ${read.value}`,
+      );
+    }
+
+    // Compare warm vs fresh under force rescaling (1/64x and 64x) and subnormal normal tilt (e = 1e-310).
+    for (const forceScale of [1 / 64, 64]) {
+      const scaledShare: IBearingQuestion = {
+        ...bigShareQuestion,
+        force: { x: 0, y: forceScale, z: 0 },
+      };
+      const wSolver = prepareBoundedSupportSolver();
+      const wWarm = wSolver.project(scaledShare, { x: 0, z: 0 });
+      assert.equal(wWarm.type, "certified");
+      assert.equal(wWarm.reserve, 0);
+      const wReader = prepareBearingReader(scaledShare.contacts, gravity, 1e-6, wSolver);
+      const fReader = prepareBearingReader(
+        scaledShare.contacts,
+        gravity,
+        1e-6,
+        prepareBoundedSupportSolver(),
+      );
+      const wRead = wReader.read(
+        { force: scaledShare.force, moment: { x: 0, y: 0, z: 0 } },
+        { x: missX, y: 0, z: 0 },
+        false,
+      );
+      const fRead = fReader.read(
+        { force: scaledShare.force, moment: { x: 0, y: 0, z: 0 } },
+        { x: missX, y: 0, z: 0 },
+        false,
+      );
+      assert.equal(wRead.success, true);
+      assert.equal(fRead.success, true);
+      assert.ok(
+        wRead.value < 0 &&
+          fRead.value < 0 &&
+          Math.abs(wRead.value - fRead.value) <= 1e-6 &&
+          Math.abs(wRead.value + missX) <= 2e-6,
+        `forceScale=${forceScale}: warm=${wRead.value}, fresh=${fRead.value}, expected -${missX}`,
+      );
+    }
+
+    const subnormalEps: number = 1e-310;
+    const subnormalTilt: IBearingQuestion = {
+      ...warmBase,
+      contacts: [
+        { ...warmBase.contacts[0]!, normal: { x: 0, y: 1, z: 0 } },
+        { ...warmBase.contacts[1]!, normal: { x: 0, y: 1, z: subnormalEps } },
+      ],
+    };
+    const subWarm = prepareBoundedSupportSolver();
+    assert.equal(subWarm.project(warmBase, { x: 0, z: 0 }).type, "certified");
+    const subProj = subWarm.project(subnormalTilt, { x: 0, z: 0 });
+    assert.ok(
+      subProj.type === "fallback" ||
+        (subProj.type === "certified" && Math.abs(subProj.reserve + 1) <= 1e-4),
+      `subnormal e=1e-310 must never certify 0, got ${JSON.stringify(subProj)}`,
+    );
+  });
+
+  test("PR #7530 review Blocking #2/#3/#4 and Imp #4/#5: simultaneous caps, tilted plain square, 2^-59/-2^-48 finite-4095, Farkas dual empty, and 1e-6 outline accuracy", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const zero = { x: 0, y: 0, z: 0 };
+
+    // Blocking #2: 100 N on one horizontal square pad with share = 1, most = 10 N (and force = 100, most = 10),
+    // loads on and off -> must never yield positive reserve or an over-cap load.
+    const squareCorners = [
+      { x: -1, y: 0, z: -1 },
+      { x: 1, y: 0, z: -1 },
+      { x: 1, y: 0, z: 1 },
+      { x: -1, y: 0, z: 1 },
+    ];
+    for (const badContact of [
+      {
+        relation: 0,
+        corners: squareCorners,
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.5,
+        most: 10,
+        pull: 0,
+        share: 1,
+        force: null,
+      },
+      {
+        relation: 0,
+        corners: squareCorners,
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.5,
+        most: 10,
+        pull: 0,
+        share: null,
+        force: 100,
+      },
+    ] as const) {
+      for (const loads of [false, true]) {
+        const res = AutoMovieKinematicsMassSupport.measure({
+          mass: 100 / 9.81,
+          gravity,
+          centre: { x: 0, y: 0, z: 0 },
+          acceleration: zero,
+          turning: zero,
+          force: zero,
+          moment: zero,
+          contacts: [badContact],
+          tolerance: 1e-4,
+          loads,
+        });
+        assert.equal(res.success, true);
+        assert.equal(
+          res.value.reserve,
+          -Infinity,
+          `contradictory cap (loads=${loads}) must yield -Infinity, got ${res.value.reserve}`,
+        );
+        assert.equal(res.value.loads, null);
+      }
+      const directLoads = measureMassLoads(
+        [badContact],
+        {
+          force: { x: 0, y: 100, z: 0 },
+          moment: zero,
+          shift: zero,
+          twist: 0,
+        },
+        zero,
+        1e-6,
+      );
+      assert.equal(directLoads, undefined);
+    }
+
+    // Consistent simultaneous caps (share = 0.5, most = 60 N under 100 N) on 1 plane and multi-level.
+    for (const rightY of [0, 0.5]) {
+      const consistentContacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [
+        {
+          relation: 0,
+          corners: [{ x: -1, y: 0, z: 0 }],
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0,
+          most: 60,
+          pull: 0,
+          share: 0.5,
+          force: null,
+        },
+        {
+          relation: 1,
+          corners: [{ x: 1, y: rightY, z: 0 }],
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0,
+          most: 60,
+          pull: 0,
+          share: 0.5,
+          force: null,
+        },
+      ];
+      for (const loads of [false, true]) {
+        const res = AutoMovieKinematicsMassSupport.measure({
+          mass: 100 / 9.81,
+          gravity,
+          centre: { x: 0, y: 0, z: 0 },
+          acceleration: zero,
+          turning: zero,
+          force: zero,
+          moment: zero,
+          contacts: consistentContacts,
+          tolerance: 1e-4,
+          loads,
+        });
+        assert.equal(res.success, true);
+        assert.ok(
+          Math.abs(res.value.reserve) <= 1e-4,
+          `consistent simultaneous caps (rightY=${rightY}, loads=${loads}) expected reserve ~0, got ${res.value.reserve}`,
+        );
+        if (loads) {
+          assert.ok(res.value.loads !== null && res.value.loads.length === 2);
+          assert.ok(Math.abs(res.value.loads[0]!.force.y - 50) <= 1e-3);
+          assert.ok(Math.abs(res.value.loads[1]!.force.y - 50) <= 1e-3);
+        }
+      }
+    }
+
+    // Blocking #3: Four frictionless square contacts tilted by 1e-7 in +X (y > 1 - 64 EPSILON),
+    // alone AND with an extra vertical frictionless contact with most = 0 -> both exact modes
+    // must report impossible equilibrium (-Infinity), never positive square reserve.
+    const tiltNormal = { x: 1e-7, y: Math.sqrt(1 - 1e-14), z: 0 };
+    const tiltedSquare: readonly AutoMovieKinematicsMassSupport.IContact[] = squareCorners.map(
+      (corner, idx) => ({
+        relation: idx,
+        corners: [corner],
+        habit: null,
+        normal: tiltNormal,
+        friction: 0,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      }),
+    );
+    const tiltedWithZeroCap: readonly AutoMovieKinematicsMassSupport.IContact[] = [
+      ...tiltedSquare,
+      {
+        relation: 4,
+        corners: [{ x: 0, y: 0, z: 0 }],
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0,
+        most: 0,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+    ];
+    for (const [label, contacts] of [
+      ["plain-tilted-square", tiltedSquare],
+      ["subset-tilted-square+most0", tiltedWithZeroCap],
+    ] as const) {
+      const reader = prepareBearingReader(contacts, gravity, 1e-4);
+      for (const exact of [true, false]) {
+        const read = reader.read(
+          { force: { x: 0, y: 1, z: 0 }, moment: zero },
+          zero,
+          exact,
+        );
+        assert.equal(read.success, true);
+        assert.equal(
+          read.value,
+          -Infinity,
+          `${label} (exact=${exact}) must return -Infinity, got ${read.value}`,
+        );
+      }
+      const pub = AutoMovieKinematicsMassSupport.measure({
+        mass: 1 / 9.81,
+        gravity,
+        centre: zero,
+        acceleration: zero,
+        turning: zero,
+        force: zero,
+        moment: zero,
+        contacts,
+        tolerance: 1e-4,
+        loads: false,
+      });
+      assert.equal(pub.success, true);
+      assert.equal(pub.value.reserve, -Infinity);
+    }
+
+    // Blocking #4: Three frictionless contacts A(z=-1, -Y), B(z=+1, (0,1,2^-59)),
+    // C(z=-1, (0,1,-2^-48), most=1) under +1Y -> B = 2048 C, z = 2B - 1 <= 4095 (finite!).
+    // Must NEVER be certified open (+Infinity or reserve 0 at z = 5000).
+    const eps59: number = 1 / 576460752303423488; // 2^-59
+    const eps48: number = 1 / 281474976710656; // 2^-48
+    const finite4095Contacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [
+      {
+        relation: 0,
+        corners: [{ x: 0, y: 0, z: -1 }],
+        habit: null,
+        normal: { x: 0, y: -1, z: 0 },
+        friction: 0,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 1,
+        corners: [{ x: 0, y: 0, z: 1 }],
+        habit: null,
+        normal: { x: 0, y: 1, z: eps59 },
+        friction: 0,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 2,
+        corners: [{ x: 0, y: 0, z: -1 }],
+        habit: null,
+        normal: { x: 0, y: 1, z: -eps48 },
+        friction: 0,
+        most: 1,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+    ];
+    const finite4095Region = measureBoundedSupport(
+      {
+        contacts: finite4095Contacts,
+        force: { x: 0, y: 1, z: 0 },
+        twist: 0,
+        height: 0,
+        near: 1e-6,
+      },
+      1e-4,
+      false,
+    );
+    if (finite4095Region !== undefined) {
+      assert.equal(finite4095Region.bears, true);
+      const at5000 = measureRegionReserve(finite4095Region, { x: 0, z: 5000 }, 1e-6);
+      assert.ok(
+        at5000.reserve < 0 && Math.abs(at5000.reserve + 905) <= 2,
+        `3-contact 2^-59/-2^-48 region must cap at z=4095 (reserve ~-905 at z=5000), got ${at5000.reserve}`,
+      );
+    }
+
+    // Improvement #4: findBoundedFeasiblePlace certifies infeasible sliding via Farkas dual
+    // lower bound and validates feasible witnesses far outside the initial box.
+    const slidingInfeasible = findBoundedFeasiblePlace(
+      {
+        contacts: [
+          {
+            relation: 0,
+            corners: squareCorners,
+            habit: null,
+            normal: { x: 0, y: 1, z: 0 },
+            friction: 0.5,
+            most: 200,
+            pull: 0,
+            share: null,
+            force: null,
+            slides: { against: { x: -1, y: 0, z: 0 }, friction: 0.5 },
+          },
+        ],
+        force: { x: 0, y: 100, z: 0 },
+        twist: 0,
+      },
+      zero,
+      1,
+    );
+    assert.equal(slidingInfeasible.type, "empty");
+
+    const farFeasible = findBoundedFeasiblePlace(
+      {
+        contacts: [
+          {
+            relation: 0,
+            corners: [{ x: -1, y: 0, z: 0 }],
+            habit: null,
+            normal: { x: 0, y: 1, z: 0 },
+            friction: 0,
+            most: 0,
+            pull: 2000,
+            share: null,
+            force: null,
+          },
+          {
+            relation: 1,
+            corners: [{ x: 1, y: 0, z: 0 }],
+            habit: null,
+            normal: { x: 0, y: 1, z: 0 },
+            friction: 0,
+            most: 2001,
+            pull: 0,
+            share: null,
+            force: null,
+          },
+        ],
+        force: { x: 0, y: 1, z: 0 },
+        twist: 0,
+      },
+      zero,
+      1,
+    );
+    assert.equal(farFeasible.type, "found");
+
+    // Improvement #5: At most ~ 4000 with requested tolerance = 1e-5 (< 1e-6 * 4000 = 0.004),
+    // measureBoundedSupport refines curved support sides to <= tolerance rather than stopping at 4 mm.
+    const curvedFarContacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [
+      {
+        relation: 0,
+        corners: [{ x: -1, y: 0, z: 0 }],
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0,
+        most: 0,
+        pull: 2000,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 1,
+        corners: [
+          { x: 1, y: 0, z: -0.05 },
+          { x: 1, y: 0, z: 0.05 },
+        ],
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.2,
+        most: 2001,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+    ];
+    const curvedTol: number = 1e-5;
+    const curvedRegion = measureBoundedSupport(
+      {
+        contacts: curvedFarContacts,
+        force: { x: 0, y: 1, z: 0 },
+        twist: 0,
+        height: 0,
+        near: 1e-9,
+      },
+      curvedTol,
+      false,
+    );
+    if (curvedRegion !== undefined) {
+      assert.equal(curvedRegion.bears, true);
+      const maxX: number = Math.max(...curvedRegion.corners.map(({ x }) => x));
+      assert.ok(
+        Math.abs(maxX - 4001) <= 1e-3,
+        `expected curved far region reaching ~4001, got ${maxX}`,
       );
     }
   });

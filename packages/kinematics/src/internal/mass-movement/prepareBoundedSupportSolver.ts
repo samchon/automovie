@@ -138,11 +138,26 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       projectionSlot.active = null;
       return { type: "fallback" };
     }
-    if (!verifyPrimalFeasible(ready.csc.matrix, raw, system.lower, system.upper)) {
+    const rowViolSum: number | null = verifyPrimalFeasible(
+      ready.csc.matrix,
+      raw,
+      system.lower,
+      system.upper,
+    );
+    if (rowViolSum === null) {
       projectionSlot.active = null;
       return { type: "fallback" };
     }
-    const posErr: number | null = measureColdPosErr(question, about, length, system, raw, px, pz);
+    const posErr: number | null = measureColdPosErr(
+      question,
+      about,
+      length,
+      system,
+      raw,
+      px,
+      pz,
+      rowViolSum,
+    );
     if (posErr === null) {
       projectionSlot.active = null;
       return { type: "fallback" };
@@ -389,41 +404,63 @@ function verifyPrimalFeasible(
   x: readonly number[],
   lower: readonly number[],
   upper: readonly number[],
-): boolean {
+): number | null {
   const ax: Float64Array = new Float64Array(matrix.rows);
-  const rowNormSq: Float64Array = new Float64Array(matrix.rows);
+  const rowMax: Float64Array = new Float64Array(matrix.rows);
   const { start, index, value } = matrix;
   for (let col: number = 0; col < matrix.columns; ++col) {
     const xVal: number = x[col]!;
-    if (!(Math.abs(xVal) < Infinity)) return false;
+    if (!(Math.abs(xVal) < Infinity)) return null;
     for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
       const r: number = index[at]!;
       const a: number = value[at]!;
-      rowNormSq[r] = rowNormSq[r]! + a * a;
+      const absA: number = Math.abs(a);
+      if (absA > rowMax[r]!) rowMax[r] = absA;
       if (xVal !== 0) ax[r] = ax[r]! + a * xVal;
     }
   }
+  const rowNormSq: Float64Array = new Float64Array(matrix.rows);
+  for (let col: number = 0; col < matrix.columns; ++col) {
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
+      const r: number = index[at]!;
+      const mVal: number = rowMax[r]!;
+      if (mVal > 0) {
+        const s: number = value[at]! / mVal;
+        rowNormSq[r] = rowNormSq[r]! + s * s;
+      }
+    }
+  }
+  let rowViolSum: number = 0;
   for (let row: number = 0; row < matrix.rows; ++row) {
     const v: number = ax[row]!;
     const lo: number = lower[row]!;
     const hi: number = upper[row]!;
-    const rowNorm: number = Math.sqrt(rowNormSq[row]!);
+    const mVal: number = rowMax[row]!;
     const boundScale: number = Math.max(
       lo > -Infinity ? Math.abs(lo) : 0,
       hi < Infinity ? Math.abs(hi) : 0,
     );
-    if (rowNorm === 0) {
-      if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return false;
+    if (mVal === 0) {
+      if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return null;
       continue;
     }
+    if (mVal < 1e-290) return null;
+    const rowNorm: number = mVal * Math.sqrt(rowNormSq[row]!);
     const geomScale: number = Math.max(rowNorm, boundScale);
     const tol: number = 1e-7 * geomScale;
-    if (!(v >= lo - tol && v <= hi + tol)) return false;
+    if (!(v >= lo - tol && v <= hi + tol)) return null;
+    const viol: number =
+      v < lo ? lo - v : v > hi ? v - hi : 0;
+    if (viol > 0) rowViolSum += viol / rowNorm;
   }
-  return true;
+  return rowViolSum >= 0 && rowViolSum < Infinity ? rowViolSum : null;
 }
 
-/** Measure induced line-of-action displacement error `(momentErr + forceErr * length) / size` in metres. */
+/**
+ * Measure induced horizontal line-of-action displacement error in metres using the exact
+ * minimum singular value `|force.y|` of the horizontal-plane moment operator, combining
+ * direct 6D wrench residuals with lever-amplified constraint violations.
+ */
 function measureColdPosErr(
   { contacts, force, twist }: IBearingQuestion,
   about: Vector,
@@ -432,9 +469,11 @@ function measureColdPosErr(
   x: readonly number[],
   px: number,
   pz: number,
+  rowViolSum: number,
 ): number | null {
   const size: number = V.length(force);
-  if (!(size > 0)) return null;
+  const fyAbs: number = Math.abs(force.y);
+  if (!(size > 0) || !(fyAbs > 0)) return null;
   const along: Vector = V.scale(force, 1 / size);
   let fx: number = 0;
   let fy: number = 0;
@@ -478,8 +517,10 @@ function measureColdPosErr(
     { x: mx, y: my, z: mz },
     V.scale(along, twist),
   );
-  if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, length)))
+  const lever: number = Math.max(length, AutoMovieGeometryMath.hypot(px, pz));
+  if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, lever)))
     return null;
-  const posErr: number = (momentErr + forceErr * length) / size;
+  const posErr: number =
+    (momentErr + forceErr * lever + rowViolSum * size * length) / fyAbs;
   return posErr >= 0 && posErr < Infinity ? posErr : null;
 }

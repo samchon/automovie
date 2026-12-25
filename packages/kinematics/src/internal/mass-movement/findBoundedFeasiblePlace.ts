@@ -75,7 +75,11 @@ export function findBoundedFeasiblePlace(
   if (result.success) {
     const px: number = result.value.x[0]! * length;
     const pz: number = result.value.x[1]! * length;
-    if (Math.abs(px) < Infinity && Math.abs(pz) < Infinity)
+    if (
+      Math.abs(px) < Infinity &&
+      Math.abs(pz) < Infinity &&
+      verifyPrimal(csc.matrix, result.value.x, system.lower, system.upper)
+    )
       return { type: "found", x: px, z: pz };
   } else if (
     result.errors.some(({ quadraticStatus }) => quadraticStatus === "infeasible")
@@ -219,22 +223,181 @@ function solvePhaseOneFeasibility(
     lower: pLower,
     upper: pUpper,
   });
-  if (!solved.success) return { type: "stalled" };
-  const tStar: number = solved.value.x[tCol]!;
-  // Optimal violation strictly above interior-point tolerance certifies Farkas infeasibility.
-  if (tStar > PHASE_ONE_EMPTY) return { type: "empty" };
-  if (tStar <= PHASE_ONE_FEASIBLE) {
-    const raw: readonly number[] = solved.value.x;
-    const px: number = raw[0]! * length;
-    const pz: number = raw[1]! * length;
-    if (
-      Math.abs(px) < Infinity &&
-      Math.abs(pz) < Infinity &&
-      verifyPrimal(origMatrix, raw, system.lower, system.upper)
-    )
-      return { type: "found", x: px, z: pz };
+  if (solved.success) {
+    const tStar: number = solved.value.x[tCol]!;
+    if (tStar <= PHASE_ONE_FEASIBLE) {
+      const raw: readonly number[] = solved.value.x;
+      const px: number = raw[0]! * length;
+      const pz: number = raw[1]! * length;
+      if (
+        Math.abs(px) < Infinity &&
+        Math.abs(pz) < Infinity &&
+        verifyPrimal(origMatrix, raw, system.lower, system.upper)
+      )
+        return { type: "found", x: px, z: pz };
+    }
   }
-  return { type: "stalled" };
+  // Never treat a primal Phase-I objective (an upper bound on `min t`) as an infeasibility
+  // proof: construct and algebraically verify a strictly positive dual lower bound via the
+  // strongly-convex Farkas certificate QP before certifying `{ type: "empty" }`.
+  return certifyFarkasEmpty(system, rowOffsets, byRowCol, byRowVal)
+    ? { type: "empty" }
+    : { type: "stalled" };
+}
+
+/**
+ * Solve the strongly-convex minimum-norm Farkas dual QP:
+ *   min 0.5 * (||u||^2 + ||v||^2)  s.t.  u >= 0, v >= 0, A^T (u - v) = 0, l^T u - u_b^T v = 1
+ * and algebraically verify that the clamped nonnegative multipliers `(u+, v+)` yield a strictly
+ * positive weak-duality lower bound `d = (l^T u+ - u_b^T v+) / sum(u+ + v+) > PHASE_ONE_EMPTY`
+ * with zero stationarity residual `A^T (u+ - v+) = 0`.
+ */
+function certifyFarkasEmpty(
+  system: IBoundedSystem,
+  rowOffsets: Int32Array,
+  byRowCol: Int32Array,
+  byRowVal: Float64Array,
+): boolean {
+  const n: number = system.columns;
+  const dualSigns: Int8Array = new Int8Array(2 * system.rows);
+  const dualBounds: Float64Array = new Float64Array(2 * system.rows);
+  const dualRowMap: Int32Array = new Int32Array(2 * system.rows);
+  let dualCols: number = 0;
+  let entries: number = 0;
+  for (let r: number = 0; r < system.rows; ++r) {
+    const len: number = rowOffsets[r + 1]! - rowOffsets[r]!;
+    const lo: number = system.lower[r]!;
+    const hi: number = system.upper[r]!;
+    if (lo > -Infinity) {
+      dualSigns[dualCols] = 1;
+      dualBounds[dualCols] = lo;
+      dualRowMap[dualCols] = r;
+      ++dualCols;
+      entries += len + 2; // A^T entries + objective row + nonnegativity row
+    }
+    if (hi < Infinity) {
+      dualSigns[dualCols] = -1;
+      dualBounds[dualCols] = -hi;
+      dualRowMap[dualCols] = r;
+      ++dualCols;
+      entries += len + 2;
+    }
+  }
+  if (dualCols === 0) return false;
+
+  const dRows: number = n + 1 + dualCols;
+  const dEntryRows: Int32Array = new Int32Array(entries);
+  const dEntryCols: Int32Array = new Int32Array(entries);
+  const dEntryVals: Float64Array = new Float64Array(entries);
+  let pos: number = 0;
+  for (let k: number = 0; k < dualCols; ++k) {
+    const r: number = dualRowMap[k]!;
+    const sign: number = dualSigns[k]!;
+    const begin: number = rowOffsets[r]!;
+    const end: number = rowOffsets[r + 1]!;
+    for (let p: number = begin; p < end; ++p) {
+      dEntryRows[pos] = byRowCol[p]!;
+      dEntryCols[pos] = k;
+      dEntryVals[pos] = sign * byRowVal[p]!;
+      ++pos;
+    }
+    dEntryRows[pos] = n;
+    dEntryCols[pos] = k;
+    dEntryVals[pos] = dualBounds[k]!;
+    ++pos;
+    dEntryRows[pos] = n + 1 + k;
+    dEntryCols[pos] = k;
+    dEntryVals[pos] = 1;
+    ++pos;
+  }
+
+  const dLower: number[] = new Array<number>(dRows);
+  const dUpper: number[] = new Array<number>(dRows);
+  for (let j: number = 0; j < n; ++j) {
+    dLower[j] = 0;
+    dUpper[j] = 0;
+  }
+  dLower[n] = 1;
+  dUpper[n] = 1;
+  for (let k: number = 0; k < dualCols; ++k) {
+    dLower[n + 1 + k] = 0;
+    dUpper[n + 1 + k] = Infinity;
+  }
+
+  const hStart: number[] = new Array<number>(dualCols + 1);
+  const hIndex: number[] = new Array<number>(dualCols);
+  const hValue: number[] = new Array<number>(dualCols).fill(1);
+  for (let col: number = 0; col < dualCols; ++col) {
+    hStart[col] = col;
+    hIndex[col] = col;
+  }
+  hStart[dualCols] = dualCols;
+  const hessian: Quadratic.IMatrix = {
+    rows: dualCols,
+    columns: dualCols,
+    start: hStart,
+    index: hIndex,
+    value: hValue,
+  };
+  const csc: IMassCscPlan = prepareMassCsc(
+    dRows,
+    dualCols,
+    dEntryRows,
+    dEntryCols,
+    dEntryVals,
+    pos,
+  );
+  const linear: number[] = new Array<number>(dualCols).fill(0);
+  const solved: Quadratic.IResult = Quadratic.prepare({
+    hessian,
+    constraints: csc.matrix,
+  }).solve({
+    hessian,
+    linear,
+    constraints: csc.matrix,
+    lower: dLower,
+    upper: dUpper,
+  });
+  if (!solved.success) return false;
+
+  // Algebraically verify weak-duality lower bound using strictly clamped nonnegative multipliers.
+  const raw: readonly number[] = solved.value.x;
+  let sumWeight: number = 0;
+  let gap: number = 0;
+  const stationarity: Float64Array = new Float64Array(n);
+  const colScale: Float64Array = new Float64Array(n);
+  for (let k: number = 0; k < dualCols; ++k) {
+    const wk: number = raw[k]!;
+    if (!(Math.abs(wk) < Infinity)) return false;
+    const wPlus: number = wk > 0 ? wk : 0;
+    if (wPlus === 0) continue;
+    sumWeight += wPlus;
+    gap += dualBounds[k]! * wPlus;
+    const r: number = dualRowMap[k]!;
+    const sign: number = dualSigns[k]!;
+    const begin: number = rowOffsets[r]!;
+    const end: number = rowOffsets[r + 1]!;
+    for (let p: number = begin; p < end; ++p) {
+      const col: number = byRowCol[p]!;
+      const val: number = byRowVal[p]!;
+      const absVal: number = Math.abs(val);
+      if (absVal > colScale[col]!) colScale[col] = absVal;
+      stationarity[col] = stationarity[col]! + sign * val * wPlus;
+    }
+  }
+  if (!(sumWeight > 0 && sumWeight < Infinity) || !(gap > 0 && gap < Infinity))
+    return false;
+  const dualLower: number = gap / sumWeight;
+  if (!(dualLower > PHASE_ONE_EMPTY)) return false;
+  for (let j: number = 0; j < n; ++j) {
+    const res: number = Math.abs(stationarity[j]!) / sumWeight;
+    const tol: number = Math.min(
+      1e-8 * Math.max(1, colScale[j]!),
+      1e-4 * dualLower,
+    );
+    if (!(res <= tol)) return false;
+  }
+  return true;
 }
 
 function verifyPrimal(
@@ -244,7 +407,7 @@ function verifyPrimal(
   upper: readonly number[],
 ): boolean {
   const ax: Float64Array = new Float64Array(matrix.rows);
-  const rowNormSq: Float64Array = new Float64Array(matrix.rows);
+  const rowMax: Float64Array = new Float64Array(matrix.rows);
   const { start, index, value } = matrix;
   for (let col: number = 0; col < matrix.columns; ++col) {
     const xVal: number = x[col]!;
@@ -252,21 +415,38 @@ function verifyPrimal(
     for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
       const r: number = index[at]!;
       const a: number = value[at]!;
-      rowNormSq[r] = rowNormSq[r]! + a * a;
+      const absA: number = Math.abs(a);
+      if (absA > rowMax[r]!) rowMax[r] = absA;
       if (xVal !== 0) ax[r] = ax[r]! + a * xVal;
+    }
+  }
+  const rowNormSq: Float64Array = new Float64Array(matrix.rows);
+  for (let col: number = 0; col < matrix.columns; ++col) {
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
+      const r: number = index[at]!;
+      const mVal: number = rowMax[r]!;
+      if (mVal > 0) {
+        const s: number = value[at]! / mVal;
+        rowNormSq[r] = rowNormSq[r]! + s * s;
+      }
     }
   }
   for (let r: number = 0; r < matrix.rows; ++r) {
     const v: number = ax[r]!;
     const lo: number = lower[r]!;
     const hi: number = upper[r]!;
-    const rowNorm: number = Math.sqrt(rowNormSq[r]!);
+    const mVal: number = rowMax[r]!;
     const boundScale: number = Math.max(
       lo > -Infinity ? Math.abs(lo) : 0,
       hi < Infinity ? Math.abs(hi) : 0,
     );
-    const tol: number =
-      rowNorm > 1e-12 ? 1e-7 * Math.max(rowNorm, boundScale) : 1e-12;
+    if (mVal === 0) {
+      if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return false;
+      continue;
+    }
+    if (mVal < 1e-290) return false;
+    const rowNorm: number = mVal * Math.sqrt(rowNormSq[r]!);
+    const tol: number = 1e-7 * Math.max(rowNorm, boundScale);
     if (!(v >= lo - tol && v <= hi + tol)) return false;
   }
   return true;

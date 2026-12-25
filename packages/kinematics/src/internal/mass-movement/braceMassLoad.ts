@@ -103,8 +103,20 @@ export function braceMassLoad(
         part,
       );
     }
-    if (normal && (stated !== null || most !== null))
-      bind(own.map((corner) => [corner, normal]), stated === null ? null : stated / size, (stated ?? most)! / size);
+    if (normal && (stated !== null || most !== null)) {
+      if (stated !== null && most !== null && stated > most) return undefined;
+      const upper: number =
+        stated !== null && most !== null
+          ? Math.min(stated, most)
+          : stated !== null
+            ? stated
+            : most!;
+      bind(
+        own.map((corner) => [corner, normal]),
+        stated === null ? null : stated / size,
+        upper / size,
+      );
+    }
     if (passes && (passes.least > -Infinity || passes.most < Infinity))
       bind(own.map((corner) => [corner, passes.along]), passes.least > -Infinity ? passes.least / size : null, passes.most < Infinity ? passes.most / size : null);
   }

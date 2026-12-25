@@ -30,8 +30,10 @@ export function leansWithin(
   if (slides)
     return along > 0 &&
     V.length(V.addScaled(aside, slides.against, -slides.friction * along)) <= near;
-  return along > 0 &&
-    (friction === Infinity ||
-    V.length(aside) <= (friction ??
-    0) * along + near);
+  if (friction === Infinity) return along > 0;
+  const rough: number = friction ?? 0;
+  // Frictionless contacts have no friction cone to absorb a tiny tilt (e.g. e = 1e-7 or 2^-48),
+  // so require exact zero transverse component when rough === 0.
+  if (rough === 0) return along > 0 && aside.x === 0 && aside.y === 0 && aside.z === 0;
+  return along > 0 && V.length(aside) <= rough * along + Math.min(near, rough * along);
 }

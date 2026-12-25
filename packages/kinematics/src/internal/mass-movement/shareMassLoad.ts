@@ -50,7 +50,10 @@ export function shareMassLoad(
     ...all.map((index): IAutoMovieQuadraticRow => ({ indices: [index], weights: [1], lower: 0, upper: null })),
   ];
   for (const [index, contact] of contacts.entries()) {
-    const { least, most } = readContactShare(contact, force);
+    const bounds = readContactShare(contact, force);
+    if (bounds === null) return undefined;
+    const { least, most } = bounds;
+    if (least > most + 64 * Number.EPSILON) return undefined;
     const { first, count } = parts[index]!;
     if (least > 0 || most < 1)
       rows.push({

@@ -37,10 +37,17 @@ export function measureFlatSupport(
     return undefined;
   let coplanar: boolean = true;
   let multiLevelFrictionlessVertical: boolean =
+    normal.x === 0 &&
+    normal.z === 0 &&
     normal.y >= 1 - ROUNDING &&
-    force.y > 0 &&
-    V.length(V.addScaled(force, normal, -V.dot(force, normal))) <=
-      ROUNDING * forceLen;
+    force.x === 0 &&
+    force.z === 0 &&
+    force.y > 0;
+  const shared: {
+    readonly corners: readonly { readonly x: number; readonly z: number }[];
+    readonly least: number;
+    readonly most: number;
+  }[] = [];
   for (const contact of contacts) {
     if (!contact.normal) return undefined;
     // Frictionless contacts have no friction cone to absorb a tiny normal tilt (e.g. e = 2^-48),
@@ -57,6 +64,8 @@ export function measureFlatSupport(
       !leansWithin(contact, force)
     )
       return undefined;
+    const bounds = readContactShare(contact, force);
+    if (bounds === null) return undefined;
     if (
       coplanar &&
       contact.corners.some(
@@ -64,33 +73,21 @@ export function measureFlatSupport(
       )
     )
       coplanar = false;
-    if (multiLevelFrictionlessVertical) {
-      const hasConflictingOrNegativeCap: boolean =
-        (contact.share !== null &&
-          (contact.force !== null ||
-            contact.most !== null ||
-            contact.share < 0)) ||
-        (contact.force !== null &&
-          (contact.most !== null || contact.force < 0)) ||
-        (contact.most !== null && contact.most < 0);
-      if (
-        contact.friction !== 0 ||
+    if (
+      multiLevelFrictionlessVertical &&
+      (contact.friction !== 0 ||
         Boolean(contact.slides) ||
-        Boolean(contact.passes) ||
-        hasConflictingOrNegativeCap
-      )
-        multiLevelFrictionlessVertical = false;
-    }
+        Boolean(contact.passes))
+    )
+      multiLevelFrictionlessVertical = false;
     if (!coplanar && !multiLevelFrictionlessVertical) return undefined;
-  }
-  return outlineSharedLoad(
-    contacts.map((contact) => ({
-      ...readContactShare(contact, force),
+    shared.push({
+      ...bounds,
       corners: contact.corners.map((corner) => {
         const rise: number = (height - corner.y) / force.y;
         return { x: corner.x + rise * force.x, z: corner.z + rise * force.z };
       }),
-    })),
-    near,
-  );
+    });
+  }
+  return outlineSharedLoad(shared, near);
 }

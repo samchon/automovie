@@ -168,18 +168,35 @@ export function buildBoundedSystem(
     }
     let lo: number = row.lower / row.unit;
     let hi: number = row.upper / row.unit;
-    // Normalize every representable small nonzero row (e.g. slight normal tilt `e = 1e-7`
-    // or `e = 2^-48`) to unit max coefficient so both active-set checks and Clarabel
-    // enforce its exact geometry without underflow or overflow.
-    if (maxAbs >= MIN_SCALE_ROW && maxAbs < 1e-2) {
-      const inv: number = 1 / maxAbs;
-      const loOk: boolean = lo === -Infinity || Math.abs(lo * inv) <= MAX_SCALED_BOUND;
-      const hiOk: boolean = hi === Infinity || Math.abs(hi * inv) <= MAX_SCALED_BOUND;
-      if (inv < Infinity && loOk && hiOk) {
+    // Normalize every representable small nonzero row (e.g. slight normal tilt `e = 1e-7`,
+    // `e = 2^-48`, or subnormal `e = 1e-310`) to unit max coefficient in safe stages so
+    // both active-set checks and Clarabel enforce its exact geometry without underflow or overflow.
+    if (maxAbs > 0 && maxAbs < 1e-2) {
+      let curMax: number = maxAbs;
+      while (curMax > 0 && curMax < STAGE_MIN) {
+        const loOk: boolean =
+          lo === -Infinity || Math.abs(lo * STAGE_UP) <= MAX_SCALED_BOUND;
+        const hiOk: boolean =
+          hi === Infinity || Math.abs(hi * STAGE_UP) <= MAX_SCALED_BOUND;
+        if (!loOk || !hiOk) break;
         for (let i: number = rowStart; i < cursor; ++i)
-          entryVals[i] = entryVals[i]! * inv;
-        lo = lo === -Infinity ? -Infinity : lo * inv;
-        hi = hi === Infinity ? Infinity : hi * inv;
+          entryVals[i] = entryVals[i]! * STAGE_UP;
+        lo = lo === -Infinity ? -Infinity : lo * STAGE_UP;
+        hi = hi === Infinity ? Infinity : hi * STAGE_UP;
+        curMax *= STAGE_UP;
+      }
+      if (curMax >= STAGE_MIN && curMax < 1e-2) {
+        const inv: number = 1 / curMax;
+        const loOk: boolean =
+          lo === -Infinity || Math.abs(lo * inv) <= MAX_SCALED_BOUND;
+        const hiOk: boolean =
+          hi === Infinity || Math.abs(hi * inv) <= MAX_SCALED_BOUND;
+        if (inv < Infinity && loOk && hiOk) {
+          for (let i: number = rowStart; i < cursor; ++i)
+            entryVals[i] = entryVals[i]! * inv;
+          lo = lo === -Infinity ? -Infinity : lo * inv;
+          hi = hi === Infinity ? Infinity : hi * inv;
+        }
       }
     }
     lower[r] = lo;
@@ -205,8 +222,11 @@ export function buildBoundedSystem(
   };
 }
 
-/** Smallest representable nonzero row max coefficient normalized safely without `1 / maxAbs` overflow. */
-const MIN_SCALE_ROW: number = 1e-300;
+/** Stage-up multiplier for safely normalizing subnormal/tiny nonzero rows without overflow. */
+const STAGE_UP: number = 1e150;
+
+/** Threshold below which a nonzero row scales up by `STAGE_UP` before final unit normalization. */
+const STAGE_MIN: number = 1e-150;
 
 /** Largest scaled finite RHS magnitude permitted after row normalization. */
 const MAX_SCALED_BOUND: number = 1e150;

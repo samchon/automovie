@@ -395,7 +395,7 @@ function verifyFiveChecks(
   // (including every equality row omitted by row-rank filtering — catches augmented RHS
   // inconsistencies and near-singular rows without masking residual behind a `1` floor).
   const ax: Float64Array = new Float64Array(m);
-  const rowNormSq: Float64Array = new Float64Array(m);
+  const rowMax: Float64Array = new Float64Array(m);
   const { start, index, value } = matrix;
   for (let col: number = 0; col < n; ++col) {
     const xVal: number = x[col]!;
@@ -403,33 +403,59 @@ function verifyFiveChecks(
     for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
       const r: number = index[at]!;
       const a: number = value[at]!;
-      rowNormSq[r] = rowNormSq[r]! + a * a;
+      const absA: number = Math.abs(a);
+      if (absA > rowMax[r]!) rowMax[r] = absA;
       if (xVal !== 0) ax[r] = ax[r]! + a * xVal;
     }
   }
+  const rowNormSq: Float64Array = new Float64Array(m);
+  for (let col: number = 0; col < n; ++col) {
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
+      const r: number = index[at]!;
+      const mVal: number = rowMax[r]!;
+      if (mVal > 0) {
+        const s: number = value[at]! / mVal;
+        rowNormSq[r] = rowNormSq[r]! + s * s;
+      }
+    }
+  }
+  let rowViolSum: number = 0;
   for (let r: number = 0; r < m; ++r) {
     const v: number = ax[r]!;
     const lo: number = system.lower[r]!;
     const hi: number = system.upper[r]!;
-    const rowNorm: number = Math.sqrt(rowNormSq[r]!);
+    const mVal: number = rowMax[r]!;
     const boundScale: number = Math.max(
       lo > -Infinity ? Math.abs(lo) : 0,
       hi < Infinity ? Math.abs(hi) : 0,
     );
-    if (rowNorm === 0) {
+    if (mVal === 0) {
       if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return null;
       continue;
     }
+    if (mVal < 1e-290) return null;
+    const rowNorm: number = mVal * Math.sqrt(rowNormSq[r]!);
     const geomScale: number = Math.max(rowNorm, boundScale);
     const tol: number = 1e-9 * geomScale;
     if (!(v >= lo - tol && v <= hi + tol)) return null;
+    const viol: number = v < lo ? lo - v : v > hi ? v - hi : 0;
+    if (viol > 0) rowViolSum += viol / rowNorm;
   }
 
   // Check 1b: Exact original unscaled 6D wrench equilibrium and induced positional error in metres.
   const px: number = x[0]! * length;
   const pz: number = x[1]! * length;
   if (!(Math.abs(px) < Infinity) || !(Math.abs(pz) < Infinity)) return null;
-  const wrench = measureOriginalWrench(question, about, length, system, x, px, pz);
+  const wrench = measureOriginalWrench(
+    question,
+    about,
+    length,
+    system,
+    x,
+    px,
+    pz,
+    rowViolSum,
+  );
   if (wrench === null) return null;
 
   // Check 2: Dual sign feasibility (strictly sign-valid `yDual`).
@@ -549,9 +575,10 @@ function verifyFiveChecks(
 }
 
 /**
- * Measure unscaled 6D force and moment equilibrium residuals and induced line-of-action
- * displacement error `posErr = (momentErr + forceErr * length) / size` (metres) directly
- * on the original contacts.
+ * Measure unscaled 6D force and moment equilibrium residuals and induced horizontal
+ * line-of-action displacement error in metres using the exact minimum singular value
+ * `|force.y|` of the horizontal-plane moment operator, combining wrench residuals with
+ * lever-amplified constraint violations.
  */
 function measureOriginalWrench(
   question: IBearingQuestion,
@@ -561,10 +588,12 @@ function measureOriginalWrench(
   x: Float64Array,
   px: number,
   pz: number,
+  rowViolSum: number,
 ): { readonly posErr: number } | null {
   const { contacts, force, twist } = question;
   const size: number = system.size;
-  if (!(size > 0)) return null;
+  const fyAbs: number = Math.abs(force.y);
+  if (!(size > 0) || !(fyAbs > 0)) return null;
   const along: Vector = V.scale(force, 1 / size);
   let fx: number = 0;
   let fy: number = 0;
@@ -609,9 +638,11 @@ function measureOriginalWrench(
     { x: mx, y: my, z: mz },
     V.scale(along, twist),
   );
-  if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, length)))
+  const lever: number = Math.max(length, AutoMovieGeometryMath.hypot(px, pz));
+  if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, lever)))
     return null;
-  const posErr: number = (momentErr + forceErr * length) / size;
+  const posErr: number =
+    (momentErr + forceErr * lever + rowViolSum * size * length) / fyAbs;
   return posErr >= 0 && posErr < Infinity ? { posErr } : null;
 }
 
@@ -653,11 +684,17 @@ function selectIndependentRows(
   const work: Float64Array = new Float64Array(width);
   for (let r: number = 0; r < rows.length; ++r) {
     const src: Float64Array = rows[r]!;
+    let maxAbs: number = 0;
+    for (let j: number = 0; j < width; ++j) {
+      const a: number = Math.abs(src[j]!);
+      if (a > maxAbs) maxAbs = a;
+    }
+    if (!(maxAbs > 0)) continue;
     let origSq: number = 0;
     for (let j: number = 0; j < width; ++j) {
-      const v: number = src[j]!;
-      work[j] = v;
-      origSq += v * v;
+      const scaled: number = src[j]! / maxAbs;
+      work[j] = scaled;
+      origSq += scaled * scaled;
     }
     const origNorm: number = Math.sqrt(origSq);
     if (!(origNorm > 0)) continue;

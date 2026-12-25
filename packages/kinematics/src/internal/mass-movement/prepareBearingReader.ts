@@ -61,16 +61,27 @@ export function prepareBearingReader(
     friction,
     slides,
     passes,
-  }: AutoMovieKinematicsMassSupport.IContact): boolean =>
-    normal !== null &&
-    !slides &&
-    !passes &&
-    level.enter(normal).y >= 1 - ROUNDING &&
-    share === null &&
-    force === null &&
-    most === null &&
-    (pull ?? 0) === 0 &&
-    friction !== null;
+  }: AutoMovieKinematicsMassSupport.IContact): boolean => {
+    if (
+      normal === null ||
+      slides ||
+      passes ||
+      share !== null ||
+      force !== null ||
+      most !== null ||
+      (pull ?? 0) !== 0 ||
+      friction === null
+    )
+      return false;
+    const n: Vector = level.enter(normal);
+    if (!(n.y >= 1 - ROUNDING)) return false;
+    const transverse: number = AutoMovieGeometryMath.hypot(n.x, n.z);
+    // Check transverse components directly: second-order `1 - n.y` hides first-order tilts
+    // such as `1e-7` or `2^-48`. Require the contact's actual friction cone to contain the
+    // level upright (`transverse <= friction * n.y`, which requires exact `0` when friction === 0)
+    // and stay within `ROUNDING * n.y` of vertical.
+    return transverse <= Math.min(ROUNDING, friction) * n.y;
+  };
   const allowsZeroForce = ({
     share,
     force,
