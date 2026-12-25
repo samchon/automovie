@@ -81,18 +81,24 @@ describe("prepareWindField", () => {
     // Still wind or zero intensity: zero seed reads and zero waves.
     const stillField = prepareWindField({ mean: ZERO, gusts: makeGusts(0.5) });
     assert.equal(seedReads, 0, "still wind must not draw gust waves");
-    assert.deepEqual(stillField[windSpectrum](POINT).harmonics, []);
+    const stillSpectrum = stillField[windSpectrum];
+    assert.ok(stillSpectrum);
+    assert.deepEqual(stillSpectrum(POINT).harmonics, []);
     assert.deepEqual(stillField.at(POINT, 1), ZERO);
     const zeroIntField = prepareWindField({ mean: MEAN, gusts: makeGusts(0) });
     assert.equal(seedReads, 0, "zero-intensity gusts must not draw gust waves");
-    assert.deepEqual(zeroIntField[windSpectrum](POINT).harmonics, []);
+    const zeroIntSpectrum = zeroIntField[windSpectrum];
+    assert.ok(zeroIntSpectrum);
+    assert.deepEqual(zeroIntSpectrum(POINT).harmonics, []);
     assert.deepEqual(zeroIntField.at(POINT, 1), MEAN);
 
     // Active gusts: reads seed only during preparation, never during repeated at() calls.
     const activeField = prepareWindField({ mean: MEAN, gusts: makeGusts(0.25) });
     const afterPrepare: number = seedReads;
     assert.ok(afterPrepare >= 1);
-    assert.ok(activeField[windSpectrum](POINT).harmonics.length > 0);
+    const activeSpectrum = activeField[windSpectrum];
+    assert.ok(activeSpectrum);
+    assert.ok(activeSpectrum(POINT).harmonics.length > 0);
     for (let t: number = 0; t < 10; ++t) activeField.at(POINT, t);
     assert.equal(seedReads, afterPrepare, "no further seed draws during wind reads");
   });
