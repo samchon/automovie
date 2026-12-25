@@ -44,12 +44,13 @@ export function playOrnaments(
         tell(note, "a tremolo between two notes lacks one of them; the other is repeated");
       const length: number = note.duration +
         Math.max(0, ...other.map(({ duration }): number => duration));
-      const stroke: number =
-        Math.min(ticks, ticks * 2 ** Math.floor(Math.log2(length / ticks))) /
-        2 ** (measured ? strokes : UNMEASURED);
-      const count: number = length > 0
-        ? Math.max(1 + Math.sign(other.length), Math.round(length / stroke))
-        : 1;
+      let count: number = 1;
+      if (length > 0) {
+        let base: number = ticks;
+        while (base > length) base /= 2;
+        const stroke: number = base / 2 ** (measured ? strokes : UNMEASURED);
+        count = Math.max(1 + Math.sign(other.length), Math.round(length / stroke));
+      }
       for (const [side, members] of [chord, other].entries())
         for (const member of members) {
           const slots: ISlot[] = [];

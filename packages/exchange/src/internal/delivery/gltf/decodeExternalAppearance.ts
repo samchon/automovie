@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryMatrix4,
   AutoMovieGeometryModelValidationOperations,
   AutoMovieGeometryRigPoseOperations,
@@ -890,7 +891,7 @@ function decodePrimitiveSkin(
         const tz: number = hasNm
           ? nm6 * nx + nm7 * ny + nm8 * nz
           : m2 * nx + m6 * ny + m10 * nz;
-        const len: number = Math.hypot(tx, ty, tz);
+        const len: number = AutoMovieGeometryMath.hypot(tx, ty, tz);
         baseNormalScale = len;
         if (len > 0) {
           outNormals[v * 3] = tx / len;
@@ -986,7 +987,7 @@ function decodePrimitiveSkin(
             worldNormalMatrix[6]! * nx +
             worldNormalMatrix[7]! * ny +
             worldNormalMatrix[8]! * nz;
-          const len: number = Math.hypot(tx, ty, tz);
+          const len: number = AutoMovieGeometryMath.hypot(tx, ty, tz);
           baseNormalScale = len;
           if (len > 0) {
             outNormals[v * 3] = tx / len;
@@ -1182,7 +1183,7 @@ function bakeMatrix(
       const tz: number = normalMatrix
         ? normalMatrix[6]! * x + normalMatrix[7]! * y + normalMatrix[8]! * z
         : m[2]! * x + m[6]! * y + m[10]! * z;
-      const len: number = Math.hypot(tx, ty, tz);
+      const len: number = AutoMovieGeometryMath.hypot(tx, ty, tz);
       baseNormalScales[i / 3] = len;
       if (len > 0) {
         outNorm[i] = tx / len;
@@ -2097,8 +2098,8 @@ function resolvePrimitiveMaterial(
       );
       if (sourceUv) {
         const out: Float32Array = new Float32Array(sourceUv.length);
-        const c: number = Math.cos(baked.rotationRad);
-        const s: number = Math.sin(baked.rotationRad);
+        const c: number = AutoMovieGeometryMath.cos(baked.rotationRad);
+        const s: number = AutoMovieGeometryMath.sin(baked.rotationRad);
         // glTF KHR_texture_transform: T(offset) * R(rotation) * S(scale).
         for (let i: number = 0; i < sourceUv.length; i += 2) {
           const u: number = sourceUv[i]!;

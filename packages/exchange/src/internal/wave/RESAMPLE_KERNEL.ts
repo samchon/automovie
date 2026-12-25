@@ -19,7 +19,8 @@ export const RESAMPLE_KERNEL: Float64Array = ((): Float64Array => {
   const norm: number = AutoMovieGeometryMath.kaiserBesselI0(beta);
   for (let index: number = 0; index <= entries; ++index) {
     const u: number = index / density;
-    const sinc: number = u === 0 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u);
+    const sinc: number =
+      u === 0 ? 1 : AutoMovieGeometryMath.sin(Math.PI * u) / (Math.PI * u);
     const ratio: number = u / RESAMPLE_ZERO_CROSSINGS;
     table[index] =
       (sinc *
