@@ -1,8 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { PEOPLE } from "@automovie/config";
+import { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieHumanInput, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlacedModel } from "./IPlacedModel";
-import { PEOPLE } from "../people/PEOPLE";
 import { assure } from "./assure";
 import { turnedBy } from "../../statement/turnedBy";
 
@@ -22,7 +23,7 @@ export function placePerson(props: {
   readonly values?: readonly IAutoMovieStagingValue[];
 }): IPlacedModel {
   const { id, person, at, facing = 0, values = [] } = props;
-  const declaration: IAutoMovieHumanInput = { type: "human", id, ...PEOPLE[person] };
+  const declaration: IAutoMovieHumanInput = { type: "human", id, ...AutoMovieHumanParameters.fromRecord(PEOPLE[person]) };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const rig = compiler.model.product(declaration, { type: "rig" });
   compiler.close();

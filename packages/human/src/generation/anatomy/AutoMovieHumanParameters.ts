@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSex,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
@@ -7,6 +8,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { HumanMeasureName } from "../../internal/measure-estimate/HumanMeasureName";
+import { createHumanPerson } from "../../internal/measure-estimate/createHumanPerson";
 import { admitHumanParameters } from "../../internal/parameter-resolution/admitHumanParameters";
 import { decodeHumanParameters } from "../../internal/parameter-resolution/decodeHumanParameters";
 import { estimateHumanBody } from "../../internal/parameter-resolution/estimateHumanBody";
@@ -19,6 +22,49 @@ import { restoreHumanParameters } from "../../internal/parameter-resolution/rest
 
 /** Human observations, neutral identity and survey inference before surface generation. */
 export namespace AutoMovieHumanParameters {
+  /** Few measures that make a person. All others are the most likely ones under these. */
+  export interface IRecord {
+    readonly sex: AutoMovieHumanSex;
+
+    /** Measures as they were taken, in millimetres, and the mass in kilograms, which the whole body then shows. */
+    readonly measures?: Readonly<Partial<Record<HumanMeasureName, number>>>;
+
+    /**
+     * Share of all people of the sex that lie under this person, above 0 and below 1. Each
+     * holds among those who have the measures before it, so `{ stature: 0.05, mass: 0.5 }` is
+     * a short person of the usual mass for that height.
+     */
+    readonly percentiles?: Readonly<Partial<Record<HumanMeasureName, number>>>;
+
+    /**
+     * Weight on the scale in kilograms. It goes with the person and changes no measure.
+     * Omitted, it is the most likely one.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly massKg?: number;
+
+    /** Share by which the right hand, foot, eye and ear are larger than the left ones. Omitted, both sides are alike. */
+    readonly apart?: number;
+  }
+
+  /** What a `human` declaration states of a person, ready to be spread into it. */
+  export interface IPerson {
+    readonly massKg: number;
+    readonly parameters: IAutoMovieHumanParameters;
+  }
+
+  /**
+   * Complete a person from a few measures or percentiles, such as a woman at the
+   * 5th percentile of the stature.
+   *
+   * The survey is that of {@link estimateBody}: adults of the US Army. A stature of a
+   * child gives the proportions of an adult on the same straight lines.
+   */
+  export function fromRecord(record: IRecord): IPerson {
+    return createHumanPerson(record);
+  }
+
   /** An estimated right-side or whole-body observation in millimetres. */
   export interface IPrediction {
     /** Measurement site and protocol as defined in IAutoMovieHumanBodyAnatomy. */
