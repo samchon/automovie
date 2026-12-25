@@ -8,8 +8,8 @@ import { modelArithmetic } from "./modelArithmetic";
 const box: IAutoMovieModelDraw = {
   family: "box", units: { width: "m", height: "m", sum: "m" },
   bands: {
-    width: { unit: "m", minimum: 1, maximum: 3, source: "design" },
-    height: { unit: "m", minimum: 1, maximum: 3, source: "design" },
+    width: { unit: "m", minimum: 1, maximum: 3, source: { type: "estimate", reason: "design" } },
+    height: { unit: "m", minimum: 1, maximum: 3, source: { type: "estimate", reason: "design" } },
   },
   laws: { sum: { operator: "+", left: { dimension: "width" }, right: { dimension: "height" } } },
 };
@@ -35,7 +35,7 @@ test("midpoints cover finite ranges even when their sum or width overflows", ():
   ] as const) {
     const result: ReturnType<typeof drawModel> = drawModel({
       family: "scale", units: { x: "" }, unseeded: "midpoint",
-      bands: { x: { unit: "", source: "design", minimum, maximum, whole: integer || undefined } },
+      bands: { x: { unit: "", source: { type: "estimate", reason: "design" }, minimum, maximum, whole: integer || undefined } },
     });
     assert.ok(result.success);
     assert.equal(result.value.dimensions.x, expected);
@@ -45,7 +45,7 @@ test("midpoints cover finite ranges even when their sum or width overflows", ():
 test("unseeded axes skip incompatible options and preserve explicit choices", (): void => {
   const input: IAutoMovieModelDraw = {
     family: "rack", unseeded: "midpoint", units: { slots: "" },
-    bands: { slots: { minimum: 1, maximum: 8, whole: true, source: "capacity", unit: "" } },
+    bands: { slots: { minimum: 1, maximum: 8, whole: true, source: { type: "estimate", reason: "capacity" }, unit: "" } },
     constraints: [{ terms: { slots: 1 }, minimum: 2.2, maximum: 6.9, reason: "load" }],
   };
   const options = { wide: { fixed: { slots: 6 } }, absent: { fixed: { slots: 9 } }, medium: {} };
@@ -105,9 +105,23 @@ test("a stated size takes the place of its law and figure, and a limit beside th
   assert.deepEqual(other.warnings?.map(({ segments, value }) => [segments, value]), [[["fixed", "width"], 0.25]]);
 });
 
+test("the one published size of a preset fills in, and gives way to a stated one without a warning", (): void => {
+  const bed = (fixed: Readonly<Partial<Record<"width", number>>>) => drawModel({ family: "bed", units: { width: "m" }, seed: 7, fixed,
+    bands: { width: { unit: "m", value: 1.6, source: { type: "document", title: "a catalogue", place: "page 4" } } } });
+  const published = bed({});
+  assert.ok(published.success && !published.warnings);
+  assert.equal(published.value.dimensions.width, 1.6);
+  const own = bed({ width: 1.83 });
+  assert.ok(own.success && !own.warnings);
+  assert.equal(own.value.dimensions.width, 1.83);
+  const wrong = bed({ width: -1.83 });
+  assert.ok(!wrong.success);
+  assert.deepEqual(wrong.errors.map(({ segments, reason }) => [segments, reason.includes("a catalogue, page 4")]), [[["fixed", "width"], true]]);
+});
+
 test("a stated size on the wrong side of zero for its band is an error", (): void => {
   const trial = (minimum: number, width: number) => drawModel({ family: "rod", units: { width: "m" }, fixed: { width },
-    bands: { width: { unit: "m", minimum, maximum: 3, source: "design" } } }).success;
+    bands: { width: { unit: "m", minimum, maximum: 3, source: { type: "estimate", reason: "design" } } } }).success;
   assert.deepEqual([[1, 0], [1, -1], [0, 0], [0, -1], [-1, -2], [1, 0.1]].map(([least, width]) => trial(least!, width!)),
     [false, false, true, false, true, true]);
 });
@@ -127,7 +141,7 @@ test("a size without a seed takes the middle of its band, and one that nothing s
 
 test("an unknown option gives way to the first that fits the other choices", (): void => {
   const band = (minimum: number, maximum: number) =>
-    ({ bands: { width: { unit: "m", minimum, maximum, source: "maker" } } }) as const;
+    ({ bands: { width: { unit: "m", minimum, maximum, source: { type: "estimate", reason: "maker" } } } }) as const;
   const result = drawModel({ family: "catalogue", units: { width: "m" }, fixed: { width: 5 },
     choices: { model: { value: "none", options: { big: band(4, 6), small: band(1, 3), vast: band(4, 9) } } } });
   assert.ok(!result.success);
@@ -190,7 +204,7 @@ test("eligible options account for dependent axes before consuming a random draw
     ...box, seed: 9, fixed: { width: 3 }, units: { ...box.units, mass: "kg" },
     choices: {
       style: { options: {
-        small: { narrows: { width: { minimum: 1, maximum: 2, source: "small", unit: "m" } } },
+        small: { narrows: { width: { minimum: 1, maximum: 2, source: { type: "estimate", reason: "small" }, unit: "m" } } },
         missing: { limits: { mass: { unit: "kg", minimum: 0, maximum: null, source: "scale", required: true } } },
         wrong: { choices: { size: { value: "S", options: { S: { figures: { width: 1 } }, L: {} } } } },
         large: { fixed: { mass: 7 }, limits: {
@@ -241,7 +255,7 @@ test("attribute an impossible selection to a measurement only when it rules out 
   const input: IAutoMovieModelDraw = {
     family: "catalogue", seed: 1, units: { width: "m", mass: "kg" }, fixed: { width: -4 },
   };
-  const narrow = { bands: { width: { unit: "m", minimum: 1, maximum: 3, source: "catalogue" } } } as const;
+  const narrow = { bands: { width: { unit: "m", minimum: 1, maximum: 3, source: { type: "estimate", reason: "catalogue" } } } } as const;
   const weighed = { limits: { mass: { unit: "kg", minimum: 0, maximum: null, required: true, source: "scale" } } } as const;
   const mixed = drawModel({ ...input, choices: { model: { options: { narrow, weighed } } } });
   assert.ok(!mixed.success);

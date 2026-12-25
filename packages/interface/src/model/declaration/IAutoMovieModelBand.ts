@@ -24,5 +24,5 @@ export interface IAutoMovieModelBand {
   whole?: true;
 
   /** Where the range was read, or why it is a fair estimate. */
-  source: string | IAutoMovieModelSource;
+  source: IAutoMovieModelSource;
 }

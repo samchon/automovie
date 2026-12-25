@@ -16,7 +16,7 @@ test("a measured area and a product of lengths both determine a chord in metres"
     },
   };
   const measured: ReturnType<typeof drawModel> = drawModel({
-    ...wing, bands: { area: { minimum: 32, maximum: 32, unit: "m2", source: "planform" } },
+    ...wing, bands: { area: { value: 32, unit: "m2", source: { type: "estimate", reason: "planform" } } },
   });
   assert.ok(measured.success);
   assert.equal(measured.value.dimensions.chord, 4);

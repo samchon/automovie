@@ -33,8 +33,7 @@ export namespace GalleryArchetype {
   }
 
   /** A source as the page shows it: what it is, what it says and where to open it. */
-  function cited(source: string | IAutoMovieModelSource): string {
-    if (typeof source === "string") return source;
+  function cited(source: IAutoMovieModelSource): string {
     const read = (name: string, reads: string | undefined): string =>
       reads === undefined ? name : `${name}: ${reads}`;
     switch (source.type) {

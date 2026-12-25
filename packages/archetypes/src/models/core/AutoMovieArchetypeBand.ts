@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeBand {
     unit: AutoMovieModelUnit,
     minimum: number,
     maximum: number,
-    source: string | IAutoMovieModelSource,
+    source: IAutoMovieModelSource,
   ): IAutoMovieModelBand {
     return { minimum, maximum, unit, source };
   }
@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeBand {
   export function metres(
     minimum: number,
     maximum: number,
-    source: string | IAutoMovieModelSource,
+    source: IAutoMovieModelSource,
   ): IAutoMovieModelBand {
     return of("m", minimum, maximum, source);
   }
@@ -74,7 +74,7 @@ export namespace AutoMovieArchetypeBand {
   export function across<Dimension extends string>(
     rows: IAutoMovieModelFigures<Dimension>["rows"],
     dimension: Dimension,
-    source: string | IAutoMovieModelSource,
+    source: IAutoMovieModelSource,
     fixed: Pick<IAutoMovieModelFigures<Dimension>, "least" | "most"> = {},
   ): IAutoMovieModelFigures<Dimension> {
     return {

@@ -21,7 +21,7 @@ export interface IAutoMovieModelFigures<Dimension extends string = string> {
   unit: AutoMovieModelUnit;
 
   /** Where the figures were read, and what borrows them. */
-  source: string | IAutoMovieModelSource;
+  source: IAutoMovieModelSource;
 
   /**
    * A lower end read elsewhere, in place of the least figure, which it may not
