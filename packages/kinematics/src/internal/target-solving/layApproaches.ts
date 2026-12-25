@@ -225,7 +225,15 @@ function layOnce(
     }
     return cached;
   };
-  for (const group of groupPlans(plans, passed)) {
+  const grouped: readonly (readonly IApproachPlan[])[] = groupPlans(plans, passed);
+  const coordGroups: readonly (readonly IApproachPlan[])[] = grouped.filter((group) =>
+    group.every(({ freedom }) => freedom !== "root"),
+  );
+  const rootGroups: readonly (readonly IApproachPlan[])[] = grouped.filter((group) =>
+    group.some(({ freedom }) => freedom === "root"),
+  );
+  let referencePieces: readonly IAutoMovieResolvedPieces[] = start.pieces;
+  const layGroup = (group: readonly IApproachPlan[]): IAutoMovieStagingResult<null> => {
     const first: IApproachPlan = group[0]!;
     const { body, start: begin, stands, paced, meets } = first;
     const { from, to, rig } = staging.bodies[body]!;
@@ -407,6 +415,8 @@ function layOnce(
         life,
       });
       if (plan.freedom === "root") {
+        // Without a way to lay behind the start of its life, a rest section stands where its holder leaves it.
+        if (laid === null && begin > life.start) continue;
         flushCoords();
         const { position, rotation } = now.root;
         entry = {
@@ -485,6 +495,32 @@ function layOnce(
     }
     flushCoords();
     stated[index] = entry;
+    return { success: true, value: null };
+  };
+  for (const group of coordGroups) {
+    const done: IAutoMovieStagingResult<null> = layGroup(group);
+    if (!done.success) return done;
+  }
+  const hasLaterRoot: boolean =
+    coordGroups.length > 0 &&
+    rootGroups.some((group) => {
+      const first: IApproachPlan = group[0]!;
+      return first.start > schedule.seconds[staging.bodies[first.body]!.from]!;
+    });
+  if (hasLaterRoot) {
+    const mid: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+      ...start,
+      stated,
+      led,
+      taken,
+      corrections,
+    });
+    if (!mid.success) return mid;
+    referencePieces = mid.value.pieces;
+  }
+  for (const group of rootGroups) {
+    const done: IAutoMovieStagingResult<null> = layGroup(group);
+    if (!done.success) return done;
   }
 
   const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
@@ -523,7 +559,7 @@ function layOnce(
         side: second === life.start ? "right" : "left",
       });
     const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
-      start.pieces,
+      referencePieces,
     );
     if (!before.success) return before;
     const entry: IAutoMovieResolvedPieces = stated.find(

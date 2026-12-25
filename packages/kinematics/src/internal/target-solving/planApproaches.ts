@@ -106,7 +106,20 @@ export function planApproaches(
     for (let i: number = 0; i < own.length; ++i) {
       const index: number = own[i]!;
       const { second } = targets[index]!;
-      let start: number = life.start;
+      const restSection: IRootSection | undefined =
+        freedom === "root"
+          ? open.find(
+              ({ interval }) =>
+                interval.start <= second &&
+                (second < interval.end ||
+                  (second === interval.end &&
+                    !open.some(({ interval: other }) => other.start === second))),
+            )
+          : undefined;
+      let start: number =
+        restSection === undefined
+          ? life.start
+          : Math.max(life.start, restSection.interval.start);
       for (let s: number = 0; s < starts.length; ++s) {
         const one: number = starts[s]!;
         if (one < second && one > start) start = one;

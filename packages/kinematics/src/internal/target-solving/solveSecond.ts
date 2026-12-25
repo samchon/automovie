@@ -24,8 +24,18 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { basesAt } from "../root-carrying/basesAt";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
+import type { ILeadPart } from "../solve-order/ILeadPart";
+import type { IRelationLead } from "../solve-order/IRelationLead";
+import type { IRelationShareRow } from "../solve-order/IRelationShareRow";
+import { findRootWays } from "../solve-order/findRootWays";
+import { holdOf } from "../solve-order/holdOf";
+import { readLeads } from "../solve-order/readLeads";
+import { settleLeaders } from "../solve-order/settleLeaders";
+import { wholeLeaders } from "../solve-order/wholeLeaders";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import type { IBodyHolder } from "../staging-reading/IBodyHolder";
 import { waysAt } from "../way-playing/waysAt";
+import type { IPoseSolids } from "./IPoseSolids";
 import { openOwnMoment } from "./openOwnMoment";
 import { solidsAt } from "./solidsAt";
 import { solveMoment } from "./solveMoment";
@@ -167,13 +177,35 @@ export function solveSecond(
         !locked.some(({ body, coordinate: stands }) => body === one.body && stands === coordinate),
     ),
   }));
+  const presentBodies: ReadonlySet<number> = new Set(
+    near.bodies.map(({ body }) => body),
+  );
+  const { open: openForOrder, carried: carriedHolders } = expandCarriedOpen(
+    staging,
+    active,
+    open,
+    presentBodies,
+  );
+  const solids: IPoseSolids | null = (
+    props.solids ?? solidsAt(timed, pieces, [])
+  )(second, side, openForOrder);
+  const rows: Int32Array = carriedRows(
+    staging,
+    reads,
+    active,
+    carriedHolders,
+    solids,
+  );
+  const coupledCarried: ReadonlySet<number> = new Set(
+    [...carriedHolders].filter(([, { relation }]) => rows.includes(relation)).map(([body]) => body),
+  );
   const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve(
     {
       staging,
       reads,
       active,
-      open,
-      rows: new Int32Array(0),
+      open: openForOrder,
+      rows,
     },
   );
   if (!order.success) return order;
@@ -199,9 +231,12 @@ export function solveSecond(
       rolled: rolledAt({ passes, staging, schedule }, pieces, second, side),
       tied: tiedAt({ passes, staging, reads, schedule, tracks: followed.tracks }, pieces, active, second, side),
       masses: props.masses ?? [],
-      solids: (props.solids ?? solidsAt(timed, pieces, []))(second, side, open),
+      solids,
       ...(props.rates === undefined ? {} : { rates: props.rates }),
-      stated: props.stated,
+      stated: coupledCarried.size === 0
+        ? props.stated
+        : (body, freedom) => (freedom === "root" && coupledCarried.has(body) ? false : props.stated(body, freedom)),
+      carried: coupledCarried,
       bases: basesAt(staging, seconds, second),
       tracks: followed.tracks,
     },
@@ -247,4 +282,144 @@ function neededParts(
     ...parts[number]!,
     after: parts[number]!.after.map((other) => kept.indexOf(other)),
   }));
+}
+
+/**
+ * Include rigidly carried bodies in `open` for `orderSolve` whenever their carrier chain
+ * reaches an open body, so `findCarried` reduces them instead of pinning their bearer.
+ */
+function expandCarriedOpen(
+  staging: ITimed["staging"],
+  active: Int32Array,
+  open: readonly IAutoMovieResolvedPart.IUnknown[],
+  presentBodies: ReadonlySet<number>,
+): {
+  readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
+  readonly carried: ReadonlyMap<number, { readonly relation: number; readonly holder: IBodyHolder }>;
+} {
+  const statements: readonly number[] = Array.from(new Set(active)).sort((a, b) => a - b);
+  const relations: readonly number[] = statements.filter(
+    (one) => staging.statements[one]!.statement.type === "relation",
+  );
+  if (relations.length === 0) return { open, carried: new Map() };
+  const ways: ReadonlySet<number> = findRootWays(staging, statements);
+  const leads: readonly IRelationLead[] = readLeads(staging, relations, ways);
+  const shares: readonly IRelationShareRow[] = settleLeaders(staging, leads, (groups) =>
+    groups.map((): ILeadPart => ({ part: 1 / groups.length, gains: null, yields: null })),
+  );
+  const leaders: Int32Array = wholeLeaders(staging, shares);
+  const based: ReadonlySet<number> = findRootWays(
+    staging,
+    statements.filter((one) => staging.statements[one]!.statement.type === "base"),
+  );
+  const openByBody: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map(
+    open.map((one) => [one.body, one]),
+  );
+  const candidates: Map<number, { readonly relation: number; readonly holder: IBodyHolder }> = new Map();
+  for (let body: number = 0; body < staging.bodies.length; ++body) {
+    const relation: number = leaders[body]!;
+    if (
+      relation < 0 ||
+      based.has(body) ||
+      staging.bodies[body]!.fixed ||
+      !presentBodies.has(body)
+    )
+      continue;
+    const existing: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(body);
+    if (existing !== undefined && existing.coordinates.length > 0) continue;
+    const holder: IBodyHolder | null = holdOf(staging.statements[relation]!, body);
+    if (holder === null) continue;
+    candidates.set(body, { relation, holder });
+  }
+  if (candidates.size === 0) return { open, carried: new Map() };
+  const hasOpenUnknown = (body: number): boolean => {
+    const entry: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(body);
+    return entry !== undefined && (entry.root || entry.coordinates.length > 0);
+  };
+  const reachesOpen = (body: number): boolean => {
+    const seen: Set<number> = new Set();
+    let at: number = body;
+    while (at >= 0 && !seen.has(at)) {
+      seen.add(at);
+      if (hasOpenUnknown(at)) return true;
+      const next = candidates.get(at);
+      if (next === undefined) return false;
+      at = next.holder.holder;
+    }
+    return false;
+  };
+  const carried: Map<number, { readonly relation: number; readonly holder: IBodyHolder }> = new Map();
+  const added: IAutoMovieResolvedPart.IUnknown[] = [];
+  for (const [body, info] of candidates) {
+    if (!reachesOpen(body)) continue;
+    carried.set(body, info);
+    const existing: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(body);
+    if (existing === undefined)
+      added.push({ body, root: true, coordinates: new Int32Array(0) });
+    else if (!existing.root)
+      openByBody.set(body, { ...existing, root: true });
+  }
+  if (added.length === 0 && open.every((one) => openByBody.get(one.body) === one))
+    return { open, carried };
+  return {
+    open: [...open.map((one) => openByBody.get(one.body)!), ...added],
+    carried,
+  };
+}
+
+/**
+ * Keep a carrying relation in `solvePose` rows whenever its carried body is read by another
+ * active statement or active solid pair, so moving the bearer moves the carried body in the solve.
+ */
+function carriedRows(
+  staging: ITimed["staging"],
+  reads: ITimed["reads"],
+  active: Int32Array,
+  carried: ReadonlyMap<number, { readonly relation: number; readonly holder: IBodyHolder }>,
+  solids: IPoseSolids | null,
+): Int32Array {
+  if (carried.size === 0) return new Int32Array(0);
+  const coupled: Set<number> = new Set();
+  for (let i: number = 0; i < active.length; ++i) {
+    const statement: number = active[i]!;
+    const resolved = staging.statements[statement]!;
+    if (resolved.rank === null && resolved.statement.type !== "coupling")
+      continue;
+    for (const { body } of reads.statements[statement]!.unknowns) {
+      const info = carried.get(body);
+      if (info !== undefined && info.relation !== statement) coupled.add(body);
+    }
+  }
+  if (solids !== null && solids.solids.pairs.length > 0) {
+    const { first } = solids;
+    const bodyOfLink = (link: number): number => {
+      for (let body: number = 0; body < staging.bodies.length; ++body) {
+        const start: number = first[body]!;
+        if (start >= 0 && link >= start && link < start + staging.bodies[body]!.rig.links.length)
+          return body;
+      }
+      return -1;
+    };
+    for (const { pair, statement } of solids.solids.pairs) {
+      if (statement === null) continue;
+      const a: number = bodyOfLink(pair.a);
+      const b: number = bodyOfLink(pair.b);
+      if (carried.has(a)) coupled.add(a);
+      if (carried.has(b)) coupled.add(b);
+    }
+  }
+  if (coupled.size === 0) return new Int32Array(0);
+  const rows: Set<number> = new Set();
+  for (const body of coupled) {
+    const seen: Set<number> = new Set();
+    let at: number = body;
+    while (at >= 0 && !seen.has(at)) {
+      seen.add(at);
+      const info = carried.get(at);
+      if (info === undefined) break;
+      rows.add(info.relation);
+      at = info.holder.holder;
+    }
+  }
+  return Int32Array.from(rows).sort((a, b) => a - b);
 }

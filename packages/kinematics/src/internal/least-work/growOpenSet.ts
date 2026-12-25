@@ -28,6 +28,7 @@ export function growOpenSet(
   time: IAutoMovieMotionInterval,
   begin: IOpenSet,
   index?: growOpenSet.IIndex,
+  heldBy?: ReadonlyMap<number, readonly { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]>,
 ): IOpenSet {
   const graph: growOpenSet.IIndex = index ?? growOpenSet.prepare(props, roots);
   const unknowns: Set<number> = new Set(begin.unknowns);
@@ -36,9 +37,29 @@ export function growOpenSet(
   const statementQueue: number[] = [...statements];
   const visitedTies: Set<number> = new Set();
   const visitedStatements: Set<number> = new Set();
+  const visitedCarried: Set<number> = new Set();
 
   const enqueueUnknown = (number: number): void => {
-    if (placed.has(number) || unknowns.has(number)) return;
+    if (placed.has(number)) {
+      if (heldBy !== undefined && !visitedCarried.has(number)) {
+        visitedCarried.add(number);
+        const holders = heldBy.get(number);
+        if (holders !== undefined) {
+          for (let i: number = 0; i < holders.length; ++i) {
+            const { relation, interval } = holders[i]!;
+            const overlaps: boolean =
+              time.start === time.end
+                ? interval.start <= time.start && time.end <= interval.end
+                : interval.start < time.end && time.start < interval.end;
+            if (!overlaps || statements.has(relation)) continue;
+            statements.add(relation);
+            statementQueue.push(relation);
+          }
+        }
+      }
+      return;
+    }
+    if (unknowns.has(number)) return;
     unknowns.add(number);
     unknownQueue.push(number);
   };

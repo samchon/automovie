@@ -43,8 +43,12 @@ export function raiseFrames(
       const holders: Int32Array = new Int32Array(props.staging.bodies.length).fill(-1);
       for (const { body } of unknowns)
         holders[body] = findPieces(props.pieces, body, run.start, "right")?.holder ?? -1;
+      const fadeStart: boolean = one.ramp > 0 && run.start === one.interval.start;
+      const fadeEnd: boolean = one.ramp > 0 && run.end === one.interval.end;
       const knots: AutoMovieKinematicsPoseJoining.IKnot[] = [];
       for (const second of raisingSeconds(run, one.keys, held, one.ramp)) {
+        if ((fadeStart && second === run.start) || (fadeEnd && second === run.end))
+          continue;
         const near = (side: AutoMovieCompilerSide): INear | null =>
           readNear(props, one, holders, second, side, told);
         const [before, after] = [
@@ -71,7 +75,10 @@ export function raiseFrames(
             unknowns,
             holders,
             knots,
-            ends: [{ type: "kept" }, { type: "kept" }],
+            ends: [
+              fadeStart ? { type: "nothing", second: run.start } : { type: "kept" },
+              fadeEnd ? { type: "nothing", second: run.end } : { type: "kept" },
+            ],
           }),
           told,
         ),

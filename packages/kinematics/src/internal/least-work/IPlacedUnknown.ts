@@ -7,4 +7,7 @@ export interface IPlacedUnknown {
 
   /** Seconds in which it is decided. */
   readonly interval: IAutoMovieMotionInterval;
+
+  /** Relation that carries this root whole, when a holding relation alone decides it. */
+  readonly holder?: number;
 }

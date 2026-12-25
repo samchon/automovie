@@ -64,7 +64,13 @@ export function solveMoment(
       side: props.side,
       seconds: props.seconds,
       near: pose,
-      ...weighUnknowns({ staging, part, stated: props.stated, bases: props.bases }),
+      ...weighUnknowns({
+        staging,
+        part,
+        stated: props.stated,
+        bases: props.bases,
+        ...(props.carried === undefined ? {} : { carried: props.carried }),
+      }),
       guess: props.guess,
       kept,
       ways: props.ways.filter((way) => part.statements.includes(way.statement)),
@@ -154,6 +160,8 @@ interface IMomentRequest {
   readonly rates?: IRateBound;
   /** Which freedoms have a value from a base there, and the numbers of these bases. */
   readonly stated: IStated;
+  /** Bodies whose roots are carried rigidly by a holding relation included in `order.parts`. */
+  readonly carried?: ReadonlySet<number>;
   readonly bases: readonly number[];
   /** Frames that belong to another movement than this one. */
   readonly tracks: NonNullable<AutoMovieKinematicsPoseSolve.IProps["tracks"]>;

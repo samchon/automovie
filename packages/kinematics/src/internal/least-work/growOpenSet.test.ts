@@ -34,4 +34,36 @@ describe("What joins an open set", (): void => {
   test("the place that is asked for the first addition on a frame counts for every later one on it", (): void => {
     assert.deepEqual(grow([addition(1), addition(1), addition(2)], [0]), [[1, 2], [0, 1]]);
   });
+
+  test("a violation on a carried root traverses through its holding relation to the bearer without opening the carried root", (): void => {
+    const relation = { statement: { type: "relation" }, frames: [], from: 0, to: 1, cuts: new Int32Array() } as unknown as IAutoMovieResolvedStatement;
+    const goal = { statement: { type: "goal" }, frames: [], from: 0, to: 1, cuts: new Int32Array() } as unknown as IAutoMovieResolvedStatement;
+    const props = {
+      staging: { bodies: [{ rig: { couplings: [] } }, { rig: { couplings: [] } }], statements: [relation, goal] },
+      schedule: { seconds: Float64Array.of(0, 2) },
+      reads: {
+        statements: [
+          { may: [{ body: 0, root: false, coordinates: Int32Array.of(0) }, { body: 1, root: true, coordinates: new Int32Array() }] },
+          { may: [{ body: 1, root: true, coordinates: new Int32Array() }] },
+        ],
+      },
+      wanted: [],
+    } as unknown as AutoMovieKinematicsBaseChecking.IProps;
+    const roots: Int32Array = Int32Array.of(0, 2);
+    const placed: ReadonlySet<number> = new Set([2]);
+    const heldBy = new Map<number, readonly { readonly relation: number; readonly interval: { readonly start: number; readonly end: number } }[]>([
+      [2, [{ relation: 0, interval: { start: 0, end: 2 } }]],
+    ]);
+    const open = growOpenSet(
+      props,
+      roots,
+      placed,
+      { start: 0.5, end: 0.5 },
+      { unknowns: new Set(), statements: new Set([1]) },
+      undefined,
+      heldBy,
+    );
+    assert.deepEqual([...open.unknowns].sort(), [1]);
+    assert.deepEqual([...open.statements].sort(), [0, 1]);
+  });
 });

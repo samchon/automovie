@@ -130,27 +130,42 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */
       const isDecided = (body: number, one: number): boolean =>
         isRolled(timed, body, one, second) || isRated(timed, body, one, second) || !freed(body, one);
-      const movable = (
+      const collectMovable = (
         number: number,
-      ): readonly IAutoMovieResolvedPart.IUnknown[] =>
-        isRun(staging.statements[number]!) ? [] : reads.statements[number]!.may.flatMap((
+        seen: Set<number>,
+      ): readonly IAutoMovieResolvedPart.IUnknown[] => {
+        if (seen.has(number) || isRun(staging.statements[number]!)) return [];
+        seen.add(number);
+        const isRelation: boolean = staging.statements[number]!.statement.type === "relation";
+        const waits: ReadonlySet<number> = waitingAt(staging.statements[number]!, seconds, second);
+        return reads.statements[number]!.may.flatMap((
           { body, root, coordinates },
         ): readonly IAutoMovieResolvedPart.IUnknown[] => {
-          if (!isNow(body, second)) return [];
+          const holder: IRootSection["by"] | null = giver(body);
+          const carried: readonly IAutoMovieResolvedPart.IUnknown[] =
+            !isRelation && root && typeof holder === "number"
+              ? collectMovable(holder, seen)
+              : [];
+          if (!isNow(body, second)) return carried;
           const { rig } = staging.bodies[body]!;
-          const waits: ReadonlySet<number> = waitingAt(staging.statements[number]!, seconds, second);
           return [
             {
               body,
               // A body that a relation holds whole follows its holder, and the order has to know it.
-              root: root && (typeof giver(body) === "number" || isFree(body)),
+              root: root && (typeof holder === "number" || isFree(body)),
               coordinates: coordinates.filter(
                 (one) =>
                   !waits.has(one) && !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
               ),
             },
+            ...carried,
           ];
         });
+      };
+      const movable = (
+        number: number,
+      ): readonly IAutoMovieResolvedPart.IUnknown[] =>
+        collectMovable(number, new Set());
       const needs: readonly number[] = statements.filter((number) =>
         movable(number).some(
           ({ body, root, coordinates }) => (root && isFree(body)) || coordinates.some((

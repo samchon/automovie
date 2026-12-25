@@ -40,6 +40,16 @@ export function chooseSpans(
   if (!found.success) return found;
   const placed: readonly IPlacedUnknown[] = found.value;
   const graph: growOpenSet.IIndex = growOpenSet.prepare(props, roots);
+  const heldByAll: Map<number, { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]> = new Map();
+  for (const one of placed) {
+    if (one.holder === undefined) continue;
+    let list = heldByAll.get(one.unknown);
+    if (list === undefined) {
+      list = [];
+      heldByAll.set(one.unknown, list);
+    }
+    list.push({ relation: one.holder, interval: one.interval });
+  }
 
   const drafts: ISpanDraft[] = [];
   for (let index: number = 0; index < findings.length; ++index) {
@@ -103,26 +113,46 @@ export function chooseSpans(
       start: Math.min(...own.map((one: IFinding): number => one.interval.start)),
       end: Math.max(...own.map((one: IFinding): number => one.interval.end)),
     };
-    const decided: ReadonlySet<number> = new Set(
-      placed.filter((one: IPlacedUnknown): boolean => meetsTime(one.interval, violated)).map(
-        (one: IPlacedUnknown): number => one.unknown,
-      ),
+    const fixedDecided: ReadonlySet<number> = new Set(
+      placed
+        .filter((one: IPlacedUnknown): boolean => one.holder === undefined && meetsTime(one.interval, violated))
+        .map((one: IPlacedUnknown): number => one.unknown),
     );
+    const decided: Set<number> = new Set(fixedDecided);
+    const heldBy: Map<number, readonly { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]> = new Map();
+    for (const [unknown, list] of heldByAll) {
+      if (fixedDecided.has(unknown)) continue;
+      heldBy.set(unknown, list);
+      if (isHeldAcross(list, violated, bodyLifeOf(unknown)))
+        decided.add(unknown);
+    }
     const seeds: readonly number[] = own.flatMap(
       ({ statement, reads }: IFinding): number[] =>
         (statement < 0 ? reads : props.reads.statements[statement]!.may).flatMap(
           (unknown) => unknownNumbers(roots, unknown),
         ),
     );
+    const initialStatements: Set<number> = new Set(
+      own.map((one: IFinding): number => one.statement).filter(
+        (number: number): boolean => number >= 0,
+      ),
+    );
+    for (const seed of seeds) {
+      const holders = heldBy.get(seed);
+      if (holders === undefined || !decided.has(seed)) continue;
+      for (const { relation, interval: span } of holders)
+        if (
+          violated.start === violated.end
+            ? span.start <= violated.start && violated.end <= span.end
+            : span.start < violated.end && violated.start < span.end
+        )
+          initialStatements.add(relation);
+    }
     let open: IOpenSet = {
       unknowns: new Set(
         seeds.filter((number: number): boolean => !decided.has(number)),
       ),
-      statements: new Set(
-        own.map((one: IFinding): number => one.statement).filter(
-          (number: number): boolean => number >= 0,
-        ),
-      ),
+      statements: initialStatements,
     };
     let interval: IAutoMovieMotionInterval = violated;
     for (
@@ -130,12 +160,54 @@ export function chooseSpans(
       size < open.unknowns.size + open.statements.size;
     ) {
       size = open.unknowns.size + open.statements.size;
-      open = growOpenSet(props, roots, decided, interval, open, graph);
+      open = growOpenSet(props, roots, decided, interval, open, graph, heldBy);
       interval = correctionTime(props, roots, placed, violated, own, open);
-      open = growOpenSet(props, roots, decided, interval, open, graph);
+      open = growOpenSet(props, roots, decided, interval, open, graph, heldBy);
     }
     return { findings: indexes, violated, interval, open };
   }
+
+  function bodyLifeOf(unknown: number): IAutoMovieMotionInterval {
+    for (let body: number = 0; body < staging.bodies.length; ++body) {
+      if (roots[body]! === unknown) {
+        const { from, to } = staging.bodies[body]!;
+        return {
+          start: props.schedule.seconds[from]!,
+          end: props.schedule.seconds[to]!,
+        };
+      }
+    }
+    return { start: props.schedule.seconds[0]!, end: props.schedule.seconds[1]! };
+  }
+}
+
+/**
+ * Whether holding intervals cover `violated` without bordering an unheld phase at its edges.
+ * At a handoff boundary adjacent to an unheld rest section, the root must remain open so
+ * both sides move together without a seam jump.
+ */
+function isHeldAcross(
+  holders: readonly { readonly interval: IAutoMovieMotionInterval }[],
+  violated: IAutoMovieMotionInterval,
+  life: IAutoMovieMotionInterval,
+): boolean {
+  const sorted: readonly IAutoMovieMotionInterval[] = holders
+    .map(({ interval }) => interval)
+    .filter(({ start, end }) => start < end)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  if (sorted.length === 0) return false;
+  const merged: { start: number; end: number }[] = [];
+  for (const one of sorted) {
+    const last = merged.at(-1);
+    if (last !== undefined && one.start <= last.end)
+      last.end = Math.max(last.end, one.end);
+    else merged.push({ start: one.start, end: one.end });
+  }
+  return merged.some(
+    ({ start, end }) =>
+      (start < violated.start || (start === violated.start && violated.start === life.start)) &&
+      (violated.end < end || (violated.end === end && violated.end === life.end)),
+  );
 }
 
 function rising(a: number, b: number): number {

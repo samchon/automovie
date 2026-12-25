@@ -71,12 +71,15 @@ export function playMovement(
     ...movement.corrections,
     ...movement.raised,
   ];
-  const inner: readonly IAutoMovieResolvedPieces[] = solved.filter(
-    (one) => one.place === null,
-  );
-  const outer: readonly IAutoMovieResolvedPieces[] = solved.filter(
-    (one) => one.place !== null,
-  );
+  const inner: IAutoMovieResolvedPieces[] = [];
+  const outer: IAutoMovieResolvedPieces[] = [];
+  for (const one of solved) {
+    if (one.place === null) inner.push(one);
+    else if (one.coordinates.some((curve) => curve !== null)) {
+      inner.push({ ...one, holder: -1, place: null, attitude: null });
+      outer.push({ ...one, coordinates: one.coordinates.map(() => null) });
+    } else outer.push(one);
+  }
   const moved: readonly IAutoMovieResolvedPieces[] = movement.runs.flatMap(
     ({ run }) => run.pieces,
   );

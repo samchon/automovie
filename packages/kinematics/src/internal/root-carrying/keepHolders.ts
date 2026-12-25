@@ -65,10 +65,8 @@ export function keepHolders(
     requests,
     schedule: { seconds },
   } = timed;
-  const sections: readonly IRootSection[] = ledSections(
-    rootSections(timed, true),
-    led,
-  );
+  const rawSections: readonly IRootSection[] = rootSections(timed, true);
+  const sections: readonly IRootSection[] = ledSections(rawSections, led);
   const all: IAutoMovieResolvedPieces[] = [...pieces];
   const givers: readonly (IRootSection | null)[] = pieces.map(giverOf);
   const changes: Map<number, IPieceChange[]> =
@@ -215,10 +213,20 @@ export function keepHolders(
       )
     )
       return same;
+    const isLedSection: boolean =
+      section.by === "base" &&
+      rawSections.some(
+        (one) =>
+          one.body === body &&
+          one.by === "rest" &&
+          one.interval.start <= second &&
+          second < one.interval.end,
+      );
     const missed: boolean =
       !goesBack && isMissed(timed, section, place.values, attitude.values);
-    if (missed && typeof section.by !== "number") return same;
-    const rest: boolean = !goesBack && (section.by === "rest" || missed);
+    if (missed && typeof section.by !== "number" && !isLedSection) return same;
+    const rest: boolean =
+      !goesBack && (section.by === "rest" || (missed && !isLedSection));
     const until: number = rest
       ? entry.interval.end
       : nextMoment(timed, section);

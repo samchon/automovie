@@ -28,8 +28,12 @@ export function placedUnknowns(
 ): IAutoMovieStagingResult<readonly IPlacedUnknown[]> {
   const always: IAutoMovieMotionInterval = { start: -Infinity, end: Infinity };
   const placed: IPlacedUnknown[] = [];
-  const add = (unknown: number, interval: IAutoMovieMotionInterval): void => {
-    placed.push({ unknown, interval });
+  const add = (
+    unknown: number,
+    interval: IAutoMovieMotionInterval,
+    holder?: number,
+  ): void => {
+    placed.push(holder === undefined ? { unknown, interval } : { unknown, interval, holder });
   };
   const coordinate = (body: number, number: number): number => roots[body]! +
     1 +
@@ -101,7 +105,7 @@ export function placedUnknowns(
     );
     if (stiff || (own?.type === "fixed" &&
       own.link === 0))
-      add(roots[body]!, schedule.phases[phase]!.interval);
+      add(roots[body]!, schedule.phases[phase]!.interval, holder);
   }
   return { success: true, value: placed };
 }
