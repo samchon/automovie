@@ -46,6 +46,7 @@ export function preparePhasePlacing(
   staging: IAutoMovieResolvedStaging,
   pieces: readonly IAutoMovieResolvedPieces[],
   alwaysSpeeds: boolean,
+  linksByBody?: ReadonlyMap<number, Int32Array | null>,
 ): (
   interval: IAutoMovieMotionInterval,
   second: number,
@@ -94,10 +95,19 @@ export function preparePhasePlacing(
       rates: withSpeeds ? rates : null,
       ...(parted.length > 0 && { parted }),
     };
+    const wantedLinks: Int32Array | null | undefined = linksByBody?.get(body);
+    const want: AutoMovieKinematicsTreeSweep.IWant =
+      wantedLinks !== null && wantedLinks !== undefined
+        ? withSpeeds
+          ? { links: wantedLinks, velocities: true }
+          : { links: wantedLinks }
+        : withSpeeds
+          ? { velocities: true }
+          : {};
     return AutoMovieKinematicsTreeSweep.sweep({
       rig,
       pose,
-      want: withSpeeds ? { velocities: true } : {},
+      want,
     });
   }
 

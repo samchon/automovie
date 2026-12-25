@@ -49,8 +49,8 @@ export function solveStructuredRanks(
     rankScales,
   } = partitionRankComponents(size, ranks, invSqrtWeights, ends);
 
-  // Single coupled component: solve directly without component gather/scatter.
-  if (single)
+  // Single coupled component (or tiny system where split overhead exceeds savings): solve directly.
+  if (single || size <= 8)
     return solveSingleComponent(props, ends, origFirst, origLast);
 
   const compCount: number = compColsList.length;
@@ -281,17 +281,17 @@ export function solveStructuredRanks(
       const end: number = state.ends[rank + 1]!;
       if (start === end) continue;
       const slope: Float64Array = new Float64Array(state.size);
+      let hasMiss: boolean = false;
       let compMissed: boolean = false;
       for (let row: number = start; row < end; ++row) {
         const miss: number = state.misses[row]!;
         if (miss === 0) continue;
+        hasMiss = true;
         compMissed ||= Math.abs(miss) > RANKED_LIMITS.missed;
         accumulateSlope(state, row, miss, slope);
       }
-      if (compMissed) {
-        anyMissed = true;
-        compSlopes[c] = slope;
-      }
+      if (hasMiss) compSlopes[c] = slope;
+      if (compMissed) anyMissed = true;
     }
     if (anyMissed) {
       for (let c: number = 0; c < activeComps.length; ++c) {
@@ -321,6 +321,7 @@ export function solveStructuredRanks(
       const { state } = activeComps[c]!;
       const start: number = state.ends[rank]!;
       const end: number = state.ends[rank + 1]!;
+      if (start === end) continue;
       const ended: "exact" | "met" | "none" | "rounds" = endedByComp[c]!;
       lockAndSettle(state, start, end, ended, rank < rankCount - 1);
     }

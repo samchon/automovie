@@ -39,6 +39,7 @@ import type { IPhaseContactReader } from "./IPhaseContactReader";
 import type { IRelationSide } from "./IRelationSide";
 import type { ISitePlace } from "./ISitePlace";
 import { changesDuring } from "./changesDuring";
+import { collectPhaseLinks } from "./collectPhaseLinks";
 import { findBodyPieces } from "./findBodyPieces";
 import { followContact } from "./followContact";
 import { listMovementKnots } from "./listMovementKnots";
@@ -83,55 +84,7 @@ export function preparePhaseContacts(
   const { tolerance } = staging.staging;
   const lasts: boolean = interval.end > interval.start;
   const bodySet: ReadonlySet<number> = new Set(bodies);
-  const placingAt = preparePhasePlacing(SERVICE, staging, pieces, slips && lasts);
-
-  // Per-(frame, side, second) placed-frame cache shared across slip probes and outer samples.
-  const placedSideCache: Map<
-    IAutoMovieResolvedFrame,
-    Record<AutoMovieCompilerSide, Map<string, IPlacedSideEntry>>
-  > = new Map();
-
-  function placeSideCached(
-    sideObj: IRelationSide,
-    stretch: IAutoMovieMotionInterval,
-    at: number,
-  ): IAutoMovieStagingResult<IPlaced> {
-    const side: AutoMovieCompilerSide = at < stretch.end ? "right" : "left";
-    const tKey: string = exactNumberKey(at);
-    let bySide = placedSideCache.get(sideObj.frame);
-    if (bySide === undefined) {
-      bySide = { left: new Map(), right: new Map() };
-      placedSideCache.set(sideObj.frame, bySide);
-    }
-    const cached: IPlacedSideEntry | undefined = bySide[side].get(tKey);
-    const owns: readonly (IAutoMovieResolvedPieces | undefined)[] =
-      sideObj.bodies.map((body) => findBodyPieces(pieces, body, stretch));
-    const sweep: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> | null =
-      sideObj.body >= 0 ? placingAt(stretch, at, true).now(sideObj.body) : null;
-    if (
-      cached !== undefined &&
-      cached.sweep === sweep &&
-      sameOwns(cached.owns, owns)
-    )
-      return cached.result;
-    const { now }: IBodyPlacing = placingAt(stretch, at, true);
-    const result: IAutoMovieStagingResult<IPlaced> = placeRelationSide(
-      SERVICE,
-      props,
-      sideObj.frame,
-      now,
-      at,
-    );
-    bySide[side].set(tKey, { owns, sweep, result });
-    return result;
-  }
-
-  function isKnownSlipSide({ body, slides }: IRelationSide): boolean {
-    if (slides) return false;
-    const own: IAutoMovieResolvedPieces | undefined =
-      body < 0 ? undefined : findBodyPieces(pieces, body, interval);
-    return body < 0 || (own ? own.place !== null : staging.bodies[body]!.fixed);
-  }
+  const relationSides: (readonly [IRelationSide, IRelationSide])[] = [];
 
   // Prepare immutable relation topology, materials, load curves, knots, and finding-freedom once.
   const entries: IPhaseEntry[] = [];
@@ -243,6 +196,7 @@ export function preparePhaseContacts(
       order[0],
     );
 
+    relationSides.push(sides);
     entries.push({
       kind: "relation",
       relation,
@@ -270,6 +224,64 @@ export function preparePhaseContacts(
       roundPassComputed: false,
       roundPass: undefined,
     });
+  }
+
+  const phaseLinks: ReadonlyMap<number, Int32Array | null> | undefined =
+    collectPhaseLinks(staging, pieces, interval, relationSides);
+  const placingAt = preparePhasePlacing(
+    SERVICE,
+    staging,
+    pieces,
+    slips && lasts,
+    phaseLinks,
+  );
+
+  // Per-(frame, side, second) placed-frame cache shared across slip probes and outer samples.
+  const placedSideCache: Map<
+    IAutoMovieResolvedFrame,
+    Record<AutoMovieCompilerSide, Map<string, IPlacedSideEntry>>
+  > = new Map();
+
+  function placeSideCached(
+    sideObj: IRelationSide,
+    stretch: IAutoMovieMotionInterval,
+    at: number,
+  ): IAutoMovieStagingResult<IPlaced> {
+    const side: AutoMovieCompilerSide = at < stretch.end ? "right" : "left";
+    const tKey: string = exactNumberKey(at);
+    let bySide = placedSideCache.get(sideObj.frame);
+    if (bySide === undefined) {
+      bySide = { left: new Map(), right: new Map() };
+      placedSideCache.set(sideObj.frame, bySide);
+    }
+    const cached: IPlacedSideEntry | undefined = bySide[side].get(tKey);
+    const owns: readonly (IAutoMovieResolvedPieces | undefined)[] =
+      sideObj.bodies.map((body) => findBodyPieces(pieces, body, stretch));
+    const sweep: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> | null =
+      sideObj.body >= 0 ? placingAt(stretch, at, true).now(sideObj.body) : null;
+    if (
+      cached !== undefined &&
+      cached.sweep === sweep &&
+      sameOwns(cached.owns, owns)
+    )
+      return cached.result;
+    const { now }: IBodyPlacing = placingAt(stretch, at, true);
+    const result: IAutoMovieStagingResult<IPlaced> = placeRelationSide(
+      SERVICE,
+      props,
+      sideObj.frame,
+      now,
+      at,
+    );
+    bySide[side].set(tKey, { owns, sweep, result });
+    return result;
+  }
+
+  function isKnownSlipSide({ body, slides }: IRelationSide): boolean {
+    if (slides) return false;
+    const own: IAutoMovieResolvedPieces | undefined =
+      body < 0 ? undefined : findBodyPieces(pieces, body, interval);
+    return body < 0 || (own ? own.place !== null : staging.bodies[body]!.fixed);
   }
 
   function evaluate(

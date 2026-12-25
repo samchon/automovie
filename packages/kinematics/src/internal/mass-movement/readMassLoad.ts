@@ -1,7 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
-import { vectorAt } from "../frame-reading/vectorAt";
 import type { IMassLoad } from "./IMassLoad";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
@@ -15,6 +13,9 @@ import type { IMassReading } from "./IMassReading";
  * `s` its spread along each. The second rates are those of the cubics through the places and rates
  * at both ends. A step without a length has none.
  *
+ * Streams each cubic second derivative inline after the centre pass without allocating a
+ * `12 * parts.length` temporary array, preserving exact declared order and parenthesization.
+ *
  * @param seconds Length of the step.
  * @param last Whether it is read at the end of the step instead of its begin.
  */
@@ -26,14 +27,33 @@ export function readMassLoad(
   seconds: number,
   last: boolean,
 ): IMassLoad & { readonly centre: Vector } {
-  const { values } = last ? finish : begin;
-  const bends: Float64Array = begin.values.map((value, number) => {
+  const count: number = parts.length;
+  const values: Float64Array = last ? finish.values : begin.values;
+  const beginValues: Float64Array = begin.values;
+  const finishValues: Float64Array = finish.values;
+  const beginRates: Float64Array = begin.rates;
+  const finishRates: Float64Array = finish.rates;
+
+  let mass: number = 0;
+  for (let index: number = 0; index < count; ++index)
+    mass += parts[index]!.mass;
+
+  let cx: number = 0;
+  let cy: number = 0;
+  let cz: number = 0;
+  for (let index: number = 0; index < count; ++index) {
+    const at: number = 12 * index;
+    const share: number = parts[index]!.mass / mass;
+    cx += values[at]! * share;
+    cy += values[at + 1]! * share;
+    cz += values[at + 2]! * share;
+  }
+
+  const bend = (at: number): number => {
     if (seconds === 0) return 0;
-    const rise: number = (3 * (finish.values[number]! - value)) / seconds;
-    const [leaves, comes]: readonly [number, number] = [
-      begin.rates[number]!,
-      finish.rates[number]!,
-    ];
+    const rise: number = (3 * (finishValues[at]! - beginValues[at]!)) / seconds;
+    const leaves: number = beginRates[at]!;
+    const comes: number = finishRates[at]!;
     return (
       (2 *
         (last
@@ -41,33 +61,72 @@ export function readMassLoad(
           : rise - 2 * leaves - comes)) /
       seconds
     );
-  });
-  const mass: number = parts.reduce((sum, part) => sum + part.mass, 0);
-  const none: Vector = { x: 0, y: 0, z: 0 };
-  const centre: Vector = parts.reduce(
-    (sum, part, index) =>
-      V.addScaled(sum, vectorAt(values, 12 * index), part.mass / mass),
-    none,
-  );
-  let [force, moment]: readonly [Vector, Vector] = [none, none];
-  for (const [index, { mass: own, spread }] of parts.entries()) {
+  };
+
+  const gx: number = gravity.x;
+  const gy: number = gravity.y;
+  const gz: number = gravity.z;
+  let fx: number = 0;
+  let fy: number = 0;
+  let fz: number = 0;
+  let mx: number = 0;
+  let my: number = 0;
+  let mz: number = 0;
+
+  for (let index: number = 0; index < count; ++index) {
+    const { mass: own, spread } = parts[index]!;
     const at: number = 12 * index;
-    const push: Vector = V.scale(
-      V.subtract(vectorAt(bends, at), gravity),
-      own,
-    );
-    force = V.add(force, push);
-    moment =
-      V.add(moment, V.cross(V.subtract(vectorAt(values, at), centre), push));
-    for (const [axis, name] of (["x", "y", "z"] as const).entries())
-      moment = V.addScaled(
-        moment,
-        V.cross(
-          vectorAt(values, at + 3 + 3 * axis),
-          vectorAt(bends, at + 3 + 3 * axis),
-        ),
-        spread[name],
-      );
+    const pushX: number = (bend(at) - gx) * own;
+    const pushY: number = (bend(at + 1) - gy) * own;
+    const pushZ: number = (bend(at + 2) - gz) * own;
+    fx += pushX;
+    fy += pushY;
+    fz += pushZ;
+
+    const rx: number = values[at]! - cx;
+    const ry: number = values[at + 1]! - cy;
+    const rz: number = values[at + 2]! - cz;
+    mx += ry * pushZ - rz * pushY;
+    my += rz * pushX - rx * pushZ;
+    mz += rx * pushY - ry * pushX;
+
+    const xOff: number = at + 3;
+    const xvx: number = values[xOff]!;
+    const xvy: number = values[xOff + 1]!;
+    const xvz: number = values[xOff + 2]!;
+    const xbx: number = bend(xOff);
+    const xby: number = bend(xOff + 1);
+    const xbz: number = bend(xOff + 2);
+    mx += (xvy * xbz - xvz * xby) * spread.x;
+    my += (xvz * xbx - xvx * xbz) * spread.x;
+    mz += (xvx * xby - xvy * xbx) * spread.x;
+
+    const yOff: number = at + 6;
+    const yvx: number = values[yOff]!;
+    const yvy: number = values[yOff + 1]!;
+    const yvz: number = values[yOff + 2]!;
+    const ybx: number = bend(yOff);
+    const yby: number = bend(yOff + 1);
+    const ybz: number = bend(yOff + 2);
+    mx += (yvy * ybz - yvz * yby) * spread.y;
+    my += (yvz * ybx - yvx * ybz) * spread.y;
+    mz += (yvx * yby - yvy * ybx) * spread.y;
+
+    const zOff: number = at + 9;
+    const zvx: number = values[zOff]!;
+    const zvy: number = values[zOff + 1]!;
+    const zvz: number = values[zOff + 2]!;
+    const zbx: number = bend(zOff);
+    const zby: number = bend(zOff + 1);
+    const zbz: number = bend(zOff + 2);
+    mx += (zvy * zbz - zvz * zby) * spread.z;
+    my += (zvz * zbx - zvx * zbz) * spread.z;
+    mz += (zvx * zby - zvy * zbx) * spread.z;
   }
-  return { force, moment, centre };
+
+  return {
+    force: { x: fx, y: fy, z: fz },
+    moment: { x: mx, y: my, z: mz },
+    centre: { x: cx, y: cy, z: cz },
+  };
 }

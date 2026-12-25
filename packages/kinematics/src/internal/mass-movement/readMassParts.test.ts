@@ -1,0 +1,299 @@
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { vectorAt } from "../frame-reading/vectorAt";
+import type { IBodyPlacing } from "./IBodyPlacing";
+import type { IMassLoad } from "./IMassLoad";
+import type { IMassPart } from "./IMassPart";
+import type { IMassReading } from "./IMassReading";
+import { readLinkFrame } from "./readLinkFrame";
+import { readMassLoad } from "./readMassLoad";
+import { readMassParts } from "./readMassParts";
+import { refuseMass } from "./refuseMass";
+
+/** Reference implementation matching original readMassParts arithmetic line-for-line. */
+function referenceReadMassParts(
+  parts: readonly IMassPart[],
+  placing: IBodyPlacing,
+): IAutoMovieStagingResult<IMassReading> {
+  const axes: readonly Vector[] = [
+    { x: 1, y: 0, z: 0 },
+    { x: 0, y: 1, z: 0 },
+    { x: 0, y: 0, z: 1 },
+  ];
+  const values: Float64Array = new Float64Array(12 * parts.length);
+  const rates: Float64Array = new Float64Array(12 * parts.length);
+  for (const [index, { body, link, at }] of parts.entries()) {
+    const placed = placing.now(body);
+    if (!placed.success) return placed;
+    const { frames, velocities } = placed.value;
+    const frame: IAutoMovieRigidTransform = readLinkFrame(frames, link);
+    const [x, y, z, a, b, c] = velocities!.subarray(6 * link, 6 * link + 6);
+    const turning: Vector = {
+      x: a! / Rotation.RAD2DEG,
+      y: b! / Rotation.RAD2DEG,
+      z: c! / Rotation.RAD2DEG,
+    };
+    const part: IAutoMovieRigidTransform = Rigid.prepareCompose(frame)(at);
+    const direct = Rigid.prepareDirection(part);
+    const write = (place: number, value: Vector, rate: Vector): void => {
+      values.set([value.x, value.y, value.z], 12 * index + place);
+      rates.set([rate.x, rate.y, rate.z], 12 * index + place);
+    };
+    write(
+      0,
+      part.position,
+      V.add(
+        { x: x!, y: y!, z: z! },
+        V.cross(turning, V.subtract(part.position, frame.position)),
+      ),
+    );
+    for (const [axis, unit] of axes.entries()) {
+      const direction: Vector = direct(unit);
+      write(3 + 3 * axis, direction, V.cross(turning, direction));
+    }
+  }
+  return { success: true, value: { values, rates } };
+}
+
+/** Reference implementation matching original readMassLoad arithmetic line-for-line. */
+function referenceReadMassLoad(
+  parts: readonly IMassPart[],
+  gravity: Vector,
+  begin: IMassReading,
+  finish: IMassReading,
+  seconds: number,
+  last: boolean,
+): IMassLoad & { readonly centre: Vector } {
+  const { values } = last ? finish : begin;
+  const bends: Float64Array = begin.values.map((value, number) => {
+    if (seconds === 0) return 0;
+    const rise: number = (3 * (finish.values[number]! - value)) / seconds;
+    const [leaves, comes]: readonly [number, number] = [
+      begin.rates[number]!,
+      finish.rates[number]!,
+    ];
+    return (
+      (2 *
+        (last
+          ? leaves + 2 * comes - rise
+          : rise - 2 * leaves - comes)) /
+      seconds
+    );
+  });
+  const mass: number = parts.reduce((sum, part) => sum + part.mass, 0);
+  const none: Vector = { x: 0, y: 0, z: 0 };
+  const centre: Vector = parts.reduce(
+    (sum, part, index) =>
+      V.addScaled(sum, vectorAt(values, 12 * index), part.mass / mass),
+    none,
+  );
+  let [force, moment]: readonly [Vector, Vector] = [none, none];
+  for (const [index, { mass: own, spread }] of parts.entries()) {
+    const at: number = 12 * index;
+    const push: Vector = V.scale(
+      V.subtract(vectorAt(bends, at), gravity),
+      own,
+    );
+    force = V.add(force, push);
+    moment =
+      V.add(moment, V.cross(V.subtract(vectorAt(values, at), centre), push));
+    for (const [axis, name] of (["x", "y", "z"] as const).entries())
+      moment = V.addScaled(
+        moment,
+        V.cross(
+          vectorAt(values, at + 3 + 3 * axis),
+          vectorAt(bends, at + 3 + 3 * axis),
+        ),
+        spread[name],
+      );
+  }
+  return { force, moment, centre };
+}
+
+function makeSweep(linkCount: number, seed: number): AutoMovieKinematicsTreeSweep.ISweep {
+  const frames: Float64Array = new Float64Array(7 * linkCount);
+  const velocities: Float64Array = new Float64Array(6 * linkCount);
+  for (let l: number = 0; l < linkCount; ++l) {
+    const k: number = seed * 17 + l + 1;
+    const q = Q.normalize({
+      x: 0.13 * (k % 5) - 0.2,
+      y: -0.17 * (k % 7) + 0.3,
+      z: 0.11 * (k % 3) - 0.1,
+      w: 0.85 + 0.03 * (k % 4),
+    });
+    frames[7 * l] = 0.25 * l - 0.1 * seed;
+    frames[7 * l + 1] = 0.5 + 0.12 * l;
+    frames[7 * l + 2] = -0.3 + 0.08 * seed;
+    frames[7 * l + 3] = q.x;
+    frames[7 * l + 4] = q.y;
+    frames[7 * l + 5] = q.z;
+    frames[7 * l + 6] = q.w;
+    velocities[6 * l] = 0.4 - 0.05 * l;
+    velocities[6 * l + 1] = -0.2 + 0.03 * seed;
+    velocities[6 * l + 2] = 0.15 * ((l % 3) - 1);
+    velocities[6 * l + 3] = 12.5 * ((l % 4) - 1.5);
+    velocities[6 * l + 4] = -18.25 + 2.5 * l;
+    velocities[6 * l + 5] = 7.75 - 1.25 * seed;
+  }
+  return { frames, velocities, derivatives: null, mass: null };
+}
+
+describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
+  test("hoists placing.now to B lookups for B bodies regardless of part count, preserves first-failure order, streams bends without 12P allocation, and matches reference Object.is-identically", (): void => {
+    const bodyCount: number = 3;
+    const partsPerBody: number = 16;
+    const sweepsA = Array.from({ length: bodyCount }, (_, b) =>
+      makeSweep(partsPerBody, b + 1),
+    );
+    const sweepsB = Array.from({ length: bodyCount }, (_, b) =>
+      makeSweep(partsPerBody, b + 11),
+    );
+
+    // Interleaved body ordering (body 2, then 0, then 1, repeated) to test first-use order + map hoisting.
+    const parts: IMassPart[] = [];
+    const order: readonly number[] = [2, 0, 1];
+    for (let l: number = 0; l < partsPerBody; ++l) {
+      for (const b of order) {
+        parts.push({
+          body: b,
+          link: l,
+          mass: 1.5 + 0.25 * b + 0.1 * l,
+          at: {
+            position: { x: 0.04 * (l + 1), y: -0.02 * b, z: 0.03 * (l % 3) },
+            rotation: Q.normalize({ x: 0.05 * b, y: -0.07 * (l % 4), z: 0.03, w: 0.99 }),
+          },
+          spread: { x: 0.08 + 0.01 * l, y: 0.12 + 0.02 * b, z: 0.06 + 0.005 * l },
+        });
+      }
+    }
+
+    const calledBodies: number[] = [];
+    const makePlacing = (
+      sweeps: readonly AutoMovieKinematicsTreeSweep.ISweep[],
+      record?: number[],
+    ): IBodyPlacing => ({
+      now: (body: number) => {
+        if (record !== undefined) record.push(body);
+        return { success: true, value: sweeps[body]! };
+      },
+      begun: (body: number) => ({ success: true, value: sweeps[body]! }),
+    });
+
+    const beginFast = readMassParts(parts, makePlacing(sweepsA, calledBodies));
+    const beginRef = referenceReadMassParts(parts, makePlacing(sweepsA));
+    assert.equal(beginFast.success, true);
+    assert.equal(beginRef.success, true);
+    assert.deepEqual(
+      calledBodies,
+      [2, 0, 1],
+      "placing.now must be called once per distinct body in exact first-use order",
+    );
+    assert.equal(beginFast.value.values.length, beginRef.value.values.length);
+    for (let i: number = 0; i < beginFast.value.values.length; ++i) {
+      assert.equal(
+        Object.is(beginFast.value.values[i], beginRef.value.values[i]),
+        true,
+        `values[${i}] mismatch`,
+      );
+      assert.equal(
+        Object.is(beginFast.value.rates[i], beginRef.value.rates[i]),
+        true,
+        `rates[${i}] mismatch`,
+      );
+    }
+
+    const finishFast = readMassParts(parts, makePlacing(sweepsB));
+    const finishRef = referenceReadMassParts(parts, makePlacing(sweepsB));
+    assert.equal(finishFast.success, true);
+    assert.equal(finishRef.success, true);
+
+    // Verify readMassLoad allocates zero 12P bend Float64Array and matches reference Object.is-identically.
+    const gravity: Vector = { x: 0.1, y: -9.81, z: -0.05 };
+    for (const [seconds, last] of [
+      [0.02, false],
+      [0.02, true],
+      [0, false],
+      [0, true],
+    ] as const) {
+      let mapCalls: number = 0;
+      const origMap = beginFast.value.values.map;
+      beginFast.value.values.map = ((...args: unknown[]) => {
+        ++mapCalls;
+        return (origMap as (...a: unknown[]) => Float64Array).apply(
+          beginFast.value.values,
+          args,
+        );
+      }) as Float64Array["map"];
+      const fastLoad = readMassLoad(
+        parts,
+        gravity,
+        beginFast.value,
+        finishFast.value,
+        seconds,
+        last,
+      );
+      beginFast.value.values.map = origMap;
+      assert.equal(mapCalls, 0, "readMassLoad must stream bends without 12P Float64Array.map allocation");
+
+      const refLoad = referenceReadMassLoad(
+        parts,
+        gravity,
+        beginRef.value,
+        finishRef.value,
+        seconds,
+        last,
+      );
+      for (const field of ["force", "moment", "centre"] as const) {
+        for (const axis of ["x", "y", "z"] as const) {
+          assert.equal(
+            Object.is(fastLoad[field][axis], refLoad[field][axis]),
+            true,
+            `${field}.${axis} mismatch for seconds=${seconds}, last=${last}`,
+          );
+        }
+      }
+    }
+
+    // Verify exact first-failure propagation order (body 0 fails before body 1 is ever queried).
+    const failOrder: number[] = [];
+    const failingPlacing: IBodyPlacing = {
+      now: (body: number) => {
+        failOrder.push(body);
+        if (body === 0)
+          return refuseMass("test", "missing", 0, "body 0", "missing 0", "fix 0");
+        if (body === 1)
+          return refuseMass("test", "missing", 1, "body 1", "missing 1", "fix 1");
+        return { success: true, value: sweepsA[body]! };
+      },
+      begun: (body: number) => ({ success: true, value: sweepsA[body]! }),
+    };
+    const failedFast = readMassParts(parts, failingPlacing);
+    const failedRef = referenceReadMassParts(parts, {
+      now: (body: number) => {
+        if (body === 0)
+          return refuseMass("test", "missing", 0, "body 0", "missing 0", "fix 0");
+        if (body === 1)
+          return refuseMass("test", "missing", 1, "body 1", "missing 1", "fix 1");
+        return { success: true, value: sweepsA[body]! };
+      },
+      begun: (body: number) => ({ success: true, value: sweepsA[body]! }),
+    });
+    assert.equal(failedFast.success, false);
+    assert.equal(failedRef.success, false);
+    assert.deepEqual(failOrder, [2, 0]);
+    assert.deepEqual(failedFast.errors, failedRef.errors);
+  });
+});
