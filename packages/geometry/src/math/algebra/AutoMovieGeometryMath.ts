@@ -11,6 +11,7 @@ import {
   type IAutoMovieJacobianCofactor,
   type IAutoMovieQrDesignBudget,
   type IAutoMovieQrDesignReduction,
+  type IAutoMovieQuadraticRow,
   type IAutoMovieQuaternion,
   type IAutoMovieResolvedPhysicalVertices,
   type IAutoMovieResult,
@@ -101,13 +102,18 @@ import {
   admitQuadraticProgram as admitQuadraticProgramImplementation,
   assembleQuadraticProgram as assembleQuadraticProgramImplementation,
   createQuadraticConicProgram as createQuadraticConicProgramImplementation,
+  createQuadraticConstraintBasis as createQuadraticConstraintBasisImplementation,
   createQuadraticFactor as createQuadraticFactorImplementation,
   createQuadraticMemory as createQuadraticMemoryImplementation,
   measureQuadraticState as measureQuadraticStateImplementation,
+  polishQuadraticProgram as polishQuadraticProgramImplementation,
   prepareEqualityQuadraticProgram as prepareEqualityQuadraticProgramImplementation,
+  refineQuadraticProgram as refineQuadraticProgramImplementation,
   solveQuadraticInterior as solveQuadraticInteriorImplementation,
   solveQuadraticKernel as solveQuadraticKernelImplementation,
   solveQuadraticProgram as solveQuadraticProgramImplementation,
+  solveQuadraticStep as solveQuadraticStepImplementation,
+  solveQuadraticWorkingSetStep as solveQuadraticWorkingSetStepImplementation,
   type QuadraticData,
 } from "../../internal/quadratic-program/quadraticProgram";
 import { solveBoundedDisplacement as solveBoundedDisplacementImplementation } from "../../internal/quadratic-program/solveBoundedDisplacement";
@@ -154,7 +160,13 @@ import { kaiserBesselI0 as kaiserBesselI0Implementation } from "../../internal/s
 import type { IAutoMovieCreateQuadraticMemory } from "./IAutoMovieCreateQuadraticMemory";
 import type { IAutoMovieMeasureQuadraticState } from "./IAutoMovieMeasureQuadraticState";
 import type { IAutoMovieQuadraticConicProgram } from "./IAutoMovieQuadraticConicProgram";
+import type { IAutoMovieQuadraticConstraintBasis } from "./IAutoMovieQuadraticConstraintBasis";
+import type { IAutoMovieQuadraticPolishingResult } from "./IAutoMovieQuadraticPolishingResult";
+import type { IAutoMovieQuadraticRefinementInterval } from "./IAutoMovieQuadraticRefinementInterval";
+import type { IAutoMovieQuadraticRefinementOptions } from "./IAutoMovieQuadraticRefinementOptions";
+import type { IAutoMovieQuadraticRefinementResult } from "./IAutoMovieQuadraticRefinementResult";
 import type { IAutoMovieQuadraticState } from "./IAutoMovieQuadraticState";
+import type { IAutoMovieQuadraticWorkingSetStep } from "./IAutoMovieQuadraticWorkingSetStep";
 import type { IAutoMovieSolveQuadraticKernel } from "./IAutoMovieSolveQuadraticKernel";
 import type { IAutoMovieSolveQuadraticProgram } from "./IAutoMovieSolveQuadraticProgram";
 
@@ -613,6 +625,32 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
+   * Factor a working transpose by column-pivoted Householder QR, without A_A'.
+   * Only structural identities reduce rows: a nonzero free a_x_j=0 fixes x_j=0,
+   * irrespective of a's magnitude/sign, and an all-zero zero endpoint is
+   * tautological. Every other numerical rank ambiguity refuses rather than
+   * discarding a row. Original coefficients/bounds are borrowed read-only; all
+   * factors are owned. Gill and Wong (2014), sections 2-3, require an
+   * independent working basis: https://www.ccom.ucsd.edu/~peg/papers/genqp.pdf
+   * Binary64 rank readings and affine reconstruction remain separate from the
+   * refinement caller's unchanged full original-row KKT and geometry
+   * admission.
+   */
+  export function createQuadraticConstraintBasis(
+    rows: readonly IAutoMovieQuadraticRow[],
+    bounds: readonly number[],
+    free: readonly boolean[],
+    variables: number,
+  ): IAutoMovieQuadraticConstraintBasis {
+    return createQuadraticConstraintBasisImplementation(
+      rows,
+      bounds,
+      free,
+      variables,
+    );
+  }
+
+  /**
    * Own sparse LDL-transpose factors of [diag(P), A'; A, -diag(H)]. H is zero
    * for equality rows and s/z for inequalities. Symbolic elimination and
    * ordering are reused within this solve; only diagonal values change between
@@ -1032,6 +1070,103 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
+   * Prepare a correction near an unchanged native primal and signed dual. When
+   * the independent original-row owner has already admitted feasibility and
+   * complementarity, retain that primal and cyclically minimize stationarity's
+   * squared Euclidean norm over each signed-dual coordinate. Its box comes from
+   * the same original equality, null-bound and complementarity predicate;
+   * native multipliers need no initial global clipping. Original full-row KKT
+   * alone admits the result, and Euclidean decrease guarantees no infinity-norm
+   * success or convergence within the caller's finite work budget.
+   *
+   * Wright (2015), sections 1.1-1.2, treats box constraints by coordinate
+   * indicators and exact scalar minimization: https://arxiv.org/pdf/1502.04759
+   * A different native residual signature instead selects joint correction.
+   * Neither problem phase names nor particular original rows select the method.
+   * Each started dual sweep or working solve consumes that one unchanged
+   * budget.
+   *
+   * The refinement owner supplies exact coefficient groups and their interval
+   * intersections. Only identical sparse A rows share an equation:
+   * proportional, differently signed or differently scaled rows remain
+   * separate. Their active endpoint is the strongest original lower/upper
+   * owner, so nested copies cannot demand incompatible endpoint equations for
+   * the same affine value.
+   *
+   * The sum of original signed multipliers is the group multiplier because the
+   * coefficients are identical. Corrections preserve that equation and restore
+   * its signed multiplier to the original endpoint owner. A point intersection
+   * allows a free multiplier: its sign chooses the lower or upper owner,
+   * including point intersections formed by separate one-sided inequalities.
+   * Every original row stays in independent final admission; grouping is no
+   * deleted QP constraint.
+   *
+   * Joint correction uses a changing independent working basis. Its native
+   * start must be feasible on every original row within the unchanged caller
+   * threshold; initial inequalities must also be practically active at that
+   * threshold. This is an explicit finite-arithmetic premise, not an exact
+   * feasible-point theorem. Wrong-sign working multipliers leave the basis;
+   * every original row can block a primal step and supply its exact endpoint
+   * owner. Structural zero equalities compress exactly; other unresolved
+   * dependence refuses without row deletion. QR solves the unchanged PSD
+   * objective on the working null space. Flat descent needs a finite
+   * original-row blocker; rank uncertainty preserves native state. Each
+   * attempted working solve shares the same finite budget as dual sweeps. Gill
+   * and Wong (2014), sections 2-3, describe independent working bases,
+   * sign-aware changes and blocking constraints:
+   * https://www.ccom.ucsd.edu/~peg/papers/genqp.pdf No shifted/penalized
+   * feasibility phase, extra native solve or convergence guarantee is supplied
+   * here. A trial is adopted only after original full KKT. Before a flat step,
+   * a separate working-normal dual estimate is paired with its own affine
+   * origin and measured by that same original full-row owner. Nonzero projected
+   * scalars introduce no new stopping epsilon. A failed normal candidate
+   * neither replaces the live flat state nor supplies optimum sign departures;
+   * finite objective and native status remain with the final refiner.
+   *
+   * @param groups Refiner-owned exact coefficient groups with original endpoint
+   *   owners and complete original ordinals; inputs have passed its
+   *   intersection check.
+   * @param readMerit Original full-row KKT maximum, owned by the refinement
+   *   caller.
+   * @param readGradient Original stationarity measurement, owned by that
+   *   caller.
+   * @param readComplementarity Original signed/null/equality predicate, owned
+   *   by that caller.
+   * @param fixedPrimalEligible Original native feasibility and complementarity
+   *   already pass.
+   * @throws {Error} When `options.maximumRefinements` is not a nonnegative safe
+   *   integer, the budget both correction loops count against.
+   */
+  export function polishQuadraticProgram(
+    input: IAutoMovieSolveQuadraticProgram.IInput,
+    native: IAutoMovieSolveQuadraticProgram.IResult,
+    options: IAutoMovieQuadraticRefinementOptions,
+    groups: readonly IAutoMovieQuadraticRefinementInterval[],
+    readMerit: (primal: readonly number[], dual: readonly number[]) => number,
+    readGradient: (
+      primal: readonly number[],
+      dual: readonly number[],
+    ) => number[],
+    readComplementarity: (
+      row: number,
+      value: number,
+      multiplier: number,
+    ) => number,
+    fixedPrimalEligible: boolean,
+  ): IAutoMovieQuadraticPolishingResult {
+    return polishQuadraticProgramImplementation(
+      input,
+      native,
+      options,
+      groups,
+      readMerit,
+      readGradient,
+      readComplementarity,
+      fixedPrimalEligible,
+    );
+  }
+
+  /**
    * Real polynomial roots on the closed unit interval, from ascending
    * coefficients.
    *
@@ -1100,6 +1235,41 @@ export namespace AutoMovieGeometryMath {
     budget: IAutoMovieQrDesignBudget,
   ): IAutoMovieQrDesignReduction {
     return reduceQrDesignImplementation(rows, right, budget);
+  }
+
+  /**
+   * Polish a Solved native diagonal convex QP in its original coordinates.
+   * Exact coefficient copies retain intersected interval metadata; every
+   * original row remains in final feasibility, stationarity and complementarity
+   * checks. Independently feasible and complementary native values first retain
+   * their primal while signed-dual coordinate corrections seek original
+   * stationarity. Otherwise exact interval intersections supply compatible
+   * active endpoint equations for corrections near the original native primal
+   * and signed dual. Only identical coefficients share an equation; every
+   * original row and endpoint remains in independent final admission.
+   *
+   * Only a finite candidate satisfying every original KKT condition at the
+   * caller's unchanged tolerance replaces the preceding native primal and dual.
+   * Failed or wrongly selected active sets retain the original candidate,
+   * native status and actual polishing diagnostics. An AlmostSolved or
+   * infeasible native result is never promoted. No extra native solve, slack
+   * expansion, objective amplification or permanent ridge is introduced. One
+   * selected path owns the caller's existing correction budget; no failed path
+   * adds a second budget.
+   *
+   * Stellato et al. (2020), section 4, describe active-set polishing and
+   * correction against the unregularized KKT:
+   * https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf
+   * Float64, finite numerical factors and the existing work budget do not imply
+   * uniform accuracy or convergence. Original KKT admission remains independent
+   * of what a caller asks of the shape that it makes from the solution.
+   */
+  export function refineQuadraticProgram(
+    input: IAutoMovieSolveQuadraticProgram.IInput,
+    initial: IAutoMovieSolveQuadraticProgram.IResult,
+    options: IAutoMovieQuadraticRefinementOptions,
+  ): IAutoMovieQuadraticRefinementResult {
+    return refineQuadraticProgramImplementation(input, initial, options);
   }
 
   /**
@@ -1407,6 +1577,86 @@ export namespace AutoMovieGeometryMath {
     input: IAutoMovieSolveQuadraticProgram.IInput,
   ): (bounds: readonly number[]) => IAutoMovieSolveQuadraticProgram.IResult {
     return prepareEqualityQuadraticProgramImplementation(input);
+  }
+
+  /**
+   * Compute an affine or combined homogeneous Newton direction using one
+   * already factored sparse KKT and its constant RHS solution K^-1[-q;b]. The
+   * scalar Schur complement retains x'Px/tau, so PSD/zero curvature needs no
+   * epigraph or added objective ridge. Orthant centrality is s*z and H=s/z;
+   * zero-cone rows have H=0 and a zero slack direction.
+   *
+   * Goulart and Chen (2024), sections 3.2-3.3, derive this condensed solve. The
+   * combined RHS includes Mehrotra's affine product correction and uses the
+   * first-iteration damping of the preceding Clarabel configuration. Twofold
+   * sums retain cancellation in the scalar Schur equation and direction
+   * reconstruction. Expanding P*(xi-ci)^2-P*ci^2 removes cancelling ci
+   * squares.
+   *
+   * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/kktsystem.rs}
+   * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/variables.rs}
+   * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/cones/nonnegativecone.rs}
+   * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
+   */
+  export function solveQuadraticStep(
+    data: QuadraticData,
+    state: IAutoMovieQuadraticState,
+    reading: IAutoMovieMeasureQuadraticState.IResult,
+    solve: (rhs: Float64Array) => Float64Array | undefined,
+    constant: Float64Array,
+    sigma: number,
+    mu: number,
+    damping: number,
+    affine?: IAutoMovieQuadraticState,
+  ): IAutoMovieQuadraticState | undefined {
+    return solveQuadraticStepImplementation(
+      data,
+      state,
+      reading,
+      solve,
+      constant,
+      sigma,
+      mu,
+      damping,
+      affine,
+    );
+  }
+
+  /**
+   * Minimize the unchanged diagonal PSD objective on an independent working
+   * space. Householder QR of sqrt(H)_Z avoids a Schur normal-equation factor.
+   * Exact flat columns retain their coordinate when their linear term is zero;
+   * otherwise a zero-curvature descent direction requires the caller's
+   * complete-row blocker. Other numerical rank ambiguity refuses without
+   * removing a constraint or adding objective curvature. The caller retains its
+   * feasible native state and alone checks the original full KKT. Gill and Wong
+   * (2014), sections 2-3: https://www.ccom.ucsd.edu/~peg/papers/genqp.pdf The
+   * finite arithmetic and rank test establish no convergence guarantee. A
+   * normal projection at the affine origin is a separate least-residual dual
+   * candidate, even when a flat direction prevents a working-space minimum. It
+   * is not a second-order-consistent LP basis or a subspace-optimum
+   * certificate. Column-pivoted QR's A_P=Q*R convention is documented by LAPACK
+   * DGEQP3: https://www.netlib.org/lapack/double/dgeqp3.f An unavailable normal
+   * projection leaves a valid flat continuation available. Inputs are borrowed
+   * after the refinement owner's complete QP validation; owned dense
+   * coordinates have finite-memory limits, not full-row scalability.
+   */
+  export function solveQuadraticWorkingSetStep(
+    diagonal: readonly number[],
+    linear: readonly number[],
+    rows: readonly IAutoMovieQuadraticRow[],
+    bounds: readonly number[],
+    free: readonly boolean[],
+    preceding: readonly number[],
+  ): IAutoMovieQuadraticWorkingSetStep {
+    return solveQuadraticWorkingSetStepImplementation(
+      diagonal,
+      linear,
+      rows,
+      bounds,
+      free,
+      preceding,
+    );
   }
 
   /**
