@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { FEET } from "../../../internal/whole-body/FEET";
 import { beat } from "../../../internal/whole-body/beat";
@@ -32,15 +32,18 @@ export namespace AutoMovieMotionFloor {
      * they stand when absent.
      */
     readonly ground?: IAutoMovieFrameReference;
+
+    /** The foot that steps back first, onto the front, the hands or all fours. The right one when absent. */
+    readonly side?: AutoMovieBodySide;
   }
 
   /**
    * Go down and stay there. The last moment before `end` is `seated`, `supine`, `prone`, `plank` or
    * `fours`.
    */
-  export function down({ body, onto, ground, ...start }: IDown): IAutoMovieStagingGroup {
+  export function down({ body, onto, ground, side: first, ...start }: IDown): IAutoMovieStagingGroup {
     const { id, from: stood } = start;
-    const way: floorWays.IWay = floorWays({ body, stood, act: id, ground: ground ?? underFeet(body, stood) })[WAYS[onto]]();
+    const way: floorWays.IWay = floorWays({ body, stood, act: id, ground: ground ?? underFeet(body, stood), first })[WAYS[onto]]();
     return AutoMovieMotionPassage.course({
       ...start, balanced: way.balanced, contacts: [...way.contacts, ...ENDS[onto].map((part) => way.on(part, null))],
       beats: [beat("still", 0.3), ...beatsOf({ body, stood }, way.positions)],
@@ -48,7 +51,7 @@ export namespace AutoMovieMotionFloor {
   }
 
   /** The way up. */
-  export interface IUp extends IAutoMovieMotionStart, Pick<IDown, "body" | "ground"> {
+  export interface IUp extends IAutoMovieMotionStart, Pick<IDown, "body" | "ground" | "side"> {
     /** What the body lies, sits or is propped on at the begin. */
     readonly off: Onto;
 
@@ -58,12 +61,12 @@ export namespace AutoMovieMotionFloor {
 
   /**
    * Get up and stand on the places that both feet had. It is the way down the other way round, so what
-   * has gone down by `down`, or fallen onto the back, gets up.
+   * has gone down by `down` with the same side, or fallen onto the back, gets up.
    *
    * @returns The act with the moments `begin`, the names of the way down in reverse, `stands` and `end`.
    */
-  export function up({ body, off, ground, stood, ...start }: IUp): IAutoMovieStagingGroup {
-    const way: floorWays.IWay = floorWays({ body, stood, act: start.id, ground: ground ?? underFeet(body, stood), lay: start.from })[WAYS[off]]();
+  export function up({ body, off, ground, stood, side: first, ...start }: IUp): IAutoMovieStagingGroup {
+    const way: floorWays.IWay = floorWays({ body, stood, act: start.id, ground: ground ?? underFeet(body, stood), lay: start.from, first })[WAYS[off]]();
     const { positions } = way;
     const lies: string = positions.at(-1)!.name;
     const named = (beatOfDown: string): string => (beatOfDown === "still" ? "stands" : beatOfDown);

@@ -16,7 +16,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { AXES } from "./AXES";
-import { BACK_PARTS } from "./BACK_PARTS";
+import { BACK_PARTS } from "../../../internal/whole-body/BACK_PARTS";
 import { BEGIN } from "./BEGIN";
 import { CHEST_START } from "./CHEST_START";
 import { FACES } from "../../../internal/expression/FACES";

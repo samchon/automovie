@@ -15,7 +15,7 @@ import { AutoMovieMotionFloor } from "../../../templates/locomotion/floor/AutoMo
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
-import { BACK_PARTS } from "./BACK_PARTS";
+import { BACK_PARTS } from "../../../internal/whole-body/BACK_PARTS";
 import { FOURS } from "./FOURS";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";

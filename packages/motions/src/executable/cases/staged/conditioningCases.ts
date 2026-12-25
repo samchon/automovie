@@ -16,15 +16,14 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
-import { outOf } from "../../../internal/whole-body/outOf";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { withJoints } from "./withJoints";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
+import { exerciseCase } from "./exerciseCase";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import type { handAt } from "./handAt";
@@ -50,34 +49,12 @@ export function conditioningCases(): readonly IStagedCase[] {
 
 /** One knee after the other drives up while the other leg hops, and the arms go against the legs. */
 function aSkip(lead: AutoMovieBodySide): IStagedCase {
-  const turns = [lead, otherOf(lead)];
-  return setCase(`conditioning-a-skip-${lead}`, {
-    positions: turns.flatMap((side): readonly setCase.IPosition[] => {
-      const [n, x]: readonly [string, number] = [named(side), 0.07 * outOf(otherOf(side))];
-      const knee = (rise: number): setCase.IPose["feet"] => [floorWay.raised(`${side}LowerLeg`, limbs.metres({ y: 0.865 + rise, z: 0.42 })), floorWay.raised(`${side}Foot`, limbs.metres({ y: 0.44 + rise, z: 0.35 }))];
-      const arms: Pick<setCase.IPose, "arms" | "hands"> = { arms: HANGING, hands: { [side]: { fingers: FINGERS.eased, at: armAt(-20, 90) }, [otherOf(side)]: { fingers: FINGERS.eased, at: armAt(45, 90) } } };
-      return [
-        { hips: limbs.metres({ x, y: -0.06 }), ...arms, feet: knee(-0.06), name: `loaded${n}`, arrives: 0.25 }, { hips: limbs.metres({ x, y: 0.04 }), ...arms, feet: knee(0.04), name: `takeoff${n}`, arrives: 0.13 },
-        { hips: null, ...arms, feet: knee(0.04 + APEX), name: `apex${n}`, arrives: HOP / 2 }, { hips: null, ...arms, feet: knee(0.04), name: `landed${n}`, arrives: HOP / 2 },
-        { hips: limbs.metres({ x, y: -0.05 }), ...arms, feet: knee(-0.05), sets: `landed${n}`, name: `absorbed${n}`, arrives: 0.13 }, { ...setCase.STANDS, hands: onSides({ fingers: FINGERS.eased, at: armAt(10, 60) }), name: `down${n}`, arrives: 0.2 },
-      ];
-    }),
-    contacts: turns.flatMap((side, index): readonly IContact[] => {
-      const [n, other, since]: readonly [string, AutoMovieBodySide, string] = [named(side), otherOf(side), index === 0 ? "begin" : `down${named(lead)}`];
-      const until: string | null = index === 0 ? `down${n}` : null;
-      return [
-        ...(index === 0 ? FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: since, to: "still", sets: null })) : []),
-        footing(`${other}Heel`, {}, { from: since, to: `loaded${n}`, sets: null }), footing(`${other}ToePads`, {}, { from: since, to: `takeoff${n}`, sets: null }),
-        footing(`${other}ToePads`, {}, { from: `landed${n}`, to: until, sets: null }), footing(`${other}Heel`, {}, { from: `absorbed${n}`, to: until, sets: `landed${n}` }),
-        ...(index === 0 ? [] : FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: `down${n}`, to: null, sets: null }))),
-      ];
-    }),
-    balanced: [{ bodies: ["a"], from: `down${named(otherOf(lead))}`, to: null }],
-    also: turns.flatMap((side) => {
-      const [n, other]: readonly [string, AutoMovieBodySide] = [named(side), otherOf(side)];
+  return exerciseCase(`conditioning-a-skip-${lead}`, { kind: "skip", side: lead }, {
+    also: setCase.TWICE.flatMap((n) => {
+      const side: AutoMovieBodySide = n === 1 ? lead : otherOf(lead);
       return [
         ...SIDES.map((foot) => seen.past(`${foot}ToePads`, GROUND_TOP, AXES.up, `set/apex${n}`, { least: limbs.leg(0.011) })), seen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: limbs.leg(0.022) }, AXES.up),
-        seen.past(`${side}Foot`, GROUND_TOP, AXES.up, `set/landed${n}`, { least: limbs.leg(0.108) }), seen.past(`${other}Palm`, `${side}Palm`, AXES.ahead, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
+        seen.past(`${side}Foot`, GROUND_TOP, AXES.up, `set/landed${n}`, { least: limbs.leg(0.108) }), seen.past(`${otherOf(side)}Palm`, `${side}Palm`, AXES.ahead, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
         seen.bent(`${side}UpperLeg`, `set/takeoff${n}`, 72, 88), seen.bent(`${side}LowerLeg`, `set/takeoff${n}`, 82, 98),
       ];
     }),
@@ -200,16 +177,7 @@ function saddle(site: string): IContact {
   return { ...seatWay.bears({ from: "begin", to: null, sets: null }, onPart("machine", site)), hold: { x: KEPT, y: ZERO, z: KEPT, turnX: bounded(50), turnY: bounded(8), turnZ: bounded(30) } };
 }
 
-/** The side as the end of a name. */
-function named(side: AutoMovieBodySide): string {
-  return side === "left" ? "Left" : "Right";
-}
-
 const THRICE: readonly number[] = [1, 2, 3];
-
-/** Seconds in the air of one skip, and metres that they lift the body. */
-const HOP: number = 0.19;
-const APEX: number = (STAGE_GRAVITY * HOP ** 2) / 8;
 
 /** Metres of an arm of the crank, from the ground to the seat of the rower, and from the middle of the rail ahead to where the person sits at the begin and to the middle of the foot plates. */
 const CRANK: number = 0.165;
