@@ -25,9 +25,13 @@ export function planLocalHermite64(
   if (
     !input.name.trim() ||
     !input.topologyDomain.trim() ||
+    !Number.isFinite(input.toleranceMm) ||
     input.toleranceMm <= 0 ||
+    !Number.isSafeInteger(input.maxCellsPerInterval) ||
     input.maxCellsPerInterval < 1 ||
+    !Number.isSafeInteger(input.maxVerticesPerChunk) ||
     input.maxVerticesPerChunk < 3 ||
+    !Number.isSafeInteger(vertexOffset) ||
     vertexOffset < 0
   )
     throw new Error(

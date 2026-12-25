@@ -31,7 +31,7 @@ export function generateSupportCurve64(
     props.harmonics.length === 0 ||
     (typeof props.spans === "number"
       ? props.spans < 3 || !Number.isSafeInteger(props.spans)
-      : props.spans.deviation <= 0)
+      : !Number.isFinite(props.spans.deviation) || props.spans.deviation <= 0)
   )
     throw new Error(
       "Millimetre support harmonics and at least three whole spans or a positive deviation required",
@@ -40,7 +40,11 @@ export function generateSupportCurve64(
   for (const pair of props.harmonics) {
     coefficients.push({ cosine: pair.cosine, sine: pair.sine });
   }
-  if (coefficients[0]!.sine !== 0 || coefficients[0]!.cosine <= 0)
+  if (
+    coefficients[0]!.sine !== 0 ||
+    !Number.isFinite(coefficients[0]!.cosine) ||
+    coefficients[0]!.cosine <= 0
+  )
     throw new Error(
       "Support needs a positive zeroth cosine and zero zeroth sine",
     );

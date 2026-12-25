@@ -54,14 +54,17 @@ export function tessellateContourPath64(
       !p ||
       !q ||
       p.stationMm >= q.stationMm ||
+      !Number.isSafeInteger(pair.startP) ||
       pair.startP < 0 ||
       pair.startP >= p.pointsMm.length ||
+      !Number.isSafeInteger(pair.startQ) ||
       pair.startQ < 0 ||
       pair.startQ >= q.pointsMm.length ||
       /[^PQ]/.test(pair.steps) ||
       pair.steps.length !== p.pointsMm.length + q.pointsMm.length ||
       [...pair.steps].filter((step: string): boolean => step === "P").length !==
         p.pointsMm.length ||
+      !Number.isFinite(pair.objectiveAreaMm2) ||
       pair.objectiveAreaMm2 < 0
     )
       throw new Error(

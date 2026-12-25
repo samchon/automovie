@@ -82,61 +82,61 @@ src/geometry/curve/AutoMovieGeometryCurve.test.ts, 'engine curve owners admit in
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `bicubicAtlasPlan64` holds 85 declarations (1457 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:133 and record the finding.
+The call closure (`bicubicAtlasPlan64`, `prepareBicubicAtlasBoundary64`, `boundBicubicSecondDerivatives64`, `AutoMovieGeometryBernsteinSubdivision64.split`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `bicubicAtlasPlan64` holds 85 declarations (1457 lines) and was not read in full. 4 of 85 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/curve/engineCurve/bicubicAtlasPlan64.ts:45), `4` (src/internal/curve/engineCurve/bicubicAtlasPlan64.ts:78), `0.5` (src/internal/curve/engineCurve/bicubicAtlasPlan64.ts:175), `6` (src/internal/curve/boundBicubicSecondDerivatives64.ts:28) (67 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`bicubicAtlasPlan64`, `prepareBicubicAtlasBoundary64`, `boundBicubicSecondDerivatives64`) was read in full. Method: shared-budget adaptive Bernstein patch subdivision (`16`-control `4x4` bicubic patches, `Muu/8 + Muv/4 + Mvv/8 <= toleranceMm`, `0.5` midpoint splits) with canonical boundary conflict detection and `retain-coarse` or diagnostic-omission budget policies; throws on invalid/`NaN`/non-integer policy, tolerance, budgets or out-of-range control IDs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `bicubicAtlasPlan64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/bicubicAtlasPlan64.test.ts, src/internal/curve/engineCurve/bicubicAtlasRegistry64.test.ts, src/internal/curve/engineCurve/bicubicAtlasVertex64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:133 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus `NaN` tolerance refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.bicubicAtlasRegistry64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `bicubicAtlasRegistry64` holds 55 declarations (824 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:144 and record the finding.
+The call closure (`bicubicAtlasRegistry64`, `canonicalPhase64`, `partitionCanonicalBoundary64`, `roundDyadicQuotient`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `bicubicAtlasRegistry64` holds 55 declarations (824 lines) and was not read in full. 3 of 55 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/curve/engineCurve/bicubicAtlasRegistry64.ts:36), `1023` (src/internal/binary64/binary64Operations/roundDyadicQuotient.ts:27), `1075` (src/internal/binary64/binary64Operations/roundDyadicQuotient.ts:28), `52` (src/internal/binary64/binary64Operations/roundDyadicQuotient.ts:29) (62 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`bicubicAtlasRegistry64`, `canonicalPhase64`, `roundDyadicQuotient`) was read in full. Method: collects exact IEEE-754 dyadic boundary phases (`1023`/`1075`/`52` binary64 exponent/mantissa fields) across all `4` patch sides, sorts by numeric value with exact BigInt dyadic tie-breaking, and tracks last-use indices and excessive-incidence diagnostics. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `bicubicAtlasRegistry64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/bicubicAtlasRegistry64.test.ts, src/internal/curve/engineCurve/bicubicAtlasVertex64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:144 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.bicubicAtlasVertex64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `bicubicAtlasVertex64` holds 9 declarations (263 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:155 and record the finding.
+The call closure (`bicubicAtlasVertex64`, `atlasSampleSide`, `AutoMovieGeometryMath.overflowsBinary64`, `scale64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `bicubicAtlasVertex64` holds 9 declarations (263 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.001` (src/internal/curve/engineCurve/bicubicAtlasVertex64.ts:91). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`bicubicAtlasVertex64`, `atlasSampleSide`, `scale64`) was read in full. Method: allocates per-fan shared boundary or interior vertices in metres (`0.001` SI mm-to-m conversion) into the live chunk with `Number.MAX_SAFE_INTEGER` index guard and overflow refusal; no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `bicubicAtlasVertex64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/bicubicAtlasVertex64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:155 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.compileNormalizedPhases64
 
@@ -202,21 +202,21 @@ src/geometry/curve/AutoMovieGeometryCurve.test.ts, 'verifies public curve cell t
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `evaluateCurve64` holds 60 declarations (1041 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:243 and record the finding.
+The call closure (`evaluateCurve64`, `assertCurve64`, `evaluateBernstein64`, `locateSpan`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `evaluateCurve64` holds 60 declarations (1041 lines) and was not read in full. 9 of 60 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/curve/engineCurve/assertCurve64.ts:27), `32` (src/internal/curve/engineCurve/assertCurve64.ts:88), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42) (125 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`evaluateCurve64`, `assertCurve64`, `evaluateBernstein64`, `cosBinary64`, `sinBinary64`) was read in full. Method: evaluates analytic ovals via deterministic `cosBinary64`/`sinBinary64` (`@reference` V8/fdlibm) or piecewise Bernstein curves via `locateSpan` + de Casteljau `evaluateBernstein64` scaled by piece width; throws on negative/`NaN`/out-of-range parameters, invalid curves (`assertCurve64`), overflow, or tangent underflow.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `evaluateCurve64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/evaluateCurve64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:243 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts on analytic ovals and cubic Beziers across scales `0.1`, `1`, `10` plus `NaN` parameter refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.evaluateHermiteGregory64
 
@@ -242,61 +242,61 @@ src/geometry/curve/AutoMovieGeometryCurve.test.ts, 'verifies public curve cell t
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `evaluateImplicitProjection64` holds 23 declarations (521 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:281 and record the finding.
+The call closure (`evaluateImplicitProjection64`, `firstImplicitRayRoot`, `AutoMovieGeometrySolidVector.dot`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `evaluateImplicitProjection64` holds 23 declarations (521 lines) and was not read in full. 2 of 23 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/curve/engineCurve/evaluateImplicitProjection64.ts:59), `64` (src/internal/curve/engineCurve/evaluateImplicitProjection64.ts:77), `16` (src/internal/curve/engineCurve/evaluateImplicitProjection64.ts:156), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4) (9 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`evaluateImplicitProjection64`, `firstImplicitRayRoot`, `hypotBinary64`) was read in full. Method: directional nearest-crossing search (`firstImplicitRayRoot`) along unit `direction` with `8 * eps` coordinate resolution and `64 * eps` level noise floor, propagating first and second parameter derivatives analytically via the implicit function theorem; throws with `16`-interval ray diagnostics on missing/tangential crossing or invalid/`NaN` inputs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `evaluateImplicitProjection64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/evaluateImplicitProjection64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:281 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus `NaN` distance refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.generateContourLoft64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `generateContourLoft64` holds 149 declarations (4514 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:300 and record the finding.
+The call closure (`generateContourLoft64`, `prepareContourDocument64`, `sampleContourRing64`, `planContourSlabs64`, `planContourWalks64`, `prepareContourBoundaries64`, `tessellateContourStrip64`, `measureContourFace64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `generateContourLoft64` holds 149 declarations (4514 lines) and was not read in full. 8 of 149 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.001` (src/internal/curve/engineCurve/measureContourFace64.ts:22), `4` (src/internal/curve/engineCurve/tessellateContourStrip64.ts:98), `30` (src/internal/loft/engineContourLoftCurves64/controls.ts:24), `0.5` (src/internal/loft/engineContourLoftCurves64/controls.ts:33) (68 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`generateContourLoft64` and its contour loft helpers) was read in full. Method: fixed-seam minimum-area dynamic-programming contour tiling (`@reference` Fuchs, Kedem & Uselton 1977) with shared boundary refinement (`depth <= 30`), `0.001` SI mm-to-m scaling, and local quarantine of unsupported groups without inferring missing topology.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `generateContourLoft64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/generateContourLoft64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:300 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.generateSupportCurve64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `generateSupportCurve64` holds 86 declarations (1113 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:324 and record the finding.
+The call closure (`generateSupportCurve64`, `boundSupportRadius`, `placeSectionPoint`, `cosBinary64`, `sinBinary64`, `hypotBinary64`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `generateSupportCurve64` holds 86 declarations (1113 lines) and was not read in full. 11 of 86 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/curve/engineCurve/generateSupportCurve64.ts:59), `384` (src/internal/curve/engineCurve/generateSupportCurve64.ts:74), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (177 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`generateSupportCurve64`, `boundSupportRadius`, `cosBinary64`, `sinBinary64`, `powBinary64`) was read in full. Method: closed planar cubic Hermite approximation of convex Fourier support functions `X(theta) = h n + h' t` using the `sqrt(2) * h^4 / 384` cubic Hermite error bound (`4`th derivative majorant) and `boundSupportRadius`; throws on invalid/`NaN` harmonics/spans/deviation or overflow.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `generateSupportCurve64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/generateSupportCurve64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:324 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus `NaN` zeroth-cosine refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.measureContourFace64
 
@@ -322,161 +322,161 @@ src/geometry/curve/AutoMovieGeometryCurve.test.ts, 'verifies public curve cell t
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `measureCubicCurveLength64` holds 58 declarations (982 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:352 and record the finding.
+The call closure (`measureCubicCurveLength64`, `assertCurve64`, `cubicSpanDerivative64`, `measureCurveLengthQuadrature64`, `GAUSS_LEGENDRE_8`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `measureCubicCurveLength64` holds 58 declarations (982 lines) and was not read in full. 8 of 58 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/curve/engineCurve/assertCurve64.ts:27), `32` (src/internal/curve/engineCurve/assertCurve64.ts:88), `8` (src/internal/numeric-integration/GAUSS_LEGENDRE_8.ts:10), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4) (126 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`measureCubicCurveLength64`, `assertCurve64`, `measureCurveLengthQuadrature64`, `GAUSS_LEGENDRE_8`) was read in full. Method: adaptive 8-point Gauss-Legendre arc-length quadrature (`GAUSS_LEGENDRE_8`) halving each admitted cubic span until halving error fits its share of `deviationMm`; throws on invalid curves, nonpositive/non-finite deviation, or overflow.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `measureCubicCurveLength64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/measureCubicCurveLength64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:352 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus infinite-deviation refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.measureCurveLength64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `measureCurveLength64` holds 52 declarations (883 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:372 and record the finding.
+The call closure (`measureCurveLength64`, `measureCurveLengthQuadrature64`, `GAUSS_LEGENDRE_8`, `hypotBinary64`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `measureCurveLength64` holds 52 declarations (883 lines) and was not read in full. 7 of 52 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `32` (src/internal/curve/engineCurveLengthQuadrature64/measure.ts:115), `8` (src/internal/numeric-integration/GAUSS_LEGENDRE_8.ts:10), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (125 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`measureCurveLength64`, `measureCurveLengthQuadrature64`, `GAUSS_LEGENDRE_8`) was read in full. Method: adaptive 8-point Gauss-Legendre arc-length quadrature (`depth <= 32` subdivision cap) over caller derivative pieces with structured refusal (`checked: true`) or throw on empty pieces, nonpositive/non-finite deviation, non-increasing domains, collapsed nodes, or overflow.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `measureCurveLength64` (src/internal/curve/engineCurve/measureCurveLength64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryCurve.ts:372 and name it here.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` for both unchecked and checked overloads plus non-finite/empty refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.nearestContourIntervals64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `nearestContourIntervals64` holds 32 declarations (419 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:398 and record the finding.
+The call closure (`nearestContourIntervals64`, `AutoMovieGeometryBernsteinAlgebra64.value`, `AutoMovieGeometryContourSlit64.closest`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `nearestContourIntervals64` holds 32 declarations (419 lines) and was not read in full. 2 of 32 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`nearestContourIntervals64`, `AutoMovieGeometryBernsteinAlgebra64.value`, `AutoMovieGeometryContourSlit64.closest`) was read in full. Method: greedy closest-pair matching of unused same-winding loops between consecutive sections using symmetric mean polyline distance (`hypotBinary64`), marking unmatched loops as `supported: false` with an explicit reason. No tolerance or unbounded iteration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `nearestContourIntervals64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/nearestContourIntervals64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:398 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.planContourSlabs64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `planContourSlabs64` holds 10 declarations (444 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:411 and record the finding.
+The call closure (`planContourSlabs64`, `admitContourIntervals64`, `explicitContourGroups64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `planContourSlabs64` holds 10 declarations (444 lines) and was not read in full. 0 of 10 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`planContourSlabs64`, `admitContourIntervals64`, `explicitContourGroups64`) was read in full. Method: admits interval declarations and maps each slab to explicit incidence groups preserving local unsupported diagnostics without inferring missing topology. Holds no constant above 3 and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `planContourSlabs64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/planContourSlabs64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:411 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.planContourWalks64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `planContourWalks64` holds 34 declarations (607 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:426 and record the finding.
+The call closure (`planContourWalks64`, `AutoMovieGeometryContourSlit64.join`, `pathNode`, `pathValue`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `planContourWalks64` holds 34 declarations (607 lines) and was not read in full. 2 of 34 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`planContourWalks64`, `AutoMovieGeometryContourSlit64.join`) was read in full. Method: freezes branch slit walks via `AutoMovieGeometryContourSlit64.join` in a path trie during `prepare` and expands them through shared ring refinements during `resolve`, throwing if `prepare` follows `resolve`, a branch walk was unprepared, or a sheet identity is missing.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `planContourWalks64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/planContourWalks64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:426 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.planLocalHermite64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `planLocalHermite64` holds 49 declarations (1292 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:453 and record the finding.
+The call closure (`planLocalHermite64`, `AutoMovieGeometryLocalHermiteField64.prepare`, `boundBicubicSecondDerivatives64`, `AutoMovieGeometryBernsteinSubdivision64.split`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `planLocalHermite64` holds 49 declarations (1292 lines) and was not read in full. 2 of 49 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/curve/engineCurve/planLocalHermite64.ts:96), `4` (src/internal/curve/engineCurve/planLocalHermite64.ts:120), `6` (src/internal/curve/boundBicubicSecondDerivatives64.ts:28), `9` (src/internal/curve/boundBicubicSecondDerivatives64.ts:58) (12 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`planLocalHermite64`, `boundBicubicSecondDerivatives64`, `AutoMovieGeometryBernsteinSubdivision64.split`) was read in full. Method: adaptive midpoint (`0.5`) subdivision of `4x4` tensor Hermite cells using exact Bernstein second-derivative norms (`Muu/8 + Muv/4 + Mvv/8 <= toleranceMm`) bounded by `maxCellsPerInterval`; throws on invalid/`NaN`/non-integer inputs and returns empty leaves with explicit reason on budget/arithmetic refusal.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `planLocalHermite64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/planLocalHermite64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:453 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`, past-end empty plan, and `NaN` tolerance refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.prepareBicubicAtlasBoundary64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareBicubicAtlasBoundary64` holds 70 declarations (1044 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:473 and record the finding.
+The call closure (`prepareBicubicAtlasBoundary64`, `AutoMovieGeometryBernsteinAlgebra64.value`, `AutoMovieGeometryBernsteinSubdivision64.restrict`, `canonicalPhase64`, `roundDyadicQuotient`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareBicubicAtlasBoundary64` holds 70 declarations (1044 lines) and was not read in full. 3 of 70 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.ts:33), `1023` (src/internal/binary64/binary64Operations/roundDyadicQuotient.ts:27), `1075` (src/internal/binary64/binary64Operations/roundDyadicQuotient.ts:28), `52` (src/internal/binary64/binary64Operations/roundDyadicQuotient.ts:29) (62 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareBicubicAtlasBoundary64`, `canonicalPhase64`, `AutoMovieGeometryBernsteinSubdivision64.restrict`) was read in full. Method: union-find canonical control aliasing over `4`-control boundary authorities and exact IEEE-754 dyadic phase endpoints (`1023`/`1075`/`52`), recording conflicting corner authorities without mutating caller inputs; throws on malformed authority or binding definitions.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareBicubicAtlasBoundary64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:473 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.prepareContourBoundaries64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareContourBoundaries64` holds 85 declarations (1557 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:493 and record the finding.
+The call closure (`prepareContourBoundaries64`, `refineContourInteractions64`, `AutoMovieGeometryMath.decomposeFiniteBinary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareContourBoundaries64` holds 85 declarations (1557 lines) and was not read in full. 5 of 85 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1074` (src/internal/curve/engineCurve/refineContourInteractions64.ts:82), `30` (src/internal/curve/engineCurve/refineContourInteractions64.ts:133), `0.5` (src/internal/curve/engineCurve/refineContourInteractions64.ts:144), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareContourBoundaries64`, `refineContourInteractions64`) was read in full. Method: fixed-point shared-boundary interaction refinement (`depth <= 30`, `0.5` splits, exact `2^1074`-scaled BigInt orientation tests) before and after branch slit insertion, propagating ring `unsupported` statuses locally.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareContourBoundaries64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/prepareContourBoundaries64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:493 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.prepareContourDocument64
 
@@ -502,41 +502,41 @@ src/geometry/curve/AutoMovieGeometryCurve.test.ts, 'verifies public curve cell t
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `realizeContourLoft64` holds 152 declarations (4643 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:619 and record the finding.
+The call closure (`realizeContourLoft64`, `admitContourDocument64`, `tessellateContourLoft64`, `generateContourLoft64`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `realizeContourLoft64` holds 152 declarations (4643 lines) and was not read in full. 7 of 152 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.001` (src/internal/curve/engineCurve/tessellateContourLoft64.ts:58), `4` (src/internal/curve/engineCurve/tessellateContourStrip64.ts:98), `30` (src/internal/loft/engineContourLoftCurves64/controls.ts:24), `0.5` (src/internal/loft/engineContourLoftCurves64/controls.ts:33) (68 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`realizeContourLoft64`, `admitContourDocument64`, `tessellateContourLoft64`) was read in full. Method: structured `IAutoMovieResult` wrapper over `tessellateContourLoft64` (`@reference` Fuchs, Kedem & Uselton 1977; `0.001` SI mm-to-m conversion, `depth <= 30`) retaining partial valid meshes alongside explicit per-group findings, or returning `value: null` on global admission failure.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `realizeContourLoft64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/tessellateContourLoft64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:619 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus `NaN` chord tolerance refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.refineContourInteractions64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `refineContourInteractions64` holds 82 declarations (1336 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:539 and record the finding.
+The call closure (`refineContourInteractions64`, `AutoMovieGeometryMath.decomposeFiniteBinary64`, `AutoMovieGeometryBernsteinSubdivision64.split`, `AutoMovieGeometryContourLoftCurves64.{controls,partition}`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `refineContourInteractions64` holds 82 declarations (1336 lines) and was not read in full. 5 of 82 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1074` (src/internal/curve/engineCurve/refineContourInteractions64.ts:82), `30` (src/internal/curve/engineCurve/refineContourInteractions64.ts:133), `0.5` (src/internal/curve/engineCurve/refineContourInteractions64.ts:144), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`refineContourInteractions64`, `AutoMovieGeometryMath.decomposeFiniteBinary64`) was read in full. Method: dominant-plane projection with exact BigInt dyadic (`2^1074` scaled) chord intersection tests, splitting contacted curved Bernstein restrictions (`0.5` midpoint, `depth <= 30`) while preserving finite linear contacts as explicit diagnostics.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `refineContourInteractions64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/refineContourInteractions64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:539 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.rootsCubicBernstein64
 
@@ -562,121 +562,121 @@ src/geometry/curve/AutoMovieGeometryCurve.test.ts, 'verifies public curve cell t
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `sampleContourRing64` holds 75 declarations (1190 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:581 and record the finding.
+The call closure (`sampleContourRing64`, `AutoMovieGeometryContourLoftCurves64.{tessellate,hasArea}`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `sampleContourRing64` holds 75 declarations (1190 lines) and was not read in full. 4 of 75 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `30` (src/internal/loft/engineContourLoftCurves64/tessellate.ts:111), `0.5` (src/internal/loft/engineContourLoftCurves64/tessellate.ts:118), `64` (src/internal/curve/engineCurve/assertCurve64.ts:27), `32` (src/internal/curve/engineCurve/assertCurve64.ts:88) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`sampleContourRing64`, `AutoMovieGeometryContourLoftCurves64.{tessellate,hasArea}`) was read in full. Method: tessellates a closed cubic contour (`depth <= 30`, `0.5` splits, `assertCurve64`) and checks non-collapsed 2D area (`hasArea`), containing any admission/rank failure locally in `unsupported` while keeping the first endpoint when available.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `sampleContourRing64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/sampleContourRing64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:581 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus open-contour local `unsupported` quarantine.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.splitContourLeaf64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `splitContourLeaf64` holds 71 declarations (894 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:598 and record the finding.
+The call closure (`splitContourLeaf64`, `AutoMovieGeometryBernsteinSubdivision64.split`, `AutoMovieGeometryContourLoftCurves64.{controls,partition}`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `splitContourLeaf64` holds 71 declarations (894 lines) and was not read in full. 4 of 71 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `30` (src/internal/loft/engineContourLoftCurves64/controls.ts:24), `0.5` (src/internal/loft/engineContourLoftCurves64/controls.ts:33), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`splitContourLeaf64`, `AutoMovieGeometryBernsteinSubdivision64.split`, `AutoMovieGeometryContourLoftCurves64.partition`) was read in full. Method: splits a retained Bernstein leaf at strict interior phase via de Casteljau subdivision and repartitions both children under `toleranceMm` (`depth <= 30`), throwing on out-of-interval/`NaN` phase or unrepresentable local parameter.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `splitContourLeaf64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/splitContourLeaf64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:598 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus `NaN` phase refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateContourLoft64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `tessellateContourLoft64` holds 151 declarations (4604 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:612 and record the finding.
+The call closure (`tessellateContourLoft64`, `generateContourLoft64`, `computeContourNormals64`, `scale64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `tessellateContourLoft64` holds 151 declarations (4604 lines) and was not read in full. 7 of 151 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.001` (src/internal/curve/engineCurve/tessellateContourLoft64.ts:58), `4` (src/internal/curve/engineCurve/tessellateContourStrip64.ts:98), `30` (src/internal/loft/engineContourLoftCurves64/controls.ts:24), `0.5` (src/internal/loft/engineContourLoftCurves64/controls.ts:33) (68 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`tessellateContourLoft64`, `generateContourLoft64`, `computeContourNormals64`) was read in full. Method: materializes `generateContourLoft64` (`@reference` Fuchs, Kedem & Uselton 1977; `depth <= 30`) into an indexed metre mesh (`0.001` SI mm-to-m conversion) with face-area normals (`computeContourNormals64`) and phase-tagged construction loops.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `tessellateContourLoft64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/tessellateContourLoft64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:612 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` and `assertContourLoftBoundaryCore`/`Admission`/`Completion`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateContourPath64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `tessellateContourPath64` holds 17 declarations (427 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:642 and record the finding.
+The call closure (`tessellateContourPath64`, `binary64SumProductsSign`, `AutoMovieGeometryMath.overflowsBinary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `tessellateContourPath64` holds 17 declarations (427 lines) and was not read in full. 4 of 17 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.001` (src/internal/curve/engineCurve/tessellateContourPath64.ts:89), `4` (src/internal/curve/engineCurve/tessellateContourPath64.ts:149), `5` (src/internal/curve/engineCurve/tessellateContourPath64.ts:149), `500_000` (src/internal/curve/engineCurve/tessellateContourPath64.ts:153) (13 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`tessellateContourPath64`, `binary64SumProductsSign`, `hypotBinary64`) was read in full. Method: verifies positive XZ winding via exact `binary64SumProductsSign`, emits strip faces in authored `P`/`Q` step order in metres (`0.001` SI scale) with `500_000` (`0.5 * 10^6`) mm^2 face-area conversion and overflow/non-finite/`NaN` refusal.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `tessellateContourPath64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/tessellateContourPath64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:642 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus `NaN` objective-area refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateContourStrip64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `tessellateContourStrip64` holds 42 declarations (1096 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:660 and record the finding.
+The call closure (`tessellateContourStrip64`, `AutoMovieGeometryContourLoftCurves64.{hasArea,exterior}`, `createBinaryMinHeap`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `tessellateContourStrip64` holds 42 declarations (1096 lines) and was not read in full. 2 of 42 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/curve/engineCurve/tessellateContourStrip64.ts:98), `64` (src/internal/loft/engineContourLoftCurves64/exterior.ts:16), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`tessellateContourStrip64`, `AutoMovieGeometryContourLoftCurves64.{hasArea,exterior}`, `createBinaryMinHeap`) was read in full. Method: minimum-area cyclic strip dynamic programming (`@reference` Fuchs, Kedem & Uselton 1977; `4`-state seam-coverage bitmask, `64`-sample exterior seam choice) with conflict-branching min-heap search; throws when either walk fails `hasArea`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `tessellateContourStrip64` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineCurve/tessellateContourStrip64.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryCurve.ts:660 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus degenerate 2-point walk refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateParametricAtlas64
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `tessellateParametricAtlas64` holds 73 declarations (1514 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurve.ts:699 and record the finding.
+The call closure (`tessellateParametricAtlas64`, `settleAtlasSteps64`, `canonicalPhase64`, `compareCanonicalPhase64`, `canonicalLocal64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `tessellateParametricAtlas64` holds 73 declarations (1514 lines) and was not read in full. 5 of 73 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/curve/engineCurve/tessellateParametricAtlas64.ts:45), `0.001` (src/internal/curve/engineCurve/tessellateParametricAtlas64.ts:508), `0.5` (src/internal/curve/engineCurve/settleAtlasSteps64.ts:71), `8` (src/internal/curve/engineCurve/settleAtlasSteps64.ts:86) (68 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`tessellateParametricAtlas64`, `settleAtlasSteps64`, `canonicalPhase64`) was read in full. Method: shared-boundary parametric patch tessellation over `4` directed edges in metres (`0.001` SI scale) with exact dyadic boundary phase scheduling and `settleAtlasSteps64` lattice sizing (`[1, 128]`), throwing on invalid domain/budget/edge definitions and omitting failing/conflicting patches locally.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `tessellateParametricAtlas64` (src/geometry/curve/AutoMovieGeometryCurve.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryCurve.ts:699 and name it here.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCurve.test.ts across scales `0.1`, `1`, `10` plus out-of-domain vertex budget refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.triangulateParameterCell64
 

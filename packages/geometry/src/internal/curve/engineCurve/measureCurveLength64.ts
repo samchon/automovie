@@ -19,7 +19,7 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
   deviationMm: number,
 ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-  if (!(deviationMm > 0))
+  if (!Number.isFinite(deviationMm) || !(deviationMm > 0))
     return reject("Curve length needs a positive permitted deviation", "$input.deviationMm", deviationMm);
   if (pieces.length === 0)
     return reject("Curve length needs an original piece", "$input.pieces", pieces.length);

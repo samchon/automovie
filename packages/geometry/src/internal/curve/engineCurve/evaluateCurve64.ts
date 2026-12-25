@@ -25,7 +25,7 @@ export function evaluateCurve64(
   curve: IAutoMovieCurvePrimitive64,
   parameter: number,
 ): IAutoMovieEvaluateCurve64.IResult {
-  if (parameter < 0)
+  if (!Number.isFinite(parameter) || parameter < 0)
     throw new Error("A nonnegative curve parameter is required");
   assertCurve64(curve);
   if (curve.type === "analyticOval") {
