@@ -20,6 +20,7 @@ export function recallPair(
   other: ISolidUnit,
   { start, end }: IAutoMovieMotionInterval,
 ): readonly IPairReading[] | null {
+  if (measured.length === 0) return null;
   const isOf = (
     link: { readonly body: number; readonly link: number },
     unit: ISolidUnit,

@@ -13,37 +13,49 @@ export function joinPairs(
   findings: readonly IPairFinding[],
   time: number,
 ): readonly IPairFinding[] {
+  if (findings.length === 0) return [];
   const groups: Map<string, IPairFinding[]> = new Map();
-  for (
-    const finding of
-    [...findings].sort((a, b) => a.interval.start - b.interval.start)
-  ) {
+  const ordered: IPairFinding[] = findings.slice().sort(
+    (a, b) => a.interval.start - b.interval.start,
+  );
+  for (let i: number = 0; i < ordered.length; ++i) {
+    const finding: IPairFinding = ordered[i]!;
     const { a, b, outcome, part, statement } = finding;
-    const key: string = JSON.stringify([
-      a,
-      b,
-      statement,
-      part,
-      outcome.type,
-      outcome.type === "untested" ? outcome.missing : null,
-    ]);
-    const group: IPairFinding[] = groups.get(key) ?? [];
-    groups.set(key, group);
-    const before: IPairFinding | undefined = group.at(-1);
+    const partKey: string = part === null ? "N" : `S${part.length}:${part}`;
+    const missingKey: string =
+      outcome.type === "untested" ? outcome.missing : "";
+    const key: string = `${a}:${b}:${statement}:${outcome.type}:${partKey}:${missingKey}`;
+    let group: IPairFinding[] | undefined = groups.get(key);
+    if (group === undefined) {
+      group = [];
+      groups.set(key, group);
+    }
+    const before: IPairFinding | undefined = group[group.length - 1];
     if (before && finding.interval.start <= before.interval.end + time)
       group[group.length - 1] = {
         ...(isWorse(finding, before) ? finding : before),
-        interval: { start: before.interval.start, end: Math.max(before.interval.end, finding.interval.end) },
+        interval: {
+          start: before.interval.start,
+          end: Math.max(before.interval.end, finding.interval.end),
+        },
       };
     else group.push(finding);
   }
-  return [...groups.values()].flat().sort((a, b) =>
-    a.a - b.a || a.b - b.b || a.interval.start - b.interval.start || a.statement - b.statement || compareTexts(a.part ?? "", b.part ?? ""));
+  const merged: IPairFinding[] = [];
+  for (const group of groups.values())
+    for (let i: number = 0; i < group.length; ++i) merged.push(group[i]!);
+  return merged.sort(
+    (a, b) =>
+      a.a - b.a ||
+      a.b - b.b ||
+      a.interval.start - b.interval.start ||
+      a.statement - b.statement ||
+      compareTexts(a.part ?? "", b.part ?? ""),
+  );
 }
 
 function isWorse(one: IPairFinding, other: IPairFinding): boolean {
   if (one.outcome.type === "nearest" && other.outcome.type === "nearest")
-    return one.outcome.remains.value >
-    other.outcome.remains.value;
+    return one.outcome.remains.value > other.outcome.remains.value;
   return (one.least ?? Infinity) < (other.least ?? Infinity);
 }

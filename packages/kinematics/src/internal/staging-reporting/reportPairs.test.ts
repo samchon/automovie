@@ -1,0 +1,496 @@
+import type {
+  IAutoMovieRig,
+  IAutoMovieRigLink,
+  IAutoMovieStagingReportPair,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
+import assert from "node:assert/strict";
+import { describe, test, vi } from "vitest";
+
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
+import { preparePairTable } from "../clearance-measuring/preparePairTable";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { viewPieces } from "../motion-measuring/viewPieces";
+import { playStated } from "../test/playStated";
+import type { IAskedPair } from "./IAskedPair";
+import type { IPairFinding } from "./IPairFinding";
+import type { ISolidUnit } from "./ISolidUnit";
+import { boundLinks } from "./boundLinks";
+import { collectPairFindings } from "./collectPairFindings";
+import { findPassages } from "./findPassages";
+import { findRigRules } from "./findRigRules";
+import { joinPairs } from "./joinPairs";
+import { listedGap } from "./listedGap";
+import { placeUnits } from "./placeUnits";
+import { readPairs } from "./readPairs";
+import { recallPair } from "./recallPair";
+import { reportPairs } from "./reportPairs";
+
+function makeBoxRig(
+  id: string,
+  linkCount: number,
+  extra?: Partial<IAutoMovieRig>,
+): IAutoMovieRig {
+  const links: IAutoMovieRigLink[] = Array.from(
+    { length: linkCount },
+    (_, i): IAutoMovieRigLink => ({
+      id: `link-${i}`,
+      mass: null,
+      solids: [
+        {
+          id: `solid-${i}`,
+          material: "steel",
+          kind: "box",
+          halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+          transform: {
+            position: { x: 0, y: i * 0.25, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
+      ],
+    }),
+  );
+  const joints: NonNullable<IAutoMovieRig["joints"]> = Array.from(
+    { length: Math.max(0, linkCount - 1) },
+    (_, i) => ({
+      id: `joint-${i + 1}`,
+      parent: `link-${i}`,
+      child: `link-${i + 1}`,
+      frame: {
+        position: { x: 0, y: 0.25, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      motion: {
+        type: "axes" as const,
+        axes: [],
+      },
+    }),
+  );
+  return {
+    type: "rig",
+    id,
+    materials: [{ id: "steel" }],
+    sites: [],
+    links,
+    ...(joints.length > 0 ? { joints } : {}),
+    ...extra,
+  };
+}
+
+function toContext(
+  played: ReturnType<typeof playStated>,
+  clearance: IMeasureContext["staging"]["staging"]["clearance"],
+): IMeasureContext {
+  const staging = {
+    ...played.staging,
+    staging: {
+      ...played.staging.staging,
+      clearance,
+    },
+  };
+  return {
+    staging,
+    schedule: played.schedule,
+    pieces: viewPieces(staging, played.motion),
+    motion: played.motion,
+    laid: null,
+    tracks: [],
+  };
+}
+
+/** Exhaustive U*(U-1)/2 reference implementation for exact parity comparison. */
+function exhaustiveReportPairs(
+  context: IMeasureContext,
+  near: boolean,
+  measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
+): readonly IAutoMovieStagingReportPair[] {
+  const { motion, staging } = context;
+  const { time } = staging.staging.tolerance;
+  const { all, during, meetings, moves, times } = preparePairTable(
+    context,
+    staging.bodies.map(({ rig }) => findRigRules(rig)),
+  );
+  const nameLinks = (a: ISolidUnit, b: ISolidUnit): string | null => {
+    const isSingle = ({ body, link }: ISolidUnit): boolean =>
+      all.every((u) => u.body !== body || u.link === link);
+    if (isSingle(a) && isSingle(b)) return null;
+    return `${staging.bodies[a.body]!.rig.links[a.link]!.id} and ${staging.bodies[b.body]!.rig.links[b.link]!.id}`;
+  };
+  const findings: readonly IPairFinding[] = times.flatMap((interval) => {
+    const { lawOf, present, units } = during(interval);
+    const untested = (
+      a: number,
+      b: number,
+      part: string | null,
+      missing: string,
+    ): IPairFinding => ({
+      a,
+      b,
+      statement: -1,
+      part,
+      interval,
+      least: null,
+      worst: null,
+      outcome: { type: "untested", missing },
+    });
+    const missing: IPairFinding[] = [];
+    for (const [index, a] of present.entries())
+      for (const b of present.slice(index + 1)) {
+        const empty: number | undefined = [a, b].find(
+          (body) => !units.some((unit) => unit.body === body),
+        );
+        if (empty !== undefined && (moves[a] || moves[b]))
+          missing.push(
+            untested(a, b, null, `solids of ${staging.bodies[empty]!.id}`),
+          );
+      }
+    const distance = boundLinks(motion, present, interval);
+    const asked: IAskedPair[] = [];
+    const recalled: IPairFinding[] = [];
+    for (const [a, one] of units.entries())
+      for (const [step, other] of units.slice(a + 1).entries()) {
+        if (!moves[one.body] && !moves[other.body]) continue;
+        const law = lawOf(one, other);
+        if (typeof law === "string")
+          missing.push(untested(one.body, other.body, null, law));
+        else if (
+          law &&
+          (law.type === "inside" ||
+            distance(one.body, one.link, other.body, other.link) <=
+              listedGap(law, near))
+        ) {
+          const known =
+            near ||
+            law.type === "inside" ||
+            (law.type === "solid" && law.statement >= 0)
+              ? null
+              : recallPair(measured, law, one, other, interval);
+          if (known === null) asked.push({ a, b: a + 1 + step, law });
+          else
+            recalled.push(
+              ...known.map((found): IPairFinding => ({
+                a: one.body,
+                b: other.body,
+                statement: law.statement,
+                part: nameLinks(one, other),
+                ...found,
+              })),
+            );
+        }
+      }
+    if (asked.length === 0) return [...missing, ...recalled];
+    const placed = placeUnits(motion, units, interval);
+    return [
+      ...missing,
+      ...recalled,
+      ...readPairs(placed, asked, interval, near).map(
+        ({ pair, ...found }): IPairFinding => ({
+          a: units[pair.a]!.body,
+          b: units[pair.b]!.body,
+          statement: pair.law.statement,
+          part:
+            found.outcome.type === "met"
+              ? null
+              : nameLinks(units[pair.a]!, units[pair.b]!),
+          ...found,
+        }),
+      ),
+    ];
+  });
+  return joinPairs([...findings, ...findPassages(context, meetings)], time).map(
+    ({ a, b, interval, least, outcome, part, statement, worst }) => ({
+      a: staging.bodies[a]!.id,
+      b: staging.bodies[b]!.id,
+      meeting: statement < 0 ? null : staging.statements[statement]!.address,
+      least: least === null ? null : { value: least, unit: "m" },
+      answer: { interval, part, outcome, worst },
+    }),
+  );
+}
+
+describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive parity", (): void => {
+  test("N=32 and N=64 moving bodies with null clearance emit 1 missing item before join, 0 law probes, and 0 narrowphase calls; covering pass emits 0 missing", (): void => {
+    for (const unitCount of [32, 64]) {
+      const rigA: IAutoMovieRig = makeBoxRig(`bodyA-${unitCount}`, unitCount);
+      const rigB: IAutoMovieRig = makeBoxRig(`bodyB-${unitCount}`, unitCount);
+
+      // 1. Uncovered moving bodies, clearance: null.
+      const playedUncovered = playStated({
+        end: 1,
+        bodies: [
+          { id: "a", rig: rigA, place: [[0, 0.5], 0, 0] },
+          { id: "b", rig: rigB, place: [[1, 1.5], 0, 0] },
+        ],
+        statements: [],
+      });
+      const ctxUncovered: IMeasureContext = toContext(playedUncovered, null);
+
+      let boundCalls: number = 0;
+      let narrowCalls: number = 0;
+      const boundSpy = vi
+        .spyOn(AutoMovieKinematicsMotionBounding, "bound")
+        .mockImplementation(() => {
+          ++boundCalls;
+          return { success: true, value: [], warnings: [] };
+        });
+      const narrowSpy = vi
+        .spyOn(AutoMoviePhysicsClearanceReading, "read")
+        .mockImplementation(() => {
+          ++narrowCalls;
+          return { success: true, value: [], warnings: [] };
+        });
+
+      try {
+        const collected = collectPairFindings(ctxUncovered, false, []);
+        assert.equal(
+          collected.findings.length,
+          1,
+          `N=${unitCount}: expected 1 missing-clearance item before join (not ${unitCount * unitCount})`,
+        );
+        assert.equal(
+          collected.lawProbes,
+          0,
+          `N=${unitCount}: expected 0 per-link law probes`,
+        );
+        assert.equal(boundCalls, 0, `N=${unitCount}: expected 0 boundLinks calls`);
+        assert.equal(narrowCalls, 0, `N=${unitCount}: expected 0 narrowphase calls`);
+        assert.deepEqual(collected.findings[0]!.outcome, {
+          type: "untested",
+          missing: "clearance",
+        });
+
+        // 2. Covering whole-body pass meeting -> 0 missing, 0 law probes, 0 narrowphase calls.
+        const passMeeting: IAutoMovieStagingStatement = {
+          type: "meeting",
+          id: "pass-all",
+          during: {
+            type: "interval",
+            from: { type: "instant", id: "start" },
+            to: null,
+          },
+          a: { bodies: ["a"] },
+          b: { bodies: ["b"] },
+          law: { type: "pass" },
+        };
+        const playedPass = playStated({
+          end: 1,
+          bodies: [
+            { id: "a", rig: rigA, place: [[0, 0.5], 0, 0] },
+            { id: "b", rig: rigB, place: [[1, 1.5], 0, 0] },
+          ],
+          statements: [passMeeting],
+        });
+        const ctxPass: IMeasureContext = toContext(playedPass, null);
+        const collectedPass = collectPairFindings(ctxPass, false, []);
+        assert.equal(collectedPass.findings.length, 0);
+        assert.equal(collectedPass.lawProbes, 0);
+        assert.equal(boundCalls, 0);
+        assert.equal(narrowCalls, 0);
+      } finally {
+        boundSpy.mockRestore();
+        narrowSpy.mockRestore();
+      }
+    }
+  });
+
+  test("mixed exceptions (partial pass/clear/solid, split units, empty rig, rig rules, recall, near, and global clearance) match exhaustive exactly", (): void => {
+    const rigMulti: IAutoMovieRig = makeBoxRig("multi", 4, {
+      links: [
+        {
+          id: "link-0",
+          mass: null,
+          solids: [
+            {
+              id: "solid-0a",
+              material: "steel",
+              kind: "box",
+              halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+              transform: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+            {
+              id: "solid-0b",
+              material: "steel",
+              kind: "box",
+              halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+              transform: {
+                position: { x: 0.15, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+        {
+          id: "link-1",
+          mass: null,
+          solids: [
+            {
+              id: "solid-1",
+              material: "steel",
+              kind: "box",
+              halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+              transform: {
+                position: { x: 0, y: 0.25, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+        {
+          id: "link-2",
+          mass: null,
+          solids: [
+            {
+              id: "solid-2",
+              material: "steel",
+              kind: "box",
+              halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+              transform: {
+                position: { x: 0, y: 0.5, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+        {
+          id: "link-3",
+          mass: null,
+          solids: [
+            {
+              id: "solid-3",
+              material: "steel",
+              kind: "box",
+              halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+              transform: {
+                position: { x: 0, y: 0.75, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+      ],
+      relations: [
+        {
+          type: "apart",
+          id: "self-apart",
+          a: ["link-0"],
+          b: ["link-3"],
+          gap: 0.05,
+          tolerance: 0.002,
+        },
+      ],
+    });
+    const rigSimple: IAutoMovieRig = makeBoxRig("simple", 2);
+    const rigEmpty: IAutoMovieRig = {
+      type: "rig",
+      id: "empty",
+      materials: [],
+      sites: [],
+      links: [{ id: "root", mass: null, solids: [] }],
+    };
+
+    const statements: readonly IAutoMovieStagingStatement[] = [
+      {
+        type: "meeting",
+        id: "partial-pass",
+        during: {
+          type: "interval",
+          from: { type: "instant", id: "start" },
+          to: null,
+        },
+        a: {
+          bodies: ["a"],
+          only: [{ body: "a", part: "solid-0a" }],
+        },
+        b: {
+          bodies: ["b"],
+          only: [{ body: "b", part: "link-0" }],
+        },
+        law: { type: "pass" },
+      },
+      {
+        type: "meeting",
+        id: "partial-clear",
+        during: {
+          type: "interval",
+          from: { type: "instant", id: "start" },
+          to: null,
+        },
+        a: {
+          bodies: ["a"],
+          only: [{ body: "a", part: "link-1" }],
+        },
+        b: {
+          bodies: ["b"],
+          only: [{ body: "b", part: "link-0" }],
+        },
+        law: { type: "clear", margin: 0.2 },
+      },
+      {
+        type: "meeting",
+        id: "partial-solid",
+        during: {
+          type: "interval",
+          from: { type: "instant", id: "start" },
+          to: null,
+        },
+        a: {
+          bodies: ["a"],
+          only: [{ body: "a", part: "link-2" }],
+        },
+        b: {
+          bodies: ["b"],
+          only: [{ body: "b", part: "link-1" }],
+        },
+        law: { type: "solid" },
+      },
+    ];
+
+    const played = playStated({
+      end: 1,
+      bodies: [
+        { id: "a", rig: rigMulti, place: [[0, 0.15], 0, 0] },
+        { id: "b", rig: rigSimple, place: [[0.25, 0.25], 0, 0] },
+        { id: "c", rig: rigSimple, place: [[5, 5], 0, 0] },
+        { id: "d", rig: rigEmpty, place: [[3, 3], 0, 0] },
+      ],
+      statements,
+    });
+
+    const measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[] =
+      [
+        {
+          away: true,
+          yields: null,
+          clearance: {
+            a: { body: 0, link: 1 },
+            b: { body: 1, link: 0 },
+            statement: 2,
+            gap: 0.2,
+            interval: { start: 0, end: 1 },
+            answer: "below",
+            least: 0.05,
+            worst: 0.5,
+            missing: null,
+          },
+        },
+      ];
+
+    for (const clearance of [null, { margin: 0.05, tolerance: 0.002 }] as const) {
+      const ctx: IMeasureContext = toContext(played, clearance);
+      for (const near of [false, true] as const) {
+        const fast = reportPairs(ctx, near, measured);
+        const ref = exhaustiveReportPairs(ctx, near, measured);
+        assert.deepEqual(
+          fast,
+          ref,
+          `mismatch for clearance=${clearance ? "set" : "null"} near=${near}`,
+        );
+      }
+    }
+  });
+});
