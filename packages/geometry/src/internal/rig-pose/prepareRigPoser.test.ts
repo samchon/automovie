@@ -148,6 +148,51 @@ describe("A pose of any rig", (): void => {
     assert.ok(Math.max(Math.abs(x + 3), Math.abs(y - 1), Math.abs(z)) < 1e-12);
   });
 
+  test("a chain of five hinges with skew axes stands where a calculation by hand puts it", (): void => {
+    // Unit axes with rational parts, no two of them parallel or square to each other. Each
+    // turn has a rational cosine and sine, so its matrix by Rodrigues has rational parts.
+    const hinges: readonly (readonly [direction: readonly [number, number, number], cosine: number, sine: number])[] = [
+      [[1 / 3, 2 / 3, 2 / 3], 3 / 5, 4 / 5],
+      [[2 / 7, 3 / 7, 6 / 7], 5 / 13, -12 / 13],
+      [[4 / 9, -1 / 9, 8 / 9], 8 / 17, 15 / 17],
+      [[6 / 11, 2 / 11, -9 / 11], 4 / 5, -3 / 5],
+      [[2 / 11, 6 / 11, 9 / 11], 12 / 13, 5 / 13],
+    ];
+    const poser: IRigPoser = poserOf(rowOf({
+      ...Object.fromEntries(hinges.map(([[x, y, z]], index) => [`h${index}`, axes(axis("turn", { x, y, z }))])),
+      tip: axes(),
+    }));
+    const posed: IPosedRig = poser.pose(
+      ask(...hinges.map(([, cosine, sine], index) => [`to-h${index}`, (Math.atan2(sine, cosine) * 180) / Math.PI] as const)),
+    );
+    // The columns of the turn so far, and the place that it has reached.
+    let columns: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    let place: readonly [number, number, number] = [0, 0, 0];
+    const forward = (): void => {
+      const [x] = columns;
+      place = [place[0] + x![0], place[1] + x![1], place[2] + x![2]];
+    };
+    const check = (id: string): void => {
+      const { x, y, z } = placeOf(poser, posed, id);
+      [x, y, z].forEach((value, k) => assert.ok(Math.abs(value - place[k]!) < 1e-12, `${id}: ${value} is not ${place[k]!}`));
+    };
+    hinges.forEach(([[a, b, c], cosine, sine], index) => {
+      forward();
+      check(`h${index}`);
+      const rest: number = 1 - cosine;
+      const turn: readonly (readonly [number, number, number])[] = [
+        [cosine + rest * a * a, rest * a * b + sine * c, rest * a * c - sine * b],
+        [rest * a * b - sine * c, cosine + rest * b * b, rest * b * c + sine * a],
+        [rest * a * c + sine * b, rest * b * c - sine * a, cosine + rest * c * c],
+      ];
+      const [x, y, z] = columns;
+      const part = ([u, v, w]: readonly [number, number, number], k: 0 | 1 | 2): number => x![k] * u + y![k] * v + z![k] * w;
+      columns = turn.map((column) => [part(column, 0), part(column, 1), part(column, 2)]);
+    });
+    forward();
+    check("tip");
+  });
+
   test("a body of 70 joints on four legs swings its tail and nothing else", (): void => {
     const lines: readonly (readonly [string, number])[] = [["trunk", 2], ["leg-a", 14], ["leg-b", 14], ["leg-c", 14], ["leg-d", 14], ["tail", 12]];
     const joints: readonly IAutoMovieRigJoint[] = lines.flatMap(([line, count], number) =>
