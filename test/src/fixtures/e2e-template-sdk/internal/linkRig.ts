@@ -4,12 +4,15 @@ import type {
   IAutoMovieSkinRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
 
-/** State a tree of links that lie along the axes of the model at rest and turn about nothing. */
+/**
+ * State a tree of links that lie along the axes of the model at rest and turn about nothing.
+ *
+ * A page loads it too, so it imports no module of Node.
+ */
 export function linkRig(rows: readonly linkRig.IRow[]): IAutoMovieSkinRig {
   const root = rows.find(({ parent }): boolean => parent === null);
-  assert.ok(root, "No link is the root.");
+  if (root === undefined) throw new Error("No link is the root.");
   return {
     root: { position: { ...root.position }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     rig: {

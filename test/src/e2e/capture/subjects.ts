@@ -43,7 +43,7 @@ function fixture(required: boolean): IAutoMovieRenderDrawScene {
       sample: IAutoMovieRenderDrawScene.IPlacedSample,
     ): IAutoMovieInspectionDiagnostics {
       if (
-        placed === null || sample.mode !== "viewer" || sample.time.filmTime !== placed ||
+        placed === null || sample.auditRaster !== undefined || sample.time.filmTime !== placed ||
         sample.time.outputFrame !== Math.round(placed * 24)
       )
         throw new Error("Expected the placed frame without raster inspection");

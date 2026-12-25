@@ -44,7 +44,7 @@ export async function test_e2e_doctor(): Promise<void> {
       const shown = AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
         scene,
         seconds,
-        "viewer",
+        "capture",
       );
       assert.equal(shown?.time.filmTime, seconds);
       // The scene stands at one second, and the other one is not answered from it.
@@ -52,7 +52,7 @@ export async function test_e2e_doctor(): Promise<void> {
         AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
           scene,
           seconds === 0 ? last : 0,
-          "viewer",
+          "capture",
         ),
       );
     }

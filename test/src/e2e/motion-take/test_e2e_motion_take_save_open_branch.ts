@@ -199,20 +199,27 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     path.join(os.tmpdir(), "automovie-take-"),
   );
 
-  /** Reopen the take after one input changed: it plays, and one warning names that input. */
-  async function reopenChanged(input: string): Promise<void> {
+  /**
+   * Reopen the take after one input changed: it plays, and two warnings name that input. This
+   * process loaded it before, and the take was saved with it.
+   */
+  async function reopenChanged(loaded: string, input: string): Promise<void> {
     const changed: Awaited<ReturnType<typeof AutoMovieHostMotionTake.open>> =
       await AutoMovieHostMotionTake.open({ root, ...REOPEN });
     assert(changed.success);
     assert.equal(changed.value.replay.staged?.sample.bodies.length, 1);
     const reasons: string[] = (changed.warnings ?? []).map(({ reason }) => reason)
       .filter((reason) => reason.startsWith("take-provenance: "));
-    assert.equal(reasons.length, 1, JSON.stringify(reasons));
+    assert.equal(reasons.length, 2, JSON.stringify(reasons));
+    assert.equal(
+      reasons[0],
+      `take-provenance: ${loaded}; reopen in a fresh process`,
+    );
     assert.ok(
-      reasons[0]!.startsWith(
+      reasons[1]!.startsWith(
         `take-provenance: ${input} changed since save from `,
       ),
-      reasons[0],
+      reasons[1],
     );
   }
 
@@ -308,11 +315,15 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     try {
       await fs.appendFile(installed, "\n// changed install\n");
       await reopenChanged(
+        "installed dependency changed in this process at npm:@automovie/motions",
         "provenance.providers[npm:@automovie/motions].version",
       );
       await fs.writeFile(installed, motions);
       await fs.appendFile(identity, "\n// changed\n");
-      await reopenChanged("provenance.files[authoring/identity.ts].sha256");
+      await reopenChanged(
+        "source changed in this process at authoring/identity.ts",
+        "provenance.files[authoring/identity.ts].sha256",
+      );
     } finally {
       await fs.writeFile(installed, motions);
       await fs.writeFile(identity, authored);
