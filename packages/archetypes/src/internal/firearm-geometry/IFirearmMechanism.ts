@@ -16,4 +16,4 @@ export type IFirearmMechanism<
     "parts" | "connections" | "joints" | "sites"
   >
 > &
-  Pick<IAutoMovieModelDeclaration<Id, Dimension>, "rig">;
+  Pick<IAutoMovieModelDeclaration<Id, Dimension>, "fits" | "rig">;

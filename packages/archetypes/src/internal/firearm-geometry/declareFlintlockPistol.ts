@@ -119,6 +119,13 @@ export function declareFlintlockPistol(
           ]),
       ...lock.parts,
     ],
+    fits: [
+      ...(hold.fits ?? []),
+      ...(lock.fits ?? []),
+      ...(e.stock > e.bore
+        ? [{ parts: ["grip", "stock"], depth: e.stock - e.bore }]
+        : []),
+    ],
     connections: [
       ...hold.connections,
       {

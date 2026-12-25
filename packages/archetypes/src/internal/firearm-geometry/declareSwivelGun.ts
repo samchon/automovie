@@ -134,6 +134,28 @@ export function declareSwivelGun(
         },
       },
     ],
+    fits: [
+      {
+        parts: ["pin", "yoke-left", "yoke-right"],
+        depth: scaled(Math.max(radii.pin, radii.arm), outer),
+      },
+      {
+        parts: ["tube", "trunnion-left", "trunnion-right"],
+        depth: {
+          operator: "max",
+          left: scaled(0.25 * (2 * tube - 1 - tube * muzzle), dim("bore")),
+          right: scaled(radii.arm, outer),
+        },
+      },
+      {
+        parts: ["yoke-left", "trunnion-left"],
+        depth: scaled(radii.arm, outer),
+      },
+      {
+        parts: ["yoke-right", "trunnion-right"],
+        depth: scaled(radii.arm, outer),
+      },
+    ],
     connections: [
       { parent: { part: null }, child: { part: "pin", align: { y: "min" } } },
       {

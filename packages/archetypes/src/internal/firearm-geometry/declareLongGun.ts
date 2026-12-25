@@ -195,6 +195,10 @@ export function declareLongGun(
       },
       ...action.parts,
     ],
+    fits: [
+      { parts: ["stock", form.bar, "receiver"], depth: build.wristRadius },
+      ...(action.fits ?? []),
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: -build.stockDrop } },

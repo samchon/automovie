@@ -80,6 +80,7 @@ export function declareMusketAction(
         ),
       ),
     ],
+    fits: lock.fits,
     connections: [
       ...lock.connections,
       {

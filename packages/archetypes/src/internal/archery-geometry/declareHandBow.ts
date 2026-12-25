@@ -126,6 +126,24 @@ export function declareHandBow(
         shape: { type: "sphere", radius: build.string },
       },
     ],
+    fits: [
+      {
+        parts: [
+          "grip",
+          ...(build.riser === null ? [] : ["riser"]),
+          "lowerLimb",
+          "upperLimb",
+        ],
+        depth:
+          build.riser === null
+            ? radius
+            : {
+                operator: "max",
+                left: radius,
+                right: scaled(0.5 * build.riser, depth),
+              },
+      },
+    ],
     connections: [
       {
         parent: { part: "grip", offset: { z: string } },

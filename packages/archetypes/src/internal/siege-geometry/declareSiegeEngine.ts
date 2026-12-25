@@ -420,6 +420,64 @@ export function declareSiegeEngine(
           >[])
         : []),
     ],
+    fits: [
+      {
+        parts: ["base", "post-left", "post-right"],
+        depth: { operator: "min" as const, left: beam, right: post },
+      },
+      { parts: ["axle", "post-left", "post-right"], depth: shaft },
+      {
+        parts: ["axle", "arm"],
+        depth: { operator: "max" as const, left: shaft, right: butt },
+      },
+      ...(boxed
+        ? [
+            {
+              parts: ["counterweight-axle", "counterweight", "arm"],
+              depth: { operator: "max" as const, left: shaft, right: butt },
+            },
+          ]
+        : []),
+      ...(slung
+        ? [
+            {
+              parts: ["arm", "hook"],
+              depth: scaled(0.5, dim("cordDiameter")),
+            },
+          ]
+        : []),
+      {
+        parts: ["release-carriage", "release-pin", "release-link"],
+        depth: stock,
+      },
+      {
+        parts: ["arm", "release-link"],
+        depth: { operator: "max" as const, left: stock, right: radius },
+      },
+      {
+        parts: [
+          "base",
+          "release-rail-left",
+          "release-rail-right",
+          "release-crossbar",
+          "release-bed-1",
+          "release-bed--1",
+        ],
+        depth: rail,
+      },
+      {
+        parts: ["winch-shaft", "post-left", "post-right"],
+        depth: scaled(0.5, post),
+      },
+      {
+        parts: ["winch-shaft", "winch-drum"],
+        depth: scaled(0.5, dim("drumDiameter")),
+      },
+      {
+        parts: ["winch-shaft", "winch-crank", "winch-grip"],
+        depth: stock,
+      },
+    ],
     connections: [
       {
         parent: { part: null },

@@ -209,6 +209,13 @@ export function declareFieldGun(
         }),
       ),
     ],
+    fits: [
+      { parts: ["stock", "trail"], depth },
+      {
+        parts: ["axle", "cheek-left", "cheek-right", "stock"],
+        depth: 0.5 * carriage.arm,
+      },
+    ],
     connections: [
       {
         parent: {

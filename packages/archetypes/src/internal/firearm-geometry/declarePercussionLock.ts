@@ -142,6 +142,16 @@ export function declarePercussionLock(
         sizes.pipeLength,
       ),
     ],
+    fits: [
+      {
+        parts: ["hammer", "hammer-nose", "hammer-spur"],
+        depth: Math.max(sizes.hammer, sizes.spur),
+      },
+      {
+        parts: ["hammer-nose", cap ? "cap" : "nipple"],
+        depth: sizes.hammer,
+      },
+    ],
     connections: [
       {
         parent: {

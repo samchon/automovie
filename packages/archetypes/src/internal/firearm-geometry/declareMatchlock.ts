@@ -69,6 +69,7 @@ export function declareMatchlock(
         },
       },
     ],
+    fits: [{ parts: ["serpentine", "match", "cord"], depth: sizes.cord }],
     connections: [
       {
         parent: {
