@@ -4,12 +4,13 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { IHumanFaceMotion } from "../face-motion/IHumanFaceMotion";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanChannelMotion } from "../skin-rig/IHumanChannelMotion";
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import { readHumanGain } from "../skin-rig/readHumanGain";
-import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidRig } from "./IHumanLidRig";
+import { listHumanLidShares } from "./listHumanLidShares";
 import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
 
 /**
@@ -30,8 +31,8 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  * The given shares say how much of each lid a vertex is. A column's margin
  * takes the column's fissure over the contact, so every column's margins meet
  * as the lids' closing turns reach the contact, and the band behind it its
- * given share over the margin's. The shares of
- * `HUMAN_LID_LAW` count from this eye's own contact, so the blink closes the
+ * given share over the margin's. The ways of the lids in
+ * `HUMAN_FACE_MOTIONS` count from this eye's own contact, so the blink closes the
  * margins exactly at one on every head. A person's own strength of a channel
  * scales its way.
  *
@@ -264,15 +265,15 @@ export function deriveHumanLidRig(input: {
     // reaches these ranges alone. They stop the sum of several, which has no other end.
     helpers.push(
       {
-        ...lid(upper, HUMAN_LID_LAW.follow.upper, { min: -contact, max: 2 * contact }),
+        ...lid(upper, FOLLOW.upper, { min: -contact, max: 2 * contact }),
         closure: { opposite: lower, axis: "flexion", contact },
       },
-      lid(lower, HUMAN_LID_LAW.follow.lower, {
+      lid(lower, FOLLOW.lower, {
         min: -2 * contact,
         max: contact,
       }),
     );
-    for (const [name, shares] of Object.entries(HUMAN_LID_LAW.channels)) {
+    for (const [name, shares] of listHumanLidShares()) {
       const channel: string = `${name}${left ? "Left" : "Right"}`;
       const way: number = readHumanGain(input.gains, channel) * contact;
       for (const [joint, share] of [[upper, shares.upper], [lower, -shares.lower]] as const)
@@ -314,6 +315,22 @@ const LID_AXES: IHumanJointAxes = {
   abduction: { x: 1, y: 0, z: 0 },
   twist: { x: 0, y: 1, z: 0 },
 };
+
+/**
+ * Shares of the eye's vertical turn that the lids take.
+ *
+ * Over 40 degrees of vertical gaze the upper margin moves 9.1 mm and the lower
+ * one 2.2 mm, alike in both directions.
+ * Derived: `2 r cos(rest) sin(20 g)` on a globe of 12 mm gives the lower lid a
+ * share `g` of 0.32.
+ * ESTIMATE: the upper lid takes the whole turn. The formula gives 1.18, but the
+ * markers sat on the lashes ahead of the globe, and a lid that outran the eye
+ * would cover the pupil in down-gaze.
+ *
+ * @reference J. V. P. Leite et al., Braz. J. Med. Biol. Res. 39, 2006,
+ *   1651-1657, doi:10.1590/S0100-879X2006001200017
+ */
+const FOLLOW: IHumanFaceMotion.ILids = { upper: 1, lower: 0.32 };
 
 /**
  * Own: the lids' reach from the globe, metres. The lid band and its lining lie

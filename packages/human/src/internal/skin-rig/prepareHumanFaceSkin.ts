@@ -10,10 +10,10 @@ import type {
   IAutoMovieSkinRig,
 } from "@automovie/interface";
 
-import { HUMAN_LID_LAW } from "../eye-rig/HUMAN_LID_LAW";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { deriveHumanLidRig } from "../eye-rig/deriveHumanLidRig";
+import { listHumanLidShares } from "../eye-rig/listHumanLidShares";
 import { prepareHumanLidTargets } from "../eye-rig/prepareHumanLidTargets";
 import { weighHumanLids } from "../eye-rig/weighHumanLids";
 import type { IHumanFaceRegion } from "../face-motion/IHumanFaceRegion";
@@ -300,7 +300,7 @@ export function prepareHumanFaceSkin(
   });
   const moving: ReadonlySet<string> = new Set([
     ...carried.map(({ name }): string => name),
-    ...Object.keys(HUMAN_LID_LAW.channels).flatMap((name: string): string[] => [`${name}Left`, `${name}Right`]),
+    ...listHumanLidShares().flatMap(([name]): string[] => [`${name}Left`, `${name}Right`]),
     ...chains.flatMap(({ motions }) => motions.map(({ field }): string => field)),
   ]);
   for (const name of Object.keys(gains ?? {}))
@@ -415,7 +415,7 @@ export function prepareHumanFaceSkin(
         (t: IAutoMovieMeshMorphTarget): boolean =>
           !lids?.sides.some(
             (side: IHumanLidRig.ISide): boolean =>
-              Object.keys(HUMAN_LID_LAW.channels).some((name: string): boolean =>
+              listHumanLidShares().some(([name]): boolean =>
                 t.name === `${name}${side.eye === "leftEye" ? "Left" : "Right"}`),
           ),
       ),

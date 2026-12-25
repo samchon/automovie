@@ -19,8 +19,20 @@ export interface IHumanFaceMotion {
 
   /** The shifts across the median plane, away from it on the side that the channel does not name. */
   readonly across?: IHumanFaceMotion.IShifts;
+
+  /** The way of each lid over the globe, for a motion that carries the lids. */
+  readonly lids?: IHumanFaceMotion.ILids;
 }
 export namespace IHumanFaceMotion {
   /** A shift for each place that a motion states. */
   export type IShifts = Readonly<Partial<Record<keyof typeof HUMAN_FACE_PLACES, AutoMovieVector3Tuple>>>;
+
+  /**
+   * One number for each lid. As the way of a motion it is a share of this person's own opening over
+   * the pupil, toward the other lid where it is positive, so it holds for an eye of any size.
+   */
+  export interface ILids {
+    readonly upper: number;
+    readonly lower: number;
+  }
 }

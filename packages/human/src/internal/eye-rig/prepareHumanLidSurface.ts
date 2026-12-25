@@ -4,9 +4,9 @@ import type {
   IAutoMovieConstructionRealization,
 } from "@automovie/interface";
 
+import { HUMAN_FACE_MOTIONS } from "../face-motion/HUMAN_FACE_MOTIONS";
+import type { IHumanFaceMotion } from "../face-motion/IHumanFaceMotion";
 import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
-import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
-import type { IHumanLidLaw } from "./IHumanLidLaw";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
@@ -77,7 +77,7 @@ export function prepareHumanLidSurface(
   const splits: [number, number, number, number][] = [];
   // A blink moves a complementary fraction of each local opening.
   // Remove its contribution at the pupil from the common rotation.
-  const closing: IHumanLidLaw.IShares = HUMAN_LID_LAW.channels.eyeBlink;
+  const closing: IHumanFaceMotion.ILids = HUMAN_FACE_MOTIONS.eyeBlink!.lids!;
   const blink: number = closing.upper / (closing.upper + closing.lower);
   prepareHumanLidSeam(margins, points, blink, matched, splits);
   const width: number = side.contact * Math.PI / 180;

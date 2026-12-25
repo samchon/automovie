@@ -4,21 +4,24 @@ import type { IHumanFaceMotion } from "./IHumanFaceMotion";
  * The motions of the face's skin under its muscles, each at full strength.
  *
  * Twenty-three motions carry the direct channels of the face, for a channel of the left side
- * mirrors the one of the right. The jaw's channels turn its joint (`deriveHumanJawRig`), the lids and
- * the gaze turn about the globe (`HUMAN_LID_LAW`), and `mouthClose` seals the lips
- * (`HUMAN_LIP_CLOSURE`), so none of them has a motion here. What is stated here of the lids is what
- * their closing muscle draws of the skin round them.
+ * mirrors the one of the right. The jaw's channels turn its joint (`deriveHumanJawRig`), the gaze
+ * turns the eyes and takes the lids along (`deriveHumanLidRig`), and `mouthClose` seals the lips
+ * (`HUMAN_LIP_CLOSURE`), so none of them has a motion here. The `shifts` of a motion of the lids are
+ * what its muscle draws of the skin round them, and its `lids` the way of the lids themselves.
  *
  * Derived: the shifts are those of the CC0 face targets of MakeHuman at the same places, over the
  * distance between that head's eyes, rounded to a hundredth. Of the places that a target moves, only
- * those are stated without which the skin between them comes out otherwise.
+ * those are stated without which the skin between them comes out otherwise. The ways of the lids are
+ * the turns that the margins of a sculpted face make about the centre of its globe, over the opening
+ * of that face, rounded to a hundredth.
  *
  * @reference P. Ekman and W. V. Friesen, Facial Action Coding System, 1978: the muscle of each
  *   motion.
  * @reference K. Waters, "A muscle model for animating three-dimensional facial expression",
  *   SIGGRAPH 1987, doi:10.1145/37401.37405: skin that follows the end of a muscle and fades to rest.
  * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2) and
- *   [Anny](https://github.com/naver/anny) (CC0): the measured shifts of their face units
+ *   [Anny](https://github.com/naver/anny) (CC0): the measured shifts of their face units, and the turns of the lids in `eyeWide`,
+ *   `eyeSquint` and `cheekSquint`
  */
 export const HUMAN_FACE_MOTIONS: Readonly<Record<string, IHumanFaceMotion>> = {
   /** Corrugator and depressor of the brow. */
@@ -88,6 +91,7 @@ export const HUMAN_FACE_MOTIONS: Readonly<Record<string, IHumanFaceMotion>> = {
       temple: [0, 0.01, -0.01],
       noseSide: [0, 0, 0],
     },
+    lids: { upper: 0, lower: 0.1 },
   },
 
   /** The palpebral part of the orbicularis of the eye, held. */
@@ -100,19 +104,26 @@ export const HUMAN_FACE_MOTIONS: Readonly<Record<string, IHumanFaceMotion>> = {
       infraorbital: [0, 0.01, 0],
       temple: [0, 0, 0],
     },
+    lids: { upper: 0, lower: 0.27 },
   },
 
   /** The levator of the upper lid, which draws the fold with it. */
-  eyeWide: { sides: "each", shifts: { lidFold: [0, 0.01, 0], browMiddle: [0, 0, 0] } },
+  eyeWide: {
+    sides: "each",
+    shifts: { lidFold: [0, 0.01, 0], browMiddle: [0, 0, 0] },
+    lids: { upper: -0.25, lower: 0 },
+  },
 
   /**
    * The palpebral part of the orbicularis of the eye, closing.
    *
-   * ESTIMATE: half of the measured fall of the fold, for the lid's own turn carries the rest.
+   * ESTIMATE: half of the measured fall of the fold, for the lid's own turn carries the rest. The
+   * upper lid closes the eye alone, as it nearly does in life.
    */
   eyeBlink: {
     sides: "each",
     shifts: { lidFold: [0.02, -0.04, 0], infraorbital: [0, 0.02, 0], browMiddle: [0, 0, 0] },
+    lids: { upper: 1, lower: 0 },
   },
 
   /** The buccinator. */

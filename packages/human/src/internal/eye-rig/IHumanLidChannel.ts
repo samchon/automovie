@@ -1,4 +1,4 @@
-import type { IHumanLidLaw } from "./IHumanLidLaw";
+import type { IHumanFaceMotion } from "../face-motion/IHumanFaceMotion";
 
 /** A channel of one eye's lids. */
 export interface IHumanLidChannel {
@@ -6,5 +6,5 @@ export interface IHumanLidChannel {
   readonly name: string;
 
   /** The lid that it carries farther than every other channel does. */
-  readonly lid: keyof IHumanLidLaw.IShares;
+  readonly lid: keyof IHumanFaceMotion.ILids;
 }

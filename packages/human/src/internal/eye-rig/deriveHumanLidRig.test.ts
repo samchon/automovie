@@ -21,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_FACE_MOTIONS } from "../face-motion/HUMAN_FACE_MOTIONS";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanBone } from "../skin-rig/IHumanBone";
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
@@ -32,7 +33,6 @@ import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { stateHumanSkinRig } from "../skin-rig/stateHumanSkinRig";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
-import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import { humanGazeJoints } from "./humanGazeJoints";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
@@ -412,27 +412,43 @@ describe("deriveHumanLidRig", (): void => {
     assert.ok(distance >= RADIUS, `the chord entered the globe by ${RADIUS - distance} m`);
   });
 
-  /** A symmetric eye with one third of the pupil opening at both flanks. */
-  function blinkSurface(fraction: number, eye: IEye): ReadonlyMap<number, IHumanLidSample> {
+  /**
+   * An eye whose margins open by `half` radians to either side over the pupil and by a share of it at
+   * each sine of a lateral angle, turned by `slant` radians about the gaze. The upper margin has the
+   * first samples and the lower one the rest, without the corners that both share.
+   */
+  function blinkSurface(fraction: number, eye: IEye, { margin = [[-0.6, 0], [-0.3, 1 / 3], [0, 1], [0.3, 1 / 3], [0.6, 0]], half = 0.3, slant = 0 }: {
+    readonly margin?: readonly (readonly [lateral: number, share: number])[];
+    readonly half?: number;
+    readonly slant?: number;
+  } = {}): ReadonlyMap<number, IHumanLidSample> {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids(eye);
     const gap: number = 0.0002;
     const r: number = eye.radius + gap;
     const points: AutoMovieVector3Tuple[] = [];
-    for (const [lateral, elevation] of [
-      [-0.6, 0], [-0.3, 0.1], [0, 0.3], [0.3, 0.1], [0.6, 0],
-      [-0.3, -0.1], [0, -0.3], [0.3, -0.1],
-    ] as const) {
+    for (const [lateral, share] of [
+      ...margin,
+      ...margin.slice(1, -1).map(([at, open]) => [at, -open] as const),
+    ]) {
       const radius: number = r * Math.sqrt(1 - lateral ** 2);
-      points.push([radius * Math.cos(elevation), radius * Math.sin(elevation), r * lateral]);
+      const [up, aside]: [number, number] = [radius * Math.sin(share * half), r * lateral];
+      points.push([
+        radius * Math.cos(share * half),
+        up * Math.cos(slant) - aside * Math.sin(slant),
+        up * Math.sin(slant) + aside * Math.cos(slant),
+      ]);
     }
+    const end: number = margin.length - 1;
+    const upperPath: number[] = margin.map((_, k: number): number => k);
+    const lowerPath: number[] = upperPath.map((k: number): number => k === 0 || k === end ? k : end + k);
     const vertices: number[] = points.map((_: AutoMovieVector3Tuple, v: number): number => v);
     const side: IHumanLidRig.ISide = {
       ...lids.sides[0]!,
       centre: [0, 1.5, 0],
       radius: (): number => eye.radius,
       equator: eye.radius,
-      contact: 0.6 * 180 / Math.PI,
-      margins: [[0, 1, 2, 3, 4], [0, 5, 6, 7, 4]],
+      contact: 2 * half * 180 / Math.PI,
+      margins: [upperPath, lowerPath],
       vertices,
       gaps: new Float64Array(points.length).fill(gap),
     };
@@ -440,7 +456,10 @@ describe("deriveHumanLidRig", (): void => {
       side,
       {
         positions: points.flatMap(([x, y, z]: AutoMovieVector3Tuple): number[] => [x, y + side.centre[1], z]),
-        indices: [0, 1, 5, 1, 2, 5, 5, 2, 6, 6, 2, 7, 7, 2, 3, 3, 4, 7],
+        indices: upperPath.slice(1).flatMap((next: number, k: number): number[] => [
+          ...(k === 0 ? [] : [k, next, lowerPath[k]!]),
+          ...(next === end ? [] : [lowerPath[k]!, next, lowerPath[next]!]),
+        ]),
         coordinates: new Array<number>(3 * points.length).fill(0),
         owners: ["eye.pocket"],
       },
@@ -452,9 +471,8 @@ describe("deriveHumanLidRig", (): void => {
         point: [...p], posed: [...p], gap, upper: 0, lower: 0, conform: 1,
       });
     });
-    const { upper, lower }: typeof HUMAN_LID_LAW.channels.eyeBlink =
-      HUMAN_LID_LAW.channels.eyeBlink;
-    const pitch: number = fraction * 0.3 * (upper - lower) / (upper + lower);
+    const { upper, lower } = HUMAN_FACE_MOTIONS.eyeBlink!.lids!;
+    const pitch: number = fraction * half * (upper - lower) / (upper + lower);
     surface.project(samples, side.radius, fraction, pitch, new Map());
     return samples;
   }
@@ -463,8 +481,7 @@ describe("deriveHumanLidRig", (): void => {
   // two points points to. The lids turn there the shortest way, in proportion to the blink.
   test.each(Object.values(EYES).flatMap((eye) => [0.5, 1].map((weight) => ({ weight, eye }))))("a blink at $weight carries each pair its share of the way to its meeting, globe of $eye.radius m", ({ weight, eye }): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight, eye);
-    const { upper, lower }: typeof HUMAN_LID_LAW.channels.eyeBlink =
-      HUMAN_LID_LAW.channels.eyeBlink;
+    const { upper, lower } = HUMAN_FACE_MOTIONS.eyeBlink!.lids!;
     const share: number = upper / (upper + lower);
     const angle = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => Math.hypot(...measureHumanLidTurn(a, b));
     for (const upperOne of [1, 2, 3]) {
@@ -476,6 +493,25 @@ describe("deriveHumanLidRig", (): void => {
         assert.ok(nclose(angle(posed, point), weight * whole, 1e-12), `vertex ${v} went ${angle(posed, point)} rad`);
         assert.ok(nclose(angle(point, meeting), (1 - weight) * whole, 1e-12), `vertex ${v} left its way`);
       }
+    }
+  });
+
+  // The height is the chord between the margins over the pupil. Each globe comes once more 10 % larger
+  // under the same height, and the lids keep the same millimetres off it.
+  test.each([7, 10, 14].flatMap((height) => [11, 12, 13].flatMap((size) => [0, 10].map((slant) => ({ height, size, slant })))))("a blink shuts an opening of $height mm, slanted by $slant degrees, all along a globe of $size mm", ({ height, size, slant }): void => {
+    const margin = Array.from({ length: 13 }, (_: unknown, k: number): [number, number] =>
+      [(k - 6) / 10, 1 - ((k - 6) / 6) ** 2]);
+    for (const radius of [size / 1000, 1.1 * size / 1000]) {
+      const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(1, { ...EYES.middle, radius }, {
+        margin, half: Math.asin(height / 2000 / radius), slant: slant * Math.PI / 180,
+      });
+      for (let upperOne: number = 1; upperOne < 12; ++upperOne) {
+        const [p, q]: AutoMovieVector3Tuple[] = [upperOne, upperOne + 12].map((v: number): AutoMovieVector3Tuple => samples.get(v)!.point);
+        const open: number = 1000 * Math.hypot(p![0] - q![0], p![1] - q![1], p![2] - q![2]);
+        assert.ok(open < 0.1, `sample ${upperOne} leaves ${open} mm open`);
+      }
+      for (const [v, { point, gap }] of samples)
+        assert.ok(Math.hypot(...point) >= radius + gap - 1e-12, `vertex ${v} lies ${Math.hypot(...point) - radius} m off the globe`);
     }
   });
 

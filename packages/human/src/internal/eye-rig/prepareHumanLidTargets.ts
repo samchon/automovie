@@ -21,8 +21,6 @@ import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { weighHumanExpression } from "../skin-rig/weighHumanExpression";
 import { HUMAN_LID_KEYS } from "./HUMAN_LID_KEYS";
-import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
-import { HUMAN_LID_OUTER } from "./HUMAN_LID_OUTER";
 import type { HumanLidMotion } from "./HumanLidMotion";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
@@ -34,6 +32,7 @@ import type { IHumanLidTargetInput } from "./IHumanLidTargetInput";
 import { listHumanLidGroups } from "./listHumanLidGroups";
 import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 import { listHumanLidMotions } from "./listHumanLidMotions";
+import { listHumanLidShares } from "./listHumanLidShares";
 import { nameHumanLidGroup } from "./nameHumanLidGroup";
 
 /**
@@ -48,7 +47,7 @@ import { nameHumanLidGroup } from "./nameHumanLidGroup";
  * clearance. A bound aperture carries the lining and surrounding
  * skin in globe coordinates. Outside this surface, a vertex follows its
  * radial clearance fully within `INNER` and fades to its turned
- * place at `HUMAN_LID_OUTER`. Read the surface in the turned eye's frame.
+ * place at `OUTER`. Read the surface in the turned eye's frame.
  *
  * Pose space deformation keys that move (Lewis, Cordner and Fong 2000):
  * sample the channels of `listHumanLidKeyRows` at their own weights, with both
@@ -145,7 +144,7 @@ export function prepareHumanLidTargets(
     // Store near vertices in flat typed arrays and deduplicate unique
     // (upper, lower) helper weight pairs once per eye to avoid per-key Sets/Maps.
     const fade = (gap: number): number =>
-      AutoMovieGeometryUnitStepOperations.smoothstepBetween(INNER, HUMAN_LID_OUTER, gap);
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(INNER, OUTER, gap);
     const nearVertsList: number[] = [];
     const nearGapList: number[] = [];
     const nearConformList: number[] = [];
@@ -590,7 +589,7 @@ export function prepareHumanLidTargets(
     // the lids and extend harmonically across the orbital skin patch (zero on
     // the lids' edges, C¹ smooth at the outer rim) so cheekSquint and blink never
     // form a step cliff or diagonal hatching seam along the orbital boundary.
-    for (const channel of Object.keys(HUMAN_LID_LAW.channels)) {
+    for (const [channel] of listHumanLidShares()) {
       const name: string = `${channel}${suffix}`;
       const field: Map<number, AutoMovieVector3Tuple> = carried(name);
       if (surface !== undefined && field.size !== 0) {
@@ -825,6 +824,13 @@ const STILL: IAutoMovieRigidTransform = {
 /**
  * ESTIMATE: the thickness of a lid over the globe, metres, within which a vertex
  * keeps its clearance off the globe fully. It measures the lid, so it does not follow
- * the size of the globe. The brow and the cheek stand off beyond `HUMAN_LID_OUTER`.
+ * the size of the globe. The brow and the cheek stand off beyond `OUTER`.
  */
 const INNER: number = 0.002;
+
+/**
+ * ESTIMATE: the stand-off from the globe at which a vertex no longer conforms to it,
+ * metres. It does not follow the globe either. A larger value draws cheek and brow along
+ * with the lid, and a smaller one folds the skin at the orbital rim.
+ */
+const OUTER: number = 0.004;
