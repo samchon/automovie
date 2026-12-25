@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -12,6 +11,7 @@ import { rodPart } from "../device-parts/rodPart";
 import { declareDrum } from "../drum-kit/declareDrum";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
+import type { InstrumentDimension } from "./InstrumentDimension";
 import { SIDE_DRUM_BUILD } from "./SIDE_DRUM_BUILD";
 import { SIDE_DRUM_COLORS } from "./SIDE_DRUM_COLORS";
 
@@ -167,6 +167,6 @@ export function createSideDrumArchetype(
     },
   };
 }
-type Dimension = AutoMovieArchetypeInstrument.Dimension;
+type Dimension = InstrumentDimension;
 
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

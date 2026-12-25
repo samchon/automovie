@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import { VIOLIN_BUILD } from "../stringed-instruments/VIOLIN_BUILD";
 import { declareViolin } from "../stringed-instruments/declareViolin";
@@ -8,6 +7,7 @@ import { waistUnderBout } from "../stringed-instruments/waistUnderBout";
 import { waistUnderLowerBout } from "../stringed-instruments/waistUnderLowerBout";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
+import type { InstrumentDimension } from "./InstrumentDimension";
 import { VIOLIN_SIZES } from "./VIOLIN_SIZES";
 
 /**
@@ -19,7 +19,7 @@ export function createViolinArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeViolin.Affordance,
-  AutoMovieArchetypeInstrument.Dimension
+  InstrumentDimension
 > {
   const { outline } = { ...VIOLIN_BUILD, ...params.build };
   return declareViolin(params, {

@@ -1,15 +1,19 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
+import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
+import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import type { VIOLIN_SIZES } from "../../internal/instrument-construction/VIOLIN_SIZES";
 import { createViolinArchetype } from "../../internal/instrument-construction/createViolinArchetype";
 import { VIOLIN_BUILD } from "../../internal/stringed-instruments/VIOLIN_BUILD";
 import { VIOLIN_COLORS } from "../../internal/stringed-instruments/VIOLIN_COLORS";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
-import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Declares a violin with its strings, neck and pegs. */
 export namespace AutoMovieArchetypeViolin {
@@ -19,7 +23,7 @@ export namespace AutoMovieArchetypeViolin {
    *
    * The violin lies on its back with the neck along +X and string1, the
    * highest, on its +Z edge. The bow is made separately with
-   * `AutoMovieArchetypeInstrument.createViolinBow`.
+   * `AutoMovieArchetypeViolinBow.create`.
    *
    * @param params The source location, construction sizes and measured overrides.
    * @param seed The compiler seed for unresolved measured dimensions.
@@ -30,7 +34,7 @@ export namespace AutoMovieArchetypeViolin {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeViolin.Affordance,
-    AutoMovieArchetypeInstrument.Dimension
+    InstrumentDimension
   > {
     return createViolinArchetype(params, seed);
   }
@@ -53,6 +57,14 @@ export namespace AutoMovieArchetypeViolin {
     | "scale"
     | "upperBout"
     | "waist";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    INSTRUMENT_BUILD_UNITS;
+
+  /** The published figures of a full-size violin. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    INSTRUMENT_BANDS.violin;
 
   /**
    * The affordance ids. The violin lies on its back with its neck toward `+X`:

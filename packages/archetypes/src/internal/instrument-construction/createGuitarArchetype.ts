@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { GUITAR_BUILD } from "../stringed-instruments/GUITAR_BUILD";
 import { declareGuitar } from "../stringed-instruments/declareGuitar";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
+import type { InstrumentDimension } from "./InstrumentDimension";
 import { guitarLaws } from "./guitarLaws";
 
 /**
@@ -17,7 +17,7 @@ export function createGuitarArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeGuitar.Affordance,
-  AutoMovieArchetypeInstrument.Dimension
+  InstrumentDimension
 > {
   const build = { ...GUITAR_BUILD, ...params.build };
   return declareGuitar(params, build, {

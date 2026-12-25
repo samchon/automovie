@@ -2,23 +2,19 @@ import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { INSTRUMENT_D28_SOURCE } from "./INSTRUMENT_D28_SOURCE";
 import { INSTRUMENT_LUTHIER_SOURCE } from "./INSTRUMENT_LUTHIER_SOURCE";
 import { INSTRUMENT_SONOR_SOURCE } from "./INSTRUMENT_SONOR_SOURCE";
 import { INSTRUMENT_VIOLIN_SOURCE } from "./INSTRUMENT_VIOLIN_SOURCE";
+import type { InstrumentDimension, InstrumentKind } from "./InstrumentDimension";
 
 /**
- * The band of each free dimension of `AutoMovieArchetypeInstrument`, by kind.
+ * The published figures of the instrument families, by kind.
  */
 export const INSTRUMENT_BANDS: Readonly<
   Record<
-    AutoMovieArchetypeInstrument.Kind,
-    Readonly<
-      Partial<
-        Record<AutoMovieArchetypeInstrument.Dimension, IAutoMovieModelValue>
-      >
-    >
+    InstrumentKind,
+    Readonly<Partial<Record<InstrumentDimension, IAutoMovieModelValue>>>
   >
 > = {
   uprightPiano: {},

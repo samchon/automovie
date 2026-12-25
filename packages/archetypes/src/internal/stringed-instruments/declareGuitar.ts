@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -21,11 +20,12 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import type { InstrumentDimension } from "../instrument-construction/InstrumentDimension";
 import { GUITAR_COLORS } from "./GUITAR_COLORS";
 import { bowedOutline } from "./bowedOutline";
 import { declareStrings } from "./declareStrings";
 
-type Dimension = AutoMovieArchetypeInstrument.Dimension;
+type Dimension = InstrumentDimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 

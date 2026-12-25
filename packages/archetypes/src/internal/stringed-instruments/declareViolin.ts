@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -11,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
+import type { InstrumentDimension } from "../instrument-construction/InstrumentDimension";
 import { VIOLIN_BUILD } from "./VIOLIN_BUILD";
 import { VIOLIN_COLORS } from "./VIOLIN_COLORS";
 import { buildBowed } from "./buildBowed";
@@ -128,4 +128,4 @@ export function declareViolin(
   };
 }
 
-type Dimension = AutoMovieArchetypeInstrument.Dimension;
+type Dimension = InstrumentDimension;

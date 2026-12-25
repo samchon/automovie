@@ -1,12 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
+import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
 import { UPRIGHT_PIANO_BUILD } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_BUILD";
 import { UPRIGHT_PIANO_COLORS } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_COLORS";
-import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Declares an upright piano whose keys, pedals and lids move. */
 export namespace AutoMovieArchetypeUprightPiano {
@@ -27,7 +29,7 @@ export namespace AutoMovieArchetypeUprightPiano {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeUprightPiano.Affordance,
-    AutoMovieArchetypeInstrument.Dimension
+    InstrumentDimension
   > {
     return createUprightPianoArchetype(params, seed);
   }
@@ -63,6 +65,10 @@ export namespace AutoMovieArchetypeUprightPiano {
     | "mass"
     | "octave"
     | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    INSTRUMENT_BUILD_UNITS;
 
   /**
    * The affordance ids. The keyboard faces `+Z`, and a player facing it along

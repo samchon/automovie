@@ -1,13 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
+import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
+import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createGuitarArchetype } from "../../internal/instrument-construction/createGuitarArchetype";
 import { GUITAR_BUILD } from "../../internal/stringed-instruments/GUITAR_BUILD";
 import { GUITAR_COLORS } from "../../internal/stringed-instruments/GUITAR_COLORS";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
-import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Declares a steel-string guitar with frets, strings and tuning pegs. */
 export namespace AutoMovieArchetypeGuitar {
@@ -29,7 +33,7 @@ export namespace AutoMovieArchetypeGuitar {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGuitar.Affordance,
-    AutoMovieArchetypeInstrument.Dimension
+    InstrumentDimension
   > {
     return createGuitarArchetype(params, seed);
   }
@@ -56,6 +60,14 @@ export namespace AutoMovieArchetypeGuitar {
     | "guitarFirstFret"
     | "guitarFretStart"
     | "guitarFretSpan";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    INSTRUMENT_BUILD_UNITS;
+
+  /** The published figures of a guitar. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    INSTRUMENT_BANDS.guitar;
 
   /**
    * The affordance ids. The guitar lies on its back with its neck toward `+X`,

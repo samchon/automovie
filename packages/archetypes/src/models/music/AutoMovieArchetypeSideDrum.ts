@@ -1,13 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
+import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
+import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { SIDE_DRUM_BUILD } from "../../internal/instrument-construction/SIDE_DRUM_BUILD";
 import { SIDE_DRUM_COLORS } from "../../internal/instrument-construction/SIDE_DRUM_COLORS";
 import { createSideDrumArchetype } from "../../internal/instrument-construction/createSideDrumArchetype";
 import type { AutoMovieArchetypeDrumKit } from "./AutoMovieArchetypeDrumKit";
-import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Declares a side drum with its two skins, hoops and snares. */
 export namespace AutoMovieArchetypeSideDrum {
@@ -27,7 +31,7 @@ export namespace AutoMovieArchetypeSideDrum {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSideDrum.Affordance,
-    AutoMovieArchetypeInstrument.Dimension
+    InstrumentDimension
   > {
     return createSideDrumArchetype(params, seed);
   }
@@ -38,6 +42,14 @@ export namespace AutoMovieArchetypeSideDrum {
    * shell's.
    */
   export type Dimension = "depth" | "diameter" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    INSTRUMENT_BUILD_UNITS;
+
+  /** The published figures of a side drum. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    INSTRUMENT_BANDS.sideDrum;
 
   /**
    * The affordance ids, each an unrotated frame with `+Y` up:

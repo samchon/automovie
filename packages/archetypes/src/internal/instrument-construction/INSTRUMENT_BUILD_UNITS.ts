@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import type { InstrumentDimension } from "./InstrumentDimension";
 
 /** Each instrument dimension's unit. */
 export const INSTRUMENT_BUILD_UNITS: Readonly<
-  Record<AutoMovieArchetypeInstrument.Dimension, AutoMovieModelUnit>
+  Record<InstrumentDimension, AutoMovieModelUnit>
 > = {
   height: "m",
   width: "m",
