@@ -118,8 +118,10 @@ export function suppliedWearer(
   }
   if (rings) {
     for (const [name, ring] of Object.entries(rings)) {
+      if (ring === undefined) continue;
       const frontLen: number = Math.hypot(ring.front.x, ring.front.y, ring.front.z);
       if (
+        !name.trim() ||
         ring.points.length < 3 ||
         ring.line.length < 2 ||
         !ring.points.every(validVec) ||

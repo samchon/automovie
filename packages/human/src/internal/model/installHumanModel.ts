@@ -1134,7 +1134,7 @@ function unavailable(
   };
 }
 
-/** Tell that the masses of a person whose joints were measured come from a prior, where no part was weighed. */
+/** Tell that the masses of a person whose joints were measured come from part volumes, where no part was weighed. */
 function unweighedParts(
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>,
 ): readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] {
@@ -1147,7 +1147,7 @@ function unweighedParts(
   return [{
     ...humanFinding("human.segments", "unsupported", ["segmentMasses"],
       "measured masses for every physical carrier, including the fingers",
-      "The joints of this person were measured, but no part was weighed. A prior gives the masses."),
+      "The joints of this person were measured, but no part was weighed. Part volumes distribute the masses."),
     severity: "warning",
   }];
 }

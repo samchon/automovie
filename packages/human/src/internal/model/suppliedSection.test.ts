@@ -66,6 +66,11 @@ test("a supplied surface preserves declared joint pairs, frames and rings, and r
       badOri: { x: 0, y: 0, z: 0, w: 0 },
     },
     rings: {
+      " ": {
+        points: [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }],
+        line: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+        front: { x: 0, y: 0, z: 1 },
+      },
       short: { points: [{ x: 0, y: 0, z: 0 }], line: [{ x: 0, y: 0, z: 0 }], front: { x: 0, y: 0, z: 1 } },
       zeroFront: {
         points: [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }],
@@ -83,8 +88,14 @@ test("a supplied surface preserves declared joint pairs, frames and rings, and r
       ["wearer", "frames", "badPos"],
       ["wearer", "frames", "badRot"],
       ["wearer", "orientation", "badOri"],
+      ["wearer", "rings", " "],
       ["wearer", "rings", "short"],
       ["wearer", "rings", "zeroFront"],
     ],
   );
+  const sparse = suppliedWearer({
+    ...surface,
+    rings: { trunk: rings.trunk, omitted: undefined as unknown as (typeof rings)["trunk"] },
+  });
+  assert.ok(sparse.success);
 });

@@ -27,13 +27,13 @@ A session of `@automovie/compiler` builds the body from the same parameters. `@a
 
 ## Upgrading an older production
 
-Eleven things change on a realistic skin that an older production already describes.
+Twelve things change on a realistic skin that an older production already describes.
 
 - `appearance.skin.seed` now also places the uneven colour of the face, so a production that states a seed gets another arrangement of the same strength. Leave the seed out to keep the arrangement of older versions.
 - The colour of the lips continues a few millimetres behind their edge, so the narrow gap between resting lips follows the person's own colour.
 - The lighter skin of palms and soles passes into the skin around it over a soft band. It ended at a hard edge before.
 - Freckles, moles and spots that overlap no longer become darker than the `contrast` that you state for one of them.
-- `appearance.skin.freckles`, `moles` and `acne` are gone. State `marks.freckle`, `marks.mole` and `marks.blemish` instead, whose `amount` runs from 0 to 1, and place a single mark with `placed`.
+- `appearance.skin.freckles`, `moles` and `acne` are gone. State `marks.freckle`, `marks.mole` and `marks.blemish` instead, whose `amount` runs from 0 to 1, and place a single mark with `placed`. Saved schema version 1 identities still open through `AutoMovieHumanParameters.decode(text, "auto")`, which maps `freckles`, `moles`, `acne` and a flat `head.face.eyeGlobe` to their version 2 fields beside the schema finding.
 - The skin under the eyes is as dark as before, and slightly redder than the cheek instead of greyer.
 - The lips pass into the skin around them over a millimetre or two, without the pale specks that could show inside their edge.
 - A nail ends in a narrow light edge that follows its own border. A blunt white patch stood at its tip before.
