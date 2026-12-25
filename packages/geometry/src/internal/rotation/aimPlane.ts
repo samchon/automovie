@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations";
 import * as V from "../vectors/vector3";
 import * as Q from "./quaternion";
 import { RAD2DEG } from "./quaternion/RAD2DEG";
@@ -23,7 +24,7 @@ export function aimPlane(
 ): IAutoMovieQuaternion {
   const aim: IAutoMovieQuaternion = shortestArcBetween(ray, direction);
   const aligned: IAutoMovieVector3 = Q.rotateVector(aim, normal);
-  const roll: number = Math.atan2(
+  const roll: number = atan2Binary64(
     V.dot(V.cross(direction, aligned), desired),
     V.dot(aligned, desired),
   );

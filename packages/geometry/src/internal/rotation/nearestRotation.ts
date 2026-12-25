@@ -1,7 +1,9 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { normalize } from "./quaternion";
+import { readBasisQuaternion } from "./readBasisQuaternion";
 
 /**
  * The closest proper rotation `R = U diag(1, 1, det(U V^T)) V^T` to a row-major
@@ -70,7 +72,7 @@ export function nearestRotation(
   if (s1 + detSign * s2 <= apart * s0) return null;
 
   const u0Raw = mv(0);
-  const u0Len: number = Math.hypot(u0Raw[0], u0Raw[1], u0Raw[2]);
+  const u0Len: number = hypotBinary64(u0Raw[0], u0Raw[1], u0Raw[2]);
   if (u0Len <= 0) return null;
   const u0: [number, number, number] = [
     u0Raw[0] / u0Len,
@@ -86,7 +88,7 @@ export function nearestRotation(
     u1Raw[1] - dot01 * u0[1],
     u1Raw[2] - dot01 * u0[2],
   ];
-  const u1Len: number = Math.hypot(u1Orth[0], u1Orth[1], u1Orth[2]);
+  const u1Len: number = hypotBinary64(u1Orth[0], u1Orth[1], u1Orth[2]);
   if (u1Len <= weldDistance(s0)) return null;
   const u1: [number, number, number] = [
     u1Orth[0] / u1Len,
@@ -109,7 +111,15 @@ export function nearestRotation(
         u2[row]! * V[3 * col + 2]!;
     }
   }
-  return matrix3ToQuaternion(R);
+  return readBasisQuaternion(
+    R[0]!, R[3]!, R[6]!,
+    R[1]!, R[4]!, R[7]!,
+    R[2]!, R[5]!, R[8]!,
+    // Of both signs of one rotation the one with a scalar part of 0 or more.
+    (x, y, z, w) =>
+      normalize(w < 0 ? { x: -x, y: -y, z: -z, w: -w } : { x, y, z, w }),
+    undefined,
+  );
 }
 
 /**
@@ -174,39 +184,4 @@ function jacobiSymmetric3(aIn: ArrayLike<number>): {
     }
   }
   return { d: new Float64Array([A[0]!, A[4]!, A[8]!]), V };
-}
-
-function matrix3ToQuaternion(R: readonly number[]): IAutoMovieQuaternion {
-  // Shepperd's method on proper orthogonal 3x3 row-major matrix R.
-  const r00 = R[0]!, r01 = R[1]!, r02 = R[2]!;
-  const r10 = R[3]!, r11 = R[4]!, r12 = R[5]!;
-  const r20 = R[6]!, r21 = R[7]!, r22 = R[8]!;
-  const trace: number = r00 + r11 + r22;
-  let x: number, y: number, z: number, w: number;
-  if (trace > 0) {
-    const s: number = 2 * Math.sqrt(trace + 1);
-    w = 0.25 * s;
-    x = (r21 - r12) / s;
-    y = (r02 - r20) / s;
-    z = (r10 - r01) / s;
-  } else if (r00 > r11 && r00 > r22) {
-    const s: number = 2 * Math.sqrt(1 + r00 - r11 - r22);
-    w = (r21 - r12) / s;
-    x = 0.25 * s;
-    y = (r01 + r10) / s;
-    z = (r02 + r20) / s;
-  } else if (r11 > r22) {
-    const s: number = 2 * Math.sqrt(1 + r11 - r00 - r22);
-    w = (r02 - r20) / s;
-    x = (r01 + r10) / s;
-    y = 0.25 * s;
-    z = (r12 + r21) / s;
-  } else {
-    const s: number = 2 * Math.sqrt(1 + r22 - r00 - r11);
-    w = (r10 - r01) / s;
-    x = (r02 + r20) / s;
-    y = (r12 + r21) / s;
-    z = 0.25 * s;
-  }
-  return normalize(w < 0 ? { x: -x, y: -y, z: -z, w: -w } : { x, y, z, w });
 }

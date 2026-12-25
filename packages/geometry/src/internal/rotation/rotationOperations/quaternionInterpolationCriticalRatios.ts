@@ -1,5 +1,10 @@
 import { type IAutoMovieQuaternion } from "@automovie/interface";
 
+import {
+  acosBinary64,
+  atan2Binary64,
+  sinBinary64,
+} from "../../binary64/binary64Operations";
 import { repeats } from "../../numeric-search/repeats";
 import { QUATERNION_NLERP_DOT_THRESHOLD } from "../QUATERNION_NLERP_DOT_THRESHOLD";
 
@@ -52,13 +57,13 @@ export function quaternionInterpolationCriticalRatios(
         found.push((left[index]! * ad - difference[index]! * aa) / denominator);
     }
   } else {
-    const theta: number = Math.acos(dot);
-    const sine: number = Math.sin(theta);
+    const theta: number = acosBinary64(dot);
+    const sine: number = sinBinary64(theta);
     for (let index: number = 0; index < 4; index++) {
       const cosineCoefficient: number = left[index]!;
       const sineCoefficient: number =
         (right[index]! - cosineCoefficient * dot) / sine;
-      let angle: number = Math.atan2(sineCoefficient, cosineCoefficient);
+      let angle: number = atan2Binary64(sineCoefficient, cosineCoefficient);
       if (angle <= 0) angle += Math.PI;
       found.push(angle / theta);
     }

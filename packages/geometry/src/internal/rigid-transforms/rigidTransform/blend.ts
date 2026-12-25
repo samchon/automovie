@@ -4,6 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations";
+
 /**
  * Blend frames by weight into one frame: the dual quaternion linear blend
  * divided by the length of its rotation, each rotation first turned to the
@@ -48,7 +50,7 @@ export function blend(
     dz += w * (t.x * q.y - t.y * q.x + t.z * q.w);
     dw += w * (-t.x * q.x - t.y * q.y - t.z * q.z);
   }
-  const length: number = Math.hypot(rx, ry, rz, rw);
+  const length: number = hypotBinary64(rx, ry, rz, rw);
   const square: number = length * length;
   const position: IAutoMovieVector3 = {
     x: (rw * dx - dw * rx + ry * dz - rz * dy) / square,

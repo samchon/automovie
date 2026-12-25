@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Write the shortest rotation vector of a unit quaternion, in radians.
@@ -23,7 +23,7 @@ export function vectorOfTurn(
   const length: number = Math.sqrt(x * x + y * y + z * z);
   const sign: number = w < 0 ? -1 : 1;
   const factor: number = length > 0
-    ? (2 * sign * AutoMovieGeometryMath.atan2(length, sign * w)) / length
+    ? (2 * sign * atan2Binary64(length, sign * w)) / length
     : 2 * sign;
   out[at] = factor * x;
   out[at + 1] = factor * y;

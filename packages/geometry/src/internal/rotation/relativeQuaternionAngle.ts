@@ -1,5 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
+
 /**
  * Original Hamilton component association and stable relative-angle formula.
  * The first quaternion is given as completed scalars, the second as a record;
@@ -16,5 +18,5 @@ export function relativeQuaternionAngle(
   const y: number = aw * b.y - ax * b.z + ay * b.w + az * b.x;
   const z: number = aw * b.z + ax * b.y - ay * b.x + az * b.w;
   const w: number = aw * b.w - ax * b.x - ay * b.y - az * b.z;
-  return 2 * Math.atan2(Math.hypot(x, y, z), Math.abs(w));
+  return 2 * atan2Binary64(hypotBinary64(x, y, z), Math.abs(w));
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Write the unit quaternion x, y, z, w of a rotation vector in radians.
@@ -20,10 +20,10 @@ export function turnOfVector(
   const angle: number = Math.sqrt(x * x + y * y + z * z);
   const half: number = angle / 2;
   const factor: number = angle > 0
-    ? AutoMovieGeometryMath.sin(half) / angle
+    ? sinBinary64(half) / angle
     : 0.5;
   out[at] = factor * x;
   out[at + 1] = factor * y;
   out[at + 2] = factor * z;
-  out[at + 3] = AutoMovieGeometryMath.cos(half);
+  out[at + 3] = cosBinary64(half);
 }

@@ -1,5 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { acosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 import { QUATERNION_NLERP_DOT_THRESHOLD } from "../QUATERNION_NLERP_DOT_THRESHOLD";
 import { readNormalizedQuaternionScalars } from "../readNormalizedQuaternionScalars";
 import { create } from "./create";
@@ -45,11 +46,11 @@ export function prepareSlerp(
         undefined,
       );
   }
-  const theta: number = Math.acos(shortestCosine);
-  const sine: number = Math.sin(theta);
+  const theta: number = acosBinary64(shortestCosine);
+  const sine: number = sinBinary64(theta);
   return (ratio: number): IAutoMovieQuaternion => {
-    const wa: number = Math.sin((1 - ratio) * theta) / sine;
-    const wb: number = Math.sin(ratio * theta) / sine;
+    const wa: number = sinBinary64((1 - ratio) * theta) / sine;
+    const wb: number = sinBinary64(ratio * theta) / sine;
     // acos loses relative accuracy as cos approaches the switch threshold, so
     // the weights alone leave a norm error near 1e-13; normalize like nlerp.
     return readNormalizedQuaternionScalars(

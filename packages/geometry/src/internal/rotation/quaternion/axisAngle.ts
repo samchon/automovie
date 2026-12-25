@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { quaternionNormalizationDivisor } from "../quaternionNormalizationDivisor";
-import { DEG2RAD } from "./DEG2RAD";
 import { identity } from "./identity";
+import { turnAboutScaledAxis } from "./turnAboutScaledAxis";
 
 /**
  * Build a right-handed axis-angle rotation quaternion directly without
@@ -23,15 +23,7 @@ export function axisAngle(
   const dy: number = y / divisor;
   const dz: number = z / divisor;
   const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (length === 0) return identity();
-  if (angleDeg === 0 && 1 / angleDeg > 0)
-    return { x: dx * 0, y: dy * 0, z: dz * 0, w: 1 };
-  const half: number = (angleDeg * DEG2RAD) / 2;
-  const s: number = length === 1 ? Math.sin(half) : Math.sin(half) / length;
-  return {
-    x: dx * s,
-    y: dy * s,
-    z: dz * s,
-    w: Math.cos(half),
-  };
+  return length === 0
+    ? identity()
+    : turnAboutScaledAxis({ x: dx, y: dy, z: dz }, length, angleDeg);
 }
