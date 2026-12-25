@@ -1,0 +1,98 @@
+import type { IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieRigSolidMesh } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import { buildSurfaceTree } from "./buildSurfaceTree";
+import { createClearanceWorkspace } from "./createClearanceWorkspace";
+import { prepareClearanceReader } from "./prepareClearanceReader";
+import { searchSurfaces } from "./searchSurfaces";
+
+const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+const QUARTER_Z: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+
+function boxShell(x: number, y: number, z: number): IAutoMovieRigSolidMesh {
+  return {
+    kind: "mesh",
+    id: "shell",
+    material: "stone",
+    closed: true,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+    positions: Float64Array.from({ length: 24 }, (_, index) =>
+      [x, y, z][index % 3]! * ((index / 3) & (1 << (index % 3)) ? 1 : -1),
+    ),
+    indices: Uint32Array.from(
+      [
+        [0, 4, 6, 2],
+        [1, 3, 7, 5],
+        [0, 1, 5, 4],
+        [2, 6, 7, 3],
+        [0, 2, 3, 1],
+        [4, 5, 7, 6],
+      ].flatMap(([a = 0, b = 0, c = 0, d = 0]) => [a, b, c, a, c, d]),
+    ),
+  };
+}
+
+describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
+  test("searchSurfaces matches rotated mesh separation and rejects roots beyond within", (): void => {
+    const triA = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
+    const triB = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
+    const treeA = buildSurfaceTree(triA);
+    const treeB = buildSurfaceTree(triB);
+    const work = createClearanceWorkspace([]);
+
+    // Rotate A by +90 deg about Z (maps +X to +Y, +Y to -X) at (0, 0, 0); place B at (0, 0, 0.5).
+    const places = Float64Array.of(0, 0, 0, QUARTER_Z.x, QUARTER_Z.y, QUARTER_Z.z, QUARTER_Z.w, 0, 0, 0.5, 0, 0, 0, 1);
+    const hit = searchSurfaces(treeA, 0, treeB, 7, places, 2, -Infinity, work);
+    assert.ok(Math.abs(hit - 0.5) < 1e-12, `expected 0.5, got ${hit}`);
+
+    // Root reject when within is smaller than root-sphere separation.
+    const farPlaces = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 10, 0, 0, 0, 0, 0, 1);
+    const rejected = searchSurfaces(treeA, 0, treeB, 7, farPlaces, 0.5, -Infinity, work);
+    assert.equal(rejected, Infinity);
+  });
+
+  test("readClearances prunes with gap + near and matches prepareClearanceReader across poses", (): void => {
+    // Two long thin shells whose bounding balls overlap even when true separation is 0.4 m.
+    const longBox: IAutoMovieRigSolid = boxShell(2, 0.05, 0.05);
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [longBox] },
+        { parent: -1, line: null, solids: [longBox] },
+      ],
+    });
+    assert.ok(prepared.success);
+    const reader = prepareClearanceReader(prepared.value);
+    const pair = { type: "apart" as const, a: 0, b: 1, gap: 0.05 };
+
+    // True distance along Y is 0.5 - 0.1 = 0.4 m, while bounding balls overlap (radius ~2 m).
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0.5, 0, 0, 0, 0, 1);
+    // Pruned with near = 0.2 -> gap + near = 0.25 < 0.4 -> returns conservative lower bound >= 0.25, exact = false.
+    const pruned = AutoMoviePhysicsClearanceReading.read({
+      bodies: prepared.value,
+      pairs: [pair],
+      places,
+      near: 0.2,
+    });
+    assert.ok(pruned.success);
+    assert.equal(pruned.value[0]!.exact, false);
+    assert.ok(pruned.value[0]!.distance >= 0.25 && pruned.value[0]!.distance <= 0.4 + 1e-9);
+
+    const preparedPruned = reader.readPair("apart", 0, 1, 0.05, places, 0.2);
+    assert.deepEqual(preparedPruned, pruned.value[0]);
+
+    // Unpruned with near = 0.5 -> gap + near = 0.55 > 0.4 -> exact distance 0.4.
+    const exact = AutoMoviePhysicsClearanceReading.read({
+      bodies: prepared.value,
+      pairs: [pair],
+      places,
+      near: 0.5,
+    });
+    assert.ok(exact.success);
+    assert.equal(exact.value[0]!.exact, true);
+    assert.ok(Math.abs(exact.value[0]!.distance - 0.4) < 1e-9);
+    assert.deepEqual(reader.readPair("apart", 0, 1, 0.05, places, 0.5), exact.value[0]);
+  });
+});

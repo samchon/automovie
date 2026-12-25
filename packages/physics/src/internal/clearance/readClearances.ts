@@ -92,13 +92,25 @@ export function readClearances({
   }
 
   const solids: Map<number, IClearanceSolid[]> = new Map();
+  const spreads: Map<number, number> = new Map();
   for (const [number, { a, b }] of pairs.entries())
     for (const link of [a, b])
-      if (!lost.has(number) && !solids.has(link))
-        solids.set(link, gatherClearanceSolids(bodies, link));
+      if (!lost.has(number) && !solids.has(link)) {
+        const gathered: IClearanceSolid[] = gatherClearanceSolids(bodies, link);
+        solids.set(link, gathered);
+        spreads.set(
+          link,
+          gathered.reduce(
+            (most, solid) =>
+              solid.type === "convex" ? Math.max(most, solid.spread) : most,
+            0,
+          ),
+        );
+      }
   const work: IClearanceWorkspace = createClearanceWorkspace(
     [...solids.values()].flat(),
   );
+  const ball: IClearanceReadout = createClearanceReadout();
   if (errors.length > 0)
     return { success: false, value: pairs.map((
     pair,
@@ -109,13 +121,21 @@ export function readClearances({
   function read(
     { type, a, b, gap }: AutoMoviePhysicsClearanceReading.IProps["pairs"][number],
   ): AutoMoviePhysicsClearanceReading.IReading {
-    const ball: IClearanceReadout = createClearanceReadout();
+    const within: number = near === undefined ? Infinity : gap + near;
     const far: boolean = near !== undefined &&
-      readBallDistance(type, bodies.balls, a, b, places, ball) >= gap + near;
+      readBallDistance(type, bodies.balls, a, b, places, ball) >= within;
     const { best } = work;
-    if (!far)
-      readLinkDistance(type, solids.get(a)!, 7 * a, solids.get(b)!, 7 * b, places, Infinity, work);
-    const { normal, pointA, pointB } = far ? ball : best;
+    const hit: boolean = !far &&
+      readLinkDistance(type, solids.get(a)!, 7 * a, solids.get(b)!, 7 * b, places, within, work);
+    if (far || !hit)
+      return {
+        distance: far ? ball.near : within,
+        exact: false,
+        pointA: { ...ball.pointA },
+        pointB: { ...ball.pointB },
+        normal: { ...ball.normal },
+      };
+    const { normal, pointA, pointB } = best;
     // A depth that is there stands for one that is only not passed.
     const apart: number = (pointB.x -
       pointA.x) * normal.x +
@@ -124,21 +144,12 @@ export function readClearances({
       (pointB.z -
       pointA.z) * normal.z;
     return {
-      distance: far ? ball.near : apart,
+      distance: apart,
       // Adding a spread and taking it away again may round.
-      exact: !far && best.far - best.near <= roundness(a) + roundness(b) + 4 * Number.EPSILON * Math.abs(best.near),
+      exact: best.far - best.near <= spreads.get(a)! + spreads.get(b)! + 4 * Number.EPSILON * Math.abs(best.near),
       pointA: { ...pointA },
       pointB: { ...pointB },
       normal: { ...normal },
     };
-  }
-
-  /** Metres by which the prisms of a link stand out of its cylinders at most. */
-  function roundness(link: number): number {
-    return solids.get(link)!.reduce(
-      (most, solid) =>
-        solid.type === "convex" ? Math.max(most, solid.spread) : most,
-      0,
-    );
   }
 }
