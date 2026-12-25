@@ -22,38 +22,38 @@ Unproven at the declaration. `rail` (src/geometry/solid/AutoMovieGeometrySolidCl
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rail` holds 38 declarations (892 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidClip.ts:83 and record the finding.
+The call closure (`rail`, `solidClipRail`, `solidClipSeam`, `solidSurfacePoint`, `solidMeshWrite*`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `rail` (src/geometry/solid/AutoMovieGeometrySolidClip.ts:83) is decided solely by the supplied body, join callback, columns, face index map and count.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rail` holds 38 declarations (892 lines) and was not read in full. 2 of 38 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-6` (src/internal/solid-rail/solidClipRail.ts:160), `40` (src/internal/solid-rail/SOLID_CLIP_BISECTIONS.ts:1), `1e-2` (src/internal/solid-rail/SOLID_CLIP_CROSSING.ts:1), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rail`, `solidClipRail`, `solidClipSeam`, `solidSurfacePoint`, `solidMeshWrite*`, `hypotBinary64`) was read in full. Method: bisection of face-crossing parameters across column intervals (`SOLID_CLIP_BISECTIONS = 40`, early bracket exit at `1e-6` of a column, world crossing slack `SOLID_CLIP_CROSSING = 1e-2` mm and shared-seam sagitta test `solidClipSeam`), staging all vertices before writing to the body mesh. Missing adjacent samples or unresolved gaps return explicit geometry refusal findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `rail` (src/geometry/solid/AutoMovieGeometrySolidClip.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidClip.ts:83 and name it here.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidClip.test.ts` across curved beam-post fixtures, multi-face seam crossings, scaled rotated charts (`0.5`, `4`) and refusal cases for missing crossing samples and separated ends without a shared seam.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidClip.ts#AutoMovieGeometrySolidClip.trim
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `trim` holds 91 declarations (2157 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidClip.ts:104 and record the finding.
+The call closure (`trim`, `solidClipTrim`, `solidClipClip`, `solidClipClipPair`, `nearestCycle`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `trim` (src/geometry/solid/AutoMovieGeometrySolidClip.ts:104) is decided solely by the supplied body faces, rail points, blend face index and cycle kind.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `trim` holds 91 declarations (2157 lines) and was not read in full. 13 of 91 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.25` (src/internal/solid-rail/SOLID_CLIP_SIDE.ts:1), `1e-12` (src/internal/solid-rail/SOLID_CLIP_SNAP.ts:1), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (25 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`trim`, `solidClipTrim`, `solidClipClip`, `solidClipClipPair`, `nearestCycle`, `refuseGeometry`) was read in full. Method: Weiler-Atherton boundary clipping (SIGGRAPH 1977) splitting host cycles at crossing vertices snapped within relative chart tolerance `SOLID_CLIP_SNAP = 1e-12` and selecting the kept arc via `SOLID_CLIP_SIDE = 0.25` unit-world-speed side probes. Orphan runs not belonging to a single face or unpaired cross-band runs return explicit geometry refusal findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `trim` (src/geometry/solid/AutoMovieGeometrySolidClip.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidClip.ts:104 and name it here.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidClip.test.ts` across single-face holes, multi-face seam crossings, exact chart snapping, scaled rotated charts (`0.5`, `4`) and refusal on runs lying on no single face.
 
-- satisfied: false
+- satisfied: true

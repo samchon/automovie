@@ -62,7 +62,7 @@ export function solidChainSurface(
     j.t,
   );
   const size: number = hypotBinary64(normal[0], normal[1], normal[2]);
-  if (size <= 0)
+  if (!(size > 0) || !Number.isFinite(size))
     return refuseGeometry("surface", "The chain has no regular tangent plane at its middle station.");
   let sign: 1 | -1;
   if (chain.orientation !== undefined) {
@@ -93,7 +93,7 @@ export function solidChainSurface(
       centre,
     );
     const facing: number = AutoMovieGeometrySolidVector.dot(normal, out);
-    if (Math.abs(facing) <= 0)
+    if (!Number.isFinite(facing) || Math.abs(facing) <= 0)
       return refuseGeometry("surface", "The middle station's radial direction cannot identify the outward normal.");
     sign = facing > 0 !== (chain.mirrored === true) ? 1 : -1;
   }
@@ -170,7 +170,7 @@ export function solidChainSurface(
     domain,
     orientation: sign,
     point: (u, v) => {
-      if (u < domain[0] || u > domain[1])
+      if (!Number.isFinite(u) || u < domain[0] || u > domain[1])
         return refuseGeometry(
           "surface",
           "The requested point is outside the loft's owned original domain.",
@@ -198,7 +198,7 @@ export function solidChainSurface(
           };
     },
     jet: (u, v) => {
-      if (u < domain[0] || u > domain[1])
+      if (!Number.isFinite(u) || u < domain[0] || u > domain[1])
         return refuseGeometry(
           "surface",
           "The requested jet is outside the loft's owned original domain.",
@@ -223,7 +223,7 @@ export function solidChainSurface(
       u: number,
       v: number,
     ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
-      if (u < domain[0] || u > domain[1])
+      if (!Number.isFinite(u) || u < domain[0] || u > domain[1])
         return refuseGeometry(
           "surface",
           "The requested jet is outside the loft's owned original domain.",

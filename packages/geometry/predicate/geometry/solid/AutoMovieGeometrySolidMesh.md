@@ -14,46 +14,46 @@ The call closure (`create`, `solidMeshCreate`) was read in full. Method: allocat
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `create` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-body/solidBodyMergeReverses.test.ts, src/internal/solid-chart-mesh/fairSolidMesh.test.ts, src/internal/solid-construction/restoreConstructionState.test.ts and 10 more). Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidMesh.ts:16 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidMesh.test.ts` (detached empty buffer allocation and integration with `face` and `evaluate` across unrelated scales and rotated axes).
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidMesh.ts#AutoMovieGeometrySolidMesh.evaluate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `evaluate` holds 4 declarations (66 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidMesh.ts:32 and record the finding.
+The call closure (`evaluate`, `solidMeshEvaluate`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `evaluate` (src/geometry/solid/AutoMovieGeometrySolidMesh.ts:32) is decided solely by the supplied mesh buffers and vertex index.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `evaluate` holds 4 declarations (66 lines) and was not read in full. 0 of 4 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`evaluate`, `solidMeshEvaluate`, `refuseGeometry`) was read in full. Method: stride-3 coordinate lookup (`3 * index`) delegating to the registered vertex owner's `point(u, v)` evaluator, returning a refusal finding when no owner or chart coordinate exists at that index. No constant beyond stride `3` or heuristic tolerance appears.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `evaluate` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidMesh.ts:32 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidMesh.test.ts` across scaled and rotated flat and cylindrical faces, including refusal cases for empty mesh, negative, out-of-range, fractional and `NaN` indices.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidMesh.ts#AutoMovieGeometrySolidMesh.face
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `face` holds 323 declarations (10679 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidMesh.ts:24 and record the finding.
+The call closure (`face`, `solidMeshFace`, `gridSolidMesh`, `solidMeshPlanTriangulate`, `openSolidMesh`, `solidMeshIncidence`, `solidMeshWrite*`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `face` (src/geometry/solid/AutoMovieGeometrySolidMesh.ts:24) is decided solely by the supplied mesh, face specification and analytic surface callbacks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `face` holds 323 declarations (10679 lines) and was not read in full. 30 of 323 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/solid-chart-mesh/gridSolidMesh.ts:165), `4` (src/internal/solid-chart-mesh/gridSolidMesh.ts:335), `4096` (src/internal/solid-mesh/solidMeshPlanTriangulate.ts:61), `0.9` (src/internal/solid-chart-mesh/GRID_SOLID_MESH_BEND.ts:22) (111 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`face`, `solidMeshFace`, `gridSolidMesh`, `solidMeshPlanTriangulate`, `openSolidMesh`, `solidMeshIncidence`, `solidMeshWrite*`) was read in full. Method: chart-grid sampling, constrained Delaunay / ear-clipping triangulation with periodic lifting and directed-incidence ledger validation, emitting canonical sorted vertex triples only after all checks succeed. Named work caps (`4096` split limit, `GRID_SOLID_MESH_BEND` = `0.9` cosine threshold) return explicit geometry refusal findings rather than silently corrupting the mesh.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `face` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-mesh/solidMeshFace.test.ts). Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidMesh.ts:24 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidMesh.test.ts` across scaled (`0.5`, `4`) and rotated planar and periodic cylindrical faces, plus refusal on invalid authoritative trim vertex IDs.
 
-- satisfied: false
+- satisfied: true

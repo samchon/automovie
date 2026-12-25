@@ -77,8 +77,10 @@ export function solidIntersectionTraceCreate(
   }
   if (part.period === undefined)
     return report("periodic part", `${part.name} has no periodic phase`);
-  if (count < 8)
+  if (!Number.isInteger(count) || count < 8)
     return report("trace count", `${count} points per turn, under 8`);
+  if (!Number.isFinite(tolerance) || tolerance <= 0)
+    return report("tolerance", `trace tolerance ${tolerance} must be positive and finite`);
 
   /*
    * One full parameter turn in radians.

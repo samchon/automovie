@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `advance` holds 66 declarations (1780 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidTraceSolve.ts:286 and record the finding.
+The call closure (`advance`, `solidTraceSolveAdvance`, `solidTraceSolveSolve`, `solidTraceSolveSolveOn`, `hypotBinary64`, `recordSolidTraceFailure`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `advance` (src/geometry/solid/AutoMovieGeometrySolidTraceSolve.ts:286) is decided solely by its supplied surfaces, parameter law, starting point, target and tolerance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `advance` holds 66 declarations (1780 lines) and was not read in full. 5 of 66 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1024` (src/internal/solid-trace/solidTraceSolveAdvance.ts:37), `0.25` (src/internal/solid-trace/solidTraceSolveAdvance.ts:77), `10` (src/internal/solid-trace/solidTraceSolveAdvance.ts:77), `8` (src/internal/solid-trace/solidTraceSolveAdvance.ts:97) (43 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`advance`, `solidTraceSolveAdvance`, `solidTraceSolveSolve`, `solidTraceSolveSolveOn`, `hypotBinary64`, `recordSolidTraceFailure`) was read in full. Method: second-order Taylor predictor with damped Newton corrector and adaptive step halving/recovery (`1024`-candidate product work cap, `SOLID_TRACE_SOLVE_HALVINGS` consecutive halving cap, predictor acceptance allowance `0.25 * length + 10 * tolerance`, step-doubling recovery at `allowance / 8`). Non-finite inputs, stalled steps or exceeded budgets return `null` with optional observation.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `advance` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-trace/solidTraceSolveAdvance.test.ts). Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidTraceSolve.ts:286 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidTrace.test.ts` across unrelated scales (`0.5`, `2.5`) and rotated 3D cylinder frames, plus refusal (`null`) on `NaN` target.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidTraceSolve.ts#AutoMovieGeometrySolidTraceSolve.shifted
 
@@ -34,26 +34,26 @@ The call closure (`shifted`, `solidTraceSolveShifted`) was read in full. Method:
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `shifted` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidTraceSolve.ts:316 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidTrace.test.ts` across scales and axes for zero-shift reference identity and whole-turn phase/parameter shifts.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidTraceSolve.ts#AutoMovieGeometrySolidTraceSolve.solve
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `solve` holds 64 declarations (1654 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidTraceSolve.ts:237 and record the finding.
+The call closure (`solve`, `solidTraceSolveSolve`, `solidTraceSolveSolveOn`, `solidTraceSolvePoint`, `solidTraceSolveJacobian`, `preparePivotGate`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `solve` (src/geometry/solid/AutoMovieGeometrySolidTraceSolve.ts:237) is decided solely by its supplied surfaces, parameter law, initial guess, face index and tolerance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `solve` holds 64 declarations (1654 lines) and was not read in full. 5 of 64 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/solid-trace/SOLID_TRACE_SOLVE_SWITCHES.ts:1), `20` (src/internal/solid-trace/solidTraceSolveSolveOn.ts:81), `40` (src/internal/solid-trace/SOLID_TRACE_SOLVE_STEPS.ts:1), `5` (src/internal/solid-trace/solidTraceSolveSolveOn.ts:435) (40 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`solve`, `solidTraceSolveSolve`, `solidTraceSolveSolveOn`, `solidTraceSolvePoint`, `solidTraceSolveJacobian`, `preparePivotGate`, `hypotBinary64`) was read in full. Method: damped 4x4 Newton-Raphson with partial-pivot Gaussian elimination (`SOLID_TRACE_SOLVE_STEPS = 40`, up to `20` backtracking line-search halvings, `SOLID_TRACE_SOLVE_SWITCHES = 4` host-face crossings, polish step, and implicit-function-theorem first/second parameter rates). Non-finite/negative tolerance, singular Jacobian, stalled search or exhausted crossing budget return `null` and populate `observation.failure` when provided.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `solve` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-trace/solidTraceSolveAdvance.test.ts, src/internal/solid-trace/solidTraceSolveSolve.test.ts). Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidTraceSolve.ts:237 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidTrace.test.ts` across unrelated scales (`0.5`, `2.5`) and rotated 3D axes, plus refusals (`null` and recorded `observation.failure`) on `NaN` tolerance and `NaN` parameter.
 
-- satisfied: false
+- satisfied: true

@@ -12,7 +12,7 @@ export function solidBlendChainOf(
   join: IAutoMovieSolidJoin.IJoin,
   count: number,
 ): IAutoMovieSolidBlendChain.IBlend | null {
-  if (count < 8 || count % 4 !== 0) return null;
+  if (!Number.isInteger(count) || count < 8 || count % 4 !== 0) return null;
   const seed: number = join.curve.points[0]!.t;
   const columns: IAutoMovieSolidJoin.IColumn[] = [];
 
@@ -24,7 +24,12 @@ export function solidBlendChainOf(
 
     // A column with a vanishing outward source (a solve that failed
     // silently) is refused, never published into a chain.
-    if (hypotBinary64(c.outward[0], c.outward[1], c.outward[2]) <= 0)
+    const outwardLength: number = hypotBinary64(
+      c.outward[0],
+      c.outward[1],
+      c.outward[2],
+    );
+    if (!(outwardLength > 0) || !Number.isFinite(outwardLength))
       return null;
     columns.push(c);
   }

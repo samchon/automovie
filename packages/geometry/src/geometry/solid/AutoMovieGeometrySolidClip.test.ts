@@ -389,4 +389,143 @@ describe("AutoMovieGeometrySolidClip", (): void => {
     }
     verifySnap();
   });
+
+  test("verifies rail and trim across scaled rotated charts and refuses missing crossings or orphan runs", (): void => {
+    for (const scale of [0.5, 4]) {
+      const scaledSheet = (
+        name: string,
+        orientation: 1 | -1,
+      ): IAutoMovieSolidSurface => ({
+        name,
+        orientation,
+        domain: [6 * scale, 12 * scale],
+        jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
+          success: true,
+          value: {
+            p: [0, u, v],
+            u: [0, 1, 0],
+            v: [0, 0, 1],
+            uu: [0, 0, 0],
+            uv: [0, 0, 0],
+            vv: [0, 0, 0],
+          },
+        }),
+      });
+      const solid: IAutoMovieSolidBody.IBody = AutoMovieGeometrySolidBody.create(
+        `scaled-${scale}`,
+        [
+          {
+            surface: scaledSheet("a", 1),
+            stations: [6 * scale, 12 * scale],
+            phases: [-scale, scale],
+          },
+          {
+            surface: scaledSheet("b", 1),
+            stations: [6 * scale, 12 * scale],
+            phases: [-scale, scale],
+          },
+        ],
+      );
+      const loopChart: [number, number][] = [
+        [7 * scale, -0.5 * scale],
+        [9 * scale, -0.5 * scale],
+        [9 * scale, 0.5 * scale],
+        [7 * scale, 0.5 * scale],
+      ];
+      const railResult = AutoMovieGeometrySolidClip.rail(
+        solid,
+        {
+          rail: (): ReturnType<Parameters<typeof AutoMovieGeometrySolidClip.rail>[1]["rail"]> => ({
+            success: true,
+            value: null,
+          }),
+        },
+        {
+          seed: 0,
+          host: { chart: loopChart, faces: [0, 0, 0, 0] },
+          across: [
+            [1, 0],
+            [0, 1],
+            [-1, 0],
+            [0, -1],
+          ],
+        },
+        [0, 1],
+        4,
+      );
+      assert.equal(railResult.success, true);
+      if (railResult.success) {
+        const trimmed = AutoMovieGeometrySolidClip.trim(
+          solid,
+          railResult.value,
+          2,
+          "hole",
+        );
+        assert.equal(trimmed.success, true);
+        assert.equal(solid.faces[0]!.cycles.length, 1);
+      }
+
+      // Refusal on rail: null rail sample beside a face crossing.
+      const missingCrossing = AutoMovieGeometrySolidClip.rail(
+        solid,
+        {
+          rail: (): ReturnType<Parameters<typeof AutoMovieGeometrySolidClip.rail>[1]["rail"]> => ({
+            success: true,
+            value: null,
+          }),
+        },
+        {
+          seed: 0,
+          host: {
+            chart: [
+              [7 * scale, 0],
+              [9 * scale, 0],
+            ],
+            faces: [0, 1],
+          },
+          across: [
+            [1, 0],
+            [1, 0],
+          ],
+        },
+        [0, 1],
+        2,
+      );
+      assert.equal(missingCrossing.success, false);
+
+      // Refusal on trim: crossing run whose interior vertex lies on a third face.
+      const badRun = AutoMovieGeometrySolidClip.trim(
+        solid,
+        [
+          {
+            vertex: 0,
+            phase: 0,
+            faces: [0, 1],
+            chart: new Map<number, [number, number]>([
+              [0, [8 * scale, -0.5 * scale]],
+              [1, [8 * scale, -0.5 * scale]],
+            ]),
+          },
+          {
+            vertex: 1,
+            phase: Math.PI / 2,
+            faces: [2],
+            chart: new Map<number, [number, number]>([[2, [9 * scale, 0]]]),
+          },
+          {
+            vertex: 2,
+            phase: Math.PI,
+            faces: [0, 1],
+            chart: new Map<number, [number, number]>([
+              [0, [8 * scale, 0.5 * scale]],
+              [1, [8 * scale, 0.5 * scale]],
+            ]),
+          },
+        ],
+        3,
+        "hole",
+      );
+      assert.equal(badRun.success, false);
+    }
+  });
 });

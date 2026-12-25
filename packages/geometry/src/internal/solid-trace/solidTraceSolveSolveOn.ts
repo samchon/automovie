@@ -81,9 +81,11 @@ export function solidTraceSolveSolveOn(
     const mat: Float64Array = new Float64Array(20);
     const dx: Float64Array = new Float64Array(4);
 
+    if (!Number.isFinite(tolerance) || tolerance < 0 || !Number.isFinite(t))
+      return null;
     for (
       let step: number = 0;
-      step < SOLID_TRACE_SOLVE_STEPS && gap1 > tolerance;
+      step < SOLID_TRACE_SOLVE_STEPS && !(gap1 <= tolerance);
       step++
     ) {
       if (!solveTrace4(a1, b1, law, t, r0, r1, r2, r3, mat, dx)) return null;
@@ -138,7 +140,7 @@ export function solidTraceSolveSolveOn(
       }
       if (!moved) return null;
     }
-    if (gap1 > tolerance) return null;
+    if (!Number.isFinite(gap1) || gap1 > tolerance) return null;
 
     if (solveTrace4(a1, b1, law, t, r0, r1, r2, r3, mat, dx)) {
       const y0: number = x0 + dx[0]!;
@@ -262,9 +264,11 @@ export function solidTraceSolveSolveOn(
   let gap: number = size(r);
   holdSolidTraceMeeting(observation, gap, r, a, b, budget.left);
 
+  if (!Number.isFinite(tolerance) || tolerance < 0 || !Number.isFinite(t))
+    return recordSolidTraceFailure(observation, "newton-iterations", x, currentFace);
   for (
     let step: number = 0;
-    step < SOLID_TRACE_SOLVE_STEPS && gap > tolerance;
+    step < SOLID_TRACE_SOLVE_STEPS && !(gap <= tolerance);
     step++
   ) {
     const J: number[][] = solidTraceSolveJacobian(a, b, law, t);
@@ -344,7 +348,7 @@ export function solidTraceSolveSolveOn(
         currentFace,
       );
   }
-  if (gap > tolerance)
+  if (!Number.isFinite(gap) || gap > tolerance)
     return recordSolidTraceFailure(observation, "newton-iterations", x, currentFace);
 
   // One more Newton step past the tolerance, kept only if it does not

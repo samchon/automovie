@@ -18,6 +18,8 @@ export function solidTraceSolveAdvance(
   tolerance: number,
   observation?: AutoMovieGeometrySolidTraceSolve.IObservation,
 ): IAutoMovieSolidIntersection.IPoint | null {
+  if (!Number.isFinite(target) || !Number.isFinite(tolerance) || tolerance < 0)
+    return null;
   let current: IAutoMovieSolidIntersection.IPoint = from;
 
   /*
@@ -88,7 +90,7 @@ export function solidTraceSolveAdvance(
             next.point[1] - pred1,
             next.point[2] - pred2,
           );
-    if (next !== null && defect <= allowance) {
+    if (next !== null && Number.isFinite(defect) && defect <= allowance) {
       current = next;
       halvings = 0;
 

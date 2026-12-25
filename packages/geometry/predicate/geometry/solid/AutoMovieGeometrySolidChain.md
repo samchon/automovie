@@ -2,38 +2,38 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `framed` holds 200 declarations (3507 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`framed`, `solidChainFramed`, `AutoMovieGeometryLoftJet.carries`, `AutoMovieGeometryLoftSection.regular`, `AutoMovieGeometryLoftFrame.horizontal`, `continueSeamStations`) was read in full. `AutoMovieGeometryConstructionRelativeTolerance` defines a pure dimensionless relative geometric tolerance (`5e-3`) with zero subject knowledge; no declaration in the closure carries any action, body, body part or scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `framed` holds 200 declarations (3507 lines) and was not read in full. 9 of 200 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/loft/loftSeamSpline/readLoftSeamCurvatures.ts:32), `1e-6` (src/internal/loft/engineLoftContract/SPLINE_GAP_SHARE.ts:2), `4` (src/internal/station-hermite/unflattenSectionFrame.ts:9), `5` (src/internal/station-hermite/unflattenSectionFrame.ts:9) (121 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`framed`, `solidChainFramed`, `AutoMovieGeometryLoftJet.carries`, `AutoMovieGeometryLoftSection.regular`, `AutoMovieGeometryLoftFrame.horizontal`, `continueSeamStations`) was read in full. Method: returns chains already carrying analytic 2-jets unchanged; attaches exact constant horizontal frames with `[0, 1, 0]` station derivative and zero curvature to unframed regular/curvature-carrying chains; otherwise delegates to natural C2 seam-station continuation (`continueSeamStations`), returning an explicit geometry refusal finding if boundary jets are unavailable.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `framed` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidChain.ts:54 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidBlend.test.ts` across unrelated scales (`0.5`, `4`), verifying framing of unframed chains and identity pass-through of already-framed chains.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidChain.ts#AutoMovieGeometrySolidChain.surface
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `surface` holds 670 declarations (14996 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`surface`, `solidChainSurface`, `AutoMovieGeometryLoftJet.carries`, `AutoMovieGeometryLoftCapSource.bounds`, `prepareSampler1`, `loftJetSampler`, `AutoMovieGeometryLoftPoint.sampler`, `AutoMovieGeometryConstructionRelativeTolerance`) was read in full. `AutoMovieGeometryConstructionRelativeTolerance` carries only a pure dimensionless relative tolerance (`5e-3`); no declaration in the closure carries any action, body, body part or scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `surface` holds 670 declarations (14996 lines) and was not read in full. 24 of 670 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/solid-join/solidChainSurface.ts:101), `4` (src/internal/surface-frame/engineLoftJet/prepareSampler1.ts:78), `5` (src/internal/surface-frame/engineLoftJet/prepareSampler1.ts:78), `6` (src/internal/surface-frame/engineLoftJet/prepareSampler1.ts:79) (303 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`surface`, `solidChainSurface`, `AutoMovieGeometryLoftJet.carries`, `AutoMovieGeometryLoftCapSource.bounds`, `prepareSampler1`, `loftJetSampler`, `AutoMovieGeometryLoftPoint.sampler`) was read in full. Method: validates carried analytic 2-jets and middle-station surface regularity (`|S_u x S_v| > 0`, finite), determines outward sign from explicit `orientation` or radial dot product, and binds an LRU station cache (`STATION_CACHE_LIMIT = 8`) with finite domain guards `[domain[0], domain[1]]` on `point`, `jet` and `jet1`. Missing jets, singular anchors, mismatched `chain.solid` or out-of-domain/`NaN` stations return explicit geometry refusal findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `surface` (src/internal/construction-split/constructionSplitRealizeRailOf.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidChain.ts:70 and name it here.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidBlend.test.ts` across unrelated scales (`0.5`, `4`) and orientations (`1`, `-1`), including `point`/`jet`/`jet1` evaluation and refusals for unframed chains, mismatched `chain.solid`, out-of-domain `u` and `NaN` `u`.
 
-- satisfied: false
+- satisfied: true

@@ -2,38 +2,38 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `basis` holds 3 declarations (65 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidBlend.ts:50 and record the finding.
+The call closure (`basis`, `solidBlendBasis`, `quinticHermiteBasis`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `basis` (src/geometry/solid/AutoMovieGeometrySolidBlend.ts:50) is decided solely by its scalar share argument `t` and the polynomial coefficients of the quintic Hermite basis.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `basis` holds 3 declarations (65 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `60` (src/internal/interpolation/interpolation/quinticHermiteBasis.ts:18), `180` (src/internal/interpolation/interpolation/quinticHermiteBasis.ts:18), `120` (src/internal/interpolation/interpolation/quinticHermiteBasis.ts:18), `36` (src/internal/interpolation/interpolation/quinticHermiteBasis.ts:19) (23 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`basis`, `solidBlendBasis`, `quinticHermiteBasis`) was read in full. Method: evaluation of the degree-5 quintic Hermite basis polynomials and their first two derivatives (`quinticHermiteBasis`, E. Hartmann 2001). All numeric constants (`60`, `180`, `120`, `36`, etc.) are exact integer derivatives of the canonical quintic Hermite monomials on `[0, 1]`, with no heuristic tolerances or iteration caps.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `basis` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-join/solidBlendBasis.test.ts). Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidBlend.ts:50 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidBlend.test.ts` (partition of unity, Kronecker-delta endpoint values and derivatives at `t = 0, 1`, interior shares, and extrapolation past `[0, 1]`).
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidBlend.ts#AutoMovieGeometrySolidBlend.jet
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `jet` holds 7 declarations (127 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidBlend.ts:34 and record the finding.
+The call closure (`jet`, `solidBlendJet`, `solidBlendBasis`, `quinticHermiteBasis`, `AutoMovieGeometrySolidVector.combine`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `jet` (src/geometry/solid/AutoMovieGeometrySolidBlend.ts:34) is decided solely by its supplied cross-jet endpoints and scalar share `w`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jet` holds 7 declarations (127 lines) and was not read in full. 0 of 7 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/solid-join/solidBlendJet.ts:19), `5` (src/internal/solid-join/solidBlendJet.ts:20), `60` (src/internal/interpolation/interpolation/quinticHermiteBasis.ts:18), `180` (src/internal/interpolation/interpolation/quinticHermiteBasis.ts:18) (24 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jet`, `solidBlendJet`, `solidBlendBasis`, `quinticHermiteBasis`, `AutoMovieGeometrySolidVector.combine`) was read in full. Method: linear combination of start/end position, first and second cross derivatives with the quintic Hermite basis and its first two derivatives (E. Hartmann 2001). Constants `0..5` index the six Hermite weights and the integer monomial coefficients of `quinticHermiteBasis`, with no heuristic tolerances or iteration limits.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `jet` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-join/solidBlendJet.test.ts). Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidBlend.ts:34 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidBlend.test.ts` across unrelated scales (`0.25`, `1`, `12`) and rotated 3D coordinate frames, confirming exact endpoint 2-jet interpolation and finite interior evaluation.
 
-- satisfied: false
+- satisfied: true
