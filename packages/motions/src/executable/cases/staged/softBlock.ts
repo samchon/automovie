@@ -6,6 +6,7 @@ import { WEIGHTLESS } from "./WEIGHTLESS";
 
 /**
  * A block of soft matter that lies free, such as dough: hands and tools press it, and beyond a strain it keeps its new shape.
+ * How it gives is what its cases show, so it is simulated.
  *
  * Its sites lie on points of its upper side, whose `+Y` looks up while it is unpressed.
  */
@@ -18,14 +19,15 @@ export function softBlock({ id, at, width, height, depth, density, stiffness, co
   // Six tetrahedra round the diagonal of each cell, one for each order in which its three sides are walked.
   const tetrahedra: Uint32Array = Uint32Array.from(counted(along).flatMap((z) => counted(up).flatMap((y) => counted(across).flatMap((x) => WALKS.flatMap((corners) =>
     corners.map(([i, j, k]) => pointAt(x + i, y + j, z + k)))))));
+  const matter: string = `${id} matter`;
   return {
-    id, location: STAGE_LOCATION, start: { in: { type: "world" }, place: { position: at, rotation: turnedBy("y", 0) } },
+    id, location: STAGE_LOCATION, start: { in: { type: "world" }, place: { position: at, rotation: turnedBy("y", 0) } }, simulates: [matter],
     rig: {
       type: "rig", id, location: STAGE_LOCATION, links: [{ id: "root", mass: WEIGHTLESS, solids: [] }], materials: [{ id: "soft", friction: 0.5 }],
       sites: Object.entries(sites).map(([site, [x, z]]) => ({
-        id: site, material: "soft", on: { type: "loose", id: `${id} matter`, points: [{ index: pointAt(x, up, z), weight: 1 }] }, surface: { type: "point" },
+        id: site, material: "soft", on: { type: "loose", id: matter, points: [{ index: pointAt(x, up, z), weight: 1 }] }, surface: { type: "point" },
       })),
-      loose: [{ type: "volume", id: `${id} matter`, material: "soft", fixed: [], rest, tetrahedra, density, stiffness, contraction, damping, yields }],
+      loose: [{ type: "volume", id: matter, material: "soft", fixed: [], rest, tetrahedra, density, stiffness, contraction, damping, yields }],
     },
   };
 }
