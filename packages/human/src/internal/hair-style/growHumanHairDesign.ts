@@ -365,15 +365,20 @@ export function growHumanHairDesign(
   /**
    * Lay a short hair as several thin ones around its follicle, joined by links
    * without width. It has the points of the longest hair of the style, and one
-   * that stands for many would show as a thick stub on bare skin. They turn away
-   * from it by `scatter`, radians.
+   * that stands for many would show as a thick stub on bare skin. They grow from the
+   * follicles that it stands for and turn away from it by `scatter`, radians.
    */
   function split(i: number, whole: number, scatter: number, skin: IHumanHairShell, own: IHumanHairRandom): void {
     const steps: number = 2 + Math.max(whole < 0.0085 ? 2 : whole < 0.018 ? 4 : 6, helix === null
       ? whole / 0.014
-      : Math.ceil(7 * whole / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius)));
-    const each: number = Math.floor(points / Math.ceil(steps));
-    if (each < 2) return;
+      : Math.ceil(7 * whole / helix.pitch));
+    const others: readonly number[] | undefined = roots.others?.[i];
+    const held: number = others === undefined ? Infinity : 1 + others.length / 3;
+    const room: number = Math.floor(points / Math.ceil(steps));
+    if (room < 2) return;
+    const each: number = Math.min(held, room);
+    // The nearest follicles are not always as many as the mean that the hair is wide for.
+    const share: number = others === undefined ? 1 : held / roots.stands[i]!;
     const size: number = Math.ceil(steps);
     const path: Float64Array = positions.subarray(3 * points * i, 3 * points * (i + 1));
     const line: Float64Array = path.slice();
@@ -384,7 +389,9 @@ export function growHumanHairDesign(
     for (let hair: number = 0; hair < each; ++hair) {
       const turn: number = hair === 0 ? 0 : 2 * scatter * own.signed();
       const [c, s]: number[] = [Math.cos(turn), Math.sin(turn)];
-      const step: number[] = [0, 1, 2].map((): number => hair === 0 ? 0 : apart * own.signed());
+      const step: number[] = [0, 1, 2].map((axis: number): number => hair === 0
+        ? 0
+        : others === undefined ? apart * own.signed() : others[3 * hair - 3 + axis]! - roots.positions[3 * i + axis]!);
       const out: number = step[0]! * normal[0]! + step[1]! * normal[1]! + step[2]! * normal[2]!;
       const end: number = 1 - 0.12 * own.next();
       for (let k: number = 0; k < size; ++k) {
@@ -400,7 +407,7 @@ export function growHumanHairDesign(
           point[axis] = line[axis]! + step[axis]! - out * normal[axis]! + moved[axis]!;
         if (hair > 0 || k > 0) skin.clear(point, 0, k < 2 ? 0 : 0.0005);
         for (let axis: number = 0; axis < 3; ++axis) path[3 * (size * hair + k) + axis] = point[axis]!;
-        radii[points * i + size * hair + k] = k === size - 1 || hair > 0 && k === 0 ? 0 : read(widths, 1, t, 0) / each;
+        radii[points * i + size * hair + k] = k === size - 1 || hair > 0 && k === 0 ? 0 : share * read(widths, 1, t, 0) / each;
       }
     }
     for (let k: number = size * each; k < points; ++k) {

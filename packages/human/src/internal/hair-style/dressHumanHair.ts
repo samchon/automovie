@@ -13,6 +13,7 @@ import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
 import type { IHumanPickedHairRoots } from "../scalp-hair/IHumanPickedHairRoots";
 import { fillHumanHair } from "../scalp-hair/fillHumanHair";
+import { gatherHumanHairRoots } from "../scalp-hair/gatherHumanHairRoots";
 import { pickHumanHairRoots } from "../scalp-hair/pickHumanHairRoots";
 import { HUMAN_HAIR_STANDING } from "./HUMAN_HAIR_STANDING";
 import type { IHumanHairBody } from "./IHumanHairBody";
@@ -61,7 +62,7 @@ export function dressHumanHair(
     lock.weight === 1 && lock.rope === null && lock.length * length >= SHEET && lock.hold < HUMAN_HAIR_STANDING);
   return full
     ? fillHumanHair(roots, Math.min(Math.round(roots.count / Math.min(1, share)), budget), showHumanHairDesign(design, roots, centre), centre, Math.min(1, share), grow)
-    : grow(pickHumanHairRoots(roots, Math.min(roots.count, budget), (): number => 0));
+    : grow(gatherHumanHairRoots(roots, pickHumanHairRoots(roots, Math.min(roots.count, budget), (): number => 0)));
 }
 
 /** Shortest hair that lies over other hair as a sheet, metres. */
