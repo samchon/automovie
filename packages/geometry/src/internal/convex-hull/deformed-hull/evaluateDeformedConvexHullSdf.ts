@@ -13,6 +13,9 @@ const MIN_SQ_NORM: number = Number.EPSILON * Number.EPSILON;
  * re-orients each face normal outward against the dynamic hull centroid, and
  * computes exact support offsets `h_t = max_u (n_t · v_u)` over all unique
  * hull vertices so bulging vertices stay enclosed.
+ *
+ * @reference [GNM](https://github.com/google/GNM): the signed distance to a deformed
+ * hull
  */
 export function evaluateDeformedConvexHullSdf(
   input: IDeformedConvexHullSdfInput,

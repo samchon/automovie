@@ -20,6 +20,11 @@ import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
  *   minimal-surface closure across open cut rims without synthetic cap faces).
  * - Bullet GImpact `btGImpactBvh.cpp` (zlib) / FCL `BVH_model-inl.h`
  *   (BSD 3-Clause) bottom-up refitted static AABB hierarchy.
+ *
+ * @reference [libigl](https://github.com/libigl/libigl): the fast winding numbers of
+ * its `UT_SolidAngle`
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the partial refit of a
+ * box hierarchy
  */
 export function prepareRegionSurface(
   restPositions: ArrayLike<number>,
@@ -226,6 +231,9 @@ function pointBoxDist2(
 /**
  * Signed solid angle of outward-CCW triangle `(a, b, c)` seen from `q`
  * (Van Oosterom & Strackee 1983; SideFX `UTsignedSolidAngleTri`, MIT).
+ *
+ * @reference [libigl](https://github.com/libigl/libigl): the solid angle of a triangle,
+ * `UTsignedSolidAngleTri`
  */
 function signedSolidAngleTriangle(
   vectors: Float64Array,
@@ -283,6 +291,10 @@ const INV_FOUR_PI: number = 1 / (4 * Math.PI);
 /** Exact second central moment factor of a triangle: `int_T (x-P)_i(x-P)_j dA / A`. */
 const TRI_MOMENT_SCALE: number = 1 / 12;
 
+/**
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the partial refit of a
+ * box hierarchy
+ */
 function prepareTriangleSurface(
   restPositions: ArrayLike<number>,
   rawA: ArrayLike<number>,

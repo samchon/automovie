@@ -23,6 +23,9 @@ import { subtractBlockProduct } from "./subtractBlockProduct";
  * Algorithms, 2nd ed., section 10.1). A pivot below that has no certain sign
  * and refuses the matrix. Each entry is compared with its own diagonal, so the
  * decision does not depend on the scale of any variable.
+ *
+ * @reference [faer](https://github.com/sarah-quinones/faer-rs): the left-looking
+ * supernodal factorization
  */
 export function prepareBlockCholesky(
   pattern: IBlockCholeskyPattern,

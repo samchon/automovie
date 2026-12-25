@@ -11,6 +11,8 @@ import type { IGroundDivision } from "./IGroundDivision";
  * plane: a corner within the clip distance of the edge's line belongs to both
  * parts. A polygon that shares no area with the other one comes back whole.
  *
+ * @reference [csg.js](https://github.com/evanw/csg.js): the division of a polygon by a
+ * plane
  * @param area Corners, counterclockwise as points of `x` and `z`.
  * @param clip Clip distance in metres, from `groundClipDistance`.
  */

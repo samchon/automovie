@@ -10,6 +10,11 @@ import { playbackSourceSide } from "./playbackSourceSide";
  * closing and opening ranges at a wrap. Blender 93044e11
  * nlastrip_get_frame_actionclip reads the closing leg at the final whole repeat.
  * Use exact projected seam seconds and the selected approach.
+ *
+ * @reference [Godot](https://github.com/godotengine/godot): the closing and the opening
+ * range at a wrap
+ * @reference [Blender](https://github.com/blender/blender): the closing leg read at the
+ * last whole repeat, its principle alone
  */
 export function preparePeriodicPlayback<T>(
   from: number,

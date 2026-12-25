@@ -30,6 +30,8 @@ import { summarizePhysicalHullFaces } from "./summarizePhysicalHullFaces";
  * hull on its record (`createPhysicalHullShape`) instead of calling this
  * again.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the merging of
+ * coplanar faces
  * @param points Shape-local points, metres.
  * @returns The hull's faces, its vertices, the mean of its vertices, the
  *   radii about that mean of a sphere containing the hull and of one inside

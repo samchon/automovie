@@ -26,6 +26,8 @@ import { withHighWord } from "./withHighWord";
  * This ports V8 13.6.233.17 `log` (fdlibm `e_log.c`), using only binary64 arithmetic
  * and 32-bit IEEE word access. The error is below one unit in the last place.
  *
+ * @reference [V8](https://github.com/v8/v8): the logarithm as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the logarithm
  * @returns The logarithm, -Infinity at zero and NaN below it.
  */
 export function logBinary64(x: number): number {

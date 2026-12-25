@@ -8,6 +8,9 @@ import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
  * Approximate the perimeter in the semi-axes' unit by Ramanujan's first formula.
  *
  * Both axes may be zero. A negative axis or an unrepresentable perimeter throws.
+ *
+ * @reference [Pascal Editor](https://github.com/pascalorg/editor): the use of the
+ * formula
  */
 export function ellipsePerimeterRamanujan1(a: number, b: number): number {
   if (a < 0 || b < 0) throw new Error("Ellipse semi-axes must be nonnegative.");

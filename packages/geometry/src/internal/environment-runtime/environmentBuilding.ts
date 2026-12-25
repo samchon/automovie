@@ -54,6 +54,10 @@ import { wallCorner } from "./wallCorner";
 // its wall. What has no size or no wall is left out by itself. A wall whose face and
 // holes are rectangles is cut into boxes; any other is the prism over its face. What
 // reaches an end of the wall is cut there with the neighbour.
+/**
+ * @reference [Pascal Editor](https://github.com/pascalorg/editor): the openings of a
+ * wall
+ */
 export function environmentBuilding(
   builder: IEnvironmentBuilder, id: string, declared: IAutoMovieEnvironmentBuilding, frame: IAutoMovieRigidTransform,
 ): () => void {

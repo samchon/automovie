@@ -22,6 +22,8 @@ import { prepareGroundAxes } from "./prepareGroundAxes";
  * there is room for, or finer ones than the lattice holds, the ground stays as fine
  * as it got everywhere and says by how much it may miss.
  *
+ * @reference [Martini](https://github.com/mapbox/martini): the triangulated irregular
+ * network and its forced divisions
  * @param most The most divided middles that the caller has room for.
  */
 export function divideGround(

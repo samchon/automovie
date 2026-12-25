@@ -27,6 +27,9 @@ const PI: number = Math.PI; // 0x400921FB, 0x54442D18
  * quotient is rounded before its arc tangent, so the error is below two units in the last
  * place and not below one.
  *
+ * @reference [V8](https://github.com/v8/v8): the arc tangent of two numbers as it
+ * adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the arc tangent of two numbers
  * @returns The angle in radians from the positive `x` toward the positive `y`, from
  *   minus to plus pi.
  */

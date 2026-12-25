@@ -10,6 +10,9 @@ import { canBlendDifference } from "../../animation-channels/linear-channels/can
  * `prepareLerpChannelValues` does, so both agree bit for bit. Three.js's
  * LinearInterpolant likewise reads both keys by stride offsets into one flat
  * array (7817146e973c, MIT, `src/math/interpolants/LinearInterpolant.js`).
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): reading two keys by
+ * offsets into one array
  */
 export function prepareFlatLinearTrack(
   owned: readonly number[],

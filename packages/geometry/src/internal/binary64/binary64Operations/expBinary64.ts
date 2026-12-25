@@ -24,6 +24,9 @@ import { powerOfTwo } from "./powerOfTwo";
  * ECMAScript leaves `Math.exp` to each host, and hosts differ in its last bit.
  * This ports V8 13.6.233.17 `exp` (fdlibm `e_exp.c`), using only binary64 arithmetic
  * and 32-bit IEEE word access. The error is below one unit in the last place.
+ *
+ * @reference [V8](https://github.com/v8/v8): the exponential as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the exponential
  */
 export function expBinary64(x: number): number {
   if (Number.isNaN(x)) return x;

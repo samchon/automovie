@@ -2,8 +2,8 @@
  * Sum two nonoverlapping binary64 expansions eliminating zero components
  * (Shewchuk `fast_expansion_sum_zeroelim`).
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/util.js:6-64`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * operation, `src/util.js:6-64` at 4b3c7422fd (Unlicense / Public Domain)
  */
 export function shewchukSum(
   elen: number,

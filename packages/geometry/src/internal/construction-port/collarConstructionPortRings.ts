@@ -65,6 +65,8 @@ const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoin
  * The end column returns to the host with no change of position or slope
  * at the outer ring.
  *
+ * @reference [Clipper2](https://github.com/AngusJohnson/Clipper2): the bisector of a
+ * miter join, its principle alone
  * @param host The host read in the port's chart.
  * @param curve The port curve, one column per address.
  * @param widths The rings' distances, mm, increasing.

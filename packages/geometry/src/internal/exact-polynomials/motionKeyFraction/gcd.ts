@@ -7,6 +7,8 @@ import { bitLength } from "./bitLength";
  * Uses Lehmer's GCD (Knuth, TAOCP Vol. 2, §4.5.2, Algorithm L; CPython
  * `Objects/longobject.c` `_PyLong_GCD`) above 53 bits and native binary64
  * Euclidean steps once both operands fit in safe integers.
+ *
+ * @reference [CPython](https://github.com/python/cpython): Lehmer's algorithm
  */
 export function gcd(a: bigint, b: bigint): bigint {
   if (a < 0n) a = -a;

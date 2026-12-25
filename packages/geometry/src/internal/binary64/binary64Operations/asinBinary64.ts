@@ -27,6 +27,8 @@ import { highWord } from "./highWord";
  * the exactly rounded square root and 32-bit IEEE word access. The error is below one
  * unit in the last place.
  *
+ * @reference [V8](https://github.com/v8/v8): the arc sine as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the arc sine
  * @returns The angle in radians, from minus to plus half of pi, or NaN beyond one.
  */
 export function asinBinary64(x: number): number {

@@ -63,6 +63,9 @@ const NEG_1075_HI: number = 0xc090cc00 | 0;
  * platforms whose C libraries differ in `std::pow` produce identical bits.
  * Preserves ECMAScript / fdlibm special cases 1-19, including `y == 2 -> x * x`
  * and `y == 0.5 -> Math.sqrt(x)` for `x >= +0`.
+ *
+ * @reference [V8](https://github.com/v8/v8): the power as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the power
  */
 export function powBinary64(x: number, y: number): number {
   WORD_VIEW.setFloat64(0, x, true);

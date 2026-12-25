@@ -21,6 +21,8 @@ import { highWord } from "./highWord";
  * Evaluate the sine of an angle of at most a quarter of pi by its polynomial of
  * degree 13, whose error is below 2^-58 of the angle.
  *
+ * @reference [V8](https://github.com/v8/v8): the sine near zero as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the sine near zero
  * @param tail What the angle lacks of its exact value.
  */
 export function sineNearZero(x: number, tail: number): number {

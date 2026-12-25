@@ -13,6 +13,11 @@ import type { IBlockCholeskyPattern } from "./IBlockCholeskyPattern";
  *
  * The result gives, for each elimination step, the caller's block and the later
  * steps joined to it in ascending order. Those are the rows of its factor.
+ *
+ * @reference [SuiteSparse](https://github.com/DrTimothyAldenDavis/SuiteSparse): the
+ * external degree of a supervariable in AMD
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): joining the
+ * neighbours of an eliminated block explicitly
  */
 export function orderBlockElimination(
   pattern: IBlockCholeskyPattern,

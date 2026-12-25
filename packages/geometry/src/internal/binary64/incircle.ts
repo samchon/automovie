@@ -22,8 +22,8 @@ const ICC_ERR_BOUND_C: number =
  * stack-local scalars only with zero heap allocations and zero module-level
  * mutable scratch arrays.
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/incircle.js:1-340`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * adaptive test, `src/incircle.js:1-340` at 4b3c7422fd (Unlicense / Public Domain)
  */
 export function incircle(
   ax: number,

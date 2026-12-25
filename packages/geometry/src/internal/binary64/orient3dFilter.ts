@@ -9,8 +9,9 @@ const ERROR_BOUND: number = (7 + 56 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
  * A test that needs several signs to agree reads the settled ones first, and
  * pays for the exact sign of the others only when none of those disagrees.
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/orient3d.js:187-220`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * first stage of the test, `src/orient3d.js:187-220` at 4b3c7422fd (Unlicense / Public
+ * Domain)
  */
 export function orient3dFilter(
   a: readonly number[],

@@ -28,6 +28,8 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  * turns is scaled down with its surroundings like the neighbours above, and a
  * common step ends the rare case that is left.
  *
+ * @reference [libigl](https://github.com/libigl/libigl): the greatest step that turns
+ * no triangle over
  * @param rest Rest positions, whose distances a pose does not change.
  * @param positions Posed positions before the push.
  * @param triangles The region's triangles.

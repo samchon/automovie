@@ -7,6 +7,10 @@ import { findDisjointSet } from "./findDisjointSet";
  * `engine_island.c` links them, so the labels do not depend on the links'
  * order.
  */
+/**
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the joining of two
+ * trees
+ */
 export function labelDisjointSet(
   size: number,
   links: Iterable<readonly [number, number]>,

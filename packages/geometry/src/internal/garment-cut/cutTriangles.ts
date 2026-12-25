@@ -13,6 +13,8 @@ import { cutInnerEdges } from "./cutInnerEdges";
  * mesh keeps every seam station in place. A lattice fills the interior, so long
  * ears cannot generate slivers inside cloth thickness.
  *
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the mesh
+ * of a panel
  * @param rings Draw vertices of the outline, then of the rim of each hole in it.
  * @param near Metres within which two stations share one vertex.
  * @param lines Lines drawn on the piece, which the faces never cross.

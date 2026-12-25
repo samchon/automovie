@@ -8,6 +8,8 @@ import { statedRises } from "./statedRises";
  * (`stair-sizing.ts`) does. Stated steps and a stated count stand, and otherwise the
  * least count that keeps the riser. Every limit that the steps miss is told.
  *
+ * @reference [Pascal Editor](https://github.com/pascalorg/editor): the count of a
+ * stair's steps
  * @throws {RangeError} If no step of any height or going leads up the rise.
  */
 export function stepCount(

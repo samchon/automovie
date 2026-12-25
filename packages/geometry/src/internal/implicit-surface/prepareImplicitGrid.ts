@@ -17,6 +17,8 @@ import { prepareImplicitGridLookup } from "./prepareImplicitGridLookup";
  * value and gradient, also when reached during a projection step.
  * https://github.com/mmp/pbrt-v4/blob/20e41fd83789f12550e2c31b2047898c9e20e46c/src/pbrt/util/containers.h#L784-L800
  *
+ * @reference [pbrt-v4](https://github.com/mmp/pbrt-v4): the trilinear lookup of a
+ * sampled grid
  * @param deviation Farthest that the surface of the field may stand off between
  *   the samples, metres.
  */

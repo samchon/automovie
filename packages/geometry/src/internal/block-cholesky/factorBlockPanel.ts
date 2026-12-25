@@ -13,6 +13,9 @@ import { subtractBlockProduct } from "./subtractBlockProduct";
  * Works in strips of four columns, as `giaf/blasfeo@1fe2654` (BSD-2-Clause,
  * `kernel/generic/kernel_dgemm_4x4_lib4.c:5834-5937` and `:6126-6223`) does:
  * subtract the finished columns, then factor the strip.
+ *
+ * @reference [BLASFEO](https://github.com/giaf/blasfeo): the factorization of a panel
+ * in strips of four columns
  */
 export function factorBlockPanel(
   values: Float64Array,

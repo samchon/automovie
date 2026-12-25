@@ -26,6 +26,9 @@ import { SolverRefusal } from "../../refusal/SolverRefusal";
  *
  * The one-sided construction follows LAPACK DGESVJ:
  * https://www.netlib.org/lapack/lapack_routine/dgesvj.f
+ *
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): the one-sided Jacobi
+ * decomposition
  */
 export function decomposeSingularMatrix(
   rows: readonly (readonly number[])[],

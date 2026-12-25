@@ -4,8 +4,8 @@ import { SHEWCHUK_SPLITTER } from "./SHEWCHUK_SPLITTER";
  * Multiply a nonoverlapping binary64 expansion by a scalar eliminating zeros
  * (Shewchuk `scale_expansion_zeroelim`).
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/util.js:71-101`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * operation, `src/util.js:71-101` at 4b3c7422fd (Unlicense / Public Domain)
  */
 export function shewchukScale(
   elen: number,

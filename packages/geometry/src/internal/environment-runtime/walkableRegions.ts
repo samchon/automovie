@@ -23,6 +23,10 @@ import { walkableSection } from "./walkableSection";
 // RecastFilter.cpp:176-201 removes inadequate headroom before erosion.
 // Only the exposed perimeter is eroded. A neck too narrow for the agent parts a floor into regions.
 // A floor on which the way of the agent cannot be found is told, and the others are given.
+/**
+ * @reference [Recast Navigation](https://github.com/recastnavigation/recastnavigation):
+ * the floor without headroom left out
+ */
 export function walkableRegions(
   state: Pick<IEnvironmentState, "patches" | "portals">, spaceId: string,
   agent: IAutoMovieEnvironmentWalkable.IAgent,

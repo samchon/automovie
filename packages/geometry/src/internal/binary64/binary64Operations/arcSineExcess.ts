@@ -18,6 +18,11 @@
 /**
  * Evaluate `asin(x) / x - 1` from the square of `x`, at most a quarter, by a quotient
  * of polynomials whose error is below 2^-58.75 of the square.
+ *
+ * @reference [V8](https://github.com/v8/v8): the rational part of the arc sine as it
+ * adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the rational part of the arc
+ * sine
  */
 export function arcSineExcess(z: number): number {
   const p: number = z *

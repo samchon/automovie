@@ -16,6 +16,10 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 // Split partial common edges at both ends before walking the remaining perimeter.
 // The SDK has no implicit climb allowance. Adjacent storeys never join this way.
 // What keeps two floors apart or a floor out of every group is told, and the rest is grouped.
+/**
+ * @reference [Recast Navigation](https://github.com/recastnavigation/recastnavigation):
+ * the links over partial edges and the walk of a perimeter
+ */
 export function walkableGroups(
   patches: readonly IEnvironmentState.IPatch[],
   tell: (fault: EnvironmentFault) => void = (fault) => {

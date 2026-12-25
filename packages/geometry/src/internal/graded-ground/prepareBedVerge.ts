@@ -18,6 +18,8 @@ import type { IGroundSlope } from "./IGroundSlope";
  * strip that reaches the edge the verge is a plane climbing by that root away
  * from it. Elsewhere the extreme lies at a corner.
  *
+ * @reference [r.earthworks](https://github.com/baharmon/r.earthworks): the linear
+ * slope, its principle alone
  * @param side `1` for a cut, `-1` for a fill.
  */
 export function prepareBedVerge(

@@ -5,6 +5,8 @@
  * this can find the earliest ending span at a shared boundary. To sample the
  * span itself, also compare the time to the selected span's start.
  *
+ * @reference [Godot](https://github.com/godotengine/godot): the search of the lower
+ * bound
  * @param length The number of keys, which may be zero.
  * @param timeAt The time of a key, in seconds, by its zero-based index.
  * @returns A reader of the first qualifying index at `t` seconds, or `length`

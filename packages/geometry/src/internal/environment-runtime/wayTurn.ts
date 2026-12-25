@@ -7,6 +7,8 @@ import type { IWayTurn } from "./IWayTurn";
  * Turn a way at one place: on a bend where a radius is stated, and otherwise in a
  * corner whose borders are drawn out to where they meet.
  *
+ * @reference [Clipper2](https://github.com/AngusJohnson/Clipper2): the miter of an
+ * offset
  * @param before Unit direction toward the place on the plan, or `undefined` at the first one.
  * @param after Unit direction away from it, or `undefined` at the last one.
  * @param half Half of the greatest width beside the place, metres.

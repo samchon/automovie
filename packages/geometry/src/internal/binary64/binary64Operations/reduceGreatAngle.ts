@@ -51,6 +51,10 @@ const HALF_PI: readonly number[] = [
  * It multiplies the angle by the pieces of two over pi that decide the last bits
  * of the product, and takes more of them where those cancel.
  *
+ * @reference [V8](https://github.com/v8/v8): the reduction of a great angle by quarter
+ * turns as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the reduction of a great angle
+ * by quarter turns
  * @param x Angle in radians, positive and finite.
  * @param out Receives the remainder and what rounding took from it.
  * @returns The multiple modulo eight.

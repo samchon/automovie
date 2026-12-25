@@ -25,6 +25,7 @@ import { wallEnds } from "./wallEnds";
 // Split collinear wall runs at every meeting vertex. Clockwise outer
 // rings put the room on the right and the wall's outward +Z on the left.
 // Rooms that overlap keep a run each, so both stand as they are drawn.
+/** @reference [Pascal Editor](https://github.com/pascalorg/editor): the miter of walls */
 export function buildingWalls(
   builder: Pick<IEnvironmentBuilder, "attempt" | "report">,
   entry: string, building: IAutoMovieEnvironmentBuilding, level: IAutoMovieEnvironmentLevel,

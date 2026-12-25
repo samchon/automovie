@@ -5,7 +5,12 @@ import type { IClipStartSchedule } from "./IClipStartSchedule";
 import type { ITimedClipCandidate } from "./ITimedClipCandidate";
 import { prepareClipStartSchedule } from "./prepareClipStartSchedule";
 
-/** Bind independent candidates to shared shot-time searches. */
+/**
+ * Bind independent candidates to shared shot-time searches.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the start of an action
+ * read before its tracks
+ */
 export function prepareClipSequenceSelections<Candidate extends ITimedClipCandidate>(
   candidates: Candidate[][],
 ): IClipSequenceSelections<Candidate> {

@@ -3,6 +3,8 @@
  * GridDensityMedium::Density). Evaluate each lattice node only when its
  * first incident cell is needed. Adjacent cells share their common face.
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the test of a point
+ * against an oriented box
  * @param counts Nodes along each axis, two at least.
  */
 export function prepareImplicitGridLookup(

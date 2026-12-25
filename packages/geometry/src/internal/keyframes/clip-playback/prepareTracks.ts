@@ -20,6 +20,9 @@ import { validateTrackShape } from "./validateTrackShape";
  * to every track on it. ozz-animation (744eb9d) likewise keeps one
  * `timepoints` array that every track's keys index
  * (`src/animation/runtime/sampling_job.cc`, `KeyRatio`).
+ *
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): one
+ * array of times for all tracks
  */
 export function prepareTracks(
   clip: IAutoMovieClip,

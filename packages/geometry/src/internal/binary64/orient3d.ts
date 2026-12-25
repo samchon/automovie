@@ -21,8 +21,8 @@ const O3D_ERR_BOUND_C: number =
  * and `0` when coplanar. The Stage-A fast filter uses stack-local scalars only
  * with zero heap allocations and zero module-level mutable scratch arrays.
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/orient3d.js:1-220`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * adaptive test, `src/orient3d.js:1-220` at 4b3c7422fd (Unlicense / Public Domain)
  */
 export function orient3d(
   ax: number,

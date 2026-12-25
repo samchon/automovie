@@ -13,6 +13,10 @@ import { environmentFrame } from "./environmentFrame";
 // Clipper2 4be46556 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270,336-361,
 // CPP/Tests/TestOffsets.cpp:102-125. Offset both borders to their intersection.
 // The declared grade includes the verge across the path only, never past an end.
+/**
+ * @reference [Clipper2](https://github.com/AngusJohnson/Clipper2): the offset of a
+ * border and its miter
+ */
 export function terrainWay(
   owner: string, path: Omit<IAutoMovieEnvironmentPath, "points">, declared: IAutoMovieVector3[],
   bed: (ring: IAutoMovieVector3[], height: IAutoMovieHeightRule.IPlane) => void,

@@ -5,6 +5,9 @@ import { gcd } from "../motionKeyFraction/gcd";
  *
  * Returns the input itself when the content is one, as in FLINT's primitive
  * remainder sequence.
+ *
+ * @reference [FLINT](https://github.com/flintlib/flint): the unchanged primitive
+ * polynomial, its principle alone
  */
 export function primitive(polynomial: bigint[]): bigint[] {
   let content: bigint = 0n;

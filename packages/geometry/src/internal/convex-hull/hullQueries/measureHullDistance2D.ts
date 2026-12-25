@@ -16,6 +16,9 @@ import { preparePointInHull } from "./preparePointInHull";
  * `modules/core/src/main/java/org/locationtech/jts/operation/distance/DistanceOp.java`
  * at commit 2bedbab61d007fbeb0d61696fdc8cf50bf05edeb (EPL-2.0 or EDL-1.0,
  * Copyright (c) 2016 Vivid Solutions; the method only).
+ *
+ * @reference [JTS](https://github.com/locationtech/jts): how containment and facets
+ * give a distance, its principle alone
  */
 export function measureHullDistance2D(
   a: readonly IAutoMovieVector3[],

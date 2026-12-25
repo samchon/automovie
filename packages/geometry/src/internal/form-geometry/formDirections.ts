@@ -12,6 +12,10 @@ import type { IFormArc } from "./IFormArc";
 // Manifold 84d02588223e1a9a19b458c10b9eed397f96ee1e,
 // src/constructors.cpp:307-440. Keep partial end planes and wrap full turns.
 // Call after charging the emitted corners. The second coordinate becomes Z.
+/**
+ * @reference [Manifold](https://github.com/elalish/manifold): the directions of a
+ * revolution
+ */
 export function formDirections(
   arc: IFormArc,
   radii: "vertex" | "face",

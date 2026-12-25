@@ -17,8 +17,8 @@ const CCW_ERR_BOUND_C: number =
  * and `0` if collinear. The Stage-A fast filter uses stack-local scalars only
  * with zero heap allocations and zero module-level mutable scratch arrays.
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/orient2d.js:1-63`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * adaptive test, `src/orient2d.js:1-63` at 4b3c7422fd (Unlicense / Public Domain)
  */
 export function orient2d(
   ax: number,

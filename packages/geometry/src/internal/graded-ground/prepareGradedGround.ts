@@ -17,6 +17,9 @@ import { prepareGroundRelief } from "./prepareGroundRelief";
  * the two never meet and their order is free. `terrainGrades` tells of beds that do. The
  * result never climbs faster than the relief or the steepest verge, so it has no
  * step.
+ *
+ * @reference [r.earthworks](https://github.com/baharmon/r.earthworks): how cut and fill
+ * are combined, its principle alone
  */
 export function prepareGradedGround(
   rule: IAutoMovieHeightRule.IGraded,

@@ -19,6 +19,8 @@ import { prepareFirstAtOrAfter } from "./prepareFirstAtOrAfter";
  * `IntervalTree.at` (chaimleib/intervaltree, Apache-2.0), answered with the
  * earliest-listed interval instead of the set.
  *
+ * @reference [intervaltree](https://github.com/chaimleib/intervaltree): the stabbing
+ * query
  * @param intervals The intervals, highest priority first.
  * @returns A reader of the earliest-listed interval holding a time, its start
  *   in and its end out, or `undefined` where none does.

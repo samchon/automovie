@@ -14,6 +14,9 @@ import type { AutoMovieGeometryKeyframeSearch } from "../../../math/optimization
  * two neighbouring segments and bisects the remaining range on a miss.
  * The caller owns the hint as in SciPy's interval search.
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the search of a key
+ * interval from its last answer
+ * @reference [SciPy](https://github.com/scipy/scipy): the hint that the caller owns
  * @see https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/math/Interpolant.js#L113-L226
  * @see https://github.com/scipy/scipy/blob/e29dcb65a2040f04819b426a04b60d44a8f69c04/scipy/interpolate/_ppoly.pyx#L69-L91
  */

@@ -41,6 +41,8 @@ import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
  * covers triangles wholly inside one region. The result depends on the pose
  * alone.
  *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the overlap test
+ * of k-DOP intervals
  * @param input.clearance Each side's gap to the crease, metres.
  * @param shared Optional pre-built mesh index; when preparing several joint
  *   contacts over one mesh, sharing one index computes each pair-independent

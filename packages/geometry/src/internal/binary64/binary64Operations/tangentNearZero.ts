@@ -22,6 +22,8 @@ import { highWord } from "./highWord";
  * Evaluate the tangent of an angle of at most a quarter of pi by its polynomial of
  * degree 27, whose error is below 2^-59.2 of the angle.
  *
+ * @reference [V8](https://github.com/v8/v8): the tangent near zero as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the tangent near zero
  * @param tail What the angle lacks of its exact value.
  * @param square Whether to give the tangent of the angle a quarter turn on, which is
  *   the negative inverse.

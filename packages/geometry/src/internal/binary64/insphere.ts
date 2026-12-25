@@ -25,8 +25,8 @@ const ISP_ERR_BOUND_C: number =
  * scalars only with zero heap allocations and zero module-level mutable
  * scratch arrays.
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/insphere.js:1-270`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * adaptive test, `src/insphere.js:1-270` at 4b3c7422fd (Unlicense / Public Domain)
  */
 export function insphere(
   ax: number,

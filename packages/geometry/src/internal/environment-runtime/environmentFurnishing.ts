@@ -44,6 +44,10 @@ import { supportArea } from "./supportArea";
 // Pieces overlap where their solids do, so a stool may stand under a table. What stays
 // free is an area of the floor. A piece that overlaps, leaves the room or fills a free
 // space stands where it is declared, and is reported.
+/**
+ * @reference [Holodeck](https://github.com/allenai/Holodeck): the placing of furniture
+ * by its relations
+ */
 export function environmentFurnishing(
   builder: IEnvironmentBuilder, entry: string, body: IAutoMovieEnvironmentFurnishing,
   frame: IAutoMovieRigidTransform, interior?: IAutoMovieVector3[][],

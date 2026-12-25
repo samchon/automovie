@@ -23,6 +23,9 @@ const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
  * `height` too, and its gate where the closed gate is what keeps the load in.
  *
  * The points of an `extent` have no order and span an area.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the refusal of an
+ * empty range
  */
 export function validateAffordance(
   affordance: IAutoMovieModelPlace,

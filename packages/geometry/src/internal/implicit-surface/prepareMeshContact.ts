@@ -32,6 +32,8 @@ import { prepareImplicitRegions } from "./prepareImplicitRegions";
  * rest positions plus the displacement lands each moved vertex exactly on its
  * projection.
  *
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): the
+ * choice of the output before the work
  * @returns Shared model data. Contact alone skins overlapping regions.
  *   Strain uses driven targets. Contact and normals use the resulting
  *   surface plus the remaining expression displacement.

@@ -20,6 +20,8 @@ import { weldImplicitRegionVertices } from "./weldImplicitRegionVertices";
  * the fused triangle scan appends each region's triples in triangle-buffer
  * order exactly as a dedicated scan would, and the welded-vertex numbering is
  * an opaque relabeling the Dijkstra relaxation never compares numerically.
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): the shortest paths over a mesh
  */
 export function prepareImplicitRegionIndex(
   input: IImplicitRegionIndexInput,

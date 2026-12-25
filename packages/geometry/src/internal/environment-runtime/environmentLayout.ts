@@ -49,6 +49,8 @@ import { placedModelPath } from "./placedModelPath";
  * Lay an environment out as declared. What cannot be laid out is left out alone, and
  * what does not work out stands as stated; `tell` hears of both.
  *
+ * @reference [SDFormat](https://github.com/gazebosim/sdformat): the resolution of
+ * frames before their poses
  * @param broken Indices of the entries that hold no number to place them by, which are
  *   told already.
  */

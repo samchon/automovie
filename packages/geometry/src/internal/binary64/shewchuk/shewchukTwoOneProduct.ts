@@ -3,8 +3,8 @@ import { SHEWCHUK_SPLITTER } from "./SHEWCHUK_SPLITTER";
 /**
  * Write the 4-component exact expansion of `(a1 + a0) * b` into `out[0..3]`.
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `compile.js:61-67`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * operation, `compile.js:61-67` at 4b3c7422fd (Unlicense / Public Domain)
  */
 export function shewchukTwoOneProduct(
   a1: number,

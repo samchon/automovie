@@ -15,6 +15,10 @@ import { draftPanel } from "./draftPanel";
 // Equations, 1983, 6.3), so that the error falls with every step. The fit ends
 // when every length holds within its own rounding. Where no step helps, the unknowns
 // stay at the last values, which miss the lengths least, and the miss is told.
+/**
+ * @reference [SciPy](https://github.com/scipy/scipy): the Newton step and the estimated
+ * Jacobian
+ */
 export function fitPanels(
   garment: ICutInput["garment"],
   values: Map<string, number>,

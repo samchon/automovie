@@ -37,6 +37,10 @@ import { wayTurn } from "./wayTurn";
 
 // Pascal Editor d1a23f1d packages/core/src/systems/stair/stair-sizing.ts:23-33,
 // stair-sizing.test.ts:98-117. Use the author's riser and going limits.
+/**
+ * @reference [Pascal Editor](https://github.com/pascalorg/editor): the sizing of a
+ * stair
+ */
 export function buildingStairs(
   builder: IEnvironmentBuilder, entry: string, body: IAutoMovieEnvironmentBuilding, frame: IAutoMovieRigidTransform,
   storeys: readonly { readonly level: IAutoMovieEnvironmentLevel; readonly y: number }[], layer: IAutoMovieSpaceLayer,

@@ -6,6 +6,8 @@ import { prepareSegment } from "./prepareSegment";
  *
  * Clamping extends the first and last segments beyond the outer keys.
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the interval kept between
+ * two reads
  * @see https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/math/Interpolant.js#L113-L226
  */
 export function prepareSegmentSweep(

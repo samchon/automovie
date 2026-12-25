@@ -23,6 +23,8 @@ const WORD_VIEW: DataView = new DataView(new ArrayBuffer(8));
  * Evaluate the cosine of an angle of at most a quarter of pi by its polynomial of
  * degree 14, whose error is below 2^-58.
  *
+ * @reference [V8](https://github.com/v8/v8): the cosine near zero as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the cosine near zero
  * @param tail What the angle lacks of its exact value.
  */
 export function cosineNearZero(x: number, tail: number): number {

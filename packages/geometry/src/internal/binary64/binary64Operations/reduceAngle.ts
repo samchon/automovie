@@ -21,6 +21,10 @@ import { reduceGreatAngle } from "./reduceGreatAngle";
 /**
  * Take the nearest multiple of half of pi out of an angle.
  *
+ * @reference [V8](https://github.com/v8/v8): the reduction of an angle by quarter turns
+ * as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the reduction of an angle by
+ * quarter turns
  * @param x Angle in radians, finite.
  * @param out Receives the remainder, at most about a quarter of pi, and what
  *   rounding took from it.
