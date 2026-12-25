@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
@@ -17,6 +18,7 @@ import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
 import { keepResult } from "./keepResult";
 import { readArchive } from "./readArchive";
+import { writeArchive } from "./writeArchive";
 
 type Kept = Awaited<ReturnType<typeof keepResult<number, IAutoMovieCompilerFinding, null>>>;
 
@@ -173,6 +175,91 @@ describe("A result that another process kept", (): void => {
     assert.equal(session.sum(), 105);
     assert.ok(session.runs.includes("sum"));
     assert.deepEqual(storage.calls, ["read", "store", "read"]);
+  });
+
+  test("handles two-writer controlled-promise race with matching generation, stale loser warning, close while pending, and valid-envelope malformed archive rebuild & repair (Item 16)", async (): Promise<void> => {
+    // 1. Controlled-promise two-writer race: both read generation null; writer 1 stores first, writer 2 loses CAS with warning.
+    const backing = createStorage();
+    const gate = (): { readonly promise: Promise<void>; readonly release: () => void } => {
+      let release!: () => void;
+      const promise = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return { promise, release };
+    };
+    const readGate = gate();
+    const storeGate2 = gate();
+    let reads: number = 0;
+    const raceStorage = (writer: 1 | 2): IAutoMovieCompilerStorage => ({
+      async read(address) {
+        ++reads;
+        if (reads === 2) readGate.release();
+        await readGate.promise;
+        return backing.read(address);
+      },
+      async store(request) {
+        if (writer === 2) await storeGate2.promise;
+        const ok = await backing.store(request);
+        if (writer === 1) storeGate2.release();
+        return ok;
+      },
+    });
+    const w1 = open(DECLARED);
+    const w2 = open(DECLARED);
+    const [res1, res2] = await Promise.all([
+      w1.keep(raceStorage(1)),
+      w2.keep(raceStorage(2)),
+    ]);
+    accept(res1, "rebuilt", 105);
+    assert.ok(res2.success);
+    assert.equal(res2.value.type, "rebuilt");
+    assert.equal(res2.value.value, 105);
+    assert.deepEqual(res2.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
+    w1.db.close();
+    w2.db.close();
+
+    // 2. Close while storage read is pending returns stale cleanly with no lingering records.
+    const pendingGate = gate();
+    const closing = open(DECLARED);
+    const pending = closing.keep({
+      async read(address) {
+        await pendingGate.promise;
+        return backing.read(address);
+      },
+      store: (req) => backing.store(req),
+    });
+    closing.db.close();
+    pendingGate.release();
+    const staleResult = await pending;
+    assert.ok(!staleResult.success);
+    assert.deepEqual(staleResult.errors.map((e) => e.kind), ["stale"]);
+    assert.equal(closing.db.store.records.size, 0);
+
+    // 3. Valid-envelope malformed archives (truncated answer bytes AND non-IAnswer decoded payload AND malformed outer row):
+    // must rebuild, repair storage, and leave zero residual broken archive/record state instead of throwing.
+    const validStore = await made();
+    const [address, entry] = [...validStore.objects.entries()][0]!;
+    const [validRow] = readArchive(entry.bytes);
+    assert.ok(validRow !== undefined);
+    for (const poisoned of [
+      writeArchive([{ ...validRow, answer: new Uint8Array([255, 255, 255]) }]),
+      writeArchive([{ ...validRow, answer: Plain.encodePlainContent({ notAnAnswer: 1 }).bytes }]),
+      writeArchive([{ name: 123 } as unknown as typeof validRow]),
+    ]) {
+      const storage = createStorage();
+      storage.objects.set(address, { ...entry, bytes: poisoned, size: poisoned.length });
+      const repairer = open(DECLARED);
+      accept(await repairer.keep(storage), "rebuilt", 105);
+      assert.ok(repairer.runs.includes("sum"));
+      assert.equal(repairer.db.store.archive, undefined);
+      repairer.db.close();
+
+      // Subsequent session restores cleanly from the repaired blob with zero runs.
+      const verifier = open(DECLARED);
+      accept(await verifier.keep(storage), "restored", 105);
+      assert.deepEqual(verifier.runs, []);
+      verifier.db.close();
+    }
   });
 });
 

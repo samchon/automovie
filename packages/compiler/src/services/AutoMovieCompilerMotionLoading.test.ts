@@ -143,4 +143,90 @@ describe("Loading a motion", (): void => {
     const errors = refuse(write({ motion, report: { ...report, motion: "another", staging: "walk" } }));
     assert.deepEqual(errors.map((error) => [error.kind, ...error.segments]), [["damaged", "report", "motion"], ["damaged", "report", "staging"]]);
   });
+
+  test("deterministically refuses malformed rows with named paths, nonfinite/fractional header lengths, and report identity mismatches (Item 17)", (): void => {
+    const { motion, report } = SLIDING_COMPILATION;
+    const writeUnchecked = (compilation: IAutoMovieStagingCompilation): Uint8Array => {
+      const written = writeStored({ compilation, identity: "one" });
+      assert.ok(written.success);
+      return written.value;
+    };
+
+    // Deterministic malformed rows with exact named paths.
+    const badPlacement = {
+      ...motion,
+      bodies: motion.bodies.map((body) => ({
+        ...body,
+        placements: body.placements.map((p) => ({ ...p, place: 77 })),
+      })),
+    };
+    const badPlacementErrors = refuse(writeUnchecked({ motion: badPlacement, report }));
+    assert.deepEqual(
+      badPlacementErrors.map((e) => [e.kind, e.segments.join("."), e.value]),
+      [["damaged", "bodies.0.placements.0.place", 77]],
+    );
+
+    const badTimes = {
+      ...motion,
+      curves: motion.curves.map((curve, idx) =>
+        idx === 0 ? { ...curve, times: Float64Array.of(2, 0) } : curve,
+      ),
+    };
+    const badTimesErrors = refuse(writeUnchecked({ motion: badTimes, report }));
+    assert.ok(badTimesErrors.some((e) => e.kind === "damaged" && e.segments[0] === "curves" && e.segments[1] === 0));
+
+    // Individual report identity mismatches (`report.motion` alone, `report.staging` alone).
+    assert.deepEqual(
+      refuse(writeUnchecked({ motion, report: { ...report, motion: "wrong-digest" } })).map((e) => [e.kind, ...e.segments]),
+      [["damaged", "report", "motion"]],
+    );
+    assert.deepEqual(
+      refuse(writeUnchecked({ motion, report: { ...report, staging: "wrong-staging" } })).map((e) => [e.kind, ...e.segments]),
+      [["damaged", "report", "staging"]],
+    );
+
+    // Nonfinite (`NaN`, `Infinity`, `-Infinity`), negative (`-1`), and fractional (`12.5`) header lengths.
+    const validBytes: Uint8Array = store();
+    for (const badLength of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -1, 12.5]) {
+      const mutated: Uint8Array = validBytes.slice();
+      new DataView(mutated.buffer, mutated.byteOffset, mutated.byteLength).setFloat64(72, badLength, true);
+      const sealed: Uint8Array = sealStored(mutated);
+      const [err] = refuse(sealed);
+      assert.equal(err?.kind, "damaged");
+      assert.deepEqual(err?.segments, ["bytes", 72]);
+    }
+  });
+
+  test("round-trips exact store->load->store bytes for offset views and cut cords, and rejects nested-list bombs structurally (Item 17)", (): void => {
+    // Offset view inside a larger buffer produces identical store->load->store bytes.
+    const baseBytes: Uint8Array = store(SLIDING_COMPILATION);
+    const padded = new Uint8Array(baseBytes.length + 37).fill(0xaa);
+    padded.set(baseBytes, 19);
+    const loadedOffset = load(padded.subarray(19, 19 + baseBytes.length));
+    assert.deepEqual(store(loadedOffset), baseBytes);
+
+    // Cut cord compilation preserves exact store->load->store bytes through an offset view.
+    const cutCompilation: IAutoMovieStagingCompilation = createCutCordCompilation();
+    const cutBytes: Uint8Array = store(cutCompilation);
+    const cutPadded = new Uint8Array(cutBytes.length + 25).fill(0x55);
+    cutPadded.set(cutBytes, 11);
+    const loadedCut = load(cutPadded.subarray(11, 11 + cutBytes.length));
+    assert.deepEqual(loadedCut, cutCompilation);
+    assert.deepEqual(store(loadedCut), cutBytes);
+
+    // Structural bomb check: nested lists claiming huge counts (both 64 KiB and 1e15) refuse deterministically at byte 144.
+    for (const claimed of [65536, 1e15]) {
+      const bomb = new Uint8Array(144 + 4096).fill(255);
+      bomb.set(baseBytes.subarray(0, 144));
+      const view = new DataView(bomb.buffer);
+      for (let i: number = 0; i < 64; ++i) {
+        const at: number = 144 + 9 * i;
+        bomb[at] = 7;
+        view.setFloat64(at + 1, claimed, true);
+      }
+      const [err] = refuse(sealStored(bomb));
+      assert.equal(err?.kind, "damaged");
+      assert.deepEqual(err?.segments, ["bytes", 144]);
+    }
+  });
 });

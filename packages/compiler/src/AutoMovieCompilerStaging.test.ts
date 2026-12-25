@@ -1,10 +1,17 @@
-import type { IAutoMovieRig, IAutoMovieStaging } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieRig,
+  IAutoMovieStaging,
+  IAutoMovieSuppliedModel,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
+const origin = { position: { x: 0, y: 0, z: 0 }, rotation: still };
 const ball: IAutoMovieRig = {
   type: "rig", id: "ball", links: [{
     id: "ball",
@@ -12,15 +19,72 @@ const ball: IAutoMovieRig = {
     solids: [],
   }],
 };
-const falls = (id: string): IAutoMovieStaging => ({
-  type: "staging", id, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+const falls = (id: string, line: number = 1): IAutoMovieStaging => ({
+  type: "staging", id,
+  location: { file: "falls.ts", line, column: 1 },
+  tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
   gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: { type: "instant", id: "stop" },
   bodies: [{
     id: "ball", rig: { type: "reference", target: "rig", id: "ball" },
     start: { in: { type: "world" }, place: { position: { x: 0, y: 5, z: 0 }, rotation: still } },
   }],
-  statements: [{ type: "instant", id: "stop", at: { type: "second", second: 1 } }],
+  statements: [{ type: "instant", id: "stop", location: { file: "falls.ts", line: line + 1, column: 1 }, at: { type: "second", second: 1 } }],
 });
+
+function blockRig(id: string, size: number, massKg: number): IAutoMovieRig {
+  return {
+    type: "rig",
+    id,
+    materials: [{ id: "wood", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+    links: [{
+      id: "block",
+      mass: { mass: massKg, centre: { x: 0, y: size, z: 0 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
+      solids: [{ kind: "box", id: "box", material: "wood", halfExtents: { x: size, y: size, z: size }, transform: { position: { x: 0, y: size, z: 0 }, rotation: still } }],
+    }],
+    sites: [
+      { id: "under", on: { type: "link", id: "block", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } } }, surface: { type: "point" }, material: "wood" },
+      { id: "over", on: { type: "link", id: "block", frame: { position: { x: 0, y: 2 * size, z: 0 }, rotation: still } }, surface: { type: "point" }, material: "wood" },
+    ],
+  };
+}
+
+function carryStaging(id: string, aboveRigId: string): IAutoMovieStaging {
+  const at = (name: string): { readonly type: "instant"; readonly id: string } => ({ type: "instant", id: name });
+  return {
+    type: "staging",
+    id,
+    tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    gravity: { x: 0, y: -9.81, z: 0 },
+    clearance: null,
+    end: at("stop"),
+    bodies: [
+      { id: "below", rig: blockRig("below-rig", 0.5, 5), fixed: true, start: { in: { type: "world" }, place: origin } },
+      { id: "above", rig: { type: "reference", target: "rig", id: aboveRigId }, start: { in: { type: "body", body: "below", frame: "over" }, place: origin } },
+    ],
+    statements: [
+      { type: "instant", id: "start", at: { type: "second", second: 0 } },
+      { type: "instant", id: "mid", at: { type: "second", second: 1 } },
+      { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+      {
+        type: "path",
+        id: "moves",
+        during: { type: "interval", from: at("start"), to: at("stop") },
+        pace: { type: "eased" },
+        course: { type: "points", frame: { type: "body", body: "below" }, in: { type: "world" }, points: [{ place: { x: 1, y: 0, z: 0 } }], attitude: { type: "free" } },
+      },
+      {
+        type: "relation",
+        id: "stands",
+        during: { type: "interval", from: at("start"), to: null },
+        meet: "frames",
+        lead: 1,
+        a: { type: "body", body: "below", frame: "over" },
+        b: { type: "body", body: "above", frame: "under" },
+        hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+    ],
+  };
+}
 
 describe("Stagings of a session", (): void => {
   test("a declared staging and the same one used in place have one motion", (): void => {
@@ -58,5 +122,190 @@ describe("Stagings of a session", (): void => {
     const [error] = missing.errors;
     assert.equal(error?.kind, "reference");
     assert.deepEqual(error?.feasible, { kind: "alternatives", values: ["falls"] });
+  });
+
+  test("public replace() sequence handles named staging, scoped inline rig, model/supplied-model swap, removal, missing->restored, reordering, location-only moves, and mixed rejection with cold parity (Item 13)", (): void => {
+    const executed: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
+    const coldFor = (decls: readonly (IAutoMovieRig | IAutoMovieStaging | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel)[]) => {
+      const fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(fresh.replace(decls).success);
+      return fresh;
+    };
+    const inlineStaging = (id: string, line: number): IAutoMovieStaging => ({
+      ...falls(id, line),
+      bodies: [{
+        id: "ball",
+        rig: { ...ball, id: "scoped-ball", location: { file: "inline.ts", line, column: 1 } },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 3, z: 0 }, rotation: still } },
+      }],
+    });
+    const propModel = (width: number): IAutoMovieModelDeclaration => ({
+      type: "model",
+      id: "prop",
+      name: "Prop",
+      draw: { family: "box", units: {} },
+      physics: null,
+      parts: [{ id: "body", shape: { type: "box", width, height: 1, depth: 1 } }],
+    });
+    try {
+      // 1. Named staging + scoped inline rig + model declaration.
+      const decl1 = [ball, falls("falls-a", 10), inlineStaging("inline-s", 20), propModel(2)] as const;
+      assert.ok(compiler.replace(decl1).success);
+      const c1 = coldFor(decl1);
+      try {
+        assert.deepEqual(compiler.staging.compile({ staging: "falls-a" }), c1.staging.compile({ staging: "falls-a" }));
+        assert.deepEqual(compiler.staging.compile({ staging: "inline-s" }), c1.staging.compile({ staging: "inline-s" }));
+        assert.deepEqual(compiler.model.product("prop", { type: "restExtent" }), c1.model.product("prop", { type: "restExtent" }));
+      } finally {
+        c1.close();
+      }
+
+      // 2. Same-id `model` -> `supplied-model` swap (shares the model id space).
+      const propScene = compiler.model.product("prop", { type: "scene" });
+      assert.ok(propScene.success);
+      const { id: _id, ...sceneRest } = propScene.value;
+      const suppliedProp: IAutoMovieSuppliedModel = {
+        type: "supplied-model",
+        id: "prop",
+        source: { type: "asset", model: sceneRest },
+      };
+      const decl2 = [ball, falls("falls-a", 10), inlineStaging("inline-s", 20), suppliedProp] as const;
+      assert.ok(compiler.replace(decl2).success);
+      const c2 = coldFor(decl2);
+      try {
+        assert.deepEqual(
+          compiler.model.product({ target: "supplied-model", id: "prop" }, { type: "restExtent" }),
+          c2.model.product({ target: "supplied-model", id: "prop" }, { type: "restExtent" }),
+        );
+        // Back to declared model of wider size.
+        const decl2b = [ball, falls("falls-a", 10), inlineStaging("inline-s", 20), propModel(5)] as const;
+        assert.ok(compiler.replace(decl2b).success);
+        const c2b = coldFor(decl2b);
+        try {
+          assert.deepEqual(compiler.model.product("prop", { type: "restExtent" }), c2b.model.product("prop", { type: "restExtent" }));
+        } finally {
+          c2b.close();
+        }
+      } finally {
+        c2.close();
+      }
+
+      // 3. Removal: omitting `inline-s` removes it and updates feasible alternatives in index/by-id lookup.
+      const decl3 = [ball, falls("falls-a", 10), falls("falls-b", 30)] as const;
+      assert.ok(compiler.replace(decl3).success);
+      const removedRes = compiler.staging.compile({ staging: "inline-s" });
+      assert.ok(!removedRes.success);
+      assert.equal(removedRes.errors[0]?.kind, "reference");
+      assert.deepEqual(removedRes.errors[0]?.feasible, { kind: "alternatives", values: ["falls-a", "falls-b"] });
+
+      // 4. Reordered roots preserve exact answers and update index order.
+      const decl4 = [falls("falls-b", 30), falls("falls-a", 10), ball] as const;
+      assert.ok(compiler.replace(decl4).success);
+      const missingAfterReorder = compiler.staging.compile({ staging: "absent" });
+      assert.ok(!missingAfterReorder.success);
+      assert.deepEqual(missingAfterReorder.errors[0]?.feasible, { kind: "alternatives", values: ["falls-b", "falls-a"] });
+
+      // 5. Location-only edit: zero solver re-executions, updated report source lines matching fresh cold session.
+      assert.ok(compiler.staging.compile({ staging: "falls-a" }).success);
+      executed.splice(0);
+      const decl5 = [falls("falls-b", 30), falls("falls-a", 99), ball] as const;
+      assert.ok(compiler.replace(decl5).success);
+      const moved = compiler.staging.compile({ staging: "falls-a" });
+      assert.ok(moved.success);
+      assert.equal(moved.value.report.statements[0]?.location?.line, 100);
+      assert.equal(executed.filter((n) => n === "stagingCompilation.played" || n === "stagingCompilation.motion" || n === "stagingCompilation.pose").length, 0);
+      const c5 = coldFor(decl5);
+      try {
+        assert.deepEqual(moved, c5.staging.compile({ staging: "falls-a" }));
+      } finally {
+        c5.close();
+      }
+
+      // 6. Missing rig -> restored rig: failing reference recovers cleanly.
+      assert.ok(compiler.replace([falls("falls-a", 99)]).success);
+      const missingRig = compiler.staging.compile({ staging: "falls-a" });
+      assert.ok(!missingRig.success);
+      assert.ok(missingRig.errors.some((e) => e.kind === "reference"));
+      assert.ok(compiler.replace([ball, falls("falls-a", 99)]).success);
+      const restored = compiler.staging.compile({ staging: "falls-a" });
+      assert.ok(restored.success);
+      assert.equal(restored.value.motion.digest, moved.value.motion.digest);
+
+      // 7. Mixed rejected replacement alongside a valid sibling: old valid `ball` is retained, valid sibling updates, omitted root disappears.
+      const badBall = {
+        ...ball,
+        location: { file: "bad.ts", line: 7, column: 2 },
+        extra: (): void => {},
+      } as unknown as IAutoMovieRig;
+      const mixedRes = compiler.replace([badBall, falls("falls-c", 50)]);
+      assert.ok(!mixedRes.success);
+      assert.equal(mixedRes.errors[0]?.kind, "function");
+      assert.deepEqual(mixedRes.errors[0]?.segments, [0, "extra"]);
+      assert.deepEqual(mixedRes.errors[0]?.sources, [{ file: "bad.ts", line: 7, column: 2 }]);
+      // Retained `ball` lets valid sibling `falls-c` compile while omitted `falls-a` disappeared.
+      const siblingCompiled = compiler.staging.compile({ staging: "falls-c" });
+      assert.ok(siblingCompiled.success);
+      assert.ok(!compiler.staging.compile({ staging: "falls-a" }).success);
+      const c7 = coldFor([ball, falls("falls-c", 50)]);
+      try {
+        assert.deepEqual(siblingCompiled, c7.staging.compile({ staging: "falls-c" }));
+      } finally {
+        c7.close();
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("prepared load reader and pinned snapshot survive mass edits and eviction while live loads reflect the edit on both sides of a boundary (Item 13)", (): void => {
+    const compiler = new AutoMovieCompiler({ capacity: 1 });
+    try {
+      const stage = carryStaging("carry-stage", "above-rig");
+      assert.ok(compiler.replace([blockRig("above-rig", 0.1, 2), stage]).success);
+
+      const reader = compiler.staging.prepareLoads({ staging: "carry-stage" });
+      assert.ok(reader.success);
+      const pinned = compiler.pin();
+      const oldLeft = reader.value.read({ second: 1, side: "left" });
+      const oldRight = reader.value.read({ second: 1, side: "right" });
+      const pinnedBefore = pinned.staging.loads({ staging: "carry-stage", second: 1, side: "right" });
+      assert.ok(pinnedBefore.success);
+      const oldLoad = oldRight[0];
+      assert.ok(oldLoad?.type === "loaded");
+      const oldForce: number = Math.abs(oldLoad.force.y);
+      assert.ok(oldForce > 10);
+
+      // Update mass from 2 kg -> 20 kg; capacity: 1 forces eviction after every request.
+      assert.ok(compiler.replace([blockRig("above-rig", 0.1, 20), stage]).success);
+      const liveLeft = compiler.staging.loads({ staging: "carry-stage", second: 1, side: "left" });
+      const liveRight = compiler.staging.loads({ staging: "carry-stage", second: 1, side: "right" });
+      assert.ok(liveLeft.success && liveRight.success);
+      const newLeftLoad = liveLeft.value[0];
+      const newRightLoad = liveRight.value[0];
+      assert.ok(newLeftLoad?.type === "loaded" && newRightLoad?.type === "loaded");
+      const newLeftForce: number = Math.abs(newLeftLoad.force.y);
+      const newRightForce: number = Math.abs(newRightLoad.force.y);
+      assert.ok(newLeftForce > oldForce * 5, `expected ~10x force on left, got ${newLeftForce} vs ${oldForce}`);
+      assert.ok(newRightForce > oldForce * 5, `expected ~10x force on right, got ${newRightForce} vs ${oldForce}`);
+
+      // Prepared load reader and pinned snapshot remain unchanged after edit + eviction.
+      assert.deepEqual(reader.value.read({ second: 1, side: "left" }), oldLeft);
+      assert.deepEqual(reader.value.read({ second: 1, side: "right" }), oldRight);
+      assert.deepEqual(pinned.staging.loads({ staging: "carry-stage", second: 1, side: "right" }), pinnedBefore);
+
+      // Releasing pin makes subsequent pinned reads stale without affecting the detached prepared reader.
+      pinned.release();
+      const staleRead = pinned.staging.loads({ staging: "carry-stage", second: 1, side: "right" });
+      assert.ok(!staleRead.success);
+      assert.equal(staleRead.errors[0]?.kind, "stale");
+      assert.deepEqual(reader.value.read({ second: 1, side: "right" }), oldRight);
+    } finally {
+      compiler.close();
+    }
   });
 });

@@ -4,7 +4,9 @@ import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
 import { SLIDING_COMPILATION } from "../internal/test/SLIDING_COMPILATION";
+import { createCutCordCompilation } from "../internal/test/createCutCordCompilation";
 import { slidingUntil } from "../internal/test/slidingUntil";
+import { AutoMovieCompilerMotionLoading } from "./AutoMovieCompilerMotionLoading";
 import { AutoMovieCompilerMotionStoring } from "./AutoMovieCompilerMotionStoring";
 
 describe("Storing a motion", (): void => {
@@ -79,5 +81,54 @@ describe("Storing a motion", (): void => {
 
   test("the length of a motion costs no bytes", (): void => {
     assert.equal(write(slidingUntil(1000)).length, write(slidingUntil(10)).length);
+  });
+
+  test("counts zero payload encodes on budget pre-rejection and preserves exact bytes for offset views and cut cords (Item 17)", (): void => {
+    // Structural encode-read counter: `measureArrays` walks enumerable properties once,
+    // while `Plain.encodePlainContent` reads them a second time.
+    let probeReads: number = 0;
+    const makeProbed = (value: unknown): IAutoMovieStagingCompilation => {
+      const report = { ...SLIDING_COMPILATION.report };
+      Object.defineProperty(report, "probe", {
+        enumerable: true,
+        configurable: true,
+        get() {
+          ++probeReads;
+          return value;
+        },
+      });
+      return { motion: SLIDING_COMPILATION.motion, report };
+    };
+
+    // Budget pre-rejection (`maximumBytes: 200`): only `measureArrays` runs (1 read), 0 payload encodes!
+    probeReads = 0;
+    const preRejected = refuse(makeProbed(() => {}), 200);
+    assert.equal(preRejected[0]?.kind, "budget");
+    assert.equal(probeReads, 1);
+
+    // Post-encode budget rejection (`maximumBytes: exactSize - 1`): both `measureArrays` and `encodePlainContent` run (2 reads).
+    const plainProbed = makeProbed(42);
+    const fullSize: number = write(plainProbed).length;
+    probeReads = 0;
+    const postRejected = refuse(plainProbed, fullSize - 1);
+    assert.deepEqual(postRejected, [{ kind: "budget", path: "maximumBytes", value: fullSize }]);
+    assert.equal(probeReads, 2);
+
+    // Unlimited non-plain value skips `measureArrays` and fails during `encodePlainContent` (1 read -> unsupported).
+    probeReads = 0;
+    assert.deepEqual(refuse(makeProbed(() => {})), [{ kind: "unsupported", path: "", value: null }]);
+    assert.equal(probeReads, 1);
+
+    // Exact store->load->store byte parity for offset views and cut cords.
+    const cut: IAutoMovieStagingCompilation = createCutCordCompilation();
+    const cutBytes: Uint8Array = write(cut);
+    const slab = new Uint8Array(cutBytes.length + 17);
+    slab.set(cutBytes, 9);
+    const reloaded = AutoMovieCompilerMotionLoading.load({
+      bytes: slab.subarray(9, 9 + cutBytes.length),
+      identity: "one",
+    });
+    assert.ok(reloaded.success);
+    assert.deepEqual(write(reloaded.value), cutBytes);
   });
 });

@@ -1,11 +1,14 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerStorage,
   IAutoMovieDeclaration,
+  IAutoMovieRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingContinuation,
+  IAutoMovieStagingDemand,
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -15,6 +18,8 @@ import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerReco
 import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { IDatabase } from "../records/IDatabase";
 import { createDatabase } from "../records/createDatabase";
+import { readArchive } from "../records/readArchive";
+import { writeArchive } from "../records/writeArchive";
 import { SLIDING_COMPILATION } from "../test/SLIDING_COMPILATION";
 import { createBarrierStaging } from "../test/createBarrierStaging";
 import { createStorage } from "../test/createStorage";
@@ -335,4 +340,178 @@ test("the engine's own compile of a barrier is restored to the last bit, and ano
   assert.deepEqual(accept(await next.keep(storage, { id: "barrier" }), "restored").compilation, first.compilation);
   assert.deepEqual(next.runs, []);
   assert.ok(Math.abs(angleOf(accept(await session(50).keep(storage, { id: "barrier" }), "rebuilt").compilation) - 50) <= 0.1);
+});
+
+describe("Stored compilation robustness: demand alternation, nested causes, missing rig repair, and malformed archive recovery (Item 16)", (): void => {
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const makeRig = (id: string): IAutoMovieRig => ({
+    type: "rig",
+    id,
+    links: [{
+      id: "ball",
+      mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: { x: 0, y: 0, z: 0 } },
+      solids: [],
+    }],
+  });
+
+  function openReal(declarations: readonly IAutoMovieDeclaration[]) {
+    const identity = (): IAutoMovieCompilerStorage.IIdentity => ({
+      productionDigest: "p",
+      compilerDigest: "real-v1",
+      runtime: "runtime",
+      platform: "platform",
+      architecture: "architecture",
+    });
+    const db: IDatabase = createDatabase({ identity });
+    assert.ok(db.submit("", declarations).success);
+    const runs: string[] = [];
+    const records = AutoMovieCompilerRecording.create({ registry: db });
+    const real = AutoMovieCompilerStagingCompilation.install({
+      records,
+      rig: (context, reference) => {
+        const found = context.member("rig", reference.id, reference.scope);
+        if (!found) {
+          return {
+            success: false,
+            value: null,
+            errors: [{
+              domain: "compiler",
+              producer: "test.rig",
+              kind: "reference",
+              severity: "error",
+              segments: [],
+              path: "",
+              sources: [],
+              iterations: [],
+              value: reference.id,
+              expected: "A declared rig",
+              reason: `Missing rig ${reference.id}`,
+              fix: "Declare the rig.",
+            }],
+          };
+        }
+        return { success: true, value: found.field("links") ? ({
+          type: "rig",
+          id: found.id,
+          links: found.field("links")!.value,
+        } as IAutoMovieRig) : makeRig(reference.id) };
+      },
+    });
+    const compile = recordCompilation(records, (context, request) => {
+      runs.push(request.staging.id);
+      return real(context, request);
+    });
+    return {
+      db,
+      runs,
+      keep(storage: IAutoMovieCompilerStorage, id: string, demand?: IAutoMovieStagingDemand): Promise<Kept> {
+        return keepCompilation({
+          database: db,
+          identity,
+          compile,
+          storage,
+          request: { run: db.bind("", []) },
+          input: { id, scope: [], continues: null, ...(demand === undefined ? {} : { demand }) },
+          told: [],
+        });
+      },
+    };
+  }
+
+  test("alternates selective demand / report:false vs full compilation in one storage address, tracks location shifts with nested causes, repairs missing rig, and ignores unrelated edits after restore", async (): Promise<void> => {
+    const storage = createStorage();
+    const barrier = createBarrierStaging({ angle: 40 });
+    const selective: IAutoMovieStagingDemand = { outputs: [{ body: "barrier" }], report: false };
+
+    // 1. Selective demand with `report: false` builds, then restores with 0 runs.
+    const s1 = openReal([barrier]);
+    const sel1 = accept(await s1.keep(storage, "barrier", selective), "rebuilt");
+    s1.db.close();
+    const s2 = openReal([barrier]);
+    const sel2 = accept(await s2.keep(storage, "barrier", selective), "restored");
+    assert.deepEqual(sel2.compilation, sel1.compilation);
+    assert.deepEqual(s2.runs, []);
+    // Unrelated edit after restore keeps the cached compilation without re-running.
+    assert.ok(s2.db.submit("", { add: [sequence("unrelated", "x")] }).success);
+    assert.deepEqual(accept(await s2.keep(storage, "barrier", selective), "restored").compilation, sel1.compilation);
+    assert.deepEqual(s2.runs, []);
+    s2.db.close();
+
+    // 2. Switching to full demand (`undefined`) on the same storage address rebuilds cleanly, then restores.
+    const s3 = openReal([barrier]);
+    const full1 = accept(await s3.keep(storage, "barrier"), "rebuilt");
+    assert.equal(full1.address, sel1.address);
+    s3.db.close();
+    const s4 = openReal([barrier]);
+    const full2 = accept(await s4.keep(storage, "barrier"), "restored");
+    assert.deepEqual(full2.compilation, full1.compilation);
+    assert.deepEqual(s4.runs, []);
+    s4.db.close();
+
+    // 3. Location shift with nested causes + missing rig -> repaired rig.
+    const refStage = (line: number): IAutoMovieStaging => ({
+      type: "staging",
+      id: "ref-stage",
+      location: { file: "ref.ts", line, column: 1 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "stop" },
+      bodies: [{
+        id: "b",
+        location: { file: "ref.ts", line: line + 1, column: 1 },
+        rig: { type: "reference", target: "rig", id: "ball", location: { file: "ref.ts", line: line + 2, column: 1 } },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 2, z: 0 }, rotation: still } },
+      }],
+      statements: [{ type: "instant", id: "stop", location: { file: "ref.ts", line: line + 3, column: 1 }, at: { type: "second", second: 1 } }],
+    });
+    const refStorage = createStorage();
+    const missing1 = openReal([refStage(10)]);
+    const fail1 = await missing1.keep(refStorage, "ref-stage");
+    assert.ok(!fail1.success);
+    missing1.db.close();
+
+    // Moving the source lines updates reported error sources cleanly.
+    const missing2 = openReal([refStage(40)]);
+    const fail2 = await missing2.keep(refStorage, "ref-stage");
+    assert.ok(!fail2.success);
+    assert.notDeepEqual(fail2.errors, fail1.errors);
+    missing2.db.close();
+
+    // Adding the missing rig repairs the compilation and stores the valid result.
+    const repaired = openReal([makeRig("ball"), refStage(40)]);
+    const ok = accept(await repaired.keep(refStorage, "ref-stage"), "rebuilt");
+    repaired.db.close();
+    const restoredAfterRepair = openReal([makeRig("ball"), refStage(40)]);
+    assert.deepEqual(accept(await restoredAfterRepair.keep(refStorage, "ref-stage"), "restored").compilation, ok.compilation);
+    assert.deepEqual(restoredAfterRepair.runs, []);
+    restoredAfterRepair.db.close();
+
+    // 4. Valid-envelope archive with a malformed encoded answer rebuilds & repairs storage without throwing.
+    const badStorage = createStorage();
+    const seed = open([slide(1), REACH]);
+    const seeded = accept(await seed.keep(badStorage), "rebuilt");
+    seed.db.close();
+    const storedBefore = badStorage.objects.get(seeded.address)!;
+    const validRows = readArchive(storedBefore.bytes);
+    assert.equal(validRows.length, 1);
+    const poisonedBytes = writeArchive([
+      { ...validRows[0]!, answer: Plain.encodePlainContent({ malformed: true }).bytes },
+    ]);
+    badStorage.objects.set(seeded.address, {
+      ...storedBefore,
+      bytes: poisonedBytes,
+      size: poisonedBytes.length,
+    });
+    const recovered = open([slide(1), REACH]);
+    const rebuilt = accept(await recovered.keep(badStorage), "rebuilt");
+    assert.equal(endOf(rebuilt.compilation), 41);
+    assert.deepEqual(recovered.runs, ["slide"]);
+    recovered.db.close();
+    // Next session restores cleanly from the repaired storage without rebuilding.
+    const verifyRepaired = open([slide(1), REACH]);
+    assert.equal(endOf(accept(await verifyRepaired.keep(badStorage), "restored").compilation), 41);
+    assert.deepEqual(verifyRepaired.runs, []);
+    verifyRepaired.db.close();
+  });
 });

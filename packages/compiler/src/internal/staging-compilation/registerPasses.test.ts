@@ -1,20 +1,26 @@
 import type {
   IAutoMovieCompilerRecords,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
+  IAutoMovieResolvedStaging,
   IAutoMovieRig,
   IAutoMovieStaging,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsApproachLaying,
+  AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsPoseSolve,
   AutoMovieKinematicsReach,
+  AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsStagingOpening,
+  AutoMovieKinematicsSurfacePreparing,
 } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
+import { createSharedStore } from "../records/createSharedStore";
 import { read } from "../test/read";
 import { registerPasses } from "./registerPasses";
 
@@ -368,6 +374,296 @@ describe("registerPasses memoization and unrecorded-pass guarantees", (): void =
       }
     } finally {
       db.close();
+    }
+  });
+
+  test("prepareClearance matches bulk prepare for [], [A], [A,B,A] with shifted parents, first offsets, rules, fault segments, and 1 compute per distinct rig (Item 15)", (): void => {
+    const executes: Map<string, number> = new Map();
+    const db = createDatabase({
+      observe(event) {
+        if (event.type === "execute")
+          executes.set(event.name, (executes.get(event.name) ?? 0) + 1);
+      },
+    });
+    const rigOf = (id: string, halfX: number, badSolid: boolean = false): IAutoMovieRig => ({
+      type: "rig",
+      id,
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "base", mass: null, solids: [] },
+        {
+          id: "arm",
+          mass: { mass: 2, centre: { x: halfX, y: 0, z: 0 }, moments: { x: 0.01, y: 0.05, z: 0.05 }, products: { x: 0, y: 0, z: 0 } },
+          solids: [
+            badSolid
+              ? {
+                  kind: "mesh",
+                  id: "broken",
+                  material: "steel",
+                  positions: Float64Array.of(0, 0, 0),
+                  indices: Uint32Array.of(0, 0, 0),
+                  closed: true,
+                  transform: origin,
+                }
+              : {
+                  kind: "box",
+                  id: "bar",
+                  material: "steel",
+                  halfExtents: { x: halfX, y: 0.05, z: 0.05 },
+                  transform: { position: { x: halfX, y: 0, z: 0 }, rotation: still },
+                },
+          ],
+        },
+      ],
+      joints: [{
+        id: "hinge",
+        parent: "base",
+        child: "arm",
+        frame: origin,
+        motion: {
+          type: "axes",
+          axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }],
+        },
+      }],
+    });
+    try {
+      const passesFor = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+      const a = AutoMovieKinematicsRigAdmission.admit({ rig: rigOf("rig-a", 0.3) });
+      const b = AutoMovieKinematicsRigAdmission.admit({ rig: rigOf("rig-b", 0.5) });
+      assert.ok(a.success && b.success && a.value !== null && b.value !== null);
+
+      const rigA: IAutoMovieResolvedRig = a.value;
+      const rigB: IAutoMovieResolvedRig = b.value;
+
+      // Empty `[]`, single `[A]`, and multi `[A, B, A]` must match direct bulk `AutoMovieKinematicsClearanceMeasuring.prepare`.
+      for (const list of [[], [rigA], [rigA, rigB, rigA]] as const) {
+        const bulk = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: list });
+        const cached = read(db, (context) => passesFor(context).prepareClearance("prep", { rigs: list }));
+        assert.equal(cached.success, bulk.success);
+        assert.deepEqual(cached.value.first, bulk.value.first);
+        assert.deepEqual(cached.value.bodies.links, bulk.value.bodies.links);
+        assert.deepEqual(cached.value.bodies.balls, bulk.value.bodies.balls);
+        assert.deepEqual(cached.value.bodies.faults, bulk.value.bodies.faults);
+        assert.deepEqual(cached.value.rules, bulk.value.rules);
+        if (list.length === 3) {
+          // Verify nonzero parent shifts in second (`B`) and third (`A`) entries.
+          assert.deepEqual(Array.from(cached.value.first), [0, 2, 4]);
+          assert.equal(cached.value.bodies.links[1]!.parent, 0);
+          assert.equal(cached.value.bodies.links[3]!.parent, 2);
+          assert.equal(cached.value.bodies.links[5]!.parent, 4);
+        }
+      }
+      // Exactly 1 `rigClearance` compute per distinct rig (`rigA` and `rigB`).
+      assert.equal(executes.get("stagingCompilation.rigClearance"), 2);
+
+      // Verify shifted fault segments when a rig with a faulty solid appears after another rig.
+      const faulty = AutoMovieKinematicsRigAdmission.admit({ rig: rigOf("rig-bad", 0.2, true) });
+      if (faulty.value !== null) {
+        const directSingle = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [faulty.value] });
+        const directBulk = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rigA, faulty.value] });
+        const cachedBulk = read(db, (context) =>
+          passesFor(context).prepareClearance("prep-bad", { rigs: [rigA, faulty.value!] }),
+        );
+        assert.equal(cachedBulk.success, directBulk.success);
+        if (!directSingle.success && !directBulk.success && !cachedBulk.success) {
+          assert.deepEqual(
+            cachedBulk.errors.map((e) => e.segments),
+            directBulk.errors.map((e) => e.segments),
+          );
+        }
+      }
+    } finally {
+      db.close();
+    }
+  });
+
+  test("normalizes coupled keep masks, separates clean vs mended rigs, remaps canonicalLines/gaps by link ID lazily, and shares across sessions (Item 15)", (): void => {
+    const shared = createSharedStore({ version: "passes-item-15", capacity: 16 * 1024 * 1024 });
+    const openEnv = () => {
+      const executes: Map<string, number> = new Map();
+      const db = createDatabase({
+        shared,
+        observe(event) {
+          if (event.type === "execute")
+            executes.set(event.name, (executes.get(event.name) ?? 0) + 1);
+        },
+      });
+      const passesFor = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+      return { db, passesFor, executes };
+    };
+
+    const coupledRig = (props: {
+      readonly restOverride?: number;
+      readonly line?: number;
+    } = {}): IAutoMovieRig => ({
+      type: "rig",
+      id: "coupled-rig",
+      ...(props.line === undefined ? {} : { location: { file: "coupled.ts", line: props.line, column: 1 } }),
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "root", mass: null, solids: [] },
+        { id: "ghostA", mass: null, solids: [] },
+        { id: "ghostB", mass: null, solids: [] },
+        {
+          id: "driver",
+          mass: { mass: 2, centre: { x: 0.25, y: 0, z: 0 }, moments: { x: 0.01, y: 0.02, z: 0.02 }, products: { x: 0, y: 0, z: 0 } },
+          solids: [{
+            kind: "box",
+            id: "bar",
+            material: "steel",
+            halfExtents: { x: 0.25, y: 0.04, z: 0.04 },
+            transform: { position: { x: 0.25, y: 0, z: 0 }, rotation: still },
+          }],
+        },
+      ],
+      joints: [
+        {
+          id: "jLead",
+          parent: "root",
+          child: "driver",
+          frame: origin,
+          motion: {
+            type: "axes",
+            axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -45, most: 45 }, rest: props.restOverride ?? 0 }],
+          },
+        },
+        {
+          id: "jGhostA",
+          parent: "root",
+          child: "ghostA",
+          frame: origin,
+          motion: {
+            type: "axes",
+            axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -45, most: 45 }, rest: 0 }],
+          },
+        },
+        {
+          id: "jGhostB",
+          parent: "root",
+          child: "ghostB",
+          frame: origin,
+          motion: {
+            type: "axes",
+            axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -45, most: 45 }, rest: 0 }],
+          },
+        },
+      ],
+      couplings: [
+        {
+          type: "table",
+          id: "followA",
+          leader: { of: "jLead", axis: "turn" },
+          follower: { of: "jGhostA", axis: "turn" },
+          rows: [{ leader: -45, follower: -45 }, { leader: 45, follower: 45 }],
+        },
+        {
+          type: "table",
+          id: "followB",
+          leader: { of: "jLead", axis: "turn" },
+          follower: { of: "jGhostB", axis: "turn" },
+          rows: [{ leader: -45, follower: -45 }, { leader: 45, follower: 45 }],
+        },
+      ],
+    });
+
+    const env1 = openEnv();
+    const env2 = openEnv();
+    try {
+      const cleanRig = coupledRig({ line: 1 });
+      const movedRig = coupledRig({ line: 99 });
+      // Mended rig: rest 90 deg lies outside [-45, 45], so admission clamps it with a finding while producing a resolved rig.
+      const mendedRig = coupledRig({ restOverride: 90, line: 1 });
+
+      // Keep-mask normalization: duplicates and reordered names share one `stagingCompilation.rig` record, and moved location reuses it.
+      const admitted = read(env1.db, (context) => {
+        const p = env1.passesFor(context);
+        const kEmpty = p.admitRig("u0", { rig: cleanRig, keep: [] });
+        const kA = p.admitRig("u1", { rig: cleanRig, keep: ["ghostA"] });
+        const kAB = p.admitRig("u2", { rig: cleanRig, keep: ["ghostA", "ghostB"] });
+        const kBAdup = p.admitRig("u3", { rig: movedRig, keep: ["ghostB", "ghostA", "ghostB"] });
+        const kMended = p.admitRig("u4", { rig: mendedRig, keep: ["ghostA"] });
+        return { kEmpty, kA, kAB, kBAdup, kMended };
+      });
+      assert.ok(admitted.kEmpty.success && admitted.kA.success && admitted.kAB.success && admitted.kBAdup.success);
+      assert.ok(admitted.kEmpty.value && admitted.kA.value && admitted.kAB.value && admitted.kBAdup.value);
+      assert.deepEqual(admitted.kBAdup.value, admitted.kAB.value);
+      // Clean canonical rig admitted once, mended canonical rig admitted once (2 canonicalRigs).
+      assert.equal(env1.executes.get("stagingCompilation.canonicalRig"), 2);
+      // Distinct keep masks on clean rig: [], ["ghostA"], ["ghostA","ghostB"] (3) + mended ["ghostA"] (1) = 4.
+      assert.equal(env1.executes.get("stagingCompilation.rig"), 4);
+      // Clean vs mended findings must remain distinct even if mended digest matches.
+      assert.equal(admitted.kMended.success, false);
+
+      // Prepare surfaces across masks in order `[] -> ["ghostA"] -> ["ghostA","ghostB"]` + empty digest fallback:
+      // 0 `canonicalLines`/`gaps` executions BEFORE first demand!
+      const rigsToTest: readonly IAutoMovieResolvedRig[] = [
+        admitted.kEmpty.value,
+        admitted.kA.value,
+        admitted.kAB.value,
+      ];
+      type SurfaceBody = {
+        readonly lines: () => readonly AutoMovieKinematicsSurfacePreparing.ILine[];
+        readonly gaps: () => AutoMovieKinematicsSurfacePreparing.IGaps;
+      };
+      const fakeStagingOf = (rigs: readonly IAutoMovieResolvedRig[]): IAutoMovieResolvedStaging =>
+        ({ bodies: rigs.map((rig, i) => ({ id: `b${i}`, rig })) }) as unknown as IAutoMovieResolvedStaging;
+
+      read(env1.db, (context) => {
+        const surf = env1.passesFor(context).prepareSurfaces(fakeStagingOf(rigsToTest));
+        assert.equal(env1.executes.get("stagingCompilation.canonicalLines") ?? 0, 0);
+        assert.equal(env1.executes.get("stagingCompilation.gaps") ?? 0, 0);
+
+        for (let i: number = 0; i < rigsToTest.length; ++i) {
+          const rig = rigsToTest[i]!;
+          const body = surf.bodies[i] as unknown as SurfaceBody;
+          const gotLines = body.lines();
+          const gotGaps = body.gaps();
+          const directLines = AutoMovieKinematicsSurfacePreparing.lines(rig);
+          const directGaps = AutoMovieKinematicsSurfacePreparing.gaps(rig);
+          // Compare mapped lines by link ID against uncached preparation.
+          assert.deepEqual(
+            gotLines.map((l) => rig.links[l.link]!.id),
+            directLines.map((l) => rig.links[l.link]!.id),
+          );
+          assert.equal(gotLines.length, directLines.length);
+          assert.deepEqual(gotGaps, directGaps);
+        }
+        // Empty digest fallback still succeeds and matches direct lines.
+        const emptyDigestRig: IAutoMovieResolvedRig = { ...admitted.kA.value!, digest: "", whole: undefined };
+        const fallbackSurf = env1.passesFor(context).prepareSurfaces(fakeStagingOf([emptyDigestRig]));
+        const fallbackLines = (fallbackSurf.bodies[0] as unknown as SurfaceBody).lines();
+        assert.deepEqual(
+          fallbackLines.map((l) => emptyDigestRig.links[l.link]!.id),
+          AutoMovieKinematicsSurfacePreparing.lines(emptyDigestRig).map((l) => emptyDigestRig.links[l.link]!.id),
+        );
+      });
+      // For the 3 coupled masks sharing `canonicalKey`, `canonicalLines` and `gaps` each ran ONCE (+1 for emptyDigest fallback lines).
+      assert.equal(env1.executes.get("stagingCompilation.canonicalLines"), 2);
+      assert.equal(env1.executes.get("stagingCompilation.gaps"), 1);
+
+      // Second session sharing `sharedStore` in reverse mask order `["ghostA","ghostB"] -> []` reuses with 0 executes!
+      read(env2.db, (context) => {
+        const rev = [admitted.kAB.value!, admitted.kEmpty.value!];
+        const surf = env2.passesFor(context).prepareSurfaces(fakeStagingOf(rev));
+        for (let i: number = 0; i < rev.length; ++i) {
+          const rig = rev[i]!;
+          const body = surf.bodies[i] as unknown as SurfaceBody;
+          const gotLines = body.lines();
+          const directLines = AutoMovieKinematicsSurfacePreparing.lines(rig);
+          assert.deepEqual(
+            gotLines.map((l) => rig.links[l.link]!.id),
+            directLines.map((l) => rig.links[l.link]!.id),
+          );
+          body.gaps();
+        }
+      });
+      assert.equal(env2.executes.get("stagingCompilation.canonicalLines") ?? 0, 0);
+      assert.equal(env2.executes.get("stagingCompilation.lines") ?? 0, 0);
+      assert.equal(env2.executes.get("stagingCompilation.gaps") ?? 0, 0);
+    } finally {
+      env1.db.close();
+      env2.db.close();
+      shared.close();
     }
   });
 });

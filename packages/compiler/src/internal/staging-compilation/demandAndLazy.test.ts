@@ -4,8 +4,10 @@ import type {
   IAutoMovieStaging,
 } from "@automovie/interface";
 import {
+  AutoMovieKinematicsFindingPlacing,
   AutoMovieKinematicsMotionPlaying,
   AutoMovieKinematicsStagingOpening,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,7 +21,9 @@ import { productionServices } from "../session/productionServices";
 import { createBarrierStaging } from "../test/createBarrierStaging";
 import { read } from "../test/read";
 import { createCartRig } from "../test/trial/createCartRig";
+import { compileStagingMotion } from "./compileStagingMotion";
 import { registerPasses } from "./registerPasses";
+import { reportPlayed } from "./reportPlayed";
 import { resolveDemand } from "./resolveDemand";
 import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
 
@@ -652,5 +656,366 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     } finally {
       db.close();
     }
+  });
+
+  test("selective outputs + report:false preserve body order, carrier deps, implicit end, authored fault indices, link/channel/empty/dup/unknown filters, horizons, invalid tolerances, and foldMotion root retention (Item 14)", (): void => {
+    const at = (id: string): { readonly type: "instant"; readonly id: string } => ({
+      type: "instant",
+      id,
+    });
+    const barrierRig = createBarrierStaging().bodies[1]!.rig;
+    const rich: IAutoMovieStaging = {
+      type: "staging",
+      id: "rich-demand",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      // Implicit end driven by statements (no explicit `end` field).
+      bodies: [
+        {
+          id: "unread-mover",
+          rig: { ...ball, id: "unread-ball" },
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+        },
+        {
+          id: "carrier",
+          rig: { ...ball, id: "carrier-ball" },
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 2, y: 0, z: 0 }, rotation: still } },
+        },
+        {
+          id: "rider",
+          rig: { ...barrierRig, id: "rider-barrier" },
+          fixed: true,
+          start: { in: { type: "body", body: "carrier" }, place: { position: { x: 0, y: 1, z: 0 }, rotation: still } },
+        },
+        {
+          id: "invalid-sibling",
+          rig: { ...barrierRig, id: "sibling-barrier" },
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 6, y: 0, z: 0 }, rotation: still } },
+        },
+      ],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "mid", at: { type: "second", second: 1 } },
+        { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+        {
+          type: "path",
+          id: "move-unread",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "unread-mover" },
+            in: { type: "world" },
+            points: [{ place: { x: 1, y: 0, z: 0 } }],
+            attitude: { type: "free" },
+          },
+        },
+        {
+          type: "path",
+          id: "move-carrier",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "carrier" },
+            in: { type: "world" },
+            points: [{ place: { x: 4, y: 0, z: 0 } }],
+            attitude: { type: "free" },
+          },
+        },
+        {
+          type: "goal",
+          id: "lift-rider",
+          when: { type: "moment", at: at("mid") },
+          aim: {
+            type: "measure",
+            measure: { type: "coordinate", coordinate: { body: "rider", of: "hinge", axis: "lift" } },
+            within: { least: 30, most: 30 },
+          },
+        },
+        {
+          type: "goal",
+          id: "bad-sibling-goal",
+          when: { type: "moment", at: at("stop") },
+          aim: {
+            type: "measure",
+            measure: { type: "coordinate", coordinate: { body: "invalid-sibling", of: "nonexistent", axis: "lift" } },
+            within: { least: 10, most: 10 },
+          },
+        },
+      ],
+    };
+
+    const compiler = new AutoMovieCompiler();
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      assert.ok(compiler.replace([rich]).success);
+      assert.ok(fresh.replace([rich]).success);
+
+      // Selective outputs on `"rider"` + `report: false`: preserves body order, carrier dep, implicit end, authored error index on statement 6, and cold parity.
+      const selDemand = {
+        outputs: [{ body: "rider", channels: ["hinge.lift"] }],
+        report: false,
+      } as const;
+      const selWarm = compiler.staging.compile({ staging: "rich-demand", demand: selDemand });
+      const selCold = fresh.staging.compile({ staging: "rich-demand", demand: selDemand });
+      assert.deepEqual(selWarm, selCold);
+      assert.ok(selWarm.value !== null);
+      assert.deepEqual(
+        selWarm.value.motion.bodies.map((b) => b.id),
+        ["unread-mover", "carrier", "rider", "invalid-sibling"],
+      );
+      assert.equal(selWarm.value.motion.interval.end, 2);
+      // Authored finding on statement index 6 (`bad-sibling-goal`) keeps its authored index.
+      assert.ok(!selWarm.success);
+      assert.ok(selWarm.errors.some((e) => e.segments[0] === "statements" && e.segments[1] === 6));
+      // Demanded rider angle is solved accurately on both sides of the cut at t = 1.
+      const selPlayer = AutoMovieKinematicsMotionPlaying.prepare({ motion: selWarm.value.motion });
+      assert.ok(selPlayer.success);
+      for (const side of ["left", "right"] as const) {
+        const s = selPlayer.value.read({ second: 1, side });
+        assert.ok(s.bodies[2]?.type === "present");
+        assert.ok(Math.abs(s.bodies[2].values[0]! - 30) <= 0.2);
+      }
+
+      // Test link-only, joint channel, joint.axis channel, empty, duplicate, and unknown selections.
+      const cleanStage: IAutoMovieStaging = {
+        ...rich,
+        id: "clean-demand",
+        statements: rich.statements.slice(0, -1),
+      };
+      assert.ok(compiler.add(cleanStage).success);
+      assert.ok(fresh.add(cleanStage).success);
+      const fullClean = compiler.staging.motion({ staging: "clean-demand" });
+      assert.ok(fullClean.success);
+
+      for (const demand of [
+        { outputs: [{ body: "rider", links: ["arm"] }], report: false },
+        { outputs: [{ body: "rider", channels: ["hinge"] }], report: false },
+        { outputs: [{ body: "rider", channels: ["hinge.lift"] }], report: false },
+        { outputs: [{ body: "rider" }, { body: "rider" }], report: false },
+        { outputs: [], report: false },
+        { outputs: [{ body: "ghost", links: ["nope"], channels: ["nope.x"] }], report: false },
+      ] as const) {
+        const warm = compiler.staging.motion({ staging: "clean-demand", demand });
+        const cold = fresh.staging.motion({ staging: "clean-demand", demand });
+        assert.ok(warm.success && cold.success);
+        assert.deepEqual(warm.value, cold.value);
+      }
+
+      // Horizons: 0, exact cut (1), beyond end (99), nonfinite (NaN, Infinity, -5 -> 0), and invalid tolerance ignored.
+      const h0 = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: 0 } });
+      const hNeg = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: -5 } });
+      const hCut = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: 1 } });
+      const hBeyond = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: 99 } });
+      const hNaN = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: Number.NaN } });
+      const hInf = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: Number.POSITIVE_INFINITY } });
+      const badTol = compiler.staging.motion({
+        staging: "clean-demand",
+        demand: { tolerance: { distance: -1, angle: 0, time: Number.NaN } },
+      });
+      assert.ok(h0.success && hNeg.success && hCut.success && hBeyond.success && hNaN.success && hInf.success && badTol.success);
+      assert.equal(h0.value.interval.end, 0);
+      assert.equal(hNeg.value.interval.end, 0);
+      assert.equal(hCut.value.interval.end, 1);
+      assert.equal(hBeyond.value.interval.end, 2);
+      assert.equal(hNaN.value.interval.end, 2);
+      assert.equal(hInf.value.interval.end, 2);
+      assert.equal(badTol.value.digest, fullClean.value.digest);
+
+      // Overlap parity on [0, 1] between `hCut` and `fullClean` on both sides at t = 1.
+      const pCut = AutoMovieKinematicsMotionPlaying.prepare({ motion: hCut.value });
+      const pFull = AutoMovieKinematicsMotionPlaying.prepare({ motion: fullClean.value });
+      assert.ok(pCut.success && pFull.success);
+      const cutEnd = pCut.value.read({ second: 1, side: "left" });
+      const fullMid = pFull.value.read({ second: 1, side: "left" });
+      assert.ok(cutEnd.bodies[2]?.type === "present" && fullMid.bodies[2]?.type === "present");
+      assert.ok(Math.abs(cutEnd.bodies[2].values[0]! - fullMid.bodies[2].values[0]!) <= 1e-6);
+
+      // Independently exercise `playStagingMotion`'s foldMotion branches: dropped place only, attitude only, failed fold, and no-drop path.
+      const db = createDatabase();
+      try {
+        const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+        for (const mode of ["drop-place", "drop-attitude", "fail-fold", "no-drop"] as const) {
+          const res = read(db, (context) => {
+            const basePasses = register(context);
+            const wrappedPasses: AutoMovieKinematicsStepPlaying.IPasses = {
+              ...basePasses,
+              foldMotion: (foldProps) => {
+                if (mode === "fail-fold") {
+                  return {
+                    success: false,
+                    value: null,
+                    errors: [AutoMovieKinematicsFindingPlacing.write({
+                      kind: "unsupported",
+                      segments: [],
+                      value: null,
+                      expected: "folded",
+                      reason: "forced fold failure",
+                      fix: "retry",
+                    })],
+                  };
+                }
+                const folded = basePasses.foldMotion(foldProps);
+                if (!folded.success) return folded;
+                if (mode === "no-drop") return folded;
+                return {
+                  ...folded,
+                  value: folded.value.map((piece, idx) =>
+                    idx === 0
+                      ? {
+                          ...piece,
+                          ...(mode === "drop-place" ? { place: null } : { attitude: null }),
+                        }
+                      : piece,
+                  ),
+                };
+              },
+            };
+            return compileStagingMotion({
+              passes: wrappedPasses,
+              staging: cleanStage,
+              continues: null,
+              demand: { outputs: [{ body: "rider" }], report: false },
+              rig: () => { throw new Error("inline rigs only"); },
+            });
+          });
+          assert.ok(res.value !== null);
+          if (mode === "fail-fold") {
+            assert.equal(res.success, false);
+            assert.ok(res.errors.some((e) => e.reason.includes("forced fold failure")));
+          } else {
+            assert.equal(res.success, true);
+          }
+        }
+      } finally {
+        db.close();
+      }
+    } finally {
+      compiler.close();
+      fresh.close();
+    }
+  });
+
+  test("reportPlayed skips writeLaid for untouched path bodies and invokes writeLaid when the path body itself is corrected (Item 14)", (): void => {
+    const at = (id: string): { readonly type: "instant"; readonly id: string } => ({
+      type: "instant",
+      id,
+    });
+    const baseStaging = (correctPathBody: boolean): IAutoMovieStaging => ({
+      type: "staging",
+      id: correctPathBody ? "path-corrected" : "path-untouched",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: at("stop"),
+      bodies: [
+        {
+          id: "mover",
+          rig: ball,
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+        },
+        {
+          id: "hinged",
+          rig: createBarrierStaging().bodies[1]!.rig,
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 4, y: 0, z: 0 }, rotation: still } },
+        },
+      ],
+      ...(correctPathBody ? { report: ["corrections"] as const } : {}),
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "mid", at: { type: "second", second: 1 } },
+        { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+        {
+          type: "path",
+          id: "slide",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "mover" },
+            in: { type: "world" },
+            points: [{ place: { x: 1, y: 0, z: 0 } }],
+            attitude: { type: "free" },
+          },
+        },
+        {
+          type: "base",
+          id: "hold-flat",
+          body: "hinged",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          keys: [
+            { at: at("start"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+            { at: at("stop"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+          ],
+        },
+        {
+          type: "goal",
+          id: "lift",
+          when: { type: "moment", at: at("mid") },
+          aim: {
+            type: "measure",
+            measure: { type: "coordinate", coordinate: { body: "hinged", of: "hinge", axis: "lift" } },
+            within: { least: 45, most: 45 },
+          },
+        },
+      ],
+    });
+
+    const runWithLaidCheck = (correctPathBody: boolean): { readonly laidPassed: unknown; readonly extraWrites: number } => {
+      const db = createDatabase();
+      try {
+        const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+        let laidPassed: unknown = undefined;
+        let extraWrites: number = 0;
+        read(db, (context) => {
+          const passes = register(context);
+          const played = compileStagingMotion({
+            passes,
+            staging: baseStaging(correctPathBody),
+            continues: null,
+            rig: () => { throw new Error("inline rigs only"); },
+          });
+          assert.ok(played.success);
+          const tracked: AutoMovieKinematicsStepPlaying.IPasses = {
+            ...passes,
+            layBase: (unit, props) => {
+              ++extraWrites;
+              return passes.layBase(unit, props);
+            },
+            reportStaging: (unit, props) => {
+              laidPassed = props.laid;
+              return passes.reportStaging(unit, props);
+            },
+          };
+          const reported = reportPlayed(tracked, played.value);
+          const slideRow = reported.report.statements.find(({ statement }) => statement.path[0] === "slide");
+          assert.ok(slideRow && slideRow.answers.every(({ outcome }) => outcome.type === "met"));
+          if (!correctPathBody) {
+            // Untouched path body reuses `motion` directly as `laid` without running `writeLaid`.
+            assert.equal(laidPassed, played.value.motion);
+          } else {
+            // Positive control: `writeLaid` produces a distinct pre-correction motion!
+            assert.notEqual(laidPassed, null);
+            assert.notEqual(laidPassed, played.value.motion);
+          }
+        });
+        return { laidPassed, extraWrites };
+      } finally {
+        db.close();
+      }
+    };
+
+    const untouched = runWithLaidCheck(false);
+    assert.equal(untouched.extraWrites, 0);
+    const corrected = runWithLaidCheck(true);
+    assert.ok(corrected.extraWrites > 0);
   });
 });
