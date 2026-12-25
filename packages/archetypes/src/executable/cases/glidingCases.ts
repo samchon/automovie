@@ -779,6 +779,10 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gliding-surfboard-nose-that-dips": {
+    create: () => ownSurfboard({ noseRise: 0.15 }),
+    promises: [MASS_PROMISE],
+  },
   ...faultyCases(ownSurfboard, {
     "gliding-surfboard-foot-off-the-level-deck": [
       { rearFoot: 0.71 },
@@ -795,10 +799,6 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     "gliding-surfboard-deck-into-the-nose": [
       { deckLength: 1.82 },
       "The level deck ends before the nose and tail are measured.",
-    ],
-    "gliding-surfboard-nose-that-dips": [
-      { noseRise: 0.15 },
-      "The nose rises to its tip.",
     ],
     "gliding-surfboard-sharp-in-the-middle": [
       { railRound: 0.036 },

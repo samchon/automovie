@@ -133,7 +133,7 @@ export function createFoldingKnifeArchetype(
           pointLength: "The blade closes to a point.",
           studStand: "A thumb finds the stud beside the handle.",
         }),
-        // Each row divides one length or orders the sizes of one profile.
+        // Each row divides one length or lets one part lie in another.
         constraints: [
           {
             terms: { handle: 1, setback: -1, blade: -1 },
@@ -166,9 +166,9 @@ export function createFoldingKnifeArchetype(
             reason: "The folded edge stands above the spacer.",
           },
           {
-            terms: { bladeThickness: 1, edgeThickness: -1 },
+            terms: { slot: 1, edgeThickness: -1 },
             minimum: 0,
-            reason: "The edge is ground thinner than the spine.",
+            reason: "The edge lies in its slot.",
           },
           {
             terms: { blade: 1, ricasso: -1 - shape.grind, pointLength: -1 },

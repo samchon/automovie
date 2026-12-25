@@ -400,9 +400,12 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(ownFin, {
     "gear-swim-fin-blade-thicker-than-its-pocket": [{ bladeThickness: 0.1 }, "The blade grows out of the pocket's toe."],
     "gear-swim-fin-roofed-over-the-ankle": [{ roofLength: 0.2 }, "The ankle rises behind the roof."],
-    "gear-swim-fin-heel-wall-over-its-pocket": [{ counterHeight: 0.07 }, "The heel wall is no higher than the pocket."],
     "gear-swim-fin-without-a-roof": [{ roofLength: 0 }, "The roof covers the toes."],
   }),
+  "gear-swim-fin-heel-wall-over-its-pocket": {
+    create: () => ownFin({ counterHeight: 0.07 }),
+    promises: [spans("y", "counterHeight", ["counter"])],
+  },
   "gear-scuba-set": {
     create: () =>
       AutoMovieArchetypeScubaSet.create({
@@ -520,10 +523,13 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(ownHelmet, {
     "gear-cycling-helmet-without-a-cap": [{ domeHeight: 0.18 }, "The cap lies over the head."],
     "gear-cycling-helmet-with-its-brow-over-the-dome": [{ browHeight: 0.15 }, "The dome closes over the brow."],
-    "gear-cycling-helmet-wider-above": [{ domeShare: 0.95 }, "The shell narrows from the brow to the dome."],
     "gear-cycling-helmet-held-by-its-cap": [
       { holdShare: 0.95 },
       { reason: "No forward material surface on the selected part", at: "hold" },
     ],
   }),
+  "gear-cycling-helmet-wider-above": {
+    create: () => ownHelmet({ domeShare: 0.95 }),
+    promises: [spans("x", "width"), spans("y", "height"), spans("z", "depth")],
+  },
 };

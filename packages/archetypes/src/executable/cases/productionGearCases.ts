@@ -377,7 +377,7 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
   "productionGear-long-inner": fault(
     "boomPole",
     { innerLength: 1.25 },
-    "The inner tube is no longer than the outer one.",
+    "The inner tube slides wholly into the outer one.",
   ),
   "productionGear-sleeves-in-one": fault(
     "boomPole",

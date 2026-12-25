@@ -752,14 +752,21 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     equals: 0.043,
     within: 1e-9,
   }),
+  "workshop-craft-baton-thicker-at-its-tip": {
+    create: () => ownCraftTool({ kind: "baton", tipRadius: 0.004 }),
+    promises: [
+      {
+        name: "the tip is as thick as stated",
+        read: { type: "extent", along: "x", parts: ["point"] },
+        equals: 0.008,
+        within: 1e-9,
+      },
+    ],
+  },
   ...faultyCases(ownCraftTool, {
     "workshop-craft-paintbrush-without-a-shaft-to-hold-faulty": [
       { kind: "paintbrush", ferrule: 0.13 },
       "The hand holds the shaft behind its ferrule.",
-    ],
-    "workshop-craft-baton-thicker-at-its-tip-faulty": [
-      { kind: "baton", tipRadius: 0.004 },
-      "The tip is no thicker than its shaft.",
     ],
     "workshop-craft-needle-of-eye-alone-faulty": [
       { kind: "needle", eye: 0.05 },

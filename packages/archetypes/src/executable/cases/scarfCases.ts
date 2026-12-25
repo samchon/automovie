@@ -176,7 +176,7 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   ...faultyCases(loop, {
     "scarf-loop-too-short": [{ length: 1.2 }, "What the neck and the left end leave hangs below the roll."],
-    "scarf-tail-wider-than-cloth": [{ tailWidth: 0.3 }, "A tail is the cloth's width or folded narrower."],
+    "scarf-tail-wider-than-cloth": [{ tailWidth: 0.3 }, "A tail is folded from the cloth's width."],
   }),
   ...faultyCases(knot, {
     "scarf-knot-inside-its-roll": [{ knotSize: 0.05 }, "The knot closes round the roll."],

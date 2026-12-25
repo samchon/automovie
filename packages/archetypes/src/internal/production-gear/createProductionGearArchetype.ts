@@ -80,7 +80,7 @@ export function createProductionGearArchetype(
       {
         terms: { outerLength: 1, innerLength: -1 },
         minimum: 0,
-        reason: "The inner tube is no longer than the outer one.",
+        reason: "The inner tube slides wholly into the outer one.",
       },
       {
         terms: { spread: 0.5, columnDiameter: -build.leg.pivot },

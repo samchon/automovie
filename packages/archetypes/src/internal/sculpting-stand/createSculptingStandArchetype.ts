@@ -65,7 +65,7 @@ export function createSculptingStandArchetype(
         {
           terms: { discDiameter: 1, rimLength: -1 },
           minimum: 0,
-          reason: "The run for the fingers is no longer than the disc is wide.",
+          reason: "The fingers' run lies on the disc's edge.",
         },
       ],
     },

@@ -216,7 +216,7 @@ export function createTissueBoxArchetype(
         {
           terms: { tipHeight: 1, fanHeight: -1 },
           minimum: 0,
-          reason: "The tissue spreads below its tip.",
+          reason: "The tissue rises from its fan to its tip.",
         },
         {
           terms: { height: 1, wallThickness: -2, stackHeight: -1 },

@@ -26,9 +26,9 @@ export function createInhalerArchetype(
         }),
         constraints: [
           {
-            terms: { reach: 1, width: -1 },
+            terms: { reach: 1, width: -(1 + build.canister) / 2 },
             minimum: 0,
-            reason: "The mouthpiece stands out of the sleeve.",
+            reason: "The mouthpiece begins at the canister's side.",
           },
           {
             terms: { height: 1 - build.sleeve, travel: -1 },

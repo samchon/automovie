@@ -57,22 +57,12 @@ export function createSurfboardArchetype(
           {
             terms: { width: 1, frontWidth: -1 },
             minimum: 0,
-            reason: "The board is widest at its middle.",
+            reason: "The hands hold the rails at the board's middle, its widest place.",
           },
           {
             terms: { width: 1, rearWidth: -1 },
             minimum: 0,
-            reason: "The board is widest at its middle.",
-          },
-          {
-            terms: { noseRocker: 1, noseRise: -1 },
-            minimum: 0,
-            reason: "The nose rises to its tip.",
-          },
-          {
-            terms: { tailRocker: 1, tailRise: -1 },
-            minimum: 0,
-            reason: "The tail rises to its end.",
+            reason: "The hands hold the rails at the board's middle, its widest place.",
           },
           {
             terms: { thickness: 0.5, railRound: -1 },

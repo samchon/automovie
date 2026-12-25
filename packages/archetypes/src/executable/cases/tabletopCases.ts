@@ -244,7 +244,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(ownPlate, {
     "tabletop-plate-foot-past-rim-faulty": [
       { foot: 0.3 },
-      "The wall flares out from the foot.",
+      "The hands hold the rim, the piece's widest place.",
     ],
     "tabletop-plate-all-floor-faulty": [
       { thickness: 0.02 },
@@ -259,7 +259,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "tabletop-platter-foot-past-rim-faulty": [
       { footWidth: 0.21 },
-      "The wall flares out from the foot across the width.",
+      "The rim is as wide as the foot, so its cut corners leave a side too.",
     ],
     "tabletop-platter-with-a-diameter-faulty": [
       { diameter: 0.3 },
@@ -476,24 +476,20 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
         { headHeight: 0.06, finial: 0.03 },
         "The stem rises between the foot and the head.",
       ],
-      "tabletop-chess-king-with-a-wide-collar-faulty": [
-        { collar: 0.05 },
-        "The collar stays within the base.",
-      ],
-      "tabletop-chess-king-with-a-wide-head-faulty": [
-        { head: 0.05 },
-        "The head stays within the base.",
-      ],
-      "tabletop-chess-king-with-a-sunk-collar-faulty": [
-        { collar: 0.01 },
-        "The collar stands out from the stem.",
-      ],
       "tabletop-chess-king-with-merlons-faulty": [
         { merlon: 0.005 },
         OTHER_KIND_REASON,
       ],
     },
   ),
+  "tabletop-chess-king-wider-than-its-base": {
+    create: () => piece("king", { collar: 0.05, head: 0.05 }),
+    promises: [RESTING, measures("y", "height")],
+  },
+  "tabletop-chess-king-with-a-sunk-collar": {
+    create: () => piece("king", { collar: 0.01 }),
+    promises: [RESTING, measures("y", "height")],
+  },
   "tabletop-chess-pawn": {
     create: () => AutoMovieArchetypeChessPiece.create({ mass: TABLETOP_INPUTS.pieces.pawn, kind: "pawn", side: "white" }),
     promises: [RESTING, measures("y", "height")],

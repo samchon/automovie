@@ -249,7 +249,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-flute-wide-keys": fault(
     "flute",
     { keyDiameter: 0.02 },
-    "Each key is no wider than the tube it covers.",
+    "The tone hole under each key lies in the tube.",
   ),
   "windInstrument-flute-keys-overlap": fault(
     "flute",
@@ -259,12 +259,12 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-saxophone-wide-neck": fault(
     "saxophone",
     { neckDiameter: 0.1 },
-    "The body widens from the neck.",
+    "The wall is thick enough at the neck to root what stands on the body.",
   ),
   "windInstrument-saxophone-narrow-bell": fault(
     "saxophone",
     { bellDiameter: 0.08 },
-    "The bell is wider than the body.",
+    "The bow to the bell turns wider than the body's radius.",
   ),
   "windInstrument-saxophone-tall-bell": fault(
     "saxophone",

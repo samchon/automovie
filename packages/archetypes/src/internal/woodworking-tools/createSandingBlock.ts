@@ -82,7 +82,7 @@ export function createSandingBlock(
         {
           terms: { blockHeight: 1, sheetRise: -1 },
           minimum: 0,
-          reason: "The sheet's ends rise no higher than the block.",
+          reason: "The block rises from the sheet's ends to its top.",
         },
       ],
     },

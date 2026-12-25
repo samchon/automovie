@@ -114,17 +114,16 @@ export function createBowtie(
           },
         },
       },
-      // Every row orders the lengths and heights of the one bow.
       constraints: [
         {
           terms: { knotHeight: 1, wingNeck: -1 },
           minimum: 0,
-          reason: "The knot gathers the wings.",
+          reason: "The wings' roots end in the knot's sides.",
         },
         {
           terms: { wingSpan: 1, knotSize: -1 },
           minimum: 0,
-          reason: "The wings reach past the knot.",
+          reason: "The wings run outward from the knot's sides.",
         },
       ],
     },

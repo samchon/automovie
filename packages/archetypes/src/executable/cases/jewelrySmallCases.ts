@@ -134,7 +134,7 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...faultyCases(earring, {
     "jewelrySmall-earring-hoop-all-wire": [{ hoopDiameter: 0.0015 }, "A hoop has an opening inside its wire."],
-    "jewelrySmall-earring-stone-thinner-than-wire": [{ stoneDiameter: 0.0005 }, "The stone is thicker than the wire that holds it."],
+    "jewelrySmall-earring-stone-thinner-than-wire": [{ stoneDiameter: 0.0005 }, "The stone shows round the wire that holds it."],
     "jewelrySmall-earring-swung-over": [{ swing: 95 }, "The drop hangs below its hoop all the way."],
   }),
   ...faultyCases(bracelet, {

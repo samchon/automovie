@@ -66,17 +66,17 @@ export function createWindInstrumentArchetype(
     {
       terms: { diameter: 1, keyDiameter: -1 },
       minimum: 0,
-      reason: "Each key is no wider than the tube it covers.",
+      reason: "The tone hole under each key lies in the tube.",
     },
     {
       terms: { bodyDiameter: 1, neckDiameter: -1 },
       minimum: 0,
-      reason: "The body widens from the neck.",
+      reason: "The wall is thick enough at the neck to root what stands on the body.",
     },
     {
       terms: { bellDiameter: 1, bodyDiameter: -1 },
       minimum: 0,
-      reason: "The bell is wider than the body.",
+      reason: "The bow to the bell turns wider than the body's radius.",
     },
     {
       terms: {

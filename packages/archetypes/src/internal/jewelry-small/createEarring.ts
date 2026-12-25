@@ -50,7 +50,7 @@ export function createEarring(
         {
           terms: { stoneDiameter: 1, wire: -1 },
           minimum: 0,
-          reason: "The stone is thicker than the wire that holds it.",
+          reason: "The stone shows round the wire that holds it.",
         },
       ],
     },

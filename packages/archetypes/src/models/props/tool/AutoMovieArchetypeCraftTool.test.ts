@@ -162,7 +162,6 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
   test("reports sizes that leave no tool to hold and sizes of another kind", (): void => {
     for (const [kind, change, reason] of [
       ["paintbrush", { ferrule: 0.13 }, "The hand holds the shaft behind its ferrule."],
-      ["baton", { tipRadius: 0.004 }, "The tip is no thicker than its shaft."],
       ["baton", { tipLength: 0.32 }, "The hand holds the shaft behind its tip."],
       ["needle", { eye: 0.05 }, "The shaft runs between the eye and the working end."],
       ["knittingNeedle", { stitch: 0.01 }, "A stitch sits behind the point."],

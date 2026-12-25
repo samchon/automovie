@@ -90,11 +90,6 @@ export function createSwimFinArchetype(
           minimum: 0,
           reason: "The ankle rises behind the roof.",
         },
-        {
-          terms: { footHeight: 1, counterHeight: -1 },
-          minimum: 0,
-          reason: "The heel wall is no higher than the pocket.",
-        },
       ],
     },
     parts: [

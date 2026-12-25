@@ -59,12 +59,12 @@ const FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
     terms: { diameter: 1, floorDiameter: -1 },
     minimum: 0,
-    reason: "A vessel is nowhere wider than its diameter, its floor too.",
+    reason: "The hand closes round the diameter, and the floor is no wider.",
   },
   {
     terms: { diameter: 1, rimDiameter: -1 },
     minimum: 0,
-    reason: "A vessel is nowhere wider than its diameter, its rim too.",
+    reason: "The hand closes round the diameter, and the rim is no wider.",
   },
   {
     terms: { diameter: 1, neckDiameter: -1 },
@@ -94,7 +94,7 @@ const FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
     terms: { floorDiameter: 1, stemDiameter: -1 },
     minimum: 0,
-    reason: "The bowl's floor covers its stem.",
+    reason: "The bowl's floor lies on its stem.",
   },
   {
     terms: { baseDiameter: 1, stemDiameter: -1 },

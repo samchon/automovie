@@ -112,6 +112,6 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...faultyCases((change: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>>) => mask("cloth", change), {
     "faceMask-without-mass": [{ mass: 0 }, "A weighed mask."],
-    "faceMask-flat-on-the-face": [{ depth: 0.001 }, "The front stands farther than the cloth is thick."],
+    "faceMask-flat-on-the-face": [{ depth: 0.001 }, "The mask is a cup with a wall as thick as its cloth."],
   }),
 };

@@ -62,17 +62,17 @@ const FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
     terms: { diameter: 1, foot: -1 },
     minimum: 0,
-    reason: "The wall flares out from the foot.",
+    reason: "The hands hold the rim, the piece's widest place.",
   },
   {
     terms: { length: 1, footLength: -1 },
     minimum: 0,
-    reason: "The wall flares out from the foot along the length.",
+    reason: "The hands hold the rim at both ends of the piece's length.",
   },
   {
     terms: { width: 1, footWidth: -1 },
     minimum: 0,
-    reason: "The wall flares out from the foot across the width.",
+    reason: "The rim is as wide as the foot, so its cut corners leave a side too.",
   },
   {
     terms: { foot: 1, thickness: -2 },

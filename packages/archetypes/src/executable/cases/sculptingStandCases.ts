@@ -99,7 +99,7 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
     "sculpting-stand-narrow-base": [{ baseDiameter: 0.04 }, "column"],
     "sculpting-stand-rim-longer-than-its-disc": [
       { rimLength: 0.4 },
-      "The run for the fingers is no longer than the disc is wide.",
+      "The fingers' run lies on the disc's edge.",
     ],
   }),
 };

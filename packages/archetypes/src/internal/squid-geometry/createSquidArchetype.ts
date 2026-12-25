@@ -97,13 +97,6 @@ export function createSquidArchetype(
         tentacleLength: "The tentacles trail.",
         mass: "The animal weighs something.",
       }),
-      constraints: [
-        {
-          terms: { finSpan: 1, mantleDiameter: -1 },
-          minimum: 0,
-          reason: "The fins reach beyond the mantle.",
-        },
-      ],
     },
     parts: [
       {

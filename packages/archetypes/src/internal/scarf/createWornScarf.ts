@@ -215,7 +215,7 @@ export function createWornScarf(
         {
           terms: { width: 1, tailWidth: -1 },
           minimum: 0,
-          reason: "A tail is the cloth's width or folded narrower.",
+          reason: "A tail is folded from the cloth's width.",
         },
         ...(knotted
           ? [

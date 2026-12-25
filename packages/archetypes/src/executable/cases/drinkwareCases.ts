@@ -329,11 +329,11 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(mug, {
     "drinkware-mug-rim-past-body": [
       { rimDiameter: 0.1 },
-      "A vessel is nowhere wider than its diameter, its rim too.",
+      "The hand closes round the diameter, and the rim is no wider.",
     ],
     "drinkware-mug-floor-past-body": [
       { floorDiameter: 0.09 },
-      "A vessel is nowhere wider than its diameter, its floor too.",
+      "The hand closes round the diameter, and the floor is no wider.",
     ],
     "drinkware-mug-all-wall": [
       { wall: 0.034 },
@@ -354,7 +354,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "drinkware-wine-glass-stem-past-bowl": [
       { stemDiameter: 0.03 },
-      "The bowl's floor covers its stem.",
+      "The bowl's floor lies on its stem.",
     ],
     "drinkware-wine-glass-all-stem": [
       { stemLength: 0.219 },

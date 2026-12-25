@@ -123,8 +123,8 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
     "necktie-tail-inside-its-knot": [{ tailRise: 0.51 }, "The tail ends below the knot."],
   }),
   ...faultyCases(bowtie, {
-    "necktie-bowtie-knot-lower-than-its-wings": [{ wingNeck: 0.04 }, "The knot gathers the wings."],
+    "necktie-bowtie-knot-lower-than-its-wings": [{ wingNeck: 0.04 }, "The wings' roots end in the knot's sides."],
     "necktie-bowtie-knot-taller-than-its-wings": [{ knotHeight: 0.07 }, "below what carries the model"],
-    "necktie-bowtie-inside-its-knot": [{ wingSpan: 0.02 }, "The wings reach past the knot."],
+    "necktie-bowtie-inside-its-knot": [{ wingSpan: 0.02 }, "The wings run outward from the knot's sides."],
   }),
 };

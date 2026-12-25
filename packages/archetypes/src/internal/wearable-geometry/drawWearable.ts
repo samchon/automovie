@@ -74,16 +74,6 @@ const CONSTRAINTS: Readonly<
       minimum: 0,
       reason: "The dome closes over the brow.",
     },
-    {
-      terms: { browShare: 1, domeShare: -1 },
-      minimum: 0,
-      reason: "The shell narrows from the brow to the dome.",
-    },
-    {
-      terms: { domeShare: 1, topShare: -1 },
-      minimum: 0,
-      reason: "The shell narrows from the dome to its top.",
-    },
   ],
   watch: [
     {
@@ -97,9 +87,14 @@ const CONSTRAINTS: Readonly<
       reason: "The minute hand turns inside the dial's length.",
     },
     {
-      terms: { minuteLength: 1, hourLength: -1 },
+      terms: { width: 0.5, hourLength: -1 },
       minimum: 0,
-      reason: "The hour hand is the shorter one.",
+      reason: "The hour hand turns inside the dial's width.",
+    },
+    {
+      terms: { caseLength: 0.5, hourLength: -1 },
+      minimum: 0,
+      reason: "The hour hand turns inside the dial's length.",
     },
   ],
   spectacles: [],
@@ -157,8 +152,8 @@ export function drawWearable(
     helmet: {
       width: span, depth: span, height: span, thickness: span, mass,
       holdShare: { ...share, source: "Palm height on the side panel." },
-      browShare: { ...share, source: "The shell narrows from its rim." },
-      domeShare: { ...share, source: "The dome is narrower than the brow." },
+      browShare: { ...share, source: "The brow's outline is a share of the rim's." },
+      domeShare: { ...share, source: "The dome's outline is a share of the rim's." },
       topShare: { ...share, source: "The dome ends in a small flat top." },
     },
   } as const;
@@ -191,7 +186,10 @@ export function drawWearable(
       },
     },
     constraints: CONSTRAINTS[kind].filter(({ terms }) =>
-      Object.keys(terms).every((size) => !WHOLE.has(size) || fixed[size as WornPropDrawDimension] !== undefined),
+      Object.keys(terms).every((size) => {
+        const piece = PIECES[size] ?? size;
+        return !WHOLE.has(piece) || fixed[piece as WornPropDrawDimension] !== undefined;
+      }),
     ),
   };
   const reference = REFERENCES[kind];

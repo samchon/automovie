@@ -93,8 +93,7 @@ export function createChessPieceArchetype(
     kind,
     fixed,
     undefined,
-    // The first divides the height among foot, stem and head. The others put the
-    // turned profile's widths in order.
+    // The height is divided among foot, stem and head.
     [
       {
         terms: {
@@ -104,21 +103,6 @@ export function createChessPieceArchetype(
         },
         minimum: 0,
         reason: "The stem rises between the foot and the head.",
-      },
-      {
-        terms: { base: 1, collar: -1 },
-        minimum: 0,
-        reason: "The collar stays within the base.",
-      },
-      {
-        terms: { base: 1, head: -1 },
-        minimum: 0,
-        reason: "The head stays within the base.",
-      },
-      {
-        terms: { collar: 1, stem: -1 },
-        minimum: 0,
-        reason: "The collar stands out from the stem.",
       },
     ],
     undefined,

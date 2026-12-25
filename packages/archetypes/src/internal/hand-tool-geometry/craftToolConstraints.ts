@@ -5,13 +5,12 @@ import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMo
 type Dimension = AutoMovieArchetypeCraftTool.Dimension;
 type Row = IAutoMovieModelConstraint<Dimension>;
 
-/** The rows that divide a craft tool's length or order the widths of its profile. */
+/** The rows that divide a craft tool's length and keep its eye and loop open. */
 export function craftToolConstraints(
   form: AutoMovieArchetypeCraftTool.IForm,
 ): readonly Row[] {
   const end = ENDS[form.end];
   return [
-    end.profile,
     {
       terms: { length: 1, grip: -1, ...end.run },
       minimum: 0,
@@ -40,6 +39,15 @@ export function craftToolConstraints(
             reason: "The knob is whole between its two ends.",
           },
         ]),
+    ...(form.end === "loop"
+      ? [
+          {
+            terms: { loop: 1, wire: -1 },
+            minimum: 0,
+            reason: "The wire stands round an open loop.",
+          },
+        ]
+      : []),
     ...(form.end === "hairs"
       ? [
           {
@@ -61,36 +69,17 @@ export function craftToolConstraints(
   ];
 }
 
-const NARROW: Row = {
-  terms: { radius: 1, tipRadius: -1 },
-  minimum: 0,
-  reason: "The tip is no thicker than its shaft.",
-};
-
-/** What each working end takes of the length, what it is called and its own shape. */
+/** What each working end takes of the length and what it is called. */
 const ENDS: Readonly<
   Record<
     AutoMovieArchetypeCraftTool.IForm["end"],
     {
       run: Readonly<Partial<Record<Dimension, number>>>;
       behind: string;
-      profile: Row;
     }
   >
 > = {
-  point: { run: { tipLength: -1 }, behind: "its tip", profile: NARROW },
-  hairs: {
-    run: { tipLength: -1, ferrule: -1 },
-    behind: "its ferrule",
-    profile: NARROW,
-  },
-  loop: {
-    run: { loop: -2, wire: -2 },
-    behind: "the loop",
-    profile: {
-      terms: { loop: 1, wire: -1 },
-      minimum: 0,
-      reason: "The wire stands round an open loop.",
-    },
-  },
+  point: { run: { tipLength: -1 }, behind: "its tip" },
+  hairs: { run: { tipLength: -1, ferrule: -1 }, behind: "its ferrule" },
+  loop: { run: { loop: -2, wire: -2 }, behind: "the loop" },
 };

@@ -128,9 +128,9 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       { minuteLength: 0.02 },
       "The minute hand turns inside the dial's width.",
     ],
-    "watch-hour-hand-the-longer": [
-      { hourLength: 0.017 },
-      "The hour hand is the shorter one.",
+    "watch-hour-hand-past-its-dial": [
+      { hourLength: 0.02 },
+      "The hour hand turns inside the dial's width.",
     ],
     "watch-strap-wider-than-its-case": [
       { strapWidth: 0.04 },

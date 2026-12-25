@@ -340,7 +340,7 @@ export function createFaceMaskArchetype(
         {
           terms: { depth: 1, thickness: -1 },
           minimum: 0,
-          reason: "The front stands farther than the cloth is thick.",
+          reason: "The mask is a cup with a wall as thick as its cloth.",
         },
       ],
     },
