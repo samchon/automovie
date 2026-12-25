@@ -14,7 +14,8 @@ const UPPER: AutoMovieVector3Tuple = [0, -0.8, 0.6];
 const LOWER: AutoMovieVector3Tuple = [1, 0, 0];
 
 describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanArmBonesPlace of the %s", (_name, { params }) => {
-  const { limbs: { arms }, shoulder: { shoulder, glenohumeral } } = humanBodyLawPrepareSources(params);
+  const { limbs, shoulder: { shoulder, glenohumeral } } = humanBodyLawPrepareSources(params);
+  const arms = { upper: limbs.arms.upper.left, lower: limbs.arms.lower.left };
   const projection: number = shoulder[1] - glenohumeral[1];
   const bones: IHumanArmBones.IBones =
     humanArmBonesPlace(glenohumeral, UPPER, LOWER, arms.upper, arms.lower, projection);

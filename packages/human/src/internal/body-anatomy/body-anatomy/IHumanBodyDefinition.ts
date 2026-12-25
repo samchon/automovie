@@ -15,6 +15,8 @@ export interface IHumanBodyDefinition {
   ) => IHumanFootFrame.IDimensions;
   /** Copy one hand in world millimetres: that side's own measures, else the likely ones. */
   readonly hand: (side: "left" | "right") => IHumanHandMeasures;
+  /** Lengths of one arm in world millimetres: that side's own measures, else the likely ones. */
+  readonly arm: (side: "left" | "right") => Pick<IAutoMovieHumanBodyMeasures, "upperArmLength" | "forearmLength">;
   /** Lengths of one leg in world millimetres: that side's own measures, else the likely ones. */
   readonly leg: (side: "left" | "right") => Pick<IAutoMovieHumanBodyMeasures, "inseam" | "midpatellaHeight">;
 }

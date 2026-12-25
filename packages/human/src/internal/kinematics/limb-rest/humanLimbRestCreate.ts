@@ -41,8 +41,8 @@ export function humanLimbRestCreate(
           glenohumeral,
           upper,
           frame.along,
-          input.arms.upper,
-          input.arms.lower,
+          input.arms.upper[side],
+          input.arms.lower[side],
           projection,
         );
       const hand: IHumanHandBones.IOutput =

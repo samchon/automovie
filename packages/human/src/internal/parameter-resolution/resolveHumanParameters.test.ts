@@ -66,8 +66,8 @@ test("compact and full observations reach the public head and limb inputs in mil
     assert.equal(measures.neckCircumference, 391);
     assert.equal(measures.cervicaleHeight, 1505);
     assert.equal(measures.bideltoidBreadth, 479);
-    assert.equal(limbs.arms.upper, 325);
-    assert.equal(limbs.arms.lower, 271);
+    assert.deepEqual(limbs.arms.upper, { left: 325, right: 325 });
+    assert.deepEqual(limbs.arms.lower, { left: 271, right: 271 });
     assert.equal(measures.calfCircumference, 378);
   }
   const { limbs, measures }: IHumanBodySources.IOriginal =

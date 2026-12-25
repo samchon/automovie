@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
 import type { IHumanBodyLaw } from "../IHumanBodyLaw";
+import type { IHumanBodySources } from "../IHumanBodySources";
 import { humanBodyLawPrepareSources } from "./humanBodyLawPrepareSources";
 
 test("keeps unobserved hands and feet independent within and across preparations", (): void => {
@@ -17,4 +18,20 @@ test("keeps unobserved hands and feet independent within and across preparations
   assert.deepEqual(limbs.feet.left, other.feet.left);
   assert.notEqual(limbs.arms.left.length, other.arms.left.length);
   assert.notEqual(limbs.feet.right.breadth, other.feet.right.breadth);
+});
+
+test("a left arm that is 20 mm longer lengthens its own bones alone", (): void => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  const equal: IHumanBodySources.IOriginal = humanBodyLawPrepareSources(input);
+  const { upper, lower } = equal.limbs.arms;
+  const unequal: IHumanBodySources.IOriginal = humanBodyLawPrepareSources({
+    ...input,
+    extremities: {
+      ...input.extremities,
+      arms: { left: { upperArmLength: upper.left + 12, forearmLength: lower.left + 8 }, right: {} },
+    },
+  });
+  assert.deepEqual(unequal.limbs.arms.upper, { left: upper.left + 12, right: upper.right });
+  assert.deepEqual(unequal.limbs.arms.lower, { left: lower.left + 8, right: lower.right });
+  assert.deepEqual(unequal.limbRest().arm("right"), equal.limbRest().arm("right"));
 });

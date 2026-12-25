@@ -27,10 +27,11 @@ export function humanBodyLawLimbInputs(
       midpatella: midpatellaHeight,
     });
   }
+  const [leftArm, rightArm] = [definition.arm("left"), definition.arm("right")];
   return {
     arms: {
-      upper: measures.upperArmLength,
-      lower: measures.forearmLength,
+      upper: { left: leftArm.upperArmLength, right: rightArm.upperArmLength },
+      lower: { left: leftArm.forearmLength, right: rightArm.forearmLength },
       left: definition.hand("left"),
       right: definition.hand("right"),
     },

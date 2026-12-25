@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanSex,
   AutoMovieVector3Tuple,
-  IAutoMovieHumanLegIdentity,
+  IAutoMovieHumanFootDimensions,
 } from "@automovie/interface";
 
 import type { IHumanFootFrame } from "../body-anatomy/IHumanFootFrame";
@@ -23,7 +23,7 @@ import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
  *   vector.
  */
 export function humanMalleolarLine(
-  foot: Pick<IAutoMovieHumanLegIdentity, "footLength" | "footBreadth"> | undefined,
+  foot: Pick<IAutoMovieHumanFootDimensions, "footLength" | "footBreadth"> | undefined,
   sex: AutoMovieHumanSex,
 ): [ahead: number, outward: number] {
   const { malleoli } = HUMAN_FOOT_PRIOR_PRIOR;

@@ -94,7 +94,7 @@ export function installHumanParameters(
       // The age, the posture and the ranges of the joints stay as they were stated.
       const known: IParameters["body"] = {
         ...parameters.child("body")!.value,
-        anatomy: humanSkinMeasurements(withoutEstimatedLegs(anatomy.value, parameters.child("extremities")?.value)),
+        anatomy: humanSkinMeasurements(withoutEstimatedLimbs(anatomy.value, parameters.child("extremities")?.value)),
       };
       const stated: IParameters = {
         body: known,
@@ -127,17 +127,23 @@ export function installHumanParameters(
 }
 type IParameters = IAutoMovieHumanParameters;
 
-/** The body without the survey's guess of a leg that was measured on one side. */
-function withoutEstimatedLegs(
+/** The body without the survey's guess of an arm or a leg that was measured on a side. */
+function withoutEstimatedLimbs(
   anatomy: IAutoMovieModelProducts.IAnthropometry,
   extremities: IAutoMovieHumanInput.IParameters["extremities"],
 ): IAutoMovieModelProducts.IAnthropometry {
-  const { left, right } = extremities?.legs ?? {};
-  const reason: string = "The legs state it.";
+  const { arms, legs } = extremities ?? {};
+  const measured = {
+    upperArmLength: arms?.left?.upperArmLength ?? arms?.right?.upperArmLength,
+    forearmLength: arms?.left?.forearmLength ?? arms?.right?.forearmLength,
+    inseam: legs?.left?.inseam ?? legs?.right?.inseam,
+    midpatellaHeight: legs?.left?.midpatellaHeight ?? legs?.right?.midpatellaHeight,
+  };
+  const reason: string = "The arms or the legs state it.";
   return {
     ...anatomy,
-    ...Object.fromEntries((["inseam", "midpatellaHeight"] as const)
-      .filter((name) => anatomy[name].type === "estimated" && (left?.[name] ?? right?.[name]) !== undefined)
+    ...Object.fromEntries((Object.keys(measured) as (keyof typeof measured)[])
+      .filter((name) => anatomy[name].type === "estimated" && measured[name] !== undefined)
       .map((name) => [name, { type: "missing", reason }])),
   };
 }

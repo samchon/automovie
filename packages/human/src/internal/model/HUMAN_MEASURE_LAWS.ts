@@ -73,6 +73,7 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
     {
       fields: [
         ["extremities", "hands", side],
+        ["extremities", "arms", side],
         ["body", "anatomy", "upperArmLength"],
         ["body", "anatomy", "forearmLength"],
       ],

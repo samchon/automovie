@@ -48,12 +48,12 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanCanonicalBindOf of the %s
   test("gives each bone of an arm and a hand the length that was taken on its own side", () => {
     for (const side of SIDES) {
       const hand = limbs.arms[side];
-      const { upper, lower } = limbs.arms;
+      const [upper, lower]: number[] = [limbs.arms.upper[side], limbs.arms.lower[side]];
       // Radiale lies on the forearm a little past the elbow, and the acromion above the joint.
-      const past: number = HUMAN_ARM_BONES_RADIALE * upper;
+      const past: number = HUMAN_ARM_BONES_RADIALE * upper!;
       const drop: number = shoulder.shoulder[1] - bones.get(`${side}UpperArm`)!.position[1];
-      near(drop + length(bones, `${side}UpperArm`) + past, upper, `${side} upper arm`);
-      near(length(bones, `${side}LowerArm`), past + lower + HUMAN_ARM_BONES_STYLION_WRIST, `${side} forearm`);
+      near(drop + length(bones, `${side}UpperArm`) + past, upper!, `${side} upper arm`);
+      near(length(bones, `${side}LowerArm`), past + lower! + HUMAN_ARM_BONES_STYLION_WRIST, `${side} forearm`);
       const middle: number = ["Hand", "MiddleProximal", "MiddleIntermediate", "MiddleDistal"]
         .reduce((sum, bone): number => sum + length(bones, side + bone), HUMAN_ARM_BONES_STYLION_WRIST);
       near(middle, hand.length, `${side} hand`);

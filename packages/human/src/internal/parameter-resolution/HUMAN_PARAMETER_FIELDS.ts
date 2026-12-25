@@ -243,6 +243,12 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           footBreadth: { type: "measure", sign: "positive" },
         }), optional: true,
       },
+      arms: {
+        ...humanParameterPair({
+          upperArmLength: { type: "measure", sign: "positive", optional: true },
+          forearmLength: { type: "measure", sign: "positive", optional: true },
+        }), optional: true,
+      },
       legs: {
         ...humanParameterPair({
           inseam: { type: "measure", sign: "positive", optional: true },

@@ -31,7 +31,7 @@ import { humanBodyAnatomySexOf } from "./humanBodyAnatomySexOf";
  * (`estimateHumanMeasures`), else that of `HUMAN_BODY_RELATIONS`.
  *
  * @param params Public input.
- * @returns The shared measures and each hand's, foot's and leg's own dimensions in world mm.
+ * @returns The shared measures and each hand's, arm's, foot's and leg's own dimensions in world mm.
  */
 export function humanBodyAnatomyPrepare(
   params: IAutoMovieHumanParameters,
@@ -70,7 +70,16 @@ export function humanBodyAnatomyPrepare(
   measures.bodyFatPercentage = given.bodyFatPercentage ?? humanBodyFatNavy(
     sex, measures.stature, measures.neckCircumference, measures.waistCircumference, measures.hipCircumference,
   );
-  return { params, measures, mass: likely("mass"), foot, hand, leg };
+  return { params, measures, mass: likely("mass"), foot, hand, arm, leg };
+
+  function arm(side: "left" | "right"): ReturnType<IHumanBodyDefinition["arm"]> {
+    const own: NonNullable<IAutoMovieHumanExtremityDimensions["arms"]>["left"] | undefined =
+      params.extremities?.arms?.[side];
+    return {
+      upperArmLength: own?.upperArmLength ?? likely("upperArmLength"),
+      forearmLength: own?.forearmLength ?? likely("forearmLength"),
+    };
+  }
 
   function leg(side: "left" | "right"): ReturnType<IHumanBodyDefinition["leg"]> {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["legs"]>["left"] | undefined =

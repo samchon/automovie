@@ -6,7 +6,7 @@
 export interface IAutoMovieHumanBodyAnthropometry {
   /**
    * Breadth of the hand across the metacarpal heads, metres, the mean of both
-   * hands: each hand's given `handBreadth` (`IAutoMovieHumanArmIdentity`), or
+   * hands: each hand's given `handBreadth` (`IAutoMovieHumanHandDimensions`), or
    * the breadth its body predicts from stature and hand circumference when
    * the hand is not measured.
    */
