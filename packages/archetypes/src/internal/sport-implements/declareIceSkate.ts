@@ -193,8 +193,23 @@ export function declareIceSkate(
         child: { part, align: { z: "max" as const } },
       })),
     ],
+    bends: [
+      {
+        id: "ankleFlex",
+        part: "ankle-shell",
+        about: { x: 1, y: 0, z: 0 },
+        turn: quantity<Dimension>("flex"),
+        longest: scaled(0.125, quantity<Dimension>("collar")),
+        halvings: 3,
+        held: "last",
+        by: {
+          coordinate: { of: "ankle" },
+          full: quantity<Dimension>("flex"),
+        },
+      },
+    ],
     joints: [
-      // The shell leans as one piece about its front and lifts off the heel.
+      // The ankle joint drives the bending collar so the shell leans forward while its heel stays seated.
       {
         id: "ankle",
         kind: "hinge",
@@ -205,7 +220,7 @@ export function declareIceSkate(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: quantity<Dimension>("flex"),
-        carries: ["ankle-shell"],
+        carries: [],
         rides: null,
       },
     ],
