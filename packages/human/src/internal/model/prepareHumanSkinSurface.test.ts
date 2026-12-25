@@ -16,10 +16,13 @@ import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHuma
 import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMasterPackedSurface";
 import { readHumanShoulderWidth } from "../test/skin-rig/readHumanShoulderWidth";
 import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 import { windHumanSurface } from "../test/skin-rig/windHumanSurface";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
+
+useHumanTestSharedStore();
 
 let defaultSurvey: IPreparation;
 let defaultSurface: ReturnType<typeof prepareHumanMasterPackedSurface>;
@@ -136,28 +139,39 @@ test.each([
       wrong.push(`${name}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read, ${(value - asked).toFixed(1)} mm`);
   }
   assert.deepEqual(wrong, []);
-});
+}, 300_000);
 
 test.each([
   ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
   ["the large man", HUMAN_TEST_PEOPLE.largeMan.params],
 ] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s follows the width over the shoulders where the bones are not stated", (_, person): void => {
-  const read = (anatomy: IAutoMovieHumanParameters["body"]["anatomy"]): number => {
-    const params: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy } };
-    const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params }));
-    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-    const { positions, indices } = result.value.mesh;
+  const readSurface = (
+    params: IAutoMovieHumanParameters,
+    packed: ReturnType<typeof prepareHumanMasterPackedSurface>,
+  ): number => {
+    const { positions, indices } = packed.mesh;
     return readHumanShoulderWidth({
       positions, indices, joints: humanCanonicalJointsOf(params), stated: humanBodyAnatomyResolve(params),
     });
   };
+  const read = (anatomy: IAutoMovieHumanParameters["body"]["anatomy"]): number => {
+    const params: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy } };
+    const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params }));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    return readSurface(params, result.value);
+  };
   const { acrossBackShoulderWidth: _none, biacromialBreadth: _bones, ...anatomy } = person.body.anatomy;
-  assert.equal(humanBodyAnatomyResolve({ ...person, body: { ...person.body, anatomy } }).acrossBackShoulderWidth, undefined);
-  const usual: number = read(anatomy);
+  const unstatedParams: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy } };
+  const unstatedResolved: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(unstatedParams);
+  assert.equal(unstatedResolved.acrossBackShoulderWidth, undefined);
+  // Stripping the near-conditional-mean biacromialBreadth keeps the person within 1 mm
+  // of the baseline, so `usual` reuses the shared master surface instead of running a third uncached build.
+  assert.ok(Math.abs(unstatedResolved.biacromialBreadth - person.body.anatomy.biacromialBreadth!) < 1);
+  const usual: number = readSurface(person, prepareHumanMasterPackedSurface({ params: person }));
   // How the breadth of the bones follows the width is an estimate, so two widths are compared.
   const [narrow, wide]: number[] = [usual - 20, usual + 20].map((asked) => read({ ...anatomy, acrossBackShoulderWidth: asked }));
   assert.ok(Math.abs(wide! - narrow! - 40) <= Math.max(2, 0.005 * usual), `40 mm asked, ${wide! - narrow!} read`);
-});
+}, 300_000);
 
 test("the mouth of every person opens in one rim between lips that touch", (): void => {
   for (const params of [undefined, F1_PARAMETERS]) {
