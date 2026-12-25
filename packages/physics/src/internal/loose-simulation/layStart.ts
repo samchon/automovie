@@ -133,8 +133,12 @@ export function layStart(
     const seat: readonly number[] = place.map(
       (value, axis) => value - beside[axis],
     );
+    // Hold directions live in `b`'s axes. Only project onto a subspace when `b`'s axes are
+    // known in world space (`b` is firm, or `b` has no loose site so its axes are world axes);
+    // when `b` carries a deformable loose site (such as a cord tangent frame), its final axes
+    // are not known until settling, so lay the point at `seat` rather than folding along rest axes.
     const ways: readonly (readonly [number, number, number])[] | undefined =
-      directions.length < 9
+      directions.length < 9 && (firm === b || loose.site === undefined)
         ? basisOf(directions, firm === b ? frame : null)
         : undefined;
     if (ways !== undefined && ways.length === 0) continue;

@@ -265,4 +265,36 @@ describe("A sheet at the begin", (): void => {
     // Point 0 keeps x = 0.5 and z = 0.2 while projecting y to 1.0; points 1 and 2 also stay at x >= 0.5.
     near(places, [0.5, 1.0, 0.2, 0.6, 1.0002, 0.2, 0.5, 0.9, 0.3], "Y-only level hold preserves X and Z");
   });
+
+  test("directional hold in the axes of a loose cord site lays the cord end at the target rather than folding along rest axes", (): void => {
+    const count: number = 10;
+    const length: number = 0.5;
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig", id: "cord", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }],
+        loose: [{
+          type: "cord", id: "cord", closed: false, radius: 0.004, density: 0.1, stretch: null, bend: 0, twist: 0, damping: 0, material: "hemp",
+          rest: Float64Array.from({ length: 3 * (count + 1) }, (_, k) => (k % 3 === 0 ? (length * k) / 3 / count : 0)),
+          fixed: [{ link: "root", points: Uint32Array.of(0) }],
+        }],
+      },
+      digest: "cord", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+    };
+    const one: ILooseCase = prepareLoose(createFindingReport(LOOSE), {
+      bodies: [{ body: 0, loose: [0], shape: [], rig, pieces: { body: 0, interval: { start: 0, end: 10 }, holder: -1, ...move([0, 0, 0], [0, 0, 0]), coordinates: [], still: new Float64Array(0) } }],
+      led: [{ body: 5, link: 0, material: null, solid: null, move: move([0, 0, 0], [0, 0, 0]) }],
+      holds: [{
+        statement: 3, during: { start: -1, end: 100 }, turns: false, breaks: null,
+        directions: Float64Array.of(1, 0, 0),
+        a: { type: "link", body: 5, link: 0, at: { position: { x: 0.2, y: -length, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        b: { type: "points", body: 0, part: 0, points: Uint32Array.of(count), weights: Float64Array.of(1) },
+      }],
+      contacts: [], changes: [], laws: [], gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.25 }, start: "settled", most: 1e9,
+    });
+    const { places } = layStart(one, 0);
+    // Point 10 is laid at the target (0.2, -0.5, 0) instead of folded horizontally to (0.2, 0, 0).
+    near(places.subarray(3 * count, 3 * count + 3), [0.2, -length, 0], "cord end with loose-site directional hold");
+  });
 });
