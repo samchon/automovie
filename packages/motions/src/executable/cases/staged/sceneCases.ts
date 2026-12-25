@@ -146,7 +146,7 @@ function glancedOnTheWay(): readonly IStagedCase[] {
       does: () => [goesAlong({ id: "goes", from: STAGE_START, ...walk }), ...glances(1.4, worldAt(BESIDE), twist, 0.6), on("goes/land3", "goes/land5", 2 * walk.step * 0.93, 2 * walk.step * 1.07), on(STAGE_START.id, "goes/land9", 4.7, 4.9)],
     }),
     companyCase("scene-look-back-run", {
-      seconds: runWay.lasts({ steps }) + 0.1, persons: [{ id: "a", moves: true }], does: () => [runWay.runs({ steps, by: "scene" }), ...glances(1.1, worldAt(BESIDE), twist, 0.6), on("goes/land3", "goes/land5", 1.9 * 0.93, 1.9 * 1.07)],
+      seconds: runWay.lasts({ steps }) + 0.1, persons: [{ id: "a", moves: true }], does: () => [runWay.runs({ steps, by: "scene", trunk: null }), ...glances(1.1, worldAt(BESIDE), twist, 0.6), on("goes/land3", "goes/land5", 1.9 * 0.93, 1.9 * 1.07)],
     }),
   ];
 }

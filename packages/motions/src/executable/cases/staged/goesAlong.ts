@@ -16,8 +16,7 @@ import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoM
  */
 export function goesAlong({ person = "a", id, from, seconds, carries = [], ...way }: goesAlong.IWalk): IAutoMovieStagingGroup {
   return AutoMovieMotionWalk.walk({
-    id, location: here(), from, stood: STAGE_START, body: person, by: "scene", steps: stepsOf({ ...way, seconds }), seconds, still: 0, arms: null, carries,
-    on: [{ part: "Heel", hold: LEVEL }, { part: "ToePads", hold: LEVEL }],
+    id, location: here(), from, stood: STAGE_START, body: person, by: "scene", steps: stepsOf({ ...way, seconds }), seconds, still: 0, arms: null, carries, hold: LEVEL,
   });
 }
 export namespace goesAlong {

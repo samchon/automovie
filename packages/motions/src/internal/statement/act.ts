@@ -35,7 +35,7 @@ export function act<Props extends IAutoMovieMotionStart>(
     location,
     statements: outward.statements(inner, [idsOf(inner)]),
   };
-  return {
+  return stated({
     type: "group",
     id,
     location,
@@ -46,5 +46,5 @@ export function act<Props extends IAutoMovieMotionStart>(
         until: until === undefined ? undefined : outward(until, [idsOf(inner)]),
       }),
     ],
-  };
+  });
 }

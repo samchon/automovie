@@ -49,8 +49,8 @@ export namespace sized {
     return { ...(x === undefined ? {} : { x: length(x) }), ...(y === undefined ? {} : { y: length(y) }), ...(z === undefined ? {} : { z: length(z) }) };
   }
 
-  /** So many times a length, such as the negative one for the other side of a body. */
+  /** So many times a length, such as the negative one for the other side of a body. Nothing stays 0, since stored data has no negative one. */
   export function times(length: ILength, factor: number): ILength {
-    return typeof length === "number" ? length * factor : { ...length, share: length.share * factor };
+    return typeof length === "number" ? length * factor + 0 : { ...length, share: length.share * factor + 0 };
   }
 }

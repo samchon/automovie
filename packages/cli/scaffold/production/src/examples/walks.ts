@@ -6,13 +6,11 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionContact,
-  AutoMovieMotionPassage,
-  AutoMovieMotionPosture,
+  AutoMovieMotionWalk,
 } from "@automovie/motions";
-import type { IAutoMovieMotionPlacing } from "@automovie/motions";
 
-import { facing, frame, moment, stood } from "./frame";
-import { FLOOR, footprint, START, UNSTATED } from "./stage";
+import { frame } from "./frame";
+import { FLOOR, START, UNSTATED } from "./stage";
 import type { ISpot } from "./stage";
 
 /**
@@ -23,122 +21,34 @@ import type { ISpot } from "./stage";
  * moment `<id>/off<n>` and lands at `<id>/land<n>`. The person then stands to the
  * end of the staging, or until `until`.
  */
-export function walks(props: IWalk): readonly IAutoMovieStagingGroup[] {
-  const { id, person, from, places, seconds, first, arms } = props;
-  const steps: number = places.length;
-  const place = (index: number): ISpot =>
-    places[Math.min(Math.max(index, 0), steps - 1)]!;
-  const side = (index: number): AutoMovieBodySide =>
-    (index % 2 !== 0) === (first === "left") ? "left" : "right";
-  // The hips are between both feet at a landing, and half way to there before it.
-  const middle = (index: number): ISpot =>
-    between(place(index - 1), place(index));
-  const hips = (
-    { x, z, facing: turned }: ISpot,
-    y: number,
-  ): Pick<ICourseBeat, "root" | "named"> => ({
-    root: {
-      frame: frame(person),
-      in: FLOOR,
-      place: { x, z },
-      facing: turned,
-      spread: { distance: 0.04, angle: 8 },
-    },
-    named: [
-      {
-        frame: frame(person),
-        in: stood(frame(person), START),
-        place: { y },
-        spread: { distance: 0.03, angle: 8 },
-      },
-    ],
+export function walks(props: IWalk): IAutoMovieStagingGroup {
+  const { person, places, first, ...walk } = props;
+  const [stands, ...others] = places;
+  const landings: readonly ISpot[] = [...others, others.at(-1)!];
+  return AutoMovieMotionWalk.walk({
+    ...walk,
+    body: person,
+    by: "scene",
+    steps: landings.map((place, index) => ({
+      ...seenFrom(stands, place),
+      side: (index % 2 === 0) === (first === "left") ? "left" : "right",
+    })),
+    // The weight leaves the first foot at once, and at the end the person rises.
+    still: 0,
+    settles: 0.3,
   });
-  const lowered = (index: number): number => {
-    const [last, next] = [place(index - 1), place(index)];
-    return -0.015 - 0.11 * ((next.x - last.x) ** 2 + (next.z - last.z) ** 2);
-  };
-  const passing = (index: number): IAutoMovieMotionPlacing => ({
-    frame: facing(frame(person, `${side(index)}Sole`)),
-    in: footprint(between(place(index - 2), place(index)), side(index)),
-    place: { x: 0, y: 0.05, z: 0 },
-    spread: { distance: 0.03, angle: 20 },
-  });
-
-  const contacts = [-1, 0, ...counted(steps)].flatMap(
-    (index): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
-      const lands: string = index < 1 ? "begin" : `land${index}`;
-      const kept: IAutoMovieInstantReference =
-        index < 1 ? from : moment(`${id}/${lands}`);
-      const sole = {
-        // The first two footprints are where the feet already stand.
-        a: index < 1 ? FLOOR : footprint(place(index), side(index)),
-        b: frame(person, `${side(index)}Sole`),
-        hold: index < 1 ? keptFrom(from) : FLAT,
-        from: lands,
-        sets: null,
-      };
-      if (index > steps - 2) return [{ ...sole, to: null }];
-      if (index < 0) return [{ ...sole, to: "off1" }];
-      // The heel comes up while the other foot swings by.
-      return [
-        { ...sole, to: `mid${index + 1}` },
-        {
-          a: FLOOR,
-          b: frame(person, `${side(index)}ToePads`),
-          hold: {
-            ...keptFrom(kept),
-            turnX: { type: "bounded", least: -10, most: 45 },
-          },
-          from: `mid${index + 1}`,
-          to: `off${index + 2}`,
-          sets: null,
-        },
-      ];
-    },
-  );
-
-  const swing: number = ((1 - SHARED) * seconds) / 2;
-  const walk: IAutoMovieStagingGroup = AutoMovieMotionPassage.course({
-    id,
-    from,
-    ...(props.until === undefined ? {} : { until: props.until }),
-    contacts,
-    balanced: [
-      { bodies: [person], from: "begin", to: "off1" },
-      { bodies: [person], from: "stands", to: null },
-    ],
-    beats: [
-      beat("off1", LOAD, {}),
-      ...counted(steps).flatMap((index): readonly ICourseBeat[] => {
-        const half = hips(
-          between(middle(index - 1), middle(index)),
-          lowered(index) + 0.025,
-        );
-        return [
-          ...(index === 1 ? [] : [beat(`off${index}`, SHARED * seconds, {})]),
-          beat(`mid${index}`, swing, {
-            ...half,
-            named: [...half.named, passing(index)],
-            sets: index === 1 ? "off1" : null,
-          }),
-          beat(`land${index}`, swing, hips(middle(index), lowered(index))),
-        ];
-      }),
-      beat("stands", 0.3, hips(place(steps), 0)),
-    ],
-  });
-  return arms === null
-    ? [walk]
-    : [walk, swinging(props, { degrees: arms, count: Math.floor(steps / 2) })];
 }
 
 /** Who walks where. */
-export interface IWalk {
+export interface IWalk extends Pick<AutoMovieMotionWalk.IWalk, "arms"> {
   readonly id: string;
   readonly person: string;
 
   /** When the weight begins to leave the first foot. */
   readonly from: IAutoMovieInstantReference;
+
+  /** When the person stood upright on the first place. Absent, at `from`. */
+  readonly stood?: IAutoMovieInstantReference;
 
   /** When a further act takes over both feet. Absent, none does. */
   readonly until?: IAutoMovieInstantReference;
@@ -151,9 +61,6 @@ export interface IWalk {
 
   /** The foot that goes first. */
   readonly first: AutoMovieBodySide;
-
-  /** Degrees by which the arms swing to each side. `null`, further acts lead them. */
-  readonly arms: number | null;
 }
 
 /** Even places on a straight way ahead along `+Z`. */
@@ -162,8 +69,13 @@ export function ahead(
   to: number,
   count: number,
 ): readonly [ISpot, ISpot, ...ISpot[]] {
-  const [first, ...others] = counted(count).map(
-    (index): ISpot => ({ x, z: z + ((to - z) * index) / count, facing: turned }),
+  const [first, ...others] = Array.from(
+    { length: count },
+    (_, index): ISpot => ({
+      x,
+      z: z + ((to - z) * (index + 1)) / count,
+      facing: turned,
+    }),
   );
   return [{ x, z, facing: turned }, first!, ...others];
 }
@@ -188,92 +100,23 @@ export function stands(
   });
 }
 
-type ICourseBeat = AutoMovieMotionPassage.ICourse.IBeat;
-
-/** Seconds in which the weight leaves the first foot. */
-const LOAD: number = 0.35;
-
-/** Share of a step for which both feet bear. */
-const SHARED: number = 0.22;
-
-/** A sole on its footprint, which may roll and turn a little. */
-const FLAT: IAutoMovieDirections = {
-  x: { type: "held", value: 0 },
-  y: { type: "held", value: 0 },
-  z: { type: "held", value: 0 },
-  turnX: { type: "bounded", least: -10, most: 10 },
-  turnY: { type: "bounded", least: -15, most: 15 },
-  turnZ: { type: "bounded", least: -10, most: 10 },
-};
-
 /** Everything stays as it was at a moment. */
 function keptFrom(at: IAutoMovieInstantReference): IAutoMovieDirections {
   const kept = { type: "kept", at } as const;
   return { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept };
 }
 
-/** Each arm goes ahead with the foot of the other side. */
-function swinging(
-  { id, person, seconds, first }: IWalk,
-  { degrees, count }: { readonly degrees: number; readonly count: number },
-): IAutoMovieStagingGroup {
-  // A pass begins as the first foot leaves, which lands at this share of it.
-  const lands: number = (1 - SHARED) / 2;
-  const key = (share: number): AutoMovieMotionPosture.IGroove.IKey => {
-    const swung: number = degrees * Math.cos(2 * Math.PI * (share - lands));
-    const right: number = first === "left" ? swung : -swung;
-    return {
-      share,
-      values: [
-        { of: "leftUpperArm", axis: "x", value: -right },
-        { of: "rightUpperArm", axis: "x", value: right },
-      ],
-    };
-  };
-  return AutoMovieMotionPosture.groove({
-    id: `${id}Arms`,
-    from: moment(`${id}/off1`),
-    voices: [
-      {
-        phase: 0,
-        body: person,
-        pace: { type: "keyed" },
-        ramp: 0.3,
-        keys: [key(0), key(lands), key(lands + 0.5), key(1)],
-      },
-    ],
-    period: { least: 2 * seconds, most: 2 * seconds },
-    count: Math.max(1, count),
-  });
-}
-
-/** A moment of the walk. What is not stated of it is open. */
-function beat(
-  name: string,
-  arrives: number,
-  more: Partial<ICourseBeat>,
-): ICourseBeat {
+/** A place on the floor as somebody on another one sees it: metres to the left and ahead, and degrees to the left. */
+function seenFrom(
+  from: ISpot,
+  to: ISpot,
+): { readonly x: number; readonly z: number; readonly turn: number } {
+  const [x, z] = [to.x - from.x, to.z - from.z];
+  const angle: number = (from.facing * Math.PI) / 180;
+  const [sine, cosine] = [Math.sin(angle), Math.cos(angle)];
   return {
-    name,
-    arrives,
-    sets: null,
-    turns: null,
-    root: null,
-    named: [],
-    joints: [],
-    free: [],
-    ...more,
+    x: x * cosine - z * sine,
+    z: x * sine + z * cosine,
+    turn: to.facing - from.facing,
   };
-}
-
-function between(a: ISpot, b: ISpot): ISpot {
-  return {
-    x: (a.x + b.x) / 2,
-    z: (a.z + b.z) / 2,
-    facing: (a.facing + b.facing) / 2,
-  };
-}
-
-function counted(count: number): readonly number[] {
-  return Array.from({ length: count }, (_, index): number => index + 1);
 }

@@ -56,11 +56,12 @@ const ROUND: readonly [ISpot, ISpot, ...ISpot[]] = [
  * long each act takes is chosen for this scene.
  */
 export function socialDuet(): IStaged {
-  const strolls = (person: string, x: number): readonly IStatement[] =>
+  const strolls = (person: string, x: number, stands: string): IStatement =>
     walks({
       id: `${person}Strolls`,
       person,
       from: moment("hands/contact"),
+      stood: moment(stands),
       places: ahead({ x, z: MEET, facing: 0 }, LEAVE, STEPS),
       seconds: (LEAVE - MEET) / STEPS / STROLL,
       first: "left",
@@ -76,7 +77,7 @@ export function socialDuet(): IStaged {
     statements: [
       ...lives("ana", [1.7, 5.2, 9.1]),
       ...lives("ben", [0.9, 3.1, 8.2]),
-      ...walks({
+      walks({
         id: "comes",
         person: "ana",
         from: START,
@@ -84,7 +85,7 @@ export function socialDuet(): IStaged {
         places: ahead({ x: 0, z: 0, facing: 0 }, MEET, 4),
         seconds: COMES,
         first: "left",
-        arms: 18,
+        arms: { swings: 0.31 },
       }),
       stands("ben", moment("joins/begin")),
       AutoMovieMotionSocial.hug({
@@ -155,10 +156,11 @@ export function socialDuet(): IStaged {
         from: moment("whispers/begin"),
         rows: passing({ "head.abduction": 8 }, [0.8, 1.4, 0.6]),
       }),
-      ...walks({
+      walks({
         id: "joins",
         person: "ben",
         from: moment("whispers/end"),
+        stood: START,
         until: moment("benStrolls/begin"),
         places: ROUND,
         seconds: 0.5,
@@ -186,8 +188,8 @@ export function socialDuet(): IStaged {
           ],
         }),
       ),
-      ...strolls("ana", 0),
-      ...strolls("ben", -0.5),
+      strolls("ana", 0, "comes/end"),
+      strolls("ben", -0.5, "joins/end"),
     ],
     end: moment("anaStrolls/end", 0.5),
   });

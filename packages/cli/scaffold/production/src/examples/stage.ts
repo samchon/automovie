@@ -58,7 +58,7 @@ export const START = moment("start");
 export const FLOOR: IAutoMovieFrameReference = frame("floor", "top");
 
 /** Where one foot stands when the body is at a place: a hand's breadth aside. */
-export function footprint(
+function footprint(
   { x, z, facing: turned }: ISpot,
   side: AutoMovieBodySide,
 ): IAutoMovieFrameReference {

@@ -12,6 +12,6 @@ export function located(
   drafts: readonly StatementDraft[],
 ): readonly IAutoMovieStagingStatement[] {
   return drafts.map(
-    (draft: StatementDraft): IAutoMovieStagingStatement => ({ ...stated(draft), location }) as IAutoMovieStagingStatement,
+    (draft: StatementDraft): IAutoMovieStagingStatement => stated({ ...draft, location }) as IAutoMovieStagingStatement,
   );
 }

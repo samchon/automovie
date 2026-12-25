@@ -24,7 +24,7 @@ import { still } from "../../../internal/expression/still";
  * Every number of a style is chosen by its author.
  */
 export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
-  const { step, steps = 5, first = "left", way = "ahead", wide = 0, balls = false, strays = [], wears = {}, hands, meets, also = [], shared = 0.22, ...walk } = style;
+  const { step, steps = 5, first = "left", way = "ahead", wide = 0, balls = false, strays = [], wears = {}, hands, meets, also = [], shared = 0.22, trunk = null, ...walk } = style;
   const { seconds } = walk;
   const along: IAutoMovieVector3 = AXES[way];
   const last: number = walkCase.landsAt(style, steps) + SETTLE;
@@ -44,8 +44,8 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
     back: null,
     // Both feet bear before the first step for as long as before each other one.
     stands: () => [AutoMovieMotionWalk.walk({
-      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared, still: walkCase.BEGIN, loads: LOAD + shared * seconds, settles: SETTLE, arms: null,
-      on: balls ? BALLS : way === "back" ? BACK : ROLLS,
+      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared, still: walkCase.BEGIN, loads: LOAD + shared * seconds, settles: SETTLE, arms: null, trunk,
+      ...(balls ? { on: BALLS } : {}),
     })],
     strokes: [strokes[0]!, ...strokes.slice(1), { arrives: SETTLE, hands: Object.fromEntries(SIDES.map((side) => [side, { at: armAt(0, 12) }])) }],
     also: [
@@ -57,7 +57,7 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
 }
 export namespace walkCase {
   /** How somebody walks, beside what a walk of itself says. */
-  export interface IStyle extends Pick<AutoMovieMotionWalk.IWalk, "seconds" | "shared" | "toes" | "lifts" | "passes" | "lowers" | "bobs"> {
+  export interface IStyle extends Pick<AutoMovieMotionWalk.IWalk, "seconds" | "shared" | "toes" | "lifts" | "passes" | "lowers" | "bobs" | "trunk"> {
     /** Metres of one step. */
     readonly step: number;
 
@@ -108,9 +108,7 @@ export namespace walkCase {
   }
 }
 
-/** Ahead and aside the heel lands first and the toes leave last. Backward it is the other way round, and on tiptoe the heels only bear while the person stands. */
-const ROLLS = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }] as const;
-const BACK = [{ part: "ToePads", bears: "first" }, { part: "Heel", bears: "last" }] as const;
+/** On tiptoe the heels only bear while the person stands. */
 const BALLS = [{ part: "ToePads" }, { part: "Heel", bears: "still" }] as const;
 
 /** Seconds in which the weight leaves the first foot, of the stand at the end, and in which a bearing comes and goes. */
