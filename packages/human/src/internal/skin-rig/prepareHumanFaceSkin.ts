@@ -137,22 +137,19 @@ export function prepareHumanFaceSkin(
           gains,
           ...deriveHumanLidMargins(mesh, notes),
           ...shareHumanLidSkin(region, positions, faceLandmarks),
-          eyes: (["leftEye", "rightEye"] as const).flatMap(
+          eyes: eyeMeshes.flatMap(
             (
-              bone: "leftEye" | "rightEye",
+              globe: IAutoMovieHumanPreparedSkinEye,
             ): Parameters<typeof deriveHumanLidRig>[0]["eyes"] => {
-              const globe: IAutoMovieHumanPreparedSkinEye | undefined =
-                eyeMeshes.find(
-                  (piece: IAutoMovieHumanPreparedSkinEye): boolean =>
-                    piece.bone === bone,
-                );
-              if (globe === undefined) return [];
+              const bone: IHumanBone | undefined = rig.skeleton.bones.find(
+                (b: IHumanBone): boolean => b.bone === globe.bone,
+              );
+              const centre = rig.jointPositions.get(globe.bone);
+              if (bone === undefined || centre === undefined) return [];
               return [{
-                bone,
-                rest: rig.skeleton.bones.find(
-                  (b: IHumanBone): boolean => b.bone === bone,
-                )!.rest,
-                centre: rig.jointPositions.get(bone)!,
+                bone: globe.bone as "leftEye" | "rightEye",
+                rest: bone.rest,
+                centre,
                 globe: globe.mesh.positions,
               }];
             },

@@ -38,6 +38,7 @@ import { admitHumanSkinRows } from "./admitHumanSkinRows";
 import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
+import { HUMAN_SKIN_FACE_AXES } from "./HUMAN_SKIN_FACE_AXES";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
@@ -227,10 +228,18 @@ export function prepareHumanSkin(
   lap("normals");
 
   const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
-  // The jaw is weighed with the face, and an eye moves its own globe.
-  const given: ReadonlyMap<string, string> = new Map([
-    ["jaw", "head"], ["leftEye", "head"], ["rightEye", "head"],
-  ]);
+  // The jaw is weighed with the face, and each eye piece moves its own globe.
+  const parentOf: ReadonlyMap<string, string | null> = new Map(
+    rig.skeleton.bones.map(({ bone, parent }) => [bone, parent]),
+  );
+  const given: Map<string, string> = new Map();
+  for (const joint of [
+    ...Object.keys(HUMAN_SKIN_FACE_AXES),
+    ...(options.eyePieces ?? []).map(({ joint }) => joint),
+  ]) {
+    const parent: string | null | undefined = parentOf.get(joint);
+    if (parent) given.set(joint, parent);
+  }
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
   const { boneIndices: bodySlots, weights: bodyWeights, pivots, borrowed, correctives }: IHumanBodySkin = keep(
     "body",
