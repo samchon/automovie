@@ -280,5 +280,41 @@ describe("A curve of a movement that is known at every second", (): void => {
     assert.ok(jumpedShort.success);
     assert.equal(jumpFindings.length, 1);
     assert.ok(jumpReads < 40, `expected bounded reads on short-span jump, got ${jumpReads}`);
+
+    // A C^1 kink (continuous value + rate, discontinuous 2nd derivative) inside a larger span
+    // drops raw miss 4x per halving (< STALL) but must stop within 3 halvings below `shortest`
+    // rather than exploding into sub-microsecond knots.
+    const kinkAt: number = 0.089903;
+    const c1Turning = fitTurning(
+      [0, 1],
+      (second) => {
+        const dt: number = second > kinkAt ? second - kinkAt : 0;
+        return {
+          success: true,
+          value: {
+            mass: 10,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: { x: 2500 * dt * dt, y: 0, z: 0 },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      () => undefined,
+      0.001,
+    );
+    assert.ok(c1Turning.success);
+    let minSpan: number = Infinity;
+    for (let i: number = 1; i < c1Turning.value.times.length; ++i)
+      minSpan = Math.min(minSpan, c1Turning.value.times[i]! - c1Turning.value.times[i - 1]!);
+    assert.ok(
+      minSpan >= 0.0005,
+      `expected C^1 kink to stop at shortest without sub-ms explosion, got ${(minSpan * 1e6).toFixed(3)} us`,
+    );
+    assert.ok(
+      c1Turning.value.times.length < 30,
+      `expected bounded knot count on C^1 kink, got ${c1Turning.value.times.length}`,
+    );
   });
 });

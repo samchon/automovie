@@ -35,6 +35,9 @@ const STALL_STREAK: number = 5;
 /** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth turns. */
 const STALL_DEPTH: number = 8;
 
+/** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
+const SHORTEST_HALVINGS: number = 4;
+
 /**
  * Write the angular momentum of some bodies about their common centre over time.
  *
@@ -123,11 +126,14 @@ export function fitTurning(
       depth > 0 && worstRaw >= STALL * parentRawMiss ? stallStreak + 1 : 0;
     const middle: number = start + length / 2;
     const canHalve: boolean = middle > start && middle < end;
-    // Only stop at `shortest` once halving no longer reduces the miss, so smooth
-    // short knot spans (< tolerance.time) can refine instead of raising false `undecided`.
+    // Stop at `shortest` once at least `SHORTEST_HALVINGS` halvings have run (or earlier if
+    // halving stops reducing the miss), so smooth short input spans (< tolerance.time) converge
+    // without letting longer spans subdivide C^1 kinks past `shortest`.
     const stalled: boolean =
       (depth >= STALL_DEPTH && nextStreak >= STALL_STREAK) ||
-      (length <= shortest && depth > 0 && worstRaw >= STALL * parentRawMiss);
+      (length <= shortest &&
+        (depth >= SHORTEST_HALVINGS ||
+          (depth > 0 && worstRaw >= STALL * parentRawMiss)));
     if (isMet || !canHalve || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         tell(
@@ -165,6 +171,7 @@ export function fitTurning(
       seconds[index - 1]!,
       seconds[index]!,
     ];
+    if (end <= start) continue;
     const first: IAutoMovieStagingResult<IMassState> = read(start, "right");
     if (!first.success) return first;
     const last: IAutoMovieStagingResult<IMassState> = read(end, "left");
