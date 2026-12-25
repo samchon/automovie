@@ -6,7 +6,6 @@ import type { IPoseProblem } from "./IPoseProblem";
  * Near an answer each step is about the same multiple of the one before. The factor takes
  * that multiple from two steps in a row and goes to where the series would end.
  *
-
  * @returns A function that gives the factor of each step of the series, in its order, and
  *   begins a new series with `null`.
  */

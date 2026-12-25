@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nclose, throwsError } from "@automovie/config";
+import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { IAutoMovieCompiledEffect, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, IAutoMovieShotEffectCue, type IAutoMovieVector3, IAutoMovieWorldDesign, IAutoMovieWorldEffectZone } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -184,15 +184,15 @@ describe("Effect particle expansion", (): void => {
    *    order.
    * 2. Keep an omitted endpoint at its seeded extent and stop a retained stain's
    *    growth at landing.
-   * 3. Admit any extent from the largest initial one and refuse a smaller or
-   *    infinite one at materialization.
+   * 3. Admit any extent from the largest initial one and mend a smaller or
+   *    infinite one beside a parameter finding at materialization.
    */
   test("A localized effect can widen by individual particle age and stop growing at landing", (): void => {
     const origin: IAutoMovieVector3 = { x: 0, y: 0.5, z: 0 };
-    function compile(
+    function materialize(
       end?: number,
       ballistic: boolean = false,
-    ): IAutoMovieCompiledEffect {
+    ): ReturnType<typeof materializeCompiledEffects> {
       const recipe: IAutoMovieEffectRecipe = filmEffectRecipe();
       recipe.emission = { rate: 2, burst: 1, duration: 1 };
       recipe.particle.lifetime = { min: 1, max: 1 };
@@ -216,33 +216,38 @@ describe("Effect particle expansion", (): void => {
             }
           : {}),
       };
-      const [effect]: IAutoMovieCompiledEffect[] =
-        materializeCompiledEffects({
-          type: "film",
-          world: {
-            effectRecipes: [recipe],
-            effectZones: [
-              {
-                id: "outlet",
-                recipe: recipe.id,
-                seed: 11,
-                bounds: { min: origin, max: origin },
-              },
-            ],
-          },
-          seedOwner: { production: "production", film: "film" },
-          fixedStepSeconds: 0.25,
-          cues: [
+      return materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [recipe],
+          effectZones: [
             {
-              id: "release",
-              zone: "outlet",
-              start: 1,
-              end: 3,
-              intensity: { from: 1, to: 1 },
+              id: "outlet",
+              recipe: recipe.id,
+              seed: 11,
+              bounds: { min: origin, max: origin },
             },
           ],
-        }).value;
-      return effect;
+        },
+        seedOwner: { production: "production", film: "film" },
+        fixedStepSeconds: 0.25,
+        cues: [
+          {
+            id: "release",
+            zone: "outlet",
+            start: 1,
+            end: 3,
+            intensity: { from: 1, to: 1 },
+          },
+        ],
+      });
+    }
+    function compile(
+      end?: number,
+      ballistic: boolean = false,
+    ): IAutoMovieCompiledEffect {
+      const [effect]: IAutoMovieCompiledEffect[] = materialize(end, ballistic).value;
+      return effect!;
     }
 
     const expanding: IAutoMovieCompiledEffect = compile(0.3);
@@ -272,10 +277,22 @@ describe("Effect particle expansion", (): void => {
           halfwaySize,
           1e-6,
         ), `endpoint ${end} m is accepted and used at half life`);
-    for (const invalid of [0.09, Infinity])
-      assert.ok(throwsError((): void => {
-          compile(invalid);
-        }, "Invalid effect final particle extent"), `final extent ${invalid} fails materialization`);
+    for (const invalid of [0.09, Infinity]) {
+      const result = materialize(invalid);
+      assert.equal(result.success, false, `final extent ${invalid} reports a finding`);
+      assert.equal(result.errors.length, 1, `final extent ${invalid} reports one finding`);
+      assert.deepEqual(
+        result.errors[0]!.segments.slice(-3),
+        ["particle", "size", "end"],
+        `final extent ${invalid} points to particle.size.end`,
+      );
+      assert.equal(result.value.length, 1, `final extent ${invalid} still yields a playable effect`);
+      assert.equal(result.value[0]!.recipe.particle.size.end, 0.1, `final extent ${invalid} is mended to size.max`);
+      assert.ok(
+        nclose(prepareEffectSample(result.value[0]!)(1.5).particles[0]!.size, 0.1, 1e-6),
+        `mended effect for ${invalid} samples cleanly`,
+      );
+    }
   });
 });
 
