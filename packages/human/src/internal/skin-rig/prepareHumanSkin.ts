@@ -423,6 +423,7 @@ export function prepareHumanSkin(
       normals,
       indices,
       jointPositions: rig.jointPositions,
+      restFrames: rig.restFrames,
       accuracy,
     }),
     ...prepareBoneEndTargets(

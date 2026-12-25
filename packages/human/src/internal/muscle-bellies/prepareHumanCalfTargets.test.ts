@@ -1,7 +1,9 @@
+import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
   IAutoMovieShapeWeight,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -153,4 +155,150 @@ test("a bent knee hands the effort from the gastrocnemius to the soleus", (): vo
 test("a skin without a shin gives no target", (): void => {
   const skin: ReturnType<typeof legs> = legs(1);
   assert.deepEqual(prepareHumanCalfTargets({ ...skin, positions: [], normals: [], indices: [] }), []);
+});
+
+test("calf targets rest at zero even when the bound skin ankle is slightly plantarflexed", (): void => {
+  const identityFrame = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  const zAxis = { x: 0, y: 0, z: 1 };
+  const legRig = (ankleRest: number): IAutoMovieSkinRig => ({
+    root: identityFrame,
+    rig: {
+      type: "rig",
+      id: "calf-rest-test",
+      links: [
+        { id: "hips", mass: null, solids: [] },
+        { id: "leftLowerLeg", mass: null, solids: [] },
+        { id: "leftFoot", mass: null, solids: [] },
+        { id: "rightLowerLeg", mass: null, solids: [] },
+        { id: "rightFoot", mass: null, solids: [] },
+      ],
+      joints: (["left", "right"] as const).flatMap((side) => [
+        {
+          id: `${side}LowerLeg`,
+          parent: "hips",
+          child: `${side}LowerLeg`,
+          frame: identityFrame,
+          motion: {
+            type: "axes",
+            axes: [
+              {
+                id: "flexion",
+                motion: "turn",
+                direction: zAxis,
+                range: { least: 0, most: 145 },
+                rest: 0,
+              },
+            ],
+          },
+        },
+        {
+          id: `${side}Foot`,
+          parent: `${side}LowerLeg`,
+          child: `${side}Foot`,
+          frame: identityFrame,
+          motion: {
+            type: "axes",
+            axes: [
+              {
+                id: "flexion",
+                motion: "turn",
+                direction: zAxis,
+                range: { least: -50, most: 25 },
+                rest: ankleRest,
+              },
+            ],
+          },
+        },
+      ]),
+    },
+  });
+
+  const plantarRest: number = -1.265645;
+  const targets: IAutoMovieMeshMorphTarget[] = prepareHumanCalfTargets({
+    ...legs(1),
+    restFrames: {
+      leftFoot: { flexion: { neutral: plantarRest, sign: 1 } },
+      rightFoot: { flexion: { neutral: plantarRest, sign: 1 } },
+    },
+  });
+  const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(legRig(plantarRest));
+  const weightsOf: (posed: RigPose.IPosedRig) => number[] =
+    RigPose.prepareShapeWeights(targets, poser);
+
+  assert.deepEqual(weightsOf(poser.rest), [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(
+    weightsOf(
+      poser.pose({
+        root: null,
+        values: [
+          { coordinate: { of: "leftFoot", axis: "flexion" }, value: 0 },
+          { coordinate: { of: "rightFoot", axis: "flexion" }, value: 0 },
+        ],
+      }),
+    ),
+    [0, 0, 0, 0, 0, 0],
+  );
+  assert.deepEqual(
+    weightsOf(
+      poser.pose({
+        root: null,
+        values: [
+          { coordinate: { of: "leftFoot", axis: "flexion" }, value: 15 },
+          { coordinate: { of: "leftLowerLeg", axis: "flexion" }, value: 90 },
+          { coordinate: { of: "rightFoot", axis: "flexion" }, value: 15 },
+          { coordinate: { of: "rightLowerLeg", axis: "flexion" }, value: 90 },
+        ],
+      }),
+    ),
+    [0, 0, 0, 0, 0, 0],
+  );
+  const raisedStraight: readonly number[] = weightsOf(
+    poser.pose({
+      root: null,
+      values: [
+        { coordinate: { of: "leftFoot", axis: "flexion" }, value: -40 },
+        { coordinate: { of: "rightFoot", axis: "flexion" }, value: -40 },
+      ],
+    }),
+  );
+  assert.equal(raisedStraight[0], 1);
+  assert.equal(raisedStraight[1], 1);
+  assert.ok(raisedStraight[2]! < 0.75);
+  assert.equal(raisedStraight[3], 1);
+  assert.equal(raisedStraight[4], 1);
+  assert.ok(raisedStraight[5]! < 0.75);
+
+  const raisedBent: readonly number[] = weightsOf(
+    poser.pose({
+      root: null,
+      values: [
+        { coordinate: { of: "leftFoot", axis: "flexion" }, value: -40 },
+        { coordinate: { of: "leftLowerLeg", axis: "flexion" }, value: 90 },
+        { coordinate: { of: "rightFoot", axis: "flexion" }, value: -40 },
+        { coordinate: { of: "rightLowerLeg", axis: "flexion" }, value: 90 },
+      ],
+    }),
+  );
+  assert.ok(raisedBent[0]! < 0.3);
+  assert.equal(raisedBent[2], 1);
+  assert.ok(raisedBent[3]! < 0.3);
+  assert.equal(raisedBent[5], 1);
+
+  for (const edgeRest of [2, -35]) {
+    const edgeTargets: IAutoMovieMeshMorphTarget[] = prepareHumanCalfTargets({
+      ...legs(1),
+      restFrames: {
+        leftFoot: { flexion: { neutral: edgeRest, sign: 1 } },
+        rightFoot: { flexion: { neutral: edgeRest, sign: 1 } },
+      },
+    });
+    const edgePoser: RigPose.IRigPoser = RigPose.prepareRigPoser(legRig(edgeRest));
+    assert.deepEqual(
+      RigPose.prepareShapeWeights(edgeTargets, edgePoser)(edgePoser.rest),
+      [0, 0, 0, 0, 0, 0],
+    );
+  }
 });

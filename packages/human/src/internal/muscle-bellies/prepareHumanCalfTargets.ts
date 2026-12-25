@@ -4,9 +4,12 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieDrivenCurve,
+  IAutoMovieDrivenCurvePoint,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
+import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
@@ -36,8 +39,9 @@ const [ANKLE, KNEE]: readonly [number, number] = [0.085, 0.94];
  * bellies add in volume is taken from the skin around them, so a contraction
  * moves volume and adds none.
  *
- * @param skin The rest skin and its joints, in metres, +Z to the wearer's
- *   right, and the greatest error of a point that is allowed, metres.
+ * @param skin The rest skin, its joints and optional clinical rest angles, in
+ *   metres, +Z to the wearer's right, and the greatest error of a point that
+ *   is allowed, metres.
  * @returns The targets, none on a leg without skin round its shin.
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the binding of the lower leg
  *   and the fibres of the calf. Here each target is balanced by itself and carries the lift of
@@ -48,6 +52,7 @@ export function prepareHumanCalfTargets(skin: {
   normals: ArrayLike<number>;
   indices: ArrayLike<number>;
   jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
+  restFrames?: Readonly<Partial<Record<string, IHumanRestAngles>>>;
   accuracy: number;
 }): IAutoMovieMeshMorphTarget[] {
   return (["left", "right"] as const).flatMap(
@@ -182,6 +187,7 @@ function legOf(
     AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(skin);
   const shift: Float64Array = new Float64Array(positions.length);
   const leastShift: number = leastHumanShift(skin.accuracy);
+  const ankleRest: number = skin.restFrames?.[`${side}Foot`]?.flexion?.neutral ?? 0;
   return HUMAN_CALF_BELLIES.map((
     belly: IHumanMuscleBelly,
   ): IAutoMovieMeshMorphTarget => {
@@ -208,12 +214,34 @@ function legOf(
       ...stored,
       weight: {
         factors: [
-          { coordinate: { of: `${side}Foot`, axis: "flexion" }, curve: far },
+          {
+            coordinate: { of: `${side}Foot`, axis: "flexion" },
+            curve: anchorEffortAtRest(far, ankleRest),
+          },
           { coordinate: { of: `${side}LowerLeg`, axis: "flexion" }, curve: near },
         ],
       },
     };
   });
+}
+
+/**
+ * Anchor a decreasing ankle-effort curve so the bound rest posture carries
+ * zero lift even when the neutral skin stands slightly plantarflexed.
+ */
+function anchorEffortAtRest(
+  curve: IAutoMovieDrivenCurve,
+  rest: number,
+): IAutoMovieDrivenCurve {
+  const first: IAutoMovieDrivenCurvePoint = curve.points[0]!;
+  const last: IAutoMovieDrivenCurvePoint = curve.points[curve.points.length - 1]!;
+  if (rest >= last.source) return curve;
+  return {
+    points: [
+      { source: Math.min(first.source, rest - 1), output: first.output },
+      { source: rest, output: last.output },
+    ],
+  };
 }
 
 /** The share of a belly's lift that reaches one point of the skin. */
