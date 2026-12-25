@@ -30,6 +30,9 @@ export function addFrameEnds(
   function add(one: IAutoMovieResolvedFrame): void {
     if (one.type === "loose") {
       loose.add(one.body);
+      // Loose points are read in world space. The other end still has a
+      // complete chain of movable links even when there is no second link.
+      source.world = true;
       return;
     }
     if (one.type === "fixed") {

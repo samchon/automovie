@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
@@ -32,10 +29,9 @@ import { straightLine } from "./straightLine";
  * Draw every way whose approach asks for a straighter one in space to its line.
  *
  * The way without this shows once how far it leaves the line. It is then posed at even times,
- * and all ways are laid once through these poses. A smooth way through poses misses the way that it
- * stands for by the fourth power of the time between two of them, so the fourth root of how many
- * tolerances it leaves the line by tells into how many parts it is cut. A way that is straight
- * already gets no pose.
+ * and all ways are laid once through these poses. A passed pose fixes the place but does
+ * not prescribe the tangent of the line. Estimate the bow between poses by the chord
+ * error, proportional to the square of the time between them. A straight way needs no pose.
  *
  * All that holds at a second goes on holding there. Behind every wish the frame keeps the attitude that
  * it has on the way without this. What is left beside the line is told, with the greatest distance from
@@ -113,7 +109,7 @@ export function straightWays(
     if (missed <= tolerance.distance) return 1;
     return Math.max(1, Math.min(
       Math.floor((end - start) / (2 * tolerance.time)),
-      Math.max(2, Math.ceil(AutoMovieGeometryMath.pow(missed / tolerance.distance, 1 / 4))),
+      Math.max(2, Math.ceil(Math.sqrt(missed / tolerance.distance))),
     ));
   }
 

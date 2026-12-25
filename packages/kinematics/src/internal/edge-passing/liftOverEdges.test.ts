@@ -171,6 +171,7 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
   test("over a place on a loose part it is lifted from where the contact has that place", (): void => {
     lift({ clear: 0.1, way: 0, on: lineOf(0) }, ({ laid, after }) => {
       assert.ok(laid.success);
+      assert.ok(laid.value.length > 0, JSON.stringify(laid.warnings));
       near(after(2).at.position.y, 0.1, TOLERANCE, "the middle");
       near(after(1).at.position.y, 0, 1e-6, "the contact");
     });
