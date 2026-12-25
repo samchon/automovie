@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanBoneForm } from "../skin-rig/IHumanBoneForm";
+import { humanBoneForm } from "../skin-rig/humanBoneForm";
 import { listLinkParents } from "../skin-rig/listLinkParents";
 import { HUMAN_TISSUE_SHARE } from "./HUMAN_TISSUE_SHARE";
-import type { IHumanBoneForm } from "./IHumanBoneForm";
 import type { IHumanTissue } from "./IHumanTissue";
-import { humanBoneForm } from "./humanBoneForm";
 
 /**
  * Prepare the thickness of the soft tissue under any place of a person's skin.

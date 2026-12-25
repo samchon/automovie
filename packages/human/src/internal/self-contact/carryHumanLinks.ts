@@ -1,4 +1,4 @@
-import { humanBoneForm } from "./humanBoneForm";
+import { humanBoneForm } from "../skin-rig/humanBoneForm";
 
 /**
  * Name the link for which each link of a person counts where skin meets skin.
