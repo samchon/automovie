@@ -241,9 +241,8 @@ export function writeMeets(
           u[1] - v[1],
           u[2] - v[2],
         ];
-        const normal: readonly [number, number, number] = contacts.find((
-          { id },
-        ) => id === spot.id)?.normal ??
+        const contact = contacts.find(({ id }) => id === spot.id);
+        const normal: readonly [number, number, number] = contact?.normal ??
           [0, 0, 0];
         const meets: number = Math.sqrt(approach[0] ** 2 + approach[1] ** 2 + approach[2] ** 2) +
           weight * length;
@@ -253,7 +252,7 @@ export function writeMeets(
           hits.push({
             meet,
             depth: 0,
-            sinks: 0,
+            sinks: contact?.depth ?? 0,
             first: 0,
             force: [0, 0, 0],
             place,

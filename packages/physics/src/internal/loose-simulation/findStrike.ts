@@ -6,8 +6,8 @@ import type { ILooseStep } from "./ILooseStep";
 import { readMeets } from "./readMeets";
 import { stepLoose } from "./stepLoose";
 
-/** Least share of a step that goes by before an impact, so that a stretch ends after a known number of them. */
-const LEAST: number = 1 / 8;
+/** Least share of a step that goes by before an impact, so that a stretch ends after a known number of them while honoring tight distance tolerances. */
+const LEAST: number = 1 / 256;
 
 /**
  * Make the step that ends where two solids first strike each other.
@@ -51,7 +51,7 @@ export function findStrike(
   );
   const share: number = near.reduce((least, { meet, gap }) => {
     const depth: number = depths.get(meet)!;
-    return gap > 0
+    return gap >= 0 && gap + depth > 0
       ? Math.min(least, (gap + one.distance / 2) / (gap + depth))
       : least;
   }, 1);

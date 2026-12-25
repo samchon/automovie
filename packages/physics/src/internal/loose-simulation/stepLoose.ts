@@ -232,6 +232,7 @@ export function stepLoose(
   const left: Map<number, number> = new Map();
   let nears: readonly ILooseNear[] = [];
   let holding: readonly ILooseLoad[] = [];
+  let pushedRows: readonly number[] = [];
   let turns: Float64Array = from.turns;
   let grips: Float64Array = from.grips;
   let { sides } = from;
@@ -314,6 +315,7 @@ export function stepLoose(
       rateReach,
     );
     const kept = writeHolds(one, system, places, states, from, pulls, second, end);
+    pushedRows = kept.pushed;
     const joined = writeJoints(
       one,
       system,
@@ -438,21 +440,20 @@ export function stepLoose(
 
   const woven = keepLaps(one, laps, lapped, from, places);
   // A firm strand or unilateral hold bound catching its load is an inelastic impact too.
-  const jumps: boolean = holds.some(({ over, yields, directions, turns: whole, rows }, hold) => {
-    const index: number = gives.length + HELD * hold;
-    if (over !== undefined)
-      return !yields && pulls[index]! > 0 && from.pulls[index]! <= 0;
-    if (system.holds[hold]! < 0 || rows.length === 0) return false;
-    const firstRow: number = index + directions.length / 3 + (whole ? 3 : 0);
-    for (let k: number = 0; k < rows.length; ++k) {
-      const row = rows[k]!;
-      const pull: number = pulls[firstRow + k] ?? 0;
-      const prior: number = from.pulls[firstRow + k] ?? 0;
-      if (row.least !== row.most && pull !== 0 && prior === 0)
-        return true;
-    }
-    return false;
-  }) || woven.strikes ||
+  const jumps: boolean =
+    holds.some(
+      ({ over, yields }, hold) =>
+        over !== undefined &&
+        !yields &&
+        (pulls[gives.length + HELD * hold] ?? 0) > 0 &&
+        (from.pulls[gives.length + HELD * hold] ?? 0) <= 0,
+    ) ||
+    pushedRows.some((slot) => {
+      const pull: number = pulls[slot] ?? 0;
+      const prior: number = from.pulls[slot] ?? 0;
+      return pull !== 0 && prior === 0;
+    }) ||
+    woven.strikes ||
     touches.some(({ strikes }) => strikes);
   if (jumps && ratio > 0)
     return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, rounds);
