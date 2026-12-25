@@ -39,6 +39,7 @@ export function greetingBeat(): IStaged {
         from: moment("approaches/land1"),
         toward: frame("ana", "head"),
         arrives: 0.25,
+        follows: 0.2,
         lasts: null,
       }),
       AutoMovieMotionGesture.gesture({
