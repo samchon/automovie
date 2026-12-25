@@ -38,7 +38,7 @@ export function playFirstLeg(staging: IAutoMovieStaging): IFirstLeg {
     const passes = register(context);
     const declared = valueOf(AutoMovieKinematicsStagingOpening.read({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
     const leg: AutoMovieKinematicsStepPlaying.ILeg = { second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] };
-    const { timed, played } = valueOf(playLeg({
+    const { timed, played, loose } = valueOf(playLeg({
       passes,
       staging: declared.staging,
       reads: declared.reads,
@@ -47,7 +47,11 @@ export function playFirstLeg(staging: IAutoMovieStaging): IFirstLeg {
       open: (times) => openLeg({ before: null, timed: times, requests: times.requests, leg }).opened,
       ends: () => Infinity,
     }));
-    return { staging: declared.staging, timed, motion: valueOf(AutoMovieKinematicsMovementWriting.write(timed, played.movement, { name: staging.id, loose: [] })) };
+    const motion = valueOf(AutoMovieKinematicsMovementWriting.write(timed, played.movement, {
+      name: staging.id,
+      loose: loose.flatMap((course) => course.runs),
+    }));
+    return { staging: declared.staging, timed, motion };
   });
   db.close();
   return first;
