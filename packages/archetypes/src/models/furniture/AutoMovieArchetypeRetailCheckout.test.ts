@@ -51,14 +51,15 @@ describe("AutoMovieArchetypeRetailCheckout", (): void => {
     );
     assert.ok(reader.joints.some(({ id, kind }) => id === "band0-z" && kind === "slider"));
     const rest = requireArchetypeFixture(reader.read({ type: "pose", state: {} }));
-    const moved = requireArchetypeFixture(reader.read({ type: "pose", state: { "band0-z": [0.1] } }));
+    const moved = requireArchetypeFixture(reader.read({ type: "pose", state: { run: [0.1] } }));
+    const step: number = lap / expectedCount;
     const restSlat = rest.affordances.find(({ id }) => id === "slat0")!.frame.translation;
     const movedSlat = moved.affordances.find(({ id }) => id === "slat0")!.frame.translation;
     const restRib = rest.parts.find(({ id }) => id === "belt-rib-0")!.transform!.translation;
     const movedRib = moved.parts.find(({ id }) => id === "belt-rib-0")!.transform!.translation;
-    assert.ok(Math.abs(movedSlat.x - restSlat.x - 0.1) <= 1e-9, `slat0 x moved ${movedSlat.x - restSlat.x}`);
+    assert.ok(Math.abs(movedSlat.x - restSlat.x - step) <= 1e-9, `slat0 x moved ${movedSlat.x - restSlat.x}`);
     assert.ok(Math.abs(movedSlat.y - restSlat.y) <= 1e-9, "slat0 y stays level");
-    assert.ok(Math.abs(movedRib.x - restRib.x - 0.1) <= 1e-9, `belt-rib-0 x moved ${movedRib.x - restRib.x}`);
+    assert.ok(Math.abs(movedRib.x - restRib.x - step) <= 1e-9, `belt-rib-0 x moved ${movedRib.x - restRib.x}`);
   });
 
   test("reports a negative head width, naming it", (): void => {

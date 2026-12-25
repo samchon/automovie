@@ -145,12 +145,13 @@ function hulls(
   models: Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>,
   params: AutoMovieArchetypeBoat.IParams,
   beside: Readonly<Record<string, Choices>> = {},
+  own: readonly Dimension[] = ["length", "beam", "depth", "draft", "mass"],
 ): IAutoMovieModelChoice<Dimension> {
   return modelChoice<Dimension>(
     params.model,
     models,
     BOAT_RECIPE_UNITS,
-    {},
+    Object.fromEntries(own.map((key) => [key, `Measure the boat's ${key}.`])),
     Object.fromEntries(
       Object.keys(models).map((hull) => [
         hull,
@@ -182,6 +183,7 @@ function canoes(params: AutoMovieArchetypeBoat.IParams): IAutoMovieModelChoice<D
         },
       ]),
     ),
+    ["length", "beam", "depth", "endHeight", "mass"],
   );
 }
 

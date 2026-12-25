@@ -177,7 +177,11 @@ export function createEscalatorArchetype(
           flat: transition.level * pitch,
         }),
       },
-      bands: { width: ESCALATOR_BANDS.width, handrail: ESCALATOR_BANDS.handrail },
+      bands: {
+        ...(transition === undefined ? { rise: ESCALATOR_BANDS.rise } : {}),
+        width: ESCALATOR_BANDS.width,
+        handrail: ESCALATOR_BANDS.handrail,
+      },
       limits: { mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Installed mass" },
         ...(transition === undefined ? {} : {
           rise: authoredLimit<Dimension>("m", "The upper floor lies above the lower one."),
