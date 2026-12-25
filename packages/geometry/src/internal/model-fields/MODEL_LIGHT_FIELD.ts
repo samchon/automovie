@@ -15,12 +15,19 @@ const LIGHT = {
   shadow: { record: "plain" },
 } as const;
 
+/** How the light of one place differs by direction. */
+const PATTERN = {
+  distribution: { record: "plain" },
+  picture: { record: "plain" },
+} as const;
+
 /** A light that a part carries. */
 export const MODEL_LIGHT_FIELD: ModelField.IUnion<IAutoMovieModelLight> = {
   types: {
-    point: { ...LIGHT, range: MODEL_PLACE.metres },
+    point: { ...LIGHT, ...PATTERN, range: MODEL_PLACE.metres },
     spot: {
       ...LIGHT,
+      ...PATTERN,
       range: MODEL_PLACE.metres,
       coneAngle: MODEL_PLACE.degrees,
       innerConeAngle: MODEL_PLACE.degrees,

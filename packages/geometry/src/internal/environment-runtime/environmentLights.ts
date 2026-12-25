@@ -1,11 +1,13 @@
 import type {
   IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentEmitter,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieLight,
 } from "@automovie/interface";
 
 import { CHANNEL_SHAPES } from "../animation-channels/CHANNEL_SHAPES";
 import { LIGHT_CHANNELS } from "../animation-channels/LIGHT_CHANNELS";
+import { detachModelData } from "../model-runtime/detachModelData";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
@@ -37,7 +39,7 @@ export function environmentLights(
     const frame = pathValue(anchors, [entry.id]);
     if (!frame) continue;
     const light: IAutoMovieLight = {
-      ...content.light,
+      ...detachModelData<IAutoMovieEnvironmentEmitter["light"]>(content.light),
       id: entry.id,
       transform: of(frame.position, frame.rotation),
     };

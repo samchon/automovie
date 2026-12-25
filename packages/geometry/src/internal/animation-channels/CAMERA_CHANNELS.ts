@@ -13,6 +13,7 @@ export const CAMERA_CHANNELS: ChannelFields<IAutoMovieCamera> = {
   position: CHANNEL_VALUES.position,
   rotation: CHANNEL_VALUES.rotation,
   fovY: numberChannel("degrees", { min: 0, max: 180, inclusiveMin: false }),
+  projection: heldChannel("a projection, which holds for the shot"),
   near: numberChannel("m", CHANNEL_BOUNDS.aboveZero),
   far: numberChannel("m", CHANNEL_BOUNDS.aboveZero),
   depthPrecision: heldChannel("a demand on the depth buffer, which is made before it plays"),

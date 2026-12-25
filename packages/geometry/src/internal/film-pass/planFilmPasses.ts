@@ -75,14 +75,17 @@ export function planFilmPasses(
       quads: 0,
     });
   }
-  if (props.medium)
+  if (props.medium) {
+    const medium: IAutoMovieFilmPassPlan.ITarget = planFilmMediumTarget(width, height);
     passes.push({
       owner: "render-pass:film-medium",
       source: "scene.media",
-      targets: [planFilmMediumTarget(width, height)],
+      // The picture, and the haze alone.
+      targets: [medium, { ...medium, name: "mediumHaze" }],
       scenes: 0,
       quads: 2 * samples,
     });
+  }
   return { passes };
 }
 
