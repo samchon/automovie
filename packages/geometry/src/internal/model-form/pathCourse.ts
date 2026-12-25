@@ -11,7 +11,6 @@ import { spanHeading } from "../spatial-path/spanHeading";
 import { spatialFrame } from "../spatial-path/spatialFrame";
 import { add, addScaled, dot, normalize, subtract } from "../vectors/vector3";
 import type { ICourseLine } from "./ICourseLine";
-import type { IPathCourse } from "./IPathCourse";
 import { trackSegments } from "./trackSegments";
 
 /**
@@ -20,7 +19,7 @@ import { trackSegments } from "./trackSegments";
  * Two spans share the section in the plane that halves their turn. No such plane
  * exists where the path turns back on itself, so each of them ends square there.
  */
-export function pathCourse(table: ISpatialPathTable): IPathCourse {
+export function pathCourse(table: ISpatialPathTable): ICourseLine {
   const { cells, ends, length, closed } = table;
   const starts: readonly number[] = [0, ...ends.slice(0, -1)];
   /** The direction in which a span starts or ends. */
@@ -41,22 +40,21 @@ export function pathCourse(table: ISpatialPathTable): IPathCourse {
       lean: Math.sqrt(Math.max(0, (1 + dot(before, on)) / 2)),
     };
   });
-  const back: number = turns.findIndex((turn) => turn !== null && turnsBack(turn));
   return {
     length,
     closed,
-    back: back < 0 ? null : ends[back]!,
     at: (distance) => spatialFrame(table, distance),
     pieces: ends.map((end, i): ICourseLine.IPiece => {
       const start: number = starts[i]!;
       return {
         start,
         end,
+        turnsBack: folds(turns[i]!),
         at: (share) => {
           const turn: ITurn | null | undefined = share === 1
             ? turns[i]
             : share === 0 ? turns.at(i - 1) : null;
-          const square: boolean = !turn || turnsBack(turn);
+          const square: boolean = !turn || folds(turn);
           const frame: IAutoMovieRigidTransform = spatialFrame(
             table,
             share === 1 ? end : start + (end - start) * share,
@@ -96,6 +94,6 @@ interface ITurn {
   readonly lean: number;
 }
 
-function turnsBack({ lean }: ITurn): boolean {
-  return lean <= UNIT_TOLERANCE;
+function folds(turn: ITurn | null): boolean {
+  return turn !== null && turn.lean <= UNIT_TOLERANCE;
 }

@@ -88,10 +88,12 @@ function sizeOf(
 /** The signed volume between all sections, by the prisms the cells are cut from. */
 function volumeOf({ sections, faces }: ICoursedSections): number {
   let sum: number = 0;
-  for (let i: number = 1; i < sections.length; ++i)
+  for (let i: number = 1; i < sections.length; ++i) {
+    if (sections[i]!.begins) continue;
     for (const face of faces)
       for (const { points, turned } of stretchPrisms(sections[i - 1]!.points, sections[i]!.points, face))
         for (const corners of PRISM_TETRAHEDRA)
           sum += (turned ? -1 : 1) * tetrahedronTurn(corners.map((k) => points[k]!));
+  }
   return sum / 6;
 }

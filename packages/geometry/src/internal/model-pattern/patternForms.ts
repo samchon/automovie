@@ -13,7 +13,7 @@ export function patternForms(
 ): IModelForm[] {
   switch (rule.type) {
     case "lattice":
-      return latticeForms(element, rule, physical, forms);
+      return latticeForms(element, rule, physical, forms, tell);
     case "growth":
       return grownForms(rule, physical, forms, tell, envelope);
     case "scatter":

@@ -15,5 +15,8 @@ export namespace ICoursedSections {
     readonly way: number;
     readonly centre: IAutoMovieVector3;
     readonly points: readonly IAutoMovieVector3[];
+
+    /** Whether the solid begins anew here, so that nothing lies between this section and the one before it. */
+    readonly begins: boolean;
   }
 }

@@ -64,7 +64,12 @@ describe("an outline along a course", () => {
     assertVolume(ring, 0.04 * 4);
     const back = modelForms({ physical: true, shape: { type: "extrusion", outer: square(0.2),
       course: along([{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: 0 }]) } });
-    assert.ok(!back.success && back.value === null);
+    assert.ok(!back.success);
+    assert.deepEqual(back.errors.map(({ segments }) => segments), [["course"]]);
+    assert.match(back.errors[0]!.reason, /turns back on itself 1 m/);
+    // Both lengths are whole and end square.
+    assert.equal(back.value?.length, 2);
+    assertVolume(back.value, 0.04 * 2);
   });
 
   test("opens like a bell with one thickness of its wall, and runs out to a point", () => {

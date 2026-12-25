@@ -72,10 +72,7 @@ export function modelForms({ shape, physical }: {
       case "mesh":
       case "sheet":
       case "revolution":
-        return {
-          success: true,
-          value: [meshForm(shape, physical)],
-        };
+        return drawn([meshForm(shape, physical ? tell : undefined)]);
       case "blade":
         return { success: true, value: [bladeForm(shape)] };
       case "oval":
@@ -116,7 +113,7 @@ export function modelForms({ shape, physical }: {
           : undefined;
         if (!("element" in shape)) {
           const { rule } = shape;
-          if (rule.type === "strings") return { success: true, value: [netForm(rule)] };
+          if (rule.type === "strings") return drawn([netForm(rule, (reason) => tell("rule", reason))]);
           if (physical) told.push(familyFinding("model.form", "unsupported", ["rule"], rule.type,
             "Limbs without an element are a drawing and need an independent collider",
             "Mark the part as drawn and give the model a part that takes its loads."));

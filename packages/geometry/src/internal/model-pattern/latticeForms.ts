@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { FormFailure } from "../model-form/FormFailure";
 import type { IModelForm } from "../model-form/IModelForm";
 import { drawnForm } from "../model-form/drawnForm";
@@ -29,21 +28,28 @@ import { latticePlaces } from "./latticePlaces";
 import { patternFace } from "./patternFace";
 import { prepareAreaCut } from "./prepareAreaCut";
 
-/** Lay copies of one element in rows. Solids stay the cells they are, and surfaces are merged into one drawing. */
+/**
+ * Lay copies of one element in rows. Solids stay the cells they are, and surfaces are merged into one drawing.
+ *
+ * A copy that cannot break off as the rule asks is told and holds together with the others.
+ */
 export function latticeForms(
   element: IAutoMovieModelShape, rule: IAutoMovieModelShapePattern.ILattice,
   physical: boolean, forms: readonly IModelForm[],
+  tell: (field: string, reason: string) => void,
 ): IModelForm[] {
   const { fill } = rule;
   const solid: boolean = physical &&
     forms.every((form: IModelForm): boolean => form.solid !== undefined);
-  const loose: IAutoMovieVector2[][] | undefined = rule.loose?.map(outlinePoints);
-  for (const [i, ring] of (loose ?? []).entries()) {
-    const wrong: string | null = planarRingFailure(ring, `Loose outline ${i}`);
-    if (wrong !== null) throw looseFailure(wrong);
-  }
-  if (loose && !solid)
-    throw new RangeError("Copies that break off need a solid element");
+  if (rule.loose && !solid)
+    tell("rule", "Only copies of a solid element break off, so none does");
+  const loose: IAutoMovieVector2[][] | undefined = solid
+    ? rule.loose?.map(outlinePoints).filter((ring, i) => {
+        const wrong: string | null = planarRingFailure(ring, `Loose outline ${i}`);
+        if (wrong !== null) tell("rule", `${wrong}, so no copy breaks off in it`);
+        return wrong === null;
+      })
+    : undefined;
   const rotation: IAutoMovieQuaternion = turnXYZ(rule.turn ?? {});
   const area: IAutoMoviePlanarRegion | undefined = "outline" in fill
     ? {
@@ -61,6 +67,7 @@ export function latticeForms(
     prepareAreaCut(face.region, rotation, area);
   const copies: IModelForm[] = [];
   const free: IModelForm[] = [];
+  let joined: number = 0;
   for (
     const place of
     latticePlaces(rule, area?.outer ?? [], cut?.corners ?? [{ x: 0, y: 0 }])
@@ -71,28 +78,21 @@ export function latticeForms(
     const frame: IAutoMovieTransform = of(place, rotation);
     const laid: IModelForm[] = pieces.map((piece: IModelForm): IModelForm =>
       ({ ...piece, frame: compose(frame, piece.frame) }));
-    if (!laid.length || !loose?.some((ring) => placeInRing(middle(laid), ring) > 0)) {
+    if (!laid.length || !loose?.some((ring) => placeInRing(middle(laid), ring) > 0)) copies.push(...laid);
+    else if (laid.length === 1) free.push({ ...laid[0]!, loose: true });
+    else {
       copies.push(...laid);
-      continue;
+      ++joined;
     }
-    if (laid.length > 1)
-      throw new RangeError("A copy that breaks off is one convex solid");
-    free.push({ ...laid[0]!, loose: true });
   }
   if (!copies.length && !free.length)
     throw new RangeError("No copy of the element lies in the area");
-  if (loose && !free.length)
-    throw looseFailure("No copy has its middle in the outlines of those that break off");
+  if (joined)
+    tell("rule", `Only a copy of one convex solid breaks off, so ${joined} in the loose outlines hold together with the rest`);
+  else if (loose?.length && !free.length)
+    tell("rule", "No copy has its middle in the outlines of those that break off");
   if (!solid) return [drawnForm(formsMesh(copies))];
   return loose ? [...joinCells(copies), ...free] : copies;
-
-  function looseFailure(reason: string): FormFailure {
-    return new FormFailure("model.pattern", refuseGeometry("measurement", reason, {
-      path: "$.rule.loose",
-      expected: "Simple outlines around the middle of at least one copy.",
-      fix: "Move or resize the loose outlines over the copies that break off.",
-    }).errors);
-  }
 }
 
 /** The centre of volume of the pieces of one copy. */

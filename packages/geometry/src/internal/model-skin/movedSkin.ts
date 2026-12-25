@@ -21,5 +21,5 @@ export function movedSkin(
   const mesh = transformMesh({ ...geometry.mesh, skin: null }, transform);
   mesh.skin =
     { ...skin, binds: geometry.mesh.skin.binds.map((bind) => compose(transform, bind)) };
-  return meshForm({ type: "mesh", mesh }, false);
+  return meshForm({ type: "mesh", mesh });
 }

@@ -72,7 +72,7 @@ export function skinForm(
   if (width > 4) skin.influences = width;
   const mesh: IAutoMovieMesh = meshOf(positions, indices);
   mesh.skin = skin;
-  return meshForm({ type: "mesh", mesh }, false);
+  return meshForm({ type: "mesh", mesh });
 
   function reserve(vertices: number, corners: number): void {
     if (

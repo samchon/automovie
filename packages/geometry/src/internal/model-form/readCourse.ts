@@ -8,7 +8,6 @@ import { coursePath } from "../model-runtime/coursePath";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { spatialPathTable } from "../spatial-path/spatialPathTable";
 import type { ICourseLine } from "./ICourseLine";
-import type { IPathCourse } from "./IPathCourse";
 import { pathCourse } from "./pathCourse";
 import { roundSegments } from "./roundSegments";
 
@@ -45,6 +44,7 @@ function readPieces(
       return {
         start,
         end,
+        turnsBack: false,
         at: (share) => {
           const frame: IAutoMovieRigidTransform = at(wayAt(start, end, share));
           const locate = preparePoint(frame);
@@ -65,10 +65,7 @@ function readPieces(
 function readPath(path: IAutoMovieMotionSpatialPath): ICourseLine {
   const table = spatialPathTable(path);
   if (!table) throw new RangeError("Invalid path or guide of a course");
-  const course: IPathCourse = pathCourse(table);
-  if (course.back !== null)
-    throw new RangeError(`The course doubles back at ${course.back} m`);
-  return course;
+  return pathCourse(table);
 }
 
 function wayAt(start: number, end: number, share: number): number {

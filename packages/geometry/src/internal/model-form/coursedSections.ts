@@ -45,14 +45,15 @@ export function coursedSections(
   const layout: ReturnType<typeof sectionLayout> = sectionLayout(shape, most);
   const lengths: readonly number[] = cuts ?? line.cuts(layout.corners(most));
   const places: ICoursedSections.ISection[] = [];
-  const put = (piece: number, share: number): void => {
+  const put = (piece: number, share: number, begins: boolean = false): void => {
     const { start, end, at } = pieces[piece]!;
     const way: number = share === 1 ? end : start + (end - start) * share;
     const { centre, locate } = at(share);
-    places.push({ way, centre, points: layout.corners(sizeAt(sizes, way)).map(locate) });
+    places.push({ way, centre, points: layout.corners(sizeAt(sizes, way)).map(locate), begins });
   };
-  put(0, 0);
+  put(0, 0, true);
   for (const [i, count] of lengths.entries()) {
+    if (i > 0 && pieces[i - 1]!.turnsBack) put(i, 0, true);
     const breaks: readonly number[] = [
       0,
       ...sizes.map(({ at }) => at - i).filter((share) => share > 0 && share < 1),
@@ -68,8 +69,8 @@ export function coursedSections(
     }
   }
   return {
-    sections: line.closed
-      ? [...places.slice(0, -1), { ...places[0]!, way: line.length }]
+    sections: line.closed && !pieces.at(-1)!.turnsBack
+      ? [...places.slice(0, -1), { ...places[0]!, way: line.length, begins: false }]
       : places,
     faces: layout.faces,
     line,

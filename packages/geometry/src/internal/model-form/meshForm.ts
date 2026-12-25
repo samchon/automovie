@@ -17,9 +17,15 @@ import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
 import { outlinePoints } from "./outlinePoints";
 
+/**
+ * The form of a surface given by its triangles, its outline or its profile.
+ *
+ * @param solid Tells why a mesh that should be a solid is only drawn. Absent, the form is
+ *   a drawing.
+ */
 export function meshForm(
   shape: Extract<IAutoMovieModelShape, { type: "sheet" | "mesh" | "revolution" }>,
-  physical: boolean,
+  solid?: (field: string, reason: string) => void,
 ): IModelForm {
   const budget = { vertices: Math.floor(0xffffffff / 3), indices: 0xffffffff };
   let mesh: IAutoMovieMesh;
@@ -59,12 +65,16 @@ export function meshForm(
   if (!topology.triangles || topology.degenerate)
     throw new RangeError("A surface needs triangles with an area");
   const frame = identity();
-  if (!physical || shape.type !== "mesh")
-    return { geometry: { type: "mesh", mesh }, frame, volume: 0, centroid: frame.translation,
-      unit: { x: 0, y: 0, z: 0 }, inertiaRotation: frame.rotation };
+  const drawing: IModelForm = { geometry: { type: "mesh", mesh }, frame, volume: 0, centroid: frame.translation,
+    unit: { x: 0, y: 0, z: 0 }, inertiaRotation: frame.rotation };
+  if (!solid || shape.type !== "mesh") return drawing;
+  const only = (reason: string): IModelForm => {
+    solid("mesh", `${reason}, so the mesh is drawn and has no solid`);
+    return drawing;
+  };
   // Only a volume needs a manifold, which watertight says too. Closed pieces of a drawn surface may touch along an edge or a face.
   if (!topology.watertight || topology.volume <= 0)
-    throw new RangeError("A physical mesh needs a closed outward shell");
+    return only("Its triangles are not a closed shell that faces outward");
   // A closed two-manifold has exactly one incidence of each directed edge.
   const key = createMeshEdgeKey(welded.identities);
   const directed: Set<number | string> = new Set();
@@ -75,7 +85,7 @@ export function meshForm(
         welded.corners[i + (side + 1) % 3]!,
       );
       if (directed.has(edge))
-        throw new RangeError("Inconsistent physical mesh winding");
+        return only("The winding of its triangles is not the same all over");
       directed.add(edge);
     }
   const points: IAutoMovieVector3[] = [];
@@ -91,8 +101,7 @@ export function meshForm(
     );
     if (!hull.faces.some(({ normal, offset }): boolean => triangle.every(
       (p: IAutoMovieVector3): boolean => Math.abs(normal.x * p.x + normal.y * p.y + normal.z * p.z - offset) <= hull.tolerance,
-    ))) throw new RangeError("Decompose the nonconvex shell into verified material cells");
+    ))) return only("Its shell is not convex, and only convex shells are solids");
   }
   return { ...form, geometry: { type: "mesh", mesh } };
-
 }

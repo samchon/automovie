@@ -156,9 +156,18 @@ test("copies in the loose outline break off one by one", (): void => {
   const forms = build({ type: "pattern", element: brick, rule });
   // The middle row has places at -0.25, 0 and 0.25 in it, and the rows beside it stand outside.
   assert.equal(forms.filter((form) => form.loose).length, 3);
-  refuse({ type: "pattern", element: brick, rule: { ...rule, loose: [rectangle(0.01, 0.01).map((p) => ({ ...p, x: p.x + 5 }))] } }, /break off/);
-  refuse({ type: "pattern", element: brick, rule: { ...rule, loose: [rectangle(0, 0.2)] } }, /Loose outline 0/);
-  refuse({ type: "pattern", element: brick, rule }, /solid/, false);
+  // Where none can, the wall stands whole and the reason is told.
+  const whole = (loose: IAutoMovieModelShapePattern.ILattice["loose"], reason: RegExp, physical: boolean = true): void => {
+    const result = modelForms({ shape: { type: "pattern", element: brick, rule: { ...rule, loose } }, physical });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((item) => item.segments), [["rule"]]);
+    assert.match(result.errors[0]!.reason, reason);
+    assert.ok(result.value?.length && result.value.every((form) => !form.loose));
+    if (physical) assert.ok(Math.abs(volume(result.value) - volume(forms)) <= weldDistance(volume(forms)));
+  };
+  whole([rectangle(0.01, 0.01).map((p) => ({ ...p, x: p.x + 5 }))], /break off/);
+  whole([rectangle(0, 0.2)], /Loose outline 0/);
+  whole(rule.loose, /solid/, false);
 });
 
 test("a net of hexagons is a sheet with a hole laid in shifted rows", (): void => {

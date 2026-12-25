@@ -12,8 +12,10 @@ import { surfacePanel } from "../net-strings/surfacePanel";
 import type { IModelForm } from "./IModelForm";
 import { meshForm } from "./meshForm";
 
-/** Draw every family of strings over the panel of a net. */
-export function netForm(rule: IAutoMovieModelShapePattern.IStrings): IModelForm {
+/** Draw every family of strings over the panel of a net, and tell where strings double back. */
+export function netForm(
+  rule: IAutoMovieModelShapePattern.IStrings, tell: (reason: string) => void,
+): IModelForm {
   const { width, depth, panel, weave } = rule;
   if (width <= 0 || depth <= 0)
     throw new RangeError("A net needs positive thread dimensions");
@@ -21,10 +23,13 @@ export function netForm(rule: IAutoMovieModelShapePattern.IStrings): IModelForm 
   const families = rule.families.map(({ offset, seat, ...family }) =>
     ({ ...surface.lay(family), offset, seat }));
   const mesh: IAutoMovieMeshTarget = emptyMeshTarget();
+  let folds: number = 0;
   for (const [i, family] of families.entries())
     for (const string of family.strings)
-      pushNetString(mesh, netLine(surface, families, i, string, weave ? depth / 2 : 0), width, depth);
+      folds += pushNetString(mesh, netLine(surface, families, i, string, weave ? depth / 2 : 0), width, depth);
   if (!mesh.indices.length)
     throw new RangeError("No string of the net crosses its panel");
-  return meshForm({ type: "mesh", mesh: { ...mesh, skin: null } }, false);
+  if (folds)
+    tell(`The panel of the net doubles back. Its strings are cut off square there, at ${folds} places`);
+  return meshForm({ type: "mesh", mesh: { ...mesh, skin: null } });
 }

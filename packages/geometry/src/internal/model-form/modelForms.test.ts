@@ -46,6 +46,10 @@ test("a reversed face through the origin cannot hide behind a positive signed vo
   const result = modelForms({ shape: { type: "mesh", mesh }, physical: true });
   assert.ok(!result.success);
   assert.match(result.errors[0]!.reason, /winding/);
+  // It is drawn as it stands, without a solid.
+  assert.equal(result.value?.length, 1);
+  assert.equal(result.value[0]!.solid, undefined);
+  assert.equal(result.value[0]!.volume, 0);
 });
 
 test("the central opening of a square tube removes half-width squared from the section", (): void => {
@@ -319,6 +323,17 @@ test("woven strings pass each other by turns at every crossing", (): void => {
     assert.ok(at(x + 0.01, y, front * 0.02));
     assert.ok(at(x, y + 0.01, -front * 0.02));
   }
+});
+
+test("strings of a panel that doubles back are cut off square at the fold", (): void => {
+  const row = (y: number): IAutoMovieVector3[] => [{ x: 0, y, z: 0 }, { x: 1, y, z: 0 }];
+  const result = modelForms({ physical: false, shape: net({ width: 0.02, depth: 0.01,
+    panel: { sections: [row(0), row(1), row(0)] }, families: [{ along: { x: 0, y: 1 }, gaps: 1 }] }) });
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [["rule"]]);
+  assert.match(result.errors[0]!.reason, /at 2 places/);
+  // Both edges of the panel carry a string up and down again.
+  assertThreads(drawn(result.value).mesh, 0.02 * 0.01, 4);
 });
 
 test("net pitch must allow a positive representable number of intervals before interpolation", (): void => {

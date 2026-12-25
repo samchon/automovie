@@ -23,6 +23,12 @@ export namespace ICourseLine {
      * plane that halves their turn.
      */
     readonly at: (share: number) => IPlace;
+
+    /**
+     * Whether the line turns back on itself behind this piece. No plane halves such a turn,
+     * so this piece ends square and the next one begins square in the same place.
+     */
+    readonly turnsBack: boolean;
   }
 
   /** A section's middle and its corners in the part. */

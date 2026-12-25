@@ -15,7 +15,8 @@ import { stretchForms } from "./stretchForms";
  * together they are one closed solid.
  *
  * Where the course turns more tightly than the outline reaches, the solid passes through
- * itself, which is told with the greatest size that does not.
+ * itself, which is told with the greatest size that does not. Where it turns back on itself,
+ * both lengths end square and lie in one another, which is told too.
  */
 export function coursedForms(
   shape: IAutoMovieModelShapeExtrusion,
@@ -28,6 +29,7 @@ export function coursedForms(
   for (let i: number = 1; i < sections.length; ++i) {
     const before: ICoursedSections.ISection = sections[i - 1]!;
     const after: ICoursedSections.ISection = sections[i]!;
+    if (after.begins) continue;
     const fits: number = fittingScale(before, after);
     if (fits <= 1 && !(tight && tight.fits <= fits)) tight = { way: before.way, fits };
     if (faces.length > 1) {
@@ -37,6 +39,9 @@ export function coursedForms(
     const cell: IModelForm | null = convexCell([...before.points, ...after.points]);
     if (cell !== null) forms.push({ ...cell, sections: [before, after] });
   }
+  for (const { end, turnsBack } of line.pieces)
+    if (turnsBack)
+      tell("course", `The course turns back on itself ${end} m along it. The outline is cut off square there, and both lengths lie in one another`);
   if (tight)
     tell("course", `The outline passes through itself ${tight.way} m along its course, which turns more tightly than the outline reaches. An outline less than ${tight.fits} times as large fits`);
   if (!forms.length)

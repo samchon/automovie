@@ -42,7 +42,7 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
   }
   if (shape.type === "sheet") return {
     region: { outer: outlinePoints(shape.outline), holes: (shape.holes ?? []).map(outlinePoints) },
-    build: ({ outer, holes }) => [meshForm({ type: "sheet", outline: outer, holes: holes ?? [] }, false)],
+    build: ({ outer, holes }) => [meshForm({ type: "sheet", outline: outer, holes: holes ?? [] })],
   };
   throw new RangeError(
     `The edge of an area cuts a box, a sheet or an extrusion with a depth. Keep a ${shape.type} whole, or leave it out, by the edge "whole"`,
