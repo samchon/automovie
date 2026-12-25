@@ -354,7 +354,7 @@ describe("createRecoveryCameraScene", (): void => {
         joint?.converged === true &&
           joint.pixelLimit !== undefined &&
           joint.pixelLimit.minimumSlackPx > 0 &&
-          joint.pixelLimit.gapPx2 <= 1.001e-8 * Math.max(joint.finalCost, fixture.input.policy.maximumReprojectionErrorPx ** 2),
+          joint.pixelLimit.gapPx2! <= 1.001e-8 * Math.max(joint.finalCost, fixture.input.policy.maximumReprojectionErrorPx ** 2),
       );
     assert.ok(routed.maximumReprojectionErrorPx! <= fixture.input.policy.maximumReprojectionErrorPx);
     routed.poses.forEach((pose, at: number): void =>

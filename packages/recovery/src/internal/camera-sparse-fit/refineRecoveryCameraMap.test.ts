@@ -12,6 +12,7 @@ import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
+import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
 import { refineRecoveryCameraMap } from "./refineRecoveryCameraMap";
 
 describe("refineRecoveryCameraMap", (): void => {
@@ -174,10 +175,10 @@ describe("refineRecoveryCameraMap", (): void => {
     // The limit holds the fit back, so its cost lies above the soft one, by a proven gap from the least.
     assert.ok(report.pixelLimit!.minimumSlackPx < 1e-3, String(report.pixelLimit!.minimumSlackPx));
     assert.ok(report.finalCost > soft.value.report.finalCost);
-    assert.ok(report.pixelLimit!.gapPx2 <= 1e-6);
+    assert.ok(report.pixelLimit!.gapPx2! <= 1e-6);
   });
 
-  test("gives the soft map where the limit is far, and none where no map keeps it", (): void => {
+  test("gives the soft map where the limit is far, and the closest where no map keeps it", (): void => {
     const exact = refineRecoveryCameraMap(fixture.poses, landmarks(0.005, 40), intrinsics, policy, budget, (): undefined => undefined, true);
     assert.ok(exact.success && exact.value.report.converged);
     exact.value.landmarks.forEach((landmark): void => assert.ok(near(landmark.point, fixture.points[landmark.id]!, 2e-4), String(landmark.point)));
@@ -186,10 +187,33 @@ describe("refineRecoveryCameraMap", (): void => {
       ...landmark,
       observations: landmark.observations.map((observation, view): IAutoMovieRecoveryMapObservation => ({ ...observation, pixel: [observation.pixel[0], observation.pixel[1] + 20 * view] })),
     });
-    assert.throws(
-      () => refineRecoveryCameraMap(fixture.poses, torn, intrinsics, { ...policy, maximumReprojectionErrorPx: 0.5 }, { ...budget, maxRefinementIterations: 1000 }, (): undefined => undefined, true),
-      { termination: "missingEvidence" },
-    );
+    // The closest map is the result, and a spent budget is told apart from a limit that cannot be kept.
+    for (const [maxRefinementIterations, termination] of [[1000, "pixel-limit"], [1, "iteration-budget"]] as const) {
+      const closest = refineRecoveryCameraMap(fixture.poses, torn, intrinsics, { ...policy, maximumReprojectionErrorPx: 0.5 }, { ...budget, maxRefinementIterations }, (): undefined => undefined, true);
+      assert.ok(closest.success);
+      const { report } = closest.value;
+      assert.deepEqual([report.converged, report.termination], [false, termination]);
+      assert.ok(report.pixelLimit!.minimumSlackPx <= 0, String(report.pixelLimit!.minimumSlackPx));
+      assert.equal(report.pixelLimit!.gapPx2, null);
+    }
+  });
+
+  test("keeps the parallax of a point that the start accepts", (): void => {
+    const near: IAutoMovieRecoveryMapLandmark[] = landmarks(0, 40);
+    // A point closer to the cameras than its generating one has a wider angle.
+    near[0] = { ...near[0]!, point: [near[0]!.point[0], near[0]!.point[1], near[0]!.point[2] - 0.02] };
+    function angle({ point, observations }: IAutoMovieRecoveryMapLandmark, poses: readonly IAutoMovieRecoveryMapPose[]): number {
+      return evaluateRecoveryScenePoint(point, observations, poses, intrinsics.map((matrix) => ({ matrix })), policy).acuteParallaxRadians!;
+    }
+    const exact: number = angle(landmarks(0, 1)[0]!, fixture.poses);
+    const start: number = angle(near[0]!, fixture.poses);
+    assert.ok(start > exact);
+    const minimumPointParallaxRadians: number = (start + exact) / 2;
+    const [free, held] = [false, true].map((within) =>
+      refineRecoveryCameraMap(fixture.poses, near, intrinsics, { ...policy, minimumPointParallaxRadians }, budget, (): undefined => undefined, within));
+    assert.ok(free!.success && held!.success);
+    assert.ok(angle(free!.value.landmarks[0]!, free!.value.poses) < minimumPointParallaxRadians);
+    assert.ok(angle(held!.value.landmarks[0]!, held!.value.poses) > minimumPointParallaxRadians);
   });
 
   test("refuses a broken gauge, sparse population and a budget overrun", (): void => {

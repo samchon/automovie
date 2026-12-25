@@ -402,7 +402,7 @@ Use `evidence: "surface"` for a span whose two body edges you can see. Confirmed
 
 After reopening an author record, supply the confirmed views again. The record cannot establish which image supplied a scale, whether the portrait used an assumed face width or where clothing hid a body edge. Survey replay checks the body observations and inference policy. It cannot restore camera calibration or photo evidence.
 
-Pass the edited model's resolved or remeasured dimensions to `compareMarks(views, measures, observedStature)`. A reference fixes its own view's scale. For other views, supply the original observed height (`statureSource` is `"provided"`) or let the SDK average the heights from referenced views (`"measured"`). Without either, a row compares only the model's proportions. The residual for a visible span is the predicted length minus the marked length in native pixels.
+Pass the edited model's resolved or remeasured dimensions to `compareMarks(views, measures, observedStature)`. A reference fixes its own view's scale. For other views, supply the original observed height (`scaleSource` is `"provided"`) or let the SDK average the heights from referenced views (`"measured"`). Without either, a row compares only the model's proportions. The residual for a visible span is the predicted length minus the marked length in native pixels.
 
 The minimum shift is a lower bound on the largest endpoint correction needed to reconcile one row. It includes the reference endpoints in that view and counts a shared floor once. It holds other views fixed and assumes a level orthographic camera, fixed physical reference length and an unchanged pose. A small residual cannot certify depth, clothing fit or the accuracy of a generated surface.
 

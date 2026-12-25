@@ -424,7 +424,10 @@ export namespace AutoMovieRecoveryCameraMap {
    * Without `freedoms` keep the first pose at identity and the second at unit
    * distance. Known cameras are `fixed` and may stand in any frame. Outliers
    * are left to the soft loss of the policy. `withinPixelLimit` keeps every
-   * observation within the pixel limit of the policy instead. The checkpoint is
+   * observation within the pixel limit of the policy instead, and every landmark
+   * accepted that the first map within the limit has accepted. A fit that ends
+   * without convergence returns the best map it reached, and its report says
+   * why it ended. The checkpoint is
    * asked before every model and trial and can cancel the fit. A fit above the
    * memory limits of the budget is refused before it allocates. Invalid population and gauge throw.
    */
