@@ -77,18 +77,12 @@ export function withBodyPictures<Result>(
             forced ? 1 : (slots[slot] ?? 1);
       }
     }
-    function isAllOpaque(candidate: ReadonlySet<THREE.Object3D>): boolean {
-      if (translucent.length === 0) return true;
-      for (let i: number = 0; i < translucent.length; ++i)
-        if (candidate.has(translucent[i]!.mesh)) return false;
-      return true;
-    }
     setSolid(solid);
     result = {
       value: use({
         bodies: listOutlineBodies(scene),
+        hasTranslucent: translucent.length > 0,
         setSolid,
-        isAllOpaque,
         draw: (target, window, shown, into): Float32Array => {
           for (const [mesh, mask] of masks)
             mesh.layers.mask = shown === undefined || shown.has(mesh) ? mask : 0;

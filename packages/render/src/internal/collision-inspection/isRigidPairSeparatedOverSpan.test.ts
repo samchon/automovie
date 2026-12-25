@@ -256,4 +256,79 @@ describe("isRigidPairSeparatedOverSpan", (): void => {
       post.dispose();
     }
   });
+
+  test("proves non-convex overlapping-OBB clearance using exact endpoint and CA distances while catching crossings", (): void => {
+    // Non-convex L-shaped shell built from two closed boxes (vertical leg on
+    // x in [-1, -0.5], y in [-1, 1]; horizontal leg on x in [-0.5, 1], y in [-1, -0.5]).
+    // Its OBB covers [-1, 1] x [-1, 1], so a probe moving in the open quadrant
+    // x > 0, y > 0 always overlaps the L-shape's OBB and relies strictly on Tier 2.
+    const legA: THREE.BoxGeometry = new THREE.BoxGeometry(0.5, 2.0, 0.5);
+    legA.translate(-0.75, 0, 0);
+    const legB: THREE.BoxGeometry = new THREE.BoxGeometry(1.5, 0.5, 0.5);
+    legB.translate(0.25, -0.75, 0);
+    const posA: THREE.BufferAttribute = legA.getAttribute("position") as THREE.BufferAttribute;
+    const posB: THREE.BufferAttribute = legB.getAttribute("position") as THREE.BufferAttribute;
+    const idxA: THREE.BufferAttribute = legA.getIndex()!;
+    const idxB: THREE.BufferAttribute = legB.getIndex()!;
+    const mergedPos: Float32Array = new Float32Array((posA.count + posB.count) * 3);
+    mergedPos.set(posA.array as Float32Array, 0);
+    mergedPos.set(posB.array as Float32Array, posA.count * 3);
+    const mergedIdx: Uint32Array = new Uint32Array(idxA.count + idxB.count);
+    for (let i: number = 0; i < idxA.count; ++i) mergedIdx[i] = idxA.getX(i);
+    for (let i: number = 0; i < idxB.count; ++i)
+      mergedIdx[idxA.count + i] = idxB.getX(i) + posA.count;
+    const lShape: THREE.BufferGeometry = new THREE.BufferGeometry();
+    lShape.setAttribute("position", new THREE.BufferAttribute(mergedPos, 3));
+    lShape.setIndex(new THREE.BufferAttribute(mergedIdx, 1));
+    const probe: THREE.SphereGeometry = new THREE.SphereGeometry(0.15, 16, 12);
+    try {
+      const origin: THREE.Matrix4 = new THREE.Matrix4();
+      // Probe moves diagonally inside the open notch from (0.2, 0.2, 0) to (0.65, 0.65, 0):
+      // distance at start is ~0.55 m, distance at end is ~1.0 m, travel is ~0.636 m.
+      // OBBs overlap completely (`useSurfaceCheck: false` returns false), while exact
+      // start+end distances clear the span (`useSurfaceCheck: true` returns true).
+      const p0: THREE.Matrix4 = new THREE.Matrix4().makeTranslation(0.2, 0.2, 0);
+      const p1: THREE.Matrix4 = new THREE.Matrix4().makeTranslation(0.65, 0.65, 0);
+      assert.equal(
+        isRigidPairSeparatedOverSpan(
+          rigidSnapshot(lShape, origin),
+          rigidSnapshot(lShape, origin),
+          rigidSnapshot(probe, p0),
+          rigidSnapshot(probe, p1),
+          false,
+        ),
+        false,
+      );
+      assert.equal(
+        isRigidPairSeparatedOverSpan(
+          rigidSnapshot(lShape, origin),
+          rigidSnapshot(lShape, origin),
+          rigidSnapshot(probe, p0),
+          rigidSnapshot(probe, p1),
+          true,
+        ),
+        true,
+      );
+
+      // Probe translating across the vertical leg from x = -1.3 to x = 0.3 at y = 0.4
+      // has clear endpoints yet crosses the leg mid-span: must never be pruned.
+      const cross0: THREE.Matrix4 = new THREE.Matrix4().makeTranslation(-1.3, 0.4, 0);
+      const cross1: THREE.Matrix4 = new THREE.Matrix4().makeTranslation(0.3, 0.4, 0);
+      assert.equal(
+        isRigidPairSeparatedOverSpan(
+          rigidSnapshot(lShape, origin),
+          rigidSnapshot(lShape, origin),
+          rigidSnapshot(probe, cross0),
+          rigidSnapshot(probe, cross1),
+          true,
+        ),
+        false,
+      );
+    } finally {
+      legA.dispose();
+      legB.dispose();
+      lShape.dispose();
+      probe.dispose();
+    }
+  });
 });

@@ -85,6 +85,8 @@ export function prepareFill(
         normalsBuffer.set(creasedNormals(lid), walls.length);
       }
       if (total !== activeFloats) {
+        // Release GPU VBOs owned by the prior attribute instances before replacing them.
+        geometry.dispose();
         activeFloats = total;
         posAttr = new THREE.BufferAttribute(cornersBuffer.subarray(0, total), 3);
         normAttr = new THREE.BufferAttribute(normalsBuffer.subarray(0, total), 3);

@@ -7,17 +7,14 @@ export interface IBodyPictures {
   /** The bodies in the order of their numbers. */
   readonly bodies: readonly IOutlineBody[];
 
+  /** Whether any mesh in the scene has a hiding share strictly below `1`. */
+  readonly hasTranslucent?: boolean;
+
   /**
    * Update which meshes draw as fully opaque (`uCover = 1`) instead of their
    * own hiding share, touching only semi-transparent meshes.
    */
   readonly setSolid?: (solid: ReadonlySet<THREE.Object3D>) => void;
-
-  /**
-   * Whether every mesh in `solid` already has hiding share `1`, so forcing
-   * `solid` opaque changes no whole-scene uniform.
-   */
-  readonly isAllOpaque?: (solid: ReadonlySet<THREE.Object3D>) => boolean;
 
   /**
    * Draw a window of the picture and read it back from the bottom row up, four

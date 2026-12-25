@@ -153,8 +153,10 @@ export function measureCameraOcclusionPixels(
     );
     let counted: ReturnType<typeof countSubjectPixels>;
     const cacheKey: string = `${window!.rasterWidth}x${window!.rasterHeight}`;
+    // Only share a shifted whole-scene union window when the scene has zero
+    // translucent meshes, so `gl_FragCoord.xy` stipple noise never shifts.
     const cachedWhole =
-      shared?.wholeCache !== undefined && pictures.isAllOpaque?.(subject) === true
+      shared?.wholeCache !== undefined && pictures.hasTranslucent === false
         ? shared.wholeCache.get(cacheKey)
         : undefined;
     if (

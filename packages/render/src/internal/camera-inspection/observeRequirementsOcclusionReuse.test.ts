@@ -278,4 +278,138 @@ describe("RN2 camera-inspection reuse", (): void => {
       mat.dispose();
     }
   });
+
+  test("restores scene materials and layer masks before running sparse fallback for a failed pixel audit", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(90, 1, 0.1, 100);
+    const boxGeo: THREE.BoxGeometry = new THREE.BoxGeometry(2.0, 2.0, 0.2);
+    const mat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+
+    // Subject 0 draws normally and triggers lifted `withBodyPictures`.
+    const drawnSubject: THREE.Mesh = new THREE.Mesh(boxGeo, mat);
+    drawnSubject.name = "drawn-subject";
+    drawnSubject.position.set(-2, 0, -5);
+    scene.add(drawnSubject);
+
+    // Subject 1 has no drawable mesh under its root (only caller targetBounds),
+    // so `measureCameraOcclusionPixels` refuses it while `withBodyPictures` is active.
+    const emptyTarget: THREE.Group = new THREE.Group();
+    emptyTarget.name = "empty-target";
+    scene.add(emptyTarget);
+
+    // Blocker positioned in front of emptyTarget's targetBounds; observe material
+    // and layer mask when sparse fallback inspects the scene.
+    const blocker: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 0.2), mat);
+    blocker.name = "sparse-blocker";
+    blocker.position.set(2, 0, -3);
+    scene.add(blocker);
+
+    const observedDuringSparse: { readonly materialIsOriginal: boolean; readonly layerMask: number }[] = [];
+    const origRaycast = blocker.raycast.bind(blocker);
+    blocker.raycast = (raycaster: THREE.Raycaster, intersects: THREE.Intersection[]): void => {
+      observedDuringSparse.push({
+        materialIsOriginal: blocker.material === mat,
+        layerMask: blocker.layers.mask,
+      });
+      origRaycast(raycaster, intersects);
+    };
+
+    const { renderer } = createFakeOutlineRenderer();
+    try {
+      withCameraOcclusionScratch((scratch): void => {
+        const observed = observeRequirements(
+          {
+            sample: {
+              scene,
+              camera,
+              width: 600,
+              height: 600,
+              mode: "delivery",
+              time: { filmTime: 0 },
+              auditRaster: { renderer, factor: 1 },
+            },
+            targets: [
+              { path: "drawn-subject", target: drawnSubject, maxOcclusionRatio: 0.9 },
+              {
+                path: "empty-target",
+                target: emptyTarget,
+                targetBounds: { min: { x: 1.5, y: -0.5, z: -6 }, max: { x: 2.5, y: 0.5, z: -5.5 } },
+                maxOcclusionRatio: 0.5,
+              },
+            ],
+          },
+          { renderer, scratch },
+        );
+        assert.ok(observedDuringSparse.length > 0);
+        for (const snap of observedDuringSparse) {
+          assert.equal(snap.materialIsOriginal, true);
+          assert.notEqual(snap.layerMask, 0);
+        }
+        assert.ok(
+          observed.findings.some(
+            (f) => f.key === "empty-target" && f.code === "camera-subject-occluded",
+          ),
+        );
+      });
+    } finally {
+      boxGeo.dispose();
+      blocker.geometry.dispose();
+      mat.dispose();
+    }
+  });
+
+  test("bypasses shared whole-scene cache when any mesh in the scene is translucent so stipple coordinates stay exact", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(90, 1, 0.1, 100);
+    const boxGeo: THREE.BoxGeometry = new THREE.BoxGeometry(2.0, 2.0, 0.2);
+    const opaqueMat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const glassMat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.5,
+    });
+
+    const subjects: THREE.Mesh[] = [-2.5, 2.5].map((x: number, i: number): THREE.Mesh => {
+      const m: THREE.Mesh = new THREE.Mesh(boxGeo, opaqueMat);
+      m.name = `opaque-${i}`;
+      m.position.set(x, 0, -5);
+      scene.add(m);
+      return m;
+    });
+    const glass: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.1), glassMat);
+    glass.name = "glass-pane";
+    glass.position.set(0, 0, -2);
+    scene.add(glass);
+
+    const { renderer, stats } = createFakeOutlineRenderer();
+    try {
+      withCameraOcclusionScratch((scratch): void => {
+        observeRequirements(
+          {
+            sample: {
+              scene,
+              camera,
+              width: 600,
+              height: 600,
+              mode: "delivery",
+              time: { filmTime: 0 },
+              auditRaster: { renderer, factor: 1 },
+            },
+            targets: subjects.map((target: THREE.Mesh, i: number) => ({
+              path: `opaque-${i}`,
+              target,
+              maxOcclusionRatio: 0.9,
+            })),
+          },
+          { renderer, scratch },
+        );
+        // Each of the 2 subjects must render its own whole-scene window when a translucent mesh exists.
+        assert.equal(stats.wholeDraws, 2);
+      });
+    } finally {
+      boxGeo.dispose();
+      glass.geometry.dispose();
+      opaqueMat.dispose();
+      glassMat.dispose();
+    }
+  });
 });

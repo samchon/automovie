@@ -29,6 +29,18 @@ describe("contents of a vessel", (): void => {
     assert.equal(shape.attributes.position!.count, 24);
     prepareFill({ type: "fill", part: "drink", share: 1 }, mesh).write(1);
     assert.ok(Math.abs(boxOf(mesh).max.y - 0.5) < 1e-6);
+
+    // Replacing attributes on vertex-count change disposes the prior GPU VBOs.
+    let disposes: number = 0;
+    const growFill: IDrivenNumber = prepareFill({ type: "fill", part: "drink", share: 0.25 }, mesh);
+    mesh.geometry.addEventListener("dispose", (): void => {
+      ++disposes;
+    });
+    growFill.write(0.25);
+    const afterFirst: number = disposes;
+    growFill.write(0);
+    assert.equal(mesh.geometry.attributes.position!.count, 0);
+    assert.ok(disposes > afterFirst);
   });
 
   test("lets a stream fall straight down in the world and ends it where it is stated", (): void => {

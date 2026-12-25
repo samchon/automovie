@@ -145,6 +145,32 @@ describe("bakeFilmLightProbes", (): void => {
     assert.equal(full.readbacks(), 2);
     assert.deepEqual(batched4, ref);
     assert.deepEqual(batched8, ref);
+
+    // Partial last batch: 12 probes (3x2x2) with maxTextureSize=160 -> B=5 (batches 5+5+2).
+    const unevenProbes: IAutoMovieFilmShading.IProbes = {
+      min: { x: 0, y: 0, z: 0 },
+      max: { x: 2, y: 1, z: 1 },
+      spacing: 1,
+      layer: 0,
+      revision: "0",
+    };
+    const unevenRef = createMockProbeRenderer(32);
+    const unevenPartial = createMockProbeRenderer(160);
+    const ref12: IAutoMovieIrradianceVolume = bakeFilmLightProbes({
+      renderer: unevenRef.renderer,
+      scene,
+      probes: unevenProbes,
+    });
+    const partial12: IAutoMovieIrradianceVolume = bakeFilmLightProbes({
+      renderer: unevenPartial.renderer,
+      scene,
+      probes: unevenProbes,
+    });
+    assert.equal(ref12.probes.length, 12);
+    assert.equal(unevenRef.readbacks(), 24);
+    assert.equal(unevenPartial.readbacks(), 6);
+    assert.deepEqual(partial12, ref12);
+
     box.geometry.dispose();
     (box.material as THREE.Material).dispose();
   });

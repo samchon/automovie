@@ -420,6 +420,13 @@ export function observeRequirements(
           context,
           renderer.capabilities.maxTextureSize,
         );
+        const failedOcclusion: {
+          readonly entry: IPendingOcclusion;
+          readonly audit: Pick<
+            IAutoMovieInspectionDiagnostics.IUnperformedCoverage,
+            "code" | "reason"
+          >;
+        }[] = [];
         const runFrameAudit = (scratch: ICameraOcclusionScratch): void => {
           withBodyPictures(
             {
@@ -439,7 +446,9 @@ export function observeRequirements(
               for (let i: number = 0; i < pendingOcclusion.length; ++i) {
                 const entry: IPendingOcclusion = pendingOcclusion[i]!;
                 shared.subject = resolvedSubjects[i]!;
-                runOnePendingOcclusion(entry, lease, shared);
+                const failedAudit = tryPendingOcclusionPixels(entry, lease, shared);
+                if (failedAudit !== null)
+                  failedOcclusion.push({ entry, audit: failedAudit });
               }
               if (props.nearSurface !== undefined) {
                 nearCoverage = reportNearSurface(nearFindings, {
@@ -460,13 +469,21 @@ export function observeRequirements(
         if (lease !== undefined && lease.renderer === renderer)
           runFrameAudit(lease.scratch);
         else withCameraOcclusionScratch(runFrameAudit);
+        // Run sparse ray fallbacks only after `withBodyPictures` has restored
+        // original materials and layer masks on the scene.
+        for (const { entry, audit } of failedOcclusion)
+          runSparseOcclusionFallback(entry, audit);
       } else {
-        for (const entry of pendingOcclusion)
-          runOnePendingOcclusion(entry, lease, undefined);
+        for (const entry of pendingOcclusion) {
+          const failedAudit = tryPendingOcclusionPixels(entry, lease, undefined);
+          if (failedAudit !== null) runSparseOcclusionFallback(entry, failedAudit);
+        }
       }
     } else {
-      for (const entry of pendingOcclusion)
-        runOnePendingOcclusion(entry, lease, undefined);
+      for (const entry of pendingOcclusion) {
+        const failedAudit = tryPendingOcclusionPixels(entry, lease, undefined);
+        if (failedAudit !== null) runSparseOcclusionFallback(entry, failedAudit);
+      }
     }
   }
 
@@ -497,23 +514,18 @@ export function observeRequirements(
   }
   return { findings, coverage };
 
-  function runOnePendingOcclusion(
+  function tryPendingOcclusionPixels(
     entry: IPendingOcclusion,
     activeLease: ICameraOcclusionLease | undefined,
     shared: ICameraOcclusionFrame | undefined,
-  ): void {
+  ): Pick<
+    IAutoMovieInspectionDiagnostics.IUnperformedCoverage,
+    "code" | "reason"
+  > | null {
     const outFindings: IAutoMovieInspectionDiagnostics.IFinding[] =
       reqFindings[entry.index]!;
     const outCoverage: IAutoMovieInspectionDiagnostics.ICoverage[] =
       reqCoverage[entry.index]!;
-    let audit: Pick<
-      IAutoMovieInspectionDiagnostics.IUnperformedCoverage,
-      "code" | "reason"
-    > = {
-      code: "needs-renderer-audit",
-      reason:
-        "Matched pixel coverage needs the capture or delivery host's renderer audit.",
-    };
     const attempt: IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> =
       measureCameraOcclusionPixels(
         {
@@ -536,12 +548,30 @@ export function observeRequirements(
         entry.maxOcclusionRatio,
         entry.grade,
       );
-      return;
+      return null;
     }
     if (!attempt.success) {
       const { cause, reason } = attempt.errors[0]!;
-      audit = { code: cause, reason };
+      return { code: cause, reason };
     }
+    return {
+      code: "needs-renderer-audit",
+      reason:
+        "Matched pixel coverage needs the capture or delivery host's renderer audit.",
+    };
+  }
+
+  function runSparseOcclusionFallback(
+    entry: IPendingOcclusion,
+    audit: Pick<
+      IAutoMovieInspectionDiagnostics.IUnperformedCoverage,
+      "code" | "reason"
+    >,
+  ): void {
+    const outFindings: IAutoMovieInspectionDiagnostics.IFinding[] =
+      reqFindings[entry.index]!;
+    const outCoverage: IAutoMovieInspectionDiagnostics.ICoverage[] =
+      reqCoverage[entry.index]!;
     const observation: IAutoMovieCameraInspection.IOcclusion =
       observeCameraSubject(
         {

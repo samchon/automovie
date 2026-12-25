@@ -151,9 +151,11 @@ export function isRigidPairSeparatedOverSpan(
     kinA.omega * kinA.radius +
     kinB.omega * kinB.radius;
 
-  // Evaluate exact start/end surface lower-bound distances ONCE at `margin`
-  // and reuse them across `remainFull`, `halfMargin`, and every CA tail check.
+  // Evaluate exact start/end surface distances (pruning only above
+  // `remainFull + margin`) ONCE and reuse them across `remainFull`,
+  // `halfMargin`, iteration 0, and every CA tail check.
   const remainFull: number = (1 - t) * vMax;
+  const fullMargin: number = remainFull + margin;
   const matA: THREE.Matrix4 = new THREE.Matrix4();
   const matB: THREE.Matrix4 = new THREE.Matrix4();
   writeInterpolatedMatrix(kinA, t, matA, ua);
@@ -164,9 +166,10 @@ export function isRigidPairSeparatedOverSpan(
     snapB0.topology,
     matB,
     margin,
+    fullMargin,
   );
   if (distAtStart === null) return false;
-  if (distAtStart > remainFull + margin) return true;
+  if (distAtStart > fullMargin) return true;
 
   const distAtEnd: number | null = areLocalRigidSurfacesSeparated(
     snapA0.topology,
@@ -174,19 +177,20 @@ export function isRigidPairSeparatedOverSpan(
     snapB0.topology,
     snapB1.world,
     margin,
+    fullMargin,
   );
   if (distAtEnd === null) return false;
   const halfMargin: number = 0.5 * remainFull + margin;
   if (
-    distAtEnd > remainFull + margin ||
+    distAtEnd > fullMargin ||
     (distAtStart > halfMargin && distAtEnd > halfMargin) ||
     distAtStart + distAtEnd > remainFull + 2 * margin
   )
     return true;
 
   // Iterative Conservative Advancement over `[t, 1]` using local-space dual-BVH
-  // distance lower bounds. Iteration 0 reuses `distAtStart` and every tail check
-  // reuses `distAtEnd` in O(1).
+  // exact distances up to the remaining span. Iteration 0 reuses `distAtStart`
+  // and every tail check reuses `distAtEnd` in O(1).
   let meshT: number = t;
   for (let iter: number = 0; iter < MAX_MESH_CA_ITERS; ++iter) {
     let dist: number | null;
@@ -195,12 +199,14 @@ export function isRigidPairSeparatedOverSpan(
     } else {
       writeInterpolatedMatrix(kinA, meshT, matA, ua);
       writeInterpolatedMatrix(kinB, meshT, matB, ua);
+      const stepTarget: number = (1 - meshT) * vMax + margin;
       dist = areLocalRigidSurfacesSeparated(
         snapA0.topology,
         matA,
         snapB0.topology,
         matB,
         margin,
+        stepTarget,
       );
     }
     if (dist === null) return false;
