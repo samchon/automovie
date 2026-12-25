@@ -4,6 +4,7 @@ import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { onPart } from "../../../internal/statement/onPart";
 
 /**
@@ -41,5 +42,3 @@ export namespace goesWay {
     readonly speed?: number;
   }
 }
-
-const LEVEL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

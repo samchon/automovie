@@ -18,6 +18,7 @@ import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
@@ -124,7 +125,7 @@ export namespace fightAct {
   /** Raise fists before the jaw and keep them there: `arrival`. */
   export function guards({ person = "a", sides = SIDES, shape = "fist", arrives, lasts = {} }: IGuards): readonly IAutoMovieStagingStatement[] {
     return sides.map((side) => AutoMovieMotionStriking.guard({
-      id: `${person} ${side} guard`, location: here(), from: at(STAGE_START.id, 0.3), goes: null, raises: [{ ...raised(side, { person }), arrives }], arrives, lasts: lasts[side] ?? null, sways: [], looks: [], stance: UNSTATED,
+      id: `${person} ${side} guard`, location: here(), from: BEGIN, goes: null, raises: [{ ...raised(side, { person }), arrives }], arrives, lasts: lasts[side] ?? null, sways: [], looks: [], stance: UNSTATED,
     })).concat(SIDES.map((side) => AutoMovieMotionPosture.show({ id: `${person} ${side} hand`, location: here(), from: STAGE_START, bends: digitBends(person, side, shape), arrives: 0.4, lasts: null })));
   }
   export interface IGuards {

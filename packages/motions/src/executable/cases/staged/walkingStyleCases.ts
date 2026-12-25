@@ -15,6 +15,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import type { fingerBends } from "./fingerBends";
@@ -96,7 +97,7 @@ function quiet(): readonly IStagedCase[] {
     // Backward, with the eyes on what stands ahead and the open hands between.
     walkCase("retreat", {
       ...retreat, way: "back", wide: 0.03, hands: () => ({ fingers: FINGERS.eased, at: { ...limbs.reach(0.345, 0.052, 0.5), fingers: { x: 0.1, y: 1, z: 0.2 }, palm: AXES.ahead } }),
-      wears: { ...FACES.worried, "chest.flexion": 4 }, also: [AutoMovieMotionAttention.eyes({ body: "a", id: "watches", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt({ x: 0, y: 1.5, z: 3 }), arrives: 0.3, lasts: 5 * retreat.seconds })],
+      wears: { ...FACES.worried, "chest.flexion": 4 }, also: [AutoMovieMotionAttention.eyes({ body: "a", id: "watches", location: here(), from: BEGIN, toward: worldAt({ x: 0, y: 1.5, z: 3 }), arrives: 0.3, lasts: 5 * retreat.seconds })],
     }),
   ];
 }

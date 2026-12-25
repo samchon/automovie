@@ -1,8 +1,10 @@
-import type { IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLooseMatter, IAutoMovieRigMass, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLooseMatter, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { softMatter } from "./softMatter";
+import { WEIGHTLESS } from "./WEIGHTLESS";
 
 /** Cloth and cord that bend, for hands that move their matter. */
 export namespace softThing {
@@ -102,7 +104,7 @@ export namespace softThing {
     const knitted: ISheet = {
       ...sheetOf(size), rest: placesOf(points), triangles: Uint32Array.from(squares.flatMap(([a, b]) => [a, a + CELLS, b, b, a + CELLS, b + CELLS])),
     };
-    return free(size, from, NOTHING, [knitted], [spot("left", size, 0), spot("right", size, CELLS / 2)]);
+    return free(size, from, ORIGIN, [knitted], [spot("left", size, 0), spot("right", size, CELLS / 2)]);
   }
 
   /** A cord, and the points of it that have a name. */
@@ -130,7 +132,7 @@ export namespace softThing {
 
   /** A free cord. Its places are those of a frame, the world when absent. */
   export function cord({ in: from = WORLD, ...size }: ICord & { readonly in?: IAutoMovieFrameReference }): IAutoMovieStagingBody {
-    return free(size, from, NOTHING, [spun(size, [])], sitesOf(size));
+    return free(size, from, ORIGIN, [spun(size, [])], sitesOf(size));
   }
 
   /** A thing with a cord that is made fast to it at a share of the length. The places of the cord are those of the thing. */
@@ -254,5 +256,3 @@ const [CELLS, PIECES] = [8, 20] as const;
 const ROOT: string = "root";
 const BORDER: Uint32Array = Uint32Array.from(Array.from({ length: (CELLS + 1) ** 2 }, (_, point) => point).filter((point) => [point % (CELLS + 1), Math.floor(point / (CELLS + 1))].some((place) => place === 0 || place === CELLS)));
 const WORLD: IAutoMovieFrameReference = { type: "world" };
-const NOTHING: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const WEIGHTLESS: IAutoMovieRigMass = { mass: 0, centre: NOTHING, moments: NOTHING, products: NOTHING };

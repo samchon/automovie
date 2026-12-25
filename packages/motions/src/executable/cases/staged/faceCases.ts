@@ -21,6 +21,7 @@ import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovie
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -36,6 +37,7 @@ import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { phoneGrip } from "./phoneGrip";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
@@ -55,7 +57,6 @@ export function faceCases(): readonly IStagedCase[] {
   return [...skin(), ...mimed(), ...helds(), ...watches(), ...phones(), ...films(), photographs(), selfie(), fans(), ...matches(), ...lighters(), ...smokes()];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const RIGHT: readonly AutoMovieBodySide[] = ["right"];
 
 /** All turns as those of the target. */
@@ -112,7 +113,6 @@ function mimed(): readonly IStagedCase[] {
 
 /** The back of the wrist up before the chest. */
 const WRIST: handAt.IPlace = { out: limbs.arm(0.07), up: limbs.arm(0.02), ahead: limbs.arm(0.47), fingers: { x: -0.9, y: 0.1, z: 0.35 }, palm: { x: 0, y: -0.8, z: 0.6 } };
-
 
 /** A brush and a tissue. */
 function helds(): readonly IStagedCase[] {
@@ -173,9 +173,6 @@ function phone(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }));
 }
 
-/** The back of the phone lies on the fingers of the right hand. */
-const ON_BACK = { at: { x: 0, y: 0.06, z: 0 }, out: AXES.back, fingers: { x: -0.5, y: 0.8660254, z: 0 }, before: { y: 0.02, z: 0.03 } } as const;
-
 /** A place on the display, metres up from its middle and over the glass. */
 function onGlass(up: number, over: number): IAutoMovieFrameOffset {
   return shifted(onPart("phone", "face"), { y: over, z: -up });
@@ -197,12 +194,12 @@ function phones(): readonly IStagedCase[] {
   const bows = (start: number, stays: number) => playRows("bows", start, [[0, { "head.flexion": 0 }], [0.5, { "head.flexion": 18 }], [stays, { "head.flexion": 18 }], [0.6, { "head.flexion": 0 }]]);
   // Against the front of the thigh with its top down.
   const pocket: IAutoMovieFrameReference = onPart("a", "rightPocketFront");
-  const grip = { ...ON_BACK, on: onPart("phone") } as const;
+  const grip = { ...phoneGrip.ON_BACK, on: onPart("phone") } as const;
   return [
     companyCase("face-scroll-phone", {
       seconds: 4.7, things: () => [phone()],
       does: () => [
-        inHand.pinched("phone", ON_BACK), pinches(HOLDING), ...watched(onPart("phone", "face"), "reads/leaves"), bows(0.3, 2.6),
+        inHand.pinched("phone", phoneGrip.ON_BACK), pinches(phoneGrip.FINGERS), ...watched(onPart("phone", "face"), "reads/leaves"), bows(0.3, 2.6),
         reads(BEGIN, [
           { type: "presses", waits: 0.1, presses: { end: thumb, sites: [{ on: onPart("phone", "sideButtonPush"), when: 0.2, lasts: 0.1 }], hold: propAct.nearly(60), force: null, clear: 0.01 } },
           {
@@ -224,9 +221,6 @@ function phones(): readonly IStagedCase[] {
   ];
 }
 
-/** The fingers beside a phone, with the thumb free over the display. */
-const HOLDING: fingerBends.IFingers = { Index: [15, 25, 15], Middle: [20, 30, 20], Ring: [20, 30, 20], Little: [20, 30, 20] };
-
 /** The lens follows what it films, and the trunk turns with it. */
 function films(): readonly IStagedCase[] {
   const button: IAutoMovieFrameReference = onGlass(-0.05, 0);
@@ -243,7 +237,7 @@ function films(): readonly IStagedCase[] {
     return companyCase(name, {
       seconds: 0.3 + total + 0.6 + 0.4, ...(walker ? { persons: [{ id: "a" }, { id: "b", at: { x: -1.6, y: 0, z: 2.4 }, facing: 90, moves: true }] } : {}), things: () => [phone()],
       does: () => [
-        inHand.pinched("phone", ON_BACK), pinches(HOLDING), ...(walker ? [walks] : []), ...watched(onPart("phone", "face"), "films/leaves"),
+        inHand.pinched("phone", phoneGrip.ON_BACK), pinches(phoneGrip.FINGERS), ...(walker ? [walks] : []), ...watched(onPart("phone", "face"), "films/leaves"),
         AutoMovieMotionFace.present({
           id: "films", location: here(), from: BEGIN, arrives: 0.7, works, lasts, returns: [goesHome({ arrives: 0.6 })], aims: [], stance: UNSTATED,
           shows: { type: "placed", end: onPart("phone", "lens"), hold: SQUARE, target: { type: "aimed", from: placed, axis: AXES.up, toward: target, upright: { axis: AXES.ahead, toward: lower } } },
@@ -291,7 +285,7 @@ function selfie(): IStagedCase {
   return companyCase("face-selfie-phone", {
     seconds: 2.8, things: () => [phone()],
     does: () => [
-      inHand.pinched("phone", ON_BACK), pinches(HOLDING), ...watched(onPart("phone", "lens"), "poses/leaves"), playRows("smiles", 0.5, [[0, still(FACES.smile)], [0.5, FACES.smile], [0.8, FACES.smile], [0.5, still(FACES.smile)]]),
+      inHand.pinched("phone", phoneGrip.ON_BACK), pinches(phoneGrip.FINGERS), ...watched(onPart("phone", "lens"), "poses/leaves"), playRows("smiles", 0.5, [[0, still(FACES.smile)], [0.5, FACES.smile], [0.8, FACES.smile], [0.5, still(FACES.smile)]]),
       AutoMovieMotionFace.present({
         id: "poses", location: here(), from: BEGIN, arrives: 0.7, helps: [], aims: [], works: [], lasts: 0.8, returns: [goesHome({ arrives: 0.6 })], stance: UNSTATED,
         shows: { type: "placed", end: screen, target: shifted(eyes, { x: 0.1, y: 0.41, z: 0.06 }, turnedBy("x", 187)), hold: SQUARE },
@@ -320,7 +314,7 @@ const FLAME: IAutoMovieFrameOffset = shifted(onPart("a", "mouth"), limbs.arms({ 
 /** The left hand against the wind beside a flame. */
 function shield(thing: IAutoMovieFrameReference, from: IAutoMovieInstantReference, arrives: number, until: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] {
   return [
-    propAct.brings("shields", from, [comesTo(onPart("a", "leftPalm"), handAt("left", { from: "head", out: limbs.arm(0.14), up: limbs.arm(0.05), ahead: limbs.arm(0.35), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } }), arrives)], until),
+    propAct.brings("shields", from, [comesTo(onPart("a", "leftPalm"), handAt("left", { from: "head", out: limbs.arm(0.14), up: limbs.arm(0.05), ahead: limbs.arm(0.35), fingers: AXES.up, palm: handAt.INWARD }), arrives)], until),
     propAct.home(until, "left", 0.5), seen.apart("leftPalm", thing, "shields/brought", { least: 0.04, most: 0.12 }),
   ];
 }

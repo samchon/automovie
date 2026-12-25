@@ -1,17 +1,17 @@
 import { AutoMovieArchetypeControl, AutoMovieArchetypeDoor } from "@automovie/archetypes";
-import type { IAutoMovieDirections, IAutoMovieInstantReference } from "@automovie/interface";
+import type { IAutoMovieDirections } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -30,7 +30,6 @@ export function affordanceCases(): readonly IStagedCase[] {
   return [opened(), slid(), turned()];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const RADIUS: number = AutoMovieArchetypeDoor.BUILD.bar;
 
 /** The lever goes down, the leaf comes toward the person, and the lever comes up in the hand. */

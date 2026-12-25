@@ -14,6 +14,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -49,8 +50,6 @@ export function wardrobeCases(): readonly IStagedCase[] {
     sock("on"), sock("off"), shoe("on"), shoe("off"), gloveOn(), gloveOff(), belt("on"), belt("off"), packOn(), packOff(), ...(["shoulder", "crossbody"] as const).flatMap((style) => [bagOn(style), bagOff(style)]),
   ];
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** The left foot of a sitter is off the ground between two positions. */
 function footOff(from: string, to: string | null): setCase.ISet["contacts"] {
@@ -89,7 +88,7 @@ function sock(way: "on" | "off"): IStagedCase {
       { ...rests, name: "loads", arrives: 0.15 }, { ...rests, feet: [footRaised("left", limbs.legs({ y: 0.44, z: 0.11 }))], name: "footOff", arrives: 0.45 }, { ...rests, meets: [ankle], name: "crossed", arrives: 0.3 },
       { ...rests, ...first!, hands: free, meets: [ankle, ...first!.meets], arrives: 0.9 }, { ...rests, hands: free, meets: [ankle, ...first!.meets], name: "opened", arrives: 0.4 },
       ...others.map((one) => ({ ...rests, hands: free, name: one.name, meets: [ankle, ...one.meets], arrives: 0.6 })),
-      { ...rests, meets: [ankle], hands: onSides({ fingers: FINGERS.eased }), name: "handsBack", arrives: 0.6 }, { ...rests, feet: [footRaised("left", limbs.legs({ y: 0.38, z: 0.11 }))], name: "comes down", arrives: 0.3 }, { ...rests, chest: {}, name: "footDown", arrives: 0.4 },
+      { ...rests, meets: [ankle], hands: onSides.EASED, name: "handsBack", arrives: 0.6 }, { ...rests, feet: [footRaised("left", limbs.legs({ y: 0.38, z: 0.11 }))], name: "comes down", arrives: 0.3 }, { ...rests, chest: {}, name: "footDown", arrives: 0.4 },
     ],
     contacts: footOff("loads", "footDown"), balanced: [],
     also: [seen.moved("leftSole", "set/begin", "set/atHeel", { least: limbs.leg(0.22) }, AXES.up), ...SIDES.map((side) => seen.apart("leftHeel", `${side}IndexPad`, "set/atHeel", { most: limbs.arm(0.206) }))],
@@ -99,7 +98,7 @@ function sock(way: "on" | "off"): IStagedCase {
 /** The right hand leads the shoe by its loop over the raised left foot, or off it and to the ground. */
 function shoe(way: "on" | "off"): IStagedCase {
   const heel = onPart("a", "leftHeel");
-  const worn = { hips: {}, chest: limbs.legs({ z: 0.33 }), arms: HANGING, hands: { left: {}, right: {} } } as const;
+  const worn = { hips: {}, chest: limbs.legs({ z: 0.33 }), arms: HANGING, hands: onSides.FREE } as const;
   const [raised, low] = [footRaised("left", limbs.legs({ y: 0.22, z: 0.13 })), footRaised("left", limbs.legs({ y: way === "on" ? 0.013 : 0.054, z: 0 }))];
   const works: number = way === "on" ? 1.9 : 1.6;
   const grip = barGrip.join("right", { on: onPart("shoe", "grip"), radius: 0.013 });

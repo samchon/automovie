@@ -1,17 +1,18 @@
-import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
-import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesHome } from "./goesHome";
@@ -52,11 +53,11 @@ function wrestled(winner: "one" | "other", side: AutoMovieBodySide): IStagedCase
     does: () => [
       ...people.map(({ id }) => sitsStill(id, here(), onPart(`stool-${id}`, "seat"))),
       AutoMovieMotionSocial.armWrestle({
-        id: "bout", location: here(), from: at(STAGE_START.id, 0.3), arrives, loads, stance: UNSTATED,
+        id: "bout", location: here(), from: BEGIN, arrives, loads, stance: UNSTATED,
         holds: [
           { grip: palmsMeet(palm, onPart("b", `${side}Palm`), "along", 35), closes: graspOf({ side, on: "b", open: "eased" }) },
           // The elbows stay where they were planted. Each is on the side of its own shoulder.
-          ...people.map(({ id, z }) => ({ grip: { a: onPart(id, `${side}Elbow`), b: facing(tableAt.spot({ x: Math.sign(z) * outward * 0.06, z: Math.sign(z) * 0.17 })), hold: PLANTED }, closes: null })),
+          ...people.map(({ id, z }) => ({ grip: { a: onPart(id, `${side}Elbow`), b: facing(tableAt.spot({ x: Math.sign(z) * outward * 0.06, z: Math.sign(z) * 0.17 })), hold: OPEN_TURNS }, closes: null })),
         ],
         swings: sways, pin: { a: onPart("table", "top"), b: onPart(loser, `${side}HandBack`), hold: { ...tilted(50), x: OPEN, z: OPEN } }, pins, stays, returns: people.map(({ id }) => goesHome({ person: id, side, arrives: back })),
       }),
@@ -73,6 +74,3 @@ const CLASP: number = 1.02;
 
 /** Metres of a sway, some degrees of a forearm. */
 const SWAY: number = 0.03;
-
-/** One place on the table, however the arm is turned over it. */
-const PLANTED: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

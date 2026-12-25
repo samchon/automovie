@@ -14,6 +14,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionExchange } from "../../../templates/interaction/handling/AutoMovieMotionExchange";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -91,7 +92,7 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
   const high = gripOf({ person: "b", on: bottle, at: { x: 0, y: HIGH, z: 0 }, out: AXES.left, fingers: AXES.back, before: ROUND });
   const chest = held(onPart("a", "chest"), STAGE_START);
   const takes = (): IAutoMovieStagingGroup => AutoMovieMotionHandling.pickUp({
-    id: "picks", location: here(), from: at(STAGE_START.id, 0.3), support: { a: tableAt.spot(), b: facing(bottle), clear: 0.05 }, grip: low, arrives: 0.45, loads: 0.15,
+    id: "picks", location: here(), from: BEGIN, support: { a: tableAt.spot(), b: facing(bottle), clear: 0.05 }, grip: low, arrives: 0.45, loads: 0.15,
     closes: graspOf({ on: "bottle" }), holds: answer === "takes" ? at("hands/leaves") : null, carry: null, stays: null, stance: UNSTATED,
   });
   const answers = (): AutoMovieMotionExchange.IHandOver["answer"] => {

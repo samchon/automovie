@@ -13,6 +13,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { feltCase } from "./feltCase";
@@ -171,7 +172,7 @@ function yawns(): readonly IStagedCase[] {
     }),
     handCase("distress-morning-stretch", {
       back: 1.4, wears: { ...BREATH_FACES.yawn, "chest.flexion": -6, "head.flexion": -8 },
-      strokes: [{ arrives: 1.6, lasts: 1, hands: Object.fromEntries(SIDES.map((side) => [side, { fingers: FINGERS.flat, at: { out: limbs.arm(0.28), up: limbs.arm(1.29), ahead: limbs.arm(0.14), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } } }])) }],
+      strokes: [{ arrives: 1.6, lasts: 1, hands: Object.fromEntries(SIDES.map((side) => [side, { fingers: FINGERS.flat, at: { out: limbs.arm(0.28), up: limbs.arm(1.29), ahead: limbs.arm(0.14), fingers: AXES.up, palm: handAt.INWARD } }])) }],
       also: SIDES.map((side) => promised(`the ${side} wrist is over the crown`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Wrist`), along: AXES.up }, { least: 0 })),
     }),
   ];

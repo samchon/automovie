@@ -49,7 +49,7 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
     ({ a: shifted(onPart("box", "top"), { x: 0.09 * outOf(foot) }), b: onPart("a", `${foot}Sole`), from: `land${n}`, to, sets: null });
   return setCase(`plyometric-box-jump-${side}`, {
     positions: [
-      ...TWICE.flatMap((n): readonly setCase.IPosition[] => [
+      ...setCase.TWICE.flatMap((n): readonly setCase.IPosition[] => [
         ...jumped(n, { from: 0, flight: FLIGHT, dips: 0.215, feet: SIDES.map((foot) => footRaised(foot, { y: BOX + 0.09, z: 0.33 })), lands: { y: BOX, z: ON } }),
         // It stands before a foot leaves the box again.
         { name: `over${n}`, arrives: 0.3, over: { y: BOX, z: ON }, hips: limbs.legs({ x: -0.075 * out }), arms: HANGING },
@@ -59,8 +59,8 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
       ]),
     ],
     contacts: [
-      ...SIDES.flatMap((foot) => TWICE.flatMap((n) => leaving(foot, n, 0, n === 1 ? { heel: "begin", toes: "begin" } : foot === side ? { heel: "follows1", toes: "down1" } : { heel: "home1", toes: "home1" }))),
-      ...TWICE.flatMap((n) => [on(side, n, `over${n}`), on(last, n, `down${n}`)]),
+      ...SIDES.flatMap((foot) => setCase.TWICE.flatMap((n) => leaving(foot, n, 0, n === 1 ? { heel: "begin", toes: "begin" } : foot === side ? { heel: "follows1", toes: "down1" } : { heel: "home1", toes: "home1" }))),
+      ...setCase.TWICE.flatMap((n) => [on(side, n, `over${n}`), on(last, n, `down${n}`)]),
       ...ends(side, 0, { heel: "follows2", toes: "down2" }), ...ends(last, 0, { heel: "home2", toes: "home2" }),
     ],
     balanced: [
@@ -70,7 +70,7 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
     beside: () => [placeModel({
       declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: 0.65 }, fixed: true,
     })],
-    also: TWICE.flatMap((n) => [
+    also: setCase.TWICE.flatMap((n) => [
       ...seen(n, [50, 95]),
       ...SIDES.map((foot) => promised(`the ${foot} toes are over the box at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("box", "top"), to: onPart("a", `${foot}ToePads`), along: AXES.up }, { least: 0 })),
     ]),
@@ -80,7 +80,7 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
 /** As many legs ahead as stated, and on from there. */
 function broadJump(): IStagedCase {
   return setCase("plyometric-broad-jump", {
-    positions: TWICE.flatMap((n): readonly setCase.IPosition[] => {
+    positions: setCase.TWICE.flatMap((n): readonly setCase.IPosition[] => {
       const from: number = (n - 1) * FAR;
       return [
         ...jumped(n, { from: limbs.leg(from), flight: FLIGHT, dips: 0.237, feet: SIDES.map((foot) => footRaised(foot, limbs.legs({ y: 0.215, z: from + FAR / 2 }))), lands: limbs.legs({ z: from + FAR }) }),
@@ -88,10 +88,10 @@ function broadJump(): IStagedCase {
       ];
     }),
     contacts: SIDES.flatMap((foot) => [
-      ...TWICE.flatMap((n) => leaving(foot, n, limbs.leg((n - 1) * FAR), n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, limbs.leg(TWICE.length * FAR), { heel: "land2", toes: "land2" }),
+      ...setCase.TWICE.flatMap((n) => leaving(foot, n, limbs.leg((n - 1) * FAR), n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, limbs.leg(setCase.TWICE.length * FAR), { heel: "land2", toes: "land2" }),
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood1", to: "rest1" }, { bodies: ["a"], from: "stood2", to: null }],
-    also: TWICE.flatMap((n) => [
+    also: setCase.TWICE.flatMap((n) => [
       ...seen(n, [50, 100]),
       ...SIDES.map((foot) => promised(`the ${foot} foot lands ahead of the hips at ${n}`, here(), at(`set/land${n}`), { type: "distance", from: onPart("a"), to: onPart("a", `${foot}Sole`), along: AXES.ahead }, { least: 0 })),
     ]),
@@ -103,14 +103,14 @@ function tuckJump(name: string, { flight, dips, knee }: { readonly flight: numbe
   // The feet come up by the height of the jump and by what the legs fold.
   const tucked: number = (STAGE_GRAVITY * flight ** 2) / 8 + 0.31;
   return setCase(`plyometric-${name}`, {
-    positions: TWICE.flatMap((n): readonly setCase.IPosition[] => [
+    positions: setCase.TWICE.flatMap((n): readonly setCase.IPosition[] => [
       ...jumped(n, { from: 0, flight, dips, feet: SIDES.map((foot) => footRaised(foot, { y: tucked, z: limbs.leg(0.237) })), lands: {} }), { name: `rest${n}`, arrives: PAUSE, hips: {}, arms: HANGING },
     ]),
     contacts: SIDES.flatMap((foot) => [
-      ...TWICE.flatMap((n) => leaving(foot, n, 0, n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, 0, { heel: "land2", toes: "land2" }),
+      ...setCase.TWICE.flatMap((n) => leaving(foot, n, 0, n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, 0, { heel: "land2", toes: "land2" }),
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood1", to: "low2" }, { bodies: ["a"], from: "stood2", to: null }],
-    also: TWICE.flatMap((n) => [...seen(n, knee), ...SIDES.map((foot) => legSeen.levelThigh(foot, `set/air${n}`, 25))]),
+    also: setCase.TWICE.flatMap((n) => [...seen(n, knee), ...SIDES.map((foot) => legSeen.levelThigh(foot, `set/air${n}`, 25))]),
   });
 }
 
@@ -155,8 +155,6 @@ function seen(n: number, [least, most]: readonly [number, number]): readonly IAu
     promised(`the ${side} foot is in the air at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: limbs.leg(0.054) }),
   ]);
 }
-
-const TWICE: readonly number[] = [1, 2];
 
 /** Seconds in the air, of a step down and of the stand between two jumps. */
 const FLIGHT: number = 0.45;

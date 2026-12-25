@@ -1,7 +1,8 @@
 import { AutoMovieArchetypePillow, AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -20,6 +21,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { chestLifted } from "./chestLifted";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -41,7 +43,6 @@ import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
 import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
-import { shoulders } from "../../../internal/expression/shoulders";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ON_FACE } from "./ON_FACE";
 
@@ -122,20 +123,20 @@ function seatedMoods(): readonly IStagedCase[] {
     }),
     // The head in both hands, over elbows on the knees.
     sits("idle-seated-head-in-hands", DINING, {
-      pose: { chest: limbs.legs({ y: -0.13, z: 0.3 }), hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.flatMap((side) => [lies(`${side}Elbow`, `${side}Knee`, 70), lies(`${side}Palm`, `${side}Temple`, 70)]) },
+      pose: { chest: limbs.legs({ y: -0.13, z: 0.3 }), hands: onSides.EASED, meets: SIDES.flatMap((side) => [lies(`${side}Elbow`, `${side}Knee`, 70), lies(`${side}Palm`, `${side}Temple`, 70)]) },
       plays: [{ id: "rests", rest: { "neck.flexion": 14, "head.flexion": 10, ...FACES.defeated } }],
       also: SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Temple`, ["set/settled", "set/kept"], { most: limbs.arm(0.051) })),
     }),
     // The chin on the right hand, whose elbow is over the thigh.
     sits("idle-seated-bored", DINING, {
-      pose: { chest: limbs.legs({ z: 0.1 }), hands: onSides({ fingers: FINGERS.eased }), meets: [lies("rightPalm", "chin", 70), lies("leftPalm", "leftThighFront")] },
-      plays: [{ id: "rests", rest: { "spine.flexion": 14, "neck.flexion": 4, ...dull } }, { id: "sighs", rest: lifted(10, 0), stirs: stir(lifted(10, 0), lifted(6, 8), [2.2, 0.8, 0.2, 0.9]) }],
+      pose: { chest: limbs.legs({ z: 0.1 }), hands: onSides.EASED, meets: [lies("rightPalm", "chin", 70), lies("leftPalm", "leftThighFront")] },
+      plays: [{ id: "rests", rest: { "spine.flexion": 14, "neck.flexion": 4, ...dull } }, { id: "sighs", rest: chestLifted(10, 0), stirs: stir(chestLifted(10, 0), chestLifted(6, 8), [2.2, 0.8, 0.2, 0.9]) }],
       also: [seen.apart("rightPalm", "chin", ["set/settled", "set/kept"], { most: limbs.arm(0.051) })],
     }),
     sits("idle-seated-formal", DINING, { pose: low, plays: [{ id: "rests", rest: { "chest.flexion": -4 } }], also: [joined, seen.bent("chest", "set/settled", -7, -2)] }),
     sits("idle-seated-exhausted", DINING, {
       pose: { chest: limbs.legs({ z: 0.09 }), ...ON_THIGHS },
-      plays: [{ id: "rests", rest: { "spine.flexion": 12, "neck.flexion": 12, "head.flexion": 10, ...FACES.panting } }, { id: "breathes", rest: lifted(14, 0), stirs: beats(lifted(14, 0), lifted(9, 8), { after: 0, count: 2, seconds: 60 / 26 }) }],
+      plays: [{ id: "rests", rest: { "spine.flexion": 12, "neck.flexion": 12, "head.flexion": 10, ...FACES.panting } }, { id: "breathes", rest: chestLifted(14, 0), stirs: beats(chestLifted(14, 0), chestLifted(9, 8), { after: 0, count: 2, seconds: 60 / 26 }) }],
       also: [...laid, seen.bent("head", "set/settled", 7, 13)],
     }),
   ];
@@ -168,7 +169,7 @@ function slouches(): IStagedCase {
 function sprawls(legs: "stretched" | "crossed"): IStagedCase {
   return sits(`idle-sofa-sprawl-${legs}`, SOFA, {
     settles: 0.9, leaves: 0.8, lasts: 6.7, legs: legsOut(legs), bears: [backed()],
-    pose: { chest: limbs.legs({ z: -0.14 }), hands: onSides({ fingers: FINGERS.eased }), meets: [["leftPalm", facing(shifted(onPart(SEAT, "backTopDrape"), { x: 0.15 })), tilted(40)], lies("rightPalm", "rightThighFront")] },
+    pose: { chest: limbs.legs({ z: -0.14 }), hands: onSides.EASED, meets: [["leftPalm", facing(shifted(onPart(SEAT, "backTopDrape"), { x: 0.15 })), tilted(40)], lies("rightPalm", "rightThighFront")] },
     also: [...legsSeen(legs), seen.apart("leftPalm", onPart(SEAT, "backTopDrape"), ["set/settled", "set/kept"], { most: 0.2 })],
   });
 }
@@ -200,7 +201,7 @@ function hugsKnees(chin: boolean): IStagedCase {
   return satCase(`idle-floor-hug-knees${chin ? "-chin" : ""}`, { on: { x: 0, y: 0, z: 0 }, ahead: 48 }, idleCase.setOf({
     settles: 0.9, leaves: 0.8, lasts: 6.7, balanced: [], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, onPart("ground", "top"))],
     pose: {
-      chest: limbs.legs({ z: chin ? 0.15 : 0.09 }), hands: onSides({ fingers: FINGERS.eased }),
+      chest: limbs.legs({ z: chin ? 0.15 : 0.09 }), hands: onSides.EASED,
       meets: [lies("leftPalm", "rightShin", 60), lies("rightPalm", "leftShin", 60), ...(chin ? [lies("chin", "leftKnee", 80)] : [])],
     },
     plays: [{ id: "bows", rest: { "spine.flexion": 12, "chest.flexion": 10 } }],
@@ -210,11 +211,6 @@ function hugsKnees(chin: boolean): IStagedCase {
       ...(chin ? [seen.apart("chin", "leftKnee", ["set/settled", "set/kept"], { most: limbs.leg(0.032) })] : []),
     ],
   }));
-}
-
-/** Degrees of the chest ahead and of the shoulders up. */
-function lifted(chest: number, up: number): playRows.IShown {
-  return { "chest.flexion": chest, ...shoulders({ up }) };
 }
 
 function lying(): readonly IStagedCase[] {
@@ -230,7 +226,7 @@ function lying(): readonly IStagedCase[] {
     lain("awakeCalm", [{ id: "rests", rest: FACES.content }], [seen.moved("crown", "rests/key0", ["rests/key1", "rests/key2"], { most: limbs.leg(0.021) })]),
     // To both sides, and one deep breath.
     lain("awakeRestless", [
-      { id: "rolls", rest, stirs: [...stir(rest, rolled(14, 18), [0.3, 0.5, 0.2, 0.4]), ...stir(rest, rolled(-14, -18), [0.3, 0.5, 0.2, 0.4])] }, { id: "sighs", rest: lifted(0, 0), stirs: stir(lifted(0, 0), lifted(-4, 6), [2.9, 0.8, 0.2, 0.8]) },
+      { id: "rolls", rest, stirs: [...stir(rest, rolled(14, 18), [0.3, 0.5, 0.2, 0.4]), ...stir(rest, rolled(-14, -18), [0.3, 0.5, 0.2, 0.4])] }, { id: "sighs", rest: chestLifted(0, 0), stirs: stir(chestLifted(0, 0), chestLifted(-4, 6), [2.9, 0.8, 0.2, 0.8]) },
     ], [seen.turned("head", "chest", "rolls/key3", { least: 20, most: 40 }), seen.turned("head", "chest", "rolls/key7", { least: -40, most: -20 })]),
     lounges(),
   ];
@@ -239,7 +235,7 @@ function lying(): readonly IStagedCase[] {
 /** On the ground on the back. A head that rolls takes the place that bears it along, and a part that is left out may come up. */
 function stays(free: readonly string[]): IAutoMovieStagingGroup {
   const [first, ...others] = ["seat", "upperBack", "headBack", "leftHeel", "rightHeel"].filter((part) => !free.includes(part)).map((part) => ({
-    a: onPart("ground", "top"), b: onPart("a", part), hold: part === "headBack" ? { ...FREELY, ...ON_FACE } : { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN },
+    a: onPart("ground", "top"), b: onPart("a", part), hold: part === "headBack" ? { ...OPEN_TURNS, ...ON_FACE } : { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN },
   }));
   return AutoMovieMotionContact.bear({ id: "a lies", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [first!, ...others] });
 }
@@ -270,7 +266,7 @@ function behind(side: AutoMovieBodySide) {
 function turnsOn(name: string, seconds: number, { swivel, recline, does }: { readonly swivel: readonly (readonly [when: number, degrees: number])[]; readonly recline: number; readonly does: () => readonly IAutoMovieStagingStatement[] }): IStagedCase {
   const [first, ...others] = swivel.map(([when, value]) => ({ when, values: [{ of: "swivel", value }] as const }));
   const toes = ([side, ...rest]: readonly [AutoMovieBodySide, ...AutoMovieBodySide[]]) => {
-    const ball = (one: AutoMovieBodySide) => ({ a: onPart("ground", "top"), b: onPart("a", `${one}ToePads`), hold: { ...keptFrom(STAGE_START), turnX: OPEN, turnY: OPEN, turnZ: OPEN } });
+    const ball = (one: AutoMovieBodySide) => ({ a: onPart("ground", "top"), b: onPart("a", `${one}ToePads`), hold: { ...keptFrom(STAGE_START), ...OPEN_TURNS } });
     return [ball(side), ...rest.map(ball)] as const;
   };
   return companyCase(name, {
@@ -316,4 +312,3 @@ function greets(): IStagedCase {
 }
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, setCase.BEGIN);
-const FREELY: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

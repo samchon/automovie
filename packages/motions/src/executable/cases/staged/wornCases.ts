@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFingerRing, AutoMovieArchetypeNecktie, AutoMovieArchetypeSpectacles, AutoMovieArchetypeWatch } from "@automovie/archetypes";
-import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -14,6 +14,7 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
@@ -40,8 +41,6 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 export function wornCases(): readonly IStagedCase[] {
   return [...glasses(), ...hats(), ...ties(), ring(), ...watches()];
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** A worn thing that one hand, or both, moves to another place on the body. */
 interface IAdjusted {

@@ -6,7 +6,9 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
+import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { limbs } from "./limbs";
@@ -19,24 +21,23 @@ import { HANGING } from "../../../internal/whole-body/HANGING";
 export function evadeCases(): readonly IStagedCase[] {
   return [
     setCase("evade-lean-back", {
-      positions: [LEANS, BACK], contacts: stanceWay.into({ pose: { hips: {}, arms: HANGING } }).on(null), balanced: [{ bodies: ["a"], from: "begin", to: null }], also: leaned("set/still"),
+      positions: [LEANS, BACK], contacts: stanceWay.into({ pose: { hips: {}, arms: HANGING } }).on(null), balanced: ALWAYS, also: leaned("set/still"),
     }),
     dodge("evade-dodge", "right"), dodge("evade-dodge-turning", "right", { turn: 30 }), dodge("evade-dodge-left", "left"), dodge("evade-dodge-left-turning", "left", { turn: -30 }),
     ...SIDES.map((side) => dodge(`evade-dodge-guarded-${side}`, side, { guarded: true })),
     dodge("evade-startle-to-dodge", "right", { before: [
       { name: "startle", arrives: 0.2, hips: limbs.legs({ y: -0.054, z: -0.065 }), chest: { z: 0 }, arms: HANGING, hands: FACE }, { name: "eased", arrives: 0.4, hips: {}, arms: HANGING },
-      { name: "flinch", arrives: 0.2, hips: limbs.legs({ y: -0.032, z: -0.043 }), chest: { z: 0 }, arms: HANGING, hands: onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.207, 0.345, 0.414), fingers: UPWARD, palm: INWARD } }) }, { name: "again", arrives: 0.4, hips: {}, arms: HANGING },
+      { name: "flinch", arrives: 0.2, hips: limbs.legs({ y: -0.032, z: -0.043 }), chest: { z: 0 }, arms: HANGING, hands: onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.207, 0.345, 0.414), fingers: UPWARD, palm: handAt.INWARD } }) }, { name: "again", arrives: 0.4, hips: {}, arms: HANGING },
       LEANS, BACK,
     ] }),
   ];
 }
 
 const UPWARD = { x: 0, y: 1, z: 0.2 } as const;
-const INWARD = { x: -1, y: 0, z: 0 } as const;
 
 /** Both fists before the cheeks, and before the jaw in a guard. */
-const FACE: setCase.IPosition["hands"] = onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.155, 0.586, 0.276), fingers: UPWARD, palm: INWARD } });
-const GUARD: setCase.IPosition["hands"] = onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.19, 0.466, 0.517), fingers: UPWARD, palm: INWARD } });
+const FACE: setCase.IPosition["hands"] = onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.155, 0.586, 0.276), fingers: UPWARD, palm: handAt.INWARD } });
+const GUARD: setCase.IPosition["hands"] = onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.19, 0.466, 0.517), fingers: UPWARD, palm: handAt.INWARD } });
 
 /** The trunk leans back by 14 degrees over hips that go back a little. */
 const LEANS: setCase.IPosition = { name: "leans", arrives: 0.25, hips: limbs.legs({ y: -0.011, z: -0.065 }), chest: limbs.legs({ z: -0.151 }), arms: HANGING };

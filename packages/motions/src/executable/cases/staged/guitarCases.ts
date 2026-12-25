@@ -18,6 +18,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
@@ -78,7 +79,7 @@ function chord(on: "lap" | "strap"): IStagedCase {
         : [inHand.holds("guitar", { a: onPart("guitar"), b: shifted(onPart("a", "chest"), { x: -0.08, y: -0.14, z: 0.17 }, FLAT) })]),
       AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, supports, voices: [first!, ...others], stance: UNSTATED }),
       handShown({ side: "left", shape: "rounded", from: STAGE_START, arrives: 0.3, lasts: null }), handShown({ shape: "eased", from: STAGE_START, arrives: 0.3, lasts: null }),
-      strokes("strums", at(STAGE_START.id, 0.3), [[-1, 0.4], [1, 0.35]], "right"),
+      strokes("strums", BEGIN, [[-1, 0.4], [1, 0.35]], "right"),
       promised("the hand goes down over the strings", here(), at("strums/end"), { type: "distance", from: onPart("guitar", "body"), to: onPart("a", "rightIndexPad"), along: AXES.up }, { most: -0.02 }),
     ],
   });
@@ -107,7 +108,7 @@ function song(name: string, style: "strum" | "fingerpick", { playing = "right", 
       inHand.holds("guitar", { a: onPart("guitar"), b: place }), handShown({ side: frets, shape: "rounded", from: STAGE_START, arrives: 0.4, lasts: null }), handShown({ side: playing, shape: style === "strum" ? "eased" : "rounded", from: STAGE_START, arrives: 0.4, lasts: null }),
       AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, supports: [], voices: [first!, ...others], stance: UNSTATED }),
       ...(style === "fingerpick" ? [] : [
-        strokes("comes", at(STAGE_START.id, 0.3), [[-1, LEAD - 0.3 - beat / 4]], playing),
+        strokes("comes", BEGIN, [[-1, LEAD - 0.3 - beat / 4]], playing),
         AutoMovieMotionReach.repeat({
           id: "strums", location: here(), from: at("comes/end"), touches: [], period: { least: beat, most: beat }, count: 8,
           places: [stroke(1, 0.5, playing), stroke(-1, 1, playing)],

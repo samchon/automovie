@@ -7,6 +7,7 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
@@ -23,7 +24,6 @@ import { bounded } from "../../../internal/statement/bounded";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
-type IPose = Omit<setCase.IPosition, "name" | "arrives">;
 type IHands = Pick<setCase.IPosition, "hands" | "meets">;
 
 /**
@@ -42,7 +42,7 @@ export namespace idleCase {
     readonly lasts?: number;
 
     /** Where the hips, the chest and the hands are, counted from the begin. As at the begin when absent. */
-    readonly pose?: Partial<IPose>;
+    readonly pose?: Partial<setCase.IPose>;
 
     /** Positions between, which differ from the pose by what they state. */
     readonly moves?: readonly IMove[];
@@ -61,7 +61,7 @@ export namespace idleCase {
   }
 
   /** A position on the way. */
-  export interface IMove extends Partial<IPose>, Pick<setCase.IPosition, "name" | "arrives"> {}
+  export interface IMove extends Partial<setCase.IPose>, Pick<setCase.IPosition, "name" | "arrives"> {}
 
   /** What shows in the attitude, and the rows between that depart from it. */
   export interface IPlay {
@@ -86,12 +86,12 @@ export namespace idleCase {
 
   /** The positions, contacts and acts, for a person who stands or sits at the begin. */
   export function setOf({ settles = 0.5, leaves = 0.5, lasts = 6, pose = {}, moves = [], plays = [], legs, bears = [], balanced = ALWAYS, beside, also = [] }: IIdle): setCase.ISet {
-    const rests: IPose = { hips: {}, arms: HANGING, ...pose };
-    const upright: IPose = { hips: {}, arms: HANGING };
+    const rests: setCase.IPose = { hips: {}, arms: HANGING, ...pose };
+    const upright: setCase.IPose = { hips: {}, arms: HANGING };
     const between: number = lasts - settles - leaves;
     const kept: number = between - moves.reduce((sum, { arrives }) => sum + arrives, 0);
     const share: number = legs === undefined ? 1 : 0.5;
-    const passing = (name: string, body: IPose, seconds: number): readonly setCase.IPosition[] => legs === undefined ? [] : [{ ...body, name, arrives: seconds / 2, feet: legs.through }];
+    const passing = (name: string, body: setCase.IPose, seconds: number): readonly setCase.IPosition[] => legs === undefined ? [] : [{ ...body, name, arrives: seconds / 2, feet: legs.through }];
     return {
       ...(beside === undefined ? {} : { beside }), balanced,
       positions: [
@@ -130,15 +130,15 @@ export namespace idleCase {
   }
 
   /** Each hand on the outside of the other upper arm. */
-  export const CROSSED: IHands = { hands: onSides({ fingers: FINGERS.eased }), meets: [lies("leftPalm", "rightUpperArmOuter"), lies("rightPalm", "leftUpperArmOuter")] };
+  export const CROSSED: IHands = { hands: onSides.EASED, meets: [lies("leftPalm", "rightUpperArmOuter"), lies("rightPalm", "leftUpperArmOuter")] };
 
   /** Both palms on the back of the head. */
   export const BEHIND_HEAD: IHands = {
-    hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => [`${side}Palm`, facing(onPart("a", "headBack")), { ...tilted(50), x: bounded(0.06) }] as const),
+    hands: onSides.EASED, meets: SIDES.map((side) => [`${side}Palm`, facing(onPart("a", "headBack")), { ...tilted(50), x: bounded(0.06) }] as const),
   };
 
   /** Both palms on the front of the thighs. */
-  export const ON_THIGHS: IHands = { hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => lies(`${side}Palm`, `${side}ThighFront`)) };
+  export const ON_THIGHS: IHands = { hands: onSides.EASED, meets: SIDES.map((side) => lies(`${side}Palm`, `${side}ThighFront`)) };
 
   /** One hand in the other before the body, so far beside the height of the chest and ahead of it. */
   export function clasped(up: sized.ILength = 0, ahead: sized.ILength = limbs.arm(0.42), right: NonNullable<handCase.IHand["fingers"]> = FINGERS.clasped): IHands {
@@ -148,5 +148,3 @@ export namespace idleCase {
     };
   }
 }
-
-const ALWAYS: setCase.ISet["balanced"] = [{ bodies: ["a"], from: "begin", to: null }];

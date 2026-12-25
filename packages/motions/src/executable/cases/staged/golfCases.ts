@@ -2,7 +2,6 @@ import { AutoMovieArchetypeGolfClub, AutoMovieArchetypeGolfTee } from "@automovi
 import type { IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
-import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -117,7 +116,7 @@ function clubOf(kind: "driver" | "putter"): IPlacedModel {
 
 /** The sole of the club may brush the grass, and the ball bounces on it. */
 function onGrass(): readonly IAutoMovieStagingStatement[] {
-  return [metBy(["club"], ["ground"], { type: "pass" }), metBy(["ball"], ["ground"], { type: "solid" })];
+  return [metBy(["club"], ["ground"], { type: "pass" }), ballAct.LANDS];
 }
 
 const [FACE, GRIP] = [onPart("club", "face"), onPart("club", "primaryGrip")];
@@ -130,6 +129,5 @@ const TEE: number = 0.0214;
 /** The middle of the ball on its tee. */
 const BALL: bodyWish.IPlace = { ...v(0.2, TEE + ballAct.RADIUS.golf, 0.82), by: "scene" };
 
-const SOME = bounded(12);
 const PLACE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
-const NEARLY: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };
+const NEARLY: IAutoMovieDirections = propAct.within(12);

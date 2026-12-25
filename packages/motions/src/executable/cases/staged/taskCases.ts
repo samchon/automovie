@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCar, AutoMovieArchetypeCraftTool, AutoMovieArchetypeKerb, AutoMovieArchetypeRake, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWall, AutoMovieArchetypeWoodStock } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -19,6 +19,7 @@ import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { bounded } from "../../../internal/statement/bounded";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -49,8 +50,6 @@ import { stick } from "./stick";
 export function taskCases(): readonly IStagedCase[] {
   return [paints(), hoes(), vacuums(), bandages(), sews(), knits(), laysBrick(), carriesPlank(), worksBelow(), placesPalms()];
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** A tool in the right hand whose end is brought to the first place of its line and then follows it. */
 interface ILined extends Pick<companyCase.ICompany, "persons"> {

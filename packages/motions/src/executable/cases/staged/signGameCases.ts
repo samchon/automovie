@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -10,6 +10,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -102,7 +103,6 @@ function shows(person: string, channels: readonly [string, ...string[]]): IAutoM
   });
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const FINGERS_SHOWN = ["Index", "Middle", "Ring", "Little"] as const;
 
 /** Metres over the joint of the chest between which a fist beats. */

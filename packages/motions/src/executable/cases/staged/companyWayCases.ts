@@ -20,6 +20,7 @@ import { AutoMovieMotionSocial } from "../../../templates/interaction/social/Aut
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -47,7 +48,6 @@ export function companyWayCases(): readonly IStagedCase[] {
   return [squeezed(), yields(), pushes(), attends(true), attends(false), taken(), peeks(), listens()];
 }
 
-const BEGIN = at(STAGE_START.id, 0.3);
 const GAIT = { step: 0.3, seconds: 0.5, steps: 6 } as const;
 
 /** The trunk turns by some degrees to the left over both of its joints. */

@@ -15,6 +15,7 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
@@ -23,6 +24,7 @@ import { footing } from "./footing";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { onSides } from "./onSides";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -95,7 +97,7 @@ interface IPerch {
 /** Down onto the wall behind the person, two seconds there, and up again. */
 function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses, stays = false }: IPerch): IStagedCase {
   const seat = { y: -0.03, z: PERCH } as const;
-  const sits = { over: seat, hips: {}, chest: limbs.metres({ x: aside, z: ahead }), arms: HANGING, hands: FREE, meets } as const;
+  const sits = { over: seat, hips: {}, chest: limbs.metres({ x: aside, z: ahead }), arms: HANGING, hands: onSides.FREE, meets } as const;
   const far: number = crosses === "right" ? 1 : -1;
   const place = { x: crosses === undefined ? 0 : far * 0.22 - (0.09 * outOf(crosses)), z: 0.1 } as const;
   const feet = (side: AutoMovieBodySide): readonly AutoMovieMotionPassage.ICourse.IContact[] => side !== crosses
@@ -152,7 +154,7 @@ function propped(foot: AutoMovieBodySide, bends: boolean): IStagedCase {
         footing(`${foot}${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`${foot}${part}`, { y: BOX, z: 0.31 }, { from: "placed", to: "leaves", sets: "lifts" }), footing(`${foot}${part}`, {}, { from: "down", to: null, sets: "lowers" }),
       ]),
     ],
-    balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    balanced: ALWAYS,
     beside: () => [inHand.lying(AutoMovieArchetypePlyoBox.create({ location: here(), id: "step", height: BOX, width: 0.7, depth: 0.55, mass: 19 }), { at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
     also: [
       seen.past(`${foot}Sole`, onPart("step", "top"), AXES.up, ["set/placed", "set/relax"], { least: -0.02, most: 0.02 }),
@@ -172,9 +174,6 @@ function braces(side: AutoMovieBodySide): IMeets[number] {
   return [`${side}Palm`, facing(place), tilted(30)];
 }
 
-
-/** The hands go to what they touch. */
-const FREE: NonNullable<IPosition["hands"]> = { left: {}, right: {} };
 const IN_POCKETS: IMeets = SIDES.map((side) => rests(`${side}Palm`, `${side}PocketFront`));
 
 /** Metres of the top of the low wall and of the box over the ground, and of the hips behind the feet on the wall. */

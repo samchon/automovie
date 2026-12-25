@@ -5,7 +5,7 @@ import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
@@ -115,7 +115,7 @@ function turnedOver(): IStagedCase {
 
 /** A flat hand before the shoulder that looks at the other one, some arms up and ahead of there. */
 function before(up: number, ahead: number): handAt.IPlace {
-  return { ...limbs.reach(0.23, up, 0.52 + ahead), fingers: { x: 0, y: 0.4, z: 1 }, palm: { x: -1, y: 0, z: 0 } };
+  return { ...limbs.reach(0.23, up, 0.52 + ahead), fingers: { x: 0, y: 0.4, z: 1 }, palm: handAt.INWARD };
 }
 
 /** Degrees of the head beside an upright trunk. */

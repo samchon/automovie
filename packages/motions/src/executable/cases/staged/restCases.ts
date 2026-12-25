@@ -16,6 +16,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FACES } from "../../../internal/expression/FACES";
@@ -24,7 +25,7 @@ import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { onHip } from "./onHip";
@@ -57,7 +58,7 @@ export function restCases(): readonly IStagedCase[] {
 function resting(): readonly IStagedCase[] {
   const kept = (name: string, meets: readonly IMeet[], fingers: handCase.IStroke["hands"], also: readonly IAutoMovieStagingStatement[] = []): IStagedCase =>
     handCase(`rest-${name}`, { back: null, strokes: [{ arrives: 0.8, lasts: 1.5, hands: fingers, meets }], also });
-  const eased: handCase.IStroke["hands"] = onSides({ fingers: FINGERS.eased });
+  const eased: handCase.IStroke["hands"] = onSides.EASED;
   const pocket: IMeet = lies("leftPalm", "leftPocketFront");
   return [
     kept("pocket-and-side", [pocket], onSides({ fingers: FINGERS.eased }, ["left"])),
@@ -94,7 +95,7 @@ function placing(): readonly IStagedCase[] {
       strokes: [{ arrives: 0.8, lasts: 1.5, hands: { right: { fingers: FINGERS.eased } }, meets: [["rightPalm", facing(onPart("b", "leftShoulderTop")), tilted(50)]] }],
     }),
     seated(handCase("rest-seated-hands-on-lap", {
-      back: null, strokes: [{ arrives: 0.9, lasts: 1.5, hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => lies(`${side}Palm`, `${side}ThighFront`)) }],
+      back: null, strokes: [{ arrives: 0.9, lasts: 1.5, hands: onSides.EASED, meets: SIDES.map((side) => lies(`${side}Palm`, `${side}ThighFront`)) }],
     })),
   ];
 }
@@ -130,10 +131,10 @@ function folding(): readonly IStagedCase[] {
 /** Both palms on the hips, over feet that stay. */
 function akimbo(): readonly IStagedCase[] {
   const planted = (name: string, [arrives, lasts, back]: readonly [number, number, number | null], pose: Pick<setCase.IPosition, "hips" | "chest">, wears: playRows.IShown, { thumbs = "back", also = [] }: { readonly thumbs?: "back" | "ahead"; readonly also?: readonly IAutoMovieStagingStatement[] } = {}): IStagedCase => {
-    const hipped = { ...pose, arms: HANGING, hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => onHip(side, thumbs)) } as const;
+    const hipped = { ...pose, arms: HANGING, hands: onSides.EASED, meets: SIDES.map((side) => onHip(side, thumbs)) } as const;
     return setCase(`rest-hands-on-hips-${name}`, {
       positions: [{ ...hipped, name: "stroke", arrives }, { ...hipped, name: "leaves", arrives: lasts }, ...(back === null ? [] : [{ name: "home", arrives: back, hips: {}, arms: HANGING }])],
-      contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: [{ bodies: ["a"], from: "begin", to: null }],
+      contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: ALWAYS,
       also: [worn(wears, arrives, lasts, back), ...hipsSeen(thumbs), ...also],
     });
   };
@@ -151,14 +152,14 @@ function akimbo(): readonly IStagedCase[] {
 /** One foot goes out, the chest and the chin come up over hands on the hips, and the foot comes back. */
 function boast(): IStagedCase {
   const wears: playRows.IShown = { "chest.flexion": -12, "head.flexion": -10, ...shoulders({ ahead: -10 }), ...FACES.grin };
-  return apart("rest-boast-akimbo", { out: 0.18, load: 0.35, arrives: 0.5, lasts: 2.5, back: 0.6 }, { hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => onHip(side)) }, {
+  return apart("rest-boast-akimbo", { out: 0.18, load: 0.35, arrives: 0.5, lasts: 2.5, back: 0.6 }, { hands: onSides.EASED, meets: SIDES.map((side) => onHip(side)) }, {
     also: [worn(wears, 0.85, 2.5, 0.95), ...hipsSeen("back")],
   });
 }
 
 /** The hands go round the hips, meet at the small of the back and part again. */
 function behind(): readonly IStagedCase[] {
-  const eased: handCase.IStroke["hands"] = onSides({ fingers: FINGERS.eased });
+  const eased: handCase.IStroke["hands"] = onSides.EASED;
   const round = (moments: readonly string[]): readonly IAutoMovieStagingStatement[] => moments.flatMap((moment) => SIDES.map((side) =>
     promised(`the ${side} hand passes behind the hip at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("a", `${side}Hip`), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { most: 0 })));
   return [
@@ -228,7 +229,7 @@ function apart(name: string, { out, load, arrives, lasts, back }: IApart, shown:
       ...FOOT_PARTS.map((part) => footing(`right${part}`, {}, { from: "begin", to: null, sets: null })),
       ...left(0, { from: "begin", to: "loaded" }), ...left(out, { from: "stroke", to: "released" }), ...left(0, { from: "back", to: null }),
     ],
-    balanced: [{ bodies: ["a"], from: "begin", to: null }], also,
+    balanced: ALWAYS, also,
   });
 }
 
@@ -270,7 +271,7 @@ const HOLD: number = 2.5;
 const TOP: number = 0.92;
 
 /** A hand beside and behind its own hip, on its way behind the back. */
-const BEHIND_HIP: handAt.IPlace = { out: limbs.arm(0.43), up: limbs.arm(-0.57), ahead: limbs.arm(-0.28), fingers: { x: 0, y: -1, z: -0.2 }, palm: { x: -1, y: 0, z: 0 } };
+const BEHIND_HIP: handAt.IPlace = { out: limbs.arm(0.43), up: limbs.arm(-0.57), ahead: limbs.arm(-0.28), fingers: { x: 0, y: -1, z: -0.2 }, palm: handAt.INWARD };
 
 /** The upper hand of folded arms as it comes away. */
 const UNCROSSED: handAt.IPlace = { out: limbs.arm(0.17), up: limbs.arm(-0.03), ahead: limbs.arm(0.59), fingers: { x: -0.6, y: 0.2, z: 0.8 }, palm: { x: -0.4, y: -0.3, z: -0.6 } };

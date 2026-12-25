@@ -14,6 +14,7 @@ import { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
+import { propAct } from "./propAct";
 import { standingCase } from "./standingCase";
 import { still } from "../../../internal/expression/still";
 import { bounded } from "../../../internal/statement/bounded";
@@ -117,7 +118,7 @@ const BEGIN: number = 0.3;
 
 /** A hand in the air says the same within ten degrees. */
 const TEN = bounded(10);
-const NEARLY: IAutoMovieDirections = { turnX: TEN, turnY: TEN, turnZ: TEN };
+const NEARLY: IAutoMovieDirections = propAct.within(10);
 
 /** A tip points that way and may turn about itself. */
 const ALONG: IAutoMovieDirections = { turnX: TEN, turnZ: TEN };

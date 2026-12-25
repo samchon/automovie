@@ -12,6 +12,7 @@ import { FACES } from "../../../internal/expression/FACES";
 import { SIGNS } from "../../../internal/sign/SIGNS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
 import type { playRows } from "./playRows";
@@ -52,7 +53,7 @@ function bearings(): readonly IStagedCase[] {
 /** The fingers of an arm at ease point to the ground. */
 function hangs(side: AutoMovieBodySide, arrives: number, lasts: number): IAutoMovieStagingGroup {
   return AutoMovieMotionReach.look({
-    id: `${side} hangs`, location: here(), from: at(STAGE_START.id, 0.3), frame: onPart("a", `${side}Palm`), axis: AXES.ahead, toward: worldAt({ x: 0, y: -1000, z: 0 }), within: 15, arrives, lasts,
+    id: `${side} hangs`, location: here(), from: BEGIN, frame: onPart("a", `${side}Palm`), axis: AXES.ahead, toward: worldAt({ x: 0, y: -1000, z: 0 }), within: 15, arrives, lasts,
   });
 }
 

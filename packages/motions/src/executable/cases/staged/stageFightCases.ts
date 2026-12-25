@@ -10,6 +10,7 @@ import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -129,8 +130,6 @@ function struck(part: string): IAutoMovieFrameReference {
 function beside(part: string, off: number): IAutoMovieFrameReference {
   return shifted(fightAct.placeOf(struck(part)), { z: -off });
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 /** Metres between two who quarrel. */
 const NEAR: number = 0.52;

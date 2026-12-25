@@ -15,6 +15,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -39,7 +40,6 @@ export function textileCases(): readonly IStagedCase[] {
 }
 
 const { TOP } = workBench;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** Metres to the left, up from the bench and ahead, and the seconds since the place before. */
 type IStop = readonly [x: number, up: number, z: number, when: number];

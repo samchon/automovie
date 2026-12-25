@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBarrel, AutoMovieArchetypeBicycle, AutoMovieArchetypeHorse, AutoMovieArchetypeIceSkate, AutoMovieArchetypeMotorcycle, AutoMovieArchetypeSki } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
-import { OPEN } from "../../../internal/statement/OPEN";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -28,6 +28,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -241,7 +242,7 @@ function towed(): IStagedCase {
       ...SIDES.map((side) => AutoMovieMotionContact.hold({
         ...barGrip.join(side, { on: bar, radius: 0.015, x: 0.1 * outOf(side) }), id: `${side} hand holds the bar`, location: here(), from: STAGE_START, lead: 0, lasts: null, stance: UNSTATED,
       })),
-      propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: bounded(0.2), z: { type: "bounded", least: 0.3, most: 0.55 }, turnX: OPEN, turnY: OPEN, turnZ: OPEN })),
+      propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: bounded(0.2), z: { type: "bounded", least: 0.3, most: 0.55 }, ...OPEN_TURNS })),
       propAct.joins("rope is fast", STAGE_START, { a: onPart("rope", "car"), b: hitch, hold: propAct.ANYHOW }, null), propAct.joins("rope has the bar", STAGE_START, { a: onPart("rope", "bar"), b: onPart("bar"), hold: propAct.ANYHOW }, null),
       promised("the rider comes along", here(), at(STAGE_START.id, seconds), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.ahead }, { least: 5.5 }),
     ],
@@ -328,7 +329,6 @@ function horse(): IAutoMovieModelDeclaration {
   }, 1);
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 /** A drum of 30 gallons, which a knee goes over on each side. */
 const DRUM = { diameter: 0.46, height: 0.74, mass: 17 } as const;
 /** The weight of the rider presses the arch of a ski nearly flat. */

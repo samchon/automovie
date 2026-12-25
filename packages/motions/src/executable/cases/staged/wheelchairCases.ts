@@ -21,8 +21,10 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -163,7 +165,7 @@ function transferred(way: "out" | "in"): IStagedCase {
       ...OPENED.map(({ of, value }) => jointKept("chair", of, value)),
       AutoMovieMotionPassage.course({
         id: "goes over", location: here(), from: STAGE_START,
-        balanced: [{ bodies: ["a"], from: "begin", to: null }],
+        balanced: ALWAYS,
         beats: [
           beat("leaned", 0.3), beat("leadOver", 0.3, { sets: "leaned", named: [raised(lead)] }), beat("leadStands", 0.3), beat("otherOver", 0.35, { named: [raised(other)] }), beat("otherStands", 0.3),
           beat("braced", 0.6), beat("lifted", 0.35),
@@ -267,7 +269,6 @@ function chair(fixed: boolean, wheel?: number): IPlacedModel {
   });
 }
 
-const BEGIN = at(STAGE_START.id, 0.3);
 const OPENED = [{ of: "leftArmRelease", value: 0.1 }, { of: "footplateHingeLeft", value: 90 }, { of: "footplateHingeRight", value: 90 }] as const;
 /** Radius of the wheels of the read chair, and the metres between both tyres. */
 const WHEEL: number = 0.305;

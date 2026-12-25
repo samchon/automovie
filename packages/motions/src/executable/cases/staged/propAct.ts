@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -321,7 +322,7 @@ export namespace propAct {
   }
 
   /** Every turn open. */
-  export const ANYHOW: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+  export const ANYHOW: IAutoMovieDirections = OPEN_TURNS;
 
   /** All turns as those of the target. */
   export const SQUARE: IAutoMovieDirections = { turnX: ZERO, turnY: ZERO, turnZ: ZERO };

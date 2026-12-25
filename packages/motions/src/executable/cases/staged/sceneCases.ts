@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeDog, AutoMovieArchetypePlyoBox, AutoMovieArchetypePourVessel } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { after } from "../../../internal/statement/after";
@@ -18,6 +18,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -48,8 +49,6 @@ import { says } from "./says";
 export function sceneCases(): readonly IStagedCase[] {
   return [answered("look"), answered("still"), answered("acknowledge"), cleared(), clearedOnto(), glancedBack(), ...glancedOnTheWay(), turnedBack(), cameTo("touch"), cameTo("stand")];
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** Metres to the left, up and ahead of the origin, behind the right shoulder of whoever stands there, and beside a way ahead. */
 const BEHIND = { x: -1.5, y: 1.6, z: -1 } as const;

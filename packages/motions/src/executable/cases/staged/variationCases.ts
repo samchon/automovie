@@ -14,6 +14,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -74,7 +75,7 @@ function shownAgain(level: ILevel): IStagedCase {
       propAct.comes(palm, AutoMovieMotionVariation.offPlace({ target: mark, by: { x: place, y: place, z: place }, habit: HABIT, key: "mark" }), at(`shown${index}`)), propAct.comes(palm, worldAt({ x: -0.22, y: 1.05, z: 0.3 }), 0.35),
     ]);
     return [
-      ...moments.flat(), propAct.passes("shows", at(STAGE_START.id, 0.3), [first!, ...others]), propAct.shapes("opens", STAGE_START, "right", FINGERS.flat, 0.3, null),
+      ...moments.flat(), propAct.passes("shows", BEGIN, [first!, ...others]), propAct.shapes("opens", STAGE_START, "right", FINGERS.flat, 0.3, null),
       manner("a", ["shows", ...moments.flat().map(({ id }) => id)], 7),
       ...moments.map((_, index) => seen.apart(palm, mark, `shows/arrival${2 * index}`, { most: FARTHEST * Math.sqrt(3) * place })),
     ];
@@ -96,7 +97,7 @@ function rapped(level: ILevel): IStagedCase {
       const [first, ...others] = moments.map((_, index) => ({ on: AutoMovieMotionVariation.offPlace({ target: top, by: { x: place, z: place }, habit: HABIT, key: "board" }), when: at(`rap${index}`) }));
       return [
         ...moments.flat(), propAct.shapes("fist", STAGE_START, "right", FINGERS.fist, 0.4, null),
-        propAct.pressesAt("raps", at(STAGE_START.id, 0.3), knuckles, [first!, ...others], 0.08, { clear: 0.06, hold: propAct.nearly(35) }), manner("a", ["raps", ...moments.flat().map(({ id }) => id)], 11),
+        propAct.pressesAt("raps", BEGIN, knuckles, [first!, ...others], 0.08, { clear: 0.06, hold: propAct.nearly(35) }), manner("a", ["raps", ...moments.flat().map(({ id }) => id)], 11),
         ...moments.flatMap((_, index) => [AXES.left, AXES.up].map((along) => seen.past(knuckles, top, along, `raps/contact${index}`, { least: -half, most: half }))),
       ];
     },
@@ -112,7 +113,7 @@ function waved(): IStagedCase {
       const moments = AutoMovieMotionVariation.offMoment({ id: `raised ${person}`, location: here(), planned: at(STAGE_START.id, 0.9), by: ELITE.time, habit: HABIT, key: "raised" });
       const swings = Array.from({ length: 3 }, () => [hand(person, -0.42, 1.55, 0.2), hand(person, -0.3, 1.58, 0.2)]).flat();
       return [
-        ...moments, propAct.passes(`${person} waves`, at(STAGE_START.id, 0.3), [hand(person, -0.3, 1.58, at(`raised ${person}`)), ...swings]), manner(person, moments.map(({ id }) => id), 3),
+        ...moments, propAct.passes(`${person} waves`, BEGIN, [hand(person, -0.3, 1.58, at(`raised ${person}`)), ...swings]), manner(person, moments.map(({ id }) => id), 3),
         seen.past(onPart(person, "rightPalm"), onPart(person, "chest"), AXES.up, `${person} waves/arrival0`, { least: limbs.metre(0.1, person) }),
       ];
     }),

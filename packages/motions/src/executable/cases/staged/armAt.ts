@@ -1,6 +1,6 @@
 import type { IAutoMovieNumberLength } from "@automovie/interface";
 
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 
 /**
@@ -15,7 +15,7 @@ export function armAt(swing: number, elbow: number, out: number = 0.345): handAt
   return {
     // The upper arm and the lower one with the palm make the arm, whose shoulder is over the joint of the chest.
     ...limbs.reach(out, 0.345 - UPPER * Math.cos(upper) - (1 - UPPER) * Math.cos(lower), UPPER * Math.sin(upper) + (1 - UPPER) * Math.sin(lower)),
-    fingers: { x: 0, y: -Math.cos(lower), z: Math.sin(lower) }, palm: { x: -1, y: 0, z: 0 },
+    fingers: { x: 0, y: -Math.cos(lower), z: Math.sin(lower) }, palm: handAt.INWARD,
   };
 }
 

@@ -12,8 +12,8 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
 import { AutoMovieMotionJuggling } from "../../../templates/activity/exercise/AutoMovieMotionJuggling";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
-import { bounded } from "../../../internal/statement/bounded";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -38,7 +38,7 @@ export function jugglingCases(): readonly IStagedCase[] {
 function twoBalls(): IStagedCase {
   return standingCase("juggling-two-balls-31", 0.3 + PREPARES + 2 * PASS + 0.8, () => [
     AutoMovieMotionJuggling.juggle({
-      id: "juggle", location: here(), from: at(STAGE_START.id, 0.3), prepares: PREPARES, lasts: null, before: [], after: SIDES.map((side) => lying(side, ballOf(side))),
+      id: "juggle", location: here(), from: BEGIN, prepares: PREPARES, lasts: null, before: [], after: SIDES.map((side) => lying(side, ballOf(side))),
       stance: {
         ...UNSTATED, named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: handAt(side, OUTER), place: { x: 0, y: 0, z: 0 }, spread: { distance: 0.03, angle: 12 } })),
       },
@@ -95,5 +95,4 @@ const OUTER: handAt.IPlace = { ...limbs.reach(0.414, -0.207, 0.552), ...UPWARD }
 const INNER: handAt.IPlace = { ...limbs.reach(0.172, -0.207, 0.552), ...UPWARD };
 const LOW: handAt.IPlace = { ...limbs.reach(0.293, -0.293, 0.552), ...UPWARD };
 
-const SOME = bounded(20);
-const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };
+const LEVEL: IAutoMovieDirections = propAct.within(20);

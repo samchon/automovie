@@ -17,6 +17,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -45,7 +46,7 @@ export function reachCases(): readonly IStagedCase[] {
           seconds: 1.4, bodies: [GROUND, placed.body, load.body], declarations: [placed.declaration, load.declaration],
           statements: [
             AutoMovieMotionContact.hold({
-              id: "takes", location: here(), from: at(STAGE_START.id, 0.3), arrives: 0.8, lasts: null,
+              id: "takes", location: here(), from: BEGIN, arrives: 0.8, lasts: null,
               // The fingers lie across the bar, and the hand may turn round it.
               ...barGrip.join("right", { on: onPart("load", "rightGrip"), radius: 0.018 }), lead: 0,
               stance: { ...UNSTATED, bearings: feetStay("a"), balanced: ["a"] },
@@ -106,19 +107,19 @@ export function reachCases(): readonly IStagedCase[] {
     },
     // From near to a place where the arm alone is too short, and back again, over feet that stay.
     standingCase("reach-near-and-far", 3.2, () => [
-      propAct.passes("reaches", at(STAGE_START.id, 0.3), [propAct.comes(PALM, NEAR, 0.6), propAct.comes(PALM, fromChest({ x: -0.2, y: 0, z: 0.85 }), 0.8), propAct.comes(PALM, NEAR, 0.8)]),
+      propAct.passes("reaches", BEGIN, [propAct.comes(PALM, NEAR, 0.6), propAct.comes(PALM, fromChest({ x: -0.2, y: 0, z: 0.85 }), 0.8), propAct.comes(PALM, NEAR, 0.8)]),
       seen.moved("chest", "reaches/arrival0", "reaches/arrival1", { least: limbs.leg(0.054) }, AXES.ahead), seen.moved("chest", "reaches/arrival1", "reaches/arrival2", { most: limbs.leg(-0.054) }, AXES.ahead),
     ]),
     // The palm comes down to the ground beside the toes.
     standingCase("reach-floor", 2.8, () => [
-      propAct.passes("reaches", at(STAGE_START.id, 0.3), [propAct.comes(PALM, worldAt({ x: -0.2, y: 0.03, z: 0.4 }), 1.1)]), propAct.home(at("reaches/end", 0.2), "right", 1),
+      propAct.passes("reaches", BEGIN, [propAct.comes(PALM, worldAt({ x: -0.2, y: 0.03, z: 0.4 }), 1.1)]), propAct.home(at("reaches/end", 0.2), "right", 1),
       seen.moved("hips", STAGE_START.id, "reaches/arrival0", { most: limbs.leg(-0.054) }, AXES.up),
     ]),
     // The arm goes round somebody who stands before the person and looks the same way.
     companyCase("reach-round-from-behind", {
       seconds: 2.4, persons: [{ id: "a" }, { id: "b", person: "f-small", at: { x: 0, y: 0, z: 0.4 } }],
       does: () => [
-        propAct.passes("goes out", at(STAGE_START.id, 0.3), [propAct.comes(PALM, fromChest({ x: -0.38, y: 0, z: 0.1 }, "b"), 0.4)]),
+        propAct.passes("goes out", BEGIN, [propAct.comes(PALM, fromChest({ x: -0.38, y: 0, z: 0.1 }, "b"), 0.4)]),
         propAct.presses("lies", at("goes out/end"), "rightPalm", [[onPart("b", "sternum"), 0.45, 0.6]], { clear: 0.04, hold: propAct.nearly(50) }),
         seen.past(PALM, onPart("b", "chest"), AXES.ahead, "lies/contact0", { least: limbs.metre(0.03, "b") }),
       ],
@@ -132,7 +133,7 @@ export function reachCases(): readonly IStagedCase[] {
         return {
           seconds: 1.4, bodies: [GROUND, placed.body, load.body], declarations: [placed.declaration, load.declaration], misses: ["reaches/way/arrives"],
           statements: [AutoMovieMotionReach.bring({
-            id: "reaches", location: here(), from: at(STAGE_START.id, 0.3), arrives: 0.8, end: onPart("a", "rightPalm"), target: onPart("load", "rightGrip"),
+            id: "reaches", location: here(), from: BEGIN, arrives: 0.8, end: onPart("a", "rightPalm"), target: onPart("load", "rightGrip"),
             stance: { ...UNSTATED, bearings: feetStay("a"), balanced: ["a"] },
           })],
         };

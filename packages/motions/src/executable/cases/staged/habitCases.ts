@@ -15,6 +15,7 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
@@ -98,7 +99,7 @@ function ties(): readonly IStagedCase[] {
     const holds = { fingers: GATHERING, at: placed(height, 0.09) };
     return handCase(`habit-tie-hair-mimed-${height}`, {
       strokes: [
-        { arrives: 0.5, hands: onSides({ fingers: FINGERS.eased, at: { from: "head", out: limbs.arm(0.16), up: limbs.arm(0.17), ahead: limbs.arm(0.05), fingers: { x: -0.1, y: 0.7, z: -0.7 }, palm: { x: -1, y: 0, z: 0 } } }) },
+        { arrives: 0.5, hands: onSides({ fingers: FINGERS.eased, at: { from: "head", out: limbs.arm(0.16), up: limbs.arm(0.17), ahead: limbs.arm(0.05), fingers: { x: -0.1, y: 0.7, z: -0.7 }, palm: handAt.INWARD } }) },
         { arrives: 0.8, lasts: 0.3, hands: onSides(holds) }, ...wound(height, 2).map(([place, arrives]): handCase.IStroke => ({ arrives, hands: { left: holds, right: { fingers: GATHERING, at: place } } })),
         { arrives: 0.25, lasts: 0.2, hands: onSides({ fingers: GATHERING, at: placed(height, 0.23) }) },
       ],
@@ -113,7 +114,7 @@ function ties(): readonly IStagedCase[] {
     seconds: 6.3, tables: [tableAt({ x: -0.2, y: lies.y, z: 0.5 })], things: () => [placeModel({ declaration: create({ location: here(), id: "tie", kind: "scrunchie", ...REFERENCE.scrunchie }), at: lies })],
     does: () => [
       propAct.shapes("gathers", STAGE_START, "left", GATHERING, 0.8, at("draws/end")),
-      propAct.brings("holds the tail", at(STAGE_START.id, 0.3), [palm("left", placed("mid", 0.09), 0.8)], at("draws/begin")),
+      propAct.brings("holds the tail", BEGIN, [palm("left", placed("mid", 0.09), 0.8)], at("draws/begin")),
       propAct.takes({
         id: "takes", from: at("holds the tail/brought"), thing: "tie", lies: worldAt(lies), arrives: 0.7, holds: at("winds/end"), grip: gripOf({ on: onPart("tie", "rightStretchGrip") }),
       }),
@@ -298,7 +299,7 @@ function wipes(): readonly IStagedCase[] {
       does: () => [
         // The face of the cloth that dabs looks away from the palm.
         inHand.pinched("cloth", { site: "grip", out: AXES.down, fingers: AXES.back }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.3, null),
-        propAct.passes("wipes", at(STAGE_START.id, 0.3), [first!, ...others]), propAct.home(at("wipes/end")),
+        propAct.passes("wipes", BEGIN, [first!, ...others]), propAct.home(at("wipes/end")),
         playRows("wears", 0.3, [[0, still(wears)], [0.5, wears], [Math.max(seconds - 0.5, 0.1), wears], [0.5, still(wears)]]),
       ],
     });

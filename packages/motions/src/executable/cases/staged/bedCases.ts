@@ -14,6 +14,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -125,7 +126,7 @@ function pullsUp(): IStagedCase {
   const held = (side: AutoMovieBodySide, own: 1 | -1): IHeld => ({ site: `${side}Hem`, high: limbs.arms({ x: 0.31 * own, y: 0.45, z: -0.43 }), fingers: { x: -0.8 * own, y: 0, z: 0.6 } });
   return companyCase("bed-pull-blanket-self", {
     seconds: 3.4, persons: [], things: (person) => [bed({ x: 0, y: 0, z: 0 }), liesOnBack.placed({ id: "a", person, at: { x: 0, y: HEIGHT, z: 0.1 } })], boxes: [blanket()],
-    does: () => [liesOnBack.stays("a", SURFACE), ...draws(at(STAGE_START.id, 0.3), { left: held("left", 1), right: held("right", -1) })],
+    does: () => [liesOnBack.stays("a", SURFACE), ...draws(BEGIN, { left: held("left", 1), right: held("right", -1) })],
   });
 }
 

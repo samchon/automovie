@@ -9,6 +9,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
@@ -32,7 +33,7 @@ function led(side: AutoMovieBodySide, seconds: number, closes: number): IStagedC
   const [other, own] = [right ? "left" as const : "right" as const, right ? -1 : 1];
   const [ring, taken, end] = [onPart("dog", "lead"), onPart("cord", "taken"), onPart("cord", "end")];
   const { a: pads, b: ends } = gripOf({ side: other, on: worldAt({ x: -0.2 * own, y: 1, z: 0.3 }), fingers: AXES.ahead });
-  const [from, raised] = [at(STAGE_START.id, 0.3), worldAt({ x: 0.1 * own, y: 0.95, z: 0.34 })];
+  const [from, raised] = [BEGIN, worldAt({ x: 0.1 * own, y: 0.95, z: 0.34 })];
   return companyCase(`lead-hold-${side}-${seconds}s`, {
     seconds: 0.3 + seconds + 0.3,
     // The ring is on the left side of the dog, so a dog on the left faces the handler's back.

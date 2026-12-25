@@ -1,6 +1,7 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -18,11 +19,11 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { ballAct } from "./ballAct";
 import { ballGrip } from "./ballGrip";
+import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
-import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 
 /**
@@ -43,14 +44,14 @@ export function dribbles(side: AutoMovieBodySide, count: number): readonly IAuto
   return [
     inHand.holds("ball", ballGrip.join(side, on), at("dribble/thrown")), propAct.shapes("the hand opens", STAGE_START, side, FINGERS.cupped, 0.3, null),
     AutoMovieMotionJuggling.juggle({
-      id: "dribble", location: here(), from: at(STAGE_START.id, 0.3), prepares: 0.6, before: [], after: [lies], lasts: null,
+      id: "dribble", location: here(), from: BEGIN, prepares: 0.6, before: [], after: [lies], lasts: null,
       pattern: {
         period: { least: BOUNCE, most: BOUNCE }, count, places: [palmAt(CATCH, 0.98), palmAt((1 + CATCH) / 2, 1.04), palmAt(1, 0.92)],
         touches: [{ ...grounds, from: GROUND, to: GROUND + 0.0125, sets: null }, { ...lies, from: CATCH, to: 1, sets: null }],
       },
       stance: { ...UNSTATED, named: [{ frame: palm, in: bodyWish.aimed("a", { x: 0.34 * out, y: 0.92, z: 0.32 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 }), place: { x: 0, y: 0, z: 0 }, spread: { distance: 0.03, angle: 15 } }] },
     }),
-    bodyWish.goes("the hips sink", "a", undefined, { at: at("dribble/thrown"), from: at(STAGE_START.id, 0.3) }, { y: 0.84, z: -0.06 }), metBy(["ball"], ["ground"], { type: "solid" }),
+    bodyWish.goes("the hips sink", "a", undefined, { at: at("dribble/thrown"), from: BEGIN }, { y: 0.84, z: -0.06 }), ballAct.LANDS,
     ...["dribble/thrown", "dribble/caught"].map((when) => seen.apart(ball, palm, when, { most: ballAct.RADIUS.basketball + 0.02 })), seen.past(ball, "hips", { x: out, y: 0, z: 0 }, "dribble/thrown", { least: limbs.metre(0.25) }),
     // It never sinks into the ground and comes back to the hand.
     seen.past(ball, onPart("ground", "top"), AXES.up, ["dribble/thrown", "dribble/caught"], { least: ballAct.RADIUS.basketball - 0.015, most: 1 }),
@@ -70,4 +71,4 @@ const CATCH: number = 0.6875;
 
 const SOME = bounded(20);
 const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: OPEN, turnZ: SOME };
-const ANYWHERE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+const ANYWHERE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS };

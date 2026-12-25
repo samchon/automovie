@@ -12,6 +12,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
 import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bladeAct } from "./bladeAct";
@@ -123,7 +124,7 @@ function onDisplay(): IStagedCase {
     seconds: 2, things: () => [bladeAct.thing("sword")],
     does: () => [
       ...bladeAct.held({ thing: "sword" }),
-      AutoMovieMotionStriking.guard({ id: "guard", location: here(), from: at(STAGE_START.id, 0.3), goes: null, arrives: 0.45, lasts: 0.55, sways: [], looks: [], stance: UNSTATED, raises: [{ end: onPart("sword"), target: place, hold: propAct.ANYHOW, arrives: 0.45, stance: UNSTATED }] }),
+      AutoMovieMotionStriking.guard({ id: "guard", location: here(), from: BEGIN, goes: null, arrives: 0.45, lasts: 0.55, sways: [], looks: [], stance: UNSTATED, raises: [{ end: onPart("sword"), target: place, hold: propAct.ANYHOW, arrives: 0.45, stance: UNSTATED }] }),
       propAct.home(at("guard/end")), seen.apart(onPart("sword"), place, ["guard/arrival", "guard/end"], { most: 0.03 }),
     ],
   });
@@ -277,5 +278,3 @@ function stabOverhand(): IStagedCase {
     ],
   });
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);

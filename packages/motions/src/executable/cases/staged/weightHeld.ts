@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBarbell, AutoMovieArchetypeDumbbell } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { OPEN } from "../../../internal/statement/OPEN";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { bounded } from "../../../internal/statement/bounded";
 import { shifted } from "../../../internal/statement/shifted";
@@ -38,9 +38,14 @@ export namespace weightHeld {
     });
   }
 
+  /** Where a hand holds the bar. */
+  export function gripAt(side: AutoMovieBodySide): ReturnType<typeof onPart> {
+    return onPart("bar", side === "left" ? "gripLeft" : "gripRight");
+  }
+
   /** One hand round the bar, as a contact of a course, turned on it by some degrees. */
   export function onBarbell(side: AutoMovieBodySide, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, turn?: number, shaft: number = SHAFT): AutoMovieMotionPassage.ICourse.IContact {
-    return barGrip.touch(side, { on: onPart("bar", side === "left" ? "gripLeft" : "gripRight"), radius: shaft / 2, turn }, span);
+    return barGrip.touch(side, { on: gripAt(side), radius: shaft / 2, turn }, span);
   }
 
   /** The middle of the bar at a height and so far ahead, in metres of the scene or in lengths of a body. */
@@ -59,7 +64,7 @@ export namespace weightHeld {
   export function onSkin(part: string, grip: number, from: IAutoMovieInstantReference, arrives: IAutoMovieInstantReference, lasts: IAutoMovieInstantReference | null, shaft: number = SHAFT): IAutoMovieStagingGroup {
     return AutoMovieMotionContact.hold({
       id: `bar on ${part}`, location: here(), from, arrives, a: onPart("a", part), b: shifted(onPart("bar", "gripLeft"), { x: -grip / 2 }), lasts, stance: UNSTATED,
-      hold: { x: bounded(0.05), y: { type: "held", value: shaft / 2 }, z: bounded(0.1), turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+      hold: { x: bounded(0.05), y: { type: "held", value: shaft / 2 }, z: bounded(0.1), ...OPEN_TURNS },
     });
   }
 

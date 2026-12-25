@@ -17,6 +17,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { comesTo } from "./comesTo";
@@ -168,7 +169,6 @@ function turnedTo(ahead: IAutoMovieVector3, up: IAutoMovieVector3): IAutoMovieQu
   return AutoMovieGeometryRotationOperations.aimPlane(AXES.ahead, AXES.up, ahead, up, 0);
 }
 
-const BEGIN = at(STAGE_START.id, 0.3);
 const CASE = { height: 0.55, width: 0.4, depth: 0.23 } as const;
 /** Metres that the bar comes out of the case, whose bar is 2 cm above the top when it is in. */
 const DRAWN: number = 1 - CASE.height - 0.02;

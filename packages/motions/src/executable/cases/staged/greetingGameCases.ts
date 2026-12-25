@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -16,6 +16,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesHome } from "./goesHome";
@@ -47,7 +48,6 @@ type IBeat = AutoMovieMotionSocial.ISecretHandshake.IBeat;
 
 const PEOPLE = ["a", "b"] as const;
 const FACING: readonly companyCase.IPerson[] = [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.55 }, facing: 180 }];
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** The hands of both that go home. */
 function homes(sides: readonly AutoMovieBodySide[], arrives: number): readonly AutoMovieMotionReach.IThrough.IPlace[] {

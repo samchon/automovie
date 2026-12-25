@@ -15,6 +15,7 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -108,7 +109,7 @@ function toast(name: string, other: AutoMovieBodySide): IStagedCase {
     does: () => [
       ...glasses.map(holds),
       AutoMovieMotionTouch.highFive({
-        id: "meets", location: here(), from: at(STAGE_START.id, 0.3), meets: [{ a: rim("a"), b: rim("b"), hold: propAct.ANYHOW }], arrives: 0.4, dwell: 0.2, stance: UNSTATED,
+        id: "meets", location: here(), from: BEGIN, meets: [{ a: rim("a"), b: rim("b"), hold: propAct.ANYHOW }], arrives: 0.4, dwell: 0.2, stance: UNSTATED,
         offers: glasses.map(([person]) => ({ end: onPart(`glass ${person}`), target: worldAt({ x: 0, y: 1, z: APART / 2 }), hold: UPRIGHT, stance: UNSTATED })),
         returns: glasses.map(([person, side]) => goesHome({ person, side, arrives: 0.4 })),
       }),

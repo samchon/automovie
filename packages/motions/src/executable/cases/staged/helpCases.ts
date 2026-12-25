@@ -19,6 +19,7 @@ import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappli
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -29,6 +30,7 @@ import { handShown } from "./handShown";
 import { inHand } from "./inHand";
 import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
+import { onSides } from "./onSides";
 import { palmsMeet } from "./palmsMeet";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -98,7 +100,7 @@ function risesFromSeat(): IStagedCase {
 /** From the seat on the ground over both feet and up. */
 function risesFromFloor(): IStagedCase {
   const down: floorWay.IWay = floorWay.seated();
-  const pulled = { arms: HANGING, hands: { left: {}, right: {} } } as const;
+  const pulled = { arms: HANGING, hands: onSides.FREE } as const;
   const rose = setCase("rises", {
     positions: [
       ...down.positions, { ...floorWay.sitting(), hips: limbs.legs({ y: -0.882, z: -0.409 }), chest: limbs.legs({ z: -0.301 }), name: "clasped", arrives: 0.8 }, { ...pulled, name: "gathered", arrives: 0.5, hips: limbs.legs({ y: -0.753, z: -0.323 }), chest: limbs.legs({ z: 0.022 }) },
@@ -116,7 +118,7 @@ function risesFromFloor(): IStagedCase {
 function offers(): IStagedCase {
   return withThings("social-act-offer-arm", touchCase("offers", { touches: [{ arrives: 0.7, lasts: 1.2, ends: [["rightPalm", "abdomen", 60]], fingers: { right: FINGERS.eased } }], back: 0.6 }),
     (person) => [placePerson({ id: "b", person, at: { x: -0.5, y: 0, z: 0.87 }, facing: 180 })], () => [
-      standsStill("b", here()), AutoMovieMotionReach.look({ id: "turns", location: here(), from: at(STAGE_START.id, 0.3), frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, arrives: 0.7, lasts: 1.2 }),
+      standsStill("b", here()), AutoMovieMotionReach.look({ id: "turns", location: here(), from: BEGIN, frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, arrives: 0.7, lasts: 1.2 }),
       playRows("nods", 1.1, [[0, { "head.flexion": 0 }], [0.3, { "head.flexion": 8 }], [0.3, { "head.flexion": 0 }]]),
       promised("there is room for an arm", here(), at("touch0/contact"), { type: "distance", from: onPart("a", "rightElbow"), to: onPart("a", "rightRibs") }, { least: limbs.arm(0.138) }),
     ]);

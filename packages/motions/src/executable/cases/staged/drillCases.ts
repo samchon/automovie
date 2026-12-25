@@ -15,7 +15,9 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
+import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { footRaised } from "./footRaised";
@@ -99,7 +101,7 @@ function kneeRaise(side: AutoMovieBodySide): IStagedCase {
         ...each.map((n) => footing(`${side}${part}`, {}, { from: `stood${n}`, to: n === count ? null : `ready${n}`, sets: null })),
       ]),
     ],
-    balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    balanced: ALWAYS,
     also: each.flatMap((n) => [legSeen.levelThigh(side, `set/top${n}`), legSeen.bent(side, `set/top${n}`, 75, 105)]),
   });
 }
@@ -130,7 +132,7 @@ function treePose(side: AutoMovieBodySide): IStagedCase {
   const other: AutoMovieBodySide = otherOf(side);
   const hip = onPart("a", `${side}UpperLeg`);
   return onOneLeg(`drill-treePose-${side}`, side, {
-    hips: limbs.legs({ x: -0.086 * out }), arms: HANGING, hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.172, 1.31, 0.052), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } } }),
+    hips: limbs.legs({ x: -0.086 * out }), arms: HANGING, hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.172, 1.31, 0.052), fingers: AXES.up, palm: handAt.INWARD } }),
   }, {
     stands: { a: shifted(onPart("a", `${other}ThighInner`), { z: -0.18 }), b: onPart("a", `${side}Sole`), hold: tilted(45) },
     also: [
@@ -141,7 +143,7 @@ function treePose(side: AutoMovieBodySide): IStagedCase {
 }
 
 /** One foot leaves the ground for a pose that is held for two seconds, and comes back to its place. */
-function onOneLeg(name: string, side: AutoMovieBodySide, pose: Omit<setCase.IPosition, "name" | "arrives">, { stands, also }: {
+function onOneLeg(name: string, side: AutoMovieBodySide, pose: setCase.IPose, { stands, also }: {
   /** What the foot stands on meanwhile. Absent, the pose places it. */
   readonly stands?: Pick<setCase.ISet["contacts"][number], "a" | "b" | "hold">;
   readonly also: setCase.ISet["also"];
@@ -160,7 +162,7 @@ function onOneLeg(name: string, side: AutoMovieBodySide, pose: Omit<setCase.IPos
       ]),
       ...(stands === undefined ? [] : [{ ...stands, from: "held", to: "leaves", sets: "loaded" }]),
     ],
-    balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    balanced: ALWAYS,
     also,
   });
 }
@@ -189,7 +191,7 @@ function sideStretch(side: AutoMovieBodySide): IStagedCase {
   const bent: playRows.IShown = { "spine.abduction": 12 * away, "chest.abduction": 9 * away };
   const head = onPart("a", "head");
   return handCase(`drill-sideStretch-${side}`, {
-    wears: bent, back, strokes: [{ arrives: reach, lasts: hold, hands: { [side]: { fingers: FINGERS.flat, at: { ...limbs.reach(0.103, 1.31, 0.052), fingers: { x: -0.4, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } } } } }],
+    wears: bent, back, strokes: [{ arrives: reach, lasts: hold, hands: { [side]: { fingers: FINGERS.flat, at: { ...limbs.reach(0.103, 1.31, 0.052), fingers: { x: -0.4, y: 1, z: 0 }, palm: handAt.INWARD } } } }],
     also: ["stroke0", "left0"].flatMap((moment) => [
       promised(`the head goes over at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: held(head, STAGE_START), to: head, along: { x: away === 1 ? -1 : 1, y: 0, z: 0 } }, { least: limbs.metre(0.1) }),
       promised(`the hand is over the head at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: head, to: onPart("a", `${side}Palm`), along: AXES.up }, { least: limbs.metre(0.15) }),

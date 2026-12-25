@@ -25,6 +25,7 @@ import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
@@ -32,6 +33,7 @@ import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { metBy } from "./metBy";
 
 /**
  * Balls that a person throws and catches. All places are those of whoever acts, as `bodyWish`
@@ -43,6 +45,9 @@ export namespace ballAct {
 
   /** Metres from the middle of a ball to its skin, inside what its rule allows. */
   export const RADIUS = { basketball: 0.121, volleyball: 0.105, football: 0.11, handball: 0.094, tennis: 0.0335, baseball: 0.0368, golf: 0.0213, squash: 0.02, tableTennis: 0.02, padel: 0.0328 } as const satisfies Partial<Record<AutoMovieArchetypeBall.Kind, number>>;
+
+  /** The ball stays on the ground where it meets it. */
+  export const LANDS: IAutoMovieStagingStatement = metBy(["ball"], ["ground"], { type: "solid" });
 
   /** A ball without a place of its own. What holds it places it. */
   export function ball(kind: IKind, id: string = "ball"): IPlacedModel {
@@ -125,7 +130,7 @@ export namespace ballAct {
 
   /** Throw a ball and open the hands: `turn`, `release`, `finish`, `end`, and `arrival` where it reaches a place. */
   export function throws({
-    id = "throw", person = "a", from = at(STAGE_START.id, 0.3), kind, ball: thing = "ball", hands, held = false, guides = [], release, back, leaves, preparation, delivery, finish = 0.35, chest, returns = 0,
+    id = "throw", person = "a", from = BEGIN, kind, ball: thing = "ball", hands, held = false, guides = [], release, back, leaves, preparation, delivery, finish = 0.35, chest, returns = 0,
   }: IThrow): readonly IAutoMovieStagingStatement[] {
     const place = { ball: thing, person, radius: RADIUS[kind] };
     const [first, ...others] = [...hands, ...guides].flatMap(({ side }) => digitBends(person, side, "eased"));

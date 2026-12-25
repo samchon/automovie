@@ -4,6 +4,7 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -21,6 +22,8 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { bounded } from "../../../internal/statement/bounded";
+import { BEGIN } from "./BEGIN";
+import { CHEST_START } from "./CHEST_START";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -62,15 +65,11 @@ export function houseworkCases(): readonly IStagedCase[] {
 const { ANYHOW, nearly, steadies, within, worked } = propAct;
 const { TOP } = workBench;
 const { loose, lying } = inHand;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const grips = (side: AutoMovieBodySide, from: IAutoMovieInstantReference = STAGE_START, until: string | null = null): IAutoMovieStagingStatement =>
   propAct.shapes(`${side} grips`, from, side, FINGERS.gripped, 0.3, until === null ? null : at(until));
 
-/** The chest as it was at the begin. The person faces ahead, so its axes are those of the world. */
-const CHEST: IAutoMovieFrameReference = held(onPart("a", "chest"), STAGE_START);
-
 /** The plate before the chest with its top to the face and its left rim to the left. */
-const shown = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: 0.04, y, z }, { x: 0, y: 0.7, z: -0.7 }, { x: 0, y: 0.7, z: 0.7 }, CHEST);
+const shown = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: 0.04, y, z }, { x: 0, y: 0.7, z: -0.7 }, { x: 0, y: 0.7, z: 0.7 }, CHEST_START);
 const SHOWN: IAutoMovieFrameReference = shown(-0.15, 0.42);
 const PLATE_TOP: IAutoMovieFrameReference = onPart("plate", "top");
 const SPONGE: IAutoMovieFrameReference = onPart("sponge", "face");
@@ -102,7 +101,7 @@ function scrubbed(name: string, from: IAutoMovieInstantReference, site: "top" | 
 /** Both faces are scrubbed, the plate is held under the tap, dried with a towel and put down. */
 function washesAndDries(): IStagedCase {
   // The underside looks to the right hand, over the rim that the left one keeps.
-  const turned = outAt({ x: 0, y: -0.13, z: 0.36 }, { x: 0.8, y: 0.3, z: -0.5 }, { x: 0, y: 0.857, z: 0.514 }, CHEST);
+  const turned = outAt({ x: 0, y: -0.13, z: 0.36 }, { x: 0.8, y: 0.3, z: -0.5 }, { x: 0, y: 0.857, z: 0.514 }, CHEST_START);
   const [rinse, towel, wiping] = [shown(-0.21, 0.5), onPart("towel", "middle"), 6];
   const wiped = (x: number): IAutoMovieFrameReference => shifted(PLATE_TOP, { x, y: 0.008 });
   const [dried, leaves] = [`dries it/arrival${wiping + 2}`, at(`dries it/arrival${wiping + 3}`)];
@@ -226,7 +225,7 @@ function hangsGarment(): IStagedCase {
     does: () => [
       inHand.round("right", "hanger", "trouserBar", 0.006, { turn: 180 }, at("hangs/leaves")), inHand.round("left", "jacket", "hold", 0.012, { turn: 180 }, at("threads/arrival2")), grips("right", STAGE_START, "hangs/leaves"), grips("left", STAGE_START, "threads/arrival2"),
       // The fronts of both look at the person.
-      propAct.brings("shows", BEGIN, [propAct.comes(bar, outAt({ x: -0.05, y: 0.1, z: 0.35 }, AXES.up, AXES.back, CHEST), 0.7, within(8))], at("threads/arrival2")),
+      propAct.brings("shows", BEGIN, [propAct.comes(bar, outAt({ x: -0.05, y: 0.1, z: 0.35 }, AXES.up, AXES.back, CHEST_START), 0.7, within(8))], at("threads/arrival2")),
       propAct.leads("threads", BEGIN, wear, [[shifted(bar, { x: 0.06, y: -0.08 }), 0.9], [shifted(bar, { x: -0.03, y: -0.03 }), 0.5], [bar, 0.6]], within(8)),
       propAct.joins("jacket hangs", at("threads/arrival2"), { a: wear, b: bar }, null), propAct.home(at("threads/arrival2", 0.1), "left", 0.7),
       propAct.puts({ id: "hangs", from: at("threads/arrival2"), thing: "hanger", base: "hook", on: onRail, arrives: 1.2, clear: 0.08 }),
@@ -260,7 +259,7 @@ function irons(): IStagedCase {
         closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("stands/leaves"), carry: propAct.comes(facing(sole), first, 0.8, within(4)),
       }),
       propAct.slides({
-        id: "irons", from: at("takes/end"), on, end: sole, arrives: 0.1, tilt: 2, attitude: { type: "keyed", keys: [{ at: at("contact"), rotation: { x: 0, y: 0, z: 0, w: 1 } }] },
+        id: "irons", from: at("takes/end"), on, end: sole, arrives: 0.1, tilt: 2, attitude: { type: "keyed", keys: [{ at: at("contact"), rotation: LEVEL }] },
         points: [[-0.03, 0.12], [-0.03, -0.14, 0.4], [0.03, -0.14, 0.1], [0.03, 0.12, 0.4], [-0.03, 0.12, 0.1], [-0.03, -0.14, 0.4], [0.03, -0.14, 0.1], [0.03, 0.12, 0.4], [-0.03, 0.12, 0.1]],
       }),
       propAct.drives({ id: "steams", from: at("irons/contact", 0.5), join: { a: button, b: facing(onPart("a", "rightThumbPad")), hold: nearly(60) }, joint: ["iron", "steamButton"], arrives: 0.3, values: [[press, 0.1], [press, 0.5], [0, 0.1]], lasts: 0.05 }),

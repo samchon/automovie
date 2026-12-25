@@ -1,12 +1,11 @@
 import { AutoMovieArchetypeChopsticks, AutoMovieArchetypeFork, AutoMovieArchetypeScissors, AutoMovieArchetypeSpoon, AutoMovieArchetypeTableKnife, AutoMovieArchetypeWheelService } from "@automovie/archetypes";
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
@@ -17,6 +16,8 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
+import { CHEST_START } from "./CHEST_START";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -52,11 +53,9 @@ export function utensilCases(): readonly IStagedCase[] {
 
 const { ANYHOW, SQUARE, nearly, within, worked } = propAct;
 const { REFERENCE } = AutoMovieArchetypeWheelService;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
-/** The chest as it was at the begin. The person faces ahead, so its axes are those of the world. */
-const CHEST: IAutoMovieFrameReference = held(onPart("a", "chest"), STAGE_START);
-const before = (x: number, y: number, z: number): IAutoMovieFrameReference => shifted(CHEST, { x, y, z });
+/** A place before the chest as it was at the begin. The person faces ahead, so its axes are those of the world. */
+const before = (x: number, y: number, z: number): IAutoMovieFrameReference => shifted(CHEST_START, { x, y, z });
 
 /** Scissors point ahead with the thumb above. The thumb opens and closes them while the hand stays. */
 function snips(): IStagedCase {
@@ -67,7 +66,7 @@ function snips(): IStagedCase {
       // The fingers go through the ring from the side of the palm.
       inHand.pinched("scissors", { site: "fingerRing", out: AXES.down, fingers: AXES.left, before: { y: 0.04, z: 0.07 } }),
       propAct.shapes("holds", STAGE_START, "right", { Index: FINGERS.rounded.Index, Middle: FINGERS.rounded.Middle, Ring: FINGERS.rounded.Ring, Little: FINGERS.rounded.Little }, 0.2, null),
-      propAct.keeps("comes", BEGIN, propAct.comes(onPart("scissors"), outAt({ x: -0.12, y: -0.12, z: 0.35 }, AXES.left, AXES.ahead, CHEST), 0.7, within(10))),
+      propAct.keeps("comes", BEGIN, propAct.comes(onPart("scissors"), outAt({ x: -0.12, y: -0.12, z: 0.35 }, AXES.left, AXES.ahead, CHEST_START), 0.7, within(10))),
       jointKept("scissors", "pivot", 0, { until: at("snips/contact") }),
       propAct.drives({ id: "snips", from: at("comes/arrival"), join: { a: thumb, b: facing(onPart("a", "rightThumbPad")), hold: ANYHOW }, joint: ["scissors", "pivot"], arrives: 0.2, values: [[25, 0.3], [25, 0.1], [0, 0.3]], lasts: 0.2 }),
       seen.apart(finger, thumb, "snips/value0", { least: 0.05 }), seen.apart(finger, thumb, "snips/value2", { most: 0.035 }), seen.moved("rightPalm", "snips/contact", "snips/value2", { most: limbs.arm(0.034) }),
@@ -82,7 +81,7 @@ function pinches(): IStagedCase {
     seconds: 2.6, things: () => [inHand.loose(AutoMovieArchetypeChopsticks.create({ location: here(), id: "chopsticks" }), [{ of: "pinch", value: 0 }])],
     does: () => [
       inHand.pinched("chopsticks", { site: "grip", fingers: AXES.left }), propAct.shapes("holds", STAGE_START, "right", { Thumb: FINGERS.pinched.Thumb, Middle: FINGERS.rounded.Middle, Ring: FINGERS.pinched.Ring, Little: FINGERS.pinched.Little }, 0.2, null),
-      propAct.keeps("comes", BEGIN, propAct.comes(onPart("chopsticks"), outAt({ x: -0.14, y: -0.2, z: 0.25 }, AXES.down, { x: 0.3, y: -0.4, z: 0.85 }, CHEST), 0.7, within(15))),
+      propAct.keeps("comes", BEGIN, propAct.comes(onPart("chopsticks"), outAt({ x: -0.14, y: -0.2, z: 0.25 }, AXES.down, { x: 0.3, y: -0.4, z: 0.85 }, CHEST_START), 0.7, within(15))),
       jointKept("chopsticks", "pinch", 0, { until: at("pinches/contact") }),
       propAct.drives({ id: "pinches", from: at("comes/arrival"), join: { a: index, b: facing(onPart("a", "rightIndexPad")), hold: ANYHOW }, joint: ["chopsticks", "pinch"], arrives: 0.2, values: [[closed, 0.3], [closed, 0.3], [0, 0.4]], lasts: 0.2 }),
       seen.moved(index, "pinches/contact", "pinches/value0", { least: 0.004 }), seen.moved(index, "pinches/contact", "pinches/value2", { most: 0.003 }),

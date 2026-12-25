@@ -22,6 +22,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { barGrip } from "./barGrip";
@@ -356,8 +357,6 @@ function charge(): IPlacedModel {
 function roundShot(): ReturnType<typeof AutoMovieArchetypeProjectile.create> {
   return AutoMovieArchetypeProjectile.create({ location: here(), id: "shot", kind: "roundShot", model: "sixPounder" }, 1);
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 /** Where each of the crew stands, and the degrees to the left of the muzzle to which they look. */
 const POSTS = {

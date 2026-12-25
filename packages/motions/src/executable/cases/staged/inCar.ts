@@ -2,7 +2,6 @@ import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
-import { at } from "../../../internal/statement/at";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -15,6 +14,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { BEGIN } from "./BEGIN";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { placeSitter } from "./placeSitter";
@@ -41,7 +41,7 @@ export function inCar(name: string, { seconds, start = "key", side = "driver", c
           ...(bears === null ? [] : [
             borne("a sits", null, ["a"], [seat(side), ...bears.flatMap(sole)]),
             // The other foot stays until the acts begin.
-            ...SIDES.filter((other) => !bears.includes(other)).map((other) => borne(`${other} foot waits`, inCar.BEGIN, [], sole(other))),
+            ...SIDES.filter((other) => !bears.includes(other)).map((other) => borne(`${other} foot waits`, BEGIN, [], sole(other))),
           ]),
           ...does(),
         ],
@@ -66,8 +66,6 @@ export namespace inCar {
     readonly does: () => readonly IAutoMovieStagingStatement[];
   }
 
-  /** The begin of the acts. */
-  export const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
   /** Metres from the floor to the top of the cushion: what the driver's height over the floor leaves below the hip point. */
   export const CUSHION: number = 0.1825;
 

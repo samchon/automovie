@@ -1,7 +1,7 @@
 import {
   AutoMovieArchetypeCyclingHelmet, AutoMovieArchetypeFaceMask, AutoMovieArchetypeFingerRing, AutoMovieArchetypeHandcuffs, AutoMovieArchetypeHat, AutoMovieArchetypeNecklace, AutoMovieArchetypeSpectacles,
 } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieFrameReference } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -18,6 +18,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -40,8 +41,6 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 export function dressCases(): readonly IStagedCase[] {
   return [hat(), tipsHat(), glasses(), presents(), helmet(), mask(), partnerHat(), medal(), ring(), cuffs()];
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** The brim between the thumb below it and the fingers, on the right of the hat. */
 function brimmed(): IAutoMovieMotionJoin {

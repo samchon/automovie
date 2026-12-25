@@ -27,7 +27,7 @@ import type { fingerBends } from "./fingerBends";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { grooves } from "./grooves";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
@@ -209,7 +209,7 @@ function robot(): IStagedCase {
 function disco(): IStagedCase {
   const high: handAt.IPlace = { ...limbs.reach(0.655, 1.034, 0.207), fingers: { x: 0.6, y: 1, z: 0.2 }, palm: AXES.ahead };
   const low: handAt.IPlace = { ...limbs.reach(-0.241, -0.483, 0.517), fingers: { x: -0.8, y: -0.8, z: 0.4 }, palm: AXES.back };
-  const waist: handCase.IHand = { at: { ...limbs.reach(0.345, -0.517, 0.103), fingers: { x: -0.6, y: -0.3, z: 1 }, palm: { x: -1, y: 0, z: 0 } }, fingers: FINGERS.eased };
+  const waist: handCase.IHand = { at: { ...limbs.reach(0.345, -0.517, 0.103), fingers: { x: -0.6, y: -0.3, z: 1 }, palm: handAt.INWARD }, fingers: FINGERS.eased };
   const sway = { aside: -0.059, sinks: 0.022 } as const;
   return popped("disco", sway, strokesAt([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [beatAt(POP, n), 0.4 * POP, { hands: { right: { at: n % 2 === 1 ? high : low, fingers: FINGERS.one }, left: waist } }])), [
     ...["beat1", "beat3"].map((when) => seen.past("rightIndexTip", "rightShoulderTop", AXES.up, `dances/${when}`, { least: limbs.arm(0.345) })), seen.past("rightIndexTip", "abdomen", AXES.left, "dances/beat2", { least: 0 }),
@@ -220,7 +220,7 @@ function disco(): IStagedCase {
 function chorus(): IStagedCase {
   const heart: fingerBends.IFingers = { Index: [30, 45, 30], Middle: [80, 90, 60], Ring: [80, 90, 60], Little: [80, 90, 60] };
   const hearts: IStroke = {
-    hands: onSides({ at: { ...limbs.reach(0.259, 0.345, 0.466), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } }, fingers: heart }), meets: SIDES.map((side) => [`${side}ThumbPad`, facing(onPart("a", `${side}IndexPad`)), tilted(60)]),
+    hands: onSides({ at: { ...limbs.reach(0.259, 0.345, 0.466), fingers: AXES.up, palm: handAt.INWARD }, fingers: heart }), meets: SIDES.map((side) => [`${side}ThumbPad`, facing(onPart("a", `${side}IndexPad`)), tilted(60)]),
   };
   const sign: IStroke = { hands: { right: { at: { from: "head", ...limbs.reach(0.293, 0.034, 0.207), fingers: AXES.up, palm: AXES.ahead }, fingers: FINGERS.victory }, left: { at: LOW, fingers: FINGERS.eased } } };
   const sway = { aside: -0.059, sinks: 0.027 } as const;
@@ -255,7 +255,7 @@ function celebration(pivot: AutoMovieBodySide): IStagedCase {
     [index === 0 ? "begin" : `closes${index - 1}`, `beat${4 * index + 1}`], [`lands${index}`, `beat${4 * index + 2}`], [`stands${index}`, `turns${index}`], ...(index === 1 ? [["closes1", null] as const] : []),
   ]);
   const over: handCase.IHand = { at: { ...limbs.reach(0.276, 1.138, 0.138), fingers: AXES.up, palm: AXES.ahead }, fingers: FINGERS.fist };
-  const [bent, high]: readonly [handCase.IHand, handCase.IHand] = [{ at: { ...limbs.reach(0.379, 0.31, 0.345), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } }, fingers: FINGERS.fist }, over];
+  const [bent, high]: readonly [handCase.IHand, handCase.IHand] = [{ at: { ...limbs.reach(0.379, 0.31, 0.345), fingers: AXES.up, palm: handAt.INWARD }, fingers: FINGERS.fist }, over];
   return handCase(`dance-celebration-${pivot}`, {
     wears: FACES.grin, strokes: strokesAt([0, 4].flatMap((first) => [
       [beatAt(seconds, first + 0.75), 0, { hands: onSides(bent) }], [beatAt(seconds, first + 1.25), 0, { hands: onSides(high) }], [beatAt(seconds, first + 1.75), 0, { hands: onSides(bent) }], [beatAt(seconds, first + 2.25), 1.75 * seconds, { hands: onSides(high) }],
@@ -325,9 +325,9 @@ function charleston(): IStagedCase {
 const FIRST: IAutoMovieInstantReference = at(STAGE_START.id, OPENS);
 
 /** Hands in the air, before the belly and before the shoulders. */
-const AIR: handAt.IPlace = { ...limbs.reach(0.466, 0.948, 0.345), fingers: { x: 0.2, y: 1, z: 0.2 }, palm: { x: -1, y: 0, z: 0 } };
-const LOW: handAt.IPlace = { ...limbs.reach(0.345, -0.207, 0.466), fingers: { x: -0.3, y: 0.2, z: 1 }, palm: { x: -1, y: 0, z: 0 } };
-const HIGH: handAt.IPlace = { ...limbs.reach(0.328, 0.172, 0.431), fingers: { x: -0.4, y: 1, z: 0.5 }, palm: { x: -1, y: 0, z: 0 } };
+const AIR: handAt.IPlace = { ...limbs.reach(0.466, 0.948, 0.345), fingers: { x: 0.2, y: 1, z: 0.2 }, palm: handAt.INWARD };
+const LOW: handAt.IPlace = { ...limbs.reach(0.345, -0.207, 0.466), fingers: { x: -0.3, y: 0.2, z: 1 }, palm: handAt.INWARD };
+const HIGH: handAt.IPlace = { ...limbs.reach(0.328, 0.172, 0.431), fingers: { x: -0.4, y: 1, z: 0.5 }, palm: handAt.INWARD };
 
 /** The middle finger on the thumb, and after it has whipped into the palm. */
 const PRESSED: fingerBends.IFingers = { Thumb: [25, 25, 15], Index: [20, 30, 15], Middle: [50, 60, 30], Ring: [80, 90, 60], Little: [80, 90, 60] };

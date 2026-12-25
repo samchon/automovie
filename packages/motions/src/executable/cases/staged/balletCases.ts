@@ -9,6 +9,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -147,7 +148,7 @@ function arabesque(): IStagedCase {
       { name: "lowers", arrives: 0.9, hips: over, ...placed(LOW), feet: [footRaised("right", limbs.legs({ y: 0.054, z: -0.108 }))] }, { name: "stood", arrives: 0.4, hips: {}, ...placed(LOW) },
     ],
     contacts: FOOT_PARTS.flatMap((part) => [footing(`left${part}`, {}, { from: "begin", to: null, sets: null }), footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "stood", to: null, sets: null })]),
-    balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    balanced: ALWAYS,
     also: [
       seen.past("rightFoot", "abdomen", AXES.back, ["set/poise", "set/held"], { least: limbs.leg(0.538) }), seen.leans("rightUpperLeg", "rightFoot", AXES.down, ["set/poise", "set/held"], { least: 60, most: 90 }), seen.bent("leftLowerLeg", ["set/poise", "set/held"], -5, 12),
       // The trunk is more upright than level.

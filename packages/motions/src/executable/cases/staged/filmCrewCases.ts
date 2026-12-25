@@ -18,6 +18,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -47,8 +48,6 @@ import { tilted } from "../../../internal/whole-body/tilted";
 export function filmCrewCases(): readonly IStagedCase[] {
   return [clapped(), boomed(), boomedOnWay(), filmed()];
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 /** The stick opens, is shut in an instant, and who claps goes out under the lens, bent. */
 function clapped(): IStagedCase {

@@ -1,4 +1,3 @@
-import type { IAutoMovieInstantReference } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -8,6 +7,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -52,4 +52,3 @@ function wipes(name: string, ahead: number, upright: boolean = false): IStagedCa
 }
 
 const COUNTER: number = 0.87;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);

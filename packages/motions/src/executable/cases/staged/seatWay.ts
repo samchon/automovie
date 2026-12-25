@@ -35,32 +35,30 @@ export namespace seatWay {
   /** Metres from the feet of who stands back to the middle of the seat. */
   const SEAT_BACK: number = -0.46;
 
-  type IPose = Omit<setCase.IPosition, "name" | "arrives">;
-
   /** The body upright on the seat, or with the trunk ahead by a length at the chest. */
-  export function sitting(ahead: sized.ILength = 0): IPose {
+  export function sitting(ahead: sized.ILength = 0): setCase.IPose {
     const chest = onPart("a", "chest");
     const over = shifted(held(chest, STAGE_START), limbs.legs({ z: BACK }));
     return { hips: limbs.legs({ y: LOW, z: BACK }), chest: null, feet: [{ frame: chest, in: over, place: { x: 0, z: ahead }, spread: { distance: 0.04, angle: 15 } }], arms: HANGING };
   }
 
   /** The body that still stands and bends over the feet, with the hips on their way to the seat. */
-  export function lowering(share: number = 0.5): IPose {
+  export function lowering(share: number = 0.5): setCase.IPose {
     return { hips: limbs.legs({ y: LOW * share, z: BACK * (0.35 + 0.65 * share) }), chest: limbs.legs({ z: 0.13 }), arms: [40, 10] };
   }
 
   /** The trunk over the feet, as the seat is about to be left. The hips do not move. */
-  export function gathered(ahead: sized.ILength = limbs.leg(0.22)): IPose {
+  export function gathered(ahead: sized.ILength = limbs.leg(0.22)): setCase.IPose {
     return { hips: {}, chest: { z: ahead }, arms: [20, 10] };
   }
 
   /** The body half way up. */
-  export function rising(share: number = 0.5): IPose {
+  export function rising(share: number = 0.5): setCase.IPose {
     return { hips: limbs.legs({ y: -LOW * share, z: -BACK * (0.35 + 0.65 * share) }), chest: limbs.legs({ z: 0.13 - BACK }), arms: [40, 10] };
   }
 
   /** The body on both feet, ahead of where it sat. */
-  export function risen(): IPose {
+  export function risen(): setCase.IPose {
     return { hips: limbs.legs({ y: -LOW, z: -BACK }), chest: limbs.legs({ z: -BACK }), arms: HANGING };
   }
 

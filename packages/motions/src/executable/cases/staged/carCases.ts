@@ -19,6 +19,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionVehicleCabin } from "../../../templates/carrier/AutoMovieMotionVehicleCabin";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { ALWAYS } from "./ALWAYS";
 import { jointKept } from "./jointKept";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
@@ -91,7 +92,7 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
         // Both arms hang beside the hips again.
         returns: SIDES.map((side, index) => ({ end: onPart("a", `${side}Palm`), target: shifted(onPart("a"), { x: 0.28 * outOf(side), y: -0.05, z: 0.08 }), arrives: index === 0 ? 0.5 : 0, stance: UNSTATED })),
         goes: {
-          balanced: [{ bodies: ["a"], from: "begin", to: null }],
+          balanced: ALWAYS,
           beats: [
             beat("held", 0.9), beat("unlatched", 0.25), beat("pushed", 0.5), beat("opened", 0.4),
             beat("leadOver", 0.35, { named: [overSill(door, lead)] }), beat("leadOut", 0.35, { root: faces(inCar.cushion(door), 45 * out, 0.05 * out) }),

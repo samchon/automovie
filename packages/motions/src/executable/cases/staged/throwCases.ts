@@ -10,6 +10,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -154,7 +155,7 @@ function fielded(): IStagedCase {
       ...ballAct.throws({
         kind: "tennis", hands: [{ side: "right", lies: { x: 0, y: 0.3, z: -1 } }], release: { x: -0.22, y: 1.3, z: 0.42 }, back: { x: -0.02, y: 0.1, z: -0.45 }, leaves: { target: bodyWish.spot("b", { x: 0.2, y: 0.32, z: 0.55 }), arrives: 0.32 }, preparation: 0.7, delivery: 0.22,
       }),
-      ...ballAct.catches({ from: at(STAGE_START.id, 0.3), kind: "tennis", hands: [{ side: "left", lies: { x: 0, y: -0.7, z: -0.7 }, shape: "rounded" }], arrives: at("throw/arrival"), gives: { x: 0.18, y: 0.4, z: 0.42 }, yields: 0.3 }),
+      ...ballAct.catches({ from: BEGIN, kind: "tennis", hands: [{ side: "left", lies: { x: 0, y: -0.7, z: -0.7 }, shape: "rounded" }], arrives: at("throw/arrival"), gives: { x: 0.18, y: 0.4, z: 0.42 }, yields: 0.3 }),
       // The hips go down and back, the trunk comes over the knees, and all of it stays so for a while.
       wish("b sinks", undefined, { x: 0, y: 0.62, z: -0.2 }), wish("b leans", "chest", { z: 0.08 }), { ...after("kept", at("catch/end"), 0.5), location: here() },
       wish("b stays low", undefined, { x: 0, y: 0.62, z: -0.2 }, contact, at("kept")), { ...after("up", at("kept"), 0.7), location: here() }, wish("b comes up", undefined, { x: 0, y: limbs.HIPS, z: 0 }, at("kept"), at("up")),

@@ -18,6 +18,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bendCase } from "./bendCase";
@@ -31,6 +32,7 @@ import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { laden } from "./laden";
 import { limbs } from "./limbs";
+import { onSides } from "./onSides";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -53,7 +55,6 @@ export function outdoorCases(): readonly IStagedCase[] {
   return [digs(), plants(), casts("overhead"), casts("sidearm"), reels(), fights()];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const { loose, lying } = inHand;
 const { ANYHOW, nearly, steadies, within } = propAct;
 
@@ -68,7 +69,7 @@ function digs(): IStagedCase {
   const stand = { x: -0.1, y: 0, z: 0.46 } as const;
   const [set, sunk, pried, lifted, swung] = [shovelAt(-0.1, 0, 0.46), shovelAt(-0.1, -0.2, 0.46), shovelAt(-0.1, -0.17, 0.5, -16), shovelAt(-0.2, 0.35, 0.92, -48), shovelAt(-0.2, 0.35, 0.92, -48, aside)];
   const tipped: IAutoMovieFrameReference = shifted(swung, undefined, turnedBy("y", 60));
-  const digging = { arms: HANGING, hands: { left: {}, right: {} } } as const;
+  const digging = { arms: HANGING, hands: onSides.FREE } as const;
   const bent = { ...digging, hips: limbs.legs({ y: -0.13, z: -0.18 }), chest: limbs.legs({ z: 0.02 }) } as const;
   const tread: IAutoMovieFrameReference = shifted(onPart("shovel", "step"), { x: -0.06 });
   const scoop = (index: number): readonly setCase.IPosition[] => [

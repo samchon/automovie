@@ -12,6 +12,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
@@ -90,7 +91,7 @@ function strokes(side: AutoMovieBodySide, notes: readonly INote[], raised: numbe
   const bead = onPart(side, "face");
   const over = (on: IAutoMovieFrameReference, height: number, arrives: AutoMovieMotionReach.IThrough.IPlace["arrives"]): AutoMovieMotionReach.IThrough.IPlace => ({ end: bead, target: facing(shifted(on, { y: height })), hold: propAct.nearly(45), arrives, stance: UNSTATED });
   return notes.flatMap(([on, when], index) => {
-    const from: IAutoMovieInstantReference = index === 0 ? at(STAGE_START.id, 0.3) : at(`${side} stroke${index - 1}/end`);
+    const from: IAutoMovieInstantReference = index === 0 ? BEGIN : at(`${side} stroke${index - 1}/end`);
     const before: number = index === 0 ? 0.3 : notes[index - 1]![1] + 0.02 + FALL;
     return [
       propAct.passes(`${side} rises${index}`, from, [over(on, raised, when - FALL - before)]),

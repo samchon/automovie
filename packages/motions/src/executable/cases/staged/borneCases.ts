@@ -2,6 +2,7 @@ import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IA
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { bounded } from "../../../internal/statement/bounded";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -20,6 +21,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -54,7 +56,6 @@ export function borneCases(): readonly IStagedCase[] {
 
 type IGrip = AutoMovieMotionClosing.IGrip;
 
-const BEGIN = at(STAGE_START.id, 0.3);
 const SOLES: readonly string[] = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 
 function palm(side: AutoMovieBodySide, site: string, person: string = "a"): IGrip {
@@ -176,7 +177,7 @@ function dragged(): IStagedCase {
       // The hips hang low before the bearer, and the trunk leans on them.
       AutoMovieMotionReach.bring({ id: "leans", location: here(), from: at("holds/closed"), end: hips, target: shifted(onPart("a"), { y: -0.35, z: 0.42 }, turnedBy("x", -35)), hold: { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: 0.6, stays: null, stance: UNSTATED }),
       ...SIDES.map((side) => AutoMovieMotionContact.rest({
-        id: `${side} heel trails`, location: here(), from: at("holds/closed"), arrives: 0, lasts: null, a: onPart("ground", "top"), b: onPart("b", `${side}Heel`), hold: { x: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, stance: UNSTATED,
+        id: `${side} heel trails`, location: here(), from: at("holds/closed"), arrives: 0, lasts: null, a: onPart("ground", "top"), b: onPart("b", `${side}Heel`), hold: { x: OPEN, z: OPEN, ...OPEN_TURNS }, stance: UNSTATED,
       })),
       promised("the other one comes along", here(), at("drags/end"), { type: "distance", from: held(hips, STAGE_START), to: hips, along: AXES.back }, { least: 1 }),
     ],

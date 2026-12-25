@@ -16,7 +16,6 @@ import { companyCase } from "./companyCase";
 import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
-import { metBy } from "./metBy";
 import { oneFootWay } from "./oneFootWay";
 import { strideWay } from "./strideWay";
 
@@ -34,7 +33,7 @@ function header(): IStagedCase {
         end: onPart("a", "forehead"), striker: { bodies: ["a"] }, struck: FOOTBALL, meets: v(0, 1.66, 0.32), toward: AHEAD, back: v(0, 1.58, -0.1), through: v(0, 1.6, 0.27), leaves: 8, preparation: 0.55, delivery: 0.16, finish: 0.25,
       }),
       bodyWish.looks("the forehead looks at the ball", "a", "forehead", { at: at("hit/contact"), from: at("hit/turn") }, v(0, 0.2, 1), 30), bodyWish.goes("hips stay", "a", undefined, { at: at("hit/contact"), from: at("hit/turn") }, { z: -0.04 }),
-      seen.past("head", "hips", AXES.ahead, "hit/turn", { most: 0 }), seen.moved("forehead", "hit/turn", "hit/contact", { least: limbs.leg(0.269) }, AXES.ahead), GRASS,
+      seen.past("head", "hips", AXES.ahead, "hit/turn", { most: 0 }), seen.moved("forehead", "hit/turn", "hit/contact", { least: limbs.leg(0.269) }, AXES.ahead), ballAct.LANDS,
     ],
   });
 }
@@ -53,7 +52,7 @@ function kick(): IStagedCase {
       bodyWish.looks("the instep looks ahead", "a", "rightFootTop", { at: at("hit/contact"), from: at("hit/turn") }, v(0, 0.4, 0.9), 35),
       // The arm of the other side balances the leg.
       bodyWish.goes("the left hand goes ahead", "a", "leftPalm", { at: at("hit/turn"), from: at("goes/loads") }, { x: 0.45, y: 1.05, z: 0.25 }), bodyWish.goes("the left hand comes back", "a", "leftPalm", { at: at("hit/finish"), from: at("hit/turn") }, { x: 0.35, y: 0.9, z: -0.15 }),
-      seen.past(instep, "rightUpperLeg", AXES.ahead, "hit/turn", { most: limbs.metre(-0.35) }), seen.bent("rightLowerLeg", "hit/turn", 50, 130), seen.past(instep, onPart("ground", "top"), AXES.up, ["hit/turn", "hit/finish"], { least: limbs.metre(0.02) }), GRASS,
+      seen.past(instep, "rightUpperLeg", AXES.ahead, "hit/turn", { most: limbs.metre(-0.35) }), seen.bent("rightLowerLeg", "hit/turn", 50, 130), seen.past(instep, onPart("ground", "top"), AXES.up, ["hit/turn", "hit/finish"], { least: limbs.metre(0.02) }), ballAct.LANDS,
     ],
   });
 }
@@ -62,7 +61,7 @@ function kick(): IStagedCase {
 function chestTrap(): IStagedCase {
   return companyCase("sport-chest-trap", {
     seconds: 2, things: () => [ballAct.coming("football", ON_CHEST, INCOMING, COMES)],
-    does: () => [...taken({ direction: v(0, -0.96, 0.28), leaves: 0.8 }), seen.moved(FOOTBALL.frame, "chest/contact", "chest/end", { most: limbs.metre(-0.05) }, AXES.up), GRASS],
+    does: () => [...taken({ direction: v(0, -0.96, 0.28), leaves: 0.8 }), seen.moved(FOOTBALL.frame, "chest/contact", "chest/end", { most: limbs.metre(-0.05) }, AXES.up), ballAct.LANDS],
   });
 }
 
@@ -81,7 +80,7 @@ function thighTrap(): IStagedCase {
         back: v(-0.09, 0.95, 0.36), through: v(-0.09, 0.82, 0.3), leaves: 0.6, preparation: 0.35, delivery: at("chest/arrival"), finish: 0.2,
       }),
       bodyWish.looks("the thigh looks up", "a", "rightThighFront", { at: at("thigh/contact"), from: at("thigh/turn") }, normal, 30), bodyWish.bends("the shank hangs", "a", "rightLowerLeg", { at: at("thigh/contact"), from: at("thigh/turn") }, 75),
-      seen.moved(FOOTBALL.frame, "chest/contact", "thigh/contact", { most: limbs.metre(-0.2) }, AXES.up), seen.past("rightSole", onPart("ground", "top"), AXES.up, "thigh/contact", { least: limbs.leg(0.108) }), GRASS,
+      seen.moved(FOOTBALL.frame, "chest/contact", "thigh/contact", { most: limbs.metre(-0.2) }, AXES.up), seen.past("rightSole", onPart("ground", "top"), AXES.up, "thigh/contact", { least: limbs.leg(0.108) }), ballAct.LANDS,
     ],
   });
 }
@@ -109,7 +108,7 @@ function baseballHit(): IStagedCase {
         stands: { part: grip, turns: [gripTurn(v(0.7, 0.1, 0.7), v(-0.3, 0.85, -0.42)), gripTurn(v(1, 0, 0), v(0, 0, 1)), gripTurn(v(0, 0.2, -1), v(0.9, 0.3, 0.1))] },
         chest: [-45, 25, 60], leaves: 14, preparation: at("goes/plants"), delivery: 0.24, finish: 0.35, grips: [support],
       }),
-      seen.past(strike, "rightUpperArm", AXES.up, "hit/turn", { least: limbs.metre(0.1) }), seen.apart(onPart("bat", "supportGrip"), "leftPalm", "hit/contact", { most: HANDLE + 0.02 }), GRASS,
+      seen.past(strike, "rightUpperArm", AXES.up, "hit/turn", { least: limbs.metre(0.1) }), seen.apart(onPart("bat", "supportGrip"), "leftPalm", "hit/contact", { most: HANDLE + 0.02 }), ballAct.LANDS,
     ],
   });
 }
@@ -124,5 +123,3 @@ const COMES: number = 0.6;
 
 /** Metres from the middle of the handle of the bat to the palms. */
 const HANDLE: number = 0.0125;
-
-const GRASS = metBy(["ball"], ["ground"], { type: "solid" });

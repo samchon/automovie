@@ -18,6 +18,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import { CHEST_START } from "./CHEST_START";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -94,7 +95,7 @@ function holdsInfant(): IStagedCase {
     things: () => [inHand.loose(AutoMovieArchetypeInfant.create({ location: here(), id: "infant", length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }))],
     does: () => [
       inHand.pinched("infant", { side: "left", out: AXES.down, fingers: AXES.ahead, before: {} }), propAct.shapes("bears", STAGE_START, "left", FINGERS.cupped, 0.3, null),
-      propAct.brings("holds", at(STAGE_START.id, 0.3), [comesTo(infant, lies, 0.7), propAct.comes(onPart("a", "rightPalm"), facing(onPart("infant", "back")), 0.7, propAct.nearly(30))], 2),
+      propAct.brings("holds", BEGIN, [comesTo(infant, lies, 0.7), propAct.comes(onPart("a", "rightPalm"), facing(onPart("infant", "back")), 0.7, propAct.nearly(30))], 2),
       seen.apart(onPart("infant", "head"), onPart("a", "leftLowerArm"), ["holds/brought", "holds/end"], { most: limbs.metre(0.25) }),
     ],
   });
@@ -119,7 +120,7 @@ function movesTable(): IStagedCase {
     does: () => [
       standsUntil("a", at("goes/begin")), standsUntil("b", at("goes back/begin")),
       AutoMovieMotionCarrying.lift({
-        id: "lifts", location: here(), from: at(STAGE_START.id, 0.3), support: { a: worldAt(rests), b: facing(onPart("table")), clear: 0.05 }, grip: under("a", "left"), closes: null, others,
+        id: "lifts", location: here(), from: BEGIN, support: { a: worldAt(rests), b: facing(onPart("table")), clear: 0.05 }, grip: under("a", "left"), closes: null, others,
         arrives: 0.8, loads: 0.2, holds: at("sets down/leaves"), carry: comesTo(onPart("table"), worldAt({ ...rests, y: 0.12 }), 1.2), stays: 0, stance: UNSTATED,
       }),
       AutoMovieMotionCarrying.carry({

@@ -4,6 +4,7 @@ import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
+import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { handCase } from "./handCase";
@@ -19,7 +20,7 @@ import { limbs } from "./limbs";
 export function sleightCases(): readonly IStagedCase[] {
   const over = { ...limbs.reach(0.05, -0.1, 0.55), fingers: { x: -0.8, y: 0.2, z: 0.6 } } as const;
   const shown = { fingers: FINGERS.pinched, at: { ...over, palm: AXES.back } } as const;
-  const hidden = { fingers: FINGERS.pinched, at: { ...limbs.reach(0.45, -0.55, 0.25), fingers: { x: 0, y: -0.7, z: 0.7 }, palm: { x: -1, y: 0, z: 0 } } } as const;
+  const hidden = { fingers: FINGERS.pinched, at: { ...limbs.reach(0.45, -0.55, 0.25), fingers: { x: 0, y: -0.7, z: 0.7 }, palm: handAt.INWARD } } as const;
   const closed = { fingers: FINGERS.fist, at: { ...limbs.reach(0.05, -0.02, 0.62), fingers: { x: -0.8, y: 0.2, z: 0.6 }, palm: AXES.back } } as const;
   const empty = (fingers: typeof FINGERS.fist | typeof FINGERS.five) => ({ fingers, at: { ...limbs.reach(0.4, 0.05, 0.65), fingers: { x: 0, y: 0.5, z: 0.9 }, palm: AXES.up } }) as const;
   return [

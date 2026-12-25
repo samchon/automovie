@@ -2,6 +2,8 @@ import type { AutoMovieBodySide, IAutoMovieFrameOffset } from "@automovie/interf
 
 import type { sized } from "../../../internal/whole-body/sized";
 import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
+import { AXES } from "./AXES";
+import { limbs } from "./limbs";
 
 /** `AutoMovieMotionGrip.placeFor` for one hand of the person `a`, who faces +Z in the world. */
 export function handAt(side: AutoMovieBodySide, { from = "chest", ...place }: handAt.IPlace): IAutoMovieFrameOffset {
@@ -18,4 +20,10 @@ export namespace handAt {
     readonly up: Length;
     readonly ahead: Length;
   }
+
+  /** The palm looks to the other side of the body. */
+  export const INWARD = { x: -1, y: 0, z: 0 } as const;
+
+  /** An arm long beside the head. */
+  export const OVERHEAD: IPlace = { ...limbs.reach(0.259, 1.31, 0.086), fingers: AXES.up, palm: INWARD };
 }

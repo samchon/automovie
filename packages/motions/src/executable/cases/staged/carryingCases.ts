@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBox, AutoMovieArchetypeDrinkware, AutoMovieArchetypeKettlebell, AutoMovieArchetypeServingTray } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -21,6 +22,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -89,7 +91,7 @@ const TRAY: ILoad = {
 function lifts({ grip }: ILoad, { lead = "right", to = HELD, holds = null }: { readonly lead?: AutoMovieBodySide; readonly to?: IAutoMovieVector3; readonly holds?: IAutoMovieInstantReference | null } = {}): IAutoMovieStagingGroup {
   const [first, other] = [lead, otherOf(lead)];
   return AutoMovieMotionCarrying.lift({
-    id: "lifts", location: here(), from: at(STAGE_START.id, 0.3), support: { a: tableAt.spot(), b: facing(onPart("load")), clear: 0.05 },
+    id: "lifts", location: here(), from: BEGIN, support: { a: tableAt.spot(), b: facing(onPart("load")), clear: 0.05 },
     grip: grip(first), closes: graspOf({ side: first, on: "load" }), others: [{ grip: grip(other), closes: graspOf({ side: other, on: "load" }) }],
     arrives: 0.5, loads: 0.2, holds, carry: comesTo(onPart("load"), worldAt(to), 0.6), stays: 0, stance: UNSTATED,
   });
@@ -142,12 +144,12 @@ function slid(): IStagedCase {
     does: () => [
       { type: "relation", id: "stands", location: here(), during: { type: "interval", from: STAGE_START, to: at("slides/begin") }, meet: "frames", a: tableAt.spot(), b: onPart("load") },
       ...([["right", right], ["left", left]] as const).map(([side, { a, b, hold }]): IAutoMovieStagingGroup => AutoMovieMotionPropActs.pushPull({
-        id: `${side} pushes`, location: here(), from: at(STAGE_START.id, 0.3), handles: [{ a: b, b: facing(a), ...(hold === undefined ? {} : { hold }) }], arrives: 0.5, work: { type: "presses", lasts: 1 },
+        id: `${side} pushes`, location: here(), from: BEGIN, handles: [{ a: b, b: facing(a), ...(hold === undefined ? {} : { hold }) }], arrives: 0.5, work: { type: "presses", lasts: 1 },
         returns: [], recovers: 0, stance: UNSTATED,
       })),
       AutoMovieMotionCarrying.slideOnSurface({
         id: "slides", location: here(), from: at("right pushes/contact"), grips: [], surface: { a: onPart("table", "top"), b: facing(onPart("load")), hold: flat },
-        way: { points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0.15, y: 0, z: 0 } }], attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: { x: 0, y: 0, z: 0, w: 1 } }] }, pace: { type: "eased" } },
+        way: { points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0.15, y: 0, z: 0 } }], attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, pace: { type: "eased" } },
         lasts: 1, stance: UNSTATED,
       }),
     ],
@@ -185,7 +187,7 @@ function hangs(walks: boolean): IStagedCase {
     does: () => [
       standsUntil("a", at("hangs/begin")),
       ...sides.map((side) => AutoMovieMotionCarrying.lift({
-        id: `takes ${side}`, location: here(), from: at(STAGE_START.id, 0.3), support: { a: tableAt.spot({}, 90, `${side} stand`), b: facing(onPart(`${side} bell`)), clear: 0.04 }, others: [],
+        id: `takes ${side}`, location: here(), from: BEGIN, support: { a: tableAt.spot({}, 90, `${side} stand`), b: facing(onPart(`${side} bell`)), clear: 0.04 }, others: [],
         grip: barGrip.join(side, { on: onPart(`${side} bell`, "grip"), radius: 0.0175, turn: side === "right" ? 180 : 0 }), closes: graspOf({ side, on: `${side} bell` }),
         arrives: 0.6, loads: 0.3, holds: null, stays: 0, stance: UNSTATED, carry: { end: onPart(`${side} bell`), target: worldAt({ ...place(side), y: 0.5 }), arrives: 0.4, stance: UNSTATED },
       })),
@@ -218,10 +220,10 @@ function pushed(name: string, { way, behind = false, mass = 29.5 }: { readonly w
     does: () => [
       standsUntil("a", at("moves/contact")), stays("moves/contact"),
       AutoMovieMotionPropActs.pushPull({
-        id: "moves", location: here(), from: at(STAGE_START.id, 0.3), handles: [handle("right"), handle("left")], arrives: 0.6, stance: UNSTATED, returns: [], recovers: 0.5,
+        id: "moves", location: here(), from: BEGIN, handles: [handle("right"), handle("left")], arrives: 0.6, stance: UNSTATED, returns: [], recovers: 0.5,
         work: {
           type: "travels", steps: gaitOf(gait),
-          load: { course: { type: "points", frame: onPart("sled"), in: worldAt(place), attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: { x: 0, y: 0, z: 0, w: 1 } }] }, points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: far } }] }, pace: { type: "eased" } },
+          load: { course: { type: "points", frame: onPart("sled"), in: worldAt(place), attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: far } }] }, pace: { type: "eased" } },
         },
       }),
     ],
@@ -235,7 +237,7 @@ function pressed(): IStagedCase {
     does: () => [
       stays(null),
       AutoMovieMotionPropActs.pushPull({
-        id: "presses", location: here(), from: at(STAGE_START.id, 0.3), handles: [handle("right"), handle("left")], arrives: 0.6, work: { type: "presses", lasts: 1.5 },
+        id: "presses", location: here(), from: BEGIN, handles: [handle("right"), handle("left")], arrives: 0.6, work: { type: "presses", lasts: 1.5 },
         stance: { ...UNSTATED, named: [{ frame: onPart("a", "chest"), in: held(onPart("a", "chest"), STAGE_START), place: limbs.legs({ z: 0.108 }), spread: { distance: 0.03, angle: 15 } }] },
         returns: [goesHome(), goesHome({ side: "left" })], recovers: 0.5,
       }),

@@ -16,6 +16,8 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { AXES } from "./AXES";
+import { BACK_PARTS } from "./BACK_PARTS";
+import { BEGIN } from "./BEGIN";
 import { CHEST_START } from "./CHEST_START";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -55,7 +57,6 @@ export function medicalCases(): readonly IStagedCase[] {
   ];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const { REFERENCE, create } = AutoMovieArchetypeClinicalMedical;
 const { loose } = inHand;
 const { nearly, steadies } = propAct;
@@ -173,13 +174,11 @@ function falls(holds: number): Pick<setCase.ISet, "positions" | "contacts" | "ba
   };
 }
 
-const LYING: readonly string[] = ["seat", "lowerBack", "upperBack", "headBack"];
-
 function faints(): IStagedCase {
   const { positions, contacts, balanced } = falls(2);
   const way: floorWay.IWay = floorWay.supine();
   return setCase("medical-faint-drop", {
-    positions, balanced, contacts: [...contacts, ...[...LYING, ...FEET].map((part) => way.on(part, null))],
+    positions, balanced, contacts: [...contacts, ...[...BACK_PARTS, ...FEET].map((part) => way.on(part, null))],
     also: [playRows("goes limp", setCase.BEGIN, [[0, still(LIMP)], [0.5, LIMP], [3.6, LIMP]]), seen.moved("sternum", "set/sways", "set/seated", { most: limbs.leg(-0.55) }, AXES.up)],
   });
 }

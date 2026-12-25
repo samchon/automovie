@@ -14,6 +14,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
@@ -28,8 +29,6 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
-type IPose = Omit<setCase.IPosition, "name" | "arrives">;
-type ISeen = NonNullable<setCase.ISet["also"]>;
 
 /**
  * Exercises without a weight in which the legs step, jump or lower the body, and quiet stands.
@@ -50,10 +49,10 @@ export function legSetCases(): readonly IStagedCase[] {
 
 /** Both feet stay, the hips go down and back, and level arms go ahead against them. */
 function squat(depth: string, hips: footing.IShift, chest: number, [least, most]: readonly [number, number]): IStagedCase {
-  const low: IPose = { hips, chest: limbs.legs({ z: chest }), arms: [90, 3] };
+  const low: setCase.IPose = { hips, chest: limbs.legs({ z: chest }), arms: [90, 3] };
   return setCase(`exercise-squat-${depth}`, {
     positions: [{ hips: {}, arms: HANGING, name: "ready", arrives: 0.4 }, ...THRICE.flatMap((n) => [{ ...low, name: `bottom${n}`, arrives: 1.5 }, { ...low, name: `held${n}`, arrives: 0.2 }, { hips: {}, arms: HANGING, name: `top${n}`, arrives: 1.2 }, ...(n === 3 ? [] : [{ hips: {}, arms: HANGING, name: `rest${n}`, arrives: 0.3 }])])],
-    contacts: SIDES.flatMap((side) => stood(side, "begin", null)), balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    contacts: SIDES.flatMap((side) => stood(side, "begin", null)), balanced: ALWAYS,
     also: THRICE.flatMap((n) => [
       seen.moved("hips", `set/held${n}`, `set/top${n}`, { least: limbs.leg(least), most: limbs.leg(most) }, AXES.up),
       ...(depth === "parallel" ? SIDES.flatMap((side) => levelled(side, `set/bottom${n}`)) : []), ...SIDES.map((side) => seen.past(`${side}Palm`, `${side}UpperArm`, AXES.ahead, `set/bottom${n}`, { least: limbs.arm(0.604) })),
@@ -68,8 +67,8 @@ function lunge(name: string, sides: readonly AutoMovieBodySide[], twists: boolea
       ...sides.flatMap((side, index): readonly setCase.IPosition[] => {
         const [n, o] = [index + 1, outOf(side)];
         const over = limbs.legs({ x: -0.075 * o, y: -0.011 });
-        const swing: IPose = { hips: { ...over, ...limbs.legs({ y: -0.032, z: 0.054 }) }, arms: HANGING, feet: [footRaised(side, limbs.legs({ y: 0.065, z: STRIDE / 2 }))] };
-        const low: IPose = {
+        const swing: setCase.IPose = { hips: { ...over, ...limbs.legs({ y: -0.032, z: 0.054 }) }, arms: HANGING, feet: [footRaised(side, limbs.legs({ y: 0.065, z: STRIDE / 2 }))] };
+        const low: setCase.IPose = {
           hips: limbs.legs({ y: -0.43, z: 0.409 }), chest: limbs.legs({ z: 0.43 }), arms: twists ? [70, 10] : [5, 10],
           ...(twists ? { feet: [{ frame: onPart("a", "chest"), in: held(onPart("a", "chest"), STAGE_START), facing: 40 * o, spread: { distance: 0.04, angle: 8 } }] } : {}),
         };
@@ -108,8 +107,8 @@ function lunge(name: string, sides: readonly AutoMovieBodySide[], twists: boolea
 function splitSquat(): IStagedCase {
   const side: AutoMovieBodySide = "left";
   const over = limbs.legs({ x: -0.075, y: -0.011 });
-  const [low, high]: readonly [IPose, IPose] = [{ hips: limbs.legs({ y: -0.43, z: 0.409 }), chest: limbs.legs({ z: 0.43 }), arms: [5, 10] }, { hips: limbs.legs({ y: -0.14, z: 0.366 }), arms: HANGING }];
-  const swing: IPose = { hips: { ...over, ...limbs.legs({ z: 0.054 }) }, arms: HANGING, feet: [footRaised(side, limbs.legs({ y: 0.065, z: STRIDE / 2 }))] };
+  const [low, high]: readonly [setCase.IPose, setCase.IPose] = [{ hips: limbs.legs({ y: -0.43, z: 0.409 }), chest: limbs.legs({ z: 0.43 }), arms: [5, 10] }, { hips: limbs.legs({ y: -0.14, z: 0.366 }), arms: HANGING }];
+  const swing: setCase.IPose = { hips: { ...over, ...limbs.legs({ z: 0.054 }) }, arms: HANGING, feet: [footRaised(side, limbs.legs({ y: 0.065, z: STRIDE / 2 }))] };
   return setCase("exercise-split-squat", {
     positions: [
       { hips: over, arms: HANGING, name: "load", arrives: 0.35 }, { ...swing, name: "out", arrives: 0.3 }, { ...high, name: "apart", arrives: 0.3 },
@@ -126,7 +125,7 @@ function splitSquat(): IStagedCase {
 }
 
 /** The legs come up in turn, `side` first, and the arm of the other side goes ahead with each. */
-function marching(name: string, side: AutoMovieBodySide, foot: footing.IShift, shows: (raised: AutoMovieBodySide, when: string) => ISeen): IStagedCase {
+function marching(name: string, side: AutoMovieBodySide, foot: footing.IShift, shows: (raised: AutoMovieBodySide, when: string) => setCase.ISeen): IStagedCase {
   const raised = (n: number): AutoMovieBodySide => ((n % 2 === 1) === (side === "left") ? "left" : "right");
   const over = (n: number): footing.IShift => limbs.legs({ x: -0.065 * outOf(raised(n)), y: -0.011 });
   return setCase(name, {
@@ -187,7 +186,7 @@ function jumpingJack(): IStagedCase {
 
 /** The back comes to a wall as the thighs come level, and stays on it. */
 function wallSit(): IStagedCase {
-  const low: IPose = { hips: limbs.legs({ y: -0.462, z: -0.462 }), chest: limbs.legs({ z: -0.462 }), arms: [15, 20] };
+  const low: setCase.IPose = { hips: limbs.legs({ y: -0.462, z: -0.462 }), chest: limbs.legs({ z: -0.462 }), arms: [15, 20] };
   return setCase("exercise-wall-sit", {
     positions: [{ ...low, name: "seated", arrives: 1.2 }, { ...low, name: "release", arrives: 2 }, { hips: limbs.legs({ y: -0.215, z: -0.269 }), chest: limbs.legs({ z: -0.054 }), arms: [40, 10], name: "leaves", arrives: 0.6 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.6 }],
     contacts: [
@@ -206,9 +205,9 @@ function wallSit(): IStagedCase {
 
 /** A tall stand for ten seconds, with the palms ahead beside the thighs or as the arms hang. */
 function mountainPose(name: string, enters: number, opened: boolean): IStagedCase {
-  const tall: IPose = { hips: {}, arms: HANGING, ...(opened ? { hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.414, -0.638, 0.034), fingers: AXES.down, palm: AXES.ahead } }) } : {}) };
+  const tall: setCase.IPose = { hips: {}, arms: HANGING, ...(opened ? { hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.414, -0.638, 0.034), fingers: AXES.down, palm: AXES.ahead } }) } : {}) };
   return setCase(name, {
-    positions: [{ ...tall, name: "settled", arrives: enters }, { ...tall, name: "held", arrives: 10 }], contacts: SIDES.flatMap((side) => stood(side, "begin", null)), balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    positions: [{ ...tall, name: "settled", arrives: enters }, { ...tall, name: "held", arrives: 10 }], contacts: SIDES.flatMap((side) => stood(side, "begin", null)), balanced: ALWAYS,
     also: [
       seen.moved("crown", "set/settled", ["set/settled", "set/held"], { most: limbs.leg(0.032) }), seen.leans("hips", "crown", AXES.up, ["set/settled", "set/held"], { most: 8 }), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, "set/settled", -5, 10)),
       ...(opened ? SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}Palm`, AXES.up, "set/settled", { least: limbs.arm(0.035) })) : []),
@@ -220,12 +219,12 @@ function stood(side: AutoMovieBodySide, from: string, to: string | null): readon
   return FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from, to, sets: null }));
 }
 
-function levelled(side: AutoMovieBodySide, when: seen.IWhen): ISeen {
+function levelled(side: AutoMovieBodySide, when: seen.IWhen): setCase.ISeen {
   return [seen.past(`${side}UpperLeg`, `${side}LowerLeg`, AXES.up, when, { least: limbs.leg(-0.129), most: limbs.leg(0.107) })];
 }
 
 /** The front thigh is level, both knees are bent, and the feet are far apart. */
-function lunged(lead: AutoMovieBodySide, when: string): ISeen {
+function lunged(lead: AutoMovieBodySide, when: string): setCase.ISeen {
   return [...levelled(lead, when), seen.bent(`${lead}LowerLeg`, when, 70, 108), seen.bent(`${otherOf(lead)}LowerLeg`, when, 70, 115), seen.past(`${lead}Sole`, `${otherOf(lead)}Sole`, AXES.ahead, when, { least: limbs.leg(0.431) })];
 }
 

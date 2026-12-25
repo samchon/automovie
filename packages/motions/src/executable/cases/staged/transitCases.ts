@@ -21,6 +21,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { BEGIN } from "./BEGIN";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -205,7 +206,6 @@ function stands(side: AutoMovieBodySide): AutoMovieMotionContact.IBear["ends"][n
   return { a: facing(held(onPart("a", `${side}Sole`), STAGE_START)), b: onPart("a", `${side}Sole`), hold: {} };
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const STRAPS: number = 6;
 /** Radius of the rail beside the door of the bus. */
 const POLE: number = 0.01746;

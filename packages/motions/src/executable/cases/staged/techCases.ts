@@ -12,6 +12,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -22,6 +23,7 @@ import { handHangs } from "./handHangs";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { phoneGrip } from "./phoneGrip";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -39,12 +41,9 @@ export function techCases(): readonly IStagedCase[] {
   return [calls(), callsWalking(), cradles(), earbuds("on"), earbuds("off"), puts(), slipsToNeck(), takesOff(), freesOneEar()];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const { loose, lying } = inHand;
 const { SQUARE, joins, nearly, steadies } = propAct;
 
-/** The back of the phone lies on the fingers of the right hand, and the thumb stays free. */
-const ON_BACK = { at: { x: 0, y: 0.06, z: 0 }, out: AXES.back, fingers: { x: -0.5, y: 0.8660254, z: 0 }, before: { y: 0.02, z: 0.03 } } as const;
 const { Index, Middle, Ring, Little } = FINGERS.cupped;
 
 /** From the ear to the mouth, and to the shoulder: metres up and ahead of the head. */
@@ -84,7 +83,7 @@ function calls(): IStagedCase {
   return companyCase("tech-phone-call", {
     seconds: RINGS + 2.8 + HANGS + 0.8, things: () => [phone()],
     does: () => [
-      says("greets", "a", at("listens/brought"), 0.7), inHand.pinched("phone", ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2.8)), propAct.home(at("hangs up/end"), "right", 0.6),
+      says("greets", "a", at("listens/brought"), 0.7), inHand.pinched("phone", phoneGrip.ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2.8)), propAct.home(at("hangs up/end"), "right", 0.6),
       playRows("nods", RINGS - 0.5, [[0, low], [0.5, tilts], [1.2, tilts], [0.4, nods], [0.4, tilts], [0.4, nods], [0.4, tilts], [0.5, low]]),
       // The microphone is ahead of the ear and under it, by the mouth.
       seen.past(onPart("phone", "microphone"), EARPIECE, AXES.ahead, "listens/brought", { least: 0.05 }), seen.past(onPart("phone", "microphone"), EARPIECE, AXES.up, "listens/brought", { most: -0.05 }),
@@ -97,7 +96,7 @@ function callsWalking(): IStagedCase {
   return companyCase("tech-phone-call-walking", {
     seconds: 0.3 + goesAlong.lasts(gait) + 0.8, persons: [{ id: "a", moves: true }], things: () => [phone()],
     does: () => [
-      standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: BEGIN }), inHand.pinched("phone", ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2)), says("says", "a", at("listens/brought"), 2), propAct.passes("hangs", at("hangs up/end"), [handHangs("right", 0.6)]),
+      standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: BEGIN }), inHand.pinched("phone", phoneGrip.ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2)), says("says", "a", at("listens/brought"), 2), propAct.passes("hangs", at("hangs up/end"), [handHangs("right", 0.6)]),
       seen.moved(onPart("a"), "listens/brought", "listens/end", { least: limbs.leg(1.613) }, AXES.ahead),
     ],
   });
@@ -111,11 +110,11 @@ function cradles(): IStagedCase {
   return companyCase("tech-phone-cradle", {
     seconds: RINGS + lasts + HANGS + 0.8, things: () => [phone()],
     does: () => [
-      inHand.pinched("phone", ON_BACK, at("lets go/begin")), ...called(ALONG.shoulder, at("listens/brought", lasts)), propAct.home(at("hangs up/end"), "right", 0.6),
+      inHand.pinched("phone", phoneGrip.ON_BACK, at("lets go/begin")), ...called(ALONG.shoulder, at("listens/brought", lasts)), propAct.home(at("hangs up/end"), "right", 0.6),
       playRows("bends", RINGS + hold, [[0, free], [settles, bent], [rests + 0.2, bent], [0.4, free]]),
       joins("cradled", at("lets go/begin"), { a: EARPIECE, b: atEar(ALONG.shoulder), hold: nearly(12) }, at("takes back/lifts")),
       { ...propAct.home(at("bends/key1"), "right", 0.6), id: "lets go" },
-      propAct.takes({ id: "takes back", from: at("bends/key1", rests - 0.5), thing: "phone", grip: gripOf({ ...ON_BACK, on: onPart("phone") }), lies: null, arrives: 0.5, loads: 0.1, closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" } }),
+      propAct.takes({ id: "takes back", from: at("bends/key1", rests - 0.5), thing: "phone", grip: gripOf({ ...phoneGrip.ON_BACK, on: onPart("phone") }), lies: null, arrives: 0.5, loads: 0.1, closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" } }),
       seen.apart("rightPalm", onPart("phone"), "lets go/arrival0", { least: limbs.metre(0.2) }),
     ],
   });

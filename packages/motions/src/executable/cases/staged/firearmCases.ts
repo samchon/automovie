@@ -14,6 +14,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { BEGIN } from "./BEGIN";
 import { workBench } from "./workBench";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -351,8 +352,6 @@ interface IRound {
   readonly diameter: number;
   readonly mass: number;
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 const GRIP = onPart("gun", "grip");
 const SIGHT = onPart("gun", "sight");

@@ -14,7 +14,7 @@ import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import type { sized } from "../../../internal/whole-body/sized";
 import { metBy } from "./metBy";
@@ -27,7 +27,6 @@ import { withThings } from "./withThings";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IPosition = setCase.IPosition;
-type IPose = Omit<IPosition, "name" | "arrives">;
 
 /**
  * Weights that are carried, thrown down and lifted from the ground to a stand.
@@ -61,17 +60,17 @@ function farmersCarry(aside: number): IStagedCase {
 function slam(name: string, rises: 0 | 1): IStagedCase {
   const counts: readonly number[] = rises === 1 ? [1, 2] : [1];
   const way = stanceWay.into({ by: limbs.legOf("a"), left: { x: 0.108 }, right: { x: -0.108 }, pose: { hips: {}, arms: HANGING } });
-  const holding = (y: number, z: number, pose: Omit<IPose, "arms" | "hands">): IPose => ({ ...pose, arms: HANGING, hands: CUPPED, feet: [ballAt(limbs.metre(y), limbs.metre(z))] });
-  const onGround = (pose: Omit<IPose, "arms" | "hands">): IPose => ({ ...holding(RADIUS, AWAY, pose), feet: [ballAt(RADIUS, AWAY)] });
-  const low: IPose = onGround({ hips: limbs.legs({ y: -0.43, z: -0.355 }), chest: limbs.legs({ z: -0.054 }) });
-  const free: Omit<IPose, "hips"> = { arms: [70, 25], hands: onSides({ fingers: FINGERS.cupped, at: { from: "world", out: 0.16, up: 0.62, ahead: AWAY, fingers: { x: 0, y: -0.7, z: 0.7 }, palm: { x: -0.5, y: -0.8, z: 0 } } }) };
+  const holding = (y: number, z: number, pose: Omit<setCase.IPose, "arms" | "hands">): setCase.IPose => ({ ...pose, arms: HANGING, hands: CUPPED, feet: [ballAt(limbs.metre(y), limbs.metre(z))] });
+  const onGround = (pose: Omit<setCase.IPose, "arms" | "hands">): setCase.IPose => ({ ...holding(RADIUS, AWAY, pose), feet: [ballAt(RADIUS, AWAY)] });
+  const low: setCase.IPose = onGround({ hips: limbs.legs({ y: -0.43, z: -0.355 }), chest: limbs.legs({ z: -0.054 }) });
+  const free: Omit<setCase.IPose, "hips"> = { arms: [70, 25], hands: onSides({ fingers: FINGERS.cupped, at: { from: "world", out: 0.16, up: 0.62, ahead: AWAY, fingers: { x: 0, y: -0.7, z: 0.7 }, palm: { x: -0.5, y: -0.8, z: 0 } } }) };
   const moves: readonly IPosition[] = counts.flatMap((n): readonly IPosition[] => [
     ...(n === 1 ? [{ ...low, name: "rest1", arrives: 0.3 }] : []),
     { ...holding(2.02, -0.12, { hips: limbs.legs({ y: 0.065, z: 0.032 }), chest: limbs.legs({ z: -0.022 }) }), name: `overhead${n}`, arrives: 0.8 }, { ...holding(1.45, 0.42, { hips: limbs.legs({ y: -0.054, z: -0.086 }), chest: limbs.legs({ z: 0.065 }) }), name: `driven${n}`, arrives: 0.2 },
     { ...holding(0.62, 0.38, { hips: limbs.legs({ y: -0.29, z: -0.301 }), chest: limbs.metres({ z: 0 }) }), name: `thrown${n}`, arrives: 0.2 }, { ...free, hips: limbs.legs({ y: -0.323, z: -0.323 }), chest: limbs.metres({ z: 0 }), name: `follows${n}`, arrives: 0.12 },
     // Thrown at about 5 m/s, it is at the top of its way back at this time and height.
     ...(rises === 1 ? [{ ...holding(1.1, AWAY, { hips: limbs.legs({ y: -0.086, z: -0.097 }), chest: limbs.legs({ z: 0.022 }) }), name: `top${n}`, arrives: 0.42 }, { ...holding(1.02, 0.34, { hips: limbs.legs({ y: -0.086, z: -0.097 }), chest: limbs.legs({ z: 0.022 }) }), name: `held${n}`, arrives: 0.4 }]
-      : [{ hips: {}, arms: HANGING, hands: onSides({ fingers: FINGERS.eased }), name: `top${n}`, arrives: 1 }]),
+      : [{ hips: {}, arms: HANGING, hands: onSides.EASED, name: `top${n}`, arrives: 1 }]),
   ]);
   const holds = (from: string, to: string | null, sets: string) => SIDES.map((side) => ballGrip.touch(side, { on: onPart("ball", "grip"), radius: RADIUS }, { from, to, sets }));
   return setCase(name, {
@@ -107,22 +106,22 @@ function turkishGetUp(side: AutoMovieBodySide): IStagedCase {
   const [o, free]: readonly [number, AutoMovieBodySide] = side === "left" ? [1, "right"] : [-1, "left"];
   const down = floorWay.supine();
   /** The weight over the shoulder, which is at a place of the world, and the free hand. */
-  const under = (own: number, y: number, ahead: number, other?: handAt.IPlace): Pick<IPose, "arms" | "hands"> => ({
+  const under = (own: number, y: number, ahead: number, other?: handAt.IPlace): Pick<setCase.IPose, "arms" | "hands"> => ({
     arms: HANGING, hands: {
-      [side]: { fingers: FINGERS.gripped, at: { from: "world", out: own, up: y + 0.565, ahead, fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } } }, [free]: other === undefined ? { fingers: FINGERS.flat } : { fingers: FINGERS.flat, at: other },
+      [side]: { fingers: FINGERS.gripped, at: { from: "world", out: own, up: y + 0.565, ahead, fingers: AXES.up, palm: handAt.INWARD } }, [free]: other === undefined ? { fingers: FINGERS.flat } : { fingers: FINGERS.flat, at: other },
     },
   });
   const beside: handAt.IPlace = { ...limbs.reach(0.776, -0.517, 0), fingers: { x: 0.6, y: -0.8, z: 0 }, palm: AXES.ahead };
-  const hangs: handAt.IPlace = { ...limbs.reach(0.448, -0.621, 0.034), fingers: { x: 0.1, y: -1, z: 0 }, palm: { x: -1, y: 0, z: 0 } };
-  const lies: IPose = { hips: floorWay.lying().hips, chest: floorWay.lying().chest, ...under(0.2, 0.14, -1.01, beside), feet: [floorWay.chestUp(limbs.leg(0.129))] };
-  const propped: IPose = { hips: limbs.legs({ y: -0.86, z: -0.538 }), chest: limbs.legs({ x: -0.075 * o, z: -0.753 }), ...under(0.1, 0.55, -0.78), feet: [floorWay.chestUp(limbs.leg(0.43))] };
-  const bridged: IPose = { hips: limbs.legs({ x: -0.054 * o, y: -0.516, z: -0.452 }), chest: limbs.legs({ x: -0.172 * o, z: -0.667 }), ...under(-0.02, 0.86, -0.7), feet: [floorWay.chestUp(limbs.leg(0.71))] };
-  const knelt: IPose = { hips: limbs.legs({ x: -0.086 * o, y: -0.495, z: -0.452 }), chest: limbs.legs({ x: -0.237 * o, z: -0.591 }), ...under(-0.06, 0.92, -0.6), feet: [floorWay.chestUp(limbs.leg(0.774))] };
-  const rose: IPose = { hips: limbs.legs({ y: -0.484, z: -0.452 }), ...under(0.2, 0.98, -0.42, hangs) };
-  const tops: IPose = { hips: {}, ...under(0.2, 1.43, 0, hangs) };
-  const swept = (pose: IPose): IPose => ({ ...pose, feet: [...(pose.feet ?? []), floorWay.raised(`${free}Foot`, limbs.legs({ x: -0.108 * o, y: 0.151, z: -0.452 }))] });
-  const rising: IPose = { hips: limbs.legs({ y: -0.129, z: -0.387 }), chest: limbs.legs({ z: -0.237 }), ...under(0.2, 1.31, -0.24, hangs) };
-  const WAY: readonly (readonly [string, IPose, number])[] = [
+  const hangs: handAt.IPlace = { ...limbs.reach(0.448, -0.621, 0.034), fingers: { x: 0.1, y: -1, z: 0 }, palm: handAt.INWARD };
+  const lies: setCase.IPose = { hips: floorWay.lying().hips, chest: floorWay.lying().chest, ...under(0.2, 0.14, -1.01, beside), feet: [floorWay.chestUp(limbs.leg(0.129))] };
+  const propped: setCase.IPose = { hips: limbs.legs({ y: -0.86, z: -0.538 }), chest: limbs.legs({ x: -0.075 * o, z: -0.753 }), ...under(0.1, 0.55, -0.78), feet: [floorWay.chestUp(limbs.leg(0.43))] };
+  const bridged: setCase.IPose = { hips: limbs.legs({ x: -0.054 * o, y: -0.516, z: -0.452 }), chest: limbs.legs({ x: -0.172 * o, z: -0.667 }), ...under(-0.02, 0.86, -0.7), feet: [floorWay.chestUp(limbs.leg(0.71))] };
+  const knelt: setCase.IPose = { hips: limbs.legs({ x: -0.086 * o, y: -0.495, z: -0.452 }), chest: limbs.legs({ x: -0.237 * o, z: -0.591 }), ...under(-0.06, 0.92, -0.6), feet: [floorWay.chestUp(limbs.leg(0.774))] };
+  const rose: setCase.IPose = { hips: limbs.legs({ y: -0.484, z: -0.452 }), ...under(0.2, 0.98, -0.42, hangs) };
+  const tops: setCase.IPose = { hips: {}, ...under(0.2, 1.43, 0, hangs) };
+  const swept = (pose: setCase.IPose): setCase.IPose => ({ ...pose, feet: [...(pose.feet ?? []), floorWay.raised(`${free}Foot`, limbs.legs({ x: -0.108 * o, y: 0.151, z: -0.452 }))] });
+  const rising: setCase.IPose = { hips: limbs.legs({ y: -0.129, z: -0.387 }), chest: limbs.legs({ z: -0.237 }), ...under(0.2, 1.31, -0.24, hangs) };
+  const WAY: readonly (readonly [string, setCase.IPose, number])[] = [
     ["ready", lies, 1.2], ["propped", propped, 1.6], ["bridged", bridged, 1.2], ["swept", swept(bridged), 0.7], ["knelt", knelt, 0.9], ["rose", rose, 1.4], ["rising", rising, 1.1], ["stepping", { ...rising, hips: limbs.legs({ x: 0.065 * o, y: -0.054, z: -0.065 }), chest: limbs.legs({ x: 0.065 * o, z: 0 }), ...under(0.24, 1.38, 0, hangs), feet: [floorWay.raised(`${free}Foot`, limbs.legs({ y: 0.172, z: -0.323 }))] }, 0.5], ["top", tops, 0.6],
     ["held", tops, 1], ["returns", { ...tops, hips: limbs.legs({ x: 0.065 * o, y: -0.054, z: -0.065 }), chest: limbs.legs({ x: 0.065 * o, z: 0 }), ...under(0.24, 1.38, 0, hangs), feet: [floorWay.raised(`${free}Foot`, limbs.legs({ y: 0.172, z: -0.323 }))] }, 0.8], ["behind", rising, 0.5], ["lowered", rose, 1.3], ["handed", knelt, 1.4], ["back", swept(bridged), 0.9], ["bridge", bridged, 0.6], ["sat", propped, 1.2], ["bottom", lies, 1.6], ["relax", lies, 0.6],
   ];

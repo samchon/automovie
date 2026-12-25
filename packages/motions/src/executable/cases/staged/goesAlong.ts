@@ -1,10 +1,9 @@
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { ZERO } from "../../../internal/statement/ZERO";
-import { bounded } from "../../../internal/statement/bounded";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
+import { gaitOf } from "./gaitOf";
 
 /**
  * A person who stands walks some steps of the scene and stands again, whatever the hands do
@@ -16,7 +15,7 @@ import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoM
  */
 export function goesAlong({ person = "a", id, from, seconds, carries = [], ...way }: goesAlong.IWalk): IAutoMovieStagingGroup {
   return AutoMovieMotionWalk.walk({
-    id, location: here(), from, stood: STAGE_START, body: person, by: "scene", steps: stepsOf({ ...way, seconds }), seconds, still: 0, arms: null, carries, hold: LEVEL,
+    id, location: here(), from, stood: STAGE_START, body: person, by: "scene", steps: stepsOf({ ...way, seconds }), seconds, still: 0, arms: null, carries, hold: gaitOf.LEVEL,
   });
 }
 export namespace goesAlong {
@@ -81,5 +80,3 @@ function stepsOf({ way: { x = 0, z = 0 } = { z: 1 }, course = (metres) => ({ x: 
     ...course(Math.min(index + 1, steps - 1) * step), side: (index % 2 === 0) === (first === "left") ? "left" : "right", seconds: paces?.[index] ?? seconds,
   }));
 }
-
-const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(15), turnZ: bounded(10) };

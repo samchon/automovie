@@ -19,6 +19,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { during } from "../../../internal/statement/during";
+import { BEGIN } from "./BEGIN";
 import { LAID } from "./LAID";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
@@ -56,8 +57,6 @@ export function groomingCases(): readonly IStagedCase[] {
     operates(), shampoos(), washesBody(), rinses(), powdersPartner(), combsPartner(), shavesPartner(), shampoosPartner(), washesHood(), washesLegs(),
   ];
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** Seconds until a hand is where it works, and back. */
 const [COMES, BACK] = [0.7, 0.6];

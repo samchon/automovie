@@ -21,6 +21,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -50,8 +51,6 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 export function craftCases(): readonly IStagedCase[] {
   return [painted(), thrown(), smeared(), carved(), sawn(), sanded(), measured()];
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** The tip of a tool meets a surface nearly square and may turn about the length of the tool. */
 const POINTING: IAutoMovieDirections = { turnX: bounded(40), turnY: bounded(40), turnZ: OPEN };

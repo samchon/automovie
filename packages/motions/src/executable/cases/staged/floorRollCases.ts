@@ -128,7 +128,7 @@ const RESTS: number = 0.5;
 const READY: number = 0.3;
 
 /** An arm along the head. */
-const OVER: handAt.IPlace = { ...limbs.reach(0.276, 1.276, 0.069), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } };
+const OVER: handAt.IPlace = { ...limbs.reach(0.276, 1.276, 0.069), fingers: AXES.up, palm: handAt.INWARD };
 
 /** The back rolls about the level across it. */
 const ROUND: IAutoMovieDirections = { x: OPEN, y: ZERO, turnX: OPEN, turnY: OPEN, turnZ: bounded(25) };

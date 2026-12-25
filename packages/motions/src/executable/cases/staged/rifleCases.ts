@@ -20,6 +20,7 @@ import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMot
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -232,8 +233,6 @@ function rifle({ rifle: id }: ISoldier, cock: number): IPlacedModel {
 function ball(id: string): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStageBallProp.create({ location: here(), id, diameter: BALL.diameter, mass: BALL.mass }, 1));
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 /** Metres from the middle of the body to the butt and from the ground to the shoulder, and degrees by which the body is turned from the mark. */
 const SHOULDER = { x: 0.15, y: 1.45 } as const;

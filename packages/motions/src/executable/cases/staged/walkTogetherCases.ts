@@ -10,6 +10,7 @@ import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMov
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionHostage } from "../../../templates/interaction/grappling/AutoMovieMotionHostage";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -83,7 +84,7 @@ function walked(name: string, { others, holds, step = 0.36, steps = 6, inStep = 
   return companyCase(name, {
     seconds: 0.3 + 0.7 + 0.1 + goesAlong.lasts(way) + 0.6, persons: everybody.map((person) => ({ ...person, moves: true })),
     does: () => [
-      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: at(STAGE_START.id, 0.3), holds, arrives: 0.7, loads: 0.1, lasts: goesAlong.lasts(way), stance: UNSTATED, returns: [] }),
+      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: BEGIN, holds, arrives: 0.7, loads: 0.1, lasts: goesAlong.lasts(way), stance: UNSTATED, returns: [] }),
       ...everybody.flatMap(({ id }, index) => [
         standsUntil(id, at("holds/closed")),
         // Inner foot with inner foot, unless they go in step.
@@ -102,7 +103,7 @@ function escorted(name: string, side: AutoMovieBodySide, holds: IHolds): IStaged
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("leads/closed"))),
       AutoMovieMotionHostage.hold({
-        id: "leads", location: here(), from: at(STAGE_START.id, 0.3), holds, arrives: 0.7, loads: 0.1, stance: UNSTATED, returns: [], points: null,
+        id: "leads", location: here(), from: BEGIN, holds, arrives: 0.7, loads: 0.1, stance: UNSTATED, returns: [], points: null,
         moves: { type: "walks", steps: [gaitOf(gait), gaitOf({ ...gait, person: "b" })] },
       }),
       ...["a", "b"].map((person) => gone(person, "leads/leaves", 1.5)),

@@ -15,6 +15,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bendCase } from "./bendCase";
@@ -213,4 +214,3 @@ function dog(x: number, z: number): IPlacedModel {
 /** Metres from the ground to the back of that dog between the withers and the loin. */
 const BACK: number = 0.562;
 const BENCH = tableAt({ x: 0, y: TOP, z: 0.55 }, { x: 0.6, z: 0.2, kind: "workbench" });
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);

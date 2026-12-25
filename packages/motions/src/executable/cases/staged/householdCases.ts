@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCleaning, AutoMovieArchetypeDrinkware, AutoMovieArchetypeFood, AutoMovieArchetypeInhaler, AutoMovieArchetypePourVessel, AutoMovieArchetypeTableKnife, AutoMovieArchetypeTableware } from "@automovie/archetypes";
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { turnedBy } from "../../../internal/statement/turnedBy";
@@ -14,6 +14,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -43,7 +44,6 @@ export function householdCases(): readonly IStagedCase[] {
 const { TOP } = workBench;
 const { loose, lying } = inHand;
 const { nearly, steadies } = propAct;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** A small shelf beside the right hand, on which the thing lies. */
 const SHELF: IAutoMovieVector3 = { x: -0.34, y: 0.95, z: 0.3 };

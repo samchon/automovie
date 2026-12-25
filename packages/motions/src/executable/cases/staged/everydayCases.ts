@@ -17,7 +17,9 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -59,15 +61,12 @@ export function everydayCases(): readonly IStagedCase[] {
   ];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const WEIGHT = [{ bodies: ["a"], from: "begin", to: null }] as const;
-
 /** The hips go over one foot, and back if asked. */
 function shifts(side: AutoMovieBodySide, returns: boolean): IStagedCase {
   const over = { hips: limbs.legs({ x: 0.11 * outOf(side) }), arms: HANGING } as const;
   return setCase(`everyday-shift-weight-${side}${returns ? "-and-return" : ""}`, {
     positions: [{ ...over, name: "shifted", arrives: 0.8 }, { ...over, name: "kept", arrives: 0.5 }, ...(returns ? [{ name: "returned", arrives: 0.8, hips: {}, arms: HANGING } as const] : [])],
-    contacts: seatWay.feet(), balanced: WEIGHT, also: [seen.moved(onPart("a"), "set/begin", "set/shifted", side === "left" ? { least: limbs.leg(0.1), most: limbs.leg(0.12) } : { least: limbs.leg(-0.12), most: limbs.leg(-0.1) }, AXES.left)],
+    contacts: seatWay.feet(), balanced: ALWAYS, also: [seen.moved(onPart("a"), "set/begin", "set/shifted", side === "left" ? { least: limbs.leg(0.1), most: limbs.leg(0.12) } : { least: limbs.leg(-0.12), most: limbs.leg(-0.1) }, AXES.left)],
   });
 }
 
@@ -200,7 +199,7 @@ function layers(): readonly IStagedCase[] {
   const dejected: playRows.IShown = { "chest.flexion": 14, "neck.flexion": 10, "head.flexion": 6, ...shoulders({ up: -5, ahead: 8 }), ...FACES.defeated };
   const looks = (left: number, down: number): playRows.IShown => ({ "leftEye.twist": left, "rightEye.twist": left, "leftEye.flexion": down, "rightEye.flexion": down });
   const drifts = (name: string, places: readonly (readonly [x: number, z: number])[], each: number, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase => setCase(`layer-${name}`, {
-    positions: places.map(([x, z], index) => ({ name: `sway${index}`, arrives: each, hips: limbs.legs({ x, z }), arms: HANGING })), contacts: seatWay.feet(), balanced: WEIGHT, also,
+    positions: places.map(([x, z], index) => ({ name: `sway${index}`, arrives: each, hips: limbs.legs({ x, z }), arms: HANGING })), contacts: seatWay.feet(), balanced: ALWAYS, also,
   });
   const nods: playRows.IShown = { "head.flexion": 5, ...pair({ browOuterUp: 0.2 }), browInnerUp: 0.3 };
   return [

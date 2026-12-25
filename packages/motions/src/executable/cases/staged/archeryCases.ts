@@ -21,6 +21,7 @@ import { AutoMovieMotionHandling } from "../../../templates/interaction/handling
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { bounded } from "../../../internal/statement/bounded";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { archeryTarget } from "./archeryTarget";
 import { barGrip } from "./barGrip";
@@ -175,8 +176,6 @@ function equipment(): readonly IPlacedModel[] {
     inHand.loose(AutoMovieArchetypeStageShaftToken.create({ location: here(), id: "arrow", kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1)),
   ];
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 /** The left side of the archer looks along +Z of the world, where the mark is. */
 const ARCHER = [{ id: "a", facing: -90 }] as const;

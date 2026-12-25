@@ -21,6 +21,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -48,7 +49,6 @@ export function gameCases(): readonly IStagedCase[] {
   return [captured(), rolled(), riffled(), overhand(), squared(), played()];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const { TOP } = workBench;
 
 /** The head turns to a place until the eyes reach it with ease. */
@@ -91,7 +91,7 @@ function captured(): IStagedCase {
 function rolled(): IStagedCase {
   const [count, cycle] = [3, 0.3] as const;
   const palm = onPart("a", "rightPalm");
-  const shaken = (up: number) => handAt("right", { out: 0.1, up, ahead: 0.36, fingers: { x: -0.4, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } });
+  const shaken = (up: number) => handAt("right", { out: 0.1, up, ahead: 0.36, fingers: { x: -0.4, y: 0, z: 1 }, palm: handAt.INWARD });
   const [high, low] = [shaken(-0.06), shaken(-0.12)];
   const release: IAutoMovieVector3 = { x: -0.12, y: 1.05, z: 0.4 };
   const opening = digitBends("a", "right", "flat");
@@ -154,7 +154,7 @@ function overhand(): IStagedCase {
     does: () => [
       // The bottom of the deck is on the palm, and the way of the upper half goes up to the thumb.
       inHand.holds("deck", { a: onPart("deck"), b: shifted(palm, { z: 0.03 }, turnedBy("y", 180)) }), propAct.shapes("left holds", STAGE_START, "left", FINGERS.cupped, 0.2, null), jointKept("deck", "fanPivot", 0),
-      propAct.keeps("left raises it", BEGIN, propAct.comes(palm, handAt("left", { ...limbs.reach(0.086, -0.207, 0.517), fingers: { x: -0.3, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } }), 0.6, STEADY)),
+      propAct.keeps("left raises it", BEGIN, propAct.comes(palm, handAt("left", { ...limbs.reach(0.086, -0.207, 0.517), fingers: { x: -0.3, y: 0, z: 1 }, palm: handAt.INWARD }), 0.6, STEADY)),
       jointKept("deck", "cut", 0, { until: at("draws/contact") }), jointKept("deck", "cut", 0, { from: at("draws/end") }),
       propAct.drives({ id: "draws", from: at("left raises it/arrival"), join: propAct.worked(grip), joint: ["deck", "cut"], arrives: 0.6, values: [first!, ...others], lasts: 0.3 }), propAct.home(at("draws/end"), "right", 0.6), looks(onPart("deck", "leftHalf")),
     ],

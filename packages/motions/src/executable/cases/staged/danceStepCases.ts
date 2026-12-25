@@ -9,6 +9,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
@@ -109,7 +110,7 @@ function sways(): IStagedCase {
 function planted(name: string, positions: readonly setCase.IPosition[], also: readonly IAutoMovieStagingStatement[]): IStagedCase {
   return setCase(`exercise-dance-${name}`, {
     positions: [...positions, { name: "stood", arrives: 0.5, hips: {}, arms: HANGING }],
-    contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: ALWAYS,
     also,
   });
 }

@@ -1,9 +1,9 @@
 import { AutoMovieArchetypeKerb, AutoMovieArchetypeRamp } from "@automovie/archetypes";
-import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
-import { OPEN } from "../../../internal/statement/OPEN";
 import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -13,6 +13,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
@@ -66,7 +67,7 @@ function walked(name: string, { walk = WALK, after = 0.4, things = () => [], doe
     does: () => [
       standsUntil("a", at("walks/begin")), inHand.round("right", "cane", "grip", longCane.GRIP, { turn: 180 }), propAct.shapes("right closes", STAGE_START, "right", FINGERS.gripped, 0.3, null),
       // The hand is before the waist and gives way a little as the tip goes from side to side.
-      propAct.keeps("hand stays ahead", START, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.08, y: 0.05, z: 0.3 }), 0.5, NEARBY)),
+      propAct.keeps("hand stays ahead", BEGIN, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.08, y: 0.05, z: 0.3 }), 0.5, NEARBY)),
       goesAlong({ id: "walks", from: at(STAGE_START.id, 0.3 + WALKS), ...walk }), does(walk),
       ...STEPS.map((step) => promised(`the tip is beside the rear foot at ${step}`, here(), at(`walks/land${step}`), { type: "distance", from: onPart("a", "sternum"), to: TIP, along: outward(walk, step) }, { least: limbs.metre(0.15) })),
     ],
@@ -81,7 +82,7 @@ function swept(walk: IWalk): IAutoMovieStagingGroup {
   };
   const [first, ...others] = STEPS;
   return propAct.slides({
-    id: "sweeps", from: START, on: onPart("ground", "top"), end: TIP, arrives: WALKS, tilt: 75,
+    id: "sweeps", from: BEGIN, on: onPart("ground", "top"), end: TIP, arrives: WALKS, tilt: 75,
     points: [[-side(1), AHEAD, 0], point(first, goesAlong.lasts({ ...walk, steps: 1 })), ...others.map((step) => point(step, paceOf(walk, step)))],
   });
 }
@@ -131,7 +132,6 @@ function riser(): IAutoMovieFrameReference {
   return shifted(worldAt({ x: 0, y: KERB.height / 2, z: RISER }), undefined, turnedBy("x", -90));
 }
 
-const START: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const TIP: IAutoMovieFrameReference = onPart("cane", "tip");
 const STEPS = [1, 2, 3, 4] as const;
 const WALK = { step: 0.55, steps: STEPS.length, seconds: 0.6, first: "left" } as const;
@@ -146,4 +146,4 @@ const KERB = { height: 0.15, depth: 0.125 } as const;
 const SLOPE: number = 1 / 12;
 const FOOT: number = 0.35;
 const SLACK = bounded(0.12);
-const NEARBY: IAutoMovieDirections = { x: SLACK, y: SLACK, z: SLACK, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+const NEARBY: IAutoMovieDirections = { x: SLACK, y: SLACK, z: SLACK, ...OPEN_TURNS };

@@ -1,7 +1,8 @@
-import type { IAutoMovieRigMass, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
+import { WEIGHTLESS } from "./WEIGHTLESS";
 
 /**
  * A block of soft matter that lies free, such as dough: hands and tools press it, and beyond a strain it keeps its new shape.
@@ -72,5 +73,3 @@ const WALKS: readonly (readonly [ICorner, ICorner, ICorner, ICorner])[] = [
   [[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1]], [[0, 0, 0], [0, 1, 0], [0, 1, 1], [1, 1, 1]], [[0, 0, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1]],
   [[0, 0, 0], [1, 1, 0], [0, 1, 0], [1, 1, 1]], [[0, 0, 0], [0, 1, 1], [0, 0, 1], [1, 1, 1]], [[0, 0, 0], [1, 0, 1], [1, 0, 0], [1, 1, 1]],
 ];
-const NOTHING: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const WEIGHTLESS: IAutoMovieRigMass = { mass: 0, centre: NOTHING, moments: NOTHING, products: NOTHING };

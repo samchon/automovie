@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingBo
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -10,6 +11,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { AXES } from "./AXES";
+import { FOURS } from "./FOURS";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -17,6 +19,7 @@ import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import { goesOn } from "./goesOn";
 import { limbs } from "./limbs";
+import { onSides } from "./onSides";
 import { promised } from "./promised";
 import { rollWay } from "./rollWay";
 import { setCase } from "./setCase";
@@ -35,7 +38,6 @@ export function floorGaitCases(): readonly IStagedCase[] {
 }
 
 const GROUND = onPart("ground", "top");
-const FREE = { left: {}, right: {} } as const;
 
 /** Legs of a stride. */
 const STRIDE: number = 0.376;
@@ -59,7 +61,7 @@ function crawls(): IStagedCase {
 /** The same on hands and feet, with both knees off the ground. */
 function bearCrawls(): IStagedCase {
   const back: number = -0.667;
-  const down: floorWay.IWay = floorWay.plank({ back: limbs.leg(back), pose: { hips: limbs.legs({ y: -0.43, z: -0.054 }), chest: limbs.legs({ z: 0.258 }), arms: HANGING, hands: FREE } });
+  const down: floorWay.IWay = floorWay.plank({ back: limbs.leg(back), pose: { hips: limbs.legs({ y: -0.43, z: -0.054 }), chest: limbs.legs({ z: 0.258 }), arms: HANGING, hands: onSides.FREE } });
   return goes("floor-bear-crawl", down, FEET, {
     from: "plank", count: 2, bearers: onHandsAndFeet(back, (side, hand) => ((side === "left") === hand ? 0 : 0.5)), hips: [[0, 0.57, -0.054], [1, 0.57, -0.054 + STRIDE]],
     also: [rollWay.faces("down", ["crawls/begin", "crawls/end"]), covers("crawls", 2 * STRIDE), ...kneesClear("crawls/end"), ...swings("crawls", 2, [["leftPalm", "rightSole"], ["rightPalm", "leftSole"]])],
@@ -70,7 +72,7 @@ function bearCrawls(): IStagedCase {
 function inchworm(): IStagedCase {
   const [back, count] = [-0.215, 2] as const;
   const [y, z] = [0.914, 0] as const;
-  const folded = { hips: limbs.legs({ y: y - 1, z }), chest: limbs.legs({ z: z + 0.29 }), arms: HANGING, hands: FREE } as const;
+  const folded = { hips: limbs.legs({ y: y - 1, z }), chest: limbs.legs({ z: z + 0.29 }), arms: HANGING, hands: onSides.FREE } as const;
   const down: floorWay.IWay = floorWay.plank({ back: limbs.leg(back), lift: limbs.leg(0.054), passes: folded, pose: folded });
   const lands: number = back + count * STRIDE;
   return goes("floor-inchworm", down, FEET, {
@@ -90,7 +92,7 @@ function inchworm(): IStagedCase {
 function crabWalks(): IStagedCase {
   const sat: floorWay.IWay = floorWay.seated();
   const palms: number = -0.806;
-  const pose = { hips: limbs.legs({ y: -0.538, z: -0.452 }), chest: limbs.legs({ z: -0.71 }), arms: HANGING, hands: FREE } as const;
+  const pose = { hips: limbs.legs({ y: -0.538, z: -0.452 }), chest: limbs.legs({ z: -0.71 }), arms: HANGING, hands: onSides.FREE } as const;
   const down: Pick<floorWay.IWay, "positions" | "contacts" | "balanced"> = {
     positions: [...sat.positions, { ...pose, name: "lifted", arrives: 0.6 }], balanced: sat.balanced,
     contacts: [
@@ -159,7 +161,7 @@ function passes({ from, count, stride = STRIDE, bearers, leaves, hips }: IGait):
   });
   return AutoMovieMotionPassage.steps({
     id: "crawls", location: here(), from: at(`set/${from}`), ends: [first!, ...others], period: { least: PERIOD, most: PERIOD }, count, balanced: [],
-    shift: { in: { type: "world" }, by: { position: ORIGIN, rotation: { x: 0, y: 0, z: 0, w: 1 } }, shift: limbs.legs({ z: stride }) },
+    shift: { in: { type: "world" }, by: { position: ORIGIN, rotation: LEVEL }, shift: limbs.legs({ z: stride }) },
     beside: bearers.flatMap((limb) => [
       ...beside(limb, 0, at("begin"), at("begin", limb.phase * PERIOD + LEAVES)),
       ...(leaves === undefined || !limb.stands(0).some(({ b }) => b.type === "body" && b.frame?.endsWith(leaves)) ? beside(limb, count * stride, at("end", limb.phase === 0 ? -half : 0), null) : beside(limb, count * stride, at("end", -half), at("end", LEAVES))),
@@ -200,7 +202,6 @@ function swings(act: string, count: number, [first, second]: readonly [readonly 
   ];
 }
 
-const FOURS: readonly string[] = SIDES.flatMap((side) => [`${side}Palm`, `${side}Knee`, `${side}ToePads`]);
 const FEET: readonly string[] = SIDES.flatMap((side) => [`${side}Palm`, `${side}ToePads`]);
 
 /** The span that `passes` replaces. */

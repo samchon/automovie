@@ -8,12 +8,12 @@ import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { AutoMovieMotionToolUse } from "../../../templates/interaction/handling/AutoMovieMotionToolUse";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -44,7 +44,7 @@ function hammers(): IStagedCase {
     tables: [workBench()], work: () => [placeModel({ declaration: AutoMovieArchetypeWoodStock.create({ location: here(), id: "plank", kind: "board", ...PLANK }), at: { x: 0, y: workBench.TOP, z: 0.5 }, fixed: true })],
     // Back over the wrist, the face looks ahead.
     places: [[0.6, facing(shifted(worldAt(spot), { y: 0.22, z: -0.08 }, turnedBy("x", -60)))], [1, facing(worldAt(spot))]],
-    also: propAct.steadies("steadies", "left", at(STAGE_START.id, 0.3), { a: worldAt({ x: 0.2, y: top, z: 0.45 }), b: facing(onPart("a", "leftPalm")), hold: tilted(20) }, 0.6, "works/done"),
+    also: propAct.steadies("steadies", "left", BEGIN, { a: worldAt({ x: 0.2, y: top, z: 0.45 }), b: facing(onPart("a", "leftPalm")), hold: tilted(20) }, 0.6, "works/done"),
   });
 }
 
@@ -91,7 +91,7 @@ function worked(name: string, { tool, period, on, out, hold, places, tables, wor
       // The knuckles lead the way of the face.
       inHand.holds("tool", barGrip.join("right", { on: shifted(onPart("tool", "grip"), undefined, turnedBy("x", 90)), radius: RADIUS, hold: "firm" })),
       AutoMovieMotionToolUse.useTool({
-        id: "works", location: here(), from: at(STAGE_START.id, 0.3), bearings: [], balanced: [], ready: propAct.comes(face, places.at(-1)![1], 0.6, hold),
+        id: "works", location: here(), from: BEGIN, bearings: [], balanced: [], ready: propAct.comes(face, places.at(-1)![1], 0.6, hold),
         stroke: { places: [first!, ...others], touches: [], period: { least: period, most: period }, count: COUNT }, returns: null,
       }),
       propAct.home(at("works/done")), ...also,

@@ -4,11 +4,11 @@ import type { IAutoMovieModelDeclaration, IAutoMovieQuaternion, IAutoMovieStagin
 import { outOf } from "../../../internal/whole-body/outOf";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
-import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -73,7 +73,7 @@ function addressed(name: string, { model, grip, other, radii: [right, left], wid
     seconds: 3, persons: [{ id: "a", moves: true }], things: () => [inHand.loose(model)],
     does: () => [
       strideWay({ side: "left", to: limbs.metres({ x: width - 0.18 }), loads: 0.4, bears: 0.5, sinks, share: 0.5 }), inHand.round("right", model.id, grip, right),
-      ...propAct.steadies("left hand closes", "left", at(STAGE_START.id, 0.3), barGrip.join("left", { on: support, radius: left, turn: 180 }), 0.6, null),
+      ...propAct.steadies("left hand closes", "left", BEGIN, barGrip.join("left", { on: support, radius: left, turn: 180 }), 0.6, null),
       propAct.keeps("comes ready", at("goes/loads"), propAct.comes(tool, bodyWish.spot("a", place, turn), at("goes/over"), propAct.within(12))), bodyWish.turns("the chest turns", "a", "chest", { at: at("goes/over"), from: at("goes/loads") }, chest),
       seen.past("leftSole", "rightSole", AXES.left, READY, { least: limbs.metre(width - 0.03), most: limbs.metre(width + 0.03) }), seen.apart(support, "leftPalm", READY, { most: left + 0.02 }), seen.moved("hips", "goes/still", "goes/over", { most: 0.03 - sinks }, AXES.up),
       ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, READY, 10, 80)), ...shows,

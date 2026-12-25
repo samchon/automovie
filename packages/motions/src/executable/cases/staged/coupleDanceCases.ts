@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -11,6 +11,7 @@ import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappli
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -169,7 +170,7 @@ function danced(name: string, { style, holds, offers, person, also }: IDance): I
   const closes: number | null = stops?.ends === "cut" ? null : 0.4;
   const lasting: number = steps.a.at(-1)!.at + (closes ?? 0.1);
   const taken: number = opens - 0.45;
-  const joined = [{ grip: { ...palmsMeet(onPart("a", "leftPalm"), onPart("b", "rightPalm"), "along"), hold: ANYHOW }, closes: null }] as const;
+  const joined = [{ grip: { ...palmsMeet(onPart("a", "leftPalm"), onPart("b", "rightPalm"), "along"), hold: propAct.ANYHOW }, closes: null }] as const;
   return companyCase(`dance-${name}`, {
     seconds: lasting + 0.5, persons: [{ id: "a", moves: true }, { id: "b", moves: true, at: { x: -2 * beside, y: 0, z: apart }, facing: 180, ...(person === undefined ? {} : { person }) }],
     does: () => [
@@ -204,7 +205,7 @@ function waltz(): IStagedCase {
   return danced("waltz", {
     style: { ...WALTZ, figures: [BOX, ARCH] }, offers: SIDEWAYS, holds: [["frames", CLOSED, archFrom]],
     also: () => [
-      propAct.brings("arches", at(STAGE_START.id, archFrom), [propAct.comes(onPart("a", "leftPalm"), over, 0.7 * WALTZ.beat, ANYHOW)], 5.2 * WALTZ.beat), ...clear(1, 2, 3, 4, 5, 6),
+      propAct.brings("arches", at(STAGE_START.id, archFrom), [propAct.comes(onPart("a", "leftPalm"), over, 0.7 * WALTZ.beat, propAct.ANYHOW)], 5.2 * WALTZ.beat), ...clear(1, 2, 3, 4, 5, 6),
       seen.past("rightHeel", "rightToePads", AXES.up, "a dances/beat3", { least: limbs.leg(0.033) }), seen.moved("crown", "a dances/beat1", "a dances/beat3", { least: limbs.leg(0.033) }, AXES.up),
       ...[8, 9, 10, 11].map((n) => seen.past("leftPalm", onPart("b", "crown"), AXES.up, `a dances/beat${n}`, { least: 0 })),
       // Half way through, the back of `b` is toward `a`.
@@ -277,17 +278,12 @@ function swaying(): IStagedCase {
 
 /** Cheek to cheek, with joined hands. */
 function cheeks(side: AutoMovieBodySide): IStagedCase {
-  const cheek: AutoMovieMotionClosing.IGrip = { grip: { ...laidOn(["a", `${side}Cheek`], ["b", `${side}Cheek`]), hold: ANYHOW }, closes: null };
+  const cheek: AutoMovieMotionClosing.IGrip = { grip: { ...laidOn(["a", `${side}Cheek`], ["b", `${side}Cheek`]), hold: propAct.ANYHOW }, closes: null };
   return danced(`slow-${side === "left" ? "left-" : ""}cheek`, {
     style: { ...SLOW, figures: [rocking(4, 0)] }, offers: { ...NEARER, up: limbs.arm(0), ahead: limbs.arm(0.31) }, holds: [["holds", [...CLOSED, cheek]]],
     also: () => SIDES.map((foot) => seen.moved(`${foot}Sole`, "a dances/begin", "a dances/stood", { most: limbs.leg(0.043) })),
   });
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-
 /** Share of a step that the hips have gone when its foot comes down. */
 const LEANS: number = 0.6;
-
-/** One place, however both are turned. */
-const ANYHOW: IAutoMovieDirections = propAct.ANYHOW;

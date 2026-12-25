@@ -27,6 +27,7 @@ import { companyCase } from "./companyCase";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { phoneGrip } from "./phoneGrip";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -229,7 +230,7 @@ function bears(): readonly IAutoMovieStagingStatement[] {
 function phoned(): readonly IAutoMovieStagingStatement[] {
   const [screen, tread] = [onPart("phone", "face"), onPart("stairs", "step3")];
   return [
-    inHand.pinched("phone", { at: { x: 0, y: 0.06, z: 0 }, out: AXES.back, fingers: { x: -0.5, y: 0.8660254, z: 0 }, before: { y: 0.02, z: 0.03 } }), propAct.shapes("right closes", STAGE_START, "right", PHONED, 0.2, null),
+    inHand.pinched("phone", { at: { x: 0, y: 0.06, z: 0 }, out: AXES.back, fingers: { x: -0.5, y: 0.8660254, z: 0 }, before: { y: 0.02, z: 0.03 } }), propAct.shapes("right closes", STAGE_START, "right", phoneGrip.FINGERS, 0.2, null),
     propAct.keeps("phone stays", STAGE_START, propAct.comes(onPart("a", "rightPalm"), handAt("right", { ...limbs.reach(0.03, 0.09, 0.57), fingers: { x: -0.5, y: 0.7, z: 0.5 }, palm: { x: 0, y: 0.6, z: -0.8 } }), 0.6, propAct.within(25))),
     ...looks("reads", at(STAGE_START.id, 0.4), screen, 0.4, 1), ...looks("checks", at("reads head/end"), tread, 0.35, 0.5), ...looks("reads on", at("checks head/end"), screen, 0.4, null),
     ...watches("the phone", screen, "reads head/arrival"), ...watches("the tread", tread, "checks head/arrival"), ...watches("the phone again", screen, "reads on head/arrival"),
@@ -238,4 +239,3 @@ function phoned(): readonly IAutoMovieStagingStatement[] {
 
 /** Metres from the middle line of a handle of the box to its surface. */
 const HANDLE: number = 0.018;
-const PHONED = { Index: [15, 25, 15], Middle: [20, 30, 20], Ring: [20, 30, 20], Little: [20, 30, 20] } as const;

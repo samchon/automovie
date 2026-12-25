@@ -17,6 +17,7 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handCase } from "./handCase";
@@ -120,7 +121,7 @@ function fingerGun(shots: 1 | 2): IStagedCase {
     });
     return [
       AutoMovieMotionGesture.gesture({
-        id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), stance: UNSTATED,
+        id: "gesture", location: here(), from: BEGIN, stance: UNSTATED,
         // The back of the hand is up, so the kick lifts the barrel.
         aims: [{ frame: palm, axis: AXES.up, toward: worldAt({ x: 0, y: -1000, z: 0 }), within: 30, arrives: raises }],
         strokes: [digits(barrel, raises, 0), ...fires.flatMap((_, shot) => [digits(fallen, drops, 0), digits(barrel, kicks, shot === shots - 1 ? rests : 0)])],
@@ -148,7 +149,7 @@ function spelling(): IStagedCase {
     },
   });
   return standingCase("expressive-fingerspell", 2.65, () => [
-    AutoMovieMotionSign.phrase({ id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), body: "a", side: "right", stood: STAGE_START, signs: [letter(0, 80, 0.6), letter(0, 0, 0.2), letter(80, 0, 0.2)] }),
+    AutoMovieMotionSign.phrase({ id: "gesture", location: here(), from: BEGIN, body: "a", side: "right", stood: STAGE_START, signs: [letter(0, 80, 0.6), letter(0, 0, 0.2), letter(80, 0, 0.2)] }),
   ]);
 }
 

@@ -17,6 +17,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { bounded } from "../../../internal/statement/bounded";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -69,10 +70,10 @@ function dart(name: string, side: AutoMovieBodySide, { windup, shows }: { readon
       // The thumb lies on one side of the dart, which looks ahead out of the hand.
       inHand.pinched("dart", { side, site: "grip", out: { x: 0, y: 0, z: -out }, fingers: AXES.up }, at("throw/release")), propAct.shapes("fingers hold", STAGE_START, side, FINGERS.pinched, 0.2, at("throw/release")),
       AutoMovieMotionThrowing.throwObject({
-        id: "throw", location: here(), from: at(STAGE_START.id, 0.3), thrown: DART, grips: [], windup, leaves: { type: "place", target: worldAt({ ...BULL, z: BULL.z - LONG }), arrives: FLIGHT }, preparation: 0.6, delivery: DELIVERY, finish: 0.2,
+        id: "throw", location: here(), from: BEGIN, thrown: DART, grips: [], windup, leaves: { type: "place", target: worldAt({ ...BULL, z: BULL.z - LONG }), arrives: FLIGHT }, preparation: 0.6, delivery: DELIVERY, finish: 0.2,
         bearings: [], balanced: [], root: null, named: [], free: [], goes: null, guides: [], opens: { bends: [first!, ...others], arrives: 0.08 }, returns: [ballAct.hangs("a", side, 0)],
       }),
-      bodyWish.wish("the dart looks ahead at the turn", DART, bodyWish.spot("a", ORIGIN), { at: at("throw/turn"), from: at(STAGE_START.id, 0.3) }, LEVEL), bodyWish.wish("the dart looks ahead at the release", DART, bodyWish.spot("a", ORIGIN), { at: at("throw/release"), from: at("throw/turn") }, LEVEL),
+      bodyWish.wish("the dart looks ahead at the turn", DART, bodyWish.spot("a", ORIGIN), { at: at("throw/turn"), from: BEGIN }, LEVEL), bodyWish.wish("the dart looks ahead at the release", DART, bodyWish.spot("a", ORIGIN), { at: at("throw/release"), from: at("throw/turn") }, LEVEL),
       // It sticks in the board near its middle.
       metBy(["dart"], ["board"], { type: "stick" }), seen.apart(DART, worldAt({ ...BULL, z: BULL.z - LONG }), "throw/arrival", { most: 0.04 }), seen.apart(DART, `${side}Palm`, "throw/finish", { least: limbs.metre(0.3) }), ...shows,
     ],

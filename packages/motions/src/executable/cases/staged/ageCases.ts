@@ -1,12 +1,11 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import type { AutoMovieBodySide, IAutoMovieInstantReference } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { FACES } from "../../../internal/expression/FACES";
@@ -15,6 +14,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
@@ -57,7 +57,7 @@ export function ageCases(): readonly IStagedCase[] {
 /** Two bends ahead gather way, both hands bear until a second after the feet carry the body alone. */
 function rises(push: "armrests" | "thighs"): IStagedCase {
   const pushing = { meets: push === "armrests" ? chairArms.palms() : chairArms.onThighs() };
-  const hands = onSides({ fingers: FINGERS.eased });
+  const hands = onSides.EASED;
   const sat = (ahead: number) => ({ ...seatWay.gathered(ahead), hands, ...pushing });
   const up = seatWay.risen();
   const bowed = { ...up, chest: limbs.legs({ z: 0.57 }) };
@@ -80,7 +80,7 @@ function rises(push: "armrests" | "thighs"): IStagedCase {
 
 /** The hands bear before the seat does, and the way down takes its time. */
 function sits(): IStagedCase {
-  const hands = onSides({ fingers: FINGERS.eased });
+  const hands = onSides.EASED;
   const meets = chairArms.palms();
   const on = { ...seatWay.sitting(), hands, meets };
   return seatWay.before(setCase("age-careful-sit", {
@@ -180,8 +180,6 @@ function plops(): IStagedCase {
     also: SIDES.map((side) => seen.past(`${side}Knee`, onPart("a", `${side}UpperLeg`), AXES.up, "set/rests", { least: limbs.leg(0.05) })),
   });
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** Legs of one hop. */
 const HOP: number = 0.27;

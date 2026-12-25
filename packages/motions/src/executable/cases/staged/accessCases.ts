@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeAccessHardware, AutoMovieArchetypeDoor } from "@automovie/archetypes";
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
+import type { IAutoMovieFrameReference } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
@@ -15,6 +15,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -149,5 +150,3 @@ function points() {
 function worked(thing: string, button: string): IAutoMovieFrameReference {
   return onPart(thing, `${button}#contact`);
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);

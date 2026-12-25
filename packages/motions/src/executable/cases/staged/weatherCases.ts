@@ -12,6 +12,7 @@ import { AutoMovieMotionYield } from "../../../primitives/outside/AutoMovieMotio
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -267,4 +268,3 @@ function goesInWind(): IStagedCase {
 const ARMS_CROSSED: NonNullable<feltCase.IFelt["touches"]> = [
   ["leftPalm", "rightUpperArmOuter", 45], ["rightPalm", "leftUpperArmOuter", 45],
 ];
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);

@@ -11,6 +11,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
@@ -121,7 +122,7 @@ function shows(channel: string, key: number, within: { readonly least?: number; 
 function jumps(hold: number): readonly IAutoMovieStagingGroup[] {
   return [
     // About 30 degrees by the main sequence of the eyes: 2.2 ms for each degree and 21 ms.
-    AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt(PLACE), arrives: 0.09, lasts: hold }),
+    AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: BEGIN, toward: worldAt(PLACE), arrives: 0.09, lasts: hold }),
     AutoMovieMotionAttention.eyes({ body: "a", id: "eyesBack", location: here(), from: at("eyes/end"), toward: worldAt(STRAIGHT), arrives: 0.4, lasts: 0 }),
   ];
 }

@@ -20,7 +20,6 @@ import { companyCase } from "./companyCase";
 import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
-import { metBy } from "./metBy";
 import { strideWay } from "./strideWay";
 
 /**
@@ -176,7 +175,7 @@ function stroke(name: string, stated: IStroke, side: AutoMovieBodySide): IStaged
         // The arm goes back with the step and comes with the weight on the foot ahead.
         preparation: serves ? at("drops") : step === null ? 0.8 : at("goes/plants"), delivery: serves ? at("toss/arrival") : delivery, returns: [ballAct.hangs("a", side, (step?.z ?? 0) * 0.7, 0.7)],
       }),
-      ...shows(side), metBy(["ball"], ["ground"], { type: "solid" }),
+      ...shows(side), ballAct.LANDS,
     ],
   });
 }

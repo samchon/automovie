@@ -28,6 +28,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -72,8 +73,7 @@ function passedAlong(): IStagedCase {
   const [first, last] = [-0.2, -1.25];
   const near = 0.4;
   const takes = (person: string, side: AutoMovieBodySide, handle: string): { readonly grip: IAutoMovieMotionJoin; readonly closes: AutoMovieMotionClosing.IGrasp } => {
-    const { a, b, hold } = barGrip.join(side, { on: onPart("pail", handle), radius: HANDLE, person, hold: "firm" });
-    return { grip: { a: b, b: a, hold }, closes: graspOf({ person, side, on: "pail" }) };
+    return { grip: propAct.worked(barGrip.join(side, { on: onPart("pail", handle), radius: HANDLE, person, hold: "firm" })), closes: graspOf({ person, side, on: "pail" }) };
   };
   const offered = (x: number, degrees: number) => comesTo(onPart("pail"), shifted(worldAt({ x, y: 1, z: 0.42 }), undefined, turnedBy("y", degrees)), 0.9);
   const stand = (id: string, x: number) => tableAt({ x, y: STAND, z: near }, { id, x: 0.2, z: 0.2, kind: "counter" });
@@ -82,7 +82,7 @@ function passedAlong(): IStagedCase {
     things: () => [placeModel({ declaration: AutoMovieArchetypeCookingPot.create({ location: here(), id: "pail", kind: "stockpot", mass: 2.4 }, 1), at: { x: first, y: STAND, z: near } })],
     does: () => [
       AutoMovieMotionCollaboration.bucketBrigadePass({
-        id: "goes", location: here(), from: at(STAGE_START.id, 0.3), bearings: [], balanced: [],
+        id: "goes", location: here(), from: BEGIN, bearings: [], balanced: [],
         items: [{
           lifts: {
             ...takes("a", "right", "leftGrip"), support: { a: tableAt.spot({}, 0, "source"), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.8, loads: 0.15,
@@ -128,7 +128,7 @@ function throughDoor(): IStagedCase {
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("goes/begin"))),
       AutoMovieMotionCarrying.lift({
-        id: "lifts", location: here(), from: at(STAGE_START.id, 0.3), support: lies(0), grip: under("a", "left").grip, closes: null, others: [under("a", "right"), under("b", "left"), under("b", "right")],
+        id: "lifts", location: here(), from: BEGIN, support: lies(0), grip: under("a", "left").grip, closes: null, others: [under("a", "right"), under("b", "left"), under("b", "right")],
         arrives: 1.2, loads: 0.2, holds: at("sets down/leaves"), carry: comesTo(onPart("table"), worldAt({ x: 0, y: 0.12, z: 0 }), 1.2), stays: 0, stance: UNSTATED,
       }),
       AutoMovieMotionPassage.steps({ id: "goes", location: here(), from: at("lifts/end"), ...gaitOf({ ...gait, person: "b" }) }),
@@ -198,7 +198,7 @@ const LANDING: string = "landing";
 function hauledUp(): IStagedCase {
   const OVERHEAD = [150, 10] as const;
   const bar = (side: AutoMovieBodySide) => ({ on: onPart(BAR, "bar"), radius: 0.0155, x: 0.3 * outOf(side) });
-  const hung = { arms: OVERHEAD, hands: { left: {}, right: {} } } as const;
+  const hung = { arms: OVERHEAD, hands: onSides.FREE } as const;
   /** Drawn up, so far under where the hips stand on top. */
   const up = { ...hung, over: { y: EDGE } } as const;
   const onTop = (part: string, x: number, z: number, from: string, sets: string) => ({
@@ -207,7 +207,7 @@ function hauledUp(): IStagedCase {
   return setCase("collaboration-haul-up", {
     fingers: FINGERS.cupped,
     positions: [
-      { ...hung, name: "reaches", arrives: 0.8, hips: limbs.metres({ y: 0.06, z: 0 }), hands: onSides({ fingers: FINGERS.eased }) }, { ...hung, name: "grips", arrives: 0.3, hips: limbs.metres({ y: 0.06 }) }, { ...hung, name: "hangs", arrives: 0.5, hips: limbs.metres({ y: 0.05, z: -0.02 }) },
+      { ...hung, name: "reaches", arrives: 0.8, hips: limbs.metres({ y: 0.06, z: 0 }), hands: onSides.EASED }, { ...hung, name: "grips", arrives: 0.3, hips: limbs.metres({ y: 0.06 }) }, { ...hung, name: "hangs", arrives: 0.5, hips: limbs.metres({ y: 0.05, z: -0.02 }) },
       { ...hung, name: "offered", arrives: 0.6, hips: limbs.metres({ y: 0.06, z: -0.03 }) }, { ...up, name: "heave1", arrives: 0.8, hips: limbs.metres({ y: -1.62, z: -0.08 }) }, { ...up, name: "heave2", arrives: 0.8, hips: limbs.metres({ y: -1.07, z: -0.05 }), chest: limbs.metres({ z: 0.14 }) },
       { ...up, name: "kneeUp", arrives: 0.7, hips: limbs.metres({ y: -0.62, z: 0.08 }), chest: limbs.metres({ z: 0.32 }) }, { ...up, name: "footUp", arrives: 0.8, hips: limbs.metres({ y: -0.42, z: 0.24 }), chest: limbs.metres({ z: 0.4 }), hands: { left: {} } },
       { name: "stood", arrives: 0.8, hips: { y: EDGE, z: 0.35 }, arms: HANGING, hands: { left: {} } }, { name: "stands", arrives: 0.8, hips: { y: EDGE, z: 0.35 }, arms: HANGING },
@@ -271,7 +271,7 @@ function tugged(): IStagedCase {
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("pulls/closed"))),
       AutoMovieMotionCollaboration.tugOfWar({
-        id: "pulls", location: here(), from: at(STAGE_START.id, 0.3), arrives: 0.8, loads: 0.2, stance: UNSTATED,
+        id: "pulls", location: here(), from: BEGIN, arrives: 0.8, loads: 0.2, stance: UNSTATED,
         holds: [holds("a", "left"), holds("a", "right"), holds("b", "left"), holds("b", "right")],
         heaves: [drawn(0.05, 0.4), drawn(-lost, gaitOf.lasts(gait) - 0.4)], steps: [gaitOf({ ...gait, person: "a", way: -1 }), gaitOf({ ...gait, person: "b" })], returns: [],
       }),
@@ -290,7 +290,7 @@ function shielded(crouch: number): IStagedCase {
     does: () => [
       ...pivotsTo({ person: "a", from: at("shields/begin"), degrees: 180, arrives: 1 }), standsUntil("b", at("shields/begin")),
       AutoMovieMotionCollaboration.blockAndShieldPartner({
-        id: "shields", location: here(), from: at(STAGE_START.id, 0.3), steps: [gaitOf(gait)], arrives: 0.6, loads: 0.1, lasts: 2,
+        id: "shields", location: here(), from: BEGIN, steps: [gaitOf(gait)], arrives: 0.6, loads: 0.1, lasts: 2,
         holds: [keeps("left"), keeps("right"), { grip: laidOn(["b", "rightPalm"], ["a", "rightShoulderTop"], { tilt: 60 }), closes: null }],
         looks: ["a", "b"].flatMap((person) => AutoMovieMotionAttention.parts(person, worldAt(threat))),
         stance: crouch === 0 ? UNSTATED : { ...UNSTATED, named: [{ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { y: -0.12 }, spread: { distance: 0.04, angle: 20 } }] },

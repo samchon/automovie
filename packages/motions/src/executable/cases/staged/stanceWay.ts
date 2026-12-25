@@ -38,7 +38,7 @@ export namespace stanceWay {
     readonly first?: AutoMovieBodySide;
 
     /** Hips, chest and arms in the stance. */
-    readonly pose: Omit<setCase.IPosition, "name" | "arrives">;
+    readonly pose: setCase.IPose;
   }
 
   /** The way into it. */

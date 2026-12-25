@@ -38,7 +38,6 @@ export function climbCases(): readonly IStagedCase[] {
 }
 
 const SPAN = { from: "begin", to: null, sets: null } as const;
-const LIMBS: readonly gripWay.Limb[] = ["leftHand", "rightHand", "leftFoot", "rightFoot"];
 
 /** Metres from rung to rung, and half the thickness of a rung and of a rail. */
 const SPACING: number = 0.305;
@@ -216,7 +215,7 @@ function climbCase(name: string, place: IAutoMovieVector3, facing: number, thing
   return companyCase(name, {
     seconds: gripWay.lasts(moves), persons: [{ id: "a", at: place, facing, moves: true }], things,
     does: () => [
-      gripWay.climbs({ facing, moves, begins: Object.fromEntries(LIMBS.map((limb) => [limb, limb.endsWith("Hand") ? null : stood(limb === "leftFoot" ? "left" : "right")])) as Record<gripWay.Limb, gripWay.IHold>, ...(stands === undefined ? {} : { stands }) }),
+      gripWay.climbs({ facing, moves, begins: Object.fromEntries(gripWay.LIMBS.map((limb) => [limb, limb.endsWith("Hand") ? null : stood(limb === "leftFoot" ? "left" : "right")])) as Record<gripWay.Limb, gripWay.IHold>, ...(stands === undefined ? {} : { stands }) }),
       ...SIDES.map((side) => propAct.shapes(`${side} hand closes`, STAGE_START, side, FINGERS.gripped, 0.8, null)), ...also,
     ],
   });

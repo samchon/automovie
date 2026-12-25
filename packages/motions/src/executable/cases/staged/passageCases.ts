@@ -18,6 +18,7 @@ import { AutoMovieMotionHandling } from "../../../templates/interaction/handling
 import { AutoMovieMotionSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionSelectiveSetDown";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -42,8 +43,6 @@ import { upright } from "./upright";
 export function passageCases(): readonly IStagedCase[] {
   return [drawn("handling-draw-from-carrier", 0.15), sheathed(), drawn("handling-take-from-carrier-cut-gripped", 0.02), notTaken(), threaded(), selected("right", ["Thumb", "Index", "Middle"]), selected("left", ["Thumb", "Index"])];
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 /** Metres from the guard of the knife to its point, of the point over the mouth when it is out, and of the grip round. */
 const BLADE: number = 0.178;

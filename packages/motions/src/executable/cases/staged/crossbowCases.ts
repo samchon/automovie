@@ -21,6 +21,7 @@ import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovie
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { archeryTarget } from "./archeryTarget";
 import { barGrip } from "./barGrip";
@@ -189,8 +190,6 @@ function crossbow(spanning: "cranequin" | "stirrup", values: readonly IAutoMovie
 function bolt(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeProjectile.create({ location: here(), id: "bolt", kind: "bolt", model: "nmm11461", headWidth: 0.018, mass: 0.065, pinch: 0.03 }, 1));
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 const BUTT = onPart("crossbow", "butt");
 const GRIP = onPart("crossbow", "grip");

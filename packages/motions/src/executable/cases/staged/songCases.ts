@@ -17,6 +17,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -71,7 +72,7 @@ function conducted(meter: string, tempo: number, beats: readonly IBeat[]): IStag
     seconds: 0.3 + 0.45 + (beats.length + 0.6) * seconds, things: () => [inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id: "baton", kind: "baton", radius: 0.004, length: 0.35, mass: 0.015 }))],
     does: () => [
       inHand.holds("baton", barGrip.join("right", { on: onPart("baton", "grip"), radius: 0.004, hold: "firm" })), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
-      propAct.passes("beats", at(STAGE_START.id, 0.3), [first!, ...others]),
+      propAct.passes("beats", BEGIN, [first!, ...others]),
     ],
   });
 }
@@ -109,7 +110,7 @@ function blown(kind: "flute" | "saxophone" | "trumpet"): IStagedCase {
       // The left hand has it from the begin on, and brings it to the lips.
       inHand.holds("horn", barGrip.join("left", { on: onPart("horn", left), radius: 0.013, hold: "firm" })), handShown({ side: "left", shape: "rounded", from: STAGE_START, lasts: null }), handShown({ shape: "rounded", from: STAGE_START, arrives: 0.5, lasts: null }),
       AutoMovieMotionHandling.bring({
-        id: "raises", location: here(), from: at(STAGE_START.id, 0.3), stays: 8 * beat + 0.3,
+        id: "raises", location: here(), from: BEGIN, stays: 8 * beat + 0.3,
         brings: [{ end: onPart("horn", mouthpiece), target: facing(onPart("a", "mouth")), arrives: 0.6, hold: { turnX: bounded(40), turnY: bounded(40), turnZ: bounded(40) }, stance: UNSTATED }],
       }),
       AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, supports: [], voices: [voiceOf("Index", onPart("a", "rightIndexPad"), down(1, [0, 1])), voiceOf("Middle", onPart("a", "rightMiddlePad"), down(2, [1, 3]))], stance: UNSTATED }),
@@ -145,7 +146,7 @@ function sung(): IStagedCase {
     things: () => [inHand.loose(AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1))],
     does: () => [
       inHand.round("right", "mic", "grip", 0.017), handShown({ shape: "gripped", from: STAGE_START, lasts: null }), ...phrases(1.1, 0.6, 1),
-      propAct.brings("softly", at(STAGE_START.id, 0.3), [off(0.04, 0.8)], 2.5), propAct.brings("loudly", at("softly/end"), [off(0.1, 0.6)], 2.5), propAct.home(at("loudly/end"), "right", 0.9),
+      propAct.brings("softly", BEGIN, [off(0.04, 0.8)], 2.5), propAct.brings("loudly", at("softly/end"), [off(0.1, 0.6)], 2.5), propAct.home(at("loudly/end"), "right", 0.9),
     ],
   });
 }
@@ -180,7 +181,7 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
     does: () => [
       AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: worldAt({ x: 0, y: 0, z: z - foot }), b: facing(shifted(top, { y: -height, z: -foot })), hold: { turnX: OPEN, turnZ: bounded(1) }, stance: UNSTATED }),
       inHand.holds("mic", { a: onPart("mic", "head"), b: shifted(top, { y: STAND.sizes.clip + MIC }) }),
-      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: at(STAGE_START.id, 0.3), holds: [holds("right", height - 0.08), holds("left", height - 0.3)], arrives: 0.8, loads: 0.1, lasts, stance: UNSTATED, returns: [] }),
+      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: BEGIN, holds: [holds("right", height - 0.08), holds("left", height - 0.3)], arrives: 0.8, loads: 0.1, lasts, stance: UNSTATED, returns: [] }),
       ...phrases(1.2, change, belted),
       propAct.brings("the first phrase", STAGE_START, [stands(belted === 0 ? 6 : 0, 1.2)], 2.5), propAct.brings("the second phrase", at("the first phrase/end"), [stands(belted === 0 ? 0 : 6, change)], 2.5),
       propAct.keeps("stands again", at("the second phrase/end"), stands(0, 0.8)),

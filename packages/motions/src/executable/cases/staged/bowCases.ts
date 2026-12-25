@@ -13,6 +13,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { bounded } from "../../../internal/statement/bounded";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
@@ -104,7 +105,7 @@ function cello(name: string, below: number, first: number): IStagedCase {
       inHand.holds("instrument", { a: onPart("instrument"), b: shifted(worldAt({ x: 0.02, y: 0.05, z: 0.5 }), undefined, turnedBy("x", -20)) }),
       inHand.round("right", "bow", "grip", 0.005), handShown({ shape: "pinched", from: STAGE_START, lasts: null }), handShown({ side: "left", shape: "rounded", from: STAGE_START, arrives: 0.5, lasts: null }),
       ...strokes.map(({ string, hair }, index) => drawn({
-        id: `stroke${index}`, from: index === 0 ? at(STAGE_START.id, 0.3) : at(`stroke${index - 1}/end`), string, along: -0.24 - below, across: 90, hair, arrives: index === 0 ? LEAD - 0.3 : 0.2, lasts: index === 0 ? 2 * second : 2 * second - 0.2,
+        id: `stroke${index}`, from: index === 0 ? BEGIN : at(`stroke${index - 1}/end`), string, along: -0.24 - below, across: 90, hair, arrives: index === 0 ? LEAD - 0.3 : 0.2, lasts: index === 0 ? 2 * second : 2 * second - 0.2,
       })),
       AutoMovieMotionHandling.play({ id: "stops", location: here(), from: STAGE_START, supports: [], voices: [voice!, ...voices], stance: UNSTATED }),
       // The trunk rocks with the strokes, and the finger on the string does with it.

@@ -2,7 +2,6 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieBodySet, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
-import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { shifted } from "../../../internal/statement/shifted";
@@ -14,9 +13,11 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionSport } from "../../../templates/activity/sport/AutoMovieMotionSport";
+import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { limbs } from "./limbs";
+import { propAct } from "./propAct";
 
 /**
  * Things that a person hits so that they fly, with a held tool or with a part of the body. Places
@@ -90,7 +91,7 @@ export namespace hitAct {
 
   /** Hit a thing: `turn`, `contact`, `finish`, `end`, and `arrival` where it reaches a place. */
   export function hits({
-    id = "hit", person = "a", from = at(STAGE_START.id, 0.3), end, striker, struck, meets, toward, normal = toward, waits = true, back, through, stands, chest, leaves, preparation, delivery, finish = 0.35, grips = [], returns = [],
+    id = "hit", person = "a", from = BEGIN, end, striker, struck, meets, toward, normal = toward, waits = true, back, through, stands, chest, leaves, preparation, delivery, finish = 0.35, grips = [], returns = [],
   }: IHit): readonly IAutoMovieStagingStatement[] {
     const { scale, subtract } = AutoMovieGeometryVector3;
     // The thing is as big for everybody.
@@ -124,6 +125,5 @@ export namespace hitAct {
 }
 
 const WHEN = ["back", "at the contact", "through"] as const;
-const SOME = bounded(12);
 const PLACE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
-const NEARLY: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };
+const NEARLY: IAutoMovieDirections = propAct.within(12);

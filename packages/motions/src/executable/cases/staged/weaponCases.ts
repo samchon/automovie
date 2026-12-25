@@ -10,6 +10,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -96,8 +97,6 @@ function inRightHand(lasts: null) {
 function sword(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeSword.create({ location: here(), kind: "armingSword", id: "sword" }, 1));
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 /** The sword itself, whose origin lies in its guard and whose `+Y` runs along the blade. */
 const HILT = onPart("sword");

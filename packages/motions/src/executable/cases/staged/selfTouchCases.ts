@@ -15,6 +15,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
@@ -69,7 +70,7 @@ function listens(): readonly IStagedCase[] {
     signCase("gesture-ear-cup", "cupEar"),
     // The eyes stay on who speaks.
     signCase("gesture-ear-cup-source", "cupEar", {
-      side: "left", also: [AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt({ x: 0, y: 1.6, z: 2 }), arrives: 0.5, lasts: 1.5 })],
+      side: "left", also: [AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: BEGIN, toward: worldAt({ x: 0, y: 1.6, z: 2 }), arrives: 0.5, lasts: 1.5 })],
     }),
   ];
 }
@@ -90,9 +91,9 @@ function kiss(name: string, side: AutoMovieBodySide, to: Pick<handAt.IPlace, "ou
     const [open, ...opened] = fingerBends(side, FINGERS.five);
     const [shut, ...gathered] = fingerBends(side, GATHERED);
     return [
-      AutoMovieMotionPosture.show({ id: "gathers", location: here(), from: at(STAGE_START.id, 0.3), bends: [shut!, ...gathered], arrives, lasts: dwell }),
+      AutoMovieMotionPosture.show({ id: "gathers", location: here(), from: BEGIN, bends: [shut!, ...gathered], arrives, lasts: dwell }),
       AutoMovieMotionTouch.blownKiss({
-        id: "kiss", location: here(), from: at(STAGE_START.id, 0.3), arrives, dwell, stays, stance: UNSTATED,
+        id: "kiss", location: here(), from: BEGIN, arrives, dwell, stays, stance: UNSTATED,
         touch: { a: onPart("a", "mouth"), b: onPart("a", `${side}IndexTip`), hold: tilted(60) },
         sends: { end: palm, target: handAt(side, { from: "head", ...to, fingers: { x: 0.35, y: 1, z: 0.2 }, palm: { x: 0, y: 0.3, z: 1 } }), hold: NEARLY, arrives: moves, stance: UNSTATED },
         opens: { bends: [open!, ...opened], arrives: moves },

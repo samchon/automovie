@@ -21,6 +21,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -50,7 +51,6 @@ export function officeCases(): readonly IStagedCase[] {
 }
 
 const { TOP } = workBench;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const { loose, lying } = inHand;
 const { steadies, worked } = propAct;
 

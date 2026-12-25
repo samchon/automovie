@@ -10,9 +10,10 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { signCase } from "./signCase";
@@ -41,7 +42,7 @@ function beats(): readonly IStagedCase[] {
 function pointing(): readonly IStagedCase[] {
   return [
     ...(["right", "left"] as const).flatMap((side) => ([["index", "index"], ["openPalm", "palm"]] as const).map(([form, by]) => standingCase(`co-speech-deictic-${form}-${side}`, 2.1, () => [
-      AutoMovieMotionSign.point({ id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), body: "a", side, with: by, toward: worldAt({ x: 2 * outOf(side), y: 1.4, z: 2 }), stood: STAGE_START }),
+      AutoMovieMotionSign.point({ id: "gesture", location: here(), from: BEGIN, body: "a", side, with: by, toward: worldAt({ x: 2 * outOf(side), y: 1.4, z: 2 }), stood: STAGE_START }),
       promised("the arm is raised", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", `${side}Palm`), along: AXES.up }, { least: limbs.arm(0.345) }),
     ]))),
     // Oneself is the breastbone or the heart.
@@ -55,7 +56,7 @@ function pointing(): readonly IStagedCase[] {
 
 /** Both palms show how large something is. */
 function sized(name: string, size: Pick<AutoMovieMotionSign.ISize, "metres" | "to" | "fingers">): IStagedCase {
-  return standingCase(`co-speech-${name}`, size.to === undefined ? 2.1 : 2.5, () => [AutoMovieMotionSign.size({ ...size, id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), body: "a", stood: STAGE_START })]);
+  return standingCase(`co-speech-${name}`, size.to === undefined ? 2.1 : 2.5, () => [AutoMovieMotionSign.size({ ...size, id: "gesture", location: here(), from: BEGIN, body: "a", stood: STAGE_START })]);
 }
 
 function shapes(): readonly IStagedCase[] {
@@ -78,7 +79,7 @@ function thoughts(): readonly IStagedCase[] {
   const steps = (count: number, from: number, apart: number, move: number, rest: number, side: AutoMovieBodySide): handCase.IShown["strokes"] => {
     const [first, ...others] = Array.from({ length: count }, (_, index): handCase.IStroke => ({
       arrives: index === 0 ? 0.5 : move, lasts: rest,
-      hands: { [side]: { fingers: FINGERS.flat, at: { out: limbs.arm(from + index * apart), up: limbs.arm(-0.16), ahead: limbs.arm(0.47), fingers: { x: 0, y: 0.15, z: 1 }, palm: INWARD } } },
+      hands: { [side]: { fingers: FINGERS.flat, at: { out: limbs.arm(from + index * apart), up: limbs.arm(-0.16), ahead: limbs.arm(0.47), fingers: { x: 0, y: 0.15, z: 1 }, palm: handAt.INWARD } } },
     }));
     return [first!, ...others];
   };
@@ -132,7 +133,7 @@ function counting(): readonly IStagedCase[] {
 }
 
 function framing(): readonly IStagedCase[] {
-  const side: handCase.IHand = { fingers: FINGERS.flat, at: { out: limbs.arm(0.38), up: limbs.arm(-0.16), ahead: limbs.arm(0.5), fingers: { x: 0, y: 0.1, z: 1 }, palm: INWARD } };
+  const side: handCase.IHand = { fingers: FINGERS.flat, at: { out: limbs.arm(0.38), up: limbs.arm(-0.16), ahead: limbs.arm(0.5), fingers: { x: 0, y: 0.1, z: 1 }, palm: handAt.INWARD } };
   return [
     sized("frame-bracket", { metres: 0.3 }), sized("frame-narrow", { metres: 0.45, to: 0.12 }), sized("frame-expand", { metres: 0.12, to: 0.45 }),
     // One side is set and stays while the other one is set.
@@ -144,9 +145,6 @@ function framing(): readonly IStagedCase[] {
 function asking(): readonly IStagedCase[] {
   return [signCase("co-speech-air-quotes", "quote"), signCase("co-speech-pause-palm", "askMoment"), signCase("co-speech-pause-finger", "askMomentFinger", { side: "left" })];
 }
-
-/** To the other hand. */
-const INWARD = { x: -1, y: 0, z: 0 };
 
 /** Seconds of a gesture that is shown once. */
 const STANDS = { arrives: 0.5, lasts: 0.5 } as const;

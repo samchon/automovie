@@ -14,6 +14,7 @@ import { AutoMovieMotionStriking } from "../../../templates/activity/striking/Au
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { ballAct } from "./ballAct";
+import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
@@ -95,7 +96,7 @@ export namespace bladeAct {
   }
 
   /** Take a guard and keep it: `arrival` and `end`. The blade stands as stated from the one to the other. */
-  export function guards({ id = "guard", person = "a", thing: name = "sword", grip, from = at(STAGE_START.id, 0.3), arrives = 0.7, lasts = null, ...stands }: IGuard): readonly IAutoMovieStagingStatement[] {
+  export function guards({ id = "guard", person = "a", thing: name = "sword", grip, from = BEGIN, arrives = 0.7, lasts = null, ...stands }: IGuard): readonly IAutoMovieStagingStatement[] {
     return [
       AutoMovieMotionStriking.guard({
         id, location: here(), from, goes: null, arrives, lasts, sways: [], looks: [], stance: UNSTATED,

@@ -14,9 +14,11 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -76,7 +78,6 @@ export function showcaseCases(): readonly IStagedCase[] {
 }
 
 const LENS: IAutoMovieFrameReference = worldAt({ x: 0, y: 1.6, z: 3 });
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** The head turns to a place until the eyes reach it with ease, and stays on it. */
 function looks(from: IAutoMovieInstantReference, toward: IAutoMovieFrameReference = LENS): readonly IAutoMovieStagingGroup[] {
@@ -125,7 +126,7 @@ function posed(name: string, { turn, back, hips, wears, meets = [], hands = {}, 
         footing(`left${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`left${part}`, limbs.legs({ z: -back }), { from: "posed", to: "unloads", sets: null }), footing(`left${part}`, {}, { from: "home", to: null, sets: null }),
       ] : [footing(`left${part}`, {}, { from: "begin", to: null, sets: null })]),
     ]),
-    balanced: steps ? [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "posed", to: "unloads" }, { bodies: ["a"], from: "home", to: null }] : [{ bodies: ["a"], from: "begin", to: null }],
+    balanced: steps ? [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "posed", to: "unloads" }, { bodies: ["a"], from: "home", to: null }] : ALWAYS,
     also: [...looks(BEGIN), playRows("wears", 0.3, [[0, still(wears)], [0.8, wears], [1.8, wears], [0.8, still(wears)]]), ...also],
   });
 }

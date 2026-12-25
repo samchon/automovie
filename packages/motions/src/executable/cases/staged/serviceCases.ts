@@ -19,6 +19,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -49,7 +50,6 @@ export function serviceCases(): readonly IStagedCase[] {
 }
 
 const { TOP } = workBench;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const ROUND = { digits: ["Thumb", "Index", "Middle", "Ring"], open: "rounded" } as const;
 const { loose, lying } = inHand;
 const { SQUARE, nearly, steadies, within } = propAct;

@@ -42,7 +42,6 @@ import { thingMoves } from "./thingMoves";
 import { tumbleWay } from "./tumbleWay";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
-type IPose = Omit<setCase.IPosition, "name" | "arrives">;
 
 /**
  * Bodies on what gives, swings or slides under them: jumps on a trampoline, a swing on a rope, a
@@ -160,8 +159,8 @@ function handOverHand(): IStagedCase {
   const bar = onPart("rim", "bar");
   /** The hand that takes each place in turn. */
   const takes = [0, 1, 2, 3, 4].map((index) => ({ side: index % 2 === 0 ? "right" as const : "left" as const, z: index * apart }));
-  const hung = (z: number): IPose => ({ hips: { y: hangs, z }, arms: [175, 5], hands: onSides({ fingers: FINGERS.gripped }), feet: SIDES.map((side) => footRaised(side, { y: hangs, z })) });
-  const reached: IPose = { hips: limbs.metres({ y: 0.05, z: 0.08 }), arms: [175, 5] };
+  const hung = (z: number): setCase.IPose => ({ hips: { y: hangs, z }, arms: setCase.REACHED, hands: onSides.GRIPPED, feet: SIDES.map((side) => footRaised(side, { y: hangs, z })) });
+  const reached: setCase.IPose = { hips: limbs.metres({ y: 0.05, z: 0.08 }), arms: setCase.REACHED };
   const steps: readonly setCase.IPosition[] = [2, 3, 4].flatMap((index) => {
     const holds: number = (index - 1) * apart;
     return [{ ...hung(holds - 0.06), name: `frees${index}`, arrives: 0.3 }, { ...hung(holds + 0.08), name: `takes${index}`, arrives: 0.45 }];
@@ -173,7 +172,7 @@ function handOverHand(): IStagedCase {
     })],
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }],
     positions: [
-      { ...reached, name: "reaches", arrives: 0.8, hands: onSides({ fingers: FINGERS.eased }) }, { ...reached, name: "grips", arrives: 0.3, hands: onSides({ fingers: FINGERS.gripped }) }, { ...hung(apart / 2), name: "hang", arrives: 0.5 },
+      { ...reached, name: "reaches", arrives: 0.8, hands: onSides.EASED }, { ...reached, name: "grips", arrives: 0.3, hands: onSides.GRIPPED }, { ...hung(apart / 2), name: "hang", arrives: 0.5 },
       ...steps, { ...hung(ends), name: "held", arrives: 0.5 },
     ],
     contacts: [

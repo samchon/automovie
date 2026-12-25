@@ -7,7 +7,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { joinedPalms } from "./joinedPalms";
 import { limbs } from "./limbs";
@@ -33,7 +33,7 @@ export function signalCases(): readonly IStagedCase[] {
   const often = (kind: string, near: Pick<handCase.IStroke, "hands" | "meets">, far: Pick<handCase.IStroke, "hands" | "meets">, count: number, cycle: number): IStagedCase =>
     handCase(`gesture-${kind}`, { strokes: swung(near, far, { arrives: 0.35, count, cycle, rests: 0.35 }), back: 0.35 });
   const cheers = (up: number): Pick<handCase.IStroke, "hands"> => ({ hands: onSides({ fingers: FINGERS.eased, at: place(0.431, up, 0.207, AXES.ahead, AXES.up, "head") }) });
-  const before = { ...limbs.reach(0, -0.138, 0.379), fingers: AXES.ahead, palm: INWARD };
+  const before = { ...limbs.reach(0, -0.138, 0.379), fingers: AXES.ahead, palm: handAt.INWARD };
   return [
     often("wave", right(place(0.431, 0.259, 0.207, AXES.ahead, AXES.up, "head")), right(place(0.586, 0.259, 0.207, AXES.ahead, AXES.up, "head")), 3, 0.32),
     once("raiseHand", right(place(0.31, 0.655, 0.207, AXES.ahead, AXES.up, "head"))),
@@ -71,5 +71,3 @@ function bow(): IStagedCase {
     promised("the head is ahead of the hips", here(), at("bows/arrival"), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: { type: "aimed", from: onPart("a"), axis: AXES.up, toward: onPart("a", "head") }, axisB: AXES.up }, { least: 24 }),
   ]);
 }
-
-const INWARD = { x: -1, y: 0, z: 0 };

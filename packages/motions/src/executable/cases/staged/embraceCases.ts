@@ -1,6 +1,7 @@
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -16,6 +17,7 @@ import { AutoMovieMotionSocial } from "../../../templates/interaction/social/Aut
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { companyCase } from "./companyCase";
@@ -48,7 +50,6 @@ type IPerson = "a" | "b";
 
 const PEOPLE = ["a", "b"] as const;
 const OTHER = { a: "b", b: "a" } as const;
-const BEGIN = at(STAGE_START.id, 0.3);
 const HOMES: readonly AutoMovieMotionReach.IThrough.IPlace[] = PEOPLE.flatMap((person) => SIDES.map((side) => goesHome({ person, side, arrives: 0.6 })));
 
 /** An end of one person on the skin of the other one. Nothing closes on it. */
@@ -102,7 +103,7 @@ function hugs(): readonly IStagedCase[] {
   const [first, ...others] = backs;
   const round = (metres: number, more: readonly IGrip[] = []): IHug["holds"] => [first!, ...others, gap(metres), ...more];
   // Two heads that go past each other on the same side.
-  const heads = PEOPLE.map((person): IGrip => ({ grip: { ...laidOn([person, "rightCheek"], [OTHER[person], "rightShoulderTop"], { shift: { y: 0.03 } }), hold: TOUCHING }, closes: null }));
+  const heads = PEOPLE.map((person): IGrip => ({ grip: { ...laidOn([person, "rightCheek"], [OTHER[person], "rightShoulderTop"], { shift: { y: 0.03 } }), hold: OPEN_TURNS }, closes: null }));
   const patted = (person: IPerson, end: string, site: string, count: number, cycle: number): IPat => {
     const [palm, back] = [onPart(person, end), onPart(OTHER[person], site)];
     return {
@@ -195,6 +196,3 @@ function rested(): readonly IStagedCase[] {
 
 /** Metres of half the way from one finger to the next. */
 const LACED: number = 0.01;
-
-/** One place, however both are turned. */
-const TOUCHING: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

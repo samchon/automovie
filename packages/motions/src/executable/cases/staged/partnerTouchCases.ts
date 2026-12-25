@@ -10,6 +10,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
 import { partnerCase } from "./partnerCase";
@@ -132,7 +133,7 @@ function leansTo(shift: { readonly x?: number; readonly z?: number }, arrives: n
   const chest = onPart("b", "chest");
   const stood = held(chest, STAGE_START);
   return AutoMovieMotionReach.through({
-    id: "leans", location: here(), from: at(STAGE_START.id, 0.3),
+    id: "leans", location: here(), from: BEGIN,
     targets: [
       { end: chest, target: shifted(stood, { ...shift, ...(shift.x === undefined ? {} : { x: -shift.x }) }), arrives, stance: UNSTATED },
       { end: chest, target: stood, arrives: lasts + 0.4, stance: UNSTATED },

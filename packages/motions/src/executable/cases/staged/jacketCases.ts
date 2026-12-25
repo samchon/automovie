@@ -11,6 +11,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { bounded } from "../../../internal/statement/bounded";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -36,7 +37,6 @@ export function jacketCases(): readonly IStagedCase[] {
   ];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const TURNED: companyCase.IPerson = { id: "b", at: { x: 0, y: 0, z: 0.45 } };
 
 const { ZIP } = stageJacket;

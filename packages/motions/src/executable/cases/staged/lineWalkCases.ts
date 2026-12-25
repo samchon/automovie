@@ -9,6 +9,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
@@ -36,7 +37,7 @@ export function lineWalkCases(): readonly IStagedCase[] {
         seconds: 4.6, bodies: [GROUND, placed.body], declarations: [placed.declaration],
         statements: [
           AutoMovieMotionPassage.course({
-            id: "walk", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: null }],
+            id: "walk", location: here(), from: STAGE_START, balanced: ALWAYS,
             beats: [
               { ...beat("ready", 0.5, 0.97, 0.03), sets: "begin" },
               swings("rightSole", "swing1", "ready", -0.12, 0.1), beat("footfall1", 0.5, 0.96, 0.15),

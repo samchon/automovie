@@ -18,7 +18,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { signCase } from "./signCase";
 import { SIGNS } from "../../../internal/sign/SIGNS";
@@ -62,7 +62,7 @@ function spun(): IStagedCase {
   return handCase("emote-victory-spinning", {
     stands: () => hopping({ still: BEGIN, sinks: crouch, dips: 0.2, pushes: push, apex, turns: 1 }), back: recover,
     strokes: [
-      { arrives: crouch, hands: onSides({ fingers: FINGERS.fist, at: { out: limbs.arm(0.35), up: limbs.arm(-0.3), ahead: limbs.arm(0.35), fingers: { x: 0, y: 0.4, z: 1 }, palm: { x: -1, y: 0, z: 0 } } }) },
+      { arrives: crouch, hands: onSides({ fingers: FINGERS.fist, at: { out: limbs.arm(0.35), up: limbs.arm(-0.3), ahead: limbs.arm(0.35), fingers: { x: 0, y: 0.4, z: 1 }, palm: handAt.INWARD } }) },
       { arrives: push, lasts: flies, hands: onSides({ at: { out: limbs.arm(0.35), up: limbs.arm(1.25), ahead: limbs.arm(0.05), fingers: AXES.up, palm: { x: -0.3, y: 0, z: 1 } } }) },
     ],
     also: [playRows("rejoices", BEGIN, [[0, still(wears)], [crouch, still(wears)], [push, wears], [flies, wears], [recover, still(wears)]]), ...over("stroke1", 0.15)],
@@ -79,7 +79,7 @@ function joys(): readonly IStagedCase[] {
     return handCase(`emote-jump-for-joy-${manner}`, {
       stands: () => hopping({ still: BEGIN, sinks: crouch, dips, pushes: push, apex }), back: recover,
       strokes: [
-        { arrives: crouch, hands: onSides({ fingers: FINGERS.eased, at: { ...limbs.reach(0.483, -0.517, -0.466), fingers: { x: 0.1, y: -0.8, z: -0.6 }, palm: { x: -1, y: 0, z: 0 } } }) },
+        { arrives: crouch, hands: onSides({ fingers: FINGERS.eased, at: { ...limbs.reach(0.483, -0.517, -0.466), fingers: { x: 0.1, y: -0.8, z: -0.6 }, palm: handAt.INWARD } }) },
         { arrives: push, lasts: flies, hands: onSides({ fingers: FINGERS.five, at: { ...limbs.reach(0.69, 1.241, 0.138), fingers: { x: 0.3, y: 1, z: 0 }, palm: { x: -0.2, y: 0, z: 1 } } }) },
       ],
       also: [
@@ -116,7 +116,7 @@ function rages(): readonly IStagedCase[] {
     });
   };
   const raised = { ahead: 0.2, palm: { x: -0.8, y: 0, z: -0.4 } };
-  const low = { ahead: 0.02, palm: { x: -1, y: 0, z: 0 } };
+  const low = { ahead: 0.02, palm: handAt.INWARD };
   return [
     // Beside oneself.
     raged("stamping", "right", {

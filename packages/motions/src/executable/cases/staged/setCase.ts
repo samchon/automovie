@@ -10,9 +10,11 @@ import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
 import type { fingerBends } from "./fingerBends";
 import { handCase } from "./handCase";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import type { sized } from "../../../internal/whole-body/sized";
 import { standsOn } from "../../../internal/whole-body/standsOn";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * The person `a` stands and goes through positions while the feet leave the ground and come back:
@@ -95,6 +97,24 @@ export namespace setCase {
     /** Sites of the person that come to a frame, such as a palm to a thigh. */
     readonly meets?: handCase.IStroke["meets"];
   }
+
+  /** The body of a position, whatever its name and its time. */
+  export type IPose = Omit<IPosition, "name" | "arrives">;
+
+  /** What is seen beside the positions. */
+  export type ISeen = NonNullable<ISet["also"]>;
+
+  /** Numbers of both times that an exercise is done. */
+  export const TWICE: readonly number[] = [1, 2];
+
+  /** Arms long over the head, which is where a bar or a rim is reached. */
+  export const REACHED = [175, 5] as const;
+
+  /** Upright on both feet, with arms that hang. */
+  export const STANDS = { hips: {}, arms: HANGING } as const satisfies IPose;
+
+  /** Up on the toes, to reach what is over the head. */
+  export const TIPTOE: IPose = { hips: limbs.metres({ y: 0.05, z: 0.03 }), arms: REACHED };
 
   /** Seconds of standing before the first position sets out. */
   export const BEGIN: number = 0.3;
