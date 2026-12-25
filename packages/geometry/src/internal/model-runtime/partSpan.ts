@@ -6,6 +6,7 @@ import type {
 
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { dot } from "../vectors/vector3";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Project the local geometry against the transposed linear part, preserving nonuniform scales. */
 export function partSpan(
@@ -51,17 +52,17 @@ export function partSpan(
       break;
     case "sphere":
     case "capsule":
-      radius = shape.radius * Math.hypot(axis.x, axis.y, axis.z) +
+      radius = shape.radius * hypotBinary64(axis.x, axis.y, axis.z) +
         (shape.type === "capsule" ? Math.abs(axis.y) * shape.height / 2 : 0);
       break;
     case "cone": {
       const y: number = axis.y * shape.height / 2;
-      const base: number = shape.radius * Math.hypot(axis.x, axis.z);
+      const base: number = shape.radius * hypotBinary64(axis.x, axis.z);
       return [origin + Math.min(-y, y - base), origin + Math.max(-y, y + base)];
     }
     case "cylinder":
       radius =
-        shape.radius * Math.hypot(axis.x, axis.z) + Math.abs(axis.y) * shape.height / 2;
+        shape.radius * hypotBinary64(axis.x, axis.z) + Math.abs(axis.y) * shape.height / 2;
       break;
   }
   return [origin - radius, origin + radius];

@@ -32,6 +32,7 @@ import { strapBar } from "./strapBar";
 import { strapSize } from "./strapSize";
 import { wrapEnd } from "./wrapEnd";
 import { wrapSection } from "./wrapSection";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Draw a strap round one part in a plane. */
 export function strapForms(
@@ -116,7 +117,7 @@ export function strapForms(
         ? 0
         : max > 1e-150 && max < 1e150
           ? Math.sqrt(dx * dx + dy * dy + dz * dz)
-          : Math.hypot(dx, dy, dz);
+          : hypotBinary64(dx, dy, dz);
     if (height <= 0) throw new RangeError("A bar needs distinct endpoints");
     const ux: number = dx / height;
     const uy: number = dy / height;

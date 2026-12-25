@@ -22,6 +22,7 @@ import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
 import { roundTube } from "./roundTube";
 import { torusPlan } from "./torusPlan";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The convex sectors of a round form. Each has both of its radial end planes, and a hole in
@@ -205,8 +206,8 @@ export function radialForms(
         const angle: number = from + (to - from) * (j / rows);
         const radial: number = Math.abs(angle) === 90
           ? 0
-          : Math.cos(angle * Math.PI / 180);
-        const height: number = y * Math.sin(angle * Math.PI / 180);
+          : cosBinary64(angle * Math.PI / 180);
+        const height: number = y * sinBinary64(angle * Math.PI / 180);
         rowsOfPoints.push(
           directions.map(
             (p: IAutoMovieVector2): IAutoMovieVector3 => ({
@@ -242,7 +243,7 @@ export function radialForms(
         0)) * Math.PI /
         (360 *
         segments);
-      const apothem: number = Math.cos(half) * Math.cos(sector);
+      const apothem: number = cosBinary64(half) * cosBinary64(sector);
       const outer: number = shape.touch === "face" ? 1 / apothem : 1;
       let inner: number = outer - shape.wall / (Math.min(x, y, z) * apothem);
       if (inner >= outer)

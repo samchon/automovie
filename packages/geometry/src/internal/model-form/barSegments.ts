@@ -2,6 +2,7 @@ import type { IAutoMovieModelShapeBar } from "@automovie/interface";
 
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { roundSegments } from "./roundSegments";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Boxes along a bent and tapered bar.
@@ -18,6 +19,6 @@ export function barSegments(
     Math.ceil(Math.sqrt(Math.abs(bend) / (4 * DRAWN_DEVIATION))),
     Math.ceil(Math.max(width, depth) * Math.abs(1 - taper) / (4 * DRAWN_DEVIATION)),
     // The angle limit alone: a radius of nothing never leaves its arc.
-    roundSegments(0, Math.atan2(2 * Math.abs(bend), span) * (180 / Math.PI)),
+    roundSegments(0, atan2Binary64(2 * Math.abs(bend), span) * (180 / Math.PI)),
   );
 }

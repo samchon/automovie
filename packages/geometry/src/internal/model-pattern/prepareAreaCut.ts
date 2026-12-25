@@ -14,6 +14,7 @@ import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Cut the copies of one face at an area of the part's plane, given by its separate regions.
@@ -47,7 +48,7 @@ export function prepareAreaCut(
     (total: number, ring: Ring): number =>
       ring.reduce((sum: number, p: IAutoMovieVector2, i: number): number => {
         const q: IAutoMovieVector2 = ring[(i + 1) % ring.length]!;
-        return sum + Math.hypot(q.x - p.x, q.y - p.y);
+        return sum + hypotBinary64(q.x - p.x, q.y - p.y);
       }, total),
     0,
   );

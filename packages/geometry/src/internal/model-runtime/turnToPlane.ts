@@ -6,6 +6,13 @@ import type {
 
 import { axis } from "../rigid-transforms/transform";
 import { cross, dot, length, normalize, subtract } from "../vectors/vector3";
+import {
+  acosBinary64,
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 /** Project Rodrigues' rotation on the plane normal. Only roots, extrema and interval ends can win. */
 export function turnToPlane(
@@ -29,7 +36,7 @@ export function turnToPlane(
   const a = dot(normal, arm) - axial;
   const b = dot(normal, cross(direction, arm));
   const c = dot(normal, subtract(plane.translation, origin)) - axial;
-  const radius = Math.hypot(a, b);
+  const radius = hypotBinary64(a, b);
   // Projected plane-turn radius or offset can overflow to Infinity.
   if (radius === Infinity || Math.abs(c) === Infinity)
     throw new RangeError("Unrepresentable plane turn");
@@ -39,10 +46,10 @@ export function turnToPlane(
     if (within) return start;
     throw new RangeError("The point's circle misses the plane");
   }
-  const phase = Math.atan2(b, a) * (180 / Math.PI);
+  const phase = atan2Binary64(b, a) * (180 / Math.PI);
   let best = Infinity;
   if (Math.abs(c) <= radius) {
-    const offset = Math.acos(c / radius) * (180 / Math.PI);
+    const offset = acosBinary64(c / radius) * (180 / Math.PI);
     for (const root of [phase - offset, phase + offset])
       for (const angle of [root, root - 360, root + 360])
         if (angle >= min && angle <= max && Math.abs(angle) < Math.abs(best))
@@ -57,7 +64,7 @@ export function turnToPlane(
   ) {
     if (angle < min || angle > max) continue;
     const radians = angle * (Math.PI / 180);
-    const gap = Math.abs(a * Math.cos(radians) + b * Math.sin(radians) - c);
+    const gap = Math.abs(a * cosBinary64(radians) + b * sinBinary64(radians) - c);
     if (
       gap < distance ||
       (gap === distance &&

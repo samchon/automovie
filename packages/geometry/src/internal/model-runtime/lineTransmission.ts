@@ -11,6 +11,7 @@ import {
 } from "../vectors/vector3";
 import type { ILineDrive } from "./ILineDrive";
 import { lineTurn } from "./lineTurn";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Intersect the limb tip's circle with a sphere about the moving nock.
@@ -58,9 +59,9 @@ export function lineTransmission(
     b: number,
   ): IAutoMovieVector3 {
     const right = addScaled(
-      addScaled(addScaled(base, direction, hi), u, -Math.cos(b)),
+      addScaled(addScaled(base, direction, hi), u, -cosBinary64(b)),
       v,
-      -Math.sin(b),
+      -sinBinary64(b),
     );
     const chord = subtract(right, left);
     const square = dot(chord, chord);

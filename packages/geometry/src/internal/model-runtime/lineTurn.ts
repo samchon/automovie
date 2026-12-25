@@ -1,4 +1,11 @@
 import type { ILineDrive } from "./ILineDrive";
+import {
+  acosBinary64,
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 /** Angle in radians on the circle-sphere intersection branch through rest. */
 export function lineTurn(drive: ILineDrive, at: number): number {
@@ -8,11 +15,11 @@ export function lineTurn(drive: ILineDrive, at: number): number {
   // to the resting dot product plus the change in squared nock radius / 2.
   const a: number = initial + at * along;
   const b: number = transverse + at * across;
-  const ratio: number = (initial + at * (rise + at / 2)) / Math.hypot(a, b);
+  const ratio: number = (initial + at * (rise + at / 2)) / hypotBinary64(a, b);
   if (!(Math.abs(ratio) <=
     1))
     throw new RangeError("A line cannot reach its moving endpoint");
-  const angle: number = Math.atan2(b, a) -
-    Math.sign(transverse) * Math.acos(ratio);
-  return Math.atan2(Math.sin(angle), Math.cos(angle));
+  const angle: number = atan2Binary64(b, a) -
+    Math.sign(transverse) * acosBinary64(ratio);
+  return atan2Binary64(sinBinary64(angle), cosBinary64(angle));
 }

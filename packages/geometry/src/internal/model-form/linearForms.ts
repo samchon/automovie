@@ -22,6 +22,7 @@ import { barSegments } from "./barSegments";
 import { betweenForm } from "./betweenForm";
 import { ellipsePoints } from "./ellipsePoints";
 import { primitiveForm } from "./primitiveForm";
+import { hypotBinary64, powBinary64 } from "../binary64/binary64Operations";
 
 export function linearForms(
   shape: IAutoMovieModelShapeBar | IAutoMovieModelShapePath | IAutoMovieModelShapePlate | IAutoMovieModelShapeStrut,
@@ -123,7 +124,7 @@ export function linearForms(
       throw new RangeError("Weigh a solid flat-ended cylinder before sizing");
     const areaHeight = profile.mass / (Math.PI * profile.density);
     const radius = shape.length
-      ? Math.cbrt(areaHeight / shape.length.radii)
+      ? powBinary64(areaHeight / shape.length.radii, 1 / 3)
       : Math.sqrt(areaHeight / height);
     profile = Math.max(profile.minimum ?? 0, radius);
   }
@@ -139,7 +140,7 @@ export function linearForms(
       b = add(a, scale(direction, profile * shape.length.radii / height));
     }
     if (shape.rim) {
-      const offset: number = profile * Math.hypot(direction.x, direction.z) /
+      const offset: number = profile * hypotBinary64(direction.x, direction.z) /
         Math.abs(direction.y);
       if (offset >= height)
         throw new RangeError("No finite strut rim meets the specified level");

@@ -6,6 +6,7 @@ import { rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import { add, addScaled, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { ILineSection } from "./ILineSection";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Draw one closed surface along the corners of a line.
@@ -113,7 +114,7 @@ function round(radius: number): readonly ICorner[] {
   const count: number = roundSegments(radius, 360);
   return Array.from({ length: count }, (_, i): ICorner => {
     const angle: number = 2 * Math.PI * (i / count);
-    const normal = { s: Math.cos(angle), t: Math.sin(angle) };
+    const normal = { s: cosBinary64(angle), t: sinBinary64(angle) };
     return {
       place: { s: radius * normal.s, t: radius * normal.t },
       normal,

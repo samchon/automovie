@@ -18,6 +18,7 @@ import { growthPlan } from "../model-vegetation/growthPlan";
 import { growthTwigs } from "../model-vegetation/growthTwigs";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add, distance } from "../vectors/vector3";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Stretch a copy of the element over every section of every limb.
@@ -50,7 +51,7 @@ export function grownForms(
       low = Math.min(low, mesh.positions[i + 1]!);
       high = Math.max(high, mesh.positions[i + 1]!);
       widest =
-        Math.max(widest, Math.hypot(mesh.positions[i]!, mesh.positions[i + 2]!));
+        Math.max(widest, hypotBinary64(mesh.positions[i]!, mesh.positions[i + 2]!));
     }
   }
   if (low >= high || widest <= 0)

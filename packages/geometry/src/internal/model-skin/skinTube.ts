@@ -22,6 +22,7 @@ import {
 } from "../vectors/vector3";
 import type { ISkinSection } from "./ISkinSection";
 import type { ISkinSurface } from "./ISkinSurface";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Lay the surface of a tube through its sections. The section of a joint lies in the plane that
@@ -123,8 +124,8 @@ export function skinTube(
     function dome(depth: number, k: number): void {
       const angle: number = (Math.PI / 2) * (k / latitudes);
       ring(
-        addScaled(row.center, normal, depth * Math.sin(angle)),
-        Math.cos(angle),
+        addScaled(row.center, normal, depth * sinBinary64(angle)),
+        cosBinary64(angle),
       );
     }
 

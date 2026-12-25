@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 // A chord between samples can cut through the hull at a corner. Keep
 // the first and last tangent planes through the anchors, and move each
@@ -49,7 +50,7 @@ export function externalRun(
         ? 0
         : max > 1e-150 && max < 1e150
           ? Math.sqrt(rawX * rawX + rawZ * rawZ)
-          : Math.hypot(rawX, rawZ);
+          : hypotBinary64(rawX, rawZ);
     const nx: number = len === 0 ? 0 : rawX / len;
     const nz: number = len === 0 ? 0 : rawZ / len;
     let support: number;

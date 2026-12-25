@@ -2,6 +2,7 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ICircleWrap } from "./ICircleWrap";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Lay a taut line from one point to another over a circle about the origin.
@@ -67,7 +68,7 @@ export function wrapCircle(
 
 /** The angle from one direction to another, in (-π, π]. */
 function winding(p: IAutoMovieVector2, q: IAutoMovieVector2): number {
-  return Math.atan2(p.x * q.y - p.y * q.x, p.x * q.x + p.y * q.y);
+  return atan2Binary64(p.x * q.y - p.y * q.x, p.x * q.x + p.y * q.y);
 }
 
 /** Whether the segment `a` to `b` crosses the one from `c` to `d`. */

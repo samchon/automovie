@@ -9,6 +9,7 @@ import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import type { IBoundsResult } from "./IBoundsResult";
 import type { IPlacedContactPart } from "./IPlacedContactPart";
 import { bounds } from "./bounds";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
@@ -44,7 +45,7 @@ export function surveyed(
       (axis: number): number => p[c + axis]! - p[a + axis]!,
     );
     const size: number =
-      Math.hypot(
+      hypotBinary64(
         ab[1]! * ac[2]! - ab[2]! * ac[1]!,
         ab[2]! * ac[0]! - ab[0]! * ac[2]!,
         ab[0]! * ac[1]! - ab[1]! * ac[0]!,

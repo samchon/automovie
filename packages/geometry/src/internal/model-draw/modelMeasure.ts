@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDistance } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IModelMeasure } from "./IModelMeasure";
 
 export function modelMeasure(
@@ -16,8 +17,10 @@ export function modelMeasure(
     throw new RangeError("Distance requires lengths or ratios of one unit");
   return {
     unit,
-    value: Math.hypot(
-      ...offsets.map((offset: IModelMeasure): number => offset.value),
+    value: offsets.reduce(
+      (total: number, offset: IModelMeasure): number =>
+        hypotBinary64(total, offset.value),
+      0,
     ),
   };
 }

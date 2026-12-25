@@ -1,6 +1,7 @@
 import type { IAutoMovieModelShapeTorus } from "@automovie/interface";
 
 import { roundSegments } from "./roundSegments";
+import { sinBinary64, tanBinary64 } from "../binary64/binary64Operations";
 
 /** The straight bars of a coil and what length of rope they take. */
 export function torusPlan(shape: IAutoMovieModelShapeTorus): {
@@ -27,7 +28,7 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
   const half = angle / (2 * count);
   const chord = 2 *
     radius *
-    (shape.radii === "face" ? Math.tan(half) : Math.sin(half));
+    (shape.radii === "face" ? tanBinary64(half) : sinBinary64(half));
   const length = count * turns * chord;
   // Own rope length product can overflow binary64.
   if (length <= 0 || length === Infinity)

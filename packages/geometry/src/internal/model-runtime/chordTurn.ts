@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add, addScaled, cross, dot, subtract } from "../vectors/vector3";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Find how far a bent chain has to turn at its first point, so that its last one stays on the
@@ -30,5 +31,5 @@ export function chordTurn(
     addScaled(way, axis, -dot(way, axis));
   const now: IAutoMovieVector3 = square(end);
   const rest: IAutoMovieVector3 = square(subtract(points.at(-1)!, points[0]!));
-  return Math.atan2(dot(axis, cross(now, rest)), dot(now, rest)) * (180 / Math.PI);
+  return atan2Binary64(dot(axis, cross(now, rest)), dot(now, rest)) * (180 / Math.PI);
 }

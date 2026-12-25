@@ -18,6 +18,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { oneSidedArea } from "./oneSidedArea";
 import { shadeCopies } from "./shadeCopies";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Draw the scattered copies of one element as one mesh, whose frame is the place that
@@ -88,7 +89,7 @@ export function scatteredForm(
       positions[to + 2] = p.z;
       if (!own || !normals) continue;
       const turn: number = arc * (corner.y / (height || 1));
-      const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+      const [sin, cos] = [sinBinary64(turn), cosBinary64(turn)];
       const [up, out] = [own[3 * k + 1]!, own[3 * k + 2]!];
       const n: IAutoMovieVector3 = rotateVector(rotation, {
         x: own[3 * k]!,

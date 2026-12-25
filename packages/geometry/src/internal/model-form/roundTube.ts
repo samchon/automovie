@@ -4,6 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { roundSegments } from "./roundSegments";
+import {
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 /**
  * The stations of a tube after its rounded outer edges are cut into rows.
@@ -50,7 +56,7 @@ export function roundTube(
       1]?.reach ??
       0) + (corners[i]?.reach ??
       0) >
-      Math.hypot(b.x - a.x, b.y - a.y)
+      hypotBinary64(b.x - a.x, b.y - a.y)
     )
       throw new RangeError("A rounded edge exceeds a face beside it");
   }
@@ -63,7 +69,7 @@ export function roundTube(
     const { at, back, on, sine, cosine, reach, round } = corner;
     // The arc turns through the supplement of the edge's angle. Its centre lies
     // one radius off the first face, on the second face's side.
-    const turn: number = Math.atan2(sine, -cosine);
+    const turn: number = atan2Binary64(sine, -cosine);
     const start: IAutoMovieVector2 = {
       x: at.x + reach * back.x,
       y: at.y + reach * back.y,
@@ -77,8 +83,8 @@ export function roundTube(
       roundSegments(round.radius, turn * (180 / Math.PI));
     for (let k: number = 1; k < count; ++k) {
       const angle: number = turn * k / count;
-      const along: number = -round.radius * Math.sin(angle);
-      const rise: number = round.radius * (1 - Math.cos(angle));
+      const along: number = -round.radius * sinBinary64(angle);
+      const rise: number = round.radius * (1 - cosBinary64(angle));
       push(
         start.x + along * back.x + rise * off.x,
         start.y + along * back.y + rise * off.y,
@@ -113,7 +119,7 @@ function toward(
   from: IAutoMovieVector2,
   to: IAutoMovieVector2,
 ): IAutoMovieVector2 {
-  const length: number = Math.hypot(to.x - from.x, to.y - from.y);
+  const length: number = hypotBinary64(to.x - from.x, to.y - from.y);
   if (!length)
     throw new RangeError("A rounded edge needs a face on both sides");
   return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };

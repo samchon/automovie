@@ -4,6 +4,11 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { scale, subtract } from "../vectors/vector3";
 import type { IHangingSpan } from "./IHangingSpan";
 import { hangingCurve } from "./hangingCurve";
+import {
+  expBinary64,
+  hypotBinary64,
+  logBinary64,
+} from "../binary64/binary64Operations";
 
 /**
  * Hang a limp line of an even weight between two points, down along `-Y`.
@@ -19,7 +24,7 @@ export function hangSpan(
   start: IAutoMovieVector3, end: IAutoMovieVector3, length: number, within: number,
 ): IHangingSpan {
   const rise: number = end.y - start.y;
-  const wide: number = Math.hypot(end.x - start.x, end.z - start.z);
+  const wide: number = hypotBinary64(end.x - start.x, end.z - start.z);
   const flat: number = Math.sqrt((length - rise) * (length + rise));
   // A distance that is lost in the rounding of the length leaves two parts straight down.
   if (wide <= weldDistance(length)) {
@@ -36,11 +41,11 @@ export function hangSpan(
   }
   const half: number = hangingCurve(flat / wide);
   if (!half) {
-    const way: IAutoMovieVector3 = scale(subtract(end, start), 1 / Math.hypot(wide, rise));
+    const way: IAutoMovieVector3 = scale(subtract(end, start), 1 / hypotBinary64(wide, rise));
     return { points: [start, end], from: way, to: way };
   }
   const size: number = wide / (2 * half);
-  const middle: number = Math.asinh(rise / flat);
+  const middle: number = asinhBinary64(rise / flat);
   const [first, last] = [middle - half, middle + half];
   const count: number = Math.max(1, Math.ceil(2 * half / Math.min(TURN, Math.sqrt(8 * within / size))));
   const points: IAutoMovieVector3[] = [start];
@@ -50,17 +55,46 @@ export function hangSpan(
     points.push({
       x: start.x + share * (end.x - start.x),
       // cosh(first + step) - cosh(first), without the loss of a flat curve.
-      y: start.y + 2 * size * Math.sinh(first + step / 2) * Math.sinh(step / 2),
+      y: start.y + 2 * size * sinhBinary64(first + step / 2) * sinhBinary64(step / 2),
       z: start.z + share * (end.z - start.z),
     });
   }
   points.push(end);
-  const along = (u: number): IAutoMovieVector3 => ({
-    x: (end.x - start.x) / wide / Math.cosh(u),
-    y: Math.tanh(u),
-    z: (end.z - start.z) / wide / Math.cosh(u),
-  });
+  const along = (u: number): IAutoMovieVector3 => {
+    const cosh: number = coshBinary64(u);
+    return {
+      x: (end.x - start.x) / wide / cosh,
+      y: tanhBinary64(u),
+      z: (end.z - start.z) / wide / cosh,
+    };
+  };
   return { points, from: along(first), to: along(last) };
+}
+
+function sinhBinary64(x: number): number {
+  return Math.abs(x) < 1e-4
+    ? x * (1 + (x * x) / 6 * (1 + (x * x) / 20))
+    : (expBinary64(x) - expBinary64(-x)) / 2;
+}
+
+function coshBinary64(x: number): number {
+  return (expBinary64(x) + expBinary64(-x)) / 2;
+}
+
+function tanhBinary64(x: number): number {
+  const a: number = Math.abs(x);
+  const value: number = a < 1e-4
+    ? a * (1 - (a * a) / 3 * (1 - (2 * a * a) / 5))
+    : (1 - expBinary64(-2 * a)) / (1 + expBinary64(-2 * a));
+  return x < 0 ? -value : value;
+}
+
+function asinhBinary64(x: number): number {
+  const a: number = Math.abs(x);
+  const value: number = a < 1e-4
+    ? a * (1 - (a * a) / 6)
+    : logBinary64(a + hypotBinary64(a, 1));
+  return x < 0 ? -value : value;
 }
 
 /** Most radians from one chord to the next, the twenty degrees of every other round edge. */

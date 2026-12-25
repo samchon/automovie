@@ -9,6 +9,12 @@ import { of } from "../rigid-transforms/transform";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { ICoursePath } from "./ICoursePath";
+import {
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 /**
  * Read a course of straights and arcs by the way along it.
@@ -72,7 +78,7 @@ function read(
   }
   if (laid.length === 0) throw new RangeError("A path needs a piece");
   if (closed) {
-    const apart: number = Math.hypot(x - start[0], z - start[1]);
+    const apart: number = hypotBinary64(x - start[0], z - start[1]);
     const off: number = Math.abs(nearestCycle(heading, 0, 360));
     if (apart > CLOSES * way || off > 360 * CLOSES)
       throw new RangeError(
@@ -105,7 +111,7 @@ function read(
       return of(
         { x: (back.x + front.x) / 2, y: 0, z: (back.z + front.z) / 2 },
         // Where the path crosses itself at both ends, the link lies along it.
-        about(!turns ? 0 : Math.hypot(dx, dz) > weldDistance(way) ? (Math.atan2(dx, dz) * 180) / Math.PI : placeAt(at).heading),
+        about(!turns ? 0 : hypotBinary64(dx, dz) > weldDistance(way) ? (atan2Binary64(dx, dz) * 180) / Math.PI : placeAt(at).heading),
       );
     },
   };
@@ -137,13 +143,13 @@ function placeOn(
 ): IOnPath {
   const from: number = (heading * Math.PI) / 180;
   if (turn === 0)
-    return { x: x + way * Math.sin(from), z: z + way * Math.cos(from), heading };
+    return { x: x + way * sinBinary64(from), z: z + way * cosBinary64(from), heading };
   const now: number = heading + (turn * way) / length;
   const to: number = (now * Math.PI) / 180;
   const side: number = Math.sign(turn) * radius;
   return {
-    x: x + side * (Math.cos(from) - Math.cos(to)),
-    z: z + side * (Math.sin(to) - Math.sin(from)),
+    x: x + side * (cosBinary64(from) - cosBinary64(to)),
+    z: z + side * (sinBinary64(to) - sinBinary64(from)),
     heading: now,
   };
 }
