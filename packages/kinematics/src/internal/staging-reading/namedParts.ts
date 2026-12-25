@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStaging } from "@automovie/interface";
 
 import { textsOf } from "./textsOf";
@@ -17,5 +18,7 @@ export function namedParts(
     rest,
     bodies.map((body) => (body.rig.type === "rig" ? { ...body, rig: null } : body)),
   ]);
-  return [...new Set([...links, ...joints].map(({ id }) => id))].filter((id) => texts.has(id)).sort();
+  return [...new Set([...links, ...joints].map(({ id }) => id))]
+    .filter((id) => texts.has(id))
+    .sort(AutoMovieGeometryText.compareCodeUnits);
 }

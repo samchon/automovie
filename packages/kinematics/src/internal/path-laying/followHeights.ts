@@ -74,7 +74,7 @@ export function followHeights(
       return outer! >= 0 && !inner.some((one) => one > 0);
     });
     if (!under) left ??= at;
-    spots.push({ at, height: (under ?? fields[0]!).read(x!, z!) });
+    spots.push({ at, height: (under ?? fields[0])!.read(x!, z!) });
   };
   for (let piece: number = 0; piece < place.times.length - 1; ++piece) {
     const [at, next]: readonly [number, number] = [

@@ -179,7 +179,7 @@ export function moveCommonMasses(
   /** The weight of a group with all that it carries, newtons. */
   function loadOf(group: number, second: number): number {
     const { stretches }: IMassCourse = courses[group]!;
-    const { source: { mass } } = stretches.find(({ end }) => second <= end) ?? stretches[stretches.length - 1]!;
+    const { source: { mass } } = (stretches.find(({ end }) => second <= end) ?? stretches[stretches.length - 1])!;
     return burdensOf(group, second).reduce(
       (sum, one) => sum + loadOf(one, second) / bearersOf(one, second).length,
       mass * fall,

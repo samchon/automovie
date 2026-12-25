@@ -113,7 +113,7 @@ export function prepareReserveReader(
         ? start <= second && second < end
         : start < second && second <= end;
     if (!holds(part)) {
-      part = parts.find(holds) ?? parts.at(side === "right" ? -1 : 0)!;
+      part = (parts.find(holds) ?? parts.at(side === "right" ? -1 : 0))!;
       known = [];
     }
     const now: IAutoMovieStagingResult<readonly IMassPart[]> = fills

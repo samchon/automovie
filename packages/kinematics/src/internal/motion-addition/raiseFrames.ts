@@ -58,7 +58,7 @@ export function raiseFrames(
         const right: IAutoMovieResolvedPose | null = solve(after, "right");
         const left: IAutoMovieResolvedPose | null = passes ? null : solve(before, "left");
         if (right !== null || left !== null)
-          knots.push({ second, before: right === null ? null : left, after: right ?? left! });
+          knots.push({ second, before: right === null ? null : left, after: (right ?? left)! });
       }
       if (knots.length === 0) continue;
       raised.push(

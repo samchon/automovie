@@ -3,7 +3,8 @@ import type { IAutoMovieResolvedRig } from "@automovie/interface";
 import type { ReportDamage } from "./ReportDamage";
 import { checkRigTree } from "./checkRigTree";
 import { isWhole } from "./isWhole";
-import { type INumberReports, numberReports } from "./numberReports";
+import type { INumberReports } from "./INumberReports";
+import { numberReports } from "./numberReports";
 
 /**
  * Test that every number of an admitted rig names a member that exists.

@@ -127,7 +127,9 @@ function renumber(
     case "table":
     case "rod":
       return { ...coupling, leader: numberOf(coupling.leader), follower: numberOf(coupling.follower) };
-    default:
+    // Neither gives a coordinate its value, so neither follows.
+    case "latch":
+    case "loop":
       return coupling;
   }
 }

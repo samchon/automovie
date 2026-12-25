@@ -185,7 +185,7 @@ export function layMassTrack(
       for (const [number, state] of states.entries())
         pieces.push({
           from: state.second,
-          to: states[number + 1]?.second ?? seconds[next]!,
+          to: (states[number + 1]?.second ?? seconds[next])!,
           read: (second) => step(index, state, second),
         });
       first = next;

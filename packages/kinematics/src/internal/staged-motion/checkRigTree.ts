@@ -2,7 +2,8 @@ import type { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { ReportDamage } from "./ReportDamage";
-import { type INumberReports, numberReports } from "./numberReports";
+import type { INumberReports } from "./INumberReports";
+import { numberReports } from "./numberReports";
 import { pointsAt } from "./pointsAt";
 
 /**

@@ -88,7 +88,7 @@ export function easeMassKeys(
   );
   return keys.map((key, index) => ({
     ...key,
-    rate: given(index) ?? limited[index]!,
+    rate: (given(index) ?? limited[index])!,
   }));
 
   function add(

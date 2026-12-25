@@ -82,7 +82,7 @@ export function passKeys(
         ? 1
         : Math.min(
             1,
-            (leastOf(way, along(way, way), along(way + 1, way)) ?? seconds[way]!) / seconds[way]!,
+            (leastOf(way, along(way, way), along(way + 1, way)) ?? seconds[way])! / seconds[way]!,
           ),
     );
     for (let key: number = 1; key < last; ++key)
