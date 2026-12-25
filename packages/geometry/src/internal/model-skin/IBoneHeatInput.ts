@@ -18,7 +18,13 @@ export interface IBoneHeatInput {
   readonly tolerance: number;
 
   /** Whether the straight way from a vertex to a point runs inside the body. */
-  readonly sees: (vertex: number, point: IAutoMovieVector3) => boolean;
+  readonly sees: (
+    vertex: number,
+    point: IAutoMovieVector3,
+    bone: number,
+    bar: number,
+    share: number,
+  ) => boolean;
 
   /** Shares of the bones at the vertices where they are known, each adding up to one. */
   readonly held?: ReadonlyMap<number, ReadonlyMap<number, number>>;
