@@ -113,8 +113,11 @@ export async function keepResult<
   if (!made.success && (made.value === null || made.value === undefined))
     return { ...made, value: null };
 
-  const known: ReadonlySet<string> = new Set(rows.map(rowKey));
-  const isRestored: boolean = archive.asked.size > 0 &&
+  const surviving: readonly IArchiveRow[] = [...saved.values()].flat();
+  const known: ReadonlySet<string> = new Set(surviving.map(rowKey));
+  const isRestored: boolean =
+    surviving.length === rows.length &&
+    archive.asked.size > 0 &&
     [...archive.asked.keys()].every((key) => known.has(key));
   let size: number = isRestored ? stored!.bytes.length : 0;
   if (archive.asked.size === 0)

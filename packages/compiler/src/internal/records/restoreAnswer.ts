@@ -25,16 +25,47 @@ export function restoreAnswer(
   version: string,
   place: IPlace,
 ): { readonly answer: IAnswer; readonly edges: readonly IInputEdge[] } | undefined {
-  const row: IArchiveRow | undefined = request.store.archive?.saved
-    .get(archiveKey(query.name, version))
-    ?.find(({ reads }) => reads.every((read) => inputHolds(place.forest, read, request)));
-  return row && {
-    answer: Plain.decodePlainContent(row.answer) as IAnswer,
-    edges: row.reads.map((read): IInputEdge => ({
-      ...read,
-      type: "input",
-      inner: [],
-      field: undefined,
-    })),
-  };
+  const bucket: IArchiveRow[] | undefined = request.store.archive?.saved.get(
+    archiveKey(query.name, version),
+  );
+  if (!bucket) return undefined;
+  for (let i: number = 0; i < bucket.length; ++i) {
+    const row: IArchiveRow = bucket[i]!;
+    if (!row.reads.every((read) => inputHolds(place.forest, read, request)))
+      continue;
+    let decoded: unknown;
+    try {
+      decoded = Plain.decodePlainContent(row.answer);
+    } catch {
+      bucket.splice(i, 1);
+      --i;
+      continue;
+    }
+    if (!isArchiveAnswer(decoded)) {
+      bucket.splice(i, 1);
+      --i;
+      continue;
+    }
+    return {
+      answer: decoded,
+      edges: row.reads.map((read): IInputEdge => ({
+        ...read,
+        type: "input",
+        inner: [],
+        field: undefined,
+      })),
+    };
+  }
+  return undefined;
+}
+
+function isArchiveAnswer(value: unknown): value is IAnswer {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return false;
+  const answer = value as Readonly<Record<string, unknown>>;
+  if (typeof answer.success !== "boolean" || !("value" in answer)) return false;
+  if (!answer.success && !Array.isArray(answer.errors)) return false;
+  if (answer.warnings !== undefined && !Array.isArray(answer.warnings))
+    return false;
+  return true;
 }
