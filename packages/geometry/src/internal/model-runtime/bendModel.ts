@@ -22,6 +22,7 @@ import { bendRate } from "./bendRate";
 import { bendShare } from "./bendShare";
 import { cellCourse } from "./cellCourse";
 import { chordTurn } from "./chordTurn";
+import { wrapAngles } from "./wrapAngles";
 
 /**
  * Cut a slender part into links and put a hinge between each two of them.
@@ -35,20 +36,40 @@ export function bendModel(
   shape: IAutoMovieModelShape,
   cells: readonly IModelForm[],
 ): IBentPart {
-  const { id, start: begin = 0, longest, halvings, shortest, turn, sag, by } = spec;
+  const { id, start: begin = 0, longest, halvings, shortest, turn, sag, wrap, by } = spec;
+  if (!cells.length)
+    throw new RangeError("A bend requires at least one cell");
   const courses: readonly ICellCourse[] = cells.map((cell) =>
     cellCourse(cell, shape.type),
   );
-  const total: number = courses.reduce((sum, one) => sum + one.length, 0);
+  const parallel: boolean =
+    shape.type === "extrusion" && shape.course === undefined;
+  const total: number = parallel
+    ? courses[0]!.length
+    : courses.reduce((sum, one) => sum + one.length, 0);
+  if (
+    parallel &&
+    courses.some(
+      (one) =>
+        Math.abs(one.length - total) > weldDistance(total) ||
+        Math.abs(one.from.z - courses[0]!.from.z) > weldDistance(total) ||
+        Math.abs(one.to.z - courses[0]!.to.z) > weldDistance(total),
+    )
+  )
+    throw new RangeError("Parallel extrusion cells must span the same depth");
   const length: number = spec.length ?? total - begin;
   if (!id || begin < 0 || length <= 0 || begin + length > total + weldDistance(total) || longest <= 0 ||
     halvings < 0 || halvings > 0xffffffff || !Number.isInteger(halvings))
     throw new RangeError("Invalid bending length or subdivision");
-  if ([shortest, turn, sag].filter((measure) => measure !== undefined).length !== 1)
-    throw new RangeError("A bend states one of its shortest span, its whole turn and its sag");
+  if ([shortest, turn, sag, wrap].filter((measure) => measure !== undefined).length !== 1)
+    throw new RangeError("A bend states one of its shortest span, its whole turn, its sag and its wrap");
   if ((shortest !== undefined && (shortest <= 0 || shortest >= 1)) ||
     (turn !== undefined && turn <= 0) || (sag !== undefined && sag <= 0))
     throw new RangeError("Invalid bending shortening, turn or sag");
+  if (wrap !== undefined && spec.form !== undefined)
+    throw new RangeError("A wrap bend determines its own curvature form");
+  if (wrap !== undefined && spec.held === "both")
+    throw new RangeError("A wrap bend cannot hold both ends");
   if (by && !by.full)
     throw new RangeError("A coordinate bends a part the most at another value than 0");
   // The local axes of a strut are its own, with Y along it.
@@ -72,46 +93,99 @@ export function bendModel(
   const spans: IBentPart.ISpan[] = [];
   /** What bends of each link, metres along the bending length, and the places where that begins and ends. */
   const links: { start: number; bends: number; from: IAutoMovieVector3; to: IAutoMovieVector3 }[] = [];
-  /** Where the cell begins, metres after the bending length does. */
-  let start: number = -begin;
-  for (const course of courses) {
-    const first: number = Math.max(0, -start);
-    const bends: number = Math.min(course.length, length - start) - first;
-    const parts: number = bends > weldDistance(length)
-      ? Math.max(1, Math.ceil(bends / step - weldDistance(length / step)))
-      : 0;
-    if (parts === 0) {
-      forms.push(course.cut(0, course.length));
-      spans.push({ from: course.from, to: course.to, link: Math.max(0, links.length - 1) });
+  if (parallel) {
+    let totalVolume: number = 0;
+    let cx: number = 0;
+    let cy: number = 0;
+    for (const cell of cells) {
+      totalVolume += cell.volume;
+      cx += cell.centroid.x * cell.volume;
+      cy += cell.centroid.y * cell.volume;
     }
+    if (totalVolume > 0) {
+      cx /= totalVolume;
+      cy /= totalVolume;
+    } else {
+      cx = courses[0]!.from.x;
+      cy = courses[0]!.from.y;
+    }
+    const z0: number = courses[0]!.from.z;
+    const z1: number = courses[0]!.to.z;
+    const centerAt = (way: number): IAutoMovieVector3 => ({
+      x: cx,
+      y: cy,
+      z: way === 0 ? z0 : way === total ? z1 : z0 + (z1 - z0) * (way / total),
+    });
+    const parts: number = Math.max(
+      1,
+      Math.ceil(length / step - weldDistance(length / step)),
+    );
     for (let i: number = 0; i < parts; ++i) {
-      const near: number = first + bends * i / parts;
-      const next: number = first + bends * (i + 1) / parts;
-      const cut: readonly [number, number] = [i === 0 ? 0 : near, i === parts - 1 ? course.length : next];
-      forms.push(course.cut(...cut));
-      spans.push({ from: course.at(cut[0]), to: course.at(cut[1]), link: links.length });
-      links.push({ start: start + near, bends: bends / parts, from: course.at(near), to: course.at(next) });
+      const near: number = begin + (length * i) / parts;
+      const next: number = begin + (length * (i + 1)) / parts;
+      const cut: readonly [number, number] = [
+        i === 0 ? 0 : near,
+        i === parts - 1 ? total : next,
+      ];
+      for (const course of courses) {
+        forms.push(course.cut(cut[0], cut[1]));
+        spans.push({ from: course.at(cut[0]), to: course.at(cut[1]), link: i });
+      }
+      links.push({
+        start: near - begin,
+        bends: length / parts,
+        from: centerAt(near),
+        to: centerAt(next),
+      });
     }
-    start += course.length;
+  } else {
+    /** Where the cell begins, metres after the bending length does. */
+    let start: number = -begin;
+    for (const course of courses) {
+      const first: number = Math.max(0, -start);
+      const bends: number = Math.min(course.length, length - start) - first;
+      const parts: number = bends > weldDistance(length)
+        ? Math.max(1, Math.ceil(bends / step - weldDistance(length / step)))
+        : 0;
+      if (parts === 0) {
+        forms.push(course.cut(0, course.length));
+        spans.push({ from: course.from, to: course.to, link: Math.max(0, links.length - 1) });
+      }
+      for (let i: number = 0; i < parts; ++i) {
+        const near: number = first + bends * i / parts;
+        const next: number = first + bends * (i + 1) / parts;
+        const cut: readonly [number, number] = [i === 0 ? 0 : near, i === parts - 1 ? course.length : next];
+        forms.push(course.cut(...cut));
+        spans.push({ from: course.at(cut[0]), to: course.at(cut[1]), link: links.length });
+        links.push({ start: start + near, bends: bends / parts, from: course.at(near), to: course.at(next) });
+      }
+      start += course.length;
+    }
   }
   const points: readonly IAutoMovieVector3[] = [links[0]!.from, ...links.map(({ to }) => to)];
   const held: number = heldLink(spec.held ?? "last");
   const both: boolean = spec.held === "both";
 
-  const share: (at: number) => number = bendShare(spec.form);
-  /** The bend of the hinge before each link, 0 before the first one. */
-  const weights: number[] = links.map((link, i) =>
-    i === 0 ? 0 : share(link.start / length) * (links[i - 1]!.bends + link.bends) / 2,
-  );
-  // Turning angle is integrated curvature. Each pin stands for the length around it.
-  const rate: number = shortest !== undefined
-    ? pinnedElasticaCurvature(preparePinnedElasticaParameter()(shortest), length) * (180 / Math.PI)
-    : turn !== undefined
-      ? turn / weights.reduce((sum, weight) => sum + Math.abs(weight), 0)
-      : bendRate(points, weights.map((weight) => 0 - weight), axis, both ? "both" : held, sag!);
-  // Own curvature integration product can overflow binary64.
-  if (links.length > 1 && !(rate > 0 && rate < Infinity))
-    throw new RangeError("Unrepresentable hinge travel");
+  let angles: readonly number[];
+  if (wrap !== undefined) {
+    angles = wrapAngles(wrap, links, length, held);
+  } else {
+    const share: (at: number) => number = bendShare(spec.form);
+    /** The bend of the hinge before each link, 0 before the first one. */
+    const weights: number[] = links.map((link, i) =>
+      i === 0 ? 0 : share(link.start / length) * (links[i - 1]!.bends + link.bends) / 2,
+    );
+    // Turning angle is integrated curvature. Each pin stands for the length around it.
+    const rate: number = shortest !== undefined
+      ? pinnedElasticaCurvature(preparePinnedElasticaParameter()(shortest), length) * (180 / Math.PI)
+      : turn !== undefined
+        ? turn / weights.reduce((sum, weight) => sum + Math.abs(weight), 0)
+        : bendRate(points, weights.map((weight) => 0 - weight), axis, both ? "both" : held, sag!);
+    // Own curvature integration product can overflow binary64.
+    if (links.length > 1 && !(rate > 0 && rate < Infinity))
+      throw new RangeError("Unrepresentable hinge travel");
+    angles = weights.map((weight) => weight * rate);
+  }
 
   if (both && !by)
     throw new RangeError("A part held at both ends needs the coordinate that bends it");
@@ -119,7 +193,7 @@ export function bendModel(
   /** The hinge that moves each link, or none for the one that is held. */
   const owners: (string | null)[] = links.map(() => null);
   if (both) {
-    const turns: readonly number[] = weights.map((weight) => 0 - weight * rate);
+    const turns: readonly number[] = angles.map((angle) => 0 - angle);
     const rows: IBentPart.IRow[] = [];
     for (let k: number = -CHORD_ROWS; k <= CHORD_ROWS; ++k)
       rows.push({ leader: by!.full * k / CHORD_ROWS, follower: chordTurn(points, turns, axis, k / CHORD_ROWS) });
@@ -127,11 +201,11 @@ export function bendModel(
     owners[0] = id + 0;
   }
   for (let i: number = held; i > 0; --i) {
-    hinges.push(hinge(i, i === held ? null : id + (i + 1), driven(weights[i]! * rate)));
+    hinges.push(hinge(i, i === held ? null : id + (i + 1), driven(angles[i]!)));
     owners[i - 1] = id + i;
   }
   for (let i: number = held + 1; i < links.length; ++i) {
-    hinges.push(hinge(i, i > held + 1 || both ? id + (i - 1) : null, driven(0 - weights[i]! * rate)));
+    hinges.push(hinge(i, i > held + 1 || both ? id + (i - 1) : null, driven(0 - angles[i]!)));
     owners[i] = id + i;
   }
   return {

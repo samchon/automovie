@@ -21,8 +21,8 @@ import type { IModelForm } from "./IModelForm";
 import { convexCell } from "./convexCell";
 
 /**
- * Closed-form convex prism extruded along `z ∈ [-depth / 2, +depth / 2]` from
- * a counter-clockwise convex planar loop, or `null` when it spans no volume.
+ * Closed-form convex prism extruded along `z ∈ [zCenter - depth / 2, zCenter + depth / 2]`
+ * from a counter-clockwise convex planar loop, or `null` when it spans no volume.
  *
  * Strips duplicate and collinear boundary vertices before building the `2 + k`
  * hull faces, flat-shaded display mesh, and analytical extruded 2D mass
@@ -31,10 +31,19 @@ import { convexCell } from "./convexCell";
 export function prismCell(
   loop: readonly IAutoMovieVector2[],
   depth: number,
+  zCenter: number = 0,
 ): IModelForm | null {
-  if (loop.length < 3 || !(depth > 0) || !Number.isFinite(depth)) return null;
+  if (
+    loop.length < 3 ||
+    !(depth > 0) ||
+    !Number.isFinite(depth) ||
+    !Number.isFinite(zCenter)
+  )
+    return null;
   const halfZ: number = depth / 2;
-  let reach: number = halfZ;
+  const zMin: number = zCenter - halfZ;
+  const zMax: number = zCenter + halfZ;
+  let reach: number = Math.max(Math.abs(zMin), Math.abs(zMax));
   for (let i: number = 0; i < loop.length; ++i) {
     const p: IAutoMovieVector2 = loop[i]!;
     reach = Math.max(reach, Math.abs(p.x), Math.abs(p.y));
@@ -117,8 +126,8 @@ export function prismCell(
       );
       for (let j: number = 0; j < loop.length; ++j) {
         const p: IAutoMovieVector2 = loop[j]!;
-        fallback[j] = { x: p.x, y: p.y, z: -halfZ };
-        fallback[loop.length + j] = { x: p.x, y: p.y, z: halfZ };
+        fallback[j] = { x: p.x, y: p.y, z: zMin };
+        fallback[loop.length + j] = { x: p.x, y: p.y, z: zMax };
       }
       return convexCell(fallback);
     }
@@ -155,8 +164,8 @@ export function prismCell(
   const share: number = 1 / k;
   for (let i: number = 0; i < k; ++i) {
     const p: IAutoMovieVector2 = kept[i]!;
-    const b: IAutoMovieVector3 = { x: p.x, y: p.y, z: -halfZ };
-    const f: IAutoMovieVector3 = { x: p.x, y: p.y, z: halfZ };
+    const b: IAutoMovieVector3 = { x: p.x, y: p.y, z: zMin };
+    const f: IAutoMovieVector3 = { x: p.x, y: p.y, z: zMax };
     back[i] = b;
     front[i] = f;
     vertices[i] = b;
@@ -164,15 +173,15 @@ export function prismCell(
     cx += p.x * share;
     cy += p.y * share;
   }
-  const centre: IAutoMovieVector3 = { x: cx, y: cy, z: 0 };
+  const centre: IAutoMovieVector3 = { x: cx, y: cy, z: zCenter };
 
   // Build `2 + k` outward-facing CCW hull faces.
   const faces: IAutoMoviePhysicalHullFaces.IFace[] =
     new Array<IAutoMoviePhysicalHullFaces.IFace>(k + 2);
   const backLoop: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(k);
   for (let i: number = 0; i < k; ++i) backLoop[i] = back[k - 1 - i]!;
-  faces[0] = { normal: { x: 0, y: 0, z: -1 }, offset: halfZ, loop: backLoop };
-  faces[1] = { normal: { x: 0, y: 0, z: 1 }, offset: halfZ, loop: front.slice() };
+  faces[0] = { normal: { x: 0, y: 0, z: -1 }, offset: -zMin, loop: backLoop };
+  faces[1] = { normal: { x: 0, y: 0, z: 1 }, offset: zMax, loop: front.slice() };
   let hullDepth: number = halfZ;
   let hullRadius: number = 0;
   for (let i: number = 0; i < k; ++i) {
@@ -336,7 +345,7 @@ export function prismCell(
     second,
     third,
   );
-  const centroid: IAutoMovieVector3 = { x: cx + ox, y: cy + oy, z: 0 };
+  const centroid: IAutoMovieVector3 = { x: cx + ox, y: cy + oy, z: zCenter };
 
   const hull: IAutoMoviePhysicalHullFaces.IHull = {
     faces,
@@ -389,8 +398,8 @@ export function prismCell(
   const frame: IAutoMovieTransform = identity();
   return {
     sections: [
-      { centre: { x: cx, y: cy, z: -halfZ }, points: back },
-      { centre: { x: cx, y: cy, z: halfZ }, points: front },
+      { centre: { x: cx, y: cy, z: zMin }, points: back },
+      { centre: { x: cx, y: cy, z: zMax }, points: front },
     ],
     geometry: cell.geometry,
     frame,

@@ -1,11 +1,29 @@
-import type { IAutoMovieModelBend } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieModelBend,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelShapeExtrusion,
+  IAutoMovieModelShapeLoft,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IModelDraw } from "../model-draw/IModelDraw";
+import { exposedFaces } from "../model-form/exposedFaces";
+import { extrudedForms } from "../model-form/extrudedForms";
 import { linearForms } from "../model-form/linearForms";
+import { loftForms } from "../model-form/loftForms";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 import type { IBentPart } from "./IBentPart";
+import type { IModelInput } from "./IModelInput";
+import { ModelIssues } from "./ModelIssues";
 import { bendModel } from "./bendModel";
+import { bindModel } from "./bindModel";
+import { modelReader } from "./modelReader";
+import { posedMesh } from "./posedMesh";
 
 /** A level bar of 2 m along X that bends about Z. */
 const BAR = { type: "path", radius: 0.01, points: [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }] } as const;
@@ -69,5 +87,558 @@ describe("bendModel", (): void => {
   test("a bend about its own course or with two measures is refused", (): void => {
     for (const wrong of [{ about: { x: 1, y: 0, z: 0 } }, { shortest: 0.5 }, { length: 3 }, { held: "both" }] as const)
       assert.throws(() => bend(wrong), RangeError);
+  });
+
+  test("bends a hollow walled extrusion as watertight parallel rings with zero heel gap", (): void => {
+    const collarShape: IAutoMovieModelShapeExtrusion = {
+      type: "extrusion",
+      outer: [
+        { center: { x: 0, y: -0.0775 }, radii: { x: 0.0375, y: 0.0375 }, from: 180, to: 360 },
+        { center: { x: 0, y: -0.0425 }, radii: { x: 0.0375, y: 0.0375 }, from: 0, to: 180 },
+      ],
+      wall: { thickness: 0.005 },
+      depth: 0.15,
+    };
+    const cells = extrudedForms(collarShape);
+    assert.ok(cells.length > 4, `expected parallel wall cells, got ${cells.length}`);
+
+    const bent: IBentPart = bendModel(
+      {
+        id: "ankle",
+        part: "ankle-shell",
+        about: { x: 1, y: 0, z: 0 },
+        turn: 20,
+        longest: 0.02,
+        halvings: 3,
+        held: "last",
+        by: { coordinate: { of: "flex" }, full: 20 },
+      },
+      collarShape,
+      cells,
+    );
+    const slices: number = 8;
+    const perSlice: number = cells.length;
+    assert.equal(bent.forms.length, slices * perSlice);
+    assert.equal(bent.spans.length, slices * perSlice);
+    assert.equal(bent.owners.length, slices * perSlice);
+    assert.equal(bent.hinges.length, slices - 1);
+
+    // Every cell in a slice shares one hinge owner, and the held bottom slice has owner null.
+    for (let s: number = 0; s < slices; ++s) {
+      const expectedOwner: string | null = s === slices - 1 ? null : `ankle${s + 1}`;
+      for (let c: number = 0; c < perSlice; ++c) {
+        const idx: number = s * perSlice + c;
+        assert.equal(bent.spans[idx]!.link, s);
+        assert.equal(bent.owners[idx], expectedOwner);
+      }
+    }
+
+    // Exact volume preservation across slicing.
+    const originalVolume: number = cells.reduce((sum, cell) => sum + cell.volume, 0);
+    const slicedVolume: number = bent.forms.reduce((sum, form) => sum + form.volume, 0);
+    assert.ok(Math.abs(slicedVolume - originalVolume) < 1e-12);
+
+    // Watertightness: every slice is a closed genus-1 ring (chi = 0) and adjacent slices meet flush.
+    for (let s: number = 0; s < slices; ++s) {
+      const sliceForms = bent.forms.slice(s * perSlice, (s + 1) * perSlice);
+      const warnings: string[] = [];
+      const exposed = exposedFaces(sliceForms, undefined, (reason) => warnings.push(reason));
+      assert.deepEqual(warnings, []);
+      const vertices = new Set<string>();
+      const undirected = new Set<string>();
+      const directed = new Map<string, number>();
+      for (const face of exposed) {
+        const n: number = face.loop.length;
+        for (let i: number = 0; i < n; ++i) {
+          const a: IAutoMovieVector3 = face.loop[i]!;
+          const b: IAutoMovieVector3 = face.loop[(i + 1) % n]!;
+          const ka: string = `${a.x.toFixed(9)},${a.y.toFixed(9)},${a.z.toFixed(9)}`;
+          const kb: string = `${b.x.toFixed(9)},${b.y.toFixed(9)},${b.z.toFixed(9)}`;
+          vertices.add(ka);
+          const dir: string = `${ka}->${kb}`;
+          directed.set(dir, (directed.get(dir) ?? 0) + 1);
+          undirected.add(ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`);
+        }
+      }
+      for (const [dir, count] of directed) {
+        assert.equal(count, 1, `slice ${s} duplicate boundary half-edge ${dir}`);
+        const [ka, kb] = dir.split("->");
+        assert.equal(directed.get(`${kb}->${ka}`), 1, `slice ${s} open boundary edge ${dir}`);
+      }
+      assert.equal(vertices.size - undirected.size + exposed.length, 0);
+    }
+    for (let s: number = 0; s < slices - 1; ++s) {
+      for (let c: number = 0; c < perSlice; ++c) {
+        const topEnd = bent.forms[s * perSlice + c]!.sections![1]!.points;
+        const nextStart = bent.forms[(s + 1) * perSlice + c]!.sections![0]!.points;
+        assert.equal(topEnd.length, nextStart.length);
+        for (let p: number = 0; p < topEnd.length; ++p) {
+          assert.ok(Math.abs(topEnd[p]!.x - nextStart[p]!.x) < 1e-12);
+          assert.ok(Math.abs(topEnd[p]!.y - nextStart[p]!.y) < 1e-12);
+          assert.ok(Math.abs(topEnd[p]!.z - nextStart[p]!.z) < 1e-12);
+        }
+      }
+    }
+
+    // Continuous bend: hinges lie on the cross-section centroid, aligned with +X, summing to 20 deg.
+    const expectedCentroidY: number =
+      cells.reduce((sum, cell) => sum + cell.centroid.y * cell.volume, 0) / originalVolume;
+    const totalTravel: number = bent.hinges.reduce((sum, h) => sum + h.travel, 0);
+    assert.ok(Math.abs(totalTravel - 20) < 1e-12);
+    for (const h of bent.hinges) {
+      assert.ok(Math.abs(h.frame.translation.x) < 1e-12);
+      assert.ok(Math.abs(h.frame.translation.y - expectedCentroidY) < 1e-12);
+      assert.ok(rotateVector(h.frame.rotation, { x: 0, y: 1, z: 0 }).x > 1 - 1e-9);
+    }
+
+    // Full compiled pose: ankle-shell stands on quarter (turn x: 90), flexes forward with zero heel gap.
+    const quarterShape: IAutoMovieModelShapeExtrusion = {
+      type: "extrusion",
+      outer: collarShape.outer,
+      wall: { thickness: 0.005 },
+      depth: 0.06,
+    };
+    const skateModel: IModelInput = {
+      id: "skate-collar",
+      family: "test",
+      name: "skate-collar",
+      stands: false,
+      dimensions: {},
+      provenance: { models: {}, bands: {}, figures: {}, units: {} },
+      parts: [
+        { id: "quarter", shape: quarterShape },
+        { id: "ankle-shell", shape: collarShape },
+      ],
+      connections: [
+        { parent: { part: null, turn: { x: 90 } }, child: { part: "quarter", align: { z: "max" } } },
+        { parent: { part: "quarter", align: { z: "min" } }, child: { part: "ankle-shell", align: { z: "max" } } },
+      ],
+      bends: [
+        {
+          id: "ankle",
+          part: "ankle-shell",
+          about: { x: 1, y: 0, z: 0 },
+          turn: 20,
+          longest: 0.02,
+          halvings: 3,
+          held: "last",
+          by: { coordinate: { of: "flex" }, full: 20 },
+        },
+      ],
+      rig: {
+        channels: [{ id: "flex", unit: "deg", range: { least: 0, most: 20 }, rest: 0 }],
+      },
+      sites: [],
+      joints: [],
+      materials: [],
+      images: [],
+      fragments: [],
+      lines: [],
+      physics: { mass: 0.9, material: "composite" },
+    };
+    const record = assembleTestModel(skateModel);
+    const reader = modelReader(record, { tables: ["pose"], sites: [] });
+    const restPose = reader.read({ type: "pose", state: { flex: [0] } });
+    const flexedPose = reader.read({ type: "pose", state: { flex: [20] } });
+    assert.ok(restPose.success && flexedPose.success);
+
+    const shellParts = (parts: typeof restPose.value.parts) =>
+      parts.filter((part) => part.name === "ankle-shell");
+    const restShell = shellParts(restPose.value.parts);
+    const flexedShell = shellParts(flexedPose.value.parts);
+    assert.equal(restShell.length, slices * perSlice);
+
+    // Bottom held slice (last slice) must remain completely stationary: zero heel gap!
+    const quarterTopY: number = 0.06;
+    for (let c: number = 0; c < perSlice; ++c) {
+      const idx: number = (slices - 1) * perSlice + c;
+      const restPart = restShell[idx]!;
+      const flexedPart = flexedShell[idx]!;
+      assert.deepEqual(flexedPart.transform, restPart.transform);
+      assert.ok(flexedPart.geometry.type === "mesh");
+      const mesh = posedMesh(flexedPart, flexedPart.geometry.mesh);
+      let minY: number = Infinity;
+      for (let k: number = 1; k < mesh.positions.length; k += 3)
+        minY = Math.min(minY, mesh.positions[k]!);
+      assert.ok(Math.abs(minY - quarterTopY) < 1e-12, `heel/base lifted: ${minY} vs ${quarterTopY}`);
+    }
+
+    // Upper slices lean continuously forward (+Z in model space) with monotonically increasing Z shift.
+    const sliceMeanZ = (parts: typeof flexedShell, s: number): number => {
+      let sumZ: number = 0;
+      let count: number = 0;
+      for (let c: number = 0; c < perSlice; ++c) {
+        const part = parts[s * perSlice + c]!;
+        assert.ok(part.geometry.type === "mesh");
+        const mesh = posedMesh(part, part.geometry.mesh);
+        for (let k: number = 2; k < mesh.positions.length; k += 3) {
+          sumZ += mesh.positions[k]!;
+          ++count;
+        }
+      }
+      return sumZ / count;
+    };
+    let prevShift: number = -1;
+    for (let s: number = slices - 1; s >= 0; --s) {
+      const shift: number = sliceMeanZ(flexedShell, s) - sliceMeanZ(restShell, s);
+      if (s === slices - 1) assert.ok(Math.abs(shift) < 1e-12);
+      else assert.ok(shift > prevShift + 1e-4, `slice ${s} shift ${shift} did not exceed ${prevShift}`);
+      prevShift = shift;
+    }
+    assert.ok(prevShift > 0.02, `expected clear forward lean at top rim, got ${prevShift}`);
+  });
+
+  test("bends open-wall C-channel and holed extrusions with start/length and non-default held ends", (): void => {
+    const channel: IAutoMovieModelShapeExtrusion = {
+      type: "extrusion",
+      outer: [{ x: 0.05, y: 0.04 }, { x: -0.05, y: 0.04 }, { x: -0.05, y: -0.04 }, { x: 0.05, y: -0.04 }],
+      wall: { thickness: 0.006, open: true },
+      depth: 0.4,
+    };
+    const channelCells = extrudedForms(channel);
+    assert.ok(channelCells.length > 1);
+    const channelBent = bendModel(
+      {
+        id: "ch",
+        part: "channel",
+        start: 0.1,
+        length: 0.2,
+        about: { x: 0, y: 1, z: 0 },
+        turn: 30,
+        longest: 0.05,
+        halvings: 2,
+        held: "first",
+      },
+      channel,
+      channelCells,
+    );
+    assert.equal(channelBent.hinges.length, 3);
+    assert.equal(channelBent.forms.length, 4 * channelCells.length);
+    const origVol = channelCells.reduce((s, c) => s + c.volume, 0);
+    const bentVol = channelBent.forms.reduce((s, f) => s + f.volume, 0);
+    assert.ok(Math.abs(bentVol - origVol) < 1e-12);
+    // Held first slice has owner null across all parallel cells.
+    for (let c: number = 0; c < channelCells.length; ++c)
+      assert.equal(channelBent.owners[c], null);
+
+    const holed: IAutoMovieModelShapeExtrusion = {
+      type: "extrusion",
+      outer: [{ x: -0.06, y: -0.04 }, { x: 0.06, y: -0.04 }, { x: 0.06, y: 0.04 }, { x: -0.06, y: 0.04 }],
+      holes: [[{ x: -0.03, y: -0.02 }, { x: 0.03, y: -0.02 }, { x: 0.03, y: 0.02 }, { x: -0.03, y: 0.02 }]],
+      depth: 0.2,
+    };
+    const holedCells = extrudedForms(holed);
+    assert.ok(holedCells.length > 1);
+    const holedBent = bendModel(
+      {
+        id: "tube",
+        part: "tube",
+        about: { x: 1, y: 0, z: 0 },
+        sag: 0.02,
+        longest: 0.05,
+        halvings: 2,
+        held: 0.5,
+      },
+      holed,
+      holedCells,
+    );
+    assert.equal(holedBent.hinges.length, 3);
+    assert.ok(Math.abs(
+      holedBent.forms.reduce((s, f) => s + f.volume, 0) -
+      holedCells.reduce((s, c) => s + c.volume, 0),
+    ) < 1e-12);
+  });
+
+  test("wrap bend coils a strap round circular, multi-round spiral, and oval contours", (): void => {
+    // 1. Circle of diameter D = 1 / pi has perimeter = 1 m (half of 2 m bar = 1 round, full 2 m bar = 2 rounds).
+    const diameter: number = 1 / Math.PI;
+    const oneRound: IBentPart = bend({
+      turn: undefined,
+      length: 1,
+      wrap: { along: diameter, across: diameter },
+      longest: 0.1,
+      halvings: 4,
+    });
+    const oneRoundTurn: number = oneRound.hinges.reduce((sum, h) => sum + h.travel, 0);
+    assert.ok(Math.abs(oneRoundTurn - 360) < 1e-4, `expected 360 deg, got ${oneRoundTurn}`);
+    const firstTravel: number = oneRound.hinges[0]!.travel;
+    for (const h of oneRound.hinges)
+      assert.ok(Math.abs(h.travel - firstTravel) < 1e-4);
+
+    // Half round gives 180 deg.
+    const halfRound: IBentPart = bend({
+      turn: undefined,
+      length: 0.5,
+      wrap: { along: diameter, across: diameter },
+      longest: 0.1,
+      halvings: 3,
+    });
+    assert.ok(Math.abs(halfRound.hinges.reduce((sum, h) => sum + h.travel, 0) - 180) < 1e-4);
+
+    // 2. Multi-round spiral with thickness > 0: Steiner parallel-curve buildup.
+    const d: number = 0.3;
+    const t: number = 0.01;
+    // Exact 2-round arc length: 2 * pi * d + 4 * pi * t = pi * (2 * d + 4 * t).
+    const twoRoundLen: number = Math.PI * (2 * d + 4 * t);
+    const spiralBar = {
+      type: "path",
+      radius: 0.005,
+      points: [{ x: 0, y: 0, z: 0 }, { x: twoRoundLen, y: 0, z: 0 }],
+    } as const;
+    const spiral = bendModel(
+      {
+        id: "coil",
+        part: "bar",
+        about: { x: 0, y: 0, z: 1 },
+        wrap: { along: d, across: d, thickness: t },
+        longest: twoRoundLen / 32,
+        halvings: 5,
+        held: "last",
+      },
+      spiralBar,
+      linearForms(spiralBar),
+    );
+    const spiralTurn: number = spiral.hinges.reduce((sum, h) => sum + h.travel, 0);
+    assert.ok(Math.abs(spiralTurn - 720) < 1e-3, `expected 720 deg, got ${spiralTurn}`);
+    // Hinge closest to held end (round 0, index 0 in hinges list) turns tighter than hinge on round 1 (last in hinges list).
+    const innerAngle: number = spiral.hinges[0]!.travel;
+    const outerAngle: number = spiral.hinges.at(-1)!.travel;
+    const expectedRatio: number = (d + 3 * t) / (d + t);
+    assert.ok(
+      Math.abs(innerAngle / outerAngle - expectedRatio) < 1e-3,
+      `ratio ${innerAngle / outerAngle} vs ${expectedRatio}`,
+    );
+
+    // 3. Oval contour: tighter curvature on narrow sides (90 deg) than on broad faces (0 deg).
+    const ovalBar = {
+      type: "path",
+      radius: 0.002,
+      points: [{ x: 0, y: 0, z: 0 }, { x: 0.85, y: 0, z: 0 }],
+    } as const;
+    const ovalLast = bendModel(
+      {
+        id: "oval",
+        part: "bar",
+        about: { x: 0, y: 0, z: 1 },
+        wrap: { along: 0.32, across: 0.16, thickness: 0.004 },
+        longest: 0.85 / 32,
+        halvings: 5,
+        held: "last",
+      },
+      ovalBar,
+      linearForms(ovalBar),
+    );
+    const ovalFirst = bendModel(
+      {
+        id: "oval",
+        part: "bar",
+        about: { x: 0, y: 0, z: 1 },
+        wrap: { along: 0.32, across: 0.16, thickness: 0.004 },
+        longest: 0.85 / 32,
+        halvings: 5,
+        held: "first",
+      },
+      ovalBar,
+      linearForms(ovalBar),
+    );
+    // Broad face (first hinge from held end) has strictly smaller turn than quarter-turn narrow side.
+    const broadHinge: number = ovalLast.hinges[0]!.travel;
+    const narrowHinge: number = ovalLast.hinges[Math.floor(ovalLast.hinges.length / 4)]!.travel;
+    assert.ok(narrowHinge > 2 * broadHinge, `expected narrow ${narrowHinge} >> broad ${broadHinge}`);
+    // held: "first" mirrors held: "last" exactly in hinge travel magnitude.
+    assert.equal(ovalFirst.hinges.length, ovalLast.hinges.length);
+    for (let i: number = 0; i < ovalLast.hinges.length; ++i)
+      assert.ok(Math.abs(ovalFirst.hinges[i]!.travel - ovalLast.hinges[i]!.travel) < 1e-9);
+
+    // 4. held: 0.5 splits both branches around the held link's midpoint (summing to 360 deg).
+    const midWrap: IBentPart = bend({
+      turn: undefined,
+      length: 1,
+      wrap: { along: diameter, across: diameter },
+      longest: 0.1,
+      halvings: 4,
+      held: 0.5,
+    });
+    const firstBranch = midWrap.hinges.filter((h) => h.rows.at(-1)!.follower > 0);
+    const lastBranch = midWrap.hinges.filter((h) => h.rows.at(-1)!.follower < 0);
+    const sumFirst: number = firstBranch.reduce((s, h) => s + h.travel, 0);
+    const sumLast: number = lastBranch.reduce((s, h) => s + h.travel, 0);
+    // 16 equal links hold link 8 ([8/16, 9/16], midpoint 8.5/16) -> 191.25 deg and 168.75 deg.
+    assert.ok(Math.abs(sumFirst - (8.5 / 16) * 360) < 1e-3, `first branch ${sumFirst}`);
+    assert.ok(Math.abs(sumLast - (7.5 / 16) * 360) < 1e-3, `last branch ${sumLast}`);
+    assert.ok(Math.abs(sumFirst + sumLast - 360) < 1e-3);
+
+    // 5. Invalid wrap combinations are refused.
+    for (const wrong of [
+      { wrap: { along: 0.3, across: 0.2 } }, // both turn and wrap
+      { turn: undefined, wrap: { along: 0.3, across: 0.2 }, form: [{ at: 0, bend: 1 }] },
+      { turn: undefined, wrap: { along: 0.3, across: 0.2 }, held: "both" as const, by: { coordinate: { of: "c" }, full: 1 } },
+      { turn: undefined, wrap: { along: 0, across: 0.2 } },
+      { turn: undefined, wrap: { along: 0.3, across: -0.1 } },
+      { turn: undefined, wrap: { along: 0.3, across: 0.2, thickness: -0.001 } },
+    ])
+      assert.throws(() => bend(wrong), RangeError);
+  });
+
+  test("a declarative wrap bend with bound dimensions closes a tapered strap round an oval", (): void => {
+    const breadth: number = 0.3;
+    const depth: number = 0.22;
+    const thickness: number = 0.004;
+    const width: number = 0.035;
+    const strapLength: number = 0.98;
+    const declaration: IAutoMovieModelDeclaration<
+      "tongueTip" | "buckle",
+      "breadth" | "depth" | "thickness" | "width" | "strapLength"
+    > = {
+      type: "model",
+      id: "wrapped-strap",
+      name: "wrapped-strap",
+      draw: {
+        family: "test",
+        units: {
+          breadth: "m",
+          depth: "m",
+          thickness: "m",
+          width: "m",
+          strapLength: "m",
+        },
+        fixed: { breadth, depth, thickness, width, strapLength },
+      },
+      parts: [
+        {
+          id: "strap",
+          shape: {
+            type: "loft",
+            outer: [
+              [
+                { x: { operator: "*", left: -1, right: { dimension: "strapLength" } }, y: 0, z: -0.008 },
+                { x: { operator: "*", left: -1, right: { dimension: "strapLength" } }, y: 0, z: 0.008 },
+                { x: { operator: "*", left: -1, right: { dimension: "strapLength" } }, y: { dimension: "thickness" }, z: 0.008 },
+                { x: { operator: "*", left: -1, right: { dimension: "strapLength" } }, y: { dimension: "thickness" }, z: -0.008 },
+              ],
+              [
+                { x: { operator: "+", left: { operator: "*", left: -1, right: { dimension: "strapLength" } }, right: 0.05 }, y: 0, z: -0.0175 },
+                { x: { operator: "+", left: { operator: "*", left: -1, right: { dimension: "strapLength" } }, right: 0.05 }, y: 0, z: 0.0175 },
+                { x: { operator: "+", left: { operator: "*", left: -1, right: { dimension: "strapLength" } }, right: 0.05 }, y: { dimension: "thickness" }, z: 0.0175 },
+                { x: { operator: "+", left: { operator: "*", left: -1, right: { dimension: "strapLength" } }, right: 0.05 }, y: { dimension: "thickness" }, z: -0.0175 },
+              ],
+              [
+                { x: 0, y: 0, z: -0.0175 },
+                { x: 0, y: 0, z: 0.0175 },
+                { x: 0, y: { dimension: "thickness" }, z: 0.0175 },
+                { x: 0, y: { dimension: "thickness" }, z: -0.0175 },
+              ],
+            ],
+          } satisfies IAutoMovieModelDeclaration.IBind<
+            IAutoMovieModelShapeLoft,
+            "breadth" | "depth" | "thickness" | "width" | "strapLength"
+          >,
+        },
+      ],
+      bends: [
+        {
+          id: "closing",
+          part: "strap",
+          about: { x: 0, y: 0, z: 1 },
+          wrap: {
+            along: { dimension: "breadth" },
+            across: { dimension: "depth" },
+            thickness: { dimension: "thickness" },
+          },
+          longest: { operator: "/", left: { dimension: "strapLength" }, right: 32 },
+          halvings: 5,
+          held: "last",
+          by: { coordinate: { of: "closed" }, full: 1 },
+        },
+      ],
+      rig: {
+        channels: [{ id: "closed", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+      },
+      sites: [
+        { id: "buckle", at: { part: "strap", align: { x: "max" } } },
+        { id: "tongueTip", at: { part: "strap", align: { x: "min" } } },
+      ],
+      physics: { mass: 0.2, material: "leather" },
+    };
+    const fields: Record<string, unknown> = { ...declaration };
+    const member = {
+      id: declaration.id,
+      field: (name: string): unknown =>
+        Object.hasOwn(fields, name) ? { value: fields[name] } : undefined,
+    } as unknown as IAutoMovieCompilerQueryContext.IMember<IAutoMovieModelDeclaration>;
+    const draw: IModelDraw = {
+      dimensions: { breadth, depth, thickness, width, strapLength },
+      provenance: {
+        models: {},
+        bands: {},
+        figures: {},
+        units: { breadth: "m", depth: "m", thickness: "m", width: "m", strapLength: "m" },
+      },
+    };
+    const issues: ModelIssues = new ModelIssues();
+    const bound: IModelInput = bindModel(
+      {} as IAutoMovieCompilerQueryContext,
+      member,
+      [],
+      draw,
+      (): never => assert.fail("no other model is read"),
+      issues,
+    );
+    assert.deepEqual(issues.errors, []);
+    const record = assembleTestModel(bound);
+    const reader = modelReader(record, { tables: ["pose"], sites: ["buckle", "tongueTip"] });
+    const open = reader.read({ type: "pose", state: { closed: [0] } });
+    const closed = reader.read({ type: "pose", state: { closed: [1] } });
+    assert.ok(open.success && closed.success);
+
+    // At rest (closed = 0), strap spans its full length along X.
+    const extentOf = (parts: typeof open.value.parts): { x: number; y: number } => {
+      let minX: number = Infinity;
+      let maxX: number = -Infinity;
+      let minY: number = Infinity;
+      let maxY: number = -Infinity;
+      for (const part of parts) {
+        assert.ok(part.geometry.type === "mesh");
+        const mesh = posedMesh(part, part.geometry.mesh);
+        for (let k: number = 0; k < mesh.positions.length; k += 3) {
+          minX = Math.min(minX, mesh.positions[k]!);
+          maxX = Math.max(maxX, mesh.positions[k]!);
+          minY = Math.min(minY, mesh.positions[k + 1]!);
+          maxY = Math.max(maxY, mesh.positions[k + 1]!);
+        }
+      }
+      return { x: maxX - minX, y: maxY - minY };
+    };
+    const openExtent = extentOf(open.value.parts);
+    assert.ok(Math.abs(openExtent.x - strapLength) < 1e-6);
+
+    // At closed = 1, the strap wraps closely round the breadth x depth oval and the tongue runs past the buckle.
+    const closedExtent = extentOf(closed.value.parts);
+    assert.ok(
+      Math.abs(closedExtent.x - breadth) < 0.025,
+      `closed X extent ${closedExtent.x} vs breadth ${breadth}`,
+    );
+    assert.ok(
+      Math.abs(closedExtent.y - depth) < 0.025,
+      `closed Y extent ${closedExtent.y} vs depth ${depth}`,
+    );
+    const buckleSite = closed.value.affordances.find((a) => a.id === "buckle")!;
+    const tongueSite = closed.value.affordances.find((a) => a.id === "tongueTip")!;
+    assert.ok(
+      tongueSite.frame.translation.x < buckleSite.frame.translation.x - 0.05,
+      `expected tongue (${tongueSite.frame.translation.x}) past buckle (${buckleSite.frame.translation.x})`,
+    );
+
+    // Verify direct loftForms also handles unequal-length cells cleanly.
+    const loftCells = loftForms(
+      bound.parts[0]!.shape as IAutoMovieModelShapeLoft,
+      () => {},
+    );
+    assert.equal(loftCells.length, 2);
+    const tipPos = preparePoint({
+      position: tongueSite.frame.translation,
+      rotation: tongueSite.frame.rotation,
+    })({ x: 0, y: 0, z: 0 });
+    assert.ok(Number.isFinite(tipPos.x) && Number.isFinite(tipPos.y));
   });
 });

@@ -333,4 +333,30 @@ describe("prismCell and mergeConvexPolygons", () => {
     const reads128: number = runSubdivided(128);
     assert.ok(reads128 <= 2.2 * reads64, `expected linear reads: ${reads64} -> ${reads128}`);
   });
+
+  test("prismCell supports an arbitrary zCenter with exact cap offsets and sections", () => {
+    const loop: readonly IAutoMovieVector2[] = [
+      { x: 0, y: 0 },
+      { x: 2, y: 0 },
+      { x: 2, y: 1 },
+      { x: 0, y: 1 },
+    ];
+    const cell = prismCell(loop, 0.5, 1.25);
+    assert.ok(cell !== null);
+    assert.ok(Math.abs(cell.volume - 1) < 1e-12);
+    assert.ok(Math.abs(cell.centroid.x - 1) < 1e-12);
+    assert.ok(Math.abs(cell.centroid.y - 0.5) < 1e-12);
+    assert.ok(Math.abs(cell.centroid.z - 1.25) < 1e-12);
+    assert.ok(Math.abs(cell.sections![0]!.centre.z - 1.0) < 1e-12);
+    assert.ok(Math.abs(cell.sections![1]!.centre.z - 1.5) < 1e-12);
+    // Every hull face satisfies dot(normal, v) === offset for all its vertices.
+    for (const face of cell.cell!.hull.faces) {
+      for (const v of face.loop) {
+        const plane: number =
+          face.normal.x * v.x + face.normal.y * v.y + face.normal.z * v.z;
+        assert.ok(Math.abs(plane - face.offset) < 1e-12);
+      }
+    }
+    assert.equal(prismCell(loop, 0.5, Number.NaN), null);
+  });
 });
