@@ -59,7 +59,19 @@ export function createFaceMaskArchetype(
     build,
     ...fixed
   } = params;
-  const { cord, cordDensity, loops, pleats, pleatSpan, bridge, front: level, chin, wire } = {
+  const {
+    cord,
+    cordDensity,
+    loops,
+    pleats,
+    pleatSpan,
+    pleatWidth,
+    ends,
+    bridge,
+    front: level,
+    chin,
+    wire,
+  } = {
     ...FACE_MASK_BUILD,
     ...build,
   };
@@ -86,7 +98,8 @@ export function createFaceMaskArchetype(
   const halfHeight = scaled(0.5, height);
   const lower = scaled(loops.lower, height);
   const upper = scaled(loops.upper, height);
-  const middle = scaled(0.5, sum(depth, thickness));
+  const middle = scaled(ends, sum(depth, thickness));
+  const wireRadius = scaled(0.5 * wire.width, thickness);
   const cup: boolean = form.shell === "cup";
   const seamed: boolean = form.shell === "seamed";
   /** Round bars from each place to the next, numbered from 1. */
@@ -154,7 +167,7 @@ export function createFaceMaskArchetype(
   const pleat = (id: string, y: Amount): Node<IAutoMovieModelElement>[] =>
     bars(
       id,
-      scaled(0.5, thickness),
+      scaled(0.5 * pleatWidth, thickness),
       colors.pleats,
       [-pleatSpan, -level, level, pleatSpan].map((share) =>
         onFront(scaled(0.5 * share, width), y),
@@ -212,12 +225,12 @@ export function createFaceMaskArchetype(
           }),
         )
       : [-0.5 * bridge, 0, 0.5 * bridge].map((share) =>
-          onFront(scaled(share, width), difference(height, scaled(0.5, thickness))),
+          onFront(scaled(share, width), difference(height, wireRadius)),
         )
-  ).map((place): Anchor => ({ ...place, reach: { y: scaled(0.5, thickness) } }));
+  ).map((place): Anchor => ({ ...place, reach: { y: wireRadius } }));
   const parts: Node<IAutoMovieModelElement>[] = [
     ...shell,
-    ...bars("noseWire", scaled(0.5, thickness), colors.wire, wirePlaces),
+    ...bars("noseWire", wireRadius, colors.wire, wirePlaces),
     loop("loopLeft", 1),
     loop("loopRight", -1),
   ];
@@ -283,10 +296,10 @@ export function createFaceMaskArchetype(
         part: `noseWire-${(wirePlaces.length - 1) / 2}`,
         align: { y: "max" },
         axes: "model",
-        offset: { z: scaled(0.5, thickness) },
+        offset: { z: wireRadius },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      aperture: scaled(2, thickness),
+      aperture: scaled(1 + wire.width, thickness),
       length: scaled(0.5 * bridge, width),
     },
     {

@@ -326,6 +326,9 @@ export namespace AutoMovieArchetypeHairCare {
     /** The cushion's width and length, of the head's. */
     cushion: number;
 
+    /** How high the cushion rises over the head, of the head's thickness. */
+    dome: number;
+
     /** Distance between the outer columns of bristles, of the head's width. */
     field: number;
 

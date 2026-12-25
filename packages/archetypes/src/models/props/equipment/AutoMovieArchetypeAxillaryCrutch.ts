@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
   export type Affordance = "grip" | "tip" | "pad";
 
   /** The dimensions the author may fix inside their bands. */
-  export type Dimension = "length" | "diameter" | "mass" | "gripLength" | "gripHeight" | "splitHeight" | "railHeight" | "padWidth" | "padHeight" | "padDepth";
+  export type Dimension = "length" | "diameter" | "mass" | "gripLength" | "gripDiameter" | "gripHeight" | "splitHeight" | "railHeight" | "padWidth" | "padHeight" | "padDepth";
 
   /** What of a crutch has a colour of its own. */
   export type Colored = keyof typeof AXILLARY_CRUTCH_COLORS;
@@ -69,6 +69,8 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
     diameter: number;
     mass: number;
     gripLength: number;
+    /** The handgrip's thickness; as thick as the shaft when left out. */
+    gripDiameter?: number;
     gripHeight: number;
     splitHeight: number;
     railHeight: number;

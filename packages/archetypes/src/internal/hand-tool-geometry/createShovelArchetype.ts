@@ -39,11 +39,12 @@ export function createShovelArchetype(
   const dish = quantity<LongImplementDrawDimension>("dish");
   const step = quantity<LongImplementDrawDimension>("step");
   const tread = sum<LongImplementDrawDimension>(step, dish);
-  const radius = scaled<LongImplementDrawDimension>(0.5, shaftDiameter);
+  const barDiameter = quantity<LongImplementDrawDimension>("barDiameter");
+  const radius = scaled<LongImplementDrawDimension>(0.5, barDiameter);
   const bar = difference<LongImplementDrawDimension>(length, radius);
   const yoke = difference<LongImplementDrawDimension>(
     gripHeight,
-    shaftDiameter,
+    barDiameter,
   );
   const fork = quantity<LongImplementDrawDimension>("forkHeight");
   /** One side of the yoke from the shaft out and up to the bar and back in. */
@@ -116,7 +117,7 @@ export function createShovelArchetype(
         ...extrudedPart<LongImplementDrawDimension>(
           "yoke",
           [...arm(1), ...[...arm(-1)].reverse()],
-          radius,
+          quantity("armDepth"),
           colors.grip,
         ),
         density: MATERIAL_DENSITIES.ash,
@@ -153,7 +154,7 @@ export function createShovelArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        aperture: shaftDiameter,
+        aperture: barDiameter,
         length: crossbar,
       },
     ]),

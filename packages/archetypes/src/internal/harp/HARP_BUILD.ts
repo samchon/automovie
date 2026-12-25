@@ -17,6 +17,7 @@ export const HARP_BUILD: AutoMovieArchetypeHarp.IBuild = {
     { at: 0.75, rise: -0.038 },
     { at: 0.9, rise: -0.016 },
   ],
+  neckHeight: 1,
   // Boards 6 mm thick round a box of 100 mm.
   board: 0.06,
   highest: 0.5,

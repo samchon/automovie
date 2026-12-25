@@ -511,7 +511,13 @@ export function createDrumKitArchetype(
         ),
       ]),
       ...nuts.map(({ id }) =>
-        roundPart<Dimension>(`${id}Nut`, pole, pole, colors.chrome, spike),
+        roundPart<Dimension>(
+          `${id}Nut`,
+          scaled(stand.nut.width, pole),
+          scaled(stand.nut.height, standDiameter),
+          colors.chrome,
+          spike,
+        ),
       ),
       ...pedals.flatMap(({ parts }) => parts),
       ...([1, -1] as const).map((side) =>

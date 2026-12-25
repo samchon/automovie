@@ -82,6 +82,8 @@ export namespace AutoMovieArchetypeLipstick {
     turn?: number;
     /** Length of the cap, no less than the exposure; no cap when absent. */
     capLength?: number;
+    /** Share of the room round the bullet that the wall of case and cap takes; half when absent. */
+    wall?: number;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;

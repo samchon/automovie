@@ -79,9 +79,9 @@ export namespace AutoMovieArchetypeScenicStandard {
 
   /**
    * Every dimension; `headEnd`, the head's lower edge below the staff's top, is
-   * found by the compiler.
+   * found by the compiler, and `crossbarDiameter` is a banner's.
    */
-  export type Dimension = StatedDimension | "headEnd";
+  export type Dimension = StatedDimension | "headEnd" | "crossbarDiameter";
 
   /** Each dimension uses metres or kilograms. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -115,6 +115,9 @@ export namespace AutoMovieArchetypeScenicStandard {
   export interface IBannerParams extends IStandardParams {
     /** The principal outline. */
     kind: "banner";
+
+    /** Thickness of the crossbar, no more than the staff's; as thick when absent. */
+    crossbarDiameter?: number;
 
     /** What was measured of the banner's cloth; absent, the panel is stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;

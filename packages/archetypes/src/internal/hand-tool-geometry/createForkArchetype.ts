@@ -14,7 +14,8 @@ import { drawHandTool } from "./drawHandTool";
 /**
  * A steel fork with its butt at Y zero and its tines toward `+Y`.
  *
- * Tines and gaps share the plate's width in equal strips.
+ * Tines and gaps share the plate's width, in equal strips unless its author
+ * states the gap.
  */
 export function createForkArchetype(
   { colors: chosen, ...params }: AutoMovieArchetypeFork.IParams,
@@ -27,7 +28,7 @@ export function createForkArchetype(
   const blade = quantity<HandToolDrawDimension>("blade");
   const plate = combOutline<HandToolDrawDimension>(
     params.tines ?? 4,
-    1,
+    params.tineGap ?? 1,
     quantity("bladeWidth"),
     difference(blade, quantity("tineLength")),
     blade,

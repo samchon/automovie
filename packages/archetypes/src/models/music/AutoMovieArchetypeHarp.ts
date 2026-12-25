@@ -114,6 +114,9 @@ export namespace AutoMovieArchetypeHarp {
      */
     neck: readonly INeckPoint[];
 
+    /** Height of the neck, of its width across the strings, `neckWidth`. */
+    neckHeight: number;
+
     /** Thickness of the sound box's boards, of `boxThickness`. */
     board: number;
 

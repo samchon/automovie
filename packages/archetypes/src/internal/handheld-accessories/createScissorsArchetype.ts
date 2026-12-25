@@ -37,6 +37,7 @@ export function createScissorsArchetype(
   const thickness = quantity<Dimension>("thickness");
   const ring = quantity<Dimension>("ring");
   const bow = quantity<Dimension>("bow");
+  const bowHeight = quantity<Dimension>("bowHeight");
   // Closed, each cutting edge lies this far beyond the middle.
   const lap: Bind = scaled(0.5, quantity<Dimension>("overlap"));
   const half: Bind = scaled(0.5, quantity<Dimension>("bladeWidth"));
@@ -75,6 +76,7 @@ export function createScissorsArchetype(
         overlap: "m",
         ring: "m",
         bow: "m",
+        bowHeight: "m",
         screw: "m",
         opening: "degrees",
         mass: "kg",
@@ -95,6 +97,7 @@ export function createScissorsArchetype(
         },
         ring: authoredLimit("m", "A finger goes through a ring."),
         bow: authoredLimit("m", "A ring has a rim."),
+        bowHeight: authoredLimit("m", "A ring's rim has a height."),
         screw: {
           ...authoredLimit("m", "The screw goes through the blades."),
           maximum: "bladeWidth",
@@ -107,7 +110,7 @@ export function createScissorsArchetype(
         },
         mass: authoredLimit("kg", "The scissors have a mass."),
       },
-      laws: { screw: scaled(0.5, quantity("bladeWidth")) },
+      laws: { bowHeight: scaled(1, bow), screw: scaled(0.5, quantity("bladeWidth")) },
       constraints: [
         {
           // The length is the ring, the shank and the blade in one line.
@@ -119,9 +122,9 @@ export function createScissorsArchetype(
     },
     parts: [
       extrudedPart("blade-lower", outline(1), thickness, colors.steel),
-      extrudedPart("ring-finger", circleOutline(outer), bow, colors.rings, [bore]),
+      extrudedPart("ring-finger", circleOutline(outer), bowHeight, colors.rings, [bore]),
       extrudedPart("blade-upper", outline(-1), thickness, colors.steel),
-      extrudedPart("ring-thumb", circleOutline(outer), bow, colors.rings, [bore]),
+      extrudedPart("ring-thumb", circleOutline(outer), bowHeight, colors.rings, [bore]),
       roundPart("screw", scaled(0.5, quantity("screw")), scaled(2, thickness), colors.steel),
     ],
     // The two halves slide on each other in the plane of the pivot.

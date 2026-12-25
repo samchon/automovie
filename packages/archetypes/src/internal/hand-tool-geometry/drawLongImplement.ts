@@ -86,7 +86,7 @@ const ROWS: Readonly<Partial<Record<LongImplementDrawKind, readonly Row[]>>> = {
     leaves("crossbar", { armThickness: 2 }, "The yoke's arms leave room for a hand."),
     leaves(
       "gripHeight",
-      { shaftDiameter: 1, forkHeight: 1 },
+      { barDiameter: 1, forkHeight: 1 },
       "The yoke's arms rise above its fork.",
     ),
   ],
@@ -166,9 +166,11 @@ const LAWS: Readonly<
   shovel: {
     forkHeight: scaled(
       0.3,
-      difference(quantity("gripHeight"), quantity("shaftDiameter")),
+      difference(quantity("gripHeight"), quantity("barDiameter")),
     ),
     armThickness: scaled(0.4, quantity("shaftDiameter")),
+    armDepth: scaled(0.5, quantity("shaftDiameter")),
+    barDiameter: scaled(1, quantity("shaftDiameter")),
   },
   forestAxe: { cheekLength: scaled(0.35, quantity("headLength")) },
 };
@@ -233,6 +235,8 @@ export function drawLongImplement(
         crossbar: length,
         forkHeight: length,
         armThickness: length,
+        armDepth: length,
+        barDiameter: { ...length, maximum: "gripHeight", open: "both" },
       },
     },
     fishingRod: {

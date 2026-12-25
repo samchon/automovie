@@ -123,7 +123,7 @@ export function createHarpArchetype(
   const edge = (side: 0.5 | -0.5) =>
     bends.map(({ at }) => {
       const { y, z } = course(at);
-      return { x: z, y: sum<Dimension>(y, scaled(side, neckWidth)) };
+      return { x: z, y: sum<Dimension>(y, scaled(side * build.neckHeight, neckWidth)) };
     });
   /** The middle of a string's pin, `aside` of the neck's own middle. */
   const pin = (index: number, aside: Bind = scaled(-1, neckX)): Anchor => {

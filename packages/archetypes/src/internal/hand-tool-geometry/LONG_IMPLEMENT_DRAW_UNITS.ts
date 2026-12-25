@@ -29,6 +29,8 @@ export const LONG_IMPLEMENT_DRAW_UNITS: Readonly<
   step: "m",
   forkHeight: "m",
   armThickness: "m",
+  armDepth: "m",
+  barDiameter: "m",
   gripLength: "m",
   blankDiameter: "m",
   edge: "m",

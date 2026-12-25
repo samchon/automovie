@@ -39,6 +39,7 @@ export const DRUM_KIT_BUILD: AutoMovieArchetypeDrumKit.IBuild = {
     spike: 0.4,
     felt: 0.25,
     feltWide: 2,
+    nut: { width: 1, height: 0.5 },
     overHung: 2.5,
     overHiHat: 3,
     overPedal: 0.15,

@@ -168,6 +168,10 @@ export namespace AutoMovieArchetypeEquine {
       neckStrap: number;
       /** The girth's ends round the barrel, degrees above its widest point. */
       girth: number;
+      /** Radius of the bit's bar, over that of the metal rings. */
+      bit: number;
+      /** Radius of a tug, over that of the metal rings. */
+      tug: number;
     };
     pack: {
       /** The breeching behind the buttocks. */

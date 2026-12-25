@@ -51,7 +51,7 @@ export function declareScenicStandard(
               id: "crossbar",
               shape: {
                 type: "strut",
-                radius,
+                radius: { operator: "*", left: 0.5, right: { dimension: "crossbarDiameter" } },
                 from: {
                   part: "shaft",
                   align: { y: "max" },

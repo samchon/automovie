@@ -28,9 +28,20 @@ export function createScenicStandardArchetype(
       headSpan: authoredLimit("m", "Measured width of the head."),
       faceDepth: authoredLimit("m", "Measured panel thickness."),
       mass: authoredLimit("kg", "Complete standard."),
+      ...(kind === "banner"
+        ? {
+            crossbarDiameter: {
+              ...authoredLimit("m", "Crossbar let into the staff behind the banner."),
+              maximum: "shaftDiameter",
+            },
+          }
+        : {}),
     },
     // The head hangs half a staff's thickness below the staff's top.
     laws: {
+      ...(kind === "banner"
+        ? { crossbarDiameter: { operator: "*", left: 1, right: { dimension: "shaftDiameter" } } }
+        : {}),
       headEnd: {
         operator: "+",
         left: { dimension: "headSpan" },

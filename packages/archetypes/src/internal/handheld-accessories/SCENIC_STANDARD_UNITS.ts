@@ -11,5 +11,6 @@ export const SCENIC_STANDARD_UNITS: Readonly<
   headSpan: "m",
   faceDepth: "m",
   headEnd: "m",
+  crossbarDiameter: "m",
   mass: "kg",
 };

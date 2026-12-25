@@ -110,6 +110,9 @@ export namespace AutoMovieArchetypeHairClip {
      * @minItems 1
      */
     rightTeeth: readonly number[];
+
+    /** Diameter of the hinge's barrel, over the jaws' thickness. */
+    barrel: number;
   }
 
   /** How a bobby pin is made. */

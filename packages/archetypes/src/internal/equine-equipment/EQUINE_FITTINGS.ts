@@ -70,6 +70,6 @@ export const EQUINE_FITTINGS: Readonly<AutoMovieArchetypeEquine.IFittings> = {
     loop: 0.1,
     clear: 0.03,
   },
-  harness: { blinker: 0.01, neckStrap: 1 / 3, girth: 60 },
+  harness: { blinker: 0.01, neckStrap: 1 / 3, girth: 60, bit: 0.5, tug: 2 },
   pack: { breeching: 1 * AutoMovieArchetypeUnits.INCH },
 };

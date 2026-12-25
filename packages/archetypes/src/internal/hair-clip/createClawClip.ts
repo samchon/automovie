@@ -74,6 +74,7 @@ export function createClawClip(
   const depth = quantity("depth");
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
+  const barrel = scaled(0.5 * build.barrel, thickness);
   const ring = quantity("ring");
   const wingWidth = quantity("wingWidth");
   const rise = scaled(0.5, ring);
@@ -84,7 +85,7 @@ export function createClawClip(
       id: "barrel",
       shape: {
         type: "strut",
-        radius: tube,
+        radius: barrel,
         from: { part: null, offset: { y: hinge, z: scaled(-0.5, depth) } },
         to: { part: null, offset: { y: hinge, z: scaled(0.5, depth) } },
       },
@@ -137,7 +138,7 @@ export function createClawClip(
             type: "plate",
             width: wingWidth,
             thickness,
-            from: { part: null, offset: { x: scaled(sign, tube), y: hinge } },
+            from: { part: null, offset: { x: scaled(sign, barrel), y: hinge } },
             to: {
               part: null,
               offset: { x: scaled(sign, quantity("wingSpread")), y: height },

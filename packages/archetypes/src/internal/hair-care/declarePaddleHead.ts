@@ -38,10 +38,8 @@ export function declarePaddleHead(
   };
   const middle = sum<Dimension>(handleLength, scaled(0.5, headLength));
   const seat = sum<Dimension>(axis, scaled(0.5, headThickness));
-  const top = sum<Dimension>(
-    scaled(0.5, headThickness),
-    quantity<Dimension>("bristleLength"),
-  );
+  const dome = scaled<Dimension>(form.dome, headThickness);
+  const top = sum<Dimension>(dome, quantity<Dimension>("bristleLength"));
   return {
     butt: { part: null, offset: { y: axis } },
     neck: {
@@ -72,7 +70,7 @@ export function declarePaddleHead(
           type: "ellipsoid",
           radii: {
             x: scaled(form.cushion / 2, headWidth),
-            y: scaled(0.5, headThickness),
+            y: dome,
             z: scaled(form.cushion / 2, headLength),
           },
         },

@@ -52,7 +52,7 @@ export function declareEquineHarness(
     radius,
   );
   const last: number = segments - 1;
-  const { blinker: blinkerThickness, neckStrap, girth } = d.fit.harness;
+  const { blinker: blinkerThickness, neckStrap, girth, bit, tug } = d.fit.harness;
   /** The collar's facets below the neck strap on each side, at least one. */
   const below: number = Math.max(1, Math.round(segments * neckStrap));
   const poll = { part: "head", align: { y: "min" }, axes: "model" } as const;
@@ -195,7 +195,7 @@ export function declareEquineHarness(
       }),
       ball(
         `tug-${side}`,
-        2 * ring,
+        tug * ring,
         strap,
         placeEquineFlank(d.saddleBehind, sign, { x: out(radius) }),
       ),
@@ -330,7 +330,7 @@ export function declareEquineHarness(
         {
           id: "bit",
           ...metal,
-          radius: ring / 2,
+          radius: bit * ring,
           from: { part: "bit-left" },
           to: { part: "bit-right" },
         },

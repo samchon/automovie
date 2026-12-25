@@ -60,7 +60,9 @@ export namespace AutoMovieArchetypeShovel {
     | "dish"
     | "step"
     | "forkHeight"
-    | "armThickness";
+    | "armThickness"
+    | "armDepth"
+    | "barDiameter";
 
   /**
    * The parts that have a color of their own:

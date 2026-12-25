@@ -5,6 +5,7 @@ export const HAIR_CLIP_BUILDS: AutoMovieArchetypeHairClip.IBuilds = {
   clawClip: {
     leftTeeth: [-0.4, 0, 0.4],
     rightTeeth: [-0.2, 0.2],
+    barrel: 1,
   },
   bobbyPin: {
     crimps: [

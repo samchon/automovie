@@ -30,6 +30,7 @@ export function createAxillaryCrutchArchetype(
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
   const gripLength = { dimension: "gripLength" } as const;
+  const gripDiameter = { dimension: "gripDiameter" } as const;
   const gripHeight = { dimension: "gripHeight" } as const;
   const splitHeight = { dimension: "splitHeight" } as const;
   const railHeight = { dimension: "railHeight" } as const;
@@ -49,9 +50,10 @@ export function createAxillaryCrutchArchetype(
     draw: {
       family: "axillaryCrutch", units: AXILLARY_CRUTCH_UNITS, seed, fixed: params,
       bands: AXILLARY_CRUTCH_BANDS,
+      laws: { gripDiameter: { operator: "*", left: 1, right: diameter } },
       limits: {
         mass: { ...span, unit: "kg", source: "Weighed crutch." },
-        diameter: span, gripLength: span, gripHeight: span, padHeight: span, padWidth: span,
+        diameter: span, gripLength: span, gripDiameter: span, gripHeight: span, padHeight: span, padWidth: span,
         padDepth: { ...span, minimum: "diameter", open: undefined },
         splitHeight: span, railHeight: { ...span, minimum: "splitHeight" },
       },
@@ -95,7 +97,7 @@ export function createAxillaryCrutchArchetype(
         id: "handgrip",
         shape: {
           type: "strut",
-          radius,
+          radius: { operator: "*", left: 0.5, right: gripDiameter },
           from: {
             part: null,
             offset: {
@@ -136,7 +138,7 @@ export function createAxillaryCrutchArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        aperture: diameter,
+        aperture: gripDiameter,
         length: gripLength,
       },
       {

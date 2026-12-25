@@ -48,7 +48,7 @@ export function createEarbudCase(
   const roof = difference(caseHeight, wall);
   const innerWidth = difference(halfWidth, wall);
   const innerDepth = difference(halfDepth, wall);
-  const innerCorner = scaled(0.5, corner);
+  const innerCorner = scaled(build.innerCorner, corner);
   const outside = (y: Bind) =>
     chamferedSection<Dimension>("xz", y, halfWidth, halfDepth, corner);
   const inside = (y: Bind) =>

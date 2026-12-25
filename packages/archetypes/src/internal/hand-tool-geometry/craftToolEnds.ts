@@ -116,7 +116,8 @@ export function craftToolEnds(
     const run = quantity<Dimension>("knobLength");
     const full = quantity<Dimension>("knob");
     const chamfer = quantity<Dimension>("knobChamfer");
-    const ends = scaled<Dimension>(0.5, sum(radius, full));
+    const slope: number = form.butt.ends ?? KNOB_ENDS;
+    const ends = sum<Dimension>(scaled(1 - slope, radius), scaled(slope, full));
     parts.push({
       id: "knob",
       shape: {
@@ -139,6 +140,9 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
 type Connection = IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>;
+
+/** How far a knob's ends stand out on the way from the shaft to its full width where its author states nothing. */
+const KNOB_ENDS: number = 0.5;
 
 /** What a knob is made of. */
 const KNOBS: Readonly<

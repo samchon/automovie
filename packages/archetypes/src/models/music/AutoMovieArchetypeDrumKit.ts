@@ -304,6 +304,9 @@ export namespace AutoMovieArchetypeDrumKit {
     /** Width of that felt. */
     feltWide: number;
 
+    /** The nut over each cymbal: how wide and how high it is. */
+    nut: { readonly width: number; readonly height: number };
+
     /** How far the rod stands over a hung cymbal's lower face. */
     overHung: number;
 

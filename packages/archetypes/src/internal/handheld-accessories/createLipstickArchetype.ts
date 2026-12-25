@@ -18,6 +18,9 @@ type Dimension = AutoMovieArchetypeCareItem.Dimension;
 /** An authored turn that brings the bullet out, degrees. */
 const TURN: number = 360;
 
+/** An authored share of the room round the bullet that the case's wall takes. */
+const WALL: number = 0.5;
+
 /** Turns a round part's own `+Y` to the model's `+Z`. */
 const ALONG = { x: 90 } as const;
 const UP = { x: 0, y: 1, z: 0 } as const;
@@ -43,8 +46,9 @@ export function createLipstickArchetype(
   const capLength = quantity<Dimension>("capLength");
   const bullet = scaled<Dimension>(0.5, quantity("tipDiameter"));
   const outer = scaled<Dimension>(0.5, width);
-  // The wall takes half of what the bullet leaves of the case.
-  const inner = scaled<Dimension>(0.5, sum(bullet, outer));
+  // The wall takes its share of what the bullet leaves of the case.
+  const wall: number = params.wall ?? WALL;
+  const inner = sum<Dimension>(scaled(wall, bullet), scaled(1 - wall, outer));
   const capEnd = scaled<Dimension>(0.5, difference(capLength, exposure));
   return {
     type: "model",

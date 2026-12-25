@@ -94,8 +94,11 @@ export namespace AutoMovieArchetypeScissors {
     /** A finger ring's bore, metres. */
     ring: number;
 
-    /** The width of a ring's rim, and its height, metres. */
+    /** The width of a ring's rim, metres. */
     bow: number;
+
+    /** The height of a ring's rim, metres; as high as it is wide when absent. */
+    bowHeight?: number;
 
     /** The screw's diameter, metres; half of `bladeWidth` when absent. */
     screw?: number;

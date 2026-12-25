@@ -158,6 +158,15 @@ export namespace AutoMovieArchetypeFaceMask {
     /** Breadth of each pleat, a share of the mask's width. */
     pleatSpan: number;
 
+    /** How thick a pleat's fold is, over the cloth's thickness. */
+    pleatWidth: number;
+
+    /**
+     * How far a seamed mask's top and chin stand out at the seam, a share of its
+     * depth and its thickness together.
+     */
+    ends: number;
+
     /** Length of the nose wire on a flat mask, a share of its width. */
     bridge: number;
 
@@ -168,10 +177,11 @@ export namespace AutoMovieArchetypeFaceMask {
     chin: number;
 
     /**
-     * A cup's nose wire seen from the middle of its rim, degrees: how far it
-     * leans from straight up toward the front, and how far it runs to each side.
+     * The nose wire: how thick it is, over the cloth's thickness, and on a cup,
+     * seen from the middle of its rim, how far it leans from straight up toward
+     * the front and how far it runs to each side, degrees.
      */
-    wire: { lean: number; spread: number };
+    wire: { width: number; lean: number; spread: number };
   }
 
   /** The stock cords, wire and pleats: all of it is authored. */

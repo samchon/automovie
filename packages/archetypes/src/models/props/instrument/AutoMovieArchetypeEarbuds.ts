@@ -154,6 +154,9 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** The bevelled corners, of the depth. */
     corner: number;
+
+    /** The bevel of the hollow inside, of the one outside. */
+    innerCorner: number;
   }
 
   /** The build of each kind. */

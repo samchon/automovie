@@ -16,8 +16,9 @@
  * - `bladeHeight`, `gripHeight`: a shovel's blade and the run of its D grip;
  *   `sheet`: the blade's thickness, `dish`: how far its sides stand before its
  *   middle, `step`: how far its tread stands out behind it; `forkHeight`: how far
- *   the yoke of its D grip spreads before its arms run straight, `armThickness`:
- *   an arm of it.
+ *   the yoke of its D grip spreads before its arms run straight, `armThickness`
+ *   and `armDepth`: an arm of it across the bar and through the yoke,
+ *   `barDiameter`: the cross bar a hand holds.
  * - `gripLength`, `blankDiameter`: a fishing rod's handle and its blank.
  * - `edge`: an axe's cutting edge, along `+Y`, which is the head's height.
  * - `headLength`: an axe head from its poll to its edge, along `+Z`.
@@ -69,6 +70,8 @@ export type LongImplementDrawDimension =
   | "step"
   | "forkHeight"
   | "armThickness"
+  | "armDepth"
+  | "barDiameter"
   | "gripLength"
   | "blankDiameter"
   | "edge"

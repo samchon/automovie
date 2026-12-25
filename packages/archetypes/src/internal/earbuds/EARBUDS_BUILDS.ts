@@ -10,5 +10,6 @@ export const EARBUDS_BUILDS: AutoMovieArchetypeEarbuds.IBuilds = {
     wall: 0.125,
     pocket: 0.8,
     corner: 0.25,
+    innerCorner: 0.5,
   },
 };

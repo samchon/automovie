@@ -114,6 +114,12 @@ export namespace AutoMovieArchetypeCraftTool {
 
     /** Whether the hand closes round it, as on a baton's bulb, or round the shaft. */
     held: boolean;
+
+    /**
+     * How far its two ends stand out on the way from the shaft, 0, to its full
+     * width, 1; an authored 0.5 when absent.
+     */
+    ends?: number;
   }
 
   /**

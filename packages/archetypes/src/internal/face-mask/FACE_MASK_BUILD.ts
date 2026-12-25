@@ -7,8 +7,10 @@ export const FACE_MASK_BUILD: Readonly<AutoMovieArchetypeFaceMask.IBuild> = {
   loops: { lower: 0.25, upper: 0.75 },
   pleats: { lower: 0.25, middle: 0.5, upper: 0.75 },
   pleatSpan: 0.98,
+  pleatWidth: 1,
+  ends: 0.5,
   bridge: 0.5,
   front: 0.5,
   chin: 0.25,
-  wire: { lean: 26, spread: 25 },
+  wire: { width: 1, lean: 26, spread: 25 },
 };
