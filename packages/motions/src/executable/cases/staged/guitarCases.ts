@@ -117,9 +117,10 @@ function song(name: string, style: "strum" | "fingerpick", { playing = "right", 
   return stands ? shown : seated(shown);
 }
 
-/** The pad of the index over the strings: -1 before the low ones and 1 past the high ones. */
+/** The pad of the index beside an outer string: -1 before the lowest and 1 past the highest. */
 function beside(end: number, playing: AutoMovieBodySide): Pick<AutoMovieMotionReach.IThrough.IPlace, "end" | "target" | "hold"> {
-  return { end: onPart("a", `${playing}IndexPad`), target: facing(shifted(onPart("guitar", "body"), { y: 0.004, z: (playing === "right" ? 1 : -1) * end * 0.045 })), hold: propAct.nearly(60) };
+  const outer: IAutoMovieFrameReference = onPart("guitar", end < 0 ? "string6" : "string1");
+  return { end: onPart("a", `${playing}IndexPad`), target: facing(shifted(outer, { x: STRUMMED, y: 0.004, z: (playing === "right" ? 1 : -1) * end * PAST })), hold: propAct.nearly(60) };
 }
 
 function stroke(end: number, share: number, playing: AutoMovieBodySide): AutoMovieMotionReach.IRepeat.IPlace {
@@ -132,6 +133,10 @@ function strokes(id: string, from: Parameters<typeof propAct.passes>[1], [first,
   const goes = ([end, arrives]: readonly [end: number, seconds: number]): AutoMovieMotionReach.IThrough.IPlace => ({ ...beside(end, playing), arrives, stance: UNSTATED });
   return propAct.passes(id, from, [goes(first), ...others.map(goes)]);
 }
+
+/** Metres along a string from its middle to where the hand strums, negative toward the bridge, and from an outer string to the pad that has left it. */
+const STRUMMED: number = -0.18;
+const PAST: number = 0.02;
 
 /** Seconds of the one stroke of the chords, and before the first beat of a song. */
 const STRUM: number = 0.8;

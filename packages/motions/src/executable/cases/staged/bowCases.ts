@@ -35,18 +35,17 @@ import { voiceOf } from "./voiceOf";
  */
 export function bowCases(): readonly IStagedCase[] {
   return [
-    violin("violin-bow-down", "down", [0.1, 0.55], 0.1), violin("violin-bow-up", "up", [0.1, 0.55], 0.1), violin("violin-bow-frog-down", "down", [0, 0.58], 0), violin("violin-bow-frog-up", "up", [0, 0.58], 0),
-    cello("ensemble-cello", 0.09, 0.12), cello("ensemble-cello-frog", 0, 0),
+    violin("violin-bow-down", "down", [0.1, 0.55]), violin("violin-bow-up", "up", [0.1, 0.55]), violin("violin-bow-frog-down", "down", [0, 0.58]), violin("violin-bow-frog-up", "up", [0, 0.58]),
+    cello("ensemble-cello", 0.12), cello("ensemble-cello-frog", 0),
   ];
 }
 
 interface IStroke {
   readonly id: string;
   readonly from: IAutoMovieInstantReference;
-  readonly string: string;
 
-  /** Metres along the string from its middle to the bow, negative toward the bridge. */
-  readonly along: number;
+  /** The string, which the bow crosses midway between the bridge and the board's end. */
+  readonly string: string;
 
   /** Degrees about the outward normal of the string from its length to the hair. */
   readonly across: number;
@@ -60,15 +59,15 @@ interface IStroke {
 }
 
 /** The hair of the bow is the surface, and the string goes along it. */
-function drawn({ id, from, string, along, across, hair: [first, last], arrives, lasts }: IStroke): IAutoMovieStagingGroup {
+function drawn({ id, from, string, across, hair: [first, last], arrives, lasts }: IStroke): IAutoMovieStagingGroup {
   return propAct.slides({
-    id, from, on: onPart("bow", "hairFrog"), end: shifted(onPart("instrument", string), { x: along }, turnedBy("y", across)), arrives, tilt: 15, points: [[first, 0], [last, 0, lasts]],
+    id, from, on: onPart("bow", "hairFrog"), end: shifted(onPart("instrument", `${string}Bow`), undefined, turnedBy("y", across)), arrives, tilt: 15, points: [[first, 0], [last, 0, lasts]],
     attitude: { type: "keyed", keys: [{ at: at("contact"), rotation: turnedBy("y", 0) }] },
   });
 }
 
 /** The violin rests on the left shoulder with its neck out to the left and ahead. */
-function violin(name: string, direction: "down" | "up", hair: readonly [number, number], below: number): IStagedCase {
+function violin(name: string, direction: "down" | "up", hair: readonly [number, number]): IStagedCase {
   const frog = onPart("bow", "hairFrog");
   return companyCase(name, {
     seconds: 0.2 + 0.65 + 0.8 + 0.6,
@@ -78,7 +77,7 @@ function violin(name: string, direction: "down" | "up", hair: readonly [number, 
     ],
     does: () => [
       inHand.round("right", "bow", "grip", 0.004), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
-      drawn({ id: "bows", from: at(STAGE_START.id, 0.2), string: "string1", along: -below, across: -90, hair: direction === "down" ? hair : [hair[1], hair[0]], arrives: 0.65, lasts: 0.8 }),
+      drawn({ id: "bows", from: at(STAGE_START.id, 0.2), string: "string1", across: -90, hair: direction === "down" ? hair : [hair[1], hair[0]], arrives: 0.65, lasts: 0.8 }),
       AutoMovieMotionHandling.bring({ id: "lifts", location: here(), from: at("bows/end"), stays: 0.1, brings: [propAct.comes(frog, shifted({ type: "held", frame: frog, at: at("bows/end") }, { y: -0.03 }), 0.35)] }),
       seen.moved(frog, "bows/contact", "bows/end", { least: limbs.metre(0.35) }),
     ],
@@ -86,15 +85,15 @@ function violin(name: string, direction: "down" | "up", hair: readonly [number, 
 }
 
 /** Three strokes on three strings, whose stopping finger trembles, on a cello between the knees that leans back to the player. */
-function cello(name: string, below: number, first: number): IStagedCase {
+function cello(name: string, first: number): IStagedCase {
   const last: number = first + 0.42;
   const second = 60 / 60;
   const strokes = [
     { string: "string4", hair: [first, last] }, { string: "string2", hair: [last, first] }, { string: "string1", hair: [first, last] },
   ] as const;
-  const stops = [["Ring", "string2", 0.21, 1], ["Index", "string1", 0.02, 2]] as const;
-  const [voice, ...voices] = stops.map(([digit, string, x, stroke]) =>
-    voiceOf(digit, onPart("a", `left${digit}Pad`), [[shifted(onPart("instrument", string), { x }), LEAD + stroke * 2 * second - 0.15, 1.8 * second]], { hold: { ...voiceOf.TIP, x: bounded(0.004) } }));
+  const stops = [["Ring", "string2Stop4", 1], ["Index", "string1Stop11", 2]] as const;
+  const [voice, ...voices] = stops.map(([digit, stop, stroke]) =>
+    voiceOf(digit, onPart("a", `left${digit}Pad`), [[onPart("instrument", stop), LEAD + stroke * 2 * second - 0.15, 1.8 * second]], { hold: { ...voiceOf.TIP, x: bounded(0.004) } }));
   return seated(companyCase(name, {
     seconds: LEAD + 6 * second + 0.8,
     things: () => [
@@ -105,7 +104,7 @@ function cello(name: string, below: number, first: number): IStagedCase {
       inHand.holds("instrument", { a: onPart("instrument"), b: shifted(worldAt({ x: 0.02, y: 0.05, z: 0.5 }), undefined, turnedBy("x", -20)) }),
       inHand.round("right", "bow", "grip", 0.005), handShown({ shape: "pinched", from: STAGE_START, lasts: null }), handShown({ side: "left", shape: "rounded", from: STAGE_START, arrives: 0.5, lasts: null }),
       ...strokes.map(({ string, hair }, index) => drawn({
-        id: `stroke${index}`, from: index === 0 ? BEGIN : at(`stroke${index - 1}/end`), string, along: -0.24 - below, across: 90, hair, arrives: index === 0 ? LEAD - 0.3 : 0.2, lasts: index === 0 ? 2 * second : 2 * second - 0.2,
+        id: `stroke${index}`, from: index === 0 ? BEGIN : at(`stroke${index - 1}/end`), string, across: 90, hair, arrives: index === 0 ? LEAD - 0.3 : 0.2, lasts: index === 0 ? 2 * second : 2 * second - 0.2,
       })),
       AutoMovieMotionHandling.play({ id: "stops", location: here(), from: STAGE_START, supports: [], voices: [voice!, ...voices], stance: UNSTATED }),
       // The trunk rocks with the strokes, and the finger on the string does with it.
