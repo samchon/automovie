@@ -41,8 +41,9 @@ const NOTHING: IAutoMovieRigMass = {
  *
  * A vessel weighs what it holds in the pose just before the impact.
  *
- * A coordinate without a room, one that follows others and one that is firm keep their rates. One
- * that stands at an end of its range moves only away from it.
+ * A coordinate without a room, one that follows others, one that is firm, and one whose subtree
+ * carries no mass or inertia keep their rates. One that stands at an end of its range moves only
+ * away from it.
  *
  * @param isFirm Whether a coordinate stands firm.
  */
@@ -102,6 +103,15 @@ export function impactBody(
   const followers: ReadonlySet<number> = new Set(
     rig.couplings.flatMap((one) => ("follower" in one ? [one.follower] : [])),
   );
+  const hasSubtreeMass = (start: number, end: number): boolean => {
+    for (let at: number = start; at <= end; ++at) {
+      const own: IImpactBody.ILink = links[at]!;
+      if ((own.mass ?? 0) > 0) return true;
+      for (let k: number = 0; k < own.inertia.length; ++k)
+        if (own.inertia[k]! !== 0) return true;
+    }
+    return false;
+  };
   const width: number = 6 + rig.coordinates.length;
   const joints: IImpactBody.IJoint[] = [];
   const freedoms: AutoMoviePhysicsImpact.IFreedom[] = [];
@@ -125,13 +135,15 @@ export function impactBody(
     const { origin } = links[link]!;
     const value: number = pose.values[coordinate]!;
     const near: number = unit === "deg" ? angle : distance;
+    const last: number = rig.links[link]!.last;
     const isStiff: boolean = least === most ||
       followers.has(coordinate) ||
-      isFirm(coordinate);
+      isFirm(coordinate) ||
+      !hasSubtreeMass(link, last);
     joints.push({ coordinate, scale });
     freedoms.push({
       link,
-      last: rig.links[link]!.last,
+      last,
       turns,
       axis: AutoMovieGeometryVector3.scale(turns ? turn : way, 1 / scale),
       place: turns
