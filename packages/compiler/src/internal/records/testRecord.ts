@@ -17,12 +17,8 @@ import { workOf } from "./workOf";
  * reads are equal the computation would go on in the same way, so an answer that
  * has to be made anew on the way is one that it would ask for.
  *
- * @reference snowleopard/build (MIT), `src/Build/Trace.hs`, `recordVT` and `verifyVT`,
- *   read on the branch `master` on 2026-12-23. The method is taken: an answer holds as
- *   long as everything that was recorded for it still gives the recorded value.
- * @reference salsa-rs/salsa 72657530fc98d6440bfd46efec7abe6c042b6b14 (Apache-2.0 or MIT),
- *   `src/function/maybe_changed_after.rs` lines 188 to 268 and 470 to 653. The order of
- *   the test and the run in passing are taken.
+ * @reference [Build Systems a la Carte](https://github.com/snowleopard/build): verifying recorded dependency traces in read order.
+ * @reference [Salsa](https://github.com/salsa-rs/salsa): ordered dependency verification with incremental re-execution on first change.
  */
 export function testRecord(
   request: IRequest,

@@ -137,6 +137,16 @@ describe("The rig of a garment that nobody wears", (): void => {
     const { success, value } = garmentRig("bag", { ...cut, density: null, topology: null });
     assert.deepEqual([success, value], [false, null]);
   });
+
+  test("forwards range errors when areal density is not positive while still returning the rig", (): void => {
+    const result = garmentRig("bag", { ...cut, density: -0.3 });
+    assert.equal(result.success, false);
+    assert.ok(result.value !== null);
+    assert.deepEqual(
+      result.errors.map(({ kind, severity, segments }) => [kind, severity, segments]),
+      [["range", "error", ["density"]]],
+    );
+  });
 });
 
 describe("Pieces that are laid on each other", (): void => {

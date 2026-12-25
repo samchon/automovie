@@ -54,7 +54,7 @@ export function createExcavatorPipe(scale: number, variant: TrialVariant): IAuto
       placeStand("standB", place(0.1, 90), { x: 0.4 * s, z: 0.3 * s }, turnBy("y", 90)),
       placeBody("machine", createExcavatorRig(s), {}, true),
       placeBody("pipe", createBlockRig({
-        id: "pipe", half: { x: 1.5 * s, y: tall, z: 0.15 * s }, mass: 300 * s ** 3,
+        id: "pipe", half: { x: 1.5 * s, y: tall, z: 0.15 * s }, mass: 300 * s * s * s,
         sites: [
           { id: "eye", frame: { position: { x: 0, y: tall, z: 0 }, rotation: TRIAL_ORIGIN.rotation } },
           { id: "foot", frame: { position: { x: 0, y: -tall, z: 0 }, rotation: turnBy("z", 180) }, patch: { x: 0.4 * s, z: 0.15 * s } },

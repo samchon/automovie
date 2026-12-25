@@ -10,7 +10,7 @@ import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
-import { stillBall } from "../../test/stillFilm";
+import { stillBall } from "../../test/stillBall";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";

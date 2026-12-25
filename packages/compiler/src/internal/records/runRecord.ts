@@ -21,9 +21,7 @@ import { workOf } from "./workOf";
  * A run that throws leaves a record as it was, and gives up one that never held an
  * answer.
  *
- * @reference salsa-rs/salsa 72657530fc98d6440bfd46efec7abe6c042b6b14 (Apache-2.0 or MIT),
- *   `src/active_query.rs` lines 100 to 200. The method is taken: reads are written
- *   down in their order while the computation runs.
+ * @reference [Salsa](https://github.com/salsa-rs/salsa): recording active query dependency reads in execution order.
  */
 export function runRecord(
   request: IRequest,

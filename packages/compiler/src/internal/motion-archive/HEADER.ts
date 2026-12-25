@@ -6,10 +6,7 @@
  * float. `payload` is the digest of the payload, and `header` that of all fields
  * before it.
  *
- * @reference google-deepmind/mujoco da8449a12f4ced1b41fbb8418b863ef437037957 (Apache-2.0),
- *   `src/engine/engine_io.c`, `mj_saveModel` and `mj_loadModelBuffer`. The method is
- *   taken: a header first, in which each field can refuse for its own reason, then
- *   the data in one block.
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): binary archive layout with a self-validating header before one payload block.
  */
 export const HEADER = [
   { name: "mark", size: 8 },

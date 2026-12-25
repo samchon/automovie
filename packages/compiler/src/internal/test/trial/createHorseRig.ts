@@ -70,15 +70,14 @@ function hang(length: number, lean: number): IAutoMovieVector3 {
  * and the size of the hooves are test data. Each end rests under the first joint
  * of its limb.
  *
+ * Lengths, stance and track of the bars match `HORSE_LENGTHS`, `HORSE_STANCE`
+ * and `HORSE_BODY` in `@automovie/archetypes` as shares of the height. Ranges
+ * of the hinges below the shoulder and the hip match the included angles of
+ * `EQUID_JOINT_ANGLES` in `@automovie/archetypes`, counted from the square
+ * stance.
+ *
  * @param withers Height at the withers, metres.
- * @reference Lengths, stance and track of the bars are those that the archetypes
- *   package holds in `HORSE_LENGTHS`, `HORSE_STANCE` and `HORSE_BODY`, as
- *   shares of the height, with their sources there.
- * @reference Ranges of the hinges below the shoulder and the hip are the included
- *   angles of `EQUID_JOINT_ANGLES` in the archetypes package, counted from the
- *   square stance. Those of neck, head, shoulder and hip are totals of the dog in
- *   dm_control, `dm_control/suite/dog.xml` (Apache-2.0), as
- *   `rangesQuadrupedJoints` there holds them about the animal's left.
+ * @reference [dm_control](https://github.com/google-deepmind/dm_control): quadruped neck, head, shoulder and hip joint range totals.
  */
 export function createHorseRig(withers: number): IAutoMovieRig {
   const w: number = withers;

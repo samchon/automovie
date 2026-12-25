@@ -26,7 +26,8 @@ import type { ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { countInstalls } from "./internal/test/countInstalls";
 import { createBarrierStaging } from "./internal/test/createBarrierStaging";
-import { stillBall, stillFilm } from "./internal/test/stillFilm";
+import { stillBall } from "./internal/test/stillBall";
+import { stillFilm } from "./internal/test/stillFilm";
 
 /** A declaration that nothing else in these tests names. */
 function other(id: string): IAutoMovieModelDeclaration {

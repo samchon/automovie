@@ -37,7 +37,8 @@ describe("A hinge that stands for a bent beam", (): void => {
     for (let step: number = 0; step < steps; ++step) {
       const left: number = 2 - ((step + 0.5) * 2) / steps;
       const radius: number = 0.01 + (0.01 * left) / 2;
-      aside += (left ** 2 / ((1e9 * Math.PI * radius ** 4) / 4)) * (2 / steps);
+      const radius2: number = radius * radius;
+      aside += (left ** 2 / ((1e9 * Math.PI * radius2 * radius2) / 4)) * (2 / steps);
     }
     assert.ok(nclose(4 / stiffness! / aside, 1, 0.001));
     // 1 kg at 1 m and 2 kg at 2 m turn with 9 kg m².
@@ -54,5 +55,21 @@ describe("A hinge that stands for a bent beam", (): void => {
     assert.ok(motion.type === "axes" && motion.axes[0]!.stiffness! > 0);
     assert.equal(motion.axes[0]!.damping, undefined);
     assert.deepEqual(report.map(({ kind, severity, value }) => [kind, severity, value]), [["missing", "warning", "rod"]]);
+  });
+
+  test("forwards range findings for invalid beam dimensions without dropping the joint", (): void => {
+    const invalid: IAutoMovieModelPlace = { id: "rod", kind: "hinge", frame, extent: null, beam: { ...beam, length: 0, radius: -0.02 } };
+    const badSource = modelSource({ joints: [joint("rod", null, 3), joint("cap", "rod", 2)], affordances: [invalid] });
+    const report: IRigFinding[] = [];
+    const { joints, loose } = modelSprings(badSource, modelTree(badSource), [link("root", null), link("rod", point(1, 1)), link("cap", point(2, 0))], report);
+    assert.deepEqual(loose, [{ type: "joints", id: "root#springs", joints: ["rod"] }]);
+    const { motion } = joints[0]!;
+    assert.ok(motion.type === "axes");
+    assert.equal(motion.axes[0]!.stiffness, 0);
+    assert.equal(motion.axes[0]!.damping, undefined);
+    assert.deepEqual(
+      report.map(({ kind, severity, value }) => [kind, severity, value]),
+      [["range", "error", 0], ["range", "error", -0.02]],
+    );
   });
 });

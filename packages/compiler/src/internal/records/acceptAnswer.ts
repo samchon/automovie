@@ -13,9 +13,7 @@ import { measureValue } from "./measureValue";
  * Put a new answer into its record. An answer that equals the one before leaves
  * that object and its number, so nobody who read it runs again.
  *
- * @reference salsa-rs/salsa 72657530fc98d6440bfd46efec7abe6c042b6b14 (Apache-2.0 or MIT),
- *   `src/function/backdate.rs` lines 15 to 86. The rule is taken: an equal new value
- *   keeps the mark of the old one.
+ * @reference [Salsa](https://github.com/salsa-rs/salsa): backdating equal recomputed values to preserve downstream revision stamps.
  */
 export function acceptAnswer(
   store: IStore,

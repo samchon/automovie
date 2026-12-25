@@ -31,7 +31,7 @@ import { siteId } from "./siteId";
  * Make a loose cord of each long limp part of a model.
  *
  * The centreline of the part is its shape without strain and gives its length, the section its
- * radius, and its mass the weight for each metre. It is divided from hold to hold into equal pieces of the length `cordLength`, or as short as
+ * radius, and its mass the weight for each metre. It is divided from hold to hold into equal pieces of the bending length from `AutoMoviePhysicsCordMechanics`, or as short as
  * a stated `deviation` needs along the centreline and in the curve in which a limp cord hangs there.
  *
  * A site that holds the cord keeps the nearest point of it on its link. An end that nothing holds is free,

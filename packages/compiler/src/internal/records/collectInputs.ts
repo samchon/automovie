@@ -7,9 +7,7 @@ import type { IRecord } from "./IRecord";
  * What stands in an inline declaration that a computation on the way added is left
  * out. Its content follows from the code and from what was read before it.
  *
- * @reference salsa-rs/salsa 72657530fc98d6440bfd46efec7abe6c042b6b14 (Apache-2.0 or MIT),
- *   `src/function.rs` lines 840 to 937, `collect_minimum_serialized_edges`. The method is
- *   taken: the inputs of an answer are kept with it, and everything between is left out.
+ * @reference [Salsa](https://github.com/salsa-rs/salsa): collecting minimum leaf input edges while eliding intermediate derived queries.
  */
 export function collectInputs(record: IRecord): readonly IRead[] {
   const found: Map<string, IRead> = new Map();

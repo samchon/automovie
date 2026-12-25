@@ -24,9 +24,7 @@ import { rootKey } from "./rootKey";
  * Copy one declaration, take its source positions apart from its content, and find
  * what is declared inside it.
  *
- * @reference llvm/llvm-project 7d9aa87dfaff (Apache-2.0 with LLVM exceptions),
- *   `mlir/lib/Transforms/Utils/CSE.cpp` lines 31 to 47. The rule is taken: two things are
- *   equal without regard to where they were written.
+ * @reference [LLVM](https://github.com/llvm/llvm-project): content-based structural equivalence independent of source locations.
  *
  * @param errors What makes the declaration unreadable.
  * @param told What is wrong and leaves the declaration standing. Of rows with one id that can

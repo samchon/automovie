@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { sequence } from "../../test/sequence";
-import { stillBall } from "../../test/stillFilm";
+import { stillBall } from "../../test/stillBall";
 import type { ICollection } from "./ICollection";
 import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";

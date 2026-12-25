@@ -151,7 +151,7 @@ describe("A line of a model with matter and a length", (): void => {
     const { cord, warnings } = read({ ...crane, lines: [{ ...line, radius: null, section: strap, matter: { ...line.matter!, bend: 0.001 } }] });
     assert.ok(nclose(Math.PI * cord!.radius ** 2, 0.04 * 0.002, 0.0000001));
     // The second moment of a rectangle grows with the cube of the side that lies in the bend.
-    assert.ok(nclose(cord!.flat!.bend / cord!.bend, (0.04 ** 3 * 0.002) / (0.002 ** 3 * 0.04), 0.001));
+    assert.ok(nclose(cord!.flat!.bend / cord!.bend, (0.04 * 0.04 * 0.04 * 0.002) / (0.002 * 0.002 * 0.002 * 0.04), 0.001));
     const [first, second] = pointsOf(cord!);
     const [x, y, z] = [...cord!.flat!.out] as [number, number, number];
     assert.equal(cord!.flat!.out.length, cord!.rest.length - 3);

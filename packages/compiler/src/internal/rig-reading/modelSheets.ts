@@ -37,7 +37,7 @@ const STILL: IAutoMovieRigidTransform = {
  * Make a loose sheet of each limp part of a model.
  *
  * The part has one thin convex solid, or several that stand edge on edge as the pieces of a wall
- * or a dome do (`joinSheets`). Each of these solids is a part of its own in the model. Their middle planes are laid out in cells of half the length
+ * or a dome do (`AutoMovieGeometrySheetMeshOperations.joinSheets`). Each of these solids is a part of its own in the model. Their middle planes are laid out in cells of half the length
  * `(B / (ρ g))^(1/3)`, at which a sheet of the stiffness `B` and the mass `ρ` for each area
  * bends under its own weight. A fold has two cells then, and the shape of the part is free of
  * strain. A part that is thicker than one cell is no sheet. It stays rigid and is named in a

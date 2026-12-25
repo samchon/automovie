@@ -99,7 +99,7 @@ describe("Loading a motion", (): void => {
     const draw = (count: number): number => {
       // A linear congruence with an odd addend and a factor of 1 modulo 4 visits all 2^32 states.
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      return Math.floor((state / 2 ** 32) * count);
+      return Math.floor((state / 0x100000000) * count);
     };
     for (let i: number = 0; i < 2000; ++i) {
       const changed: Uint8Array = bytes.slice();

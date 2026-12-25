@@ -11,7 +11,8 @@ import { describe, test } from "vitest";
 import { AutoMovieCompiler } from "./index";
 import { box } from "./internal/test/box";
 import { createStorage } from "./internal/test/createStorage";
-import { stillBall, stillFilm } from "./internal/test/stillFilm";
+import { stillBall } from "./internal/test/stillBall";
+import { stillFilm } from "./internal/test/stillFilm";
 
 /** One result of a family with an edit that reaches it. */
 interface ICase {
