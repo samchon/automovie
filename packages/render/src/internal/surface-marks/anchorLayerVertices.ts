@@ -25,6 +25,12 @@ export function anchorLayerVertices(
   const coords: Float64Array = new Float64Array(triCount * 9);
   const bounds: Float64Array = new Float64Array(triCount * 6);
   let edgeSum: number = 0;
+  let minX: number = Infinity;
+  let minY: number = Infinity;
+  let minZ: number = Infinity;
+  let maxX: number = -Infinity;
+  let maxY: number = -Infinity;
+  let maxZ: number = -Infinity;
   for (let t: number = 0; t < triCount; ++t) {
     const i0: number = sourceIndices[3 * t]! * 3;
     const i1: number = sourceIndices[3 * t + 1]! * 3;
@@ -49,40 +55,61 @@ export function anchorLayerVertices(
     coords[base + 7] = cy;
     coords[base + 8] = cz;
     const bBase: number = t * 6;
-    bounds[bBase] = Math.min(ax, bx, cx);
-    bounds[bBase + 1] = Math.min(ay, by, cy);
-    bounds[bBase + 2] = Math.min(az, bz, cz);
-    bounds[bBase + 3] = Math.max(ax, bx, cx);
-    bounds[bBase + 4] = Math.max(ay, by, cy);
-    bounds[bBase + 5] = Math.max(az, bz, cz);
+    const loX: number = Math.min(ax, bx, cx);
+    const loY: number = Math.min(ay, by, cy);
+    const loZ: number = Math.min(az, bz, cz);
+    const hiX: number = Math.max(ax, bx, cx);
+    const hiY: number = Math.max(ay, by, cy);
+    const hiZ: number = Math.max(az, bz, cz);
+    bounds[bBase] = loX;
+    bounds[bBase + 1] = loY;
+    bounds[bBase + 2] = loZ;
+    bounds[bBase + 3] = hiX;
+    bounds[bBase + 4] = hiY;
+    bounds[bBase + 5] = hiZ;
+    if (loX < minX) minX = loX;
+    if (loY < minY) minY = loY;
+    if (loZ < minZ) minZ = loZ;
+    if (hiX > maxX) maxX = hiX;
+    if (hiY > maxY) maxY = hiY;
+    if (hiZ > maxZ) maxZ = hiZ;
     edgeSum +=
       Math.hypot(bx - ax, by - ay, bz - az) +
       Math.hypot(cx - bx, cy - by, cz - bz) +
       Math.hypot(ax - cx, ay - cy, az - cz);
   }
 
-  // Use a uniform spatial grid for large surfaces so lookup stays O(1) per vertex.
+  // Use a uniform spatial grid with collision-free 48-bit integer cell keys
+  // for large surfaces so lookup stays O(1) per vertex with zero string allocs.
   const useGrid: boolean = triCount > 32;
-  const cellSize: number = Math.max(edgeSum / (triCount * 3), 1e-4);
+  const span: number = Math.max(maxX - minX, maxY - minY, maxZ - minZ);
+  const cellSize: number = Math.max(edgeSum / (triCount * 3), span / 65535, 1e-4);
   const invCell: number = 1 / cellSize;
-  const grid: Map<string, number[]> = new Map();
+  const maxGx: number = Math.floor((maxX - minX) * invCell);
+  const maxGy: number = Math.floor((maxY - minY) * invCell);
+  const maxGz: number = Math.floor((maxZ - minZ) * invCell);
+  const grid: Map<number, number[]> = new Map();
   if (useGrid) {
     for (let t: number = 0; t < triCount; ++t) {
       const b: number = t * 6;
-      const x0: number = Math.floor(bounds[b]! * invCell);
-      const y0: number = Math.floor(bounds[b + 1]! * invCell);
-      const z0: number = Math.floor(bounds[b + 2]! * invCell);
-      const x1: number = Math.floor(bounds[b + 3]! * invCell);
-      const y1: number = Math.floor(bounds[b + 4]! * invCell);
-      const z1: number = Math.floor(bounds[b + 5]! * invCell);
-      for (let gx: number = x0; gx <= x1; ++gx)
-        for (let gy: number = y0; gy <= y1; ++gy)
+      const x0: number = Math.floor((bounds[b]! - minX) * invCell);
+      const y0: number = Math.floor((bounds[b + 1]! - minY) * invCell);
+      const z0: number = Math.floor((bounds[b + 2]! - minZ) * invCell);
+      const x1: number = Math.floor((bounds[b + 3]! - minX) * invCell);
+      const y1: number = Math.floor((bounds[b + 4]! - minY) * invCell);
+      const z1: number = Math.floor((bounds[b + 5]! - minZ) * invCell);
+      for (let gx: number = x0; gx <= x1; ++gx) {
+        const kx: number = gx * 4294967296;
+        for (let gy: number = y0; gy <= y1; ++gy) {
+          const kxy: number = kx + gy * 65536;
           for (let gz: number = z0; gz <= z1; ++gz) {
-            const key: string = `${gx},${gy},${gz}`;
+            const key: number = kxy + gz;
             const bucket: number[] | undefined = grid.get(key);
             if (bucket === undefined) grid.set(key, [t]);
             else bucket.push(t);
           }
+        }
+      }
     }
   }
 
@@ -122,18 +149,26 @@ export function anchorLayerVertices(
     }
 
     if (useGrid) {
-      const gx: number = Math.floor(px * invCell);
-      const gy: number = Math.floor(py * invCell);
-      const gz: number = Math.floor(pz * invCell);
-      for (let ox: number = -1; ox <= 1; ++ox)
-        for (let oy: number = -1; oy <= 1; ++oy)
-          for (let oz: number = -1; oz <= 1; ++oz) {
-            const bucket: number[] | undefined = grid.get(
-              `${gx + ox},${gy + oy},${gz + oz}`,
-            );
+      const gx: number = Math.floor((px - minX) * invCell);
+      const gy: number = Math.floor((py - minY) * invCell);
+      const gz: number = Math.floor((pz - minZ) * invCell);
+      const xLo: number = Math.max(0, gx - 1);
+      const xHi: number = Math.min(maxGx, gx + 1);
+      const yLo: number = Math.max(0, gy - 1);
+      const yHi: number = Math.min(maxGy, gy + 1);
+      const zLo: number = Math.max(0, gz - 1);
+      const zHi: number = Math.min(maxGz, gz + 1);
+      for (let nx: number = xLo; nx <= xHi; ++nx) {
+        const kx: number = nx * 4294967296;
+        for (let ny: number = yLo; ny <= yHi; ++ny) {
+          const kxy: number = kx + ny * 65536;
+          for (let nz: number = zLo; nz <= zHi; ++nz) {
+            const bucket: number[] | undefined = grid.get(kxy + nz);
             if (bucket !== undefined)
               for (const t of bucket) testTriangle(t);
           }
+        }
+      }
     }
     if (!useGrid || bestDistSq > 1e-8) {
       for (let t: number = 0; t < triCount; ++t) testTriangle(t);

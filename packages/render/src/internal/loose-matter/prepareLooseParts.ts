@@ -75,6 +75,8 @@ export function prepareLooseParts(
         ? null
         : prepareMatter(loose, { object, parts }, root, own),
   );
+  const hasDrawn: boolean = drawn.some((part): boolean => part !== null);
+  const toBody: THREE.Matrix4 = new THREE.Matrix4();
   return {
     learn: (blocks): void => {
       for (const [number, part] of drawn.entries())
@@ -83,9 +85,9 @@ export function prepareLooseParts(
       ): boolean => block.part === number));
     },
     write: ({ loose, cells }): void => {
-      if (drawn.every((part): boolean => part === null)) return;
+      if (!hasDrawn) return;
       if (object.matrixAutoUpdate) object.updateMatrix();
-      const toBody: THREE.Matrix4 = object.matrix.clone().invert();
+      toBody.copy(object.matrix).invert();
       for (const [number, part] of drawn.entries())
         part?.write(loose[number], cells[number] ?? null, toBody);
     },
@@ -257,6 +259,25 @@ function prepareMatter(
       geometry.setAttribute(name, new THREE.BufferAttribute(values, size));
     }
   }
+  const scratchPoint: THREE.Vector3 = new THREE.Vector3();
+  let hereBuffer: Float32Array = new Float32Array(0);
+  const cordRadius: number =
+    loose.type === "cord"
+      ? loose.flat?.thickness !== undefined
+        ? loose.flat.thickness / 2
+        : loose.radius
+      : 0;
+  let cachedSegmentCount: number = -1;
+  let cachedSegments: readonly number[] = [];
+  const capsuleRecord: {
+    points: Float32Array;
+    segments: ArrayLike<number>;
+    radius: number;
+  } | null =
+    loose.type === "cord"
+      ? { points: hereBuffer, segments: cachedSegments, radius: cordRadius }
+      : null;
+  let capsulesBound: boolean = false;
   return {
     learn: (blocks): void => {
       let cells: Uint32Array | null = null;
@@ -293,9 +314,16 @@ function prepareMatter(
         carried.write(null, null);
         return;
       }
-      const here: Float32Array = moved(points, toBody);
+      if (hereBuffer.length < points.length)
+        hereBuffer = new Float32Array(points.length);
+      const here: Float32Array =
+        hereBuffer.length === points.length
+          ? hereBuffer
+          : hereBuffer.subarray(0, points.length);
+      movedInto(points, toBody, scratchPoint, here);
       carried.write(here, cells);
-      if (made !== cells || count !== here.length / 3) build(cells, here);
+      const pointCount: number = here.length / 3;
+      if (made !== cells || count !== pointCount) build(cells, here);
       if (model) {
         mesh.castShadow = model.castShadow;
         mesh.receiveShadow = model.receiveShadow;
@@ -312,12 +340,24 @@ function prepareMatter(
       }
       const { position, normal }: THREE.NormalBufferAttributes = mesh.geometry.attributes;
       surface.place(here, position!.array as Float32Array, normal!.array as Float32Array);
-      if (loose.type === "cord")
-        bindCollisionCapsules(mesh, {
-          points: here,
-          segments: cells ?? cordSegments(loose, here.length / 3),
-          radius: loose.flat?.thickness !== undefined ? loose.flat.thickness / 2 : loose.radius,
-        });
+      if (capsuleRecord !== null && loose.type === "cord") {
+        let segments: ArrayLike<number>;
+        if (cells !== null) {
+          segments = cells;
+        } else {
+          if (pointCount !== cachedSegmentCount) {
+            cachedSegmentCount = pointCount;
+            cachedSegments = cordSegments(loose, pointCount);
+          }
+          segments = cachedSegments;
+        }
+        capsuleRecord.points = here;
+        capsuleRecord.segments = segments;
+        if (!capsulesBound) {
+          bindCollisionCapsules(mesh, capsuleRecord);
+          capsulesBound = true;
+        }
+      }
       position!.needsUpdate = true;
       normal!.needsUpdate = true;
       mesh.geometry.boundingBox = null;
@@ -419,12 +459,21 @@ function plainMaterial(
   return material;
 }
 
+/** Points in other axes, writing into a caller-owned output buffer. */
+function movedInto(
+  points: ArrayLike<number>,
+  by: THREE.Matrix4,
+  scratch: THREE.Vector3,
+  out: Float32Array,
+): void {
+  for (let first: number = 0; first < points.length; first += 3)
+    scratch.fromArray(points, first).applyMatrix4(by).toArray(out, first);
+}
+
 /** Points in other axes. */
 function moved(points: ArrayLike<number>, by: THREE.Matrix4): Float32Array {
   const out: Float32Array = new Float32Array(points.length);
-  const at: THREE.Vector3 = new THREE.Vector3();
-  for (let first: number = 0; first < points.length; first += 3)
-    at.fromArray(points, first).applyMatrix4(by).toArray(out, first);
+  movedInto(points, by, new THREE.Vector3(), out);
   return out;
 }
 

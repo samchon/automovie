@@ -108,12 +108,23 @@ export function prepareStagedLayers(
       surfaceOfLink(object, links, layer.link, matrixOfLink(still, layer.link).invert(), partsOf(layer))));
     const drawn: readonly IDrawn[] = layers.flatMap((layer, number): readonly IDrawn[] =>
       drawLayer(layer, surfaces[number]!, passing[number]!, rows));
+    const toObject: THREE.Matrix4 = new THREE.Matrix4();
+    const linkMatrix: THREE.Matrix4 = new THREE.Matrix4();
+    const linkPos: THREE.Vector3 = new THREE.Vector3();
+    const linkRot: THREE.Quaternion = new THREE.Quaternion();
+    const linkScale: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
     return (second, now): void => {
       if (object.matrixAutoUpdate) object.updateMatrix();
-      const toObject: THREE.Matrix4 = object.matrix.clone().invert();
+      toObject.copy(object.matrix).invert();
       for (const { link, mesh, rigid, draw } of drawn) {
         if (rigid) {
-          mesh.matrix.copy(toObject).multiply(matrixOfLink(now, link));
+          const offset: number = 7 * link;
+          linkMatrix.compose(
+            linkPos.fromArray(now, offset),
+            linkRot.fromArray(now, offset + 3),
+            linkScale,
+          );
+          mesh.matrix.copy(toObject).multiply(linkMatrix);
           mesh.matrixWorldNeedsUpdate = true;
         }
         draw(second);
@@ -138,6 +149,10 @@ export function prepareStagedLayers(
       about: id,
       message: `The matter "${id}" is not drawn, because its link has no drawn surface.`,
     });
+    const givenVolumes: readonly (readonly number[])[] | null =
+      by?.length === 0 && given.length > 0
+        ? given.map((one): readonly number[] => volumesOf(one, seconds))
+        : null;
     const made: ReturnType<typeof AutoMovieGeometrySurfaceLayer.prepare> = AutoMovieGeometrySurfaceLayer.prepare({
       ...surface,
       up: { x: up.x, y: up.y, z: up.z },
@@ -145,9 +160,15 @@ export function prepareStagedLayers(
       seconds,
       patches,
       // Matter that no solid takes off leaves by itself.
-      ...(by?.length === 0 && given.length > 0
-        ? { leaves: seconds.map((_, row): number =>
-            given.reduce((sum, one): number => sum + volumesOf(one, seconds)[row]!, 0)) }
+      ...(givenVolumes !== null
+        ? {
+            leaves: seconds.map((_, row): number => {
+              let sum: number = 0;
+              for (let g: number = 0; g < givenVolumes.length; ++g)
+                sum += givenVolumes[g]![row]!;
+              return sum;
+            }),
+          }
         : {}),
       lays: lays.map((lay): AutoMovieGeometrySurfaceLayer.ILay => ({
         radius: lay.radius,
@@ -236,6 +257,8 @@ export function prepareStagedLayers(
     const result: IDrawn[] = [];
     if (rigidTriangles.length > 0) {
       const compact = compactLayerSlice(positions, normals, indices, rigidTriangles);
+      const rigidCount: number = compact.sourceVertices.length;
+      const rigidDepths: Float32Array = new Float32Array(rigidCount);
       result.push(
         buildRigidLayer(
           id,
@@ -246,7 +269,9 @@ export function prepareStagedLayers(
           compact.indices,
           (second: number): Float32Array => {
             const full: Float32Array = read(second);
-            return Float32Array.from(compact.sourceVertices, (v): number => full[v]!);
+            for (let v: number = 0; v < rigidCount; ++v)
+              rigidDepths[v] = full[compact.sourceVertices[v]!]!;
+            return rigidDepths;
           },
         ),
       );
@@ -332,25 +357,34 @@ export function prepareStagedLayers(
       mesh.name = `${id}#layer`;
       mesh.userData[SURFACE_LAYER] = true;
       object.add(mesh);
-      let shown: Float32Array | null = null;
+      const shown: Float32Array = new Float32Array(count);
+      let hasShown: boolean = false;
+      const places: Float32Array = position.array as Float32Array;
+      const sourceVertices: readonly number[] = compact.sourceVertices;
       result.push({
         link,
         mesh,
         rigid: false,
         draw: (second): void => {
           const full: Float32Array = read(second);
-          const depths: Float32Array = Float32Array.from(
-            compact.sourceVertices,
-            (v): number => full[v]!,
-          );
-          if (shown && depths.every((depth, corner): boolean => depth === shown![corner]))
-            return;
-          shown = depths;
-          mesh.visible = depths.some((depth): boolean => depth > 0);
-          const places: Float32Array = position.array as Float32Array;
-          for (let at: number = 0; at < places.length; ++at) {
-            const depth: number = depths[Math.floor(at / 3)]!;
-            places[at] = basePos[at]! + (depth > 0 ? depth : -SUNK) * baseOffset[at]!;
+          let changed: boolean = !hasShown;
+          let visible: boolean = false;
+          for (let v: number = 0; v < count; ++v) {
+            const depth: number = full[sourceVertices[v]!]!;
+            if (depth > 0) visible = true;
+            if (!changed && depth !== shown[v]) changed = true;
+          }
+          if (!changed) return;
+          hasShown = true;
+          mesh.visible = visible;
+          for (let v: number = 0; v < count; ++v) {
+            const depth: number = full[sourceVertices[v]!]!;
+            shown[v] = depth;
+            const lift: number = depth > 0 ? depth : -SUNK;
+            const at: number = v * 3;
+            places[at] = basePos[at]! + lift * baseOffset[at]!;
+            places[at + 1] = basePos[at + 1]! + lift * baseOffset[at + 1]!;
+            places[at + 2] = basePos[at + 2]! + lift * baseOffset[at + 2]!;
           }
           position.needsUpdate = true;
           geometry.computeVertexNormals();
@@ -386,20 +420,34 @@ export function prepareStagedLayers(
     own(geometry);
     own(mesh.material as THREE.Material);
     object.add(mesh);
-    let shown: Float32Array | null = null;
+    const vertexCount: number = positions.length / 3;
+    const shown: Float32Array = new Float32Array(vertexCount);
+    let hasShown: boolean = false;
+    const places: Float32Array = position.array as Float32Array;
     return {
       link,
       mesh,
       rigid: true,
       draw: (second): void => {
         const depths: Float32Array = read(second);
-        if (shown && depths.every((depth, corner): boolean => depth === shown![corner])) return;
-        shown = depths;
-        mesh.visible = depths.some((depth): boolean => depth > 0);
-        const places: Float32Array = position.array as Float32Array;
-        for (let at: number = 0; at < places.length; ++at) {
-          const depth: number = depths[Math.floor(at / 3)]!;
-          places[at] = positions[at]! + (depth > 0 ? depth : -SUNK) * normals[at]!;
+        let changed: boolean = !hasShown;
+        let visible: boolean = false;
+        for (let v: number = 0; v < vertexCount; ++v) {
+          const depth: number = depths[v]!;
+          if (depth > 0) visible = true;
+          if (!changed && depth !== shown[v]) changed = true;
+        }
+        if (!changed) return;
+        hasShown = true;
+        mesh.visible = visible;
+        for (let v: number = 0; v < vertexCount; ++v) {
+          const depth: number = depths[v]!;
+          shown[v] = depth;
+          const lift: number = depth > 0 ? depth : -SUNK;
+          const at: number = v * 3;
+          places[at] = positions[at]! + lift * normals[at]!;
+          places[at + 1] = positions[at + 1]! + lift * normals[at + 1]!;
+          places[at + 2] = positions[at + 2]! + lift * normals[at + 2]!;
         }
         position.needsUpdate = true;
         geometry.computeVertexNormals();
