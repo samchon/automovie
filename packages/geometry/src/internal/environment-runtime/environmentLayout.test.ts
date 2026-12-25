@@ -595,6 +595,29 @@ test("what is too narrow for the agent is no ground, and the rest of its floor s
   assert.match(told[0]!, /height below zero/);
 });
 
+test("a floor hanging together in one corner after erosion parts into two walkable regions", () => {
+  const spaceId = "hall";
+  const polygon = [
+    [0, 0], [2, 0], [2, 1.5], [3.5, 1.5], [3.5, 3.5], [1.5, 3.5], [1.5, 2], [0, 2],
+  ].map(([x = 0, z = 0]) => ({ x, y: 0, z }));
+  const patch = environmentPatch(
+    "site",
+    spaceId,
+    { id: "pinch", kind: "floor", polygon, height: { kind: "constant", value: 0 } },
+    environmentFrame(),
+    true,
+  );
+  const told: string[] = [];
+  const { regions } = walkableRegions(
+    { patches: [patch], portals: [] },
+    spaceId,
+    { radius: 0.25, height: 1.7 },
+    (fault) => { told.push(fault.message); },
+  );
+  assert.deepEqual(told, []);
+  assert.deepEqual(regions.map((region) => region.id).sort(), ["site/pinch", "site/pinch#2"]);
+});
+
 test("surface finishes override material classes and disagreeing equal owners are ambiguous", (): void => {
   const point = { spaceId: "floor", x: 0.1, z: 0.1 };
   const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];

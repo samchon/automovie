@@ -81,11 +81,13 @@ export function boundCoveredRegions(
       if (last === undefined || apart(last, corner)) ring.push(corner);
     }
     while (ring.length > 1 && !apart(ring[0]!, ring.at(-1)!)) ring.pop();
-    const area: number = measureDoubledPlanarArea(ring);
-    if (ring.length < 3 || Math.abs(area) <= flatDoubledArea(ring, "x", "y"))
-      continue;
-    if (area > 0) outers.push({ ring, area });
-    else holes.push(ring);
+    for (const piece of partPinchedRing(ring)) {
+      const area: number = measureDoubledPlanarArea(piece);
+      if (piece.length < 3 || Math.abs(area) <= flatDoubledArea(piece, "x", "y"))
+        continue;
+      if (area > 0) outers.push({ ring: piece, area });
+      else holes.push(piece);
+    }
   }
   // A hole belongs to the smallest outer ring around it.
   outers.sort((a, b): number => a.area - b.area);
@@ -127,6 +129,20 @@ function partRepeatedCorners(walk: IRegionPoint[]): IRegionPoint[][] {
     );
     if (at !== -1) rings.push(open.splice(at));
     open.push(point);
+  }
+  return [...rings, open];
+}
+
+/** Part a rounded ring that returns within rounding to an earlier corner into separate rings. */
+function partPinchedRing(ring: readonly IAutoMovieVector2[]): IAutoMovieVector2[][] {
+  const rings: IAutoMovieVector2[][] = [];
+  const open: IAutoMovieVector2[] = [];
+  for (const corner of ring) {
+    const at: number = open.findIndex(
+      (prior: IAutoMovieVector2): boolean => !apart(prior, corner),
+    );
+    if (at !== -1) rings.push(open.splice(at));
+    open.push(corner);
   }
   return [...rings, open];
 }
