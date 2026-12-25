@@ -196,9 +196,9 @@ const LANDING: string = "landing";
 
 /** Who hangs from the edge gets a hand at the wrist, is drawn up over it in two heaves, and stands on top. */
 function hauledUp(): IStagedCase {
-  const HANGING = [150, 10] as const;
+  const OVERHEAD = [150, 10] as const;
   const bar = (side: AutoMovieBodySide) => ({ on: onPart(BAR, "bar"), radius: 0.0155, x: 0.3 * outOf(side) });
-  const hung = { arms: HANGING, hands: { left: {}, right: {} } } as const;
+  const hung = { arms: OVERHEAD, hands: { left: {}, right: {} } } as const;
   /** Drawn up, so far under where the hips stand on top. */
   const up = { ...hung, over: { y: EDGE } } as const;
   const onTop = (part: string, x: number, z: number, from: string, sets: string) => ({

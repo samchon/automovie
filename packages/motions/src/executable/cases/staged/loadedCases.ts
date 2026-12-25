@@ -11,7 +11,6 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
-import { barLift as lift } from "./barLift";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";

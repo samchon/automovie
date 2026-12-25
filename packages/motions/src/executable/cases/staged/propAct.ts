@@ -59,7 +59,7 @@ export namespace propAct {
   }
 
   /** All digits close on a thing as thick as a bottle, a handle or a wrist. */
-  export const WHOLE_HAND = propAct.WHOLE_HAND as const satisfies ITakes["closes"];
+  export const WHOLE_HAND = { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" } as const satisfies ITakes["closes"];
 
   /** Take a thing off its place and bring it where it is used: `contact`, `lifts` and `end`. */
   export function takes({ id, from, thing, grip, lies, base, arrives, loads = 0.15, closes = {}, holds = null, carry = null, stays = 0, clear = 0.03 }: ITakes): IAutoMovieStagingGroup {
