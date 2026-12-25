@@ -15,9 +15,10 @@ test("any product and quotient of the declared units undo each other", (): void 
 });
 
 test("a formula passes through units that have no name", (): void => {
-  // Force on each metre, then the energy over a square metre of it.
+  // Force on each metre (linear spring stiffness N/m = kg/s2), then the energy over a square metre of it.
   const line: string = combineModelUnits("N", "m", "/");
   assert.equal(line, "kg/s2");
+  assert.deepEqual(MODEL_UNIT_EXPONENTS["kg/s2"], [1, 0, -2, 0]);
   assert.equal(combineModelUnits(line, "m2", "*"), "J");
   assert.equal(combineModelUnits("N", "m2", "/"), "kg/m/s2");
   assert.equal(combineModelUnits("", "m", "/"), "1/m");

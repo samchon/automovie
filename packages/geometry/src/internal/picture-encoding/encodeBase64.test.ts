@@ -29,9 +29,9 @@ void test("matches Buffer across chunk boundaries with nonzero byte offsets and 
     for (let i: number = 0; i < length; ++i) slice[i] = (i * 37 + 13) & 0xff;
     let indexedReads: number = 0;
     const counted: Uint8Array = new Proxy(slice, {
-      get(target: Uint8Array, prop: string | symbol, receiver: unknown): unknown {
+      get(target: Uint8Array, prop: string | symbol): unknown {
         if (typeof prop === "string" && /^\d+$/.test(prop)) ++indexedReads;
-        const value: unknown = Reflect.get(target, prop, receiver);
+        const value: unknown = Reflect.get(target, prop, target);
         return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
       },
     });

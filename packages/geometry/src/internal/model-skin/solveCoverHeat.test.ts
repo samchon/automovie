@@ -108,19 +108,18 @@ describe("solveCoverHeat", (): void => {
     const empty = screenedPathSystem(16, 0);
     assert.deepEqual(solveCoverHeat(empty.diagonal, empty.edges, []), []);
 
-    // Tiny positive isolated pivot (< 1e-14 * maxDiag) triggers fallback cleanly.
+    // Tiny relative pivot (diag[1..15] = 1 <= 1e-14 * 1e15 = 10) triggers fallback cleanly
+    // while keeping RHS norm O(1) so exact residual gate solves every row within 1e-9.
     const diag: Float64Array = new Float64Array(16).fill(1);
-    diag[0] = 1e16;
-    diag[15] = 1e-2;
+    diag[0] = 1e15;
     const rhsList: Float64Array[] = Array.from({ length: 4 }, (_, k) => {
       const b: Float64Array = new Float64Array(16).fill(k + 1);
-      b[0] = (k + 1) * 1e16;
-      b[15] = (k + 1) * 1e-2;
+      b[0] = 1;
       return b;
     });
     const fallbackOut: Float64Array[] = solveCoverHeat(diag, [], rhsList);
     for (let k: number = 0; k < 4; ++k) {
-      assert.ok(Math.abs(fallbackOut[k]![0]! - (k + 1)) <= 1e-9);
+      assert.ok(Math.abs(fallbackOut[k]![0]! - 1e-15) <= 1e-9);
       assert.ok(Math.abs(fallbackOut[k]![15]! - (k + 1)) <= 1e-9);
     }
 

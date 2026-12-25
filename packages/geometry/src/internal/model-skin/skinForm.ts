@@ -85,16 +85,44 @@ export function skinForm(
   function joint(id: string): number {
     const index: number | undefined = palette.get(id);
     if (index !== undefined) return index;
-    const { element, forms, frame } = part(id);
+    const { element, forms, frame, nested, bend } = part(id);
     const form = forms[0];
-    if (element.id !== id || forms.length !== 1 || !form || element.shape.type === "skin" ||
-      (form.geometry.type === "mesh" && form.geometry.mesh.skin))
+    if (
+      element.id !== id ||
+      !form ||
+      nested !== undefined ||
+      bend !== undefined ||
+      element.shape.type === "skin" ||
+      forms.some(
+        (cell) =>
+          (cell.geometry.type === "mesh" && cell.geometry.mesh.skin) ||
+          !sameRigidFrame(cell.frame, form.frame),
+      )
+    )
       throw new RangeError(`Skin joint ${id} must name a single rigid part`);
     const next: number = skin.joints.length;
     palette.set(id, next);
-    skin.joints.push(id);
+    skin.joints.push(forms.length === 1 ? id : JSON.stringify([id, 0]));
     binds.push(compose(frame, form.frame));
     return next;
+  }
+
+  function sameRigidFrame(
+    a: IAutoMovieTransform,
+    b: IAutoMovieTransform,
+  ): boolean {
+    return (
+      a.translation.x === b.translation.x &&
+      a.translation.y === b.translation.y &&
+      a.translation.z === b.translation.z &&
+      a.rotation.x === b.rotation.x &&
+      a.rotation.y === b.rotation.y &&
+      a.rotation.z === b.rotation.z &&
+      a.rotation.w === b.rotation.w &&
+      a.scale.x === b.scale.x &&
+      a.scale.y === b.scale.y &&
+      a.scale.z === b.scale.z
+    );
   }
 
   function bind(

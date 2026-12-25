@@ -271,14 +271,16 @@ describe("pruneLoftComposition", () => {
       const got = readLoftSolid(pruned, qx, qy, qz, lim);
       expect(got).toEqual(ref);
     }
-    // Also verify exact weighted part provenance after nested, reflected pruning on `figure()`.
+    // Also verify exact weighted part provenance after nested, reflected pruning on `figure()`
+    // right on the blend surface between `trunk` (+4,0,0 r=10) and `trunk.right` (-4,0,0 r=10).
     const tree: ILoftComposition = figure();
-    const wide = pruneLoftComposition(tree, -4, 0, 0, 3, 3);
-    const narrow = wide && pruneLoftComposition(wide, -4.3, 0.2, -0.1, 1, 2);
+    const wide = pruneLoftComposition(tree, 0, 9, 0, 3, 3);
+    const narrow = wide && pruneLoftComposition(wide, 0.2, 9.1, -0.1, 1, 2);
     assert(narrow !== null);
-    const fullRead = readLoftComposition(tree, -4.3, 0.2, -0.1, 2);
-    const prunedRead = readLoftComposition(narrow, -4.3, 0.2, -0.1, 2);
+    const fullRead = readLoftComposition(tree, 0.2, 9.1, -0.1, 2);
+    const prunedRead = readLoftComposition(narrow, 0.2, 9.1, -0.1, 2);
     assert(fullRead !== null && prunedRead !== null);
+    expect(Math.abs(fullRead.distance)).toBeLessThan(2);
     expect(Math.abs(prunedRead.distance - fullRead.distance)).toBeLessThanOrEqual(ROUNDING);
     const weightsOf = (r: ILoftComposition.IReading): [string, number][] =>
       r.parts.map((e): [string, number] => [e.part.name, e.weight]).sort((a, b) => a[0].localeCompare(b[0]));
@@ -455,7 +457,8 @@ describe("pruneLoftComposition", () => {
     assert(sparsePruned !== null && sparsePruned.type === "part");
     expect(sparsePruned.leaves).toBeUndefined();
     expect(sparsePruned.reach).toBeUndefined();
-    expect(sparseReads).toBeLessThanOrEqual(68);
+    // Root descent (3) + bounded gather cap (64) + windLoftSolid/crossLoftSolid box checks (2) = 69.
+    expect(sparseReads).toBeLessThanOrEqual(69);
     expect(readLoftSolid(sparsePruned, 0, 0, 0, 1)).toEqual(readLoftSolid(sparseInput, 0, 0, 0, 1));
   });
 });

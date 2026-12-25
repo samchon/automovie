@@ -87,7 +87,7 @@ void test("encodes multi-block and Adler-NMAX boundary streams with exact CRC, i
     for (let i: number = 0; i < pixelBytes; ++i) slice[i] = (i * 53 + 7) & 0xff;
     const windows: [number, number][] = [];
     const tracked: Uint8Array = new Proxy(slice, {
-      get(target: Uint8Array, prop: string | symbol, receiver: unknown): unknown {
+      get(target: Uint8Array, prop: string | symbol): unknown {
         if (prop === "subarray") {
           return (start?: number, end?: number): Uint8Array => {
             const s: number = start ?? 0;
@@ -96,7 +96,7 @@ void test("encodes multi-block and Adler-NMAX boundary streams with exact CRC, i
             return target.subarray(s, e);
           };
         }
-        const value: unknown = Reflect.get(target, prop, receiver);
+        const value: unknown = Reflect.get(target, prop, target);
         return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
       },
     });

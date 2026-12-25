@@ -311,3 +311,71 @@ test("missing joints, detached bars, overlapping blends and deforming carriers a
   assert.throws(() => build([{ ...tube, after: { part: "other", steps: 1, reach: 1 } }],
     [a, b, { id: "other", shape: { type: "skin", tubes: [tube] } }]), /rigid/);
 });
+
+test("accepts multi-cell rigid parts sharing one frame as skin joints and binds to their first cell", (): void => {
+  const cuff: IAutoMovieModelElement = {
+    id: "cuff",
+    shape: {
+      type: "tube",
+      stations: [
+        { y: 0, outer: 0.08, inner: 0.06 },
+        { y: 0.14, outer: 0.08, inner: 0.06 },
+      ],
+    },
+  };
+  const palm: IAutoMovieModelElement = {
+    id: "palm",
+    shape: {
+      type: "extrusion",
+      outer: [{ center: { x: 0, y: 0 }, radii: { x: 0.07, y: 0.05 }, from: 0, to: 360 }],
+      holes: [[{ center: { x: 0, y: 0 }, radii: { x: 0.04, y: 0.03 }, from: 0, to: 360 }]],
+      depth: 0.1,
+    },
+  };
+  const fold: IAutoMovieModelShapeSkin["tubes"] = [
+    {
+      type: "sections",
+      sides: 8,
+      sections: [
+        {
+          at: { part: null, offset: { y: 0.12 } },
+          across: 0.07,
+          along: 0.07,
+          influences: [{ part: "cuff", weight: 1 }],
+        },
+        {
+          at: { part: null, offset: { y: 0.18 } },
+          across: 0.06,
+          along: 0.04,
+          influences: [{ part: "palm", weight: 1 }],
+        },
+      ],
+    },
+  ];
+  const record: IModelRecord = assembleTestModel({
+    id: "kote",
+    family: "armor",
+    name: "kote",
+    stands: false,
+    dimensions: {},
+    provenance: { models: {}, bands: {}, figures: {}, units: {} },
+    parts: [cuff, palm, { id: "skin", shape: { type: "skin", tubes: fold } }],
+    connections: [
+      { parent: { part: null }, child: { part: "cuff" } },
+      { parent: { part: null, offset: { y: 0.16 }, turn: { x: -90 } }, child: { part: "palm" } },
+    ],
+    sites: [],
+    joints: [{ id: "wrist", kind: "hinge", at: { part: null, offset: { y: 0.15 } }, carries: ["palm"], travel: 30 }],
+    materials: [],
+    images: [],
+    fragments: [],
+    lines: [],
+    physics: { mass: 1, material: "wood" },
+  });
+  const rest = drawing(record.scene.parts);
+  const verdict = validateModel({ model: record.scene });
+  if (!verdict.success) assert.fail(JSON.stringify(verdict.errors));
+  assert.deepEqual(rest.skin.joints, [JSON.stringify(["cuff", 0]), JSON.stringify(["palm", 0])]);
+  sameFrame(rest.skin.binds[0]!, record.scene.parts.find((p) => p.id === rest.skin.joints[0])!.transform!);
+  sameFrame(rest.skin.binds[1]!, record.scene.parts.find((p) => p.id === rest.skin.joints[1])!.transform!);
+});

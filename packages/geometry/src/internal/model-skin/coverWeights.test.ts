@@ -122,14 +122,31 @@ describe("coverWeights", () => {
         assert.ok(Math.abs(sum - 1) <= 1e-11, `vertex ${v} sum ${sum}`);
       }
     }
-    // Symmetric bars split weights symmetrically.
-    const sym = coverWeights(hull, triangles, [
-      [{ x: -0.5, y: 0, z: 0 }, { x: -0.2, y: 0, z: 0 }],
-      [{ x: 0.2, y: 0, z: 0 }, { x: 0.5, y: 0, z: 0 }],
-    ]);
+    // Bar-permutation symmetry on the box and exact X-reflection symmetry on a symmetric octahedron.
+    const barLeft: [IAutoMovieVector3, IAutoMovieVector3] = [{ x: -0.5, y: 0, z: 0 }, { x: -0.2, y: 0, z: 0 }];
+    const barRight: [IAutoMovieVector3, IAutoMovieVector3] = [{ x: 0.2, y: 0, z: 0 }, { x: 0.5, y: 0, z: 0 }];
+    const forward = coverWeights(hull, triangles, [barLeft, barRight]);
+    const swapped = coverWeights(hull, triangles, [barRight, barLeft]);
     for (let v: number = 0; v < hull.vertices.length; ++v) {
-      const p = hull.vertices[v]!;
-      const mirror = hull.vertices.findIndex(
+      assert.ok(Math.abs(forward[0]![v]! - swapped[1]![v]!) <= 1e-11);
+      assert.ok(Math.abs(forward[1]![v]! - swapped[0]![v]!) <= 1e-11);
+    }
+    const octHull = buildPhysicalHullFaces([
+      { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 },
+      { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: -1 },
+    ]);
+    const octIndex = new Map(octHull.vertices.map((v, i) => [v, i]));
+    const octTris: number[] = [];
+    for (const face of octHull.faces) {
+      const a: number = octIndex.get(face.loop[0]!)!;
+      for (let i: number = 1; i + 1 < face.loop.length; ++i)
+        octTris.push(a, octIndex.get(face.loop[i]!)!, octIndex.get(face.loop[i + 1]!)!);
+    }
+    const sym = coverWeights(octHull, octTris, [barLeft, barRight]);
+    for (let v: number = 0; v < octHull.vertices.length; ++v) {
+      const p = octHull.vertices[v]!;
+      const mirror = octHull.vertices.findIndex(
         (q) => Math.abs(q.x + p.x) < 1e-9 && Math.abs(q.y - p.y) < 1e-9 && Math.abs(q.z - p.z) < 1e-9,
       );
       assert.ok(mirror >= 0);
