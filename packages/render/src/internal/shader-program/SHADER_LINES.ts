@@ -1,9 +1,9 @@
 /**
- * The lines of three.js r187 that edits go to, each with the chunk that holds
- * it, or null for a line of the program itself. No other module knows a line of
- * its text.
+ * The lines of three.js shader chunks that edits go to, each with the chunk
+ * that holds it, or null for a line of the program itself. No other module
+ * knows a line of its text.
  *
- * @reference three.js r187, src/renderers/shaders and examples/jsm/lines/LineMaterial.js; https://github.com/mrdoob/three.js
+ * @reference [three.js](https://github.com/mrdoob/three.js): built-in shader chunks and line material anchors
  */
 export const SHADER_LINES = {
   normalSlopes: {

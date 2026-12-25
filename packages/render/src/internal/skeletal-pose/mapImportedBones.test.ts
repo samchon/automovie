@@ -49,7 +49,7 @@ describe("mapImportedBones", (): void => {
     ]);
   });
 
-  test("maps Blender and Mixamo aliases to their normalized slot", (): void => {
+  test("maps DCC and Mixamo aliases to their normalized slot", (): void => {
     const cases: readonly (readonly [string, string])[] = [
       ["Pelvis", "hips"],
       ["LeftForeArm", "leftLowerArm"],

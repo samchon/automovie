@@ -13,7 +13,7 @@ import { createSkinRest } from "./createSkinRest";
  * own order and, when typed, its own arrays. A geometry whose vertices all fit
  * in the attributes gets no texture.
  *
- * @reference Google Filament at `4955d40`, filament/src/components/RenderableManager.cpp (`processBoneIndicesAndWights`), Apache-2.0: the first influences lie in the vertex and the others in a texture of pairs that the vertex addresses by its first pair and their number. The form only; https://github.com/google/filament
+ * @reference [Filament](https://github.com/google/filament): the first influences lie in the vertex and the others in a texture of pairs that the vertex addresses by its first pair and their number
  */
 export function writeSkinAttributes(props: IWriteSkinAttributesProps): void {
   const { geometry, binding, width, own }: IWriteSkinAttributesProps = props;

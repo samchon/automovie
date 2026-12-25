@@ -21,8 +21,8 @@ import { writeGlslFloat as glsl } from "./writeGlslFloat";
  * as wide as a pixel, or a hundredth of the cosine near the camera, where a bare
  * pixel would show the triangles.
  *
- * @reference three-vrm 52e0060 (MIT, Copyright (c) 2019-2026 pixiv Inc.), packages/three-vrm-materials-mtoon/src/shaders/mtoon.frag, getShading and getDiffuse: a turned-away side and a cast shadow share one shade colour under one share of light; https://github.com/pixiv/three-vrm
- * @reference three.js r187 (MIT), src/renderers/shaders/ShaderChunk/gradientmap_pars_fragment.glsl.js: the step softened by the screen derivative; https://github.com/mrdoob/three.js
+ * @reference [three-vrm](https://github.com/pixiv/three-vrm): a turned-away side and a cast shadow share one shade colour under one share of light
+ * @reference [three.js](https://github.com/mrdoob/three.js): the step softened by the screen derivative
  * @param form What the mesh stands for.
  * @param steps Steps of light.
  * @param smoothed Whether the geometry carries averaged normals.

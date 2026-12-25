@@ -1,7 +1,8 @@
 /**
- * FFmpeg's names of the ITU-T H.273 colour values, which FFprobe reports too.
+ * Encoder and probe CLI names of the ITU-T H.273 colour values.
  *
- * @reference Rec. ITU-T H.273, tables 2 to 4; FFmpeg `libavutil/pixdesc.c`.
+ * @reference [Rec. ITU-T H.273](https://www.itu.int/rec/T-REC-H.273): tables 2
+ *   to 4, colour primaries, transfer characteristics and matrix coefficients
  */
 export const COLOR_NAMES: Readonly<
   Record<

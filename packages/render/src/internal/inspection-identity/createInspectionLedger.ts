@@ -8,7 +8,7 @@ import type { IInspectionLedger } from "./IInspectionLedger";
  * A change without declared effects is refused, so a forgotten declaration is
  * an error and never a reading of the changed scene.
  *
- * @reference OpenUSD, `pxr/imaging/hd/changeTracker.h`, `HdChangeTracker::RprimDirtyBits`: one bit for each kind of change, combined by OR.
+ * @reference [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD): one dirty bit per kind of change, combined by bitwise OR
  */
 export function createInspectionLedger(): IInspectionLedger {
   const known: number =

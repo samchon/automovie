@@ -21,7 +21,7 @@ import { readLightRay } from "./readLightRay";
  * axis, on surfaces and in the haze alike. three.js states `i` as the share
  * `1 - i / o` of the outer angle.
  *
- * @reference three.js r187, src/renderers/webgl/WebGLLights.js (`penumbraCos`) and getSpotAttenuation in lights_pars_begin.glsl.js; https://github.com/mrdoob/three.js
+ * @reference [three.js](https://github.com/mrdoob/three.js): spot cone penumbra cosine and attenuation
  */
 export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
   type: "spot",

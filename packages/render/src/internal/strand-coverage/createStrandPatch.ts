@@ -19,8 +19,8 @@ import { STRAND_OFFSET } from "./STRAND_OFFSET";
  *
  * @param part `solid` draws the pieces at least half a pixel wide and drops the
  *   others; `thin` draws those others.
- * @reference Embree (Apache-2.0), doc/src/api/rtcSetGeometryMaxRadiusScale.md: a curve's radius grows to a minimum width in pixels and its opacity falls by the same ratio; https://github.com/RenderKit/embree
- * @reference TressFX (MIT, Copyright (c) 2019 Advanced Micro Devices, Inc.), src/Shaders/TressFXStrands.hlsl and TressFXRendering.hlsl: strand edges moved out in clip space and blended by coverage; https://github.com/GPUOpen-Effects/TressFX
+ * @reference [Embree](https://github.com/RenderKit/embree): a curve's radius grows to a minimum width in pixels and its opacity falls by the same ratio
+ * @reference [TressFX](https://github.com/GPUOpen-Effects/TressFX): strand edges moved out in clip space and blended by coverage
  */
 export function createStrandPatch(
   part: "solid" | "thin",

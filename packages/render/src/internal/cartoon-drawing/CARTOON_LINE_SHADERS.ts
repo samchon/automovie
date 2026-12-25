@@ -87,7 +87,7 @@ const float MARK = 2.0;
  *
  * @reference Nienhaus and Döllner 2003, Edge-Enhancement: An Algorithm for Real-Time Non-Photorealistic Rendering, Journal of WSCG 11(2) 346-353: edges at discontinuities of depth and id pictures; https://dspace5.zcu.cz/handle/11025/1689
  * @reference Kang, Lee and Chui 2007, Coherent Line Drawing, NPAR 43-50: edge strength gathered along the direction of the line before the threshold; https://doi.org/10.1145/1274871.1274878
- * @reference MToon 42b0316 (MIT), MToon/Resources/Shaders/MToonCore.cginc:88-101: a line of screen width that thins beyond a distance; https://github.com/Santarh/MToon
+ * @reference [MToon](https://github.com/Santarh/MToon): a line of screen width that thins beyond a distance
  */
 export const CARTOON_LINE_SHADERS: Readonly<
   Record<"edges" | "hold" | "spread" | "stroke", string>

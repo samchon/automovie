@@ -25,8 +25,8 @@ import { signedTriangleArea2 } from "./signedTriangleArea2";
  * triangle names its mesh and vertices for GPU overlay transfer or
  * {@link followSurfaceGraphic}.
  *
- * @reference three.js 0.187.0 `examples/jsm/geometries/DecalGeometry.js` (MIT),
- *   which clips the triangles of a mesh to a projector box
+ * @reference [three.js](https://github.com/mrdoob/three.js): clipping mesh
+ *   triangles to a decal projector box
  *
  * @param source The object whose meshes may carry the graphic.
  * @param root The graphic's root under that object, in its reading frame.

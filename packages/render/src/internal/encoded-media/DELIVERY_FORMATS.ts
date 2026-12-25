@@ -12,9 +12,10 @@ const AAC = {
 /**
  * The delivery formats that ship.
  *
- * @reference Rec. ITU-R BT.2100-2, tables 2 and 9, for the PQ picture; Apple,
- *   "Apple ProRes White Paper", for the ProRes profiles; FFmpeg wiki, "Encode/
- *   H.264", "Encode/H.265" and "Encode/AV1", for the rate factors.
+ * @reference [Rec. ITU-R BT.2100-2](https://www.itu.int/rec/R-REC-BT.2100):
+ *   tables 2 and 9 for PQ video
+ * @reference [Apple ProRes White Paper](https://www.apple.com/final-cut-pro/docs/Apple_ProRes.pdf):
+ *   ProRes profile definitions
  */
 export const DELIVERY_FORMATS = {
   /** H.264 in MP4, which every present browser and hardware decoder plays. */

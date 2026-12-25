@@ -10,8 +10,6 @@ import { readProbedRatio } from "./readProbedRatio";
  * duration that the stream's clock cannot hold exactly is right on the nearest
  * tick; one that it can hold must be exact. Sound may last longer by the
  * samples its order allows.
- *
- * @reference FFmpeg, ffprobe documentation: `avg_frame_rate`, `time_base`, `duration_ts`, `pix_fmt`, `channel_layout`.
  */
 export function compareEncodedStream(
   path: string,

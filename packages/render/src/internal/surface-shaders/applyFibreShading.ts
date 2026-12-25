@@ -70,7 +70,7 @@ diffuseColor.a *= fibreShown( normal, normalize( vViewPosition ) );`,
  * Width of the glint of fibres without gloss and how much full gloss takes from it,
  * and what stays of a blended layer on the far side.
  *
- * @reference [Humanoit](https://github.com/azakhary/humanoit) (MIT), src/hair-studio/locks/optics.js, `width`, and render-shaders.js, `weight`
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): fibre sheen width and far-side blending weight
  */
 const MATT: number = 0.245;
 const GLOSS: number = 0.095;

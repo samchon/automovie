@@ -21,7 +21,7 @@ import { MASK_EDGE_UNIFORM } from "./MASK_EDGE_UNIFORM";
  * its own is left as it is. The patch is added once; the state is written at every
  * call, because a copy that follows its source loses it.
  *
- * @reference three.js r187, src/renderers/shaders/ShaderChunk/alphatest_fragment.glsl.js (MIT); https://github.com/mrdoob/three.js
+ * @reference [three.js](https://github.com/mrdoob/three.js): alpha-test edge softening by screen derivatives
  */
 export function softenMaskEdge(material: THREE.Material): void {
   if (

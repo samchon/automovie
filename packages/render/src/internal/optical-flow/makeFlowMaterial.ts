@@ -22,7 +22,7 @@ import { FLOW_DEPTH_RATIO } from "./FLOW_DEPTH_RATIO";
  * @param single Whether the surface is drawn from one side only. Its flow is
  *   then unknown too where it turns that side away, which shows as a mirrored
  *   neighbourhood of the point.
- * @reference Kubric, commit 63243f347584f034020a022cbb6258b201940ed4 (Apache-2.0), challenges/point_tracking/dataset.py `estimate_occlusion_by_depth_and_segment`; https://github.com/google-research/kubric
+ * @reference [Kubric](https://github.com/google-research/kubric): occlusion check by depth ratio and body segment across the four neighbouring pixel centres
  */
 export function makeFlowMaterial(single: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({

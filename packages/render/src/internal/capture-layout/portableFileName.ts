@@ -17,8 +17,8 @@ import { fileNameDigest } from "./fileNameDigest";
  * `Hero` and `hero` stay as written and meet where the file system ignores
  * letter case. `portableFileNames` keeps the names of one folder apart there.
  *
- * @reference Sindre Sorhus, filenamify 7.0.0 (MIT):
- *   https://github.com/sindresorhus/filenamify/blob/v7.0.0/filenamify.js
+ * @reference [filenamify](https://github.com/sindresorhus/filenamify):
+ *   portable path-component sanitization rules
  */
 export function portableFileName(text: string): string {
   const normal: string = text.normalize("NFC");

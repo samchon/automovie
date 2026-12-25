@@ -6,19 +6,16 @@ import type {
 /**
  * Warn of every run of drawn frames whose picture does not change.
  *
- * After FFmpeg n7.0, `libavfilter/vf_freezedetect.c`, `activate`: each frame is
- * compared with the first one of the open run, the run is a freeze when the
- * time from that frame to the first changed frame, or to the film's last one,
- * reaches the minimum duration, and the changed frame starts the next run. The
- * minimum is the filter's default. The filter's noise tolerance is for encoded
- * frames. These are compared before encoding, so equal means equal hashes. A
- * single frame repeats nothing and is never a freeze, however low the rate.
+ * Each frame is compared with the first one of the open run; the run is a
+ * freeze when the time from that frame to the first changed frame, or to the
+ * film's last one, reaches the minimum duration, and the changed frame starts
+ * the next run. Frames are compared before encoding, so equal means equal
+ * hashes. A single frame repeats nothing and is never a freeze, however low
+ * the rate.
  *
  * A freeze can be a fault, a beat the film holds still, or a subject outside
  * the frame. The pictures cannot tell them apart, so the cause stays unknown.
  *
- * @reference [FFmpeg](https://github.com/FFmpeg/FFmpeg): the rule of its freeze
- * detection, its principle alone
  * @param frames The drawn frames in film order.
  * @returns One warning for each freeze.
  */
