@@ -30,19 +30,6 @@ export function createHandgunArchetype(
   const { fullSize, compact, revolver, flintlock } = HANDGUN_MODELS;
   const g17 = HANDGUN_SIGHTS.g17!;
   const g19 = HANDGUN_SIGHTS.g19!;
-  const fixed: Partial<Record<Dimension, number>> = {};
-  if (params.length !== undefined) fixed.length = params.length;
-  if (params.height !== undefined) fixed.height = params.height;
-  if (params.width !== undefined) fixed.width = params.width;
-  if (params.sightRadius !== undefined) fixed.sightRadius = params.sightRadius;
-  if (params.triggerReach !== undefined)
-    fixed.triggerReach = params.triggerReach;
-  if (params.triggerTravel !== undefined)
-    fixed.triggerTravel = params.triggerTravel;
-  if (params.gripDepth !== undefined) fixed.gripDepth = params.gripDepth;
-  if (params.barrel !== undefined) fixed.barrel = params.barrel;
-  if (params.ball !== undefined) fixed.ball = params.ball;
-  if (params.mass !== undefined) fixed.mass = params.mass;
 
   const glockLimits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
     triggerTravel: authoredLimit("m", "Author-supplied pistol trigger travel"),
@@ -65,6 +52,10 @@ export function createHandgunArchetype(
     gripDepth: authoredLimit("m", "Author-supplied flintlock pistol grip depth"),
     mass: authoredLimit("kg", "Author-supplied flintlock pistol mass"),
     ball: authoredLimit("m", "Author-supplied flintlock pistol ball diameter"),
+  };
+  // It is aimed along its whole barrel.
+  const flintlockLaws: NonNullable<IAutoMovieModelOption<Dimension>["laws"]> = {
+    sightRadius: { operator: "*", left: { dimension: "barrel" }, right: 1 },
   };
   const rejectSights: Pick<IAutoMovieModelOption<Dimension>, "choices"> =
     params.sights !== undefined
@@ -102,7 +93,7 @@ export function createHandgunArchetype(
     family: "handgun",
     units: HANDGUN_UNITS,
     seed,
-    fixed,
+    fixed: params,
     choices: {
       frame: {
         value: params.frame,
@@ -218,25 +209,13 @@ export function createHandgunArchetype(
                 lightDragoon: {
                   figures: flintlock.lightDragoon,
                   limits: flintlockLimits,
-                  laws: {
-                    sightRadius: {
-                      operator: "*",
-                      left: { dimension: "barrel" },
-                      right: 1,
-                    },
-                  },
+                  laws: flintlockLaws,
                   ...rejectSights,
                 },
                 seaService: {
                   figures: flintlock.seaService,
                   limits: flintlockLimits,
-                  laws: {
-                    sightRadius: {
-                      operator: "*",
-                      left: { dimension: "barrel" },
-                      right: 1,
-                    },
-                  },
+                  laws: flintlockLaws,
                   ...rejectSights,
                 },
               },
@@ -248,7 +227,9 @@ export function createHandgunArchetype(
   };
 
   const rounds: number =
-    params.loaded === true ? HANDGUN_AMMUNITION[params.frame] : 0;
+    params.loaded === true
+      ? (params.load ?? HANDGUN_AMMUNITION[params.frame])
+      : 0;
   const build = { ...HANDGUN_ACTIONS_SIZES, ...params.build };
   const colors = { ...HANDGUN_COLORS, ...params.colors };
   return params.frame === "revolver"

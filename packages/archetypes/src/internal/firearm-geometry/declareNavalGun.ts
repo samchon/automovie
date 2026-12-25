@@ -33,10 +33,11 @@ export function declareNavalGun(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
   colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
-  own?: Partial<AutoMovieArchetypeCannon.INavalGunBuild>,
+  own?: AutoMovieArchetypeCannon.IOwnBuild<"navalGun">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const build = { ...CANNON_PIECES_SIZES, ...own };
-  const { carriage, tube, bottom, trunnion, vent, elevation, depression } = build;
+  const { tube, bottom, trunnion, vent, elevation, depression } = build;
+  const carriage = { ...CANNON_PIECES_SIZES.carriage, ...own?.carriage };
   const { wood } = colors;
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
@@ -125,12 +126,12 @@ export function declareNavalGun(
           IAutoMovieModelElement,
           Dimension
         > => ({
-          // As thick as the bore, from the tube's wall to the cheek's middle.
+          // From the tube's wall to the cheek's middle.
           id: pin.id,
           color: colors.tube,
           shape: {
             type: "strut",
-            radius: scaled(0.5, dim("bore")),
+            radius: scaled(0.5 * build.trunnionWidth, dim("bore")),
             from: seated(scaled(0.25 * pin.side * (1 + tube), dim("bore"))),
             to: seated(pin.side * (side - 0.5 * carriage.cheek)),
           },
@@ -159,7 +160,7 @@ export function declareNavalGun(
               to: {
                 part: null,
                 offset: {
-                  x: sum(beside, scaled(0.5 * truck.side, outer)),
+                  x: sum(beside, scaled(build.truckWidth * truck.side, outer)),
                   ...axle,
                 },
               },

@@ -31,10 +31,12 @@ export function declareSwivelGun(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
   colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
-  own?: Partial<AutoMovieArchetypeCannon.ISwivelGunBuild>,
+  own?: AutoMovieArchetypeCannon.IOwnBuild<"swivelGun">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const build = { ...CANNON_PIECES_SIZES, ...own };
-  const { swivel, tube, bottom, vent } = build;
+  const { tube, bottom, vent } = build;
+  const swivel = { ...CANNON_PIECES_SIZES.swivel, ...own?.swivel };
+  const radii = { ...CANNON_PIECES_SIZES.radii, ...own?.radii };
   const { iron } = colors;
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
@@ -51,7 +53,7 @@ export function declareSwivelGun(
         color: iron,
         shape: {
           type: "cylinder",
-          radius: scaled(0.5, outer),
+          radius: scaled(radii.pin, outer),
           height: swivel.pin,
         },
       },
@@ -71,7 +73,7 @@ export function declareSwivelGun(
           color: iron,
           shape: {
             type: "strut",
-            radius: scaled(0.25, outer),
+            radius: scaled(radii.arm, outer),
             from: top,
             to: {
               ...top,
@@ -96,7 +98,7 @@ export function declareSwivelGun(
         color: colors.wood,
         shape: {
           type: "strut",
-          radius: scaled(1 / 3, outer),
+          radius: scaled(radii.tiller, outer),
           from: { part: "tube", align: { y: "min" } },
           to: {
             part: "tube",
@@ -174,7 +176,7 @@ export function declareSwivelGun(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        aperture: scaled(2 / 3, outer),
+        aperture: scaled(2 * radii.tiller, outer),
         length: swivel.tiller,
       },
     ]),

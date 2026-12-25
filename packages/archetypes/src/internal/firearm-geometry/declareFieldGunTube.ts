@@ -5,30 +5,32 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
+import type { IFieldGunSizes } from "./IFieldGunSizes";
 import { declareBoredTube } from "./declareBoredTube";
 
 /**
- * The 6-pdr's bronze tube about its trunnions' axis, its muzzle toward `+Z`.
+ * A field gun's tube about its trunnions' axis, its muzzle toward `+Z`.
  *
- * Its centre of mass lies behind the trunnions by the measured preponderance,
+ * Its centre of mass lies behind the trunnions by its preponderance,
  * the weight its breech bears on a support at the rear of the base-ring. The
- * bore runs its read length into the breech.
+ * bore runs its own length into the breech.
  */
 export function declareFieldGunTube(
   location: IAutoMovieCompilerLocation | undefined,
-  shares: AutoMovieArchetypeCannon.IFieldGunBuild,
+  build: AutoMovieArchetypeCannon.IFieldGunBuild,
+  sizes: IFieldGunSizes,
   color: string,
 ): IAutoMovieModelDeclaration {
-  const front: number = FIELD_GUN_TUBE.trunnionToFace;
-  const ring: number = FIELD_GUN_TUBE.baseRing - front;
-  const end: number = FIELD_GUN_TUBE.whole - front;
+  const { tube } = build;
+  const front: number = tube.trunnionToFace;
+  const ring: number = tube.baseRing - front;
+  const end: number = sizes.length - front;
   const across: number =
-    0.5 * FIELD_GUN_TUBE.rimbases + FIELD_GUN_TUBE.trunnionLength;
-  const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
+    0.5 * tube.rimbases + tube.trunnionLength;
+  const breech: number = 0.5 * tube.breech;
   // Where a trunnion's round end meets the round wall above and below its axis.
   const wall: number =
-    0.5 * Math.sqrt(FIELD_GUN_TUBE.swell ** 2 - FIELD_GUN_TUBE.trunnion ** 2);
+    0.5 * Math.sqrt(tube.swell ** 2 - tube.trunnion ** 2);
   const forward = {
     facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
   } as const;
@@ -43,8 +45,8 @@ export function declareFieldGunTube(
         "breech",
         color,
         breech,
-        FIELD_GUN_TUBE.bore,
-        FIELD_GUN_TUBE.baseRing - FIELD_GUN_TUBE.boreLength,
+        sizes.bore,
+        tube.baseRing - tube.boreLength,
         ring,
       ),
       {
@@ -52,7 +54,7 @@ export function declareFieldGunTube(
         color,
         shape: {
           type: "strut",
-          radius: shares.cascabel * breech,
+          radius: build.cascabel * breech,
           from: { part: null, offset: { z: -end } },
           // Up to the base ring, where the breech starts.
           to: { part: "breech", align: { y: "min" } },
@@ -67,8 +69,8 @@ export function declareFieldGunTube(
           radii: "face",
           stations: [0, front].map((y) => ({
             y,
-            outer: 0.5 * FIELD_GUN_TUBE.swell,
-            inner: 0.5 * FIELD_GUN_TUBE.bore,
+            outer: 0.5 * tube.swell,
+            inner: 0.5 * sizes.bore,
           })),
         },
       },
@@ -78,7 +80,7 @@ export function declareFieldGunTube(
         color,
         shape: {
           type: "strut",
-          radius: 0.5 * FIELD_GUN_TUBE.trunnion,
+          radius: 0.5 * tube.trunnion,
           from: { part: null, offset: { x: side * wall } },
           to: { part: null, offset: { x: side * across } },
         },
@@ -92,14 +94,14 @@ export function declareFieldGunTube(
       { parent: { part: null, ...forward }, child: { part: "chase" } },
     ],
     physics: {
-      mass: FIELD_GUN_TUBE.mass,
+      mass: tube.mass,
       material: "composite",
       acoustic: "metal",
       balance: {
         at: {
           about: { part: null },
           support: { part: null, offset: { z: -ring } },
-          bears: FIELD_GUN_TUBE.preponderance,
+          bears: tube.preponderance,
         },
         against: ["breech", "cascabel"],
       },

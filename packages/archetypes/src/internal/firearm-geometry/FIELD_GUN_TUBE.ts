@@ -1,26 +1,12 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 
 /**
  * The 6-pdr bronze field gun's tube, Model 1839-1844, as the 1862 Ordnance
  * Manual gives it (p. 19), in metres, kilograms and degrees.
  */
 export const FIELD_GUN_TUBE: Readonly<
-  Record<
-    | "bore"
-    | "boreLength"
-    | "baseRing"
-    | "whole"
-    | "breech"
-    | "swell"
-    | "trunnion"
-    | "trunnionLength"
-    | "rimbases"
-    | "trunnionToFace"
-    | "mass"
-    | "preponderance"
-    | "vent",
-    number
-  >
+  AutoMovieArchetypeCannon.IFieldGunTube & Record<"bore" | "whole", number>
 > = {
   /**
    * The bore's diameter, 3.67 in.

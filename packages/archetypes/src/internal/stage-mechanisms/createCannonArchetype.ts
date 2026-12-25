@@ -24,33 +24,24 @@ export function createCannonArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const { siege10, coehorn24 } = CANNON_MODELS.mortar!;
-  const fixed: Partial<Record<Dimension, number>> = {};
-  if (params.length !== undefined) fixed.length = params.length;
-  if (params.trunnionHeight !== undefined)
-    fixed.trunnionHeight = params.trunnionHeight;
-  if (params.wheelDiameter !== undefined)
-    fixed.wheelDiameter = params.wheelDiameter;
-  if (params.track !== undefined) fixed.track = params.track;
-  if (params.recoil !== undefined) fixed.recoil = params.recoil;
-  if (params.ball !== undefined) fixed.ball = params.ball;
-  if (params.bore !== undefined) fixed.bore = params.bore;
-  if (params.frontWheelDiameter !== undefined)
-    fixed.frontWheelDiameter = params.frontWheelDiameter;
-  if (params.bedLength !== undefined) fixed.bedLength = params.bedLength;
-  if (params.bedWidth !== undefined) fixed.bedWidth = params.bedWidth;
-  if (params.mass !== undefined) fixed.mass = params.mass;
 
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "cannon",
     units: CANNON_UNITS,
     seed,
-    fixed,
+    fixed: params,
     choices: {
       kind: {
         value: params.kind,
         options: {
           fieldGun: {
-            bands: CANNON_BANDS.fieldGun,
+            choices: {
+              sizes: specimenChoice(
+                params.sizes,
+                CANNON_BANDS.fieldGun,
+                CANNON_UNITS,
+              ),
+            },
             limits: {
               recoil: authoredLimit("m", "Author-supplied field gun recoil run"),
             },
@@ -121,7 +112,7 @@ export function createCannonArchetype(
   const { location, id } = params;
   const colors = { ...CANNON_COLORS[params.kind], ...params.colors };
   if (params.kind === "fieldGun")
-    return declareFieldGun(location, id, draw, colors, params.build);
+    return declareFieldGun(params, draw, colors);
   if (params.kind === "navalGun")
     return declareNavalGun(location, id, draw, colors, params.build);
   return params.kind === "mortar"

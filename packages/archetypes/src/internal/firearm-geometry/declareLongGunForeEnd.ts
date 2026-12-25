@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { circleHole } from "../device-parts/circleHole";
 import { circleOutline } from "../device-parts/circleOutline";
 import { placeAt } from "../device-parts/placeAt";
 import type { ILongGunLockSizesRod } from "../stage-mechanisms/ILongGunLockSizesRod";
@@ -56,7 +57,7 @@ export function declareLongGunForeEnd(
         outer: circleOutline<Dimension>(radius),
         holes: [
           circleOutline<Dimension>(build.barrelRadius, { x: 0, y: rod.drop }),
-          circleOutline<Dimension>(CORNER * (rod.radius + rod.play), {
+          circleHole<Dimension>(rod.radius + rod.play, {
             x: 0,
             y: rod.drop - rod.below,
           }),
@@ -69,6 +70,3 @@ export function declareLongGunForeEnd(
 }
 
 type Dimension = AutoMovieArchetypeLongGun.Dimension;
-
-/** The sixteen sides of a round hole pass its circle when its corners stand off this share. */
-const CORNER: number = 1.02;

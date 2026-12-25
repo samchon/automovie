@@ -72,8 +72,8 @@ export namespace AutoMovieArchetypeHandgun {
     HANDGUN_AMMUNITION;
 
   /**
-   * The build's measures where the author gives none: all of it is authored. No
-   * source was read for them, and guns differ in each.
+   * The build's measures where the author gives none. The travel of a revolver's
+   * hammer is Colt's; all the rest is authored, as guns differ in each.
    */
   export const BUILD: Readonly<IBuild> = HANDGUN_ACTIONS_SIZES;
 
@@ -149,13 +149,16 @@ export namespace AutoMovieArchetypeHandgun {
     strap: { width: number; lap: number };
 
     /**
-     * The hammer spur's distance from its pivot, which turns the read travel at
+     * The hammer spur's distance from its pivot, which turns the travel at
      * the spur into the hammer's angle, the hammer's radius and the spur's reach
      * behind the backstrap.
      */
     spur: number;
     hammer: number;
     tip: number;
+
+    /** How far a revolver's hammer spur travels to half and to full cock, along its arc. */
+    hammerTravel: { half: number; full: number };
 
     /** The loading gate's size and its swing, degrees. */
     door: { thickness: number; height: number; length: number };
@@ -401,10 +404,12 @@ export namespace AutoMovieArchetypeHandgun {
     sights?: Sights;
 
     /**
-     * Whether the magazine is full, which adds its published mass; empty when
-     * absent.
+     * Whether it is loaded, which adds the mass of its rounds; empty when absent.
      */
     loaded?: boolean;
+
+    /** What a full load weighs, kilograms; its frame's in `AMMUNITION` when absent. */
+    load?: number;
 
     /**
      * `published` takes the read guns' figures and `specimen` the author's own,
@@ -419,7 +424,7 @@ export namespace AutoMovieArchetypeHandgun {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
-    /** The model's id, unique in a scene; `handgun` when absent. */
+    /** The model's id, unique in a scene; the frame when absent. */
     id?: string;
   }
 

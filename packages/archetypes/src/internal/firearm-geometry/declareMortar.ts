@@ -26,7 +26,7 @@ export function declareMortar(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
   colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
-  own?: Partial<AutoMovieArchetypeCannon.IMortarBuild>,
+  own?: AutoMovieArchetypeCannon.IOwnBuild<"mortar">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const { tube, bottom, vent, mortar, bed, laid } = {
     ...CANNON_PIECES_SIZES,

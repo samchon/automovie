@@ -13,7 +13,6 @@ import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { neverBack } from "../rig-ties/neverBack";
-import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
@@ -235,8 +234,8 @@ export function declareRevolver(
           align: { z: "min" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        // The spur's read travel along its arc about the pivot.
-        travel: { arc: HANDGUN_ACTIONS_HAMMER.full, radius: e.spur },
+        // The spur's travel along its arc about the pivot.
+        travel: { arc: e.hammerTravel.full, radius: e.spur },
         carries: ["hammer"],
       },
       {
@@ -292,7 +291,7 @@ export function declareRevolver(
           "hammer",
           "trigger",
           scaled(e.release, { dimension: "triggerTravel" }),
-          [cocked(HANDGUN_ACTIONS_HAMMER.half), cocked(HANDGUN_ACTIONS_HAMMER.full)],
+          [cocked(e.hammerTravel.half), cocked(e.hammerTravel.full)],
         ),
         {
           // The hand on the hammer pushes the next tooth of the ratchet, and
@@ -303,7 +302,7 @@ export function declareRevolver(
           follower: { of: "cylinder" },
           rows: [
             { leader: 0, follower: 0 },
-            { leader: cocked(HANDGUN_ACTIONS_HAMMER.full), follower: turned(1) },
+            { leader: cocked(e.hammerTravel.full), follower: turned(1) },
           ],
           oneWay: { toward: "greater", pitch: turned(1) },
         },

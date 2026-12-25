@@ -1,8 +1,12 @@
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
+import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
+import { FIELD_GUN_SERVICE } from "./FIELD_GUN_SERVICE";
+import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
 
 /**
- * Authored shares for the parts of the 6-pdr field gun without a
- * published figure.
+ * The 6-pdr field gun's build: its read figures, and authored shares for the
+ * parts without one.
  *
  * - `cascabel`: the cascabel's knob radius as a share of the base-ring's.
  * - `stockDepth`: the stock's depth as a share of its width, the
@@ -22,4 +26,8 @@ export const FIELD_GUN_SHARES: Readonly<AutoMovieArchetypeCannon.IFieldGunBuild>
   nave: 3,
   naveLength: 3,
   handspike: 0.5,
+  tube: FIELD_GUN_TUBE,
+  carriage: FIELD_GUN_CARRIAGE,
+  screw: FIELD_GUN_SCREW,
+  service: FIELD_GUN_SERVICE,
 };

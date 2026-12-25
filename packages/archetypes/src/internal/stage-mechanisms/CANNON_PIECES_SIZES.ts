@@ -20,6 +20,8 @@ export const CANNON_PIECES_SIZES: Readonly<
   tube: 2,
   bottom: 1,
   trunnion: 0.1,
+  trunnionWidth: 1,
+  truckWidth: 0.5,
   carriage: {
     length: 1.8,
     width: 0.9,
@@ -35,4 +37,5 @@ export const CANNON_PIECES_SIZES: Readonly<
   bed: 0.4,
   laid: 45,
   swivel: { pin: 0.15, arm: 0.12, spread: 0.12, tilt: 30, tiller: 0.4 },
+  radii: { pin: 0.5, arm: 0.25, tiller: 1 / 3 },
 };

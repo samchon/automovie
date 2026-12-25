@@ -401,7 +401,7 @@ export namespace AutoMovieArchetypeLongGun {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
-    /** The model's id, unique in a scene; `longGun` when absent. */
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
   }
 

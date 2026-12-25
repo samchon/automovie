@@ -6,7 +6,7 @@ import type {
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
-import { circleOutline } from "../device-parts/circleOutline";
+import { circleHole } from "../device-parts/circleHole";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IStagePeriodGunBuild } from "../stage-prop-geometry/IStagePeriodGunBuild";
 import type { IStagePeriodGunSizes } from "../stage-prop-geometry/IStagePeriodGunSizes";
@@ -117,7 +117,7 @@ export function declarePeriodGun<Id extends string>(
             channel === undefined
               ? []
               : [
-                  circleOutline<Dimension>(CORNER * channel.radius, {
+                  circleHole<Dimension>(channel.radius, {
                     x: 0,
                     y: -channel.below - fore,
                   }),
@@ -245,6 +245,3 @@ export function declarePeriodGun<Id extends string>(
 }
 
 type Dimension = StagePeriodGunConstructionDimension;
-
-/** The sixteen sides of a round hole pass its circle when its corners stand off this share. */
-const CORNER: number = 1.02;

@@ -54,14 +54,11 @@ export function createLongGunArchetype(
     ...params.build,
   };
   const colors = { ...LONG_GUN_COLORS, ...params.colors };
-  const fixed: Partial<Record<Dimension, number>> = {};
-  for (const key of Object.keys(LONG_GUN_UNITS) as Dimension[])
-    if (params[key] !== undefined) fixed[key] = params[key];
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "longGun",
     units: LONG_GUN_UNITS,
     seed,
-    fixed,
+    fixed: params,
     choices: {
       kind: {
         value: kind,

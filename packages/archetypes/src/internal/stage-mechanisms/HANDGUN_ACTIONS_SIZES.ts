@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
+import { HANDGUN_ACTIONS_HAMMER } from "./HANDGUN_ACTIONS_HAMMER";
 
 /** Authored places and sizes of a handgun's build. */
 export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> = {
@@ -32,6 +33,7 @@ export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> =
   strap: { width: 0.014, lap: 0.01 },
   spur: 0.045,
   hammer: 0.004,
+  hammerTravel: HANDGUN_ACTIONS_HAMMER,
   tip: 0.015,
   door: { thickness: 0.004, height: 0.0128, length: 0.015 },
   gate: 90,

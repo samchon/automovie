@@ -1113,6 +1113,35 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
 
+  "implement-cannon-own-field-gun": {
+    create: () =>
+      AutoMovieArchetypeCannon.create({
+        kind: "fieldGun", sizes: "specimen",
+        length: 1.9, bore: 0.12, ball: 0.116, mass: 1080,
+        trunnionHeight: 1.15, wheelDiameter: 1.4, track: 1.6, recoil: 1.4,
+        build: {
+          tube: { baseRing: 1.7, boreLength: 1.6, trunnionToFace: 0.95, breech: 0.28, swell: 0.24, mass: 540 },
+          carriage: { spokes: 13, wheelMass: 85 },
+        },
+      }),
+    promises: [
+      ...placedAt("muzzle", { x: 0, y: 1.15, z: 0.95 - 0.0127 }),
+      ...placedAt("leftWheel", { x: 0.8, y: 1.4, z: 0 }),
+      {
+        name: "the whole gun weighs what its author states",
+        read: { type: "mass" },
+        equals: 1080,
+        within: 1e-6,
+      },
+      {
+        name: "a ball of its own size rolls down its bore",
+        read: { type: "size", site: "muzzle", of: "depth" },
+        equals: 1.6,
+        within: 1e-9,
+      },
+    ],
+  },
+
   "implement-cannon-small-naval-gun": {
     create: () =>
       AutoMovieArchetypeCannon.create({
