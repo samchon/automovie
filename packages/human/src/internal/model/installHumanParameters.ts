@@ -55,6 +55,47 @@ export function installHumanParameters(
     name: "human.parameterRig",
     execute: (_context, key) => humanParameterRig(key.input),
   });
+  const admittedParameters = registry.register<
+    IAdmitInput, IParameters, IAutoMovieModelReader.Finding
+  >({
+    name: "human.admittedParameters",
+    execute: (_context, { input: { body: bodyInput, anatomy, head, extremities } }) => {
+      // The age, the posture and the ranges of the joints stay as they were stated.
+      const known: IParameters["body"] = {
+        ...bodyInput,
+        anatomy: humanSkinMeasurements(withoutEstimatedLimbs(anatomy, extremities)),
+      };
+      const stated: IParameters = {
+        body: known,
+        ...completeHumanMeasures({ body: known, head, extremities }),
+      };
+      const sexless: readonly IAutoMovieHumanError[] = known.anatomy.sex !== undefined ? [] : [
+        humanParameterError("measurement", "$.body.anatomy.sex", "female or male",
+          "The person's sex is not stated. Every absent measure is that of a woman.")];
+      // A measure that cannot be read is mended here. A contradiction among
+      // readable measures is settled by the smallest change instead.
+      const read = admitHumanParameters(stated);
+      const unread: readonly IAutoMovieHumanError[] =
+        read.success || read.errors.every(({ kind }) => kind === "constraint") ? [] : read.errors;
+      const settledInput: IParameters =
+        read.value !== null && (read.success || unread.length) ? read.value.parameters : stated;
+      const { measures, findings } = settleHumanMeasures(
+        settledInput,
+        HUMAN_MEASURE_LAWS, predictHumanMeasures,
+      );
+      const admitted =
+        findings.length === 0 && measures === settledInput && read.value !== null && (read.success || unread.length === 0)
+          ? read
+          : admitHumanParameters(measures);
+      if (admitted.value === null)
+        return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
+      return humanResult("human.skinPreparation", {
+        success: true, value: admitted.value.parameters,
+        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(admitted.value.parameters), ...(admitted.success ? [] : admitted.errors)]
+          .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
+      });
+    },
+  });
   return {
     stations(context, member, posture) {
       const bones = member.child("bones");
@@ -91,37 +132,18 @@ export function installHumanParameters(
         prior: member.field("prior")?.value,
       } });
       if (!anatomy.success) return anatomy;
-      // The age, the posture and the ranges of the joints stay as they were stated.
-      const known: IParameters["body"] = {
-        ...parameters.child("body")!.value,
-        anatomy: humanSkinMeasurements(withoutEstimatedLimbs(anatomy.value, parameters.child("extremities")?.value)),
-      };
-      const stated: IParameters = {
-        body: known,
-        ...completeHumanMeasures({
-          body: known, head: parameters.child("head")?.value, extremities: parameters.child("extremities")?.value,
-        }),
-      };
-      const sexless: readonly IAutoMovieHumanError[] = known.anatomy.sex !== undefined ? [] : [
-        humanParameterError("measurement", "$.body.anatomy.sex", "female or male",
-          "The person's sex is not stated. Every absent measure is that of a woman.")];
-      // A measure that cannot be read is mended here. A contradiction among
-      // readable measures is settled by the smallest change instead.
-      const read = admitHumanParameters(stated);
-      const unread: readonly IAutoMovieHumanError[] =
-        read.success || read.errors.every(({ kind }) => kind === "constraint") ? [] : read.errors;
-      const { measures, findings } = settleHumanMeasures(
-        read.value !== null && (read.success || unread.length) ? read.value.parameters : stated,
-        HUMAN_MEASURE_LAWS, predictHumanMeasures,
-      );
-      const admitted = admitHumanParameters(measures);
-      if (admitted.value === null)
-        return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
-      return withHumanWarnings(anatomy.warnings, humanResult("human.skinPreparation", {
-        success: true, value: admitted.value.parameters,
-        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(admitted.value.parameters), ...(admitted.success ? [] : admitted.errors)]
-          .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
-      }));
+      const result = admittedParameters(context, { input: {
+        body: parameters.child("body")!.value,
+        anatomy: anatomy.value,
+        head: parameters.child("head")?.value,
+        extremities: parameters.child("extremities")?.value,
+      } });
+      if (!result.success) return result;
+      return withHumanWarnings<
+        IParameters,
+        IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+        null
+      >(anatomy.warnings, result);
     },
   };
 }
@@ -153,6 +175,13 @@ type IResult<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAuto
 interface IBody {
   readonly anatomy: IAutoMovieHumanBodyAnatomy;
   readonly prior: IAutoMovieHumanSurveyPrior | undefined;
+}
+
+interface IAdmitInput {
+  readonly body: IAutoMovieHumanInput.IParameters["body"];
+  readonly anatomy: IAutoMovieModelProducts.IAnthropometry;
+  readonly head: IAutoMovieHumanInput.IParameters["head"];
+  readonly extremities: IAutoMovieHumanInput.IParameters["extremities"];
 }
 
 interface IQueries {
