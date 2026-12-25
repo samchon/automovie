@@ -89,7 +89,7 @@ export function chooseSpans(
       (a: IFinding, b: IFinding): IFinding => (b.weight > a.weight ? b : a),
     );
     const targets: number[] = Array.from(statements)
-      .flatMap((number: number): readonly number[] => targetSeconds(props, staging.statements[number]!))
+      .flatMap((number: number): readonly number[] => targetSeconds(props, staging.statements[number]!, number))
       .filter((second: number): boolean => second >= violated.start && second <= violated.end);
     // Include target moments of goals, keys, and point paths acting on bodies in this span
     // (or read by its open statements) whose roots/coordinates are decided outside `open.unknowns`,
@@ -115,7 +115,7 @@ export function chooseSpans(
           )
         )
           continue;
-        for (const second of targetSeconds(props, one))
+        for (const second of targetSeconds(props, one, number))
           if (second >= violated.start && second <= violated.end)
             targets.push(second);
       }

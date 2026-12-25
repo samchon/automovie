@@ -146,6 +146,12 @@ export namespace AutoMovieKinematicsBaseChecking {
 
     /** Its attitude in the world, or `null` when it is open. */
     readonly attitude: IAutoMovieStagedCurve | null;
+
+    /**
+     * Seconds at which a declared way passes sharp corners or pace-acceleration knees, rising.
+     * Absent, corners and acceleration knees are read from its curves.
+     */
+    readonly bends?: Float64Array;
   }
 
   /** What was found. */

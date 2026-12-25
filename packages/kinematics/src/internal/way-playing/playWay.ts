@@ -1,4 +1,8 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStaging,
@@ -126,6 +130,7 @@ export function playWay(props: {
       place: played.place,
       attitude: played.attitude,
       bends: bendsOf(interval, progress),
+      passes: passesOf(interval, laid, progress),
       slower,
     },
   };
@@ -271,3 +276,105 @@ function bendsOf(
   );
   return Float64Array.of(interval.start, ...inner, interval.end);
 }
+
+/**
+ * Seconds between both ends at which the progress passes a sharp corner or a
+ * piecewise bang-bang acceleration-to-braking knee, rising. Smooth interior waypoints
+ * and dense timing grids are omitted so curved arcs are not over-seeded.
+ */
+function passesOf(
+  interval: IAutoMovieMotionInterval,
+  laid: AutoMovieKinematicsPathLaying.ILaid,
+  progress: IAutoMovieStagedCurve,
+): Float64Array {
+  const { times, coefficients } = progress;
+  const found: number[] = [];
+  // Include the acceleration-to-braking knee only on simple 2- or 3-piece bang-bang profiles.
+  if (times.length <= 4) {
+    for (let pace: number = 1; pace < times.length - 1; ++pace) {
+      const prevSpan: number = times[pace]! - times[pace - 1]!;
+      if (prevSpan <= 0) continue;
+      const aL: number = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(
+        coefficients,
+        4 * (pace - 1),
+        prevSpan,
+      );
+      const aR: number = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(
+        coefficients,
+        4 * pace,
+        0,
+      );
+      if (aL > 1e-6 && aR < -1e-6)
+        found.push(interval.start + times[pace]!);
+    }
+  }
+  const raw: number[] = [];
+  for (const u of laid.corners)
+    if (u > PASS_ROUNDING && u < 1 - PASS_ROUNDING) raw.push(u);
+  if (raw.length > 0) {
+    raw.sort((a, b) => a - b);
+    const params: number[] = [];
+    for (const u of raw)
+      if (params.length === 0 || u - params.at(-1)! > PARAM_TOLERANCE)
+        params.push(u);
+    const span: number = Math.max(1, times.at(-1)! - times[0]!);
+    for (let pace: number = 0; pace < times.length - 1; ++pace) {
+      const length: number = times[pace + 1]! - times[pace]!;
+      if (length <= 0) continue;
+      const at = (u: number): number =>
+        AutoMovieGeometryCubicPieceOperations.cubicValue(
+          coefficients,
+          4 * pace,
+          u,
+        );
+      const turns: readonly number[] = [
+        0,
+        ...AutoMovieGeometryCubicPieceOperations.cubicTurns(
+          coefficients,
+          4 * pace,
+          0,
+          length,
+        ),
+        length,
+      ];
+      for (let turn: number = 1; turn < turns.length; ++turn) {
+        const low: number = turns[turn - 1]!;
+        const high: number = turns[turn]!;
+        const first: number = at(low);
+        const last: number = at(high);
+        for (const knot of params) {
+          if (Math.abs(first - knot) <= PARAM_TOLERANCE)
+            found.push(interval.start + times[pace]! + low);
+          else if (Math.abs(last - knot) <= PARAM_TOLERANCE)
+            found.push(interval.start + times[pace]! + high);
+          else if (first < knot !== last < knot)
+            found.push(
+              interval.start +
+                times[pace]! +
+                AutoMovieGeometryMath.bracketedBisection(
+                  (u: number): boolean => at(u) < knot === first < knot,
+                  low,
+                  high,
+                  1e-15 * span,
+                ),
+            );
+        }
+      }
+    }
+  }
+  found.sort((a, b) => a - b);
+  const out: number[] = [];
+  for (const second of found) {
+    if (
+      second <= interval.start + PASS_ROUNDING ||
+      second >= interval.end - PASS_ROUNDING
+    )
+      continue;
+    if (out.length === 0 || second - out.at(-1)! > PASS_ROUNDING)
+      out.push(second);
+  }
+  return Float64Array.from(out);
+}
+
+const PASS_ROUNDING = 1e-9;
+const PARAM_TOLERANCE = 1e-12;

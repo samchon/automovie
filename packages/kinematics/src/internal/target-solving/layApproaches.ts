@@ -602,9 +602,14 @@ function layOnce(
       second === life.start
         ? (starts.value!.bodies.find((one) => one.body === body) ?? null)
         : null;
-    const rates: Float64Array | null = stands
-      ? new Float64Array(values.length)
-      : ((begun ?? own).rates?.slice() ?? null);
+    const hasTargetRates: boolean =
+      posed !== undefined &&
+      posed.rates !== null &&
+      posed.rates.some((rate) => rate !== 0);
+    const rates: Float64Array | null =
+      stands && !hasTargetRates
+        ? new Float64Array(values.length)
+        : ((begun ?? own).rates?.slice() ?? null);
     // A coordinate that has rolled until now goes on from where that has led it.
     const played: IAutoMovieResolvedPose.IBody = before.value.bodies[0]!;
     const above: ReturnType<typeof sumAdded> = sumAdded(

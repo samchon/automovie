@@ -42,7 +42,7 @@ export function listArrivals(
   const { second, knot }: IPosedTarget = targets[index]!;
   const led: IAutoMovieResolvedPose = lessAdded(added, knot.pose, second);
   const arrivals: IArrival[] = [];
-  for (const { body, freedom, start, paced, meets } of plans) {
+  for (const { body, freedom, start, stands, paced, meets } of plans) {
     if (paced !== null) continue;
     const place: number = meets.findIndex(({ target }) => target === index);
     if (place === -1) continue;
@@ -98,7 +98,7 @@ export function listArrivals(
     const value: number = knot.pose.bodies.find(
       (one) => one.body === body,
     )!.values[freedom]!;
-    if (isBeginStated && way !== 0) {
+    if ((isBeginStated || stands) && way !== 0) {
       const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> =
         time.share === null
           ? earliestShare(

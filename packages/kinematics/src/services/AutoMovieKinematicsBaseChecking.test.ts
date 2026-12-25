@@ -389,7 +389,7 @@ interface IStood {
   readonly last?: ILast;
 
   /** Where the frames of some statements have to be, by the id of the statement. */
-  readonly wanted?: readonly (Pick<AutoMovieKinematicsBaseChecking.IWanted, "place"> & { readonly id: string })[];
+  readonly wanted?: readonly (Pick<AutoMovieKinematicsBaseChecking.IWanted, "place" | "bends"> & { readonly id: string })[];
 
   /** How often the rack turns about `+Z` in the first 6 seconds. Nothing bears it then. */
   readonly turns?: number;
@@ -489,7 +489,7 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
     }],
   }));
   const asked: Pick<IProps, "pieces" | "masses" | "wanted" | "forces" | "loose"> = {
-    pieces, masses, wanted: wanted.map(({ id, place }) => ({ statement: numberOf(id), target: 0, place, attitude: null })), ...(forces === undefined ? {} : { forces }),
+    pieces, masses, wanted: wanted.map(({ id, place, bends }) => ({ statement: numberOf(id), target: 0, place, attitude: null, ...(bends === undefined ? {} : { bends }) })), ...(forces === undefined ? {} : { forces }),
     ...(loose === undefined ? {} : {
       loose: schedule.phases.map((_, phase) => ({ phase, bodies: Int32Array.from(loose.bodies), relations: Int32Array.from(loose.relations, numberOf) })),
     }),
@@ -874,6 +874,47 @@ describe("What is asked between two frames", (): void => {
     const [, addition] = asked;
     const both = stand({ out: 0.4, statements: [addition!, { ...addition!, id: "beside" } as IAutoMovieStagingStatement], wanted: [{ id: "draws", place: way(0) }] });
     assert.deepEqual([of("beside", both).violations.length, of("beside", both).untested.length], [0, 0]);
+  });
+
+  test("the span of a violated declared way seeds its bend seconds", (): void => {
+    const path: IAutoMovieStagingStatement = {
+      type: "path", id: "draws", during: during(20, 40), pace: { type: "fastest" },
+      course: {
+        type: "points", frame: hand, in: { type: "world" }, attitude: { type: "free" },
+        points: [{ place: { x: 0, y: 1, z: 0 } }, { place: { x: 0.2, y: 1, z: 0 }, corner: true }, { place: { x: 0.4, y: 1, z: 0.2 } }],
+      },
+    };
+    const withBends = stand({
+      out: 0,
+      statements: [path],
+      wanted: [{ id: "draws", place: curve("place", [[0.02, 0, 0, 0], [1, 0, 0, 0], [0.02, 0, 0, 0]]), bends: Float64Array.of(25, 33) }],
+    });
+    assert.equal(withBends.spans.length, 1);
+    assert.deepEqual([...withBends.spans[0]!.seconds], [20, 25, 33, 40]);
+
+    // Without explicit bends, a corner halt (v = 0, a != 0) on the wanted curve is still seeded.
+    const cornerCurve: IAutoMovieStagedCurve = {
+      kind: "place",
+      width: 3,
+      times: Float64Array.of(20, 28, 40),
+      coefficients: Float64Array.of(
+        // [20, 28]: x moves 0 -> 0.2 with zero end rates, y = 1, z = 0.02
+        0, 0, (3 * 0.2) / 64, (-2 * 0.2) / 512,
+        1, 0, 0, 0,
+        0.02, 0, 0, 0,
+        // [28, 40]: x stays 0.2, y = 1, z moves 0.02 -> 0.22 with zero end rates
+        0.2, 0, 0, 0,
+        1, 0, 0, 0,
+        0.02, 0, (3 * 0.2) / 144, (-2 * 0.2) / 1728,
+      ),
+    };
+    const inferred = stand({
+      out: 0,
+      statements: [path],
+      wanted: [{ id: "draws", place: cornerCurve }],
+    });
+    assert.equal(inferred.spans.length, 1);
+    assert.deepEqual([...inferred.spans[0]!.seconds], [20, 28, 40]);
   });
 
   test("the speeds with which two frames meet and part are read outside of their relation", (): void => {

@@ -22,6 +22,9 @@ export interface IPlayedWay {
   /** Seconds at which its shape or its pace bends, with both ends, rising. */
   readonly bends: Float64Array;
 
+  /** Seconds at which the way passes sharp corners or pace-acceleration knees between both ends, rising. */
+  readonly passes?: Float64Array;
+
   /**
    * Metres per second by which it arrives slower than stated, because its time leaves no
    * room for more. 0 when it does not.

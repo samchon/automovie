@@ -55,7 +55,7 @@ export function correctionTime(
     if (second > violated.end) end = Math.min(end, second);
   };
   for (const number of open.statements)
-    for (const second of targetSeconds(props, staging.statements[number]!))
+    for (const second of targetSeconds(props, staging.statements[number]!, number))
       if (
         !findings.some(({ statement, interval }): boolean => statement === number && interval.start <= second && second <= interval.end)
       )

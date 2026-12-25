@@ -42,7 +42,9 @@ export function wantedWays(
     : rootSections(timed, true);
   const wanted: AutoMovieKinematicsBaseChecking.IWanted[] = [];
   for (const played of timed.ways) {
-    const { way, interval, place, attitude } = played;
+    const { way, interval, place, attitude, passes } = played;
+    const bends: Pick<AutoMovieKinematicsBaseChecking.IWanted, "bends"> =
+      passes === undefined || passes.length === 0 ? {} : { bends: passes };
     const within: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame(
       {
         timed,
@@ -56,7 +58,7 @@ export function wantedWays(
     if (within.value === null) {
       const moved: ReturnType<typeof moveWay> = moveWay(timed, pieces, played);
       if (!moved.success) return moved;
-      wanted.push({ statement: way.statement, target: 0, ...moved.value });
+      wanted.push({ statement: way.statement, target: 0, ...moved.value, ...bends });
       continue;
     }
     wanted.push({
@@ -64,6 +66,7 @@ export function wantedWays(
       target: 0,
       place: moveCurve(place, within.value),
       attitude: attitude === null ? null : moveCurve(attitude, within.value),
+      ...bends,
     });
   }
   return { success: true, value: wanted };
