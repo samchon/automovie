@@ -23,7 +23,14 @@ export function loadRanks(
     ends[rank + 1] = ends[rank]! + lower.length;
   });
   const count: number = ends[ranks.length]!;
-  const rows: Float64Array[] = [];
+  const invSqrtWeights: Float64Array = new Float64Array(size);
+  for (let column: number = 0; column < size; ++column)
+    invSqrtWeights[column] = 1 / Math.sqrt(weights[column]!);
+  const rows: Float64Array[] = new Array<Float64Array>(count);
+  const rowFirst: Int32Array = new Int32Array(count);
+  const rowLast: Int32Array = new Int32Array(count);
+  const origFirst: Int32Array = new Int32Array(count);
+  const origLast: Int32Array = new Int32Array(count);
   const least: Float64Array = new Float64Array(count);
   const most: Float64Array = new Float64Array(count);
   const given: Float64Array = new Float64Array(count);
@@ -36,24 +43,42 @@ export function loadRanks(
     const start: number = ends[rank]!;
     let longest: number = 0;
     for (let row: number = 0; row < lower.length; ++row) {
+      const globalRow: number = start + row;
       const entries: Float64Array = new Float64Array(size);
       const share: number = shares ? Math.sqrt(shares[row]!) : 1;
+      const offset: number = size * row;
       let square: number = 0;
-      for (let column: number = 0; column < size; ++column) {
-        entries[column] = share * matrix[size * row + column]! / Math.sqrt(weights[column]!);
-        square += entries[column]! * entries[column]!;
+      let firstNz: number = size;
+      let lastNz: number = -1;
+      if (share !== 0) {
+        for (let column: number = 0; column < size; ++column) {
+          const raw: number = matrix[offset + column]!;
+          if (raw === 0) continue;
+          const scaled: number = share * raw * invSqrtWeights[column]!;
+          entries[column] = scaled;
+          square += scaled * scaled;
+          if (firstNz === size) firstNz = column;
+          lastNz = column;
+        }
       }
-      rows.push(entries);
-      given[start + row] = square;
-      factors[start + row] = share;
-      longest = Math.max(longest, square);
+      rows[globalRow] = entries;
+      rowFirst[globalRow] = firstNz;
+      rowLast[globalRow] = lastNz;
+      origFirst[globalRow] = firstNz;
+      origLast[globalRow] = lastNz;
+      given[globalRow] = square;
+      factors[globalRow] = share;
+      if (square > longest) longest = square;
     }
     scales[rank] = longest > 0 ? 1 / Math.sqrt(longest) : 1;
     for (let row: number = start; row < ends[rank + 1]!; ++row) {
       const scale: number = apart && rank === 0 ? given[row]! > 0 ? 1 / Math.sqrt(given[row]!) : 1 : scales[rank]!;
       const factor: number = factors[row]! * scale;
-      for (let column: number = 0; column < size; ++column)
-        rows[row]![column] = rows[row]![column]! * scale;
+      const entries: Float64Array = rows[row]!;
+      const lo: number = rowFirst[row]!;
+      const hi: number = rowLast[row]!;
+      for (let column: number = lo; column <= hi; ++column)
+        entries[column] = entries[column]! * scale;
       given[row] = given[row]! * scale * scale;
       factors[row] = factor;
       // A row without weight asks for nothing, and 0 times an open bound is no number.
@@ -63,8 +88,14 @@ export function loadRanks(
   });
   return {
     size,
+    invSqrtWeights,
     ends,
     rows,
+    rowFirst,
+    rowLast,
+    origFirst,
+    origLast,
+    boundsScratch: new Float64Array(count + 1),
     least,
     most,
     given,

@@ -11,11 +11,29 @@ export interface IRankedState {
   /** Number of unknowns. */
   readonly size: number;
 
+  /** Inverse square roots of the unknown weights, precomputed once per solve. */
+  readonly invSqrtWeights: Float64Array;
+
   /** First row of each rank, and the number of all rows at the end. */
   readonly ends: Int32Array;
 
   /** The rows, scaled and in the reflected coordinates. */
   readonly rows: Float64Array[];
+
+  /** First non-zero column of each row in reflected coordinates (`size` when all zero). */
+  readonly rowFirst: Int32Array;
+
+  /** Last non-zero column of each row in reflected coordinates (`-1` when all zero). */
+  readonly rowLast: Int32Array;
+
+  /** First non-zero column of each row in original coordinates (`size` when all zero). */
+  readonly origFirst: Int32Array;
+
+  /** Last non-zero column of each row in original coordinates (`-1` when all zero). */
+  readonly origLast: Int32Array;
+
+  /** Reusable right-hand side scratch buffer for active-set LDL solves. */
+  readonly boundsScratch: Float64Array;
 
   /** Least value of each scaled row, without the part that is settled. */
   readonly least: Float64Array;

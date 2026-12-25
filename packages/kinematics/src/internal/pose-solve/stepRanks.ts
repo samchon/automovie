@@ -25,6 +25,7 @@ export function stepRanks(
   { rows, ease, box }: IPoseState,
   radius: number,
   keep: number | null,
+  start: readonly Int32Array[] | null = null,
 ): IAutoMovieStagingResult<IRankedStep> {
   const size: number = freedoms.length;
   const weights: Float64Array = keep === null
@@ -33,39 +34,48 @@ export function stepRanks(
   const offsets: Float64Array = keep === null
     ? ease.offsets
     : new Float64Array(size);
-  const about = (row: Float64Array): number => row.reduce(
-    (sum: number, change: number, unknown: number): number => sum + change * offsets[unknown]!,
-    0,
-  );
+  const about = (row: Float64Array): number => {
+    let sum: number = 0;
+    for (let unknown: number = 0; unknown < size; ++unknown)
+      sum += row[unknown]! * offsets[unknown]!;
+    return sum;
+  };
+  let totalRows: number = 0;
+  for (let r: number = 0; r < rows.length; ++r) totalRows += rows[r]!.length;
 
   /** With a direction every slope and side is taken that holds along it. */
   const ask = (
     sense: Float64Array | null,
+    activeStart: readonly Int32Array[] | null,
   ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =>
     AutoMovieKinematicsRankedProgram.solve({
-      size, weights, start: null, rounds: Math.max(200, 10 * (size + rows.flat().length)),
+      size, weights, start: activeStart, rounds: Math.max(200, 10 * (size + totalRows)),
       tolerance: 1e-4,
       ranks: [roomRank(freedoms, { ...box, lines: linesToward(box, sense) }, radius, offsets), ...rows.map((
         own: readonly IPoseRow[],
         rank: number,
       ): AutoMovieKinematicsRankedProgram.IRank => {
         const matrix: Float64Array = new Float64Array(size * own.length);
-        const [lower, upper] = [new Float64Array(own.length), new Float64Array(own.length)];
-        own.forEach((row: IPoseRow, index: number): void => {
+        const lower: Float64Array = new Float64Array(own.length);
+        const upper: Float64Array = new Float64Array(own.length);
+        const rowWeights: Float64Array = new Float64Array(own.length);
+        const kept: boolean = keep !== null && rank >= keep;
+        for (let index: number = 0; index < own.length; ++index) {
+          const row: IPoseRow = own[index]!;
           const change: Float64Array = (sense === null ? null : row.along?.(sense)) ?? row.change;
           matrix.set(change, size * index);
-          const kept: boolean = keep !== null && rank >= keep;
-          lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + about(change);
-          upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + about(change);
-        });
-        return { matrix, lower, upper, weights: Float64Array.from(own, (
-          { weight },
-        ): number => weight) };
+          const shift: number = about(change);
+          lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + shift;
+          upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + shift;
+          rowWeights[index] = row.weight;
+        }
+        return { matrix, lower, upper, weights: rowWeights };
       })],
     });
 
   let answer: IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> = ask(
     null,
+    start,
   );
   if (!answer.success) return answer;
   const stepOf = (
@@ -85,7 +95,7 @@ export function stepRanks(
     dentViolated ||
     rows.some((own) => own.some(({ along }) => along !== null && along(sense) !== null))
   ) {
-    answer = ask(sense);
+    answer = ask(sense, answer.value.active);
     if (!answer.success) return answer;
   }
   const program: AutoMovieKinematicsRankedProgram.IStep = answer.value;

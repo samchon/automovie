@@ -159,7 +159,8 @@ export function warmPose(
       if (chain.links.length === 0) continue;
       const baseLink: number = chain.links[0]!;
       const baseFrame = frameOfLink(swept.frames, baseLink);
-      const bound = AutoMovieKinematicsReach.bound({
+      const boundReach = problem.props.boundReach ?? AutoMovieKinematicsReach.bound;
+      const bound = boundReach({
         rig: own.rig,
         from: { link: baseLink, transform: { position: ORIGIN, rotation: IDENTITY } },
         to: { link: frame.link, transform: frame.transform },

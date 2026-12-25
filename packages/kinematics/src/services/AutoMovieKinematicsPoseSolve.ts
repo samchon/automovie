@@ -12,6 +12,7 @@ import type {
 
 import { solvePose } from "../internal/pose-solve/solvePose";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
+import type { AutoMovieKinematicsReach } from "./AutoMovieKinematicsReach";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
 /** Solve the poses of one part at one moment. */
@@ -141,6 +142,12 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** Greatest number of rounds. */
     readonly rounds: number;
+
+    /**
+     * Optional reach-bound helper (e.g., session-cached reach from the caller). Omitted,
+     * `AutoMovieKinematicsReach.bound` is called directly.
+     */
+    readonly boundReach?: typeof AutoMovieKinematicsReach.bound;
   }
 
   /** A link that stays as it is. */

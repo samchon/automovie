@@ -89,6 +89,7 @@ export function solveMoment(
         ? null
         : boundRates(part.unknowns, props.rates),
       rounds: ROUNDS,
+      ...(passes.boundReach === undefined ? {} : { boundReach: passes.boundReach }),
     });
     const solved = locateFindings(
       staging,
@@ -120,7 +121,8 @@ const ROUNDS: number = 20;
 
 /** What one moment is solved from. */
 interface IMomentRequest {
-  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "solvePose" | "tell">;
+  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "solvePose" | "tell"> &
+    Partial<Pick<IPasses, "boundReach">>;
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
   /** Name of the moment, which its records are kept under. */

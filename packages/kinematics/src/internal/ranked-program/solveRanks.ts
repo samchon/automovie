@@ -3,6 +3,7 @@ import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geomet
 import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
 import type { IRankedState } from "./IRankedState";
 import { RANKED_LIMITS } from "./RANKED_LIMITS";
+import { enterRow } from "./enterRow";
 import { leastDistance } from "./leastDistance";
 import { loadRanks } from "./loadRanks";
 import { measurePressures } from "./measurePressures";
@@ -36,14 +37,39 @@ export function solveRanks(
           state.most[row]! < 0 ? -state.most[row]! : state.least[row]! > 0 ? -state.least[row]! : 0;
     else {
       const before: Float64Array = state.vector.slice();
+      const seed: Int32Array | null =
+        props.start !== null && rank < props.start.length ? props.start[rank]! : null;
+      if (rank === 0 && seed !== null && seed.length > 0) {
+        for (let i: number = 0; i < seed.length; ++i) {
+          const local: number = seed[i]!;
+          if (local < 0 || local >= end - start) continue;
+          const row: number = start + local;
+          if (state.status[row] !== 0) continue;
+          const loBound: number = state.least[row]!;
+          const hiBound: number = state.most[row]!;
+          let edge: number = 0;
+          if (hiBound - loBound < RANKED_LIMITS.width) edge = 1;
+          else if (hiBound < -RANKED_LIMITS.violation) edge = 1;
+          else if (loBound > RANKED_LIMITS.violation) edge = -1;
+          else continue;
+          state.side[row] = edge;
+          enterRow(state, row, 0);
+          if (state.factor.singularIndex >= 0) {
+            state.factor.removeRow(state.factor.singularIndex);
+            state.active.pop();
+            state.multipliers.pop();
+            state.status[row] = 0;
+          }
+        }
+      }
       ended =
-        rank === 0 ? leastDistance(state, end) : serveRank(state, start, end);
+        rank === 0 ? leastDistance(state, end) : serveRank(state, start, end, seed);
       if (ended === "none") {
         const { changes } = state;
         state = loadRanks(props, false);
         state.changes = changes;
         start = 0;
-        ended = serveRank(state, start, end);
+        ended = serveRank(state, start, end, seed);
       }
       if (ended === "rounds") {
         state.vector.set(before);
@@ -52,14 +78,18 @@ export function solveRanks(
       }
     }
 
-    const { rows, least, most, held, soft, side, misses, active, multipliers } = state;
+    const { rows, rowFirst, rowLast, least, most, held, soft, side, misses, active, multipliers } = state;
     const slope: Float64Array = new Float64Array(size);
     let missed: boolean = false;
     for (let row: number = start; row < end; ++row) {
-      if (misses[row] === 0) continue;
-      missed ||= Math.abs(misses[row]!) > RANKED_LIMITS.missed;
-      for (let column: number = 0; column < size; ++column)
-        slope[column] = slope[column]! + misses[row]! * rows[row]![column]!;
+      const miss: number = misses[row]!;
+      if (miss === 0) continue;
+      missed ||= Math.abs(miss) > RANKED_LIMITS.missed;
+      const entries: Float64Array = rows[row]!;
+      const lo: number = rowFirst[row]!;
+      const hi: number = rowLast[row]!;
+      for (let column: number = lo; column <= hi; ++column)
+        slope[column] = slope[column]! + miss * entries[column]!;
     }
     if (missed) {
       measurePressures(
@@ -137,26 +167,34 @@ export function solveRanks(
       entry]! - sum * mirror[entry]!;
   }
   for (let column: number = 0; column < size; ++column)
-    step[column] = step[column]! / Math.sqrt(props.weights[column]!);
+    step[column] = step[column]! * state.invSqrtWeights[column]!;
 
   const atBounds: Int32Array[] = [];
+  const { origFirst, origLast } = state;
   const missed: Float64Array[] = ranks.map((
     { matrix, lower, upper },
     rank: number,
   ): Float64Array => {
     const held: number[] = [];
+    const rankStart: number = ends[rank]!;
     const answer: Float64Array = lower.map((
       least: number,
       row: number,
     ): number => {
       const most: number = upper[row]!;
+      const globalRow: number = rankStart + row;
+      const lo: number = origFirst[globalRow]!;
+      const hi: number = origLast[globalRow]!;
+      const offset: number = size * row;
       let value: number = 0;
-      for (let column: number = 0; column < size; ++column)
-        value += matrix[size * row + column]! * step[column]!;
+      if (lo === hi) value = matrix[offset + lo]! * step[lo]!;
+      else
+        for (let column: number = lo; column <= hi; ++column)
+          value += matrix[offset + column]! * step[column]!;
       // Preserve the active set and its pressures. Undoing the row scaling can
       // move a dot product inside a bound by roundoff. Include coincident bounds too.
       if (
-        (stopped === "settled" && state.status[ends[rank]! + row] !== 0) ||
+        (stopped === "settled" && state.status[globalRow] !== 0) ||
         value <= least + 1e-9 * Math.max(1, Math.abs(least)) || value >= most - 1e-9 * Math.max(1, Math.abs(most))
       )
         held.push(row);

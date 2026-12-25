@@ -17,8 +17,23 @@ export function serveRank(
   state: IRankedState,
   start: number,
   end: number,
+  seed: Int32Array | null = null,
 ): "exact" | "met" | "rounds" {
-  const { rows, least, most, status, side, held, soft, vector, size, settled, misses } = state;
+  const {
+    rows,
+    rowFirst,
+    rowLast,
+    least,
+    most,
+    status,
+    side,
+    held,
+    soft,
+    vector,
+    size,
+    settled,
+    misses,
+  } = state;
   for (let row: number = start; row < end; ++row) {
     soft[row] = 1;
     if (status[row] === 0 && most[row]! - least[row]! < RANKED_LIMITS.width) {
@@ -27,15 +42,48 @@ export function serveRank(
       enterRow(state, row, 0);
     }
   }
+  if (seed !== null && seed.length > 0) {
+    for (let i: number = 0; i < seed.length; ++i) {
+      const local: number = seed[i]!;
+      if (local < 0 || local >= end - start) continue;
+      const row: number = start + local;
+      if (status[row] !== 0) continue;
+      const entries: Float64Array = rows[row]!;
+      const lo: number = Math.max(settled, rowFirst[row]!);
+      const hi: number = rowLast[row]!;
+      let value: number = 0;
+      if (lo === hi) value = entries[lo]! * vector[lo]!;
+      else
+        for (let column: number = lo; column <= hi; ++column)
+          value += entries[column]! * vector[column]!;
+      let edge: number = 0;
+      if (value > most[row]! + RANKED_LIMITS.violation) edge = 1;
+      else if (value < least[row]! - RANKED_LIMITS.violation) edge = -1;
+      else continue;
+      side[row] = edge;
+      enterRow(state, row, 0);
+      if (state.factor.singularIndex >= 0) {
+        state.factor.removeRow(state.factor.singularIndex);
+        state.active.pop();
+        state.multipliers.pop();
+        status[row] = 0;
+      }
+    }
+  }
   if (leastDistance(state, end) !== "met") return "rounds";
 
   const move = (by: Float64Array, sign: number): void => {
     for (let row: number = 0; row < end; ++row) {
       if (status[row] === 2) continue;
       const entries: Float64Array = rows[row]!;
+      const lo: number = Math.max(settled, rowFirst[row]!);
+      const hi: number = rowLast[row]!;
+      if (lo > hi) continue;
       let value: number = 0;
-      for (let column: number = settled; column < size; ++column)
-        value += entries[column]! * by[column]!;
+      if (lo === hi) value = entries[lo]! * by[lo]!;
+      else
+        for (let column: number = lo; column <= hi; ++column)
+          value += entries[column]! * by[column]!;
       least[row] = least[row]! + sign * value;
       most[row] = most[row]! + sign * value;
     }

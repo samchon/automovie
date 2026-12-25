@@ -17,7 +17,21 @@ export function leastDistance(
   state: IRankedState,
   end: number,
 ): "met" | "none" | "rounds" {
-  const { rows, least, most, status, side, soft, vector, size, settled, factor } = state;
+  const {
+    rows,
+    rowFirst,
+    rowLast,
+    boundsScratch,
+    least,
+    most,
+    status,
+    side,
+    soft,
+    vector,
+    size,
+    settled,
+    factor,
+  } = state;
   let best: number = -1;
   let still: number = 0;
   while (state.changes < state.limit) {
@@ -31,22 +45,31 @@ export function leastDistance(
       continue;
     }
 
-    const bounds: Float64Array = Float64Array.from(
-      active,
-      (row: number): number => -(side[row]! < 0 ? least[row]! : most[row]!),
-    );
+    const nActive: number = active.length;
+    const bounds: Float64Array = boundsScratch.subarray(0, nActive);
+    for (let position: number = 0; position < nActive; ++position) {
+      const row: number = active[position]!;
+      bounds[position] = -(side[row]! < 0 ? least[row]! : most[row]!);
+    }
     const wanted: Float64Array = factor.solve(bounds, bounds)!;
     if (releaseRow(state, wanted, false)) continue;
 
     vector.fill(0, settled);
     let distance: number = 0;
-    for (let position: number = 0; position < active.length; ++position) {
-      const row: Float64Array = rows[active[position]!]!;
+    for (let position: number = 0; position < nActive; ++position) {
+      const rowIdx: number = active[position]!;
+      const row: Float64Array = rows[rowIdx]!;
       const multiplier: number = wanted[position]!;
       multipliers[position] = multiplier;
-      for (let column: number = settled; column < size; ++column)
-        vector[column] = vector[column]! - row[column]! * multiplier;
-      if (soft[active[position]!])
+      const lo: number = Math.max(settled, rowFirst[rowIdx]!);
+      const hi: number = rowLast[rowIdx]!;
+      if (lo === hi) {
+        vector[lo] = vector[lo]! - row[lo]! * multiplier;
+      } else {
+        for (let column: number = lo; column <= hi; ++column)
+          vector[column] = vector[column]! - row[column]! * multiplier;
+      }
+      if (soft[rowIdx])
         distance += RANKED_LIMITS.softness * multiplier * multiplier;
     }
     for (let column: number = settled; column < size; ++column)
@@ -58,17 +81,27 @@ export function leastDistance(
     for (let row: number = 0; row < end; ++row) {
       if (status[row] !== 0) continue;
       const entries: Float64Array = rows[row]!;
+      const lo: number = Math.max(settled, rowFirst[row]!);
+      const hi: number = rowLast[row]!;
       let value: number = 0;
-      for (let column: number = settled; column < size; ++column)
-        value += entries[column]! * vector[column]!;
-      if (most[row]! - value < worst) {
-        worst = most[row]! - value;
+      if (lo === hi) {
+        value = entries[lo]! * vector[lo]!;
+      } else {
+        for (let column: number = lo; column <= hi; ++column)
+          value += entries[column]! * vector[column]!;
+      }
+      const upperGap: number = most[row]! - value;
+      if (upperGap < worst) {
+        worst = upperGap;
         entering = row;
         edge = 1;
-      } else if (value - least[row]! < worst) {
-        worst = value - least[row]!;
-        entering = row;
-        edge = -1;
+      } else {
+        const lowerGap: number = value - least[row]!;
+        if (lowerGap < worst) {
+          worst = lowerGap;
+          entering = row;
+          edge = -1;
+        }
       }
     }
     if (entering < 0) return "met";
