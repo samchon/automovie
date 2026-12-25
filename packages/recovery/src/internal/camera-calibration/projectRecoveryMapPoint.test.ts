@@ -146,5 +146,7 @@ describe("projectRecoveryMapPoint", (): void => {
       () => projectRecoveryMapPoint({ rotation: identity, translation: [Number.MAX_VALUE, 0, 2] }, [Number.MAX_VALUE, 2, 0], calibration),
       { termination: "nonfinite", message: "camera-map: nonrepresentable camera coordinates" },
     );
+    assert.equal(projectRecoveryMapPoint({ rotation: identity, translation: [0, 0, 2] }, [Number.NaN, 2, 0], calibration), null);
+    assert.equal(projectRecoveryMapPoint({ rotation: identity, translation: [0, 0, 2] }, [1, 2, Number.NaN], calibration), null);
   });
 });

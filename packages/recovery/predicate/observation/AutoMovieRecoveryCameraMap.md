@@ -502,9 +502,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/observation/AutoMovieRecoveryCameraMap.ts:603` hands the work to `evaluateRecoveryScenePoint`. `src/internal/camera-scene/evaluateRecoveryScenePoint.ts:58-131`: a `NaN` projection never exceeds the running maximum, so `maximumReprojectionPx` is published as 0 (repair: refuse non-finite points and publish `null`); `src/internal/camera-calibration/projectRecoveryMapPoint.ts:41-50`: `NaN` coordinates return a `NaN` projection instead of `null` (repair: return `null` for non-finite coordinates).
+`src/observation/AutoMovieRecoveryCameraMap.ts:603` hands the work to `evaluateRecoveryScenePoint`. `src/internal/camera-calibration/projectRecoveryMapPoint.ts` returns `null` for non-finite coordinates or nonpositive depth (and throws `RecoverySolverRefusal` on coordinate/derivative overflow), and `src/internal/camera-scene/evaluateRecoveryScenePoint.ts` checks reprojection error, ray norms, parallax, and policy thresholds positively so `NaN` points, pixels, or policies are refused and never publish `0 px` (`maximumReprojectionPx: null`), verified in `src/internal/camera-scene/evaluateRecoveryScenePoint.test.ts` and `src/internal/camera-calibration/projectRecoveryMapPoint.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 
@@ -814,9 +814,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/observation/AutoMovieRecoveryCameraMap.ts:816` hands the work to `updateRecoveryRegularization`. `src/internal/camera-sparse-fit/updateRecoveryRegularization.ts:26-75`: a `NaN` damping or actual decrease returns `supported: true` with a `NaN` damping (repair: refuse a non-finite damping and decrease).
+`src/observation/AutoMovieRecoveryCameraMap.ts:816` hands the work to `updateRecoveryRegularization`. Finite positive previous damping is required positively (throwing for `<= 0`, `Infinity`, or `NaN`), and finite positive actual/predicted decreases, agreement ratio, and updated damping are checked positively (`src/internal/camera-sparse-fit/updateRecoveryRegularization.ts`), returning `supported: false` with the previous damping on any unsupported or `NaN` decrease, verified in `src/internal/camera-sparse-fit/updateRecoveryRegularization.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 
@@ -840,9 +840,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/observation/AutoMovieRecoveryCameraMap.ts:833` hands the work to `createRecoveryMapTangent`. `src/internal/camera-calibration/createRecoveryMapTangent.ts:8`: a `NaN` translation returns a `NaN` tangent (repair: refuse non-finite translation).
+`src/observation/AutoMovieRecoveryCameraMap.ts:833` hands the work to `createRecoveryMapTangent`. Finite nonzero translation length is required positively (`src/internal/camera-calibration/createRecoveryMapTangent.ts`), refusing zero, infinite, and `NaN` translations with `RecoverySolverRefusal("singular", ...)`, verified in `src/internal/camera-calibration/createRecoveryMapTangent.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 

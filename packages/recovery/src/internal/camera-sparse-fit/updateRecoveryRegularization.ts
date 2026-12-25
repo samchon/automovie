@@ -23,10 +23,13 @@ export function updateRecoveryRegularization(
   actualDecrease: number,
   predictedDecrease: number | null,
 ): IAutoMovieRecoveryRegularizationUpdate {
-  if (damping <= 0)
+  if (damping > 0 && damping < Infinity) {
+    // Finite positive previous damping.
+  } else {
     throw new Error(
       "camera-regularization: positive previous damping required",
     );
+  }
   const result: IAutoMovieRecoveryRegularizationUpdate = {
     supported: false,
     reason: "decrease-unsupported",
@@ -41,15 +44,18 @@ export function updateRecoveryRegularization(
     factor: null,
   };
   if (
-    result.actualDecrease === null ||
-    result.actualDecrease <= 0 ||
-    result.predictedDecrease === null ||
-    result.predictedDecrease <= 0
-  )
-    return result;
+    result.actualDecrease !== null &&
+    result.actualDecrease > 0 &&
+    result.predictedDecrease !== null &&
+    result.predictedDecrease > 0
+  ) {
+    // Both decreases are finite and positive.
+  } else return result;
   const ratio: number = result.actualDecrease / result.predictedDecrease;
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-  if (ratio <= 0 || ratio === Infinity) {
+  if (ratio > 0 && ratio < Infinity) {
+    // Finite positive agreement ratio.
+  } else {
     result.reason = "ratio-unsupported";
     return result;
   }
@@ -60,18 +66,18 @@ export function updateRecoveryRegularization(
   result.factor = factor;
   const next: number = damping * factor;
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-  if (next <= 0 || next === Infinity) {
-    result.reason = "damping-unsupported";
+  if (next > 0 && next < Infinity) {
+    result.supported = true;
+    result.reason = "accepted-agreement";
+    result.damping = next;
     return result;
   }
-  result.supported = true;
-  result.reason = "accepted-agreement";
-  result.damping = next;
+  result.reason = "damping-unsupported";
   return result;
 }
 
-/** Whether a decrease is a number rather than an overflow. */
+/** Whether a decrease is a finite real number rather than an overflow. */
 // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
 function bounded(value: number): boolean {
-  return Math.abs(value) !== Infinity;
+  return value > -Infinity && value < Infinity;
 }

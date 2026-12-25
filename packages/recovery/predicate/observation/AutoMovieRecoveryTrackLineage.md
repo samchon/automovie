@@ -34,9 +34,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/observation/AutoMovieRecoveryTrackLineage.ts:65` hands the work to `matchRecoveryImageFeatures`. `src/internal/camera-tracks/matchRecoveryImageFeatures.ts:46,99`: a `NaN` or above-one ratio accepts every reciprocal match and a `NaN` `maxPairs` disables the budget (repair: require a ratio in (0, 1] and a positive integer budget).
+`src/observation/AutoMovieRecoveryTrackLineage.ts:65` hands the work to `matchRecoveryImageFeatures`. Extractor mismatch, distance ratio outside `(0, 1]`, and non-integer/negative/non-finite `maxPairs` budgets return typed admission findings; pair budgets exceeded return typed undecided findings; and match admission checks the strict ratio inequality positively (`src/internal/camera-tracks/matchRecoveryImageFeatures.ts`), verified in `src/internal/camera-tracks/matchRecoveryImageFeatures.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 

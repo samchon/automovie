@@ -20,9 +20,14 @@ describe("sampleRecoveryCameraIndices", (): void => {
     assert.deepEqual(sampleRecoveryCameraIndices(5, 5, 7, 1, 3).sort((a, b) => a - b), [0, 1, 2, 3, 4]);
   });
 
-  test("refuses an oversized sample, a seed beyond 32 bits and a negative trial", (): void => {
+  test("refuses an oversized sample, a seed beyond 32 bits, a negative trial, and non-integer or NaN identities", (): void => {
     assert.throws(() => sampleRecoveryCameraIndices(3, 4, 1, 17, 0), /sample identity/u);
     assert.throws(() => sampleRecoveryCameraIndices(3, 1, 0x100000000, 17, 0), /sample identity/u);
     assert.throws(() => sampleRecoveryCameraIndices(3, 1, 1, 17, -1), /sample identity/u);
+    assert.throws(() => sampleRecoveryCameraIndices(Number.NaN, 1, 1, 17, 0), /sample identity/u);
+    assert.throws(() => sampleRecoveryCameraIndices(3, Number.NaN, 1, 17, 0), /sample identity/u);
+    assert.throws(() => sampleRecoveryCameraIndices(3, 1, Number.NaN, 17, 0), /sample identity/u);
+    assert.throws(() => sampleRecoveryCameraIndices(3, 1, 1, Number.NaN, 0), /sample identity/u);
+    assert.throws(() => sampleRecoveryCameraIndices(3, 1, 1, 17, Number.NaN), /sample identity/u);
   });
 });

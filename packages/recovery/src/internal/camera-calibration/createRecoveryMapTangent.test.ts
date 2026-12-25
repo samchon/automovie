@@ -13,6 +13,8 @@ describe("createRecoveryMapTangent", (): void => {
     const saved: [number, number, number][] = createRecoveryMapTangent([0.267261, 0.534522, 0.801784]);
     for (const row of saved) assert.ok(Math.abs(Math.hypot(...row) - 1) <= 1e-15, "unit directions");
     assert.throws(() => createRecoveryMapTangent([0, 0, 0]), { termination: "singular" });
+    assert.throws(() => createRecoveryMapTangent([Number.NaN, 0, 1]), { termination: "singular" });
+    assert.throws(() => createRecoveryMapTangent([Infinity, 0, 1]), { termination: "singular" });
   });
 
   test("builds an oriented tangent basis for a unit translation", (): void => {

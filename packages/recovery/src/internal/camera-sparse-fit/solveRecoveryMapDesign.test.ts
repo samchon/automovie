@@ -36,5 +36,7 @@ describe("solveRecoveryMapDesign", (): void => {
       "damping cannot repair original collinearity",
     );
     assert.throws(() => solveRecoveryMapDesign(design, right, chart.minimumRatio, -1, chart.budget), "negative damping");
+    assert.throws(() => solveRecoveryMapDesign(design, right, chart.minimumRatio, Number.NaN, chart.budget), "NaN damping");
+    assert.throws(() => solveRecoveryMapDesign(design, right, chart.minimumRatio, Infinity, chart.budget), "infinite damping");
   });
 });

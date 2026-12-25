@@ -46,6 +46,11 @@ describe("measureRecoveryHomographyErrors", (): void => {
       [null],
       "an overflowing projective action has no transfer",
     );
+    assert.deepEqual(
+      measureRecoveryHomographyErrors({ matrix: identity, inverse: identity }, [[Number.NaN, 0]], [[0, 0]]),
+      [null],
+      "a NaN pixel returns null",
+    );
   });
 
   test("refuses unpaired points", (): void => {

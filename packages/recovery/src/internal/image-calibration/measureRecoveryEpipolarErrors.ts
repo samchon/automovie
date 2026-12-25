@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRecoveryEpipolarErrorsMeasurement } from "@automovie/interface";
 
 /**
@@ -11,6 +12,8 @@ export function measureRecoveryEpipolarErrors(
 ): IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult {
   if (first.length !== second.length)
     throw new Error("camera-error: paired points required");
+  if (matrix.length !== 9)
+    throw new Error("camera-error: 3x3 epipolar matrix required");
   const m0: number = matrix[0]!;
   const m1: number = matrix[1]!;
   const m2: number = matrix[2]!;
@@ -38,17 +41,32 @@ export function measureRecoveryEpipolarErrors(
     const l10: number = m0 * o0 + m3 * o1 + m6;
     const l11: number = m1 * o0 + m4 * o1 + m7;
     const incidence: number = o0 * l20 + o1 * l21 + l22;
-    const norm1: number = Math.hypot(l10, l11);
-    const norm2: number = Math.hypot(l20, l21);
+    const norm1: number = AutoMovieGeometryMath.hypot(l10, l11);
+    const norm2: number = AutoMovieGeometryMath.hypot(l20, l21);
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-    if (norm1 <= 0 || norm2 <= 0 || Math.abs(incidence) === Infinity) {
-      out[at] = null;
-      continue;
+    if (
+      norm1 > 0 &&
+      norm1 < Infinity &&
+      norm2 > 0 &&
+      norm2 < Infinity &&
+      incidence > -Infinity &&
+      incidence < Infinity
+    ) {
+      const denom: number = AutoMovieGeometryMath.hypot(norm1, norm2);
+      const signedSampsonPx: number = incidence / denom;
+      const absInc: number = Math.abs(incidence);
+      const symmetricPointLinePx: number = (absInc / norm1 + absInc / norm2) / 2;
+      if (
+        signedSampsonPx > -Infinity &&
+        signedSampsonPx < Infinity &&
+        symmetricPointLinePx >= 0 &&
+        symmetricPointLinePx < Infinity
+      ) {
+        out[at] = { signedSampsonPx, symmetricPointLinePx };
+        continue;
+      }
     }
-    const signedSampsonPx: number = incidence / Math.hypot(norm1, norm2);
-    const absInc: number = Math.abs(incidence);
-    const symmetricPointLinePx: number = (absInc / norm1 + absInc / norm2) / 2;
-    out[at] = { signedSampsonPx, symmetricPointLinePx };
+    out[at] = null;
   }
   return out;
 }

@@ -164,9 +164,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/photo/AutoMovieRecoveryHumanPhoto.ts:229` hands the work to `projectHumanPhoto`. `src/internal/human-photo/projectHumanPhoto.ts:39-95`: a `NaN` observed pixel, confidence or candidate point passes every comparison guard and can return `success: true` with `NaN` `errorPx` and `rmsPx` (repair: require finite pixel, score and camera position).
+`src/photo/AutoMovieRecoveryHumanPhoto.ts:229` hands the work to `projectHumanPhoto`. Observed pixels, detector confidences, camera translations, candidate camera-frame positions, projected pixels, and camera uncertainty are checked positively for finite domain bounds (`src/internal/human-photo/projectHumanPhoto.ts`, `src/internal/photo-recovery/preparePhotoChart.ts`); invalid or non-finite inputs produce typed refusal findings instead of `NaN` errors, verified through `AutoMovieRecoveryHumanPhoto.project` in `src/internal/human-photo/projectHumanPhoto.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 

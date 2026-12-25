@@ -35,5 +35,14 @@ test(
     assert.ok(!empty.success);
     assert.equal(empty.value, null);
     assert.match(empty.errors[0]!.reason, /empty point population/);
+    const nonfinite = normalizeRecoveryImagePoints([[0, 0], [Number.NaN, 2]]);
+    assert.ok(!nonfinite.success);
+    assert.equal(nonfinite.value, null);
+    assert.equal(nonfinite.errors[0]?.path, "$input.points");
+    assert.match(nonfinite.errors[0]!.reason, /nonfinite image point/);
+    const infinite = normalizeRecoveryImagePoints([[0, 0], [Infinity, 2]]);
+    assert.ok(!infinite.success);
+    assert.equal(infinite.value, null);
+    assert.match(infinite.errors[0]!.reason, /nonfinite image point/);
   },
 );

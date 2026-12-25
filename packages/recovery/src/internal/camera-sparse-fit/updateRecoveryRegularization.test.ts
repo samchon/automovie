@@ -40,10 +40,24 @@ describe("updateRecoveryRegularization", (): void => {
     assert.deepEqual([rising.supported, rising.reason], [false, "decrease-unsupported"], "an actual increase");
   });
 
-  test("retains damping without a prediction and refuses zero damping", (): void => {
+  test("retains damping without a prediction and refuses zero, infinite, or NaN inputs", (): void => {
     const missing = updateRecoveryRegularization(3, 1, null);
     assert.equal(missing.supported, false, "no prediction");
     assert.equal(missing.damping, 3, "damping kept");
     assert.throws(() => updateRecoveryRegularization(0, 1, 1), "zero damping");
+    assert.throws(() => updateRecoveryRegularization(Number.NaN, 1, 1), "NaN damping");
+    assert.throws(() => updateRecoveryRegularization(Infinity, 1, 1), "infinite damping");
+    const nanActual = updateRecoveryRegularization(3, Number.NaN, 1);
+    assert.deepEqual(
+      [nanActual.supported, nanActual.reason, nanActual.damping, nanActual.actualDecrease],
+      [false, "decrease-unsupported", 3, null],
+      "NaN actual decrease",
+    );
+    const nanPredicted = updateRecoveryRegularization(3, 1, Number.NaN);
+    assert.deepEqual(
+      [nanPredicted.supported, nanPredicted.reason, nanPredicted.damping, nanPredicted.predictedDecrease],
+      [false, "decrease-unsupported", 3, null],
+      "NaN predicted decrease",
+    );
   });
 });

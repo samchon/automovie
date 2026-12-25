@@ -34,9 +34,12 @@ describe("measureRecoveryEpipolarErrors", (): void => {
     assert.deepEqual(measureRecoveryEpipolarErrors(new Array<number>(9).fill(0), [[0, 0]], [[0, 1]]), [null], "no lines");
   });
 
-  test("refuses unpaired points", (): void => {
+  test("refuses unpaired points, malformed matrices, and NaN terms", (): void => {
     const matrix: number[] = [0, 0, 0, 0, 0, 1, 0, -1, 0];
     assert.throws(() => measureRecoveryEpipolarErrors(matrix, [[0, 0]], []), /paired points required/u);
     assert.throws(() => measureRecoveryEpipolarErrors(matrix, [], [[0, 0]]), /paired points required/u);
+    assert.throws(() => measureRecoveryEpipolarErrors([0, 0, 0], [[0, 0]], [[0, 0]]), /3x3 epipolar matrix required/u);
+    assert.deepEqual(measureRecoveryEpipolarErrors(matrix, [[Number.NaN, 0]], [[0, 1]]), [null]);
+    assert.deepEqual(measureRecoveryEpipolarErrors([Number.NaN, 0, 0, 0, 0, 1, 0, -1, 0], [[1, 2]], [[9, 5]]), [null]);
   });
 });

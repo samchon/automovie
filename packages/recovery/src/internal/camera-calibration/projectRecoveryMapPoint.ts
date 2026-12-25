@@ -44,11 +44,21 @@ export function projectRecoveryMapPoint(
     Math.abs(q2) === Infinity
   )
     throw new RecoverySolverRefusal("nonfinite", "camera-map: nonrepresentable camera coordinates");
-  if (q2 <= 0) return null;
+  if (q0 > -Infinity && q0 < Infinity && q1 > -Infinity && q1 < Infinity && q2 > 0) {
+    // Finite camera coordinates in front of the camera.
+  } else return null;
   const { pixel, gradient }: IRecoveryMapProjectionChart =
     evaluateRecoveryMapProjectionChart(q, intrinsic, ray);
   if (Math.abs(pixel[0]) === Infinity || Math.abs(pixel[1]) === Infinity)
     throw new RecoverySolverRefusal("nonfinite", "camera-map: nonrepresentable projection derivative");
+  if (
+    pixel[0] > -Infinity &&
+    pixel[0] < Infinity &&
+    pixel[1] > -Infinity &&
+    pixel[1] < Infinity
+  ) {
+    // Representable projected pixel.
+  } else return null;
   const rx: number = rotated[0]!;
   const ry: number = rotated[1]!;
   const rz: number = rotated[2]!;
@@ -88,8 +98,20 @@ export function projectRecoveryMapPoint(
       Math.abs(w2) === Infinity
     )
       throw new RecoverySolverRefusal("nonfinite", "camera-map: nonrepresentable projection derivative");
-    cameraJacobian[rIdx] = [c0, c1, c2, g0, g1, g2];
-    pointJacobian[rIdx] = [w0, w1, w2];
+    if (
+      c0 > -Infinity && c0 < Infinity &&
+      c1 > -Infinity && c1 < Infinity &&
+      c2 > -Infinity && c2 < Infinity &&
+      g0 > -Infinity && g0 < Infinity &&
+      g1 > -Infinity && g1 < Infinity &&
+      g2 > -Infinity && g2 < Infinity &&
+      w0 > -Infinity && w0 < Infinity &&
+      w1 > -Infinity && w1 < Infinity &&
+      w2 > -Infinity && w2 < Infinity
+    ) {
+      cameraJacobian[rIdx] = [c0, c1, c2, g0, g1, g2];
+      pointJacobian[rIdx] = [w0, w1, w2];
+    } else return null;
   }
   return { pixel, depth: q2, cameraJacobian, pointJacobian };
 }

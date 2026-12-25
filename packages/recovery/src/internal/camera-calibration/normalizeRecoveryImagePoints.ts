@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImagePointsNormalization,
@@ -38,23 +39,41 @@ export function normalizeRecoveryImagePoints(
   let cx: number = 0,
     cy: number = 0;
   for (const point of points) {
-    cx += point[0];
-    cy += point[1];
+    if (
+      point[0] > -Infinity &&
+      point[0] < Infinity &&
+      point[1] > -Infinity &&
+      point[1] < Infinity
+    ) {
+      cx += point[0];
+      cy += point[1];
+    } else
+      return refuse(point, "camera-design: nonfinite image point");
   }
   cx /= points.length;
   cy /= points.length;
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+  if (cx > -Infinity && cx < Infinity && cy > -Infinity && cy < Infinity) {
+    // Finite centre.
+  } else
+    return refuse(
+      { centre: [cx, cy] },
+      "camera-design: coincident or unrepresentable normalization",
+    );
   let distance: number = 0;
   for (const point of points)
-    distance += Math.hypot(point[0] - cx, point[1] - cy);
+    distance += AutoMovieGeometryMath.hypot(point[0] - cx, point[1] - cy);
   distance /= points.length;
   const scale: number = Math.SQRT2 / distance;
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
-    distance <= 0 ||
-    distance === Infinity ||
-    scale <= 0 ||
-    scale === Infinity
-  )
+    distance > 0 &&
+    distance < Infinity &&
+    scale > 0 &&
+    scale < Infinity
+  ) {
+    // Finite positive mean spread and scale.
+  } else
     return refuse(
       { meanDistance: distance, scale },
       "camera-design: coincident or unrepresentable normalization",
@@ -76,10 +95,31 @@ export function normalizeRecoveryImagePoints(
     0,
     1,
   ];
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
-    Math.abs(transform[2]!) === Infinity ||
-    Math.abs(transform[5]!) === Infinity
-  )
-    return refuse({ centre: [cx, cy], scale }, "camera-design: coincident or unrepresentable normalization");
-  return { success: true, value: { points: normalized, transform } };
+    transform[2]! > -Infinity &&
+    transform[2]! < Infinity &&
+    transform[5]! > -Infinity &&
+    transform[5]! < Infinity
+  ) {
+    for (const point of normalized) {
+      if (
+        point[0] > -Infinity &&
+        point[0] < Infinity &&
+        point[1] > -Infinity &&
+        point[1] < Infinity
+      ) {
+        continue;
+      }
+      return refuse(
+        { centre: [cx, cy], scale },
+        "camera-design: coincident or unrepresentable normalization",
+      );
+    }
+    return { success: true, value: { points: normalized, transform } };
+  }
+  return refuse(
+    { centre: [cx, cy], scale },
+    "camera-design: coincident or unrepresentable normalization",
+  );
 }

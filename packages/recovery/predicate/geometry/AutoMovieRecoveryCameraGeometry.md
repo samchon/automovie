@@ -60,9 +60,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/geometry/AutoMovieRecoveryCameraGeometry.ts:127` hands the work to `measureRecoveryEpipolarErrors`. `src/internal/image-calibration/measureRecoveryEpipolarErrors.ts:44`: a `NaN` matrix or pixel returns `NaN` residuals instead of `null`, and the matrix length is not checked (repair: return `null` for any non-finite term).
+`src/geometry/AutoMovieRecoveryCameraGeometry.ts:127` hands the work to `measureRecoveryEpipolarErrors`. Matrix length (9) and paired input counts are refused by error, and non-finite or zero-normal epipolar lines and non-finite residuals return `null` (`src/internal/image-calibration/measureRecoveryEpipolarErrors.ts`), verified in `src/internal/image-calibration/measureRecoveryEpipolarErrors.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 
@@ -86,9 +86,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/geometry/AutoMovieRecoveryCameraGeometry.ts:140` hands the work to `measureRecoveryHomographyErrors`. `src/internal/image-calibration/measureRecoveryHomographyErrors.ts:30-39`: a `NaN` pixel returns `NaN` instead of `null` (repair: return `null` for any non-finite term).
+`src/geometry/AutoMovieRecoveryCameraGeometry.ts:140` hands the work to `measureRecoveryHomographyErrors`. Unpaired inputs throw, and projective-infinity, overflowing, or non-finite forward/backward transfers return `null` (`src/internal/image-calibration/measureRecoveryHomographyErrors.ts`), verified in `src/internal/image-calibration/measureRecoveryHomographyErrors.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 
@@ -138,9 +138,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/geometry/AutoMovieRecoveryCameraGeometry.ts:166` hands the work to `requiredRecoveryCameraTrials`. `src/internal/image-calibration/requiredRecoveryCameraTrials.ts:13-17`: an inlier count above the population returns 1 and a sample size of 0 returns 1, where the documented impossible case is `Infinity` (repair: refuse impossible counts).
+`src/geometry/AutoMovieRecoveryCameraGeometry.ts:166` hands the work to `requiredRecoveryCameraTrials`. Safe integer counts (`1 <= sampleSize <= inliers <= population`) and confidence in `[0, 1)` are required positively (`src/internal/image-calibration/requiredRecoveryCameraTrials.ts`); impossible counts (including `inliers > population`, `sampleSize === 0`), non-finite values, certainty, and unrepresentable counts return `Infinity`, verified in `src/internal/image-calibration/requiredRecoveryCameraTrials.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 
@@ -190,9 +190,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/geometry/AutoMovieRecoveryCameraGeometry.ts:214` hands the work to `sampleRecoveryCameraIndices`. `src/internal/image-calibration/sampleRecoveryCameraIndices.ts:15-24`: `NaN` seed, trial, size or population passes the identity guard, and a `NaN` population returns an empty sample (repair: require finite integers).
+`src/geometry/AutoMovieRecoveryCameraGeometry.ts:214` hands the work to `sampleRecoveryCameraIndices`. Safe integer `population`, `sampleSize`, `seed`, `domain`, and `trial` bounds are required positively (`src/internal/image-calibration/sampleRecoveryCameraIndices.ts`), refusing malformed or `NaN` identities by throwing, verified in `src/internal/image-calibration/sampleRecoveryCameraIndices.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 
@@ -424,9 +424,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#findings-and-refusal
 
-`src/geometry/AutoMovieRecoveryCameraGeometry.ts:452` hands the work to `normalizeRecoveryImagePoints`. `src/internal/camera-calibration/normalizeRecoveryImagePoints.ts:52-58`: a `NaN` pixel returns success with `NaN` normalized points (repair: refuse non-finite pixels by path).
+`src/geometry/AutoMovieRecoveryCameraGeometry.ts:452` hands the work to `normalizeRecoveryImagePoints`. Empty populations, non-finite image points, coincident points, and unrepresentable centres, scales, or normalized coordinates are refused with typed admission findings by path (`src/internal/camera-calibration/normalizeRecoveryImagePoints.ts`), verified in `src/internal/camera-calibration/normalizeRecoveryImagePoints.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#no-hidden-state-or-subject
 
