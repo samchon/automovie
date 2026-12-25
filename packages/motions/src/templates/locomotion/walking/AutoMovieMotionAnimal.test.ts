@@ -56,7 +56,7 @@ test("AutoMovieMotionAnimal.does leaves trunk y open for lie/sit, carries tucked
   assert.notEqual(trunkPath, undefined);
   if (trunkPath?.type === "path" && trunkPath.course.type === "points") {
     assert.equal(trunkPath.course.frame.type, "carried");
-    assert.equal(trunkPath.course.in.type, "at");
+    assert.equal(trunkPath.course.in.type, "held");
   }
 });
 
