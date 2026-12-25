@@ -16,6 +16,7 @@ export function at(
   station: number,
 ): number {
   if (parameter === undefined) return station;
+  if (!Number.isFinite(station)) throw outsideParameter(parameter, station);
   const extent: number =
     parameter.type === "root"
       ? Math.max(Math.abs(parameter.pole), Math.abs(station))

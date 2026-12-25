@@ -17,7 +17,11 @@ export function distanceStations(
   domain: readonly [number, number],
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   if (
+    !Number.isFinite(targetStation) ||
+    !Number.isFinite(targetValue) ||
     domain.length !== 2 ||
+    !Number.isFinite(domain[0]) ||
+    !Number.isFinite(domain[1]) ||
     domain[0] > domain[1] ||
     domain[0] < outline.domain[0] ||
     domain[1] > outline.domain[1]

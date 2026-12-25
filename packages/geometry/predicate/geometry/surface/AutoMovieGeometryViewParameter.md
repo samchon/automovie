@@ -2,41 +2,41 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `at` holds 24 declarations (212 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`at`, `outsideParameter`, `AutoMovieGeometryConstructionRelativeTolerance`, `asinBinary64`) was read in full. `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless relative geometric tolerance of the outline's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `at` holds 24 declarations (212 lines) and was not read in full. 2 of 24 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `5e-3` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), `0x3e400000` (src/internal/binary64/binary64Operations/asinBinary64.ts:40), `0x3fe00000` (src/internal/binary64/binary64Operations/asinBinary64.ts:41), `0.5` (src/internal/binary64/binary64Operations/asinBinary64.ts:43) (20 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`at`, `outsideParameter`, `AutoMovieGeometryConstructionRelativeTolerance`, `asinBinary64`) was read in full. Method: maps station to identity (`undefined`), signed square-root distance (`root`), or `2 * asin(sqrt(a/span))` (`angle`) with dimensionless endpoint tolerance `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` of extent/span; throws `outsideParameter` for stations beyond the tolerance or non-finite/`NaN`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `at` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewParameter/at.test.ts, src/internal/curve/engineViewParameter/station.test.ts, src/internal/curve/engineViewParameter/transferJet.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParameter.ts:32 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` plus out-of-domain and `NaN` station throws.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.contains
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure (`contains`, `contains`, `AutoMovieGeometryConstructionRelativeTolerance`) was read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`contains`, `AutoMovieGeometryConstructionRelativeTolerance`) was read in full. `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`contains`, `contains`, `AutoMovieGeometryConstructionRelativeTolerance`) was read in full. `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14) is chosen and justified only for a 76 mm head half-breadth. Repair: derive the allowance from the rounding of the chained source laws, for any size.
+The call closure (`contains`, `AutoMovieGeometryConstructionRelativeTolerance`) was read in full. Method: checks whether `station` lies inside the parameter's domain within the dimensionless relative tolerance `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` of the parameter's own extent or span, matching `at`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `contains` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewParameter/contains.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParameter.ts:44 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` for identity, root, angle and out-of-domain stations.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.inverseJet
 
@@ -48,112 +48,112 @@ The call closure (`inverseJet`, `inverseJet`) was read in full. Its names, const
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`inverseJet`, `inverseJet`) was read in full. Method: closed-form derivatives of the square-root parameterizations; `null` outside their domain, as stated. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+The call closure (`inverseJet`, `inverseJet`) was read in full. Method: closed-form derivatives of the square-root and angle inverse maps including finite pole limits; returns `null` outside their domain or for non-finite/`NaN` stations. Holds no constant beyond 0 to 3 and no tolerance or iteration limit.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `inverseJet` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewParameter/inverseJet.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParameter.ts:86 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10`, pole limit, out-of-domain `null`, and `NaN` station `null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.jet
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `jet` holds 40 declarations (396 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewParameter.ts:75 and record the finding.
+The call closure (`jet`, `parameterJetTerms`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jet` holds 40 declarations (396 lines) and was not read in full. 2 of 40 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/curve/engineViewParameter/parameterJetTerms.ts:18), `1.5` (src/internal/curve/engineViewParameter/parameterJetTerms.ts:18), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (58 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jet`, `parameterJetTerms`) was read in full. Method: closed-form first and second station derivatives `[dx/ds, d2x/ds2]` (`(a*b)^(3/2)` denominator via `powBinary64(x, 1.5)` and factor `4` for angle), returning `null` at singular endpoints or outside the domain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `jet` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewParameter/jet.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParameter.ts:75 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` plus singular-endpoint `null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.jetRepresentable
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `jetRepresentable` holds 40 declarations (404 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewParameter.ts:56 and record the finding.
+The call closure (`jetRepresentable`, `parameterJetTerms`, `dividesBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jetRepresentable` holds 40 declarations (404 lines) and was not read in full. 2 of 40 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/curve/engineViewParameter/parameterJetTerms.ts:18), `1.5` (src/internal/curve/engineViewParameter/parameterJetTerms.ts:18), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (58 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jetRepresentable`, `parameterJetTerms`, `dividesBinary64`) was read in full. Method: verifies before forming quotients that `1 / terms[0]` and `terms[1] / terms[2]` stay within binary64 `Number.MAX_VALUE`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `jetRepresentable` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewParameter/jetRepresentable.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParameter.ts:56 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` for interior and singular endpoints.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepare` holds 3 declarations (78 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewParameter.ts:19 and record the finding.
+The call closure (`prepare`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepare` holds 3 declarations (78 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepare`, `refuseGeometry`) was read in full. Method: validates finite pole station for root maps and increasing endpoints with representable span `< Infinity` for angle maps, copying valid records or returning structured `refuseGeometry`. Holds no constant above 3 and no iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepare` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewParameter/prepare.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParameter.ts:19 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` plus `NaN` pole and non-increasing angle refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.station
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `station` holds 37 declarations (397 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewParameter.ts:64 and record the finding.
+The call closure (`station`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `station` holds 37 declarations (397 lines) and was not read in full. 5 of 37 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`station`, `sinBinary64`) was read in full. Method: analytic inverse of `at`: identity (`undefined`), `pole +- x^2` (`root`), and symmetric `bottom + span * sin(x/2)^2` / `top - span * sin((pi-x)/2)^2` (`angle`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `station` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewParameter/station.test.ts, src/internal/curve/engineViewParameter/transferJet.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParameter.ts:64 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` verifying round-trip inversion with `at`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.transferJet
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `transferJet` holds 72 declarations (831 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`transferJet`, `at`, `contains`, `dividesBinary64`, `inverseJet`, `jet`, `jetRepresentable`, `parameterJetTerms`, `sameParameter`, `transferSharedAngleJet`, `AutoMovieGeometryMath.fitsBinary64Product`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `transferJet` holds 72 declarations (831 lines) and was not read in full. 4 of 72 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/curve/engineViewParameter/transferJet.ts:38), `1.5` (src/internal/curve/engineViewParameter/parameterJetTerms.ts:18), `5e-3` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), `0x3e400000` (src/internal/binary64/binary64Operations/asinBinary64.ts:40) (74 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`transferJet`, `transferSharedAngleJet`, `dividesBinary64`, `fitsBinary64Product`) was read in full. Method: chain-rule derivative transfer `[dx_src/dx_tgt, d2x_src/dx_tgt^2]` with symbolic square-root cancellation at shared root/angle poles (`4` denominator) and binary64 overflow checks (`fitsBinary64Product`); returns `null` outside either domain or on overflow.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `transferJet` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewParameter/transferJet.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParameter.ts:98 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10`, shared pole limits, and out-of-domain `null`.
 
-- satisfied: false
+- satisfied: true

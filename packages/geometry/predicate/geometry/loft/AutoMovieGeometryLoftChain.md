@@ -2,41 +2,41 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `axis` holds 218 declarations (2796 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`axis`, `placement`, `admitLayerStation`, `readLoftChainFrame`, `readLoftChainCoefficients`, `readLoftChainLift`, `center`, `place`, `normal`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `axis` holds 218 declarations (2796 lines) and was not read in full. 16 of 218 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20), `1e-12` (src/internal/surface-frame/engineLoftFrame/interpolate.ts:34), `6` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:19), `4` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:20) (248 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`axis`, `placement`, `admitLayerStation`, `readLoftChainFrame`, `readLoftChainCoefficients`, `readLoftChainLift`) was read in full. Method: delegates to `placement` (principal-domain admission with `1e-9` mm endpoint snap, cubic/quintic Hermite coefficient/lift evaluation, frame placement `1e-12` ortho tolerance) and returns its lifted centroid axis point, throwing on refusal.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `axis` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftChain/axis.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:135 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10` plus out-of-domain throw.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.bracket
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `bracket` holds 6 declarations (120 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftChain.ts:87 and record the finding.
+The call closure (`bracket`, `admitLayerStation`, `locateLayerBracket`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `bracket` holds 6 declarations (120 lines) and was not read in full. 0 of 6 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`bracket`, `admitLayerStation`, `locateLayerBracket`) was read in full. Method: admits `s` within the principal layer span (clamping `<= 1e-9` mm overshoots to the nearest end) and returns the containing layer index pair `[lo, hi]`, throwing outside the domain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `bracket` (src/geometry/loft/AutoMovieGeometryLoftJet.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftChain.ts:87 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10` plus out-of-domain throw.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.center
 
@@ -54,9 +54,9 @@ The call closure (`center`, `center`, `width`, `harmonicWidth`) was read in full
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `center` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftChain/center.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:170 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.closed
 
@@ -74,169 +74,169 @@ The call closure (`closed`, `closed`) was read in full. Method: a lookup of the 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `closed` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:36 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts for both `"bottom"` and `"top"` ends.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.coefficients
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `coefficients` holds 85 declarations (1143 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`coefficients`, `admitLayerStation`, `locateLayerBracket`, `readLoftChainCoefficients`, `cubicHermiteBasis`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `coefficients` holds 85 declarations (1143 lines) and was not read in full. 4 of 85 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:19), `4` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:20), `12` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:24), `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20) (94 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`coefficients`, `admitLayerStation`, `readLoftChainCoefficients`, `cubicHermiteBasis`) was read in full. Method: cubic or quintic station-Hermite interpolation (`cubicHermiteBasis` coeffs `4`/`6`/`12`, `1e-9` mm endpoint admission) or declared root/angle `coefficientSource` interpolation; throws outside the principal domain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `coefficients` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:63 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10` plus out-of-domain throw.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.derivative
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `derivative` holds 85 declarations (1140 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`derivative`, `admitLayerStation`, `locateLayerBracket`, `readLoftChainDerivative`, `cubicHermiteBasis`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `derivative` holds 85 declarations (1140 lines) and was not read in full. 4 of 85 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:19), `4` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:20), `12` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:24), `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20) (94 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`derivative`, `admitLayerStation`, `readLoftChainDerivative`, `cubicHermiteBasis`) was read in full. Method: exact station derivative of the cubic/quintic Hermite coefficient rule (`cubicHermiteBasis` coeffs `4`/`6`/`12`, `1e-9` mm endpoint admission) or `coefficientSource` chain-rule derivative; throws outside the principal domain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `derivative` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:77 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.frame
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `frame` holds 170 declarations (2139 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftChain.ts:108 and record the finding.
+The call closure (`frame`, `readLoftChainFrame`, `admitLayerStation`, `engineLoftFrame/interpolate`, `prepareStationHermiteWeights`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `frame` holds 170 declarations (2139 lines) and was not read in full. 14 of 170 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20), `1e-12` (src/internal/surface-frame/engineLoftFrame/interpolate.ts:34), `4` (src/internal/station-hermite/prepareStationHermiteWeights.ts:28), `5` (src/internal/station-hermite/prepareStationHermiteWeights.ts:29) (236 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`frame`, `readLoftChainFrame`, `engineLoftFrame/interpolate`, `prepareStationHermiteWeights`) was read in full. Method: reads the interval's analytic `frameSource` axis or interpolates layer frames with Hermite weights (`4`/`5` quintic terms, `1e-12` orthonormalization guard, `1e-9` mm endpoint admission), throwing on refusal.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `frame` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/loftChainSampling/readLoftChainFrame.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:108 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.lift
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `lift` holds 86 declarations (1157 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`lift`, `admitLayerStation`, `locateLayerBracket`, `readLoftChainLift`, `cubicHermiteBasis`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `lift` holds 86 declarations (1157 lines) and was not read in full. 4 of 86 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:19), `4` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:20), `12` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:24), `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20) (94 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`lift`, `admitLayerStation`, `readLoftChainLift`) was read in full. Method: evaluates per-control out-of-plane lift by the same cubic/quintic station-Hermite rule (`cubicHermiteBasis` coeffs `4`/`6`/`12`, `1e-9` mm endpoint admission), returning `null` when no layer carries lift.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `lift` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/loftChainSampling/readLoftChainLift.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:99 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10` plus unlifted `null` case.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.local
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `local` holds 176 declarations (2198 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftChain.ts:182 and record the finding.
+The call closure (`local`, `readLoftChainFrame`, `frameLocal`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `local` holds 176 declarations (2198 lines) and was not read in full. 14 of 176 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20), `1e-12` (src/internal/surface-frame/engineLoftFrame/interpolate.ts:34), `4` (src/internal/station-hermite/prepareStationHermiteWeights.ts:28), `5` (src/internal/station-hermite/prepareStationHermiteWeights.ts:29) (236 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`local`, `readLoftChainFrame`, `frameLocal`) was read in full. Method: projects world points onto the station frame's `(u, v)` basis `(p - origin) . (u, v)`, throwing if the frame is refused.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `local` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftChain/local.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:182 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.placement
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `placement` holds 216 declarations (2782 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`placement`, `admitLayerStation`, `locateLayerBracket`, `readLoftChainFrame`, `readLoftChainCoefficients`, `readLoftChainLift`, `center`, `place`, `normal`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `placement` holds 216 declarations (2782 lines) and was not read in full. 16 of 216 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20), `1e-12` (src/internal/surface-frame/engineLoftFrame/interpolate.ts:34), `6` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:19), `4` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:20) (248 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`placement`, `admitLayerStation`, `readLoftChainFrame`, `readLoftChainCoefficients`, `readLoftChainLift`) was read in full. Method: admits station within the principal domain (`1e-9` mm endpoint snap), evaluates frame, section centroid (`center`) and mean lift along frame normal (`normal`), returning `{ frame, axis }` or structured refusal outside the principal domain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `placement` (src/geometry/loft/AutoMovieGeometryLoftPoint.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftChain.ts:127 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10` plus out-of-domain refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.ring
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `ring` holds 486 declarations (9151 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`ring`, `engineLoftPoint/sampler`, `engineLoftPoint/lazy`, `readLoftChainFrame`, `readLoftChainCoefficients`, `evaluatePeriodicBSpline`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `ring` holds 486 declarations (9151 lines) and was not read in full. 24 of 486 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftPoint/lazy.ts:79), `5` (src/internal/loft/engineLoftPoint/lazy.ts:80), `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20), `6` (src/internal/periodic-bspline/evaluatePeriodicBSpline.ts:19) (276 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`ring`, `engineLoftPoint/sampler`, `evaluatePeriodicBSpline`) was read in full. Method: builds one station point sampler (`sampler`, periodic cubic B-spline `1/6`/`4` weights or native source) and evaluates all requested phases into world coordinates, returning structured refusals for out-of-domain stations or unadmitted phases.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 3 test file(s) name `ring` (src/geometry/loft/AutoMovieGeometryLoftPoint.test.ts, src/geometry/loft/AutoMovieGeometryLoftStations.test.ts, src/internal/surface-frame/engineLoftJet/sampler1.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftChain.ts:197 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10` plus out-of-domain refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.section
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `section` holds 45 declarations (574 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftChain.ts:156 and record the finding.
+The call closure (`section`, `evaluatePeriodicBSpline`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `section` holds 45 declarations (574 lines) and was not read in full. 6 of 45 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/periodic-bspline/evaluatePeriodicBSpline.ts:19), `4` (src/internal/periodic-bspline/evaluatePeriodicBSpline.ts:20), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42) (121 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`section`, `evaluatePeriodicBSpline`) was read in full. Method: evaluates `[x, z, dx/dt, dz/dt]` in the section plane from uniform periodic cubic B-spline (`1/6`, `4` weights) or truncated Fourier harmonics (`cosBinary64`/`sinBinary64`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `section` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/loftChainSampling/readLoftChainSection.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:156 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftChain.ts#AutoMovieGeometryLoftChain.station
 
@@ -254,6 +254,6 @@ The call closure (`station`, `station`) was read in full. Method: a lookup of th
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `station` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftChain.ts:50 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftChain.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true

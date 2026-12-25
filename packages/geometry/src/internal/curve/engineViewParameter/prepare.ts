@@ -17,7 +17,18 @@ export function prepare(
 ): IAutoMovieResult<IAutoMovieConstructionOutlineParameter | undefined, IAutoMovieGeometryError, null> {
   if (parameter === undefined) return { success: true, value: undefined };
   if (parameter.type === "root")
-    return { success: true, value: { ...parameter } };
+    return Number.isFinite(parameter.pole)
+      ? { success: true, value: { ...parameter } }
+      : refuseGeometry(
+          "measurement",
+          "root parameter needs a finite pole station",
+          {
+            path: "$input.parameter",
+            value: parameter,
+            expected: "A root parameter with a finite pole station.",
+            fix: "Supply a finite pole coordinate in millimetres.",
+          },
+        );
   // Finite endpoints can still overflow their span.
   return parameter.top > parameter.bottom &&
     parameter.top - parameter.bottom < Infinity
