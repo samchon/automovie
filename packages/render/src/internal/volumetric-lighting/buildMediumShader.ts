@@ -1,6 +1,7 @@
 import { BAYER_GLSL } from "../raster-processing/BAYER_GLSL";
 import type { IMediumLight } from "./IMediumLight";
 import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
+import { writeMediumWay } from "./writeMediumWay";
 
 /**
  * The GLSL ES 3.00 fragment program that marches `media` participating media
@@ -61,6 +62,10 @@ import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
  * covers: colour `T × colour + a × L` and alpha `a`, which at full coverage
  * equals the beauty pass's pixel.
  *
+ * A surface that shows what is behind it is drawn after the march
+ * (`drawThroughMedium`). For it the second output keeps the light of the haze
+ * alone and the share of light that passes.
+ *
  * @reference C. Kulla, M. Fajardo, "Importance Sampling Techniques for Path Tracing in Participating Media", Computer Graphics Forum 31(4), 2012
  */
 export function buildMediumShader(
@@ -101,8 +106,8 @@ export function buildMediumShader(
       float s = clamp(foot + spread * slope, near, far);
       float weight = (to - from) * spread * (1.0 + slope * slope);`;
     marches.push(own(`vec3 scatter#(int k, vec3 origin, vec3 ray, float dist, float jitter, float behind) {
-  float near = uPlaced[k] == 1 ? max(0.0, crossing[k].x - crossing[k].y) : 0.0;
-  float far = uPlaced[k] == 1 ? min(dist, crossing[k].x + crossing[k].y) : dist;
+  float near = uPlaced[k] == 1 ? max(0.0, hazeCrossing[k].x - hazeCrossing[k].y) : 0.0;
+  float far = uPlaced[k] == 1 ? min(dist, hazeCrossing[k].x + hazeCrossing[k].y) : dist;
   if (far <= near) return vec3(0.0);
   ${reach}
   if (far <= near) return vec3(0.0);
@@ -121,7 +126,7 @@ export function buildMediumShader(
       vec3 x = origin + ray * s;
       ${statements}
       float visible = ${shadow === null ? "1.0" : "shadow#(x)"};
-      light += visible * phase(uAnisotropy[k], dot(-toward, -ray)) * weight * density(k, s) * arriving(s) * e;
+      light += visible * phase(uAnisotropy[k], dot(-toward, -ray)) * weight * density(k, s) * hazeArriving(s) * e;
     }
     mean = uScattering[k] * light / float(count);
     if (count > 4 && peak(abs(mean - last)) * 255.0 <= behind + peak(mean)) break;
@@ -136,60 +141,23 @@ precision highp sampler2DShadow;
 precision highp samplerCubeShadow;
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
-uniform mat4 uProjectionInverse;
-uniform mat4 uCameraWorld;
-uniform vec3 uEye;
-uniform int uOrthographic;
 uniform float uScattering[${media}];
-uniform float uExtinction[${media}];
 uniform float uAnisotropy[${media}];
-uniform int uPlaced[${media}];
-uniform mat4 uToPlace[${media}];
 uniform float uShift;
 uniform int uMatte;
 ${declarations.join("\n")}
 in vec2 vUv;
-out vec4 outColor;
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outHaze;
 
 const float PI = 3.141592653589793;
-const int MEDIA = ${media};
 ${BAYER_GLSL}
-
-// Of the pixel's ray through each placed medium: the metres to the closest place
-// to its centre, half the metres inside, the density there and its fall per
-// square metre.
-vec4 crossing[MEDIA];
-
-void meet(vec3 origin, vec3 ray) {
-  for (int k = 0; k < MEDIA; ++k) {
-    vec3 start = (uToPlace[k] * vec4(origin, 1.0)).xyz;
-    vec3 way = mat3(uToPlace[k]) * ray;
-    float fall = max(dot(way, way), 1e-24);
-    float foot = -dot(start, way) / fall;
-    vec3 closest = start + foot * way;
-    float core = 1.0 - dot(closest, closest);
-    crossing[k] = vec4(foot, sqrt(max(core, 0.0) / fall), core, fall);
-  }
-}
+${writeMediumWay(media, "u")}
 
 // Share of the medium's coefficients at a place of the ray.
 float density(int k, float s) {
-  float off = s - crossing[k].x;
-  return uPlaced[k] == 1 ? max(crossing[k].z - crossing[k].w * off * off, 0.0) : 1.0;
-}
-
-// Share of light that passes the first metres of the ray.
-float arriving(float s) {
-  float depth = 0.0;
-  for (int k = 0; k < MEDIA; ++k) {
-    vec4 c = crossing[k];
-    float from = clamp(-c.x, -c.y, c.y);
-    float to = clamp(s - c.x, -c.y, c.y);
-    depth += uExtinction[k] * (uPlaced[k] == 1
-      ? c.z * (to - from) - c.w * (to * to * to - from * from * from) / 3.0
-      : s);
-  }
-  return exp(-depth);
+  float off = s - hazeCrossing[k].x;
+  return uPlaced[k] == 1 ? max(hazeCrossing[k].z - hazeCrossing[k].w * off * off, 0.0) : 1.0;
 }
 
 float phase(float g, float cosTheta) {
@@ -203,27 +171,23 @@ float peak(vec3 c) {
 
 ${[...functions, ...marches].join("\n\n")}
 
-vec3 world(vec2 uv, float depth) {
-  vec4 view = uProjectionInverse * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-  return (uCameraWorld * vec4(view.xyz / view.w, 1.0)).xyz;
-}
-
 void main() {
   float depth = texture(tDepth, vUv).r;
-  vec3 end = world(vUv, min(depth, 1.0));
-  vec3 origin = uOrthographic == 1 ? world(vUv, 0.0) : uEye;
+  vec3 end = hazeWorld(vUv, min(depth, 1.0));
+  vec3 origin = hazeOrigin(vUv);
   vec3 path = end - origin;
   float dist = length(path);
   vec3 ray = path / max(dist, 1e-12);
   float jitter = fract(bayer(ivec2(gl_FragCoord.xy)) + 0.5 / 16.0 + uShift);
   vec4 texel = texture(tColor, vUv);
-  meet(origin, ray);
-  float transmittance = arriving(dist);
+  hazeMeet(origin, ray);
+  float transmittance = hazeArriving(dist);
   vec3 surface = texel.rgb * transmittance;
   vec3 inscatter = vec3(0.0);
-  for (int k = 0; k < MEDIA; ++k) {
+  for (int k = 0; k < HAZE_MEDIA; ++k) {
 ${terms.join("\n")}
   }
+  outHaze = vec4(inscatter, transmittance);
   if (uMatte == 1) outColor = vec4(surface + texel.a * inscatter, texel.a);
   else outColor = vec4(surface + inscatter, 1.0 - (1.0 - texel.a) * transmittance);
 }

@@ -35,7 +35,7 @@ export const AREA_LIGHT: ILightKind<IAutoMovieAreaLight, THREE.RectAreaLight> = 
   ): THREE.PointLight | null =>
     PANEL_CASTERS.get(light) ?? (needed === true ? addPanelCaster(light) : null),
   frameShadow: (): boolean => false,
-  // A disc of the panel's area.
+  // A disc of the panel's area, for a frame of one sample.
   sourceWidth: (_: number, { width, height }: THREE.RectAreaLight): number =>
     2 * Math.sqrt((width * height) / Math.PI),
   filters: ["pcf", "soft"],

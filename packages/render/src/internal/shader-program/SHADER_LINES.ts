@@ -26,6 +26,10 @@ export const SHADER_LINES = {
     chunk: "transmission_pars_fragment",
     text: "vec3 attenuationCoefficient = -log( attenuationColor )",
   },
+  transmissionSample: {
+    chunk: "transmission_pars_fragment",
+    text: "return textureBicubic( transmissionSamplerMap, fragCoord.xy, lod );",
+  },
   transmittance: {
     chunk: "transmission_pars_fragment",
     text: "return transmittance;",

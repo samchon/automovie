@@ -1,11 +1,13 @@
 /**
  * Whether the black light `i` that casts is the caster of the panel `k`
- * (`addPanelCaster`), for a loop over both.
+ * (`addPanelCaster`), for a loop over both: whether it lies on the panel.
  *
- * Both centres go through the same matrices, so they agree to the last bits, and
- * a thousandth of a metre leaves room for a scene far from its origin. What a
- * panel's map holds depends on its centre alone, so two panels closer than that
- * may read either map.
+ * The caster and the panel go through the same matrices, so they agree to the
+ * last bits, and a thousandth of a metre leaves room for a scene far from its
+ * origin. Two panels that lie in one another may read either map.
  */
-export const PANEL_OF_CASTER_GLSL: string =
-  "distance( rectAreaLights[ k ].position, pointLights[ i ].position ) < 1e-3";
+export const PANEL_OF_CASTER_GLSL: string = [
+  "abs( dot( pointLights[ i ].position - rectAreaLights[ k ].position, normalize( rectAreaLights[ k ].halfWidth ) ) ) < length( rectAreaLights[ k ].halfWidth ) + 1e-3",
+  "abs( dot( pointLights[ i ].position - rectAreaLights[ k ].position, normalize( rectAreaLights[ k ].halfHeight ) ) ) < length( rectAreaLights[ k ].halfHeight ) + 1e-3",
+  "abs( dot( pointLights[ i ].position - rectAreaLights[ k ].position, normalize( cross( rectAreaLights[ k ].halfWidth, rectAreaLights[ k ].halfHeight ) ) ) ) < 1e-3",
+].join(" && ");

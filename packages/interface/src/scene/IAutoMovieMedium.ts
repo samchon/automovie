@@ -15,6 +15,10 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * linear beauty target; a scene pass or a draw without `optics` does the same
  * with the renderer's own curve.
  *
+ * A surface that shows what is behind it, such as a window, takes the haze up to
+ * itself and shows what is behind through the haze of its own way. The light of
+ * the haze before such a surface is taken as even along the ray.
+ *
  * Several media of a scene add where they meet. The depth `fog` of a scene is
  * a renderer convention that fades toward one colour and reads no light.
  * Structural passes ignore the media.

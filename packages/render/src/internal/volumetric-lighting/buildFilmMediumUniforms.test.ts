@@ -24,7 +24,7 @@ function light(shadow: IMediumLightShadow["kind"] | null): IMediumLight {
     shadow:
       shadow === null
         ? null
-        : { kind: shadow, map: new THREE.Texture(), views: [{ matrix: new THREE.Matrix4().makeScale(2, 2, 2), tile: new THREE.Vector4(0, 0, 0.5, 1) }], bias: -0.001, near: 0.5, far: 30 },
+        : { kind: shadow, map: new THREE.Texture(), position: new THREE.Vector3(3, 2, 1), views: [{ matrix: new THREE.Matrix4().makeScale(2, 2, 2), tile: new THREE.Vector4(0, 0, 0.5, 1) }], bias: -0.001, near: 0.5, far: 30 },
   };
 }
 
@@ -100,10 +100,10 @@ describe("buildFilmMediumUniforms", (): void => {
         [source.values.uColor, 12],
       );
     const shadows: string[] = Object.keys(uniforms)
-      .filter((name: string): boolean => /^u(Shadow|ShadowMatrix|ShadowTile|Bias|NearFar)\d$/u.test(name))
+      .filter((name: string): boolean => /^u(Shadow|ShadowMatrix|ShadowTile|ShadowFrom|Bias|NearFar)\d$/u.test(name))
       .sort();
-    // A flat shadow reads its projection; a cube shadow, its depth range.
-    assert.deepEqual(shadows, ["uBias1", "uBias2", "uNearFar2", "uShadow1", "uShadow2", "uShadowMatrix1", "uShadowTile1"]);
+    // A flat shadow reads its projection; a cube shadow, its place and depth range.
+    assert.deepEqual(shadows, ["uBias1", "uBias2", "uNearFar2", "uShadow1", "uShadow2", "uShadowFrom2", "uShadowMatrix1", "uShadowTile1"]);
     assert.equal(bound(uniforms, "uShadow1"), lights[1]?.shadow?.map);
     const view: IMediumLightShadow.IView | undefined = lights[1]?.shadow?.views[0];
     assert.deepEqual([bound(uniforms, "uShadowMatrix1"), bound(uniforms, "uShadowTile1")], [[view?.matrix], [view?.tile]]);
@@ -111,5 +111,6 @@ describe("buildFilmMediumUniforms", (): void => {
     const range: unknown = bound(uniforms, "uNearFar2");
     assert.ok(range instanceof THREE.Vector2);
     assert.deepEqual(range.toArray(), [0.5, 30]);
+    assert.equal(bound(uniforms, "uShadowFrom2"), lights[2]?.shadow?.position);
   });
 });

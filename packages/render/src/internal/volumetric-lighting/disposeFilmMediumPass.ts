@@ -9,6 +9,7 @@ export function disposeFilmMediumPass(pass: IFilmMediumPass): void {
   pass.target = null;
   for (const program of pass.programs.values()) program.dispose();
   pass.programs.clear();
+  pass.hazes.clear();
   pass.copy.dispose();
   pass.quad.geometry.dispose();
 }

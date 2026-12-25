@@ -73,7 +73,7 @@ describe("addFilmSample", (): void => {
     const linear: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 2);
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
     const marched: number[] = [];
-    addFilmSample(sum, { renderer, scene: root, camera, linear, index: 0, count: 3, march: (): void => void marched.push(draws.length) });
+    addFilmSample(sum, { renderer, scene: root, camera, linear, index: 0, count: 3, march: (): null => { marched.push(draws.length); return null; } });
     const sums: IFilmSampleSum["sums"] = sum.sums;
     assert.ok(sums !== null);
     const [first, second] = sums;

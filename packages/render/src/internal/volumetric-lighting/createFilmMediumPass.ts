@@ -21,6 +21,7 @@ export function createFilmMediumPass(): IFilmMediumPass {
   return {
     target: null,
     programs: new Map(),
+    hazes: new Map(),
     copy,
     ...createFullFrame<THREE.Material>("uv", copy),
   };

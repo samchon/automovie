@@ -154,7 +154,7 @@ vec3 subsurfaceDeclared() {
 	vec3 subsurfacePanel[ NUM_RECT_AREA_LIGHTS ];
 	for ( int k = 0; k < NUM_RECT_AREA_LIGHTS; k ++ ) subsurfacePanel[ k ] = subsurfaceDeclared();
 	#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
-	// A black point light at the centre of a panel is its caster.
+	// A black point light on a panel is its caster.
 	#pragma unroll_loop_start
 	for ( int i = 0; i < NUM_POINT_LIGHT_SHADOWS; i ++ ) {
 		if ( pointLights[ i ].color == vec3( 0.0 ) ) {

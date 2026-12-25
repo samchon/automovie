@@ -9,6 +9,7 @@ describe("prepareFilmMediumTarget", (): void => {
   test("keeps the target at the same raster and replaces it, disposing the old one, at another", (): void => {
     const pass: Pick<IFilmMediumPass, "target"> = { target: null };
     const first: THREE.WebGLRenderTarget = prepareFilmMediumTarget(pass, 8, 6);
+    assert.equal(first.textures.length, 2);
     let disposed: number = 0;
     first.addEventListener("dispose", (): void => {
       ++disposed;

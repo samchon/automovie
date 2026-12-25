@@ -2,18 +2,20 @@ import type { IAutoMovieMedium } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
+import type { IFilmHaze } from "./IFilmHaze";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 import type { IFilmMediumPassProps } from "./IFilmMediumPassProps";
 import type { IMediumLight } from "./IMediumLight";
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
 import { collectMediumLights } from "./collectMediumLights";
+import { prepareFilmHaze } from "./prepareFilmHaze";
 import { prepareFilmMediumProgram } from "./prepareFilmMediumProgram";
 import { prepareFilmMediumTarget } from "./prepareFilmMediumTarget";
 import { readSceneMedia } from "./readSceneMedia";
 
 /**
  * March the media in the scene's air over the linear beauty target, in place,
- * right after the scene's linear light is drawn.
+ * right after the linear light of the scene's opaque surfaces is drawn.
  *
  * It does nothing in clear air. Otherwise it collects the
  * scene's lights and their drawn shadow maps, compiles or reuses the march
@@ -26,13 +28,16 @@ import { readSceneMedia } from "./readSceneMedia";
  * The renderer's shadow maps are read only when its `shadowMap.enabled` is
  * true, because a disabled renderer leaves stale maps behind. The renderer's
  * target and `autoClear` are restored before returning or throwing.
+ *
+ * @returns What the surfaces read that are drawn over the marched picture, or
+ *   null in clear air.
  */
 export function applyFilmMediumPass(
   pass: IFilmMediumPass,
   props: IFilmMediumPassProps,
-): void {
+): IFilmHaze | null {
   const media: readonly IAutoMovieMedium[] = readSceneMedia(props.scene);
-  if (media.length === 0) return;
+  if (media.length === 0) return null;
   const { renderer, linear } = props;
   const lights: IMediumLight[] = collectMediumLights(
     props.scene,
@@ -66,4 +71,5 @@ export function applyFilmMediumPass(
     renderer.setRenderTarget(prior);
     renderer.autoClear = autoClear;
   }
+  return prepareFilmHaze(pass, target, media.length, program.uniforms);
 }

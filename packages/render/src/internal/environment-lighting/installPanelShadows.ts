@@ -6,8 +6,9 @@ import { PANEL_OF_CASTER_GLSL } from "./PANEL_OF_CASTER_GLSL";
  * Let the shaders of three.js darken an area light by its caster's shadow map.
  *
  * The light of the whole rectangle, which three.js integrates, is multiplied by
- * the share of it that is seen. With the soft filter that share is the one of a
- * disc of the panel's area.
+ * the share of it that is seen from the caster. The samples of a frame look from
+ * different points of the panel (`withPanelSample`), and the soft filter reads the
+ * disc around each that the sample stands for.
  *
  * @reference E. Heitz, S. Hill and M. McGuire, "Combining Analytic Direct Illumination and Stochastic Shadows", I3D 2018: unshadowed light times the visible share
  */
@@ -31,7 +32,7 @@ const MARK: string = "panelOpen";
 /**
  * The visible share of each area light, read before the lights are summed.
  *
- * A black point light that casts at the centre of a panel is its caster
+ * A black point light that casts from a panel is its caster
  * (`addPanelCaster`).
  */
 const READ: string = `

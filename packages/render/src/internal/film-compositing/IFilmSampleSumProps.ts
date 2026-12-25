@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
+import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
 
 /** The `props` argument of `addFilmSample`. */
 export interface IFilmSampleSumProps {
@@ -41,8 +42,8 @@ export interface IFilmSampleSumProps {
   count: number;
 
   /**
-   * Work on the sample's linear light before it is added, such as the
-   * medium's march; absent adds the scene's light as drawn.
+   * Marches the scene's media over the sample's linear light before it is
+   * added; absent leaves the media out.
    */
-  march?: () => void;
+  march?: () => IFilmHaze | null;
 }

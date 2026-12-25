@@ -49,8 +49,7 @@ export function addFilmSample(
     renderer.toneMappingExposure = 1;
     renderer.autoClear = true;
     renderer.setRenderTarget(linear);
-    drawBeautyScene(renderer, props.scene, props.camera);
-    props.march?.();
+    drawBeautyScene(renderer, props.scene, props.camera, props.march);
 
     // Sample k reads sum target k mod 2 and writes the other.
     const write: THREE.WebGLRenderTarget = sums[(props.index + 1) % 2];

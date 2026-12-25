@@ -3,6 +3,7 @@ import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
+import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
@@ -76,12 +77,13 @@ export function drawFilmResponseStage(
       renderer.autoClear = true;
       if (props.accumulated !== true) {
         renderer.setRenderTarget(targets.linear);
-        drawBeautyScene(renderer, scene, camera);
-        applyFilmMediumPass(stage.medium, {
-          ...props,
-          linear: targets.linear,
-          index: 0,
-        });
+        drawBeautyScene(renderer, scene, camera, (): IFilmHaze | null =>
+          applyFilmMediumPass(stage.medium, {
+            ...props,
+            linear: targets.linear,
+            index: 0,
+          }),
+        );
       }
 
       // 2. The glare kernels, each at its pyramid level, and their sum.
