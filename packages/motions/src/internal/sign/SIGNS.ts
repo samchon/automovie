@@ -99,12 +99,6 @@ const ARCHES: IFingers = { ...ARCHED, Thumb: [10, 0, 0], Index: [35, 40, 20], Mi
 /** The thumb runs over the index and the middle finger. */
 const PAID: ISign.IHand & { readonly at: ISign.IPlace } = { fingers: { Index: [45, 50, 30], Middle: [47, 52, 30], Ring: [70, 80, 50], Little: [70, 80, 50] }, at: { out: 0.28, up: -0.02, ahead: 0.43, fingers: { x: -0.2, y: 0.6, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } } };
 
-/** Curved, the fingers together. */
-const CUPPED: IFingers = { Thumb: [10, 10, 10], Index: [20, 20, 10], Middle: [22, 22, 10], Ring: [24, 24, 10], Little: [26, 26, 10] };
-
-/** The index bent under the chin with the thumb beside it. */
-const CRADLING: IFingers = { Thumb: [15, 15, 10], Index: [35, 55, 25], Middle: [65, 75, 40], Ring: [70, 80, 45], Little: [70, 80, 45] };
-
 /** The middle finger pressed on the thumb, and struck into the palm. */
 const PRESSED: IFingers = { Thumb: [25, 25, 15], Index: [20, 30, 15], Ring: [80, 90, 60], Little: [80, 90, 60] };
 const SNAPPED = { out: 0.33, up: 0.16, ahead: 0.4, palm: { x: -1, y: 0.1, z: 0.2 } } as const;
@@ -138,9 +132,6 @@ const HEARTED: Readonly<Record<"near" | "high", ISign.IPlace>> = {
 const CUT = { from: "neck", rolls: true, up: 0.07, ahead: 0.19, fingers: { x: -1, y: 0, z: -0.15 }, palm: DOWN } as const;
 const PLEADING = { "spine.flexion": 6, "head.flexion": -6, ...shoulders({ up: 6, ahead: 5 }) };
 const WATCHED: ISign.IPlace = { out: -0.09, up: 0.24, ahead: 0.47, fingers: { x: -1, y: 0.1, z: 0.1 }, palm: { x: 0, y: -1, z: 0.25 } };
-
-/** The index and the middle finger side by side, the others folded. */
-const TWO_PADS: IFingers = { Thumb: [10, 20, 20], Index: [20, 20, 10], Middle: [20, 20, 10], Ring: [65, 75, 45], Little: [70, 80, 45] };
 
 /** One palm slides along the other one. */
 function rubbedPalms(up: number): ISign.IPose {
@@ -399,15 +390,15 @@ export const SIGNS = {
     near: { lead: { fingers: FINGERS.one }, meets: [{ end: "leadIndexPad", on: "mouth", hold: { turnX: bounded(35), turnY: bounded(25), turnZ: bounded(35) } }], bends: { "spine.flexion": 5 } }, times: { arrives: 0.4, lasts: 1.2 }, face: FACES.hush,
   },
   cupEar: {
-    near: { lead: { fingers: CUPPED, at: { from: "head", out: 0.19, up: 0, ahead: -0.05, fingers: { x: 0.1, y: 1, z: 0.1 }, palm: { x: -0.35, y: 0, z: 1 } } }, bends: { "spine.flexion": 8, "head.twist": -28 } }, times: { arrives: 0.5, lasts: 1.5 }, face: FACES.listening,
+    near: { lead: { fingers: FINGERS.earCup, at: { from: "head", out: 0.19, up: 0, ahead: -0.05, fingers: { x: 0.1, y: 1, z: 0.1 }, palm: { x: -0.35, y: 0, z: 1 } } }, bends: { "spine.flexion": 8, "head.twist": -28 } }, times: { arrives: 0.5, lasts: 1.5 }, face: FACES.listening,
   },
   tapWatch: {
     near: { lead: { fingers: FINGERS.one }, other: { fingers: FINGERS.eased, at: WATCHED }, meets: [{ end: "leadIndexTip", on: "otherWrist", clear: 0.05, hold: tilted(50) }] },
     far: { other: { at: WATCHED }, meets: [{ end: "leadIndexTip", on: "otherWrist", hold: tilted(50) }] }, times: { arrives: 0.5, count: 2, cycle: 0.22, lasts: 0.4 }, face: FACES.impatient,
   },
-  strokeChin: rubbed("leadIndexPad", CRADLING, { on: "leadJaw" }, { on: "chin" }, { arrives: 0.5, count: 3, cycle: 0.9, lasts: 0 }, { bends: { "head.flexion": -3, "head.abduction": 4, "leftEye.flexion": -11, "rightEye.flexion": -11 }, face: FACES.thoughtful }),
+  strokeChin: rubbed("leadIndexPad", FINGERS.cradling, { on: "leadJaw" }, { on: "chin" }, { arrives: 0.5, count: 3, cycle: 0.9, lasts: 0 }, { bends: { "head.flexion": -3, "head.abduction": 4, "leftEye.flexion": -11, "rightEye.flexion": -11 }, face: FACES.thoughtful }),
   rubTemples: {
-    near: { lead: { fingers: TWO_PADS }, meets: ["lead", "other"].map((role) => ({ end: `${role}MiddlePad`, on: `${role}Temple`, up: 0.02, hold: tilted(45) })), bends: { "head.flexion": 8 } },
+    near: { lead: { fingers: FINGERS.twoPads }, meets: ["lead", "other"].map((role) => ({ end: `${role}MiddlePad`, on: `${role}Temple`, up: 0.02, hold: tilted(45) })), bends: { "head.flexion": 8 } },
     far: { lead: {}, meets: ["lead", "other"].map((role) => ({ end: `${role}MiddlePad`, on: `${role}Temple`, up: -0.02, hold: tilted(45) })) }, both: true, times: { arrives: 0.5, count: 4, cycle: 0.6, lasts: 0 }, face: FACES.aching,
   },
   rubNeck: rubbed("leadPalm", FINGERS.eased, { on: "nape" }, { on: "leadNeck" }, { arrives: 0.6, count: 2, cycle: 0.7, lasts: 0 }, { bends: { "head.flexion": 8, "head.abduction": -6, ...shoulders({ up: 8 }) }, face: FACES.sheepish }),

@@ -51,4 +51,13 @@ export const FINGERS = {
 
   /** The thumb and the index a finger's breadth apart. */
   pinched: { Thumb: [20, 25, 25], Index: [40, 50, 30], Middle: [75, 85, 45], Ring: [80, 90, 50], Little: [80, 90, 50] },
+
+  /** Curved behind an ear, the fingers together. */
+  earCup: { Thumb: [10, 10, 10], Index: [20, 20, 10], Middle: [22, 22, 10], Ring: [24, 24, 10], Little: [26, 26, 10] },
+
+  /** The index bent under the chin with the thumb beside it. */
+  cradling: { Thumb: [15, 15, 10], Index: [35, 55, 25], Middle: [65, 75, 40], Ring: [70, 80, 45], Little: [70, 80, 45] },
+
+  /** The index and the middle finger curved side by side, to rub with their pads. */
+  twoPads: { Thumb: [10, 20, 20], Index: [20, 20, 10], Middle: [20, 20, 10], Ring: [65, 75, 45], Little: [70, 80, 45] },
 } as const satisfies Record<string, IFingers>;
