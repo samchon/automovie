@@ -25,15 +25,27 @@ test("AutoMovieMotionAnimal.gait scales near tolerance, stride, lift and sink by
 
 test("AutoMovieMotionAnimal.does leaves trunk y open for lie/sit, carries tucked leap hooves, and pivots rear over hind", (): void => {
   const lie = flatten(AutoMovieMotionAnimal.does({ id: "lie", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, what: "lie" }).statements);
-  const trunkPlace = lie.filter((statement) => statement.type === "goal" && statement.id.startsWith("trunkPlace"));
-  assert.ok(trunkPlace.length > 0);
-  for (const goal of trunkPlace) {
+  const liePlaces = lie.filter((statement) => statement.type === "goal" && statement.id.startsWith("trunkPlace"));
+  assert.equal(liePlaces.length, AutoMovieMotionAnimal.ACTS.lie.beats.length);
+  for (const [index, goal] of liePlaces.entries()) {
     assert.equal(goal.type, "goal");
-    if (goal.aim.type === "frame") assert.equal(goal.aim.hold?.y?.type, "open");
+    assert.equal(goal.aim.type, "frame");
+    // Beats 0..5 lie/rise with `y: null` (open height decided by ground rests); the final `stands` beat returns to `STAND` (`y: held 0`).
+    if (index < liePlaces.length - 1) assert.equal(goal.aim.hold?.y?.type, "open");
+    else assert.deepEqual(goal.aim.hold?.y, { type: "held", value: 0 });
   }
   const restRelations = lie.filter((statement) => statement.type === "relation");
   assert.ok(restRelations.some((statement) => statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", "sternum")))));
   assert.ok(restRelations.some((statement) => statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", "haunches")))));
+
+  const sit = flatten(AutoMovieMotionAnimal.does({ id: "sit", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, what: "sit" }).statements);
+  const sitPlaces = sit.filter((statement) => statement.type === "goal" && statement.id.startsWith("trunkPlace"));
+  assert.equal(sitPlaces.length, AutoMovieMotionAnimal.ACTS.sit.beats.length);
+  for (const goal of sitPlaces) {
+    assert.equal(goal.type, "goal");
+    assert.equal(goal.aim.type, "frame");
+    assert.equal(goal.aim.hold?.y?.type, "open");
+  }
 
   const leap = flatten(AutoMovieMotionAnimal.does({ id: "leap", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, what: "leap" }).statements);
   const tuckedGoals = leap.filter((statement) => statement.type === "goal" && statement.aim.type === "frame" && statement.aim.in.type === "carried");

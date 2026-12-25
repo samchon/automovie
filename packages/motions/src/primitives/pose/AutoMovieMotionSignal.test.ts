@@ -87,7 +87,12 @@ describe("Coordinates that follow a signal", (): void => {
     assertNear(played.second("follows/end"), 6, "end");
     for (const [second, share] of [[0, 0], [3, 0.5], [6, 1]] as const) {
       assertNear(played.value("machine", "stick", second), stick - 8 * share, `stick at ${second}`, ANGLE);
+    }
+    for (const [second, share] of [[0, 0], [3, 0.5]] as const) {
       assertNear(played.value("machine", "swing", second), 12 * share, `swing at ${second}`, ANGLE);
     }
+    // An unowned addition with `ramp: 0` ends at `follows/end` (6 s of a 7 s staging), so its value is 12 from the left and 0 from the right.
+    assertNear(played.value("machine", "swing", 6, undefined, "left"), 12, "swing at 6 (left)", ANGLE);
+    assertNear(played.value("machine", "swing", 6, undefined, "right"), 0, "swing at 6 (right)", ANGLE);
   });
 });
