@@ -88,6 +88,37 @@ describe("runFfmpeg", () => {
     assert.equal(calls, 1);
   });
 
+  test("stops the child and rejects promptly when output.signal aborts", async () => {
+    const controller: AbortController = new AbortController();
+    const running: Promise<string> = runFfmpeg(
+      NODE,
+      script('process.stderr.write("ready\\n"); setInterval(() => {}, 1000);'),
+      undefined,
+      {
+        signal: controller.signal,
+        stderr: (chunk: string): void => {
+          if (chunk.includes("ready")) controller.abort();
+        },
+      },
+    );
+    await assert.rejects(running, (error: Error): boolean => {
+      assert.equal(error.message, `FFmpeg ${NODE} was stopped`);
+      return true;
+    });
+
+    const aborted: AbortController = new AbortController();
+    aborted.abort();
+    await assert.rejects(
+      runFfmpeg(NODE, script("setInterval(() => {}, 1000);"), undefined, {
+        signal: aborted.signal,
+      }),
+      (error: Error): boolean => {
+        assert.equal(error.message, `FFmpeg ${NODE} was stopped`);
+        return true;
+      },
+    );
+  });
+
   test("rejects a binary that does not start", async () => {
     const missing: string = path.join(os.tmpdir(), "automovie-no-ffmpeg-" + process.pid);
     await assert.rejects(runFfmpeg(missing, []), (error: Error): boolean => {

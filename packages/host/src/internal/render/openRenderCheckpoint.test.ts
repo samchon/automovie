@@ -256,6 +256,79 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
+  test("retains and replays deep 16-bit beauty passes alongside 8-bit control passes", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const deepBytes: Uint8ClampedArray = new Uint8ClampedArray(2 * 2 * 8);
+      for (let i: number = 0; i < deepBytes.length; ++i) deepBytes[i] = i + 1;
+      const depthBytes: Uint8ClampedArray = new Uint8ClampedArray(2 * 2 * 4).fill(
+        77,
+      );
+      const makeSession = (
+        counter: { opens: number; draws: number },
+      ): (() => Promise<AutoMovieHostRender.IRenderVideoSession>) => async () => {
+        counter.opens++;
+        return {
+          backend: "fixture",
+          subject: {
+            name: "deep-test",
+            durationSeconds: 1,
+            fps: 4,
+            width: 2,
+            height: 2,
+            views: [],
+            marks: [],
+            drawables: [],
+          },
+          frame: async (): Promise<IAutoMovieDrawnPass[]> => {
+            counter.draws++;
+            return [
+              {
+                pass: "beauty",
+                picture: { width: 2, height: 2, pixels: deepBytes },
+              },
+              {
+                pass: "depth",
+                picture: { width: 2, height: 2, pixels: depthBytes },
+              },
+            ];
+          },
+          flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> =>
+            new Float32Array(call.width * call.height * 2),
+          close: async (): Promise<void> => {},
+        } as AutoMovieHostRender.IRenderVideoSession;
+      };
+
+      const first = { opens: 0, draws: 0 };
+      const opened = await open(root, "2", makeSession(first));
+      const drawn: IAutoMovieDrawnPass[] = await opened.session.frame(
+        0.25,
+        ["beauty", "depth"],
+        undefined,
+        undefined,
+        undefined,
+        { deep: "pq" },
+      );
+      await opened.session.close();
+      assert.deepEqual([first.opens, first.draws], [1, 1]);
+      assert.equal(drawn[0]!.picture.pixels.byteLength, 32);
+      assert.equal(drawn[1]!.picture.pixels.byteLength, 16);
+
+      const second = { opens: 0, draws: 0 };
+      const reopened = await open(root, "2", makeSession(second));
+      const replayed: IAutoMovieDrawnPass[] = await reopened.session.frame(
+        0.25,
+        ["beauty", "depth"],
+        undefined,
+        undefined,
+        undefined,
+        { deep: "pq" },
+      );
+      await reopened.session.close();
+      assert.deepEqual([second.opens, second.draws], [0, 0]);
+      assert.deepEqual(replayed, drawn);
+    });
+  });
+
   function open(
     root: string,
     digit: string,

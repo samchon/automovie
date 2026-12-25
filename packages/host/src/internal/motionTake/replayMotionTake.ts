@@ -53,6 +53,8 @@ export function replayMotionTake(
     ...(warnings.length !== 0 ? { warnings } : {}),
     value: {
       production: cut.production,
+      anchor: cut.anchor,
+      entryId: cut.occurrence.entryId,
       motion: staging.value.motion.digest,
       staged: layer.view.staged,
     },

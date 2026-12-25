@@ -1741,6 +1741,74 @@ describe("transparent layer", () => {
       );
     });
   });
+
+  test("streams 16-bit rgba64le frames to both encoder and reference audit pipe for deep delivery formats", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      const seenPipeArgs: string[][] = [];
+      const seenPipeBytes: number[] = [];
+      const deepProfile: AutoMovieHostRender.IDeliveryProfile = {
+        ...DELIVERY_PROFILES.film,
+        name: "hdr",
+        folder: "hdr",
+        encoding: {
+          ...DELIVERY_PROFILES.film.encoding,
+          delivery: AutoMovieRenderVideo.DELIVERY_FORMATS["hevc-pq"],
+        },
+      };
+      const result: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await renderVideoImplementation(
+        {
+          ...host.input,
+          delivery: deepProfile,
+          host: {
+            ...host.input.host,
+            async session(props) {
+              const session = await host.input.host.session(props);
+              return {
+                ...session,
+                async frame() {
+                  return [
+                    {
+                      pass: "beauty",
+                      picture: {
+                        width: 2,
+                        height: 2,
+                        // 8 bytes per pixel (rgba64le) for a 2x2 raster.
+                        pixels: new Uint8ClampedArray(2 * 2 * 8).fill(128),
+                      },
+                    },
+                  ];
+                },
+              };
+            },
+          },
+        },
+        async (binary, args, accept, output) => {
+          if (args.includes("pipe:0") && args.includes("-xerror")) {
+            seenPipeArgs.push([...args]);
+            const frames: Buffer[] = await readFrames(output);
+            seenPipeBytes.push(
+              frames.reduce((sum: number, chunk: Buffer) => sum + chunk.length, 0),
+            );
+            return "";
+          }
+          return host.run(binary, args, accept, output);
+        },
+      );
+      assert.equal(result.success, true);
+      assert.equal(seenPipeArgs.length, 1);
+      const refArgs: string[] = seenPipeArgs[0]!;
+      assert.equal(refArgs[refArgs.indexOf("-pix_fmt") + 1], "rgba64le");
+      assert.ok(
+        refArgs[refArgs.indexOf("-vf") + 1]!.includes("format=rgb48le"),
+      );
+      // Four 2x2 frames at 8 bytes per pixel = 128 bytes.
+      assert.deepEqual(seenPipeBytes, [128]);
+    });
+  });
 });
 
 /** The mixed sound record of a silent one-second film with these lip-sync entries. */

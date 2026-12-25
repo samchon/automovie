@@ -17,7 +17,7 @@ import type { IMp4Track } from "./IMp4Track";
  *
  * @param movieTimescale Movie ticks per second.
  * @throws For a media time below -1.
- * @reference https://www.iso.org/standard/85596.html
+ * @reference [ISO/IEC 14496-12](https://www.iso.org/standard/85596.html): edit list box presentation timeline
  */
 export function presentMp4Track(
   movieTimescale: number,

@@ -73,4 +73,61 @@ describe("The archive of a staging", () => {
       await assert.rejects(fs.access(output), { code: "ENOENT" });
     });
   });
+
+  test("writes the sound staging and records findings when an unrelated declaration is invalid", async () => {
+    const broken = { type: "shot", id: "broken" } as unknown as IAutoMovieStaging;
+    await write(
+      { input: { declarations: [broken, fly(1)], staging: "flight" } },
+      async (result, output) => {
+        assert.ok(!result.success && typeof result.value === "string");
+        assert.ok(result.errors.length > 0);
+        const manifest = JSON.parse(result.value) as {
+          identity: string;
+          bytes: number;
+          findings: unknown[];
+        };
+        assert.equal(manifest.findings.length, result.errors.length);
+        assert.equal((await fs.readFile(output)).length, manifest.bytes);
+      },
+    );
+  });
+
+  test("restores the prior archive and cleans staging when publishing the manifest fails", async () => {
+    const folder: string = await fs.realpath(
+      await fs.mkdtemp(path.join(os.tmpdir(), "automovie-staged-physics-rollback-")),
+    );
+    const outDir: string = path.join(folder, "out");
+    const output: string = path.join(outDir, "ball.amphys");
+    try {
+      const first = await writeStagedSimulation({
+        input: { declarations: [fly(1)], staging: "flight" },
+        program: "one",
+        maximumBytes: 1e9,
+        output,
+      });
+      assert.ok(first.success);
+      const originalArchive: Buffer = await fs.readFile(output);
+
+      // Turn the manifest path into a directory so renaming the new manifest fails.
+      await fs.rm(`${output}.json`, { force: true });
+      await fs.mkdir(`${output}.json`);
+
+      await assert.rejects(
+        writeStagedSimulation({
+          input: { declarations: [fly(2)], staging: "flight" },
+          program: "one",
+          maximumBytes: 1e9,
+          output,
+        }),
+      );
+      assert.deepEqual(await fs.readFile(output), originalArchive);
+      const entries: string[] = await fs.readdir(outDir);
+      assert.equal(
+        entries.some((name: string): boolean => name.startsWith(".physics-")),
+        false,
+      );
+    } finally {
+      await fs.rm(folder, { recursive: true, force: true });
+    }
+  });
 });

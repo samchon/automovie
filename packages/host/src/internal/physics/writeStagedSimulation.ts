@@ -4,10 +4,11 @@ import {
   AutoMovieCompilerMotionStoring,
 } from "@automovie/compiler";
 import type { IAutoMovieStagedMotion } from "@automovie/interface";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
 import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
+import { readErrorCode } from "../file/readErrorCode";
 
 /**
  * Compile a staging and write its motion, with its loose bodies, beside a manifest.
@@ -52,8 +53,14 @@ export async function writeStagedSimulation(props: {
       identity: program,
       maximumBytes,
     });
+  warnings.push(...(stored.warnings ?? []));
   if (!stored.success)
-    return { success: false, value: compilation, errors: [...errors, ...stored.errors], warnings };
+    return {
+      success: false,
+      value: compilation,
+      errors: [...errors, ...stored.errors],
+      warnings,
+    };
 
   const { motion } = compilation;
   const manifest: string = JSON.stringify(
@@ -69,12 +76,57 @@ export async function writeStagedSimulation(props: {
     null,
     2,
   );
-  await mkdir(path.dirname(output), { recursive: true });
-  await writeFile(output, stored.value);
-  await writeFile(`${output}.json`, manifest, "utf8");
+  await publishSimulationFiles(output, stored.value, manifest);
   return errors.length === 0
     ? { success: true, value: manifest, warnings }
     : { success: false, value: manifest, errors, warnings };
+}
+
+/**
+ * Stage the archive and manifest in a private sibling directory and commit
+ * them with renames, restoring any prior archive when installation fails.
+ */
+async function publishSimulationFiles(
+  output: string,
+  archiveBytes: Uint8Array,
+  manifestText: string,
+): Promise<void> {
+  const folder: string = path.dirname(output);
+  const base: string = path.basename(output);
+  const manifestPath: string = `${output}.json`;
+  await mkdir(folder, { recursive: true });
+  const staging: string = await mkdtemp(path.join(folder, ".physics-"));
+  const candidateArchive: string = path.join(staging, base);
+  const candidateManifest: string = path.join(staging, `${base}.json`);
+  const previousArchive: string = path.join(staging, `${base}.previous`);
+  try {
+    await writeFile(candidateArchive, archiveBytes);
+    await writeFile(candidateManifest, manifestText, "utf8");
+    const keptArchive: boolean = await rename(output, previousArchive)
+      .then((): true => true)
+      .catch((error: unknown): false => {
+        if (readErrorCode(error) !== "ENOENT") throw error;
+        return false;
+      });
+    try {
+      await rename(candidateArchive, output);
+      await rename(candidateManifest, manifestPath);
+    } catch (cause) {
+      try {
+        if (keptArchive) await rename(previousArchive, output);
+        else await rm(output, { force: true });
+      } catch (restoreFailure) {
+        throw new AggregateError(
+          [cause, restoreFailure],
+          "Publishing failed and the previous simulation archive could not be restored to " +
+            output,
+        );
+      }
+      throw cause;
+    }
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
 }
 
 /** What each stored block of a loose part says of itself. */

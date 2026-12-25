@@ -9,8 +9,8 @@ import { readMp4Field } from "./readMp4Field";
  *
  * @param description The `stsd` box.
  * @param handler The track's media handler, which decides the fixed fields.
- * @reference https://www.iso.org/standard/85596.html
- * @reference https://developer.apple.com/documentation/quicktime-file-format/sound_sample_description_version_1
+ * @reference [ISO/IEC 14496-12](https://www.iso.org/standard/85596.html): visual and audio sample entry boxes
+ * @reference [QuickTime File Format](https://developer.apple.com/documentation/quicktime-file-format/sound_sample_description_version_1): version 1 and 2 sound sample description extensions
  */
 export function readMp4SampleEntry(
   movie: Buffer,

@@ -45,6 +45,10 @@ export function runFfmpeg(
         if (closed || refusal !== undefined) return;
         refusal = error;
         child.kill();
+        // A descendant can keep inherited pipes open after the child exits.
+        child.stdin?.destroy();
+        child.stdout?.destroy();
+        child.stderr?.destroy();
       }
       function consume<Chunk>(
         stream: "stdout" | "stderr",

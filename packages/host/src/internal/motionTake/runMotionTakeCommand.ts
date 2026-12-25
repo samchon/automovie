@@ -96,7 +96,7 @@ export async function runMotionTakeCommand(props: {
     ...opened,
     value: JSON.stringify({
       take,
-      ...describeMotionTakeSubjects(take.anchor, replay),
+      ...describeMotionTakeSubjects(replay.anchor, replay),
     }),
   };
 }

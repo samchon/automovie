@@ -8,8 +8,8 @@ import { planDeliveryVideoAudit } from "./planDeliveryVideoAudit";
  * streamed directly on standard input (`pipe:0`).
  *
  * When `dropAlpha` is true (opaque film renders), converts `rgba` to `rgb24`
- * before the detectors, so that they see an opaque RGB PNG sequence bit for
- * bit.
+ * (or `rgba64le` to `rgb48le` when `deep` is true) before the detectors, so
+ * that they see an opaque RGB image sequence bit for bit.
  */
 export function planDeliveryRawPipeDecode(
   width: number,
@@ -17,6 +17,7 @@ export function planDeliveryRawPipeDecode(
   frameRate: IAutoMovieDeliveryContentAudit.Ratio,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
   dropAlpha: boolean,
+  deep: boolean = false,
 ): string[] {
   const [frames, seconds]: IAutoMovieDeliveryContentAudit.Ratio = frameRate;
   return [
@@ -24,7 +25,7 @@ export function planDeliveryRawPipeDecode(
       "-f",
       "rawvideo",
       "-pix_fmt",
-      "rgba",
+      deep ? "rgba64le" : "rgba",
       "-video_size",
       `${width}x${height}`,
       "-framerate",
@@ -33,7 +34,7 @@ export function planDeliveryRawPipeDecode(
     ...planDeliveryVideoAudit(
       frameRate,
       thresholds,
-      dropAlpha ? ["format=rgb24"] : [],
+      dropAlpha ? [deep ? "format=rgb48le" : "format=rgb24"] : [],
     ),
   ];
 }

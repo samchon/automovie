@@ -428,6 +428,17 @@ export async function renderVideoImplementation(
             run,
           );
           const referenceLog: IDeliveryVideoLog = createDeliveryVideoLog();
+          const inputEnd: number = args.indexOf("-i");
+          let deepInput: boolean = false;
+          for (
+            let i: number = 0;
+            i + 1 < (inputEnd === -1 ? args.length : inputEnd);
+            ++i
+          )
+            if (args[i] === "-pix_fmt" && args[i + 1] === "rgba64le") {
+              deepInput = true;
+              break;
+            }
           const referencePipe: IFfmpegPipe = openFfmpegPipe(
             props.ffmpeg,
             planDeliveryRawPipeDecode(
@@ -436,6 +447,7 @@ export async function renderVideoImplementation(
               [format.frameRate.numerator, format.frameRate.denominator],
               thresholds,
               !format.transparent,
+              deepInput,
             ),
             referenceLog.push,
             run,

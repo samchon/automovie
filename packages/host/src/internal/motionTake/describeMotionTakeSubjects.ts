@@ -18,11 +18,13 @@ export function describeMotionTakeSubjects(
   replay: AutoMovieHostMotionTake.IReplay,
 ): IMotionTakeSubjects {
   const { production, staged }: AutoMovieHostMotionTake.IReplay = replay;
+  const matched: { readonly entryId: string } | undefined =
+    production.layout.entries[anchor.entry];
+  const entryId: string = matched?.entryId ?? replay.entryId;
+  const outputSeconds: number =
+    matched === undefined ? replay.anchor.outputSeconds : anchor.outputSeconds;
   const camera: ReturnType<IAutoMovieProductionReader["layerCamera"]> =
-    production.layerCamera(
-      production.layout.entries[anchor.entry]!.entryId,
-      anchor.outputSeconds,
-    );
+    production.layerCamera(entryId, outputSeconds);
   return {
     bodies: describeStagedBodies(staged),
     camera: camera.success ? camera.value : { errors: camera.errors },
