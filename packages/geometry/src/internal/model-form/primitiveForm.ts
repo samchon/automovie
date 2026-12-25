@@ -6,11 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { capsuleMass } from "../physical-mass-properties/capsuleMass";
-import { tessellate } from "../primitive-meshing/tessellate";
+import { roundCounts } from "../primitive-meshing/roundCounts";
 import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelForm } from "./IModelForm";
+import { roundPrimitiveHull } from "./roundPrimitiveHull";
 
 /**
  * The form of a primitive about the Y axis. The base of a cone is at half its height, so its
@@ -82,17 +82,8 @@ export function primitiveForm(
         !Number.isFinite(Math.max(unit.x, unit.y, unit.z))
       )
         throw new RangeError("Primitive moments out of range");
-      const positions: number[] = tessellate(shape).positions;
-      const pointCount: number = positions.length / 3;
-      const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
-        pointCount,
-      );
-      for (let j: number = 0; j < pointCount; ++j) {
-        const i: number = 3 * j;
-        points[j] =
-          { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
-      }
-      const hull = buildPhysicalHullFaces(points);
+      const { sides }: ReturnType<typeof roundCounts> = roundCounts(shape);
+      const hull = roundPrimitiveHull(shape.type, r, h, sides);
       solid = { ...base, kind: "hull", points: hull.vertices, hull };
     }
   }

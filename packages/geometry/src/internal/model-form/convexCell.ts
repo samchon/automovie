@@ -8,7 +8,6 @@ import type {
 
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { emptyMeshTarget } from "../mesh-building/emptyMeshTarget";
-import { pushFlatTriangle } from "../mesh-building/pushFlatTriangle";
 import { solidHullMass } from "../physical-mass-properties/solidHullMass";
 import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelForm } from "./IModelForm";
@@ -27,23 +26,28 @@ export function convexCell(
   const mass: IAutoMoviePhysicalHullMass.IResult | null = solidHullMass(hull);
   if (mass === null) return null;
   const target: IAutoMovieMeshTarget = emptyMeshTarget();
-  for (const { loop, normal } of hull.faces) {
-    const major: number = Math.max(
-      Math.abs(normal.x),
-      Math.abs(normal.y),
-      Math.abs(normal.z),
-    );
-    const u: "x" | "z" = major === Math.abs(normal.x) ? "z" : "x";
-    const v: "y" | "z" = major === Math.abs(normal.y) ? "z" : "y";
+  for (let f: number = 0; f < hull.faces.length; ++f) {
+    const { loop, normal } = hull.faces[f]!;
+    const nx: number = normal.x;
+    const ny: number = normal.y;
+    const nz: number = normal.z;
+    const anx: number = Math.abs(nx);
+    const any: number = Math.abs(ny);
+    const anz: number = Math.abs(nz);
+    const major: number = Math.max(anx, any, anz);
+    const u: "x" | "z" = major === anx ? "z" : "x";
+    const v: "y" | "z" = major === any ? "z" : "y";
+    const a: IAutoMovieVector3 = loop[0]!;
+    const au: number = a[u];
+    const av: number = a[v];
     for (let i: number = 2; i < loop.length; ++i) {
-      const a: IAutoMovieVector3 = loop[0]!;
       const b: IAutoMovieVector3 = loop[i - 1]!;
       const c: IAutoMovieVector3 = loop[i]!;
-      pushFlatTriangle(target, [
-        [a, a[u], a[v]],
-        [b, b[u], b[v]],
-        [c, c[u], c[v]],
-      ]);
+      const base: number = target.positions.length / 3;
+      target.positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+      target.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+      target.uvs.push(au, av, b[u], b[v], c[u], c[v]);
+      target.indices.push(base, base + 1, base + 2);
     }
   }
   const cell: IAutoMovieCompiledModel.ICell = {

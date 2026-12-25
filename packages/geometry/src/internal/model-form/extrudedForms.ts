@@ -1,16 +1,16 @@
 import type {
   IAutoMovieModelShapeExtrusion,
   IAutoMovieVector2,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { planarCross } from "../planar-intersection/planarCross";
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
-import { convexCell } from "./convexCell";
 import { extrusionRings } from "./extrusionRings";
+import { mergeConvexPolygons } from "./mergeConvexPolygons";
 import { outlinePoints } from "./outlinePoints";
+import { prismCell } from "./prismCell";
 
 /**
  * The convex prisms of an extrusion. A sliver without a volume takes no space and is left out.
@@ -48,17 +48,14 @@ export function extrudedForms(
     ): boolean =>
       planarCross(p, points[(i + 1) % points.length]!, points[(i + 2) % points.length]!) >= 0))
       prism(points);
-    else for (let i: number = 0; i < triangles.length; i += 3)
-      prism([points[triangles[i]!]!, points[triangles[i + 1]!]!, points[triangles[i + 2]!]!]);
+    else for (const loop of mergeConvexPolygons(points, triangles))
+      prism(loop);
   if (!cells.length)
     throw new RangeError("An extrusion needs an outline that encloses an area");
   return cells;
 
   function prism(loop: readonly IAutoMovieVector2[]): void {
-    const vertices: IAutoMovieVector3[] = [];
-    for (const z of [-depth! / 2, depth! / 2])
-      for (const { x, y } of loop) vertices.push({ x, y, z });
-    const cell: IModelForm | null = convexCell(vertices);
+    const cell: IModelForm | null = prismCell(loop, depth!);
     if (cell !== null) cells.push(cell);
   }
 }

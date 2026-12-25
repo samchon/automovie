@@ -42,24 +42,29 @@ export function buildPhysicalHullFaces(
   includeTables: boolean = true,
 ): IAutoMoviePhysicalHullFaces.IHull {
   const count: number = points.length;
-  let maxSquared: number = 0;
+  let minX: number = Infinity;
+  let maxX: number = -Infinity;
+  let minY: number = Infinity;
+  let maxY: number = -Infinity;
+  let minZ: number = Infinity;
+  let maxZ: number = -Infinity;
   let reach: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const pi: IAutoMovieVector3 = points[i]!;
     const ix: number = pi.x;
     const iy: number = pi.y;
     const iz: number = pi.z;
+    if (ix < minX) minX = ix;
+    if (ix > maxX) maxX = ix;
+    if (iy < minY) minY = iy;
+    if (iy > maxY) maxY = iy;
+    if (iz < minZ) minZ = iz;
+    if (iz > maxZ) maxZ = iz;
     reach = Math.max(reach, Math.abs(ix), Math.abs(iy), Math.abs(iz));
-    for (let j: number = i + 1; j < count; ++j) {
-      const pj: IAutoMovieVector3 = points[j]!;
-      const dx: number = pj.x - ix;
-      const dy: number = pj.y - iy;
-      const dz: number = pj.z - iz;
-      const sq: number = dx * dx + dy * dy + dz * dz;
-      if (sq > maxSquared) maxSquared = sq;
-    }
   }
-  const extent: number = Math.sqrt(maxSquared);
+  const extent: number = count > 0
+    ? hypotBinary64(maxX - minX, maxY - minY, maxZ - minZ)
+    : 0;
   const tolerance: number = weldDistance(reach);
   const minimumArea: number = tolerance * extent;
   const strictBehind: number = -4 * tolerance;

@@ -1,0 +1,341 @@
+import type {
+  IAutoMovieCompiledModel,
+  IAutoMovieMeshTarget,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { installPhysicalHullTables } from "../convex-hull/physical-hull/installPhysicalHullTables";
+import { emptyMeshTarget } from "../mesh-building/emptyMeshTarget";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { identity } from "../rigid-transforms/transform/identity";
+import { quaternionFromBasis } from "../rotation/rotationOperations";
+import type { IModelForm } from "./IModelForm";
+import { convexCell } from "./convexCell";
+
+/**
+ * Closed-form convex prism extruded along `z ∈ [-depth / 2, +depth / 2]` from
+ * a counter-clockwise convex planar loop, or `null` when it spans no volume.
+ *
+ * Strips duplicate and collinear boundary vertices before building the `2 + k`
+ * hull faces, flat-shaded display mesh, and analytical extruded 2D mass
+ * properties directly without running QuickHull.
+ */
+export function prismCell(
+  loop: readonly IAutoMovieVector2[],
+  depth: number,
+): IModelForm | null {
+  if (loop.length < 3 || !(depth > 0) || !Number.isFinite(depth)) return null;
+  const halfZ: number = depth / 2;
+  let reach: number = halfZ;
+  for (let i: number = 0; i < loop.length; ++i) {
+    const p: IAutoMovieVector2 = loop[i]!;
+    reach = Math.max(reach, Math.abs(p.x), Math.abs(p.y));
+  }
+  const tolerance: number = weldDistance(reach);
+  if (depth <= tolerance) return null;
+
+  // Remove consecutive duplicate points within tolerance.
+  const clean: IAutoMovieVector2[] = [];
+  for (let i: number = 0; i < loop.length; ++i) {
+    const p: IAutoMovieVector2 = loop[i]!;
+    if (clean.length > 0) {
+      const prev: IAutoMovieVector2 = clean[clean.length - 1]!;
+      if (hypotBinary64(p.x - prev.x, p.y - prev.y) <= tolerance) continue;
+    }
+    clean.push(p);
+  }
+  while (clean.length > 1) {
+    const first: IAutoMovieVector2 = clean[0]!;
+    const last: IAutoMovieVector2 = clean[clean.length - 1]!;
+    if (hypotBinary64(first.x - last.x, first.y - last.y) <= tolerance)
+      clean.pop();
+    else break;
+  }
+  if (clean.length < 3) return null;
+
+  // Strip collinear vertices so coplanar sides merge into single faces; fall
+  // back to general 3D convex hull if an unexpected reflex corner appears.
+  let changed: boolean = true;
+  while (changed && clean.length >= 3) {
+    changed = false;
+    for (let i: number = 0; i < clean.length; ) {
+      const len: number = clean.length;
+      if (len < 3) return null;
+      const prev: IAutoMovieVector2 = clean[i === 0 ? len - 1 : i - 1]!;
+      const curr: IAutoMovieVector2 = clean[i]!;
+      const next: IAutoMovieVector2 = clean[i + 1 < len ? i + 1 : 0]!;
+      const dx: number = next.x - prev.x;
+      const dy: number = next.y - prev.y;
+      const span: number = hypotBinary64(dx, dy);
+      if (span <= tolerance) {
+        clean.splice(i, 1);
+        changed = true;
+        continue;
+      }
+      const cross: number =
+        (curr.x - prev.x) * (next.y - prev.y) -
+        (curr.y - prev.y) * (next.x - prev.x);
+      if (cross < -tolerance * span) {
+        const fallback: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
+          loop.length * 2,
+        );
+        for (let j: number = 0; j < loop.length; ++j) {
+          const p: IAutoMovieVector2 = loop[j]!;
+          fallback[j] = { x: p.x, y: p.y, z: -halfZ };
+          fallback[loop.length + j] = { x: p.x, y: p.y, z: halfZ };
+        }
+        return convexCell(fallback);
+      }
+      if (cross <= tolerance * span) {
+        clean.splice(i, 1);
+        changed = true;
+        continue;
+      }
+      ++i;
+    }
+  }
+  const k: number = clean.length;
+  if (k < 3) return null;
+
+  // Build shared 3D vertex objects and mean centre.
+  const back: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(k);
+  const front: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(k);
+  const vertices: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(2 * k);
+  let cx: number = 0;
+  let cy: number = 0;
+  const share: number = 1 / k;
+  for (let i: number = 0; i < k; ++i) {
+    const p: IAutoMovieVector2 = clean[i]!;
+    const b: IAutoMovieVector3 = { x: p.x, y: p.y, z: -halfZ };
+    const f: IAutoMovieVector3 = { x: p.x, y: p.y, z: halfZ };
+    back[i] = b;
+    front[i] = f;
+    vertices[i] = b;
+    vertices[k + i] = f;
+    cx += p.x * share;
+    cy += p.y * share;
+  }
+  const centre: IAutoMovieVector3 = { x: cx, y: cy, z: 0 };
+
+  // Build `2 + k` outward-facing CCW hull faces.
+  const faces: IAutoMoviePhysicalHullFaces.IFace[] =
+    new Array<IAutoMoviePhysicalHullFaces.IFace>(k + 2);
+  const backLoop: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(k);
+  for (let i: number = 0; i < k; ++i) backLoop[i] = back[k - 1 - i]!;
+  faces[0] = { normal: { x: 0, y: 0, z: -1 }, offset: halfZ, loop: backLoop };
+  faces[1] = { normal: { x: 0, y: 0, z: 1 }, offset: halfZ, loop: front.slice() };
+  let hullDepth: number = halfZ;
+  let hullRadius: number = 0;
+  for (let i: number = 0; i < k; ++i) {
+    const next: number = i + 1 < k ? i + 1 : 0;
+    const p0: IAutoMovieVector2 = clean[i]!;
+    const p1: IAutoMovieVector2 = clean[next]!;
+    const ex: number = p1.x - p0.x;
+    const ey: number = p1.y - p0.y;
+    const len: number = hypotBinary64(ex, ey);
+    if (len <= tolerance) return null;
+    const nx: number = ey / len;
+    const ny: number = -ex / len;
+    const offset: number = nx * p0.x + ny * p0.y;
+    const d: number = offset - (nx * cx + ny * cy);
+    if (d < hullDepth) hullDepth = d;
+    const r: number = hypotBinary64(p0.x - cx, p0.y - cy, halfZ);
+    if (r > hullRadius) hullRadius = r;
+    faces[2 + i] = {
+      normal: { x: nx, y: ny, z: 0 },
+      offset,
+      loop: [back[i]!, back[next]!, front[next]!, front[i]!],
+    };
+  }
+  if (!(hullDepth > 0)) return null;
+
+  // Analytical 2D polygon area, centroid and second moments about `(cx, cy)`.
+  let area2: number = 0;
+  let mx: number = 0;
+  let my: number = 0;
+  let ixx: number = 0;
+  let iyy: number = 0;
+  let ixy: number = 0;
+  for (let i: number = 0; i < k; ++i) {
+    const next: number = i + 1 < k ? i + 1 : 0;
+    const x0: number = clean[i]!.x - cx;
+    const y0: number = clean[i]!.y - cy;
+    const x1: number = clean[next]!.x - cx;
+    const y1: number = clean[next]!.y - cy;
+    const c: number = x0 * y1 - x1 * y0;
+    area2 += c;
+    mx += c * (x0 + x1);
+    my += c * (y0 + y1);
+    ixx += c * (x0 * x0 + x0 * x1 + x1 * x1);
+    iyy += c * (y0 * y0 + y0 * y1 + y1 * y1);
+    ixy += c * (2 * x0 * y0 + x0 * y1 + x1 * y0 + 2 * x1 * y1);
+  }
+  const volume: number = 0.5 * area2 * depth;
+  if (!(volume > 0) || !Number.isFinite(volume)) return null;
+
+  const ox: number = mx / (3 * area2);
+  const oy: number = my / (3 * area2);
+  const c00: number = ixx / (6 * area2) - ox * ox;
+  const c11: number = iyy / (6 * area2) - oy * oy;
+  const c01: number = ixy / (12 * area2) - ox * oy;
+  const c22: number = (depth * depth) / 12;
+
+  // Block-diagonal inertia tensor per unit mass: 2x2 in XY + independent Z.
+  const a: number = c11 + c22;
+  const b: number = c00 + c22;
+  const off: number = -c01;
+  const cz: number = c00 + c11;
+  let m0: number = a;
+  let m1: number = b;
+  const m2: number = cz;
+  let e0x: number = 1;
+  let e0y: number = 0;
+  let e1x: number = 0;
+  let e1y: number = 1;
+  if (Math.abs(off) > Number.EPSILON * Math.max(Math.abs(a), Math.abs(b))) {
+    const angle: number = 0.5 * atan2Binary64(2 * off, b - a);
+    const c: number = cosBinary64(angle);
+    const s: number = sinBinary64(angle);
+    const cc: number = c * c;
+    const ss: number = s * s;
+    const coupled: number = 2 * s * c * off;
+    m0 = cc * a - coupled + ss * b;
+    m1 = ss * a + coupled + cc * b;
+    e0x = c;
+    e0y = -s;
+    e1x = s;
+    e1y = c;
+  }
+  if (
+    !(Math.min(m0, m1, m2) > 0) ||
+    !Number.isFinite(Math.max(m0, m1, m2))
+  )
+    return null;
+
+  // Sort principal moments ascending with right-handed basis (matching `physicalPrincipalAxes`).
+  const moments: [number, number, number] = [m0, m1, m2];
+  const axes: [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [
+    { x: e0x, y: e0y, z: 0 },
+    { x: e1x, y: e1y, z: 0 },
+    { x: 0, y: 0, z: 1 },
+  ];
+  if (moments[0] > moments[1]) {
+    const tm: number = moments[0];
+    moments[0] = moments[1];
+    moments[1] = tm;
+    const ta: IAutoMovieVector3 = axes[0];
+    axes[0] = axes[1];
+    axes[1] = ta;
+  }
+  if (moments[1] > moments[2]) {
+    const tm: number = moments[1];
+    moments[1] = moments[2];
+    moments[2] = tm;
+    const ta: IAutoMovieVector3 = axes[1];
+    axes[1] = axes[2];
+    axes[2] = ta;
+  }
+  if (moments[0] > moments[1]) {
+    const tm: number = moments[0];
+    moments[0] = moments[1];
+    moments[1] = tm;
+    const ta: IAutoMovieVector3 = axes[0];
+    axes[0] = axes[1];
+    axes[1] = ta;
+  }
+  const first: IAutoMovieVector3 = axes[0];
+  const second: IAutoMovieVector3 = axes[1];
+  let third: IAutoMovieVector3 = axes[2];
+  const handedness: number =
+    (first.y * second.z - first.z * second.y) * third.x +
+    (first.z * second.x - first.x * second.z) * third.y +
+    (first.x * second.y - first.y * second.x) * third.z;
+  if (handedness < 0) third = { x: -third.x, y: -third.y, z: -third.z };
+
+  const unit: IAutoMovieVector3 = {
+    x: moments[0],
+    y: moments[1],
+    z: moments[2],
+  };
+  const inertiaRotation: IAutoMovieQuaternion = quaternionFromBasis(
+    first,
+    second,
+    third,
+  );
+  const centroid: IAutoMovieVector3 = { x: cx + ox, y: cy + oy, z: 0 };
+
+  const hull: IAutoMoviePhysicalHullFaces.IHull = {
+    faces,
+    vertices,
+    centre,
+    radius: hullRadius,
+    depth: hullDepth,
+    buried: 0,
+    tolerance,
+  };
+  installPhysicalHullTables(hull);
+
+  const target: IAutoMovieMeshTarget = emptyMeshTarget();
+  for (let f: number = 0; f < faces.length; ++f) {
+    const face: IAutoMoviePhysicalHullFaces.IFace = faces[f]!;
+    const faceLoop: readonly IAutoMovieVector3[] = face.loop;
+    const normal: IAutoMovieVector3 = face.normal;
+    const nx: number = normal.x;
+    const ny: number = normal.y;
+    const nz: number = normal.z;
+    const anx: number = Math.abs(nx);
+    const any: number = Math.abs(ny);
+    const anz: number = Math.abs(nz);
+    const major: number = Math.max(anx, any, anz);
+    const u: "x" | "z" = major === anx ? "z" : "x";
+    const v: "y" | "z" = major === any ? "z" : "y";
+    const p0: IAutoMovieVector3 = faceLoop[0]!;
+    const u0: number = p0[u];
+    const v0: number = p0[v];
+    for (let i: number = 2; i < faceLoop.length; ++i) {
+      const p1: IAutoMovieVector3 = faceLoop[i - 1]!;
+      const p2: IAutoMovieVector3 = faceLoop[i]!;
+      const base: number = target.positions.length / 3;
+      target.positions.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+      target.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+      target.uvs.push(u0, v0, p1[u], p1[v], p2[u], p2[v]);
+      target.indices.push(base, base + 1, base + 2);
+    }
+  }
+
+  const cell: IAutoMovieCompiledModel.ICell = {
+    points: hull.vertices,
+    hull,
+    volume,
+    centroid,
+    unit,
+    inertiaRotation,
+    geometry: { type: "mesh", mesh: { ...target, skin: null } },
+  };
+  const frame: IAutoMovieTransform = identity();
+  return {
+    geometry: cell.geometry,
+    frame,
+    cell,
+    volume: cell.volume,
+    centroid: cell.centroid,
+    unit: cell.unit,
+    inertiaRotation: cell.inertiaRotation,
+    solid: {
+      id: "",
+      material: "",
+      kind: "hull",
+      points: hull.vertices,
+      hull,
+      transform: { position: frame.translation, rotation: frame.rotation },
+    },
+  };
+}
