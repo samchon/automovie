@@ -28,9 +28,22 @@ export function compareSdkArchive(
   );
   const shipped: (file: string) => boolean = prepareSdkShipped(files);
   const expected: Set<string> = new Set(disk.filter(shipped));
-  const compiled: boolean = promised.some((file: string): boolean =>
-    file.endsWith(".js"),
+  // Per-file module emission runs when the manifest promises a CommonJS target
+  // (`.js` or `.cjs`), or when an `.mjs`-only package emits sibling `.mjs`
+  // modules under `lib/` beyond its bundled entrypoint(s) in `promised`.
+  const emitsCommonJs: boolean = promised.some(
+    (file: string): boolean => file.endsWith(".js") || file.endsWith(".cjs"),
   );
+  const emitsPerFileEsm: boolean =
+    !emitsCommonJs &&
+    promised.some((file: string): boolean => file.endsWith(".mjs")) &&
+    disk.some(
+      (file: string): boolean =>
+        file.startsWith("lib/") &&
+        file.endsWith(".mjs") &&
+        !promised.includes(file),
+    );
+  const compiled: boolean = emitsCommonJs || emitsPerFileEsm;
   for (const file of disk) {
     if (
       !expected.has(file) ||

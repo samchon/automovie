@@ -115,3 +115,65 @@ test("expects emitted declaration and module files for tsx, mts, and cts sources
     "Missing packed file lib/view.js",
   ]);
 });
+
+test("requires per-file CommonJS output for .cjs-only manifests and distinguishes bundled vs per-file .mjs", () => {
+  const cjsOnly: ISdkManifest = {
+    name: "@automovie/cjs-unit",
+    files: ["src", "lib"],
+    publishConfig: {
+      main: "lib/index.cjs",
+      types: "lib/index.d.cts",
+      exports: { ".": { types: "./lib/index.d.cts", require: "./lib/index.cjs" } },
+    },
+  };
+  const cjsDisk: string[] = [
+    "src/index.ts",
+    "src/helper.cts",
+    "lib/index.cjs",
+    "lib/index.js",
+    "lib/index.d.ts",
+    "lib/index.d.cts",
+    "lib/helper.d.cts",
+  ];
+  // Omitting lib/helper.cjs from both disk and archive must still be reported.
+  assert.deepEqual(sdkArchiveErrors(cjsOnly, cjsDisk, cjsDisk), [
+    "Missing packed file lib/helper.cjs",
+  ]);
+  const cjsComplete: string[] = [...cjsDisk, "lib/helper.cjs"];
+  assert.deepEqual(sdkArchiveErrors(cjsOnly, cjsComplete, cjsComplete), []);
+
+  // Bundled .mjs-only manifest expects only declarations per helper source, not per-file .js/.mjs.
+  const bundledMjs: ISdkManifest = {
+    name: "@automovie/mjs-bundled",
+    files: ["src", "lib"],
+    publishConfig: {
+      module: "lib/index.mjs",
+      types: "lib/index.d.ts",
+      exports: { ".": { types: "./lib/index.d.ts", import: "./lib/index.mjs" } },
+    },
+  };
+  const bundledFiles: string[] = [
+    "src/index.ts",
+    "src/helper.ts",
+    "lib/index.mjs",
+    "lib/index.d.ts",
+    "lib/helper.d.ts",
+  ];
+  assert.deepEqual(sdkArchiveErrors(bundledMjs, bundledFiles, bundledFiles), []);
+
+  // Per-file .mjs-only package (extra lib/*.mjs on disk beyond promised entry) flags missing sibling .mjs.
+  const perFileDisk: string[] = [
+    "src/index.ts",
+    "src/a.mts",
+    "src/b.mts",
+    "lib/index.mjs",
+    "lib/index.d.ts",
+    "lib/index.js",
+    "lib/a.mjs",
+    "lib/a.d.mts",
+    "lib/b.d.mts",
+  ];
+  assert.deepEqual(sdkArchiveErrors(bundledMjs, perFileDisk, perFileDisk), [
+    "Missing packed file lib/b.mjs",
+  ]);
+});
