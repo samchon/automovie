@@ -27,8 +27,13 @@ export function prepareWholeRig(given: IAutoMovieResolvedRig): IWholeRig {
     listRigFollowers(rig, new Set(Array.from({ length: first.coordinate }, (_, one) => one))).flatMap(
       (follower, index) => (index >= first.coupling ? [[couplings[index]!, follower] as const] : []),
     );
-  const values = (known: Float64Array): Float64Array => {
-    const own: Float64Array = Float64Array.from(coordinates, ({ rest }) => rest);
+  const restValues: Float64Array = Float64Array.from(coordinates, ({ rest }) => rest);
+  const values = (known: Float64Array, out?: Float64Array): Float64Array => {
+    const own: Float64Array =
+      out !== undefined && out.length === coordinates.length
+        ? out
+        : new Float64Array(coordinates.length);
+    own.set(restValues);
     own.set(known.subarray(0, first.coordinate));
     for (const [coupling, follower] of laws)
       own[follower] = followerOf(rig, coupling, follower, own)!.value;
@@ -40,8 +45,12 @@ export function prepareWholeRig(given: IAutoMovieResolvedRig): IWholeRig {
       ...new Set(laws.flatMap(([coupling, follower]) => leadersOf(coupling, follower))),
     ].filter((one) => one < first.coordinate).sort((a, b) => a - b),
     values,
-    rates: (posed, known) => {
-      const own: Float64Array = new Float64Array(coordinates.length);
+    rates: (posed, known, out) => {
+      const own: Float64Array =
+        out !== undefined && out.length === coordinates.length
+          ? out
+          : new Float64Array(coordinates.length);
+      own.fill(0);
       own.set(known.subarray(0, first.coordinate));
       for (const [coupling, follower] of laws)
         own[follower] = followerOf(rig, coupling, follower, posed)!.slopes.reduce(
@@ -53,10 +62,13 @@ export function prepareWholeRig(given: IAutoMovieResolvedRig): IWholeRig {
         );
       return own;
     },
-    read: (posed): IPosedRig => {
+    read: (posed, out): IPosedRig => {
       if (posed.frames.length === 7 * links.length) return posed;
-      const own: Float64Array = values(posed.values);
-      const frames: Float64Array = new Float64Array(7 * links.length);
+      const own: Float64Array = values(posed.values, out?.values);
+      const frames: Float64Array =
+        out !== undefined && out.frames.length === 7 * links.length
+          ? out.frames
+          : new Float64Array(7 * links.length);
       frames.set(posed.frames);
       placeLinks(rig, own, frames, first.link, links.length - 1);
       return { values: own, frames };

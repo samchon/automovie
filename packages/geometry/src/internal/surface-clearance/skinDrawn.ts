@@ -139,19 +139,25 @@ export function skinDrawn(
         : preparePoint(asRigidFrame(part.transform));
 
     const owners: (string | null)[] = [];
+    const ownerSolids: (readonly IOutsideSolid[])[] = [];
     const toLinkOf: (
       | ((point: IAutoMovieVector3) => IAutoMovieVector3)
       | null
     )[] = [];
     let partLost: boolean = false;
+    let maxSolidCount: number = 0;
     for (let joint: number = 0; joint < skin.joints.length; ++joint) {
       const jointId: string = skin.joints[joint]!;
       const owner: string | null = resolveLink(jointId);
       owners.push(owner);
       if (owner === null) {
+        ownerSolids.push([]);
         toLinkOf.push(null);
         continue;
       }
+      const solids: readonly IOutsideSolid[] = solidsByLink.get(owner) ?? [];
+      ownerSolids.push(solids);
+      if (solids.length > maxSolidCount) maxSolidCount = solids.length;
       if (skin.binds?.[joint] !== undefined) {
         const invBind: IAutoMovieRigidTransform = inverse(
           asRigidFrame(skin.binds[joint]!),
@@ -180,10 +186,13 @@ export function skinDrawn(
       }
     }
 
+    // Store per-vertex outside distances in flat typed arrays instead of per-vertex JS arrays.
     const vertexOwner: (string | null)[] = new Array(count).fill(null);
-    const vertexDistances: (readonly number[] | null)[] = new Array(count).fill(
-      null,
-    );
+    const vertexSolidCount: Int32Array = new Int32Array(count);
+    const distStride: number = Math.max(1, maxSolidCount);
+    const vertexDistances: Float64Array = new Float64Array(count * distStride);
+    const raw: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+
     for (let vertex: number = 0; vertex < count; ++vertex) {
       let bestJoint: number = -1;
       let bestWeight: number = 0;
@@ -201,24 +210,25 @@ export function skinDrawn(
         partLost = true;
         continue;
       }
-      const solids: readonly IOutsideSolid[] = solidsByLink.get(owner) ?? [];
+      if (far.get(owner) === Infinity) continue;
+      const solids: readonly IOutsideSolid[] = ownerSolids[bestJoint]!;
       const toLink = toLinkOf[bestJoint] ?? null;
       if (solids.length === 0 || toLink === null) {
         record(owner, Infinity);
         continue;
       }
-      const raw: IAutoMovieVector3 = {
-        x: mesh.positions[3 * vertex]! * scale.x,
-        y: mesh.positions[3 * vertex + 1]! * scale.y,
-        z: mesh.positions[3 * vertex + 2]! * scale.z,
-      };
+      raw.x = mesh.positions[3 * vertex]! * scale.x;
+      raw.y = mesh.positions[3 * vertex + 1]! * scale.y;
+      raw.z = mesh.positions[3 * vertex + 2]! * scale.z;
       const local: IAutoMovieVector3 = toLink(
         partToModel === null ? raw : partToModel(raw),
       );
       vertexOwner[vertex] = owner;
-      vertexDistances[vertex] = solids.map((solid: IOutsideSolid): number =>
-        solid.distance(local),
-      );
+      vertexSolidCount[vertex] = solids.length;
+      const rowOffset: number = vertex * distStride;
+      for (let s: number = 0; s < solids.length; ++s) {
+        vertexDistances[rowOffset + s] = solids[s]!.distance(local);
+      }
     }
 
     const corners: number = mesh.indices?.length ?? count;
@@ -230,21 +240,42 @@ export function skinDrawn(
       const ob: string | null = vertexOwner[b] ?? null;
       const oc: string | null = vertexOwner[c] ?? null;
       if (oa !== null && oa === ob && oa === oc) {
-        const da: readonly number[] = vertexDistances[a]!;
-        const db: readonly number[] = vertexDistances[b]!;
-        const dc: readonly number[] = vertexDistances[c]!;
+        const currentMost: number = far.get(oa) ?? 0;
+        if (currentMost === Infinity) continue;
+        const solidCount: number = vertexSolidCount[a]!;
+        const offA: number = a * distStride;
+        const offB: number = b * distStride;
+        const offC: number = c * distStride;
         let least: number = Infinity;
-        for (let s: number = 0; s < da.length; ++s)
-          least = Math.min(least, Math.max(da[s]!, db[s]!, dc[s]!));
-        record(oa, least);
+        for (let s: number = 0; s < solidCount; ++s) {
+          const da: number = vertexDistances[offA + s]!;
+          const db: number = vertexDistances[offB + s]!;
+          const dc: number = vertexDistances[offC + s]!;
+          const triMax: number = da > db ? (da > dc ? da : dc) : db > dc ? db : dc;
+          if (triMax < least) {
+            least = triMax;
+            if (least <= currentMost) break;
+          }
+        }
+        if (least > currentMost) far.set(oa, least);
       } else {
-        for (const corner of [a, b, c]) {
+        for (let k: number = 0; k < 3; ++k) {
+          const corner: number = k === 0 ? a : k === 1 ? b : c;
           const owner: string | null = vertexOwner[corner] ?? null;
           if (owner === null) continue;
-          const distances: readonly number[] = vertexDistances[corner]!;
+          const currentMost: number = far.get(owner) ?? 0;
+          if (currentMost === Infinity) continue;
+          const solidCount: number = vertexSolidCount[corner]!;
+          const off: number = corner * distStride;
           let least: number = Infinity;
-          for (const d of distances) least = Math.min(least, d);
-          record(owner, least);
+          for (let s: number = 0; s < solidCount; ++s) {
+            const d: number = vertexDistances[off + s]!;
+            if (d < least) {
+              least = d;
+              if (least <= currentMost) break;
+            }
+          }
+          if (least > currentMost) far.set(owner, least);
         }
       }
     }

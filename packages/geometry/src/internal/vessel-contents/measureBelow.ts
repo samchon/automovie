@@ -15,37 +15,63 @@ export function measureBelow(
   [nx, ny, nz]: readonly number[],
   height: number,
 ): number {
+  const n0: number = nx!;
+  const n1: number = ny!;
+  const n2: number = nz!;
   let volume: number = 0;
   for (let at: number = 0; at < triangles.length; at += 9) {
-    const [a, b, c]: readonly number[] = [at, at + 3, at + 6].map(
-      (corner) =>
-        height -
-        nx! * triangles[corner]! -
-        ny! * triangles[corner + 1]! -
-        nz! * triangles[corner + 2]!,
-    );
-    if (a! <= 0 && b! <= 0 && c! <= 0) continue;
-    const [ux, uy, uz, vx, vy, vz]: readonly number[] = [3, 4, 5, 6, 7, 8].map(
-      (one) => triangles[at + one]! - triangles[at + (one % 3)]!,
-    );
+    const x0: number = triangles[at]!;
+    const y0: number = triangles[at + 1]!;
+    const z0: number = triangles[at + 2]!;
+    const x1: number = triangles[at + 3]!;
+    const y1: number = triangles[at + 4]!;
+    const z1: number = triangles[at + 5]!;
+    const x2: number = triangles[at + 6]!;
+    const y2: number = triangles[at + 7]!;
+    const z2: number = triangles[at + 8]!;
+    const a: number = height - n0 * x0 - n1 * y0 - n2 * z0;
+    const b: number = height - n0 * x1 - n1 * y1 - n2 * z1;
+    const c: number = height - n0 * x2 - n1 * y2 - n2 * z2;
+    if (a <= 0 && b <= 0 && c <= 0) continue;
+    const ux: number = x1 - x0;
+    const uy: number = y1 - y0;
+    const uz: number = z1 - z0;
+    const vx: number = x2 - x0;
+    const vy: number = y2 - y0;
+    const vz: number = z2 - z0;
     const shown: number =
-      (nx! * (uy! * vz! - uz! * vy!) +
-        ny! * (uz! * vx! - ux! * vz!) +
-        nz! * (ux! * vy! - uy! * vx!)) /
-      2;
-    volume -= shown * meanDepth(a!, b!, c!);
+      (n0 * (uy * vz - uz * vy) +
+        n1 * (uz * vx - ux * vz) +
+        n2 * (ux * vy - uy * vx)) *
+      0.5;
+    volume -= shown * meanDepth(a, b, c);
   }
   return volume;
 }
 
 /** The mean over a triangle of its depth where it lies below, from the depths of its corners. */
 function meanDepth(a: number, b: number, c: number): number {
-  const [low, middle, high]: readonly number[] = [a, b, c].sort(
-    (one, other) => one - other,
-  );
-  if (low! >= 0) return (a + b + c) / 3;
-  return middle! <= 0
-    ? high! ** 2 * (high! / (3 * (high! - low!) * (high! - middle!)))
+  let low: number = a;
+  let middle: number = b;
+  let high: number = c;
+  if (low > middle) {
+    const tmp: number = low;
+    low = middle;
+    middle = tmp;
+  }
+  if (middle > high) {
+    const tmp: number = middle;
+    middle = high;
+    high = tmp;
+  }
+  if (low > middle) {
+    const tmp: number = low;
+    low = middle;
+    middle = tmp;
+  }
+  if (low >= 0) return (a + b + c) / 3;
+  return middle <= 0
+    ? (high * high * high) / (3 * (high - low) * (high - middle))
     : (a + b + c) / 3 -
-        low! ** 2 * (low! / (3 * (low! - middle!) * (low! - high!)));
+        (low * low * low) / (3 * (low - middle) * (low - high));
 }

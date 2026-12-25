@@ -7,9 +7,12 @@
  *
  * @module
  */
+export type { ICubicHullBounds } from "../internal/cubic-piece/ICubicHullBounds";
 export type { ICubicRange } from "../internal/cubic-piece/ICubicRange";
 export type { ICurveSpot } from "../internal/cubic-piece/ICurveSpot";
 export { cubicAcceleration } from "../internal/cubic-piece/cubicAcceleration";
+export { cubicArcLength3 } from "../internal/cubic-piece/cubicArcLength3";
+export { cubicHullBounds } from "../internal/cubic-piece/cubicHullBounds";
 export { cubicRange } from "../internal/cubic-piece/cubicRange";
 export { cubicRate } from "../internal/cubic-piece/cubicRate";
 export { cubicTravel } from "../internal/cubic-piece/cubicTravel";

@@ -129,6 +129,9 @@ export function sewPanels(
   const edging: [number, number, string][] = [];
   const bends: number[] = [];
   const creases: Map<string, [number, number][]> = new Map();
+  const loose: Set<string> = new Set();
+  let looseOpenIndex: number = 0;
+  let looseEdgingIndex: number = 0;
   for (const [id, piece] of runs) {
     const step: number | undefined = piece.values().next().value!.spacing;
     const drawn = lines.get(id)!;
@@ -164,10 +167,17 @@ export function sewPanels(
       points,
     );
     // A fold on the outline bends the seam there. An edge without a seam has no
-    // cloth beyond it to turn.
-    const loose: Set<string> = new Set(
-      [...open, ...edging].flatMap(([a, b]) => [`${a}:${b}`, `${b}:${a}`]),
-    );
+    // cloth beyond it to turn. Incrementally index newly appended boundary edges.
+    for (; looseOpenIndex < open.length; ++looseOpenIndex) {
+      const [a, b] = open[looseOpenIndex]!;
+      loose.add(`${a}:${b}`);
+      loose.add(`${b}:${a}`);
+    }
+    for (; looseEdgingIndex < edging.length; ++looseEdgingIndex) {
+      const [a, b] = edging[looseEdgingIndex]!;
+      loose.add(`${a}:${b}`);
+      loose.add(`${b}:${a}`);
+    }
     const fold = (
       one: IAutoMovieGarmentCut.IFold,
       line: readonly [number, number][],

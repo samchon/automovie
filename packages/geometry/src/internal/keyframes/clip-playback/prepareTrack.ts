@@ -42,7 +42,8 @@ export function prepareTrack(
     clock?.spans ?? (last === 0 ? [] : [times[1]! - firstTime]);
 
   if (interpolation === "step") {
-    if (last === 0) return (): number[] => owned.slice();
+    if (last === 0 || isConstantKeys(owned, times.length, stride, 0, stride))
+      return (): number[] => owned.slice(0, stride);
     return (t: number, segment: number): number[] => {
       let key: number;
       if (t <= firstTime) key = 0;
@@ -70,7 +71,12 @@ export function prepareTrack(
     for (let c: number = 0; c < width; ++c) value[c] = owned[base + c]!;
     return value;
   };
-  if (last === 0) return (): number[] => key(0);
+  if (
+    last === 0 ||
+    (isConstantKeys(owned, times.length, stride, valueOffset, width) &&
+      (!cubic || hasZeroTangents(owned, times.length, stride, width)))
+  )
+    return (): number[] => key(0);
   const rotation: boolean = channelIsRotation(channel);
   const interior: (u: number, lo: number) => number[] = cubic
     ? prepareFlatCubicTrack(owned, spans, width, rotation)
@@ -84,4 +90,36 @@ export function prepareTrack(
     if (t === times[lo + 1]!) return key(lo + 1);
     return interior((t - times[lo]!) / spans[lo]!, lo);
   };
+}
+
+function isConstantKeys(
+  owned: readonly number[],
+  keyCount: number,
+  stride: number,
+  offset: number,
+  width: number,
+): boolean {
+  for (let k: number = 1; k < keyCount; ++k) {
+    const base: number = k * stride + offset;
+    for (let c: number = 0; c < width; ++c) {
+      if (!Object.is(owned[base + c], owned[offset + c])) return false;
+    }
+  }
+  return true;
+}
+
+function hasZeroTangents(
+  owned: readonly number[],
+  keyCount: number,
+  stride: number,
+  width: number,
+): boolean {
+  for (let k: number = 0; k < keyCount; ++k) {
+    const base: number = k * stride;
+    for (let c: number = 0; c < width; ++c) {
+      if (owned[base + c] !== 0 || owned[base + 2 * width + c] !== 0)
+        return false;
+    }
+  }
+  return true;
 }

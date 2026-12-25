@@ -74,4 +74,30 @@ describe("What lies in a vessel", (): void => {
     for (const [{ radius }, speed] of [[first, 0.5], [last, Math.hypot(0.5, 9.81 * lasts)]] as const) near(Math.PI * radius * radius * speed, 5e-5, 1e-15);
     assert.deepEqual(AutoMovieGeometryVesselContents.stream({ from: vector(), velocity: vector(), gravity: vector(0, -9.81), flow: 0, falls: 1 }), []);
   });
+
+  test("early-returns exact bounds for share 0 and 1 and solves exact cubic volume for a pyramid", (): void => {
+    near(room.surface({ up: vector(0, 1), share: 0 }).height, 0, 0);
+    near(room.surface({ up: vector(0, 1), share: -0.5 }).height, 0, 0);
+    near(room.surface({ up: vector(0, 1), share: 1 }).height, 1, 0);
+    near(room.surface({ up: vector(0, 1), share: 1.5 }).height, 1, 0);
+
+    // Inverted square pyramid with apex at (0, 0, 0) and unit square base at y = 1:
+    // V(h) = (1/3) h^3, so height at share s is strictly s^(1/3).
+    const pyrPos: number[] = [
+      0, 0, 0,
+      -0.5, 1, -0.5,
+      0.5, 1, -0.5,
+      0.5, 1, 0.5,
+      -0.5, 1, 0.5,
+    ];
+    const pyrIdx: number[] = [
+      0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1,
+      1, 4, 3, 1, 3, 2,
+    ];
+    const pyramid = AutoMovieGeometryVesselContents.prepare({ positions: pyrPos, indices: pyrIdx });
+    near(pyramid.volume, 1 / 3, 1e-12);
+    for (const share of [0.001, 0.125, 0.5, 0.729]) {
+      near(pyramid.surface({ up: vector(0, 1), share }).height, Math.cbrt(share), 1e-12);
+    }
+  });
 });

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigCoordinate,
+  IAutoMovieRigJoint,
   IAutoMovieRigRange,
   IAutoMovieSkinFloor,
   IAutoMovieVector3,
@@ -8,7 +9,11 @@ import type {
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { acosBinary64, atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
+import { multiplyTurns } from "../rotation-vector/multiplyTurns";
+import { turnOfVector } from "../rotation-vector/turnOfVector";
+import { turnVector } from "../rotation-vector/turnVector";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { INumberedRig } from "./INumberedRig";
@@ -51,7 +56,9 @@ interface IFloorPoint {
  *
  * From the first link on, one whose origin came too low rises along the normal, and a turn that
  * carries the next one too low goes back to the angle at which that one comes to its clearance.
- * The height of the next one is `A + B cos(turn) + C sin(turn)`, so the angle has a closed form.
+ * The height of the next one is `A + B cos(delta) + C sin(delta)` computed analytically from the
+ * joint's pivot and world rotation axis via Rodrigues' formula, so the angle has a closed form
+ * without test-angle forward-kinematics sweeps.
  *
  * A point of the skin follows several links and can stay lower than they are. A rise `d` of the
  * chain raises a point by `d` times the share `s` of the chain in it, so the greatest
@@ -117,13 +124,15 @@ export function prepareRigFloor(
   });
   const tip: number = chain.at(-1)!.link;
   const tail: IAutoMovieVector3 = placeIn(tip, floor.end.position);
-  /** Height of what the turn of a member of the chain carries: the next one, or the end. */
-  const heightAfter = (index: number): number => {
+  /** Target point carried by the turn of a member of the chain: the next link origin, or the end. */
+  const targetPointAfter = (index: number): IAutoMovieVector3 => {
     const next: IChainLink | undefined = chain[index + 1];
     return next
-      ? heightAt(next.link)
-      : heightOf(V.add(linkPlace(frames, tip), rotateVector(linkTurn(frames, tip), tail)));
+      ? linkPlace(frames, next.link)
+      : V.add(linkPlace(frames, tip), rotateVector(linkTurn(frames, tip), tail));
   };
+  /** Height of what the turn of a member of the chain carries: the next one, or the end. */
+  const heightAfter = (index: number): number => heightOf(targetPointAfter(index));
   const endClearance: number = Math.min(floor.end.clearance, heightAfter(chain.length - 1));
   const drafts = floor.points.map(({ position, links: ids, weights }) => {
     const arms = ids.map((id, slot) => ({
@@ -145,17 +154,31 @@ export function prepareRigFloor(
   const resting: Float64Array = places.slice();
   const seatAtRest = seatOf(rest.frames);
 
+  // Reusable scratch buffers to avoid per-frame typed-array allocations in `lie` and ceiling search.
+  const laidScratch: Float64Array = new Float64Array(rest.values.length);
+  const liftsScratch: Float64Array = new Float64Array(3 * links.length);
+  const haltedLaid: Float64Array = new Float64Array(rest.values.length);
+  const haltedLifts: Float64Array = new Float64Array(3 * links.length);
+  const pivotAttitude: Float64Array = new Float64Array(4);
+  const pivotTurn: Float64Array = new Float64Array(4);
+  const pivotPlace: Float64Array = new Float64Array(3);
+  const pivotStep: Float64Array = new Float64Array(3);
+  const axisWorldBuf: Float64Array = new Float64Array(3);
+  const ceilingPoint: Float64Array = new Float64Array(3);
+
   return (posed, lifts): void => {
     const { values } = posed;
     if (governed.every((one) => values[one] === rest.values[one])) return;
-    let laid: Float64Array = values.slice();
-    let raised: Float64Array = lie(laid);
+    laidScratch.set(values);
+    lie(laidScratch, liftsScratch);
+    let finalLaid: Float64Array = laidScratch;
+    let finalLifts: Float64Array = liftsScratch;
     if (over && passes(posed.frames)) {
       const share = (part: number): void => {
-        laid = values.slice();
+        laidScratch.set(values);
         for (const one of governed)
-          laid[one] = rest.values[one]! + part * (values[one]! - rest.values[one]!);
-        raised = lie(laid);
+          laidScratch[one] = rest.values[one]! + part * (values[one]! - rest.values[one]!);
+        lie(laidScratch, liftsScratch);
       };
       let [blocked, open]: [number, number] = [1, 1];
       do {
@@ -163,17 +186,23 @@ export function prepareRigFloor(
         open = Math.max(0, open - 1 / STEPS);
         share(open);
       } while (open > 0 && passes(posed.frames));
-      let halted: readonly [Float64Array, Float64Array] = [laid, raised];
+      haltedLaid.set(laidScratch);
+      haltedLifts.set(liftsScratch);
       for (let index: number = 0; index < HALVINGS; ++index) {
         const middle: number = (open + blocked) / 2;
         share(middle);
         if (passes(posed.frames)) blocked = middle;
-        else [open, halted] = [middle, [laid, raised]];
+        else {
+          open = middle;
+          haltedLaid.set(laidScratch);
+          haltedLifts.set(liftsScratch);
+        }
       }
-      [laid, raised] = halted;
+      finalLaid = haltedLaid;
+      finalLifts = haltedLifts;
     }
-    for (const one of governed) values[one] = laid[one]!;
-    for (let slot: number = 3 * start; slot < 3 * last + 3; ++slot) lifts[slot] = raised[slot]!;
+    for (const one of governed) values[one] = finalLaid[one]!;
+    for (let slot: number = 3 * start; slot < 3 * last + 3; ++slot) lifts[slot] = finalLifts[slot]!;
     placeLinks(rig, values, posed.frames, start, last, lifts);
   };
 
@@ -185,9 +214,94 @@ export function prepareRigFloor(
     );
   }
 
-  /** Lay values on the floor in place, place the points, and give the lifts that it took. */
-  function lie(values: Float64Array): Float64Array {
-    const lifts: Float64Array = new Float64Array(3 * links.length);
+  /**
+   * Compute exact Rodrigues pivot and unit world axis right before `coordinate` rotates on `link`,
+   * matching `placeLinks`'s exact axis application order. Returns `false` only for ball swing axes
+   * (whose combined rotation vector is not a pure single-axis turn).
+   */
+  function preAxisPivot(
+    link: number,
+    coordinate: number,
+    values: Float64Array,
+    lifts: Float64Array,
+  ): boolean {
+    const info = links[link]!;
+    const jointDef: IAutoMovieRigJoint = rig.rig.joints![info.joint]!;
+    const axisIdx: number = coordinate - info.first;
+    if (jointDef.motion.type === "ball" && axisIdx < 2) return false;
+    const base: number = 7 * info.parent;
+    pivotPlace[0] = frames[base]!;
+    pivotPlace[1] = frames[base + 1]!;
+    pivotPlace[2] = frames[base + 2]!;
+    turnVector(
+      frames,
+      base + 3,
+      jointDef.frame.position.x + lifts[3 * link]!,
+      jointDef.frame.position.y + lifts[3 * link + 1]!,
+      jointDef.frame.position.z + lifts[3 * link + 2]!,
+      pivotStep,
+      0,
+    );
+    pivotPlace[0] = pivotPlace[0]! + pivotStep[0]!;
+    pivotPlace[1] = pivotPlace[1]! + pivotStep[1]!;
+    pivotPlace[2] = pivotPlace[2]! + pivotStep[2]!;
+    pivotTurn[0] = jointDef.frame.rotation.x;
+    pivotTurn[1] = jointDef.frame.rotation.y;
+    pivotTurn[2] = jointDef.frame.rotation.z;
+    pivotTurn[3] = jointDef.frame.rotation.w;
+    multiplyTurns(frames, base + 3, pivotTurn, 0, pivotAttitude, 0);
+    if (jointDef.motion.type === "axes") {
+      for (let j: number = 0; j < axisIdx; ++j) {
+        const ax = jointDef.motion.axes[j]!;
+        const v: number = values[info.first + j]!;
+        if (ax.motion === "turn") {
+          const angle: number = DEG2RAD * v;
+          turnOfVector(
+            angle * ax.direction.x,
+            angle * ax.direction.y,
+            angle * ax.direction.z,
+            pivotTurn,
+            0,
+          );
+          multiplyTurns(pivotAttitude, 0, pivotTurn, 0, pivotAttitude, 0);
+        } else {
+          turnVector(
+            pivotAttitude,
+            0,
+            v * ax.direction.x,
+            v * ax.direction.y,
+            v * ax.direction.z,
+            pivotStep,
+            0,
+          );
+          pivotPlace[0] = pivotPlace[0]! + pivotStep[0]!;
+          pivotPlace[1] = pivotPlace[1]! + pivotStep[1]!;
+          pivotPlace[2] = pivotPlace[2]! + pivotStep[2]!;
+        }
+      }
+      const dir = jointDef.motion.axes[axisIdx]!.direction;
+      turnVector(pivotAttitude, 0, dir.x, dir.y, dir.z, axisWorldBuf, 0);
+      return true;
+    }
+    // Ball joint twist axis (`axisIdx === 2`) applied after swing.
+    const { axis, side } = jointDef.motion;
+    const sx: number = values[info.first]!;
+    const sy: number = values[info.first + 1]!;
+    turnOfVector(
+      DEG2RAD * (sx * side.x + sy * (axis.y * side.z - axis.z * side.y)),
+      DEG2RAD * (sx * side.y + sy * (axis.z * side.x - axis.x * side.z)),
+      DEG2RAD * (sx * side.z + sy * (axis.x * side.y - axis.y * side.x)),
+      pivotTurn,
+      0,
+    );
+    multiplyTurns(pivotAttitude, 0, pivotTurn, 0, pivotAttitude, 0);
+    turnVector(pivotAttitude, 0, axis.x, axis.y, axis.z, axisWorldBuf, 0);
+    return true;
+  }
+
+  /** Lay values on the floor in place, place the points, and write the lifts that it took. */
+  function lie(values: Float64Array, lifts: Float64Array): void {
+    lifts.fill(0);
     const raise = (link: number, rise: number): void => {
       const { x, y, z } = V.scale(
         rotateVector(inverse(linkTurn(frames, links[link]!.parent)), normal),
@@ -203,25 +317,64 @@ export function prepareRigFloor(
       const height: number = heightAt(link);
       if (height < clearance) raise(link, clearance - height);
       const need: number = chain[index + 1]?.clearance ?? endClearance;
-      if (heightAfter(index) >= need) return;
+      const target: IAutoMovieVector3 = targetPointAfter(index);
+      if (heightOf(target) >= need) return;
       const asked: number = values[coordinate]!;
-      // Three angles give the constant, the cosine and the sine term, whatever the other axes do.
-      const [level, quarter, back] = [0, 90, 180].map((angle): number => {
-        values[coordinate] = angle;
-        place(values, lifts);
-        return heightAfter(index);
-      }) as [number, number, number];
-      const middle: number = (level + back) / 2;
-      const cosine: number = (level - back) / 2;
-      const sine: number = quarter - middle;
-      const reach: number = hypotBinary64(cosine, sine);
-      values[coordinate] = asked;
+      let middle: number;
+      let reach: number;
+      let away: number;
+      if (preAxisPivot(link, coordinate, values, lifts)) {
+        // Exact analytical Rodrigues form: height(asked + delta) = middle + bd cos(delta) + cd sin(delta).
+        const ux: number = axisWorldBuf[0]!;
+        const uy: number = axisWorldBuf[1]!;
+        const uz: number = axisWorldBuf[2]!;
+        const uLen: number = hypotBinary64(ux, uy, uz);
+        const invU: number = uLen > 0 ? 1 / uLen : 0;
+        const ax: number = ux * invU;
+        const ay: number = uy * invU;
+        const az: number = uz * invU;
+        const rx: number = target.x - pivotPlace[0]!;
+        const ry: number = target.y - pivotPlace[1]!;
+        const rz: number = target.z - pivotPlace[2]!;
+        const rDotU: number = rx * ax + ry * ay + rz * az;
+        const parX: number = ax * rDotU;
+        const parY: number = ay * rDotU;
+        const parZ: number = az * rDotU;
+        const perpX: number = rx - parX;
+        const perpY: number = ry - parY;
+        const perpZ: number = rz - parZ;
+        const crossX: number = ay * rz - az * ry;
+        const crossY: number = az * rx - ax * rz;
+        const crossZ: number = ax * ry - ay * rx;
+        middle =
+          normal.x * (pivotPlace[0]! + parX) +
+          normal.y * (pivotPlace[1]! + parY) +
+          normal.z * (pivotPlace[2]! + parZ) -
+          floor.offset;
+        const bd: number = normal.x * perpX + normal.y * perpY + normal.z * perpZ;
+        const cd: number = normal.x * crossX + normal.y * crossY + normal.z * crossZ;
+        reach = hypotBinary64(bd, cd);
+        const deltaPeak: number = atan2Binary64(cd, bd) * RAD2DEG;
+        away = nearestCycle(-deltaPeak, 0, 360);
+      } else {
+        // Fallback for non-single-axis ball swing coordinates.
+        const [level, quarter, back] = [0, 90, 180].map((angle): number => {
+          values[coordinate] = angle;
+          place(values, lifts);
+          return heightAfter(index);
+        }) as [number, number, number];
+        middle = (level + back) / 2;
+        const cosine: number = (level - back) / 2;
+        const sine: number = quarter - middle;
+        reach = hypotBinary64(cosine, sine);
+        const peak: number = atan2Binary64(sine, cosine) * RAD2DEG;
+        away = nearestCycle(asked - peak, 0, 360);
+        values[coordinate] = asked;
+      }
       if (reach > 0) {
         // Of the two angles at the clearance, take the one nearer to the pose.
-        const peak: number = atan2Binary64(sine, cosine) * RAD2DEG;
         const half: number =
           acosBinary64(Math.min(1, Math.max(-1, (need - middle) / reach))) * RAD2DEG;
-        const away: number = nearestCycle(asked - peak, 0, 360);
         const { least, most }: IAutoMovieRigRange = roomInSums(rig, coordinate, values);
         const stopped: number = asked - away + (away < 0 ? -half : half);
         values[coordinate] = Math.min(most, Math.max(least, stopped));
@@ -237,20 +390,24 @@ export function prepareRigFloor(
       raise(start, rise);
       skin(points);
     }
-    return lifts;
   }
 
   /** Place the points on the frames of the links. */
   function skin(skinned: readonly Pick<IFloorPoint, "arms">[]): void {
     skinned.forEach(({ arms }, index): void => {
-      let point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      for (const { link, arm, weight } of arms)
-        point = V.addScaled(
-          point,
-          V.add(linkPlace(frames, link), rotateVector(linkTurn(frames, link), arm)),
-          weight,
-        );
-      places.set([point.x, point.y, point.z], 3 * index);
+      let x: number = 0;
+      let y: number = 0;
+      let z: number = 0;
+      for (const { link, arm, weight } of arms) {
+        const rotated: IAutoMovieVector3 = rotateVector(linkTurn(frames, link), arm);
+        const base: number = 7 * link;
+        x += (frames[base]! + rotated.x) * weight;
+        y += (frames[base + 1]! + rotated.y) * weight;
+        z += (frames[base + 2]! + rotated.z) * weight;
+      }
+      places[3 * index] = x;
+      places[3 * index + 1] = y;
+      places[3 * index + 2] = z;
     });
   }
 
@@ -275,7 +432,10 @@ export function prepareRigFloor(
     const shift: IAutoMovieVector3 = rotateVector(back, V.subtract(now.place, seatAtRest.place));
     const clear = (from: Float64Array, index: number): number => {
       const { x, y, z } = V.add(shift, rotateVector(turn, linkPlaceAt(from, index)));
-      return over!([x, y, z], 0);
+      ceilingPoint[0] = x;
+      ceilingPoint[1] = y;
+      ceilingPoint[2] = z;
+      return over!(ceilingPoint, 0);
     };
     return points.some(({ share }, index): boolean => {
       if (share < HELD) return false;

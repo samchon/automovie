@@ -37,7 +37,7 @@ export function cordCourse(
   );
   const bars: readonly (IBar | null)[] = solids.map(
     (solid: IAutoMoviePhysicalShape, index: number): IBar | null =>
-      barOf(solid, shared[(index + last) % ends.length]!, shared[index]!),
+      barOf(solid, ends[index]!, shared[(index + last) % ends.length]!, shared[index]!),
   );
   const whole: readonly IBar[] = bars.filter(
     (bar: IBar | null): bar is IBar => bar !== null,
@@ -118,6 +118,7 @@ function sharedOf(one: IShell, other: IShell): readonly IAutoMovieVector3[] {
 
 function barOf(
   solid: IAutoMoviePhysicalShape,
+  shell: IShell,
   before: readonly IAutoMovieVector3[],
   after: readonly IAutoMovieVector3[],
 ): IBar | null {
@@ -156,7 +157,7 @@ function barOf(
       );
     }
     case "hull": {
-      const { corners, size }: IShell = shellOf(solid);
+      const { corners, size }: IShell = shell;
       const rest = (
         face: readonly IAutoMovieVector3[],
       ): readonly IAutoMovieVector3[] =>

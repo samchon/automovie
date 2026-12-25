@@ -7,8 +7,19 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { cutEdges } from "./cutEdges";
 import { hypotBinary64 } from "../binary64/binary64Operations";
+import { cutEdges } from "./cutEdges";
+
+interface ITurnedEdge {
+  readonly points: readonly IAutoMovieVector2[];
+  readonly reach: number;
+  readonly reach2: number;
+  readonly plies: number;
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
 
 /**
  * Count the cloths that lie on each other at each draw vertex.
@@ -29,7 +40,36 @@ export function cutPlies(
   near: number,
 ): number[] | null {
   /** The turned edges of each piece, the thickest first. */
-  const turned: Map<string, { points: readonly IAutoMovieVector2[]; reach: number; plies: number }[]> = new Map();
+  const turned: Map<string, ITurnedEdge[]> = new Map();
+  const pushEdge = (
+    panel: string,
+    points: readonly IAutoMovieVector2[],
+    reach: number,
+    plies: number,
+  ): void => {
+    let minX: number = Infinity;
+    let minY: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxY: number = -Infinity;
+    for (const pt of points) {
+      if (pt.x < minX) minX = pt.x;
+      if (pt.x > maxX) maxX = pt.x;
+      if (pt.y < minY) minY = pt.y;
+      if (pt.y > maxY) maxY = pt.y;
+    }
+    const row: ITurnedEdge[] = turned.get(panel) ?? [];
+    turned.set(panel, row);
+    row.push({
+      points,
+      reach,
+      reach2: reach * reach,
+      plies,
+      minX: minX - reach,
+      minY: minY - reach,
+      maxX: maxX + reach,
+      maxY: maxY + reach,
+    });
+  };
   for (
     const { opening, plies } of
     [...finishes].sort((a, b) => b.plies - a.plies)
@@ -42,53 +82,71 @@ export function cutPlies(
         : edge.opening === opening;
     for (const piece of pieces)
       for (const edge of cutEdges(piece)) if (belongs(piece.id, edge)) {
-        const row = turned.get(piece.id) ?? [];
-        turned.set(piece.id, row);
-        row.push({
-          points: edge.points,
-          reach: edge.allowance / (plies - 1) + 2 * near,
-          plies,
-        });
+        pushEdge(piece.id, edge.points, edge.allowance / (plies - 1) + 2 * near, plies);
       }
   }
   for (const { a, b } of seams) for (const { panel, edge: run } of [...a, ...b]) {
     const piece = pieces.find(({ id }) => id === panel);
     const edge = piece && cutEdges(piece).find(({ id }) => id === run);
     if (!edge?.allowance) continue;
-    const row = turned.get(panel) ?? [];
-    turned.set(panel, row);
-    row.push({
-      points: edge.points,
-      reach: edge.allowance + 2 * near,
-      plies: 2,
-    });
+    pushEdge(panel, edge.points, edge.allowance + 2 * near, 2);
   }
   const whole: ReadonlyMap<string, number> = new Map(
     pieces.map(({ id, plies }) => [id, plies ?? 1]),
   );
   if (!turned.size && [...whole.values()].every((plies) => plies === 1))
     return null;
-  return flat.map((point, i) =>
-    Math.max(
-      whole.get(panels[i]!)!,
-      turned.get(panels[i]!)?.find(({ points, reach }) => lies(point, points, reach))?.plies ?? 1,
-    ),
-  );
+  const result: number[] = new Array<number>(flat.length);
+  for (let i: number = 0; i < flat.length; ++i) {
+    const panel: string = panels[i]!;
+    const base: number = whole.get(panel)!;
+    const edges: readonly ITurnedEdge[] | undefined = turned.get(panel);
+    let hit: number = 1;
+    if (edges !== undefined) {
+      const point: IAutoMovieVector2 = flat[i]!;
+      for (let e: number = 0; e < edges.length; ++e) {
+        const edge: ITurnedEdge = edges[e]!;
+        if (edge.plies <= base) continue;
+        if (lies(point, edge)) {
+          hit = edge.plies;
+          break;
+        }
+      }
+    }
+    result[i] = base > hit ? base : hit;
+  }
+  return result;
 }
 
-/** Whether a point lies within a reach of a line. */
-function lies(
-  p: IAutoMovieVector2,
-  line: readonly IAutoMovieVector2[],
-  reach: number,
-): boolean {
-  return line.slice(1).some((b, i) => {
-    const a: IAutoMovieVector2 = line[i]!;
-    const [x, y]: [number, number] = [b.x - a.x, b.y - a.y];
-    const t: number = Math.max(
-      0,
-      Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y)),
-    );
-    return hypotBinary64(p.x - a.x - t * x, p.y - a.y - t * y) <= reach;
-  });
+/** Whether a point lies within a reach of a polyline edge, with 2D AABB and squared-distance rejection. */
+function lies(p: IAutoMovieVector2, edge: ITurnedEdge): boolean {
+  const px: number = p.x;
+  const py: number = p.y;
+  if (px < edge.minX || px > edge.maxX || py < edge.minY || py > edge.maxY)
+    return false;
+  const { points, reach, reach2 } = edge;
+  for (let i: number = 0; i + 1 < points.length; ++i) {
+    const a: IAutoMovieVector2 = points[i]!;
+    const b: IAutoMovieVector2 = points[i + 1]!;
+    const sMinX: number = a.x < b.x ? a.x : b.x;
+    const sMaxX: number = a.x > b.x ? a.x : b.x;
+    if (px < sMinX - reach || px > sMaxX + reach) continue;
+    const sMinY: number = a.y < b.y ? a.y : b.y;
+    const sMaxY: number = a.y > b.y ? a.y : b.y;
+    if (py < sMinY - reach || py > sMaxY + reach) continue;
+    const x: number = b.x - a.x;
+    const y: number = b.y - a.y;
+    const len2: number = x * x + y * y;
+    const rawT: number = len2 > 0 ? ((px - a.x) * x + (py - a.y) * y) / len2 : 0;
+    const t: number = rawT <= 0 ? 0 : rawT >= 1 ? 1 : rawT;
+    const dx: number = px - a.x - t * x;
+    const dy: number = py - a.y - t * y;
+    const d2: number = dx * dx + dy * dy;
+    if (d2 > 1e-200 && d2 < 1e200 && reach2 > 1e-200 && reach2 < 1e200) {
+      if (d2 <= reach2) return true;
+    } else if (hypotBinary64(dx, dy) <= reach) {
+      return true;
+    }
+  }
+  return false;
 }

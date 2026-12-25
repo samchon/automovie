@@ -13,7 +13,7 @@ export function linkSolids(
       link.solids.flatMap(
         (solid: IAutoMovieRigSolid): readonly IOutsideSolid[] => {
           const distance = prepareOutside(solid);
-          return distance === null ? [] : [{ id: solid.id, distance }];
+          return distance === null ? [] : [{ id: solid.id, distance, solid }];
         },
       ),
     ]),

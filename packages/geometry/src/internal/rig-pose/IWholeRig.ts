@@ -15,19 +15,23 @@ export interface IWholeRig {
    * whatever stands at their numbers.
    *
    * @param values One value for each coordinate that stayed, at least.
+   * @param out Optional scratch buffer of length `rig.coordinates.length` to write in place.
    */
-  readonly values: (values: Float64Array) => Float64Array;
+  readonly values: (values: Float64Array, out?: Float64Array) => Float64Array;
 
   /**
    * Give the rate of every coordinate, likewise.
    *
    * @param values The value of every coordinate.
+   * @param out Optional scratch buffer of length `rig.coordinates.length` to write in place.
    */
-  readonly rates: (values: Float64Array, rates: Float64Array) => Float64Array;
+  readonly rates: (values: Float64Array, rates: Float64Array, out?: Float64Array) => Float64Array;
 
   /**
    * Give the pose of the whole rig from that of the links that stayed. Each other link stands
    * behind its carrier, wherever this one was put. A pose of the whole rig is returned as it is.
+   *
+   * @param out Optional reusable scratch pose buffers sized for the whole rig.
    */
-  readonly read: (posed: IPosedRig) => IPosedRig;
+  readonly read: (posed: IPosedRig, out?: IPosedRig) => IPosedRig;
 }
