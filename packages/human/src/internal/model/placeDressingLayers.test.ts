@@ -142,6 +142,47 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
   assert.equal(support.clearance, layer.clearance + WEARER_DEVIATION);
 });
 
+test("a dressing states how far the skin that bears its cloth leaves the drawn one", (): void => {
+  // A shallow trough: its middle lies 2.5 mm under the straight way between its edges.
+  const side: number = 16;
+  const [positions, indices]: [number[], number[]] = [[], []];
+  for (let i: number = 0; i <= side; ++i) for (let k: number = 0; k <= side; ++k) {
+    positions.push(i / side, k / side, 0.01 * AutoMovieGeometryMath.pow(i / side, 2));
+    if (i === side || k === side) continue;
+    const a: number = i * (side + 1) + k;
+    indices.push(a, a + side + 1, a + 1, a + 1, a + side + 1, a + side + 2);
+  }
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  const folded: IAutoMovieGarmentCut = { ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }] };
+  function place(deviation?: number) {
+    let support: Parameters<typeof AutoMoviePhysicsGarment.wear>[1] | undefined;
+    const solver: typeof AutoMoviePhysicsGarment = {
+      ...AutoMoviePhysicsGarment,
+      wear(_cut, given) {
+        support = given;
+        return { success: true, value: { positions: new Float64Array(9), extension: 0 } };
+      },
+    };
+    const { warnings = [] } = placeDressingLayers(
+      { positions, indices, joints: {} }, [layer, { ...layer, id: "outer" }], [folded, folded], {}, undefined, solver, [], deviation,
+    );
+    return { vertices: support!.wearer.positions.length / 3, clearance: support!.clearance, warnings };
+  }
+  const [close, wide] = [place(0.00001), place(0.005)];
+  assert.ok(close.vertices > wide.vertices, `${close.vertices} is not above ${wide.vertices}`);
+  assert.deepEqual([close.clearance, wide.clearance], [layer.clearance + 0.00001, layer.clearance + 0.005]);
+  assert.deepEqual([close.warnings, wide.warnings], [[], []]);
+  assert.equal(place(0).clearance, layer.clearance);
+  // What is no distance is told once for the dressing, and the garments hang all the same.
+  const usual = place();
+  for (const wrong of [-0.001, Infinity, NaN]) {
+    const { warnings, ...rest } = place(wrong);
+    assert.deepEqual({ ...rest, warnings: [] }, usual);
+    assert.deepEqual(warnings.map(({ kind, segments, severity }) => [kind, segments, severity]),
+      [["range", ["deviation"], "warning"]]);
+  }
+});
+
 test("the solver takes the gravity and the time of a layer only where they are stated", (): void => {
   const given: Parameters<typeof AutoMoviePhysicsGarment.wear>[1][] = [];
   const solver: typeof AutoMoviePhysicsGarment = {

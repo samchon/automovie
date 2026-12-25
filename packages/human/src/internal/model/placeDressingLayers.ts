@@ -43,6 +43,8 @@ import { separated } from "./separated";
  *
  * @param layers The supports of the cuts, innermost first. Each may state its `index` in the dressing, which the findings
  *   name. Absent: its place in this list.
+ * @param deviation Largest metres by which the coarser skin that bears a sewn garment may leave the drawn one. A value
+ *   that is no distance is told, and the usual one is taken.
  */
 export function placeDressingLayers(
   wearer: IAutoMovieModelProducts["wearer"],
@@ -53,6 +55,7 @@ export function placeDressingLayers(
   vertices?: readonly number[],
   solver?: IAutoMovieGarmentSolver,
   stance: IAutoMovieModelProducts.ILayer["stance"] = [],
+  deviation: number = WEARER_DEVIATION,
 ): IAutoMovieResult<
   IAutoMovieModelProducts["layers"],
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
@@ -66,6 +69,13 @@ export function placeDressingLayers(
     success: false, value: [],
     errors: [humanFinding("human.layers", "range", ["wearer", "pairs"], "a directed pair of joints", axis.errors[0]!.reason)],
   };
+  const isDistance: boolean = deviation >= 0 && deviation < Infinity;
+  const leaves: number = isDistance ? deviation : WEARER_DEVIATION;
+  if (!isDistance) warnings.push({
+    ...humanFinding("human.layers", "range", ["deviation"], "a finite distance of at least 0 m",
+      `The skin that bears cloth cannot leave the drawn one by ${deviation} m. ${leaves} m is taken.`, deviation),
+    severity: "warning",
+  });
   const left: IAutoMovieVector3 = axis.value;
   const body: IAutoMovieSoftBounds = bounds(wearer.positions);
   let section: ReturnType<typeof prepareGarmentSection> | undefined;
@@ -181,7 +191,7 @@ export function placeDressingLayers(
         );
         continue;
       }
-      bearing ??= bear(wearer);
+      bearing ??= bear(wearer, leaves);
       const solved = solver.wear(
         cut,
         {
@@ -190,7 +200,7 @@ export function placeDressingLayers(
           ...worn,
           ...(layer.gravity && { gravity: layer.gravity }),
           ...(layer.moves && { moves: layer.moves }),
-          clearance: layer.clearance + WEARER_DEVIATION,
+          clearance: layer.clearance + leaves,
         },
         left,
         placed.map((other) => ({
@@ -314,11 +324,12 @@ export function placeDressingLayers(
 /** The part of the skin that bears cloth: the fewest of its vertices that keep its shape within the deviation. */
 function bear(
   { positions, indices, joints, rings }: IAutoMovieModelProducts["wearer"],
+  deviation: number,
 ): Pick<IAutoMovieModelProducts["wearer"], "positions" | "indices" | "joints" | "rings"> {
   const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(
     positions,
     indices,
-    WEARER_DEVIATION,
+    deviation,
   );
   return {
     positions: vertices.flatMap((v) => [

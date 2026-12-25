@@ -392,7 +392,7 @@ export function installHumanModel(
         _context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<IPlacement>,
       ): IProjection<"layers"> => {
-        const { neutral, supports, cuts, centers, vertices, stance }: IPlacement = key.input;
+        const { neutral, supports, cuts, centers, vertices, stance, deviation }: IPlacement = key.input;
         return placeDressingLayers(
           neutral,
           supports,
@@ -401,6 +401,7 @@ export function installHumanModel(
           vertices,
           solver,
           stance,
+          deviation,
         );
       },
     },
@@ -687,6 +688,7 @@ export function installHumanModel(
               const placed: IProjection<"layers"> = placement(context, { input: {
                 neutral: neutral.value, cuts: cuts.value.map(({ cut }) => cut), centers, vertices,
                 stance: (surfaceOfLender || surface() ? undefined : member.field("stance")?.value) ?? [],
+                deviation: member.field("deviation")?.value,
                 supports: cuts.value.map(({ layer: index }): IPlacement["supports"][number] => {
                   const { id, at, clearance, fabric, stretch, fastened, gravity, moves } = layers[index]!;
                   return {
@@ -1030,6 +1032,7 @@ interface IPlacement {
   readonly cuts: Parameters<typeof placeDressingLayers>[2];
   readonly centers: Readonly<Record<string, IAutoMovieVector3>>;
   readonly stance: IAutoMovieModelProducts.ILayer["stance"];
+  readonly deviation: number | undefined;
 }
 
 interface IPolygon {

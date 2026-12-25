@@ -102,6 +102,83 @@ function tube(radius: (steps: number) => number): { positions: number[]; indices
   return { positions, indices };
 }
 
+/** Solids as one surface. */
+function join(solids: readonly ReturnType<typeof tube>[]): ReturnType<typeof tube> {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const solid of solids) {
+    const first: number = positions.length / 3;
+    for (const value of solid.positions) positions.push(value);
+    for (const vertex of solid.indices) indices.push(first + vertex);
+  }
+  return { positions, indices };
+}
+
+test("the coat of an animal on four legs is bounded by the joints that the animal names", (): void => {
+  const [trunk, limb]: [number, number] = [0.15, 0.05];
+  /** The trunk, 1 m long, which lies along x at a height of 0.75 m. */
+  function lying(radius: number): ReturnType<typeof tube> {
+    const { positions, indices } = tube(() => radius);
+    return { indices, positions: positions.map((_, i) => i % 3 === 0 ? 2.5 * positions[i + 1]! - 0.5
+      : i % 3 === 1 ? 0.75 - positions[i - 1]! : positions[i]!) };
+  }
+  /** Both legs of one end, from the ground to 0.55 m. */
+  function pair(radius: number, x: number): ReturnType<typeof tube> {
+    return join([-0.1, 0.1].map((z) => {
+      const { positions, indices } = tube(() => radius);
+      return { indices, positions: positions.map((value, i) => i % 3 === 0 ? value + x : i % 3 === 1 ? 1.375 * value : value + z) };
+    }));
+  }
+  const { positions, indices } = join([lying(trunk), pair(limb, -0.4), pair(limb, 0.4)]);
+  const joints: Record<string, { x: number; y: number; z: number }> = {};
+  for (const [end, x] of [["hind", -0.4], ["fore", 0.4]] as const)
+    for (const [flank, z] of [["Left", -0.1], ["Right", 0.1]] as const) {
+      joints[end + "Shoulder" + flank] = { x, y: 0.55, z };
+      joints[end + "Hoof" + flank] = { x, y: 0, z };
+    }
+  const [hips, shoulders] = [["hindShoulderLeft", "hindShoulderRight"], ["foreShoulderLeft", "foreShoulderRight"]] as const;
+  const [hooves, tops] = [Object.keys(joints).filter((name) => name.includes("Hoof")), [...hips, ...shoulders]];
+  const coat: IAutoMovieGarmentCoverage = {
+    standoff: { minimum: 0.0005, maximum: 0.005 },
+    regions: [
+      // From the hips to a collar a tenth of the way past the shoulders, above the legs.
+      { name: "trunk", by: ["back", "sleeves"], parts: [{ bounds: [
+        { type: "beyond", from: hips, to: shoulders, share: 0 },
+        { type: "before", from: hips, to: shoulders, share: 1.1 },
+        { type: "beyond", from: hooves, to: tops, share: 1 },
+      ] }] },
+      // The upper half of every leg.
+      { name: "legs", by: ["back", "sleeves"], parts: [{ bounds: [
+        { type: "beyond", from: hooves, to: tops, share: 0.5 },
+        { type: "before", from: hooves, to: tops, share: 1 },
+      ] }] },
+    ],
+  };
+  /** The coat 2 mm outside the skin, with sleeves on the legs at these ends. */
+  function wear(...ends: readonly number[]): IAutoMovieGarmentStretchFit.IReport {
+    const pieces = [lying(trunk + 0.002), join(ends.map((x) => pair(limb + 0.002, x)))];
+    return measureDressingCoverage({ positions, indices, joints }, positions,
+      pieces.map((piece, i) => ({ ...layer, name: ["back", "sleeves"][i]!, indices: piece.indices })),
+      pieces.map((piece) => piece.positions), coat);
+  }
+  /** The wall of a tube of this radius and length, which has flat sides. */
+  function wall(radius: number, length: number): number {
+    return 2 * COLUMNS * radius * Math.sin(Math.PI / COLUMNS) * length;
+  }
+  const { regions } = wear(-0.4, 0.4);
+  for (const [i, area] of [wall(trunk, 0.88), 4 * wall(limb, 0.275)].entries()) {
+    const { required, uncovered, unresolved, reason } = regions[i]!;
+    assert.equal(reason, null);
+    assert.ok(Math.abs(required - area) < 1e-9, `${required} is not ${area}`);
+    assert.ok((uncovered + unresolved) / required < 1e-6, `${uncovered} and ${unresolved}`);
+  }
+  // Without the sleeves of the hind legs only the legs are bare.
+  const bare = wear(0.4).regions;
+  assert.ok((bare[0]!.uncovered + bare[0]!.unresolved) / bare[0]!.required < 1e-6);
+  assert.equal(bare[1]!.success, false);
+  assert.ok(bare[1]!.uncovered > 0.1 * bare[1]!.required, `${bare[1]!.uncovered}`);
+});
+
 /** The convex outline of the grooved tube: a chord from one edge of the groove to the other. */
 function outline(steps: number): number {
   const step: number = 2 * Math.PI / COLUMNS;
