@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieBodySide,
   IAutoMovieDirections,
@@ -19,6 +20,7 @@ import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 import { armBends } from "../../../internal/whole-body/armBends";
+import { legBend } from "../../../internal/whole-body/legBend";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold as treads } from "../../../internal/whole-body/foothold";
@@ -275,7 +277,8 @@ export namespace AutoMovieMotionWalk {
     /** Where the person stands the chest is over the hips again, if it has turned. */
     const straight = (place: Required<IPlace>): readonly IAutoMovieMotionPlacing[] => (!anyChest ? [] : chest(place, 0, true));
     const middle = (after: number): Required<IPlace> => between(stood("left", after)[0], stood("right", after)[0], 0.5);
-    const swingAngle = (share: number): number => Math.asin(Math.max(-1, Math.min(1, share))) / RADIANS;
+    const swingAngle = (share: number): number =>
+      AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.asin(AutoMovieGeometryMath.clamp(share, -1, 1)));
     const hanging: readonly IAutoMovieMotionBend[] = arms === null ? [] : SIDES.flatMap((side) => armBends({ body: person, side }, HANGING));
     /** Arm swing as joint bends when no lateral width is authored, or palm goals with a joint base warm-start when `out` is stated. */
     const armSwing = (landed: AutoMovieBodySide, last: boolean, ramp: number): {
@@ -318,15 +321,14 @@ export namespace AutoMovieMotionWalk {
         }],
       };
     };
-    /** Isosceles two-link warm-start for a leg lifted by `up` legs, starting the solver off the straight-leg singularity. */
+    /** Two-link warm-start for a leg lifted by `up` legs, starting the solver off the straight-leg singularity. */
     const legBase = (side: AutoMovieBodySide, up: number, ramp: number): readonly IAutoMovieMotionBase[] => {
-      const half: number = Math.acos(Math.max(0, Math.min(1, 1 - up))) / RADIANS;
-      const knee: number = Math.max(HANGING[1], 2 * half);
+      const { upper, lower } = legBend(up);
       return [{
         body: bodyOf.id(person),
         pace: { type: "eased" },
         ramp,
-        keys: [{ before: 0, values: [{ of: bodyOf.part(person, `${side}UpperLeg`), axis: "flexion", value: half }, { of: bodyOf.part(person, `${side}LowerLeg`), axis: "flexion", value: knee }] }],
+        keys: [{ before: 0, values: [{ of: bodyOf.part(person, `${side}UpperLeg`), axis: "flexion", value: upper }, { of: bodyOf.part(person, `${side}LowerLeg`), axis: "flexion", value: lower }] }],
       }];
     };
     const raised = (side: AutoMovieBodySide, leaves: Required<IPlace>, to: Required<IPlace>, up: number): IAutoMovieMotionPlacing => {
@@ -473,8 +475,8 @@ export namespace AutoMovieMotionWalk {
     const lands: number = (1 - shared) / 2;
     const kneeBase = (side: AutoMovieBodySide): AutoMovieMotionPassage.ISteps.ILimb | null => {
       if (limb === null) return null;
-      const stance: number = limb?.stance ?? HANGING[1];
-      const swing: number = limb?.swing ?? (lifts > 0 ? 30 : stance);
+      const stance: number = limb?.stance ?? legBend.STANCE;
+      const swing: number = limb?.swing ?? legBend(lifts, legBend.HUMAN_LINKS, stance).lower;
       const knee: string = bodyOf.part(body, `${side}LowerLeg`);
       const atKnee = (share: number, value: number): AutoMovieMotionPassage.ISteps.ILimb.IKey =>
         ({ share, values: [{ of: knee, axis: "flexion", value }] });
@@ -698,7 +700,7 @@ export namespace AutoMovieMotionWalk {
     const all: Required<Omit<IPlace, "y">>[] = [];
     for (let legIndex = 0; legIndex < legs.length; ++legIndex) {
       const { x = 0, z = 0, steps: count, turns: spot = 0 } = legs[legIndex]!;
-      const heading: number = faces ?? Math.atan2(x - at.x, z - at.z) / RADIANS;
+      const heading: number = faces ?? AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(x - at.x, z - at.z));
       if (spot > 0) {
         if (legIndex > 0 && !closes) all.push(at);
         all.push(...onTheSpot(at, heading, spot));
@@ -742,9 +744,7 @@ const SHARED: number = 0.22;
 /** Seconds after which the foot that goes first leaves the ground of even steps. */
 const LEAVES: number = 0.05;
 
-const RADIANS: number = Math.PI / 180;
-
 /** The same turn between minus and plus half a whole one. */
 function normal(degrees: number): number {
-  return Math.atan2(Math.sin(degrees * RADIANS), Math.cos(degrees * RADIANS)) / RADIANS;
+  return AutoMovieGeometryMath.shortestDegrees(degrees);
 }

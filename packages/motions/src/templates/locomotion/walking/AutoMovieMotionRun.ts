@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieBodySide,
   IAutoMovieFrameReference,
@@ -14,6 +15,7 @@ import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { armBends } from "../../../internal/whole-body/armBends";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
+import { legBend } from "../../../internal/whole-body/legBend";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import type { sized } from "../../../internal/whole-body/sized";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
@@ -130,7 +132,7 @@ export namespace AutoMovieMotionRun {
       frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, spread: spreads.going,
     });
     const firstStep = placeOf(1);
-    const firstFar: number = Math.hypot(firstStep.x, firstStep.z) || 1;
+    const firstFar: number = AutoMovieGeometryMath.hypot(firstStep.x, firstStep.z) || 1;
     const firstLean: IAutoMovieMotionPlacing = {
       frame: onPart(person), in: held(onPart(person), stood),
       place: limbs.legs({ x: (0.1 * firstStep.x) / firstFar, y: -0.05, z: (0.1 * firstStep.z) / firstFar }),
@@ -145,15 +147,14 @@ export namespace AutoMovieMotionRun {
       return SIDES.filter((side) => arms.includes(side)).flatMap((side) =>
         armBends({ body: person, side }, side === footed(step - 1) ? [40, 90, 5] : [-35, 85, 5]));
     };
-    /** Isosceles two-link warm-start for the swinging leg, starting the solver off the straight-leg singularity. */
+    /** Two-link warm-start for the swinging leg, starting the solver off the straight-leg singularity. */
     const legBase = (side: AutoMovieBodySide, ramp: number): readonly IAutoMovieMotionBase[] => {
-      const half: number = Math.acos(Math.max(0, Math.min(1, 1 - lifts))) / RADIANS;
-      const knee: number = Math.max(HANGING[1], 2 * half);
+      const { upper, lower } = legBend(lifts);
       return [{
         body: bodyOf.id(person),
         pace: { type: "eased" },
         ramp,
-        keys: [{ before: 0, values: [{ of: bodyOf.part(person, `${side}UpperLeg`), axis: "flexion", value: half }, { of: bodyOf.part(person, `${side}LowerLeg`), axis: "flexion", value: knee }] }],
+        keys: [{ before: 0, values: [{ of: bodyOf.part(person, `${side}UpperLeg`), axis: "flexion", value: upper }, { of: bodyOf.part(person, `${side}LowerLeg`), axis: "flexion", value: lower }] }],
       }];
     };
     const passes = (index: number): IAutoMovieMotionPlacing => {
@@ -230,4 +231,3 @@ export namespace AutoMovieMotionRun {
 }
 
 const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;
-const RADIANS: number = Math.PI / 180;

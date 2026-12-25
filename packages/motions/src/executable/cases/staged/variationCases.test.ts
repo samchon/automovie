@@ -1,9 +1,11 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
 import { variationCases } from "./variationCases";
 
 /** What a staging may be off, metres and seconds. */
@@ -12,8 +14,26 @@ const TOLERANCE = 0.001;
 const { MARK, CROWD } = variationCases;
 const REPEATS: readonly number[] = [0, 1, 2, 3, 4, 5];
 
+let compiler: AutoMovieCompiler | undefined;
+
+beforeAll((): void => {
+  compiler = new AutoMovieCompiler();
+});
+
+afterAll((): void => {
+  compiler?.close();
+  compiler = undefined;
+});
+
 describe("Levels of one act", (): void => {
-  const [novice, practised, elite, steady] = ["novice", "practised", "elite", "steady"].map((level) => playedOf(`variation-palm-${level}`)) as [IPlayedActs, IPlayedActs, IPlayedActs, IPlayedActs];
+  let novice: IPlayedActs;
+  let practised: IPlayedActs;
+  let elite: IPlayedActs;
+  let steady: IPlayedActs;
+
+  beforeAll((): void => {
+    [novice, practised, elite, steady] = ["novice", "practised", "elite", "steady"].map((level) => playedOf(`variation-palm-${level}`)) as [IPlayedActs, IPlayedActs, IPlayedActs, IPlayedActs];
+  });
 
   test("the same seed misses the same way at every level, by as much as its set says", (): void => {
     // 20, 14 and 8 mm.
@@ -59,8 +79,8 @@ test("a novice sways as much more than an elite as was measured", (): void => {
 });
 
 function playedOf(name: string): IPlayedActs {
-  const { misses: _, ...acts } = variationCases().find((one) => one.name === name)!.stage(UNLIKE_PEOPLE[0]);
-  return playActs(acts);
+  const { misses: _, ...acts } = withStageCompiler(compiler!, () => variationCases().find((one) => one.name === name)!.stage(UNLIKE_PEOPLE[0]));
+  return playActs({ ...acts, compiler: compiler! });
 }
 
 function missedBy(acts: IPlayedActs, index: number): { readonly x: number; readonly y: number; readonly z: number } {

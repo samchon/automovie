@@ -42,6 +42,16 @@ function walk(data: unknown, scopes: readonly ReadonlySet<string>[]): unknown {
   if (typeof data !== "object" || data === null || ArrayBuffer.isView(data))
     return data;
   const record = data as Readonly<Record<string, unknown>>;
+  if (
+    record.type === "group" ||
+    record.type === "cycle" ||
+    record.type === "choice" ||
+    record.type === "manner"
+  )
+    return walkStatement(
+      record as unknown as IAutoMovieStagingStatement,
+      scopes,
+    );
   const inner: Record<string, unknown> = walkFields(record, scopes);
   const name: "id" | "statement" | "relation" | null = nameField(record);
   if (name !== null)

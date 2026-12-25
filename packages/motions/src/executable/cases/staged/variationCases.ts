@@ -150,7 +150,7 @@ function stood(level: keyof typeof SWAYS): IStagedCase {
     ...([["aside", AXES.left, 5], ["ahead", AXES.ahead, 6]] as const).map(([id, move, seed]) => AutoMovieMotionPosture.layOver({
       id: `sways ${id}`, location: here(), from: STAGE_START, lasts: null, ramp: 0.5, size: SWAYS[level], law: { type: "noise", seed, frequency: 0.4, parts: 2 }, on: [{ type: "frame", frame: onPart("a"), in: { type: "world" }, move }],
     })),
-    seen.moved(onPart("a"), STAGE_START.id, [STAGE_START.id, "sways aside/end"], { most: SWAYS[level] * Math.SQRT2 + 0.001 }),
+    seen.moved(onPart("a"), STAGE_START.id, [STAGE_START.id, null], { most: SWAYS[level] * Math.SQRT2 + 0.001 }),
   ]);
 }
 

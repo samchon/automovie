@@ -322,8 +322,8 @@ export namespace AutoMovieMotionStrike {
       const own: ReadonlySet<string> = idsOf(statements);
       return outward.statements(outward.statements(statements, [own]), [own]);
     };
-    return {
-      type: "group", id, location,
+    return stated({
+      type: "group" as const, id, location,
       statements: located(location, [
         after("begin", outward(from), 0),
         // It only marks that the latest moment has come. What it asks is never needed.
@@ -346,7 +346,7 @@ export namespace AutoMovieMotionStrike {
         },
         after("end", edge("outcome", "end"), 0),
       ]),
-    };
+    });
   }
 
   function times(
