@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `computePoseEnvelope` holds 12 declarations (223 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:206 and record the finding.
+The call closure (`computePoseEnvelope`, `hypotBinary64` and its bit-exact `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `computePoseEnvelope` (src/skinning/AutoMovieGeometrySkinning.ts:206) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `computePoseEnvelope` holds 12 declarations (223 lines) and was not read in full. 2 of 12 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/skinning/computePoseEnvelope.ts:40), `7` (src/internal/skinning/computePoseEnvelope.ts:75), `11` (src/internal/skinning/computePoseEnvelope.ts:75), `15` (src/internal/skinning/computePoseEnvelope.ts:75) (20 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`computePoseEnvelope`, `hypotBinary64`) was read in full. Method: joint-image culling sphere anchored at the minimum-reach joint image, expanded by the Frobenius operator norm bound `sqrt(1 + ||G - I||_F)` for linear blend skinning or the dual-quaternion divisor lower bound `1 / sqrt(m + (1 - m) / n)` (`computePoseEnvelope.ts`, citing Kavan et al., *Geometric Skinning with Approximate Dual Quaternion Blending*, ACM TOG 27(4), 2008). Numerals `24` (`DEFAULT_JOINT_STRIDE`: 16-float 4x4 matrix + 8-float dual quaternion), `1 / 262144` (`2^-18` GPU float32 relative safety margin), `4`, `7`, `11`, `12`, `14`, `15`, `16` are column-major 4x4 + quaternion offsets. No-value/unbounded cases: empty `usedJoints` returns `null`, cancelling dual-quaternion rotations (`square <= 0`) yield `radius: Infinity`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `computePoseEnvelope` (src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:206 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts, 'encloses the skin of two joints in a thousand poses, blended by matrices and by dual quaternions', 'grows the spread by the least length of a blended rotation, without a bound where two can cancel', and 'handles empty inputs and resolves smooth vertices and skin weight slopes across scales', call `computePoseEnvelope` through the public namespace across 1,000 random 3D poses, cancelling rotations (`Infinity`), and empty `usedJoints` (`null`).
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.createSkinEnvelopeWorkspace
 
@@ -34,9 +34,9 @@ The call closure (`createSkinEnvelopeWorkspace`, `createSkinEnvelopeWorkspace`) 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `createSkinEnvelopeWorkspace` (src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:195 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts, 'encloses the skin of two joints in a thousand poses, blended by matrices and by dual quaternions' and 'handles empty inputs and resolves smooth vertices and skin weight slopes across scales', call `createSkinEnvelopeWorkspace` through the public namespace and reuse it across 1,000 poses and empty joint sets.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.prepareRestSphere
 
@@ -54,9 +54,9 @@ The call closure (`prepareRestSphere`, `prepareRestSphere`) was read in full. Me
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareRestSphere` (src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:187 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts, 'computes rest sphere and pose envelope for dual-quaternion and linear palettes', 'encloses the skin of two joints in a thousand poses, blended by matrices and by dual quaternions', and 'handles empty inputs and resolves smooth vertices and skin weight slopes across scales', call `prepareRestSphere` through the public namespace on 3D triangles, helical clouds, and the empty `count = 0` case (`radius: 0`).
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.prepareSkinContact
 
@@ -202,41 +202,41 @@ Unproven. 1 test file(s) name `prepareSkinOffsets` (packages/human/src/internal/
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSkinSlopes` holds 21 declarations (616 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:150 and record the finding.
+The call closure (`prepareSkinSlopes`, `resolveSmoothVertices`, `resolveSkinRepresentatives`, `resolveMeshPhysicalVertices`, `weldDistance`, `weldPoints`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareSkinSlopes` (src/skinning/AutoMovieGeometrySkinning.ts:150) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSkinSlopes` holds 21 declarations (616 lines) and was not read in full. 2 of 21 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/skinning/prepareSkinSlopes.ts:28), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `32` (src/internal/mesh-topology/weldPoints.ts:18), `1024` (src/internal/mesh-topology/weldPoints.ts:23) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSkinSlopes`, `resolveSmoothVertices`, `resolveSkinRepresentatives`, `resolveMeshPhysicalVertices`, `weldDistance`, `weldPoints`) was read in full. Method: area-weighted per-triangle barycentric weight gradients grouped by smooth vertex (`prepareSkinSlopes.ts`, citing Tarini, Panozzo and Sorkine-Hornung 2014, *Accurate and Efficient Lighting for Skinned Models*), using Manifold `1e-12` relative weld precision (`weldDistance.ts`) and a 1024-distance spatial hash grid (`weldPoints.ts` with Murmur3 mixing primes `0x9e3779b1`, `0x85ebca6b`, `0xc2b2ae35`). Default influence width `4` matches glTF/skinned-mesh convention. Returns `undefined` when `mesh.skin === null` or all faces have uniform weights.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSkinSlopes` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/skinning/prepareSkinSlopes.test.ts). Repair: add a test of src/skinning/AutoMovieGeometrySkinning.ts:150 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts, 'handles empty inputs and resolves smooth vertices and skin weight slopes across scales', calls `prepareSkinSlopes` through the public namespace across scales `1e-2`, `1`, `1e2`, verifies analytical `1 / scale` weight gradients, and verifies `undefined` for `skin: null` and uniform-weight meshes.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.resolveSmoothVertices
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `resolveSmoothVertices` holds 15 declarations (348 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:117 and record the finding.
+The call closure (`resolveSmoothVertices`, `resolveSkinRepresentatives`, `resolveMeshPhysicalVertices`, `weldDistance`, `weldPoints`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `resolveSmoothVertices` (src/skinning/AutoMovieGeometrySkinning.ts:117) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `resolveSmoothVertices` holds 15 declarations (348 lines) and was not read in full. 1 of 15 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `32` (src/internal/mesh-topology/weldPoints.ts:18), `1024` (src/internal/mesh-topology/weldPoints.ts:23), `0x9e3779b1` (src/internal/mesh-topology/weldPoints.ts:30) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`resolveSmoothVertices`, `resolveSkinRepresentatives`, `resolveMeshPhysicalVertices`, `weldDistance`, `weldPoints`) was read in full. Method: groups coincident physical vertices (from `resolveMeshPhysicalVertices` / spatial hash `weldPoints` with `weldDistance` Manifold `1e-12` precision) whose unit normals agree within squared distance `weldDistance(1)`. When `normals === null`, returns the identity map `0..count-1` keeping all copies apart.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `resolveSmoothVertices` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/skinning/resolveSmoothVertices.test.ts). Repair: add a test of src/skinning/AutoMovieGeometrySkinning.ts:117 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts, 'handles empty inputs and resolves smooth vertices and skin weight slopes across scales', calls `resolveSmoothVertices` through the public namespace across scales `1e-2`, `1`, `1e2`, showing seam-copy merging, hard-edge separation, and identity mapping when `normals: null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.weighBones
 

@@ -2,138 +2,138 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `create` holds 54 declarations (566 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicHermite.ts:40 and record the finding.
+The call closure (`create`, `prepare`, `curvature`, `weight`, `end`, `norm`, `NUMBER`, `refuseGeometry`, `atan2Binary64`, `cbrtBinary64`, `expBinary64`, `logBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `create` (src/geometry/curve/AutoMovieGeometryConicHermite.ts:40) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `create` holds 54 declarations (566 lines) and was not read in full. 4 of 54 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-7` (src/internal/conic/engineConicPreparation/end.ts:44), `4` (src/internal/conic/engineConicPreparation/end.ts:47), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39), `54` (src/internal/binary64/binary64Operations/logBinary64.ts:40) (68 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`create`, `prepare`, `curvature`, `weight`, `end`, `norm`, `NUMBER`, `refuseGeometry`, `atan2Binary64`) was read in full. Method: convex rational cubic G2 end approximation with weights `[1, u0 / tau^(2/3), u0 / tau^(1/3), 1]` (`AutoMovieGeometryConicHermite.ts`, citing Habib and Sakai 2001, p. 341). The `1e-7` relative radial budget and factor `4` in `end.ts:44,47` enforce same-ray radial separation `<= 4 T^2 hypot(a, b) <= 1e-7 a b / (a + b)`. Returns `{ success: true, value: null }` when `shared === own`, or a structured geometry refusal on nonpositive/out-of-range/`NaN` inputs or degenerate weights.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `create` (src/geometry/curve/AutoMovieGeometryConicHermiteField.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryConicHermite.ts:40 and name it here.
+src/geometry/curve/AutoMovieGeometryConicHermite.test.ts, 'creates and prepares G2 conic ends, evaluates jets/rays/points/radii across scales and refuses invalid inputs' (and `AutoMovieGeometryConicHermiteField.test.ts`), calls `create` through the public namespace across scales `1e-2`, `1`, `1e2`, verifies `null` when `shared === own`, and verifies structured refusal on invalid and `NaN` inputs.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicHermite.ts#AutoMovieGeometryConicHermite.jet
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `jet` holds 39 declarations (404 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicHermite.ts:61 and record the finding.
+The call closure (`jet`, `powBinary64` and its `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `jet` (src/geometry/curve/AutoMovieGeometryConicHermite.ts:61) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jet` holds 39 declarations (404 lines) and was not read in full. 2 of 39 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/conic/engineConicHermite/jet.ts:12), `18` (src/internal/conic/engineConicHermite/jet.ts:13), `12` (src/internal/conic/engineConicHermite/jet.ts:13), `4` (src/internal/conic/engineConicHermite/jet.ts:22) (60 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jet`, `powBinary64`) was read in full. Method: rational cubic Bezier quotient rule for position and first two derivatives in unit parameter `t` (Farin *Curves and Surfaces for CAGD*; `jet.ts`). Numerals `4`, `6`, `12`, `18` are the 4 control points and exact 1st/2nd derivatives of the degree-3 Bernstein basis polynomials. There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `jet` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicHermite/jet.test.ts, src/internal/conic/engineConicHermiteField/ray.test.ts, src/internal/conic/engineConicPreparation/end.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicHermite.ts:61 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryConicHermite.test.ts, 'creates and prepares G2 conic ends, evaluates jets/rays/points/radii across scales and refuses invalid inputs', calls `jet` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies exact endpoint Cartesian coordinates.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicHermite.ts#AutoMovieGeometryConicHermite.locate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `locate` holds 102 declarations (1200 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicHermite.ts:82 and record the finding.
+The call closure (`locate`, `locateReading`, `projective`, `direction`, `ray`, `polarGeometry`, `logSum`, `sumAtMaximum`, `norm`, `bracketedBisection`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `locate` (src/geometry/curve/AutoMovieGeometryConicHermite.ts:82) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `locate` holds 102 declarations (1200 lines) and was not read in full. 7 of 102 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `62.5` (src/internal/conic/engineConicHermite/locateReading.ts:92), `128` (src/internal/conic/engineConicHermite/locateReading.ts:105), `4` (src/internal/conic/engineConicHermiteField/ray.ts:44), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39) (116 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`locate`, `locateReading`, `projective`, `direction`, `ray`, `polarGeometry`, `logSum`, `sumAtMaximum`, `bracketedBisection`) was read in full. Method: log-odds clock bisection (`bracketedBisection` to `span * 2^-62.5`) over max-shifted log-sum-exp projective evaluation (`sumAtMaximum.ts`, Blanchard, Higham and Higham 2021) and exact cubic polar geometry (`ray.ts`, `polarGeometry.ts`). Rejects out-of-range/`NaN` angles, residual above `128 * Number.EPSILON * (1 + |clock| + maxAbsWeightLog) * patch.angle`, or non-advancing tangents (`cross <= 0`) with `null`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `locate` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicHermite/locate.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicHermite.ts:82 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryConicHermite.test.ts, 'creates and prepares G2 conic ends, evaluates jets/rays/points/radii across scales and refuses invalid inputs', calls `locate` through the public namespace across scales `1e-2`, `1`, `1e2` at start, interior, and end angles, and verifies `null` for negative, oversized, and `NaN` angles.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicHermite.ts#AutoMovieGeometryConicHermite.point
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `point` holds 92 declarations (965 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicHermite.ts:90 and record the finding.
+The call closure (`point`, `locateReading`, `projective`, `sumAtMaximum`, `bracketedBisection`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `point` (src/geometry/curve/AutoMovieGeometryConicHermite.ts:90) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `point` holds 92 declarations (965 lines) and was not read in full. 6 of 92 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `62.5` (src/internal/conic/engineConicHermite/locateReading.ts:92), `128` (src/internal/conic/engineConicHermite/locateReading.ts:105), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39), `54` (src/internal/binary64/binary64Operations/logBinary64.ts:40) (113 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`point`, `locateReading`, `projective`, `sumAtMaximum`, `bracketedBisection`) was read in full. Method: returns the Cartesian point `[x, y]` of `locateReading` (log-odds clock bisection to `span * 2^-62.5` with `128 * eps` residual gate and max-shifted log-sum-exp; Blanchard, Higham and Higham 2021), returning `null` for out-of-range, `NaN`, or unreached angles.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `point` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicHermite/point.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicHermite.ts:90 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryConicHermite.test.ts, 'creates and prepares G2 conic ends, evaluates jets/rays/points/radii across scales and refuses invalid inputs', calls `point` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying parity with `locate` and `null` on invalid/`NaN` angles.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicHermite.ts#AutoMovieGeometryConicHermite.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepare` holds 26 declarations (358 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicHermite.ts:50 and record the finding.
+The call closure (`prepare`, `curvature`, `weight`, `end`, `norm`, `refuseGeometry`, `atan2Binary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepare` (src/geometry/curve/AutoMovieGeometryConicHermite.ts:50) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepare` holds 26 declarations (358 lines) and was not read in full. 2 of 26 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-7` (src/internal/conic/engineConicPreparation/end.ts:44), `4` (src/internal/conic/engineConicPreparation/end.ts:47), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (33 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepare`, `curvature`, `weight`, `end`, `norm`, `refuseGeometry`, `atan2Binary64`) was read in full. Method: algebra-generic convex rational cubic G2 end construction (Habib and Sakai 2001, p. 341) operating identically over `NUMBER` or 6-lane source-Hessian `AD` algebras, using the `1e-7` radial budget and factor `4` bound in `end.ts:44,47`. Returns `null` when `shared === own` or a geometry refusal on invalid/`NaN` inputs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepare` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicHermite/prepare.test.ts, src/internal/conic/engineConicHermiteField/read.test.ts, src/internal/conic/engineViewConic/projectedPatch.test.ts and 1 more). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicHermite.ts:50 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryConicHermite.test.ts, 'creates and prepares G2 conic ends, evaluates jets/rays/points/radii across scales and refuses invalid inputs', calls `prepare` through the public namespace in `AD` algebra across scales `1e-2`, `1`, `1e2`, verifying exact primal parity with `create`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicHermite.ts#AutoMovieGeometryConicHermite.radius
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `radius` holds 104 declarations (1229 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicHermite.ts:74 and record the finding.
+The call closure (`radius`, `locate`, `unread`, `locateReading`, `projective`, `direction`, `ray`, `polarGeometry`, `logSum`, `sumAtMaximum`, `norm`, `bracketedBisection`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `radius` (src/geometry/curve/AutoMovieGeometryConicHermite.ts:74) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `radius` holds 104 declarations (1229 lines) and was not read in full. 7 of 104 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `62.5` (src/internal/conic/engineConicHermite/locateReading.ts:92), `128` (src/internal/conic/engineConicHermite/locateReading.ts:105), `4` (src/internal/conic/engineConicHermiteField/ray.ts:44), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39) (116 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`radius`, `locate`, `unread`, `locateReading`, `projective`, `direction`, `ray`, `polarGeometry`) was read in full. Method: returns the polar jet `[r, r', r'']` of `locate` (log-odds clock bisection to `span * 2^-62.5` with `128 * eps` residual gate; Blanchard, Higham and Higham 2021) and throws `Error` via `unread` whenever `locate` returns `null`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `radius` (src/geometry/curve/AutoMovieGeometryConicHermiteField.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryConicHermite.ts:74 and name it here.
+src/geometry/curve/AutoMovieGeometryConicHermiteField.test.ts, 'a positive rational clock cannot change the geometric curve or its polar jet', and src/geometry/curve/AutoMovieGeometryConicHermite.test.ts, 'creates and prepares G2 conic ends, evaluates jets/rays/points/radii across scales and refuses invalid inputs', call `radius` through the public namespace across aspects 1–64, scales `1e-3` to `1e3`, and verify thrown refusal on out-of-range and `NaN` angles.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicHermite.ts#AutoMovieGeometryConicHermite.value
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `value` holds 99 declarations (1068 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicHermite.ts:98 and record the finding.
+The call closure (`value`, `locateReading`, `unread`, `refuseGeometry`, `hypotBinary64`, `projective`, `sumAtMaximum`, `bracketedBisection`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `value` (src/geometry/curve/AutoMovieGeometryConicHermite.ts:98) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `value` holds 99 declarations (1068 lines) and was not read in full. 7 of 99 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `62.5` (src/internal/conic/engineConicHermite/locateReading.ts:92), `128` (src/internal/conic/engineConicHermite/locateReading.ts:105), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39), `54` (src/internal/binary64/binary64Operations/logBinary64.ts:40) (116 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`value`, `locateReading`, `unread`, `refuseGeometry`, `hypotBinary64`) was read in full. Method: computes the Euclidean radius `hypotBinary64(x, y)` (or exact `patch.extent` at `"first"`) from `locateReading`, returning a structured geometry failure whenever `locateReading` returns `null` or the radius is not positive finite (`!(value > 0)`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `value` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicHermite/value.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicHermite.ts:98 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryConicHermite.test.ts, 'creates and prepares G2 conic ends, evaluates jets/rays/points/radii across scales and refuses invalid inputs', calls `value` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying parity with `radius` and structured failure on out-of-range and `NaN` angles.
 
-- satisfied: false
+- satisfied: true

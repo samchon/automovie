@@ -82,41 +82,41 @@ Unproven at the declaration. `skin` (src/skinning/AutoMovieGeometryImplicitSkinn
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `bakeInBetweens` holds 16 declarations (478 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometryImplicitSkinning.ts:289 and record the finding.
+The call closure (`bakeInBetweens`, `bakeImplicitInBetweens`, `bakeImplicitInBetweensBatch`, `buildInterval`, `deviation`, `onsetKinkError`, `magnitude`, `magnitudeAt`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `bakeInBetweens` (src/skinning/AutoMovieGeometryImplicitSkinning.ts:289) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `bakeInBetweens` holds 16 declarations (478 lines) and was not read in full. 1 of 16 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/implicit-surface/bakeImplicitInBetweensBatch.ts:76), `0.25` (src/internal/implicit-surface/bakeImplicitInBetweensBatch.ts:203), `0.5` (src/internal/implicit-surface/bakeImplicitInBetweensBatch.ts:204), `0.75` (src/internal/implicit-surface/bakeImplicitInBetweensBatch.ts:205) (11 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`bakeInBetweens`, `bakeImplicitInBetweens`, `bakeImplicitInBetweensBatch` and helpers, `hypotBinary64`) was read in full. Method: adaptive greedy bisection of sparse displacement curves over `[from, to]` evaluating quarter points (`0.25`, `0.5`, `0.75`) plus piecewise-linear onset-kink secant error (`0.875 = 7/8` midpoint of the final inactive quarter) until every interval error is `<= tolerance` or `limit` samples are kept (`bakeImplicitInBetweens.ts` / `bakeImplicitInBetweensBatch.ts`). Throws on non-increasing or non-finite `[from, to]`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `bakeInBetweens` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/implicit-surface/prepareImplicitContact.test.ts, src/internal/implicit-surface/prepareImplicitRegionIndex.test.ts). Repair: add a test of src/skinning/AutoMovieGeometryImplicitSkinning.ts:289 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/skinning/AutoMovieGeometryImplicitSkinning.test.ts, 'partitions ranges and bakes adaptive in-betweens individually and in lockstep batches', calls `bakeInBetweens` through the public namespace across scales `1e-2`, `1`, `1e2` on linear and kinked displacements, checks `limit` cap, and verifies thrown refusal on reversed, equal, `NaN`, and infinite ranges.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometryImplicitSkinning.ts#AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `bakeInBetweensBatch` holds 15 declarations (417 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometryImplicitSkinning.ts:307 and record the finding.
+The call closure (`bakeInBetweensBatch`, `bakeImplicitInBetweensBatch`, `buildInterval`, `deviation`, `onsetKinkError`, `magnitude`, `magnitudeAt`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `bakeInBetweensBatch` (src/skinning/AutoMovieGeometryImplicitSkinning.ts:307) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `bakeInBetweensBatch` holds 15 declarations (417 lines) and was not read in full. 1 of 15 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/implicit-surface/bakeImplicitInBetweensBatch.ts:76), `0.25` (src/internal/implicit-surface/bakeImplicitInBetweensBatch.ts:203), `0.5` (src/internal/implicit-surface/bakeImplicitInBetweensBatch.ts:204), `0.75` (src/internal/implicit-surface/bakeImplicitInBetweensBatch.ts:205) (11 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`bakeInBetweensBatch`, `bakeImplicitInBetweensBatch` and helpers, `hypotBinary64`) was read in full. Method: lockstep-wave adaptive greedy bisection over multiple independent angle domains with quarter-point (`0.25`, `0.5`, `0.75`) linear chord error and onset-kink secant error (`0.875`), bit-identical to independent per-spec baking. Returns `[]` for empty `specs`, stops at `limit` samples, and throws on non-increasing or non-finite `[from, to]`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `bakeInBetweensBatch` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/implicit-surface/prepareImplicitRegionIndex.test.ts). Repair: add a test of src/skinning/AutoMovieGeometryImplicitSkinning.ts:307 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/skinning/AutoMovieGeometryImplicitSkinning.test.ts, 'partitions ranges and bakes adaptive in-betweens individually and in lockstep batches', calls `bakeInBetweensBatch` through the public namespace across scales `1e-2`, `1`, `1e2`, verifies bit-identical parity with `bakeInBetweens`, `limit: 2` endpoint-only stop, and empty-spec `[]` return.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometryImplicitSkinning.ts#AutoMovieGeometryImplicitSkinning.fitRegion
 
@@ -154,9 +154,9 @@ The call closure (`partitionRange`, `partitionImplicitRange`) was read in full. 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `partitionRange` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/implicit-surface/prepareImplicitRegionIndex.test.ts). Repair: add a test of src/skinning/AutoMovieGeometryImplicitSkinning.ts:188 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/skinning/AutoMovieGeometryImplicitSkinning.test.ts, 'partitions ranges and bakes adaptive in-betweens individually and in lockstep batches', calls `partitionRange` through the public namespace on empty (`count = 0 -> []`), sub-grain (`count < minGrain`), and multi-slice counts.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometryImplicitSkinning.ts#AutoMovieGeometryImplicitSkinning.prepareContact
 

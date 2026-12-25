@@ -311,4 +311,91 @@ describe("AutoMovieGeometryConicHermiteField.projective", (): void => {
                 ray.radial !== next.radial, `${label} separate arrays`);
           }
   });
+
+  test("evaluates logSum, direction, ray, read and missing-clock refusals across scales", (): void => {
+    const num = AutoMovieGeometryConicFieldJet.NUMBER;
+    const ad = AutoMovieGeometryConicFieldJet.AD;
+
+    // logSum: empty -> -Infinity, shifted large values avoid overflow.
+    assert.equal(AutoMovieGeometryConicHermiteField.logSum(num, []), -Infinity);
+    const shifted: number = AutoMovieGeometryConicHermiteField.logSum(num, [700, 700]);
+    assert.ok(Math.abs(shifted - (700 + Math.LN2)) <= 1e-12);
+
+    const ellipseShoulder: number = Math.SQRT2 - 1;
+    for (const scale of [1e-2, 1, 1e2]) {
+      const a: number = 2 * scale;
+      const b: number = scale;
+      const shared: number = 0.5 * (a / (b * b));
+      const numPatchRes = AutoMovieGeometryConicHermite.create(a, b, ellipseShoulder, shared);
+      const adPatchRes = AutoMovieGeometryConicHermite.prepare(
+        ad,
+        [a, 1, 0, 0, 0, 0],
+        [b, 0, 1, 0, 0, 0],
+        ad.constant(ellipseShoulder),
+        ad.constant(shared),
+      );
+      if (!numPatchRes.success || numPatchRes.value === null)
+        throw new Error("Expected numeric patch");
+      if (!adPatchRes.success || adPatchRes.value === null)
+        throw new Error("Expected AD patch");
+      const patch = numPatchRes.value;
+      const adPatch = adPatchRes.value;
+
+      // Interior projective without clock throws.
+      assert.throws(() =>
+        AutoMovieGeometryConicHermiteField.projective(
+          num,
+          patch,
+          patch.weights.map(num.log),
+          null,
+          "interior",
+        ),
+      );
+
+      for (const share of [0, 0.5, 1]) {
+        const located = AutoMovieGeometryConicHermite.locate(patch, share * patch.angle);
+        assert.notEqual(located, null);
+        if (located === null) continue;
+        const proj = AutoMovieGeometryConicHermiteField.projective(
+          num,
+          patch,
+          patch.weights.map(num.log),
+          located.clock,
+          located.position,
+        );
+        const dir = AutoMovieGeometryConicHermiteField.direction(
+          num,
+          patch,
+          proj,
+          located.position,
+        );
+        const normSq: number =
+          dir.tangent[0] * dir.tangent[0] + dir.tangent[1] * dir.tangent[1];
+        assert.ok(Math.abs(normSq - 1) <= 1e-12);
+
+        const rayVal = AutoMovieGeometryConicHermiteField.ray(
+          patch,
+          proj,
+          located.clock,
+          located.position,
+        );
+        assert.notEqual(rayVal, null);
+
+        const fieldRead = AutoMovieGeometryConicHermiteField.read(adPatch, located);
+        assert.equal(fieldRead.success, true);
+        if (fieldRead.success) {
+          assert.ok(Math.abs(fieldRead.value.point[0][0] - located.point[0]) <= 1e-11 * scale);
+          assert.ok(Math.abs(fieldRead.value.point[1][0] - located.point[1]) <= 1e-11 * scale);
+        }
+      }
+
+      // Missing interior clock refuses cleanly in read().
+      const interiorRay = AutoMovieGeometryConicHermite.locate(patch, 0.5 * patch.angle)!;
+      const refused = AutoMovieGeometryConicHermiteField.read(adPatch, {
+        ...interiorRay,
+        clock: null,
+      });
+      assert.equal(refused.success, false);
+    }
+  });
 });

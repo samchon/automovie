@@ -25,9 +25,8 @@ export function end<T>(
 ): IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null, IAutoMovieGeometryError, null> {
   if (
     ![a, b, own, shared].every((value: T): boolean => ops.value(value) > 0) ||
-    ops.value(r) <= 0 ||
-    ops.value(r) >= 1 ||
-    ops.value(shared) > ops.value(own)
+    !(ops.value(r) > 0 && ops.value(r) < 1) ||
+    !(ops.value(shared) <= ops.value(own))
   )
     return refuseGeometry("surface", "G2 conic end needs positive extents/curvatures and shared curvature no greater than own");
   if (ops.value(shared) === ops.value(own))
@@ -98,15 +97,13 @@ export function end<T>(
     ![native, deficit, height, ...weights].every(
       (value: T): boolean => ops.value(value) > 0,
     ) ||
-    angle <= 0 ||
-    ops.value(p) <= 0 ||
-    ops.value(p) >= 1 ||
-    ops.value(points[1]![1]) <= 0 ||
-    ops.value(points[1]![1]) >= ops.value(points[2]![1]) ||
-    ops.value(points[2]![1]) >= 1 ||
-    ops.value(points[2]![0]) <= 0 ||
-    ops.value(points[2]![0]) >= 1 ||
-    ops.value(deficit) >= ops.value(a)
+    !(angle > 0) ||
+    !(ops.value(p) > 0 && ops.value(p) < 1) ||
+    !(ops.value(points[1]![1]) > 0) ||
+    !(ops.value(points[1]![1]) < ops.value(points[2]![1])) ||
+    !(ops.value(points[2]![1]) < 1) ||
+    !(ops.value(points[2]![0]) > 0 && ops.value(points[2]![0]) < 1) ||
+    !(ops.value(deficit) < ops.value(a))
   )
     return refuseGeometry("surface", "G2 conic end has no positive native/angular extent or rational weights");
   return {

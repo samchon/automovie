@@ -16,7 +16,7 @@ export function radius(
   curve: IAutoMovieViewConic.ICurve,
   phi: number,
 ): IAutoMoviePolarSector.Jet {
-  if (curve.failure !== null) throw new Error(unread(curve, phi));
+  if (curve.failure !== null || !Number.isFinite(phi)) throw new Error(unread(curve, phi));
   const turn: number = 2 * Math.PI;
   const quarter: number = Math.PI / 2;
   const remainder: number = phi % turn;

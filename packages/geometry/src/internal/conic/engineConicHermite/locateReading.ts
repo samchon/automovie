@@ -18,7 +18,7 @@ export function locateReading(
   patch: IAutoMovieConicHermite.IPatch,
   angle: number,
 ): Located | null {
-  if (angle < 0 || angle > patch.angle) return null;
+  if (!(angle >= 0 && angle <= patch.angle)) return null;
 
   const w0: number = logBinary64(patch.weights[0]!);
   const w1: number = logBinary64(patch.weights[1]!);

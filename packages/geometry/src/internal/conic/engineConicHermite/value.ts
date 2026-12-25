@@ -22,7 +22,7 @@ export function value(
     selected.position === "first"
       ? patch.extent
       : hypotBinary64(...selected.reading.point);
-  if (value <= 0)
+  if (!(value > 0))
     return refuseGeometry("surface", `G2 conic end has no positive radius at angle ${angle}`, {
       path: "$input.angle",
       value: angle,

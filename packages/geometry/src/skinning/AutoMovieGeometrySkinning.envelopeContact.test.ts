@@ -198,4 +198,92 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
     expect(summary).toEqual({ regions: 0, displacedCount: 0 });
     expect(Array.from(outPositions)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
   });
+
+  it("handles empty inputs and resolves smooth vertices and skin weight slopes across scales", () => {
+    const emptySphere = AutoMovieGeometrySkinning.prepareRestSphere([], 0);
+    expect(emptySphere).toEqual({ center: { x: 0, y: 0, z: 0 }, radius: 0 });
+    const ws = AutoMovieGeometrySkinning.createSkinEnvelopeWorkspace(1);
+    expect(
+      AutoMovieGeometrySkinning.computePoseEnvelope(
+        {
+          paletteMethod: "linear",
+          palette: new Float64Array(24),
+          usedJoints: new Int32Array(0),
+          restSphere: emptySphere,
+        },
+        ws,
+      ),
+    ).toBeNull();
+
+    // Seam copy (same position & normal) merges; hard edge (different normal) stays separate; null normals stay separate.
+    for (const scale of [1e-2, 1, 1e2]) {
+      const mesh = {
+        positions: [
+          0, 0, 0,
+          scale, 0, 0,
+          0, scale, 0,
+          0, 0, 0, // seam copy of v0 (same normal)
+          0, 0, 0, // hard-edge copy of v0 (different normal)
+        ],
+        normals: [
+          0, 0, 1,
+          0, 0, 1,
+          0, 0, 1,
+          0, 0, 1,
+          0, 1, 0,
+        ],
+        indices: [0, 1, 2],
+        physicalVertices: undefined,
+        skin: {
+          joints: ["a", "b"],
+          influences: 2,
+          boneIndices: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+          weights: [1, 0, 0, 1, 1, 0, 1, 0, 1, 0],
+        },
+      };
+      const smooth = AutoMovieGeometrySkinning.resolveSmoothVertices(mesh);
+      expect(Array.from(smooth)).toEqual([0, 1, 2, 0, 4]);
+      const noNormals = AutoMovieGeometrySkinning.resolveSmoothVertices({
+        positions: mesh.positions,
+        normals: null,
+        physicalVertices: undefined,
+      });
+      expect(Array.from(noNormals)).toEqual([0, 1, 2, 3, 4]);
+
+      const slopes = AutoMovieGeometrySkinning.prepareSkinSlopes(mesh);
+      expect(slopes).toBeDefined();
+      const out = new Float32Array(slopes!.joints.length * 4);
+      slopes!.write(mesh.positions, out);
+      // On triangle (0,0)-(scale,0)-(0,scale), weight of joint 1 goes 0 -> 1 along +x: grad = (1/scale, 0, 0).
+      const j1Slot = slopes!.joints.indexOf(1);
+      expect(j1Slot).toBeGreaterThanOrEqual(0);
+      expect(out[4 * j1Slot]!).toBeCloseTo(1 / scale, 3);
+      expect(out[4 * j1Slot + 1]!).toBeCloseTo(0, 4);
+    }
+
+    // No skin or uniform weights -> undefined layout.
+    expect(
+      AutoMovieGeometrySkinning.prepareSkinSlopes({
+        positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+        indices: [0, 1, 2],
+        normals: null,
+        physicalVertices: undefined,
+        skin: null,
+      }),
+    ).toBeUndefined();
+    expect(
+      AutoMovieGeometrySkinning.prepareSkinSlopes({
+        positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+        indices: [0, 1, 2],
+        normals: null,
+        physicalVertices: undefined,
+        skin: {
+          joints: ["a"],
+          influences: 1,
+          boneIndices: [0, 0, 0],
+          weights: [1, 1, 1],
+        },
+      }),
+    ).toBeUndefined();
+  });
 });
