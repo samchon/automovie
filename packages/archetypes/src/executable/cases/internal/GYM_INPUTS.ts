@@ -42,8 +42,8 @@ export const GYM_INPUTS = {
    * 0.19 and 0.66 m across a footprint 1.46 m long, back from 8 degrees down to
    * 85 up, seat up to 30. The other figures are authored for the case.
    *
-   * @reference https://dk.repfitness.com/products/ab-5200-2-0, Dimensions: pads,
-   *   gap, height, feet, footprint, weight and angles, read 2026-12-23.
+   * @reference [REP Fitness AB-5200 2.0](https://dk.repfitness.com/products/ab-5200-2-0):
+   *   pads, gap, height, feet, footprint, weight and angles.
    */
   adjustableBench: {
     back: 1.06, seat: 0.29, gap: 0.036, width: 0.3, height: 0.44,
@@ -55,8 +55,8 @@ export const GYM_INPUTS = {
    * `loop` is the maker's band #4: 41 inches long, 1.75 wide and 0.18 thick, 65
    * pounds at twice its length. The other bands and all weights are authored.
    *
-   * @reference https://www.roguefitness.com/rogue-monster-bands, band #4: length,
-   *   width, thickness and resistance at 100 % stretch, read 2026-12-23.
+   * @reference [Rogue Monster Bands](https://www.roguefitness.com/rogue-monster-bands):
+   *   band #4 length, width, thickness and resistance at 100 % stretch.
    */
   resistanceBand: {
     loop: {
@@ -78,10 +78,10 @@ export const GYM_INPUTS = {
    * `pulldown` is 2.21 m high and 1.067 m wide with a stack of 310 pounds and a
    * ratio of 1:1. The other figures are authored for the cases.
    *
-   * @reference https://www.lifefitness.com/en-us/catalog/strength-training/cable-machines-functional-trainers/adjustable-cable-crossover,
-   *   specifications of the adjustable cable crossover, read 2026-12-23.
-   * @reference https://bellsofsteel.us/products/lat-pulldown-low-row-machine,
-   *   specifications of the weight stack version, read 2026-12-23.
+   * @reference [Life Fitness Adjustable Cable Crossover](https://www.lifefitness.com/en-us/catalog/strength-training/cable-machines-functional-trainers/adjustable-cable-crossover):
+   *   specifications of the adjustable cable crossover.
+   * @reference [Bells of Steel Lat Pulldown / Low Row](https://bellsofsteel.us/products/lat-pulldown-low-row-machine):
+   *   specifications of the weight stack version.
    */
   cableMachine: {
     column: CABLE_COLUMN,
@@ -114,8 +114,8 @@ export const GYM_INPUTS = {
    * `medicine` is the 14 pound ball of its maker, 14 inches across. The stability
    * ball's weight is authored.
    *
-   * @reference https://www.roguefitness.com/rogue-medicine-balls, diameter, weights
-   *   and shell, read 2026-12-23.
+   * @reference [Rogue Medicine Balls](https://www.roguefitness.com/rogue-medicine-balls):
+   *   diameter, weights and shell.
    */
   exerciseBall: {
     stability: { fill: "air", diameter: 0.65, mass: 1.2, material: "plastic" },
@@ -124,8 +124,8 @@ export const GYM_INPUTS = {
   /**
    * `solid` is 6 inches across and 18 long, of foam of 2.8 pounds a cubic foot.
    *
-   * @reference https://www.roguefitness.com/rogue-high-density-foam-roller, sizes and
-   *   density, read 2026-12-23.
+   * @reference [Rogue High Density Foam Roller](https://www.roguefitness.com/rogue-high-density-foam-roller):
+   *   sizes and density.
    */
   foamRoller: {
     solid: { length: 0.4572, diameter: 0.1524, mass: 0.374 },
@@ -134,16 +134,16 @@ export const GYM_INPUTS = {
   /**
    * 7 inches across, 0.35 pound each. The thicknesses are authored.
    *
-   * @reference https://americanbarbell.com/collections/new-items/products/american-barbell-floor-sliders-pair,
-   *   diameter and weight, read 2026-12-23.
+   * @reference [American Barbell Floor Sliders](https://americanbarbell.com/collections/new-items/products/american-barbell-floor-sliders-pair):
+   *   diameter and weight.
    */
   floorSlider: { diameter: 0.1778, thickness: 0.012, base: 0.004, mass: 0.159, underside: "plastic", topside: "foam" },
   /**
    * Handles 13.5 cm long and 3.2 cm thick, straps from 60 to 170 cm. The other
    * figures are authored.
    *
-   * @reference https://www.decathlon.co.za/p/309804-8679-suspension-trainer-blue-red.html,
-   *   handle sizes and strap range as a search result quotes them, 2026-12-23.
+   * @reference [Decathlon Suspension Trainer](https://www.decathlon.co.za/p/309804-8679-suspension-trainer-blue-red.html):
+   *   handle sizes and strap range.
    */
   suspensionTrainer: {
     height: 2.4, anchor: 0.25, length: 1.2, spread: 0.3, webbing: 0.03, yoke: 0.12,
@@ -152,8 +152,8 @@ export const GYM_INPUTS = {
   /**
    * 50 feet long, 1.5 inches thick, 25 pounds. The other figures are authored.
    *
-   * @reference https://www.roguefitness.com/rogue-battle-rope, length, diameter and
-   *   weight, read 2026-12-23.
+   * @reference [Rogue Battle Rope](https://www.roguefitness.com/rogue-battle-rope):
+   *   length, diameter and weight.
    */
   battleRope: {
     length: 15.24, diameter: 0.0381, mass: 11.34, height: 0.1, post: 0.12, spread: 0.5, slack: 0.8,
@@ -163,8 +163,8 @@ export const GYM_INPUTS = {
    * 15.5 inches long, grips 2 inches thick and 6 long, a strap of 58.5 inches, 7
    * pounds. The middle, the strap's thickness and the clip are authored.
    *
-   * @reference https://www.roguefitness.com/rogue-wrist-roller, sizes and weight, read
-   *   2026-12-23.
+   * @reference [Rogue Wrist Roller](https://www.roguefitness.com/rogue-wrist-roller):
+   *   sizes and weight.
    */
   wristRoller: {
     length: 0.3937, diameter: 0.0508, hand: 0.1524, core: 0.04, strap: 1.4859, cord: 0.01, clip: 0.06, mass: 3.18,
@@ -173,8 +173,8 @@ export const GYM_INPUTS = {
    * 54.5 inches long, 31.5 between sleeves of 10.5 by 1.96, a shaft of 28.5 mm, 30
    * pounds. The grips' lengths and slope are authored.
    *
-   * @reference https://www.roguefitness.com/rogue-curl-bar, specifications, read
-   *   2026-12-23.
+   * @reference [Rogue Curl Bar](https://www.roguefitness.com/rogue-curl-bar):
+   *   overall, between-sleeves, sleeve and shaft specifications.
    */
   curlBar: {
     between: 0.8001, collar: 0.0254, loadable: 0.2667, sleeve: 0.0498, diameter: 0.0285, mass: 13.6,
@@ -184,8 +184,8 @@ export const GYM_INPUTS = {
    * 88.5 inches long and 28.5 wide, handles 1.34 inches thick and 25 apart, sleeves
    * of 16 by 1.91, 60 pounds. The other figures are authored.
    *
-   * @reference https://www.roguefitness.com/rogue-tb-2-trap-bar, specifications, read
-   *   2026-12-23.
+   * @reference [Rogue TB-2 Trap Bar](https://www.roguefitness.com/rogue-tb-2-trap-bar):
+   *   overall, handle, sleeve and weight specifications.
    */
   trapBar: {
     between: 1.3843, collar: 0.0254, loadable: 0.4064, sleeve: 0.0485, mass: 27.2,
@@ -195,8 +195,8 @@ export const GYM_INPUTS = {
    * A tube 10 inches deep and 2 wide, and 9 pounds of weight. The other figures
    * are authored.
    *
-   * @reference https://www.roguefitness.com/post-landmine, weight of the post landmine
-   *   and the sleeve of the Monster Landmine 2.0, read 2026-12-23.
+   * @reference [Rogue Post Landmine](https://www.roguefitness.com/post-landmine):
+   *   weight of the post landmine and sleeve of the Monster Landmine 2.0.
    */
   landmine: {
     plate: 0.3, plateThickness: 0.01, pivot: 0.09, stem: 0.03, arm: 0.06, bore: 0.0508, outer: 0.06,
@@ -206,8 +206,8 @@ export const GYM_INPUTS = {
    * A slope of 45 degrees, a foot plate of 750 by 600 by 5 mm and an empty sled of
    * 45 kg. The other figures are authored.
    *
-   * @reference https://www.blkboxfitness.com/en-us/products/blk-box-45-degree-plate-loaded-leg-press-machine,
-   *   specifications, read 2026-12-23.
+   * @reference [BLK BOX 45 Degree Plate Loaded Leg Press](https://www.blkboxfitness.com/en-us/products/blk-box-45-degree-plate-loaded-leg-press-machine):
+   *   incline, foot plate and sled mass specifications.
    */
   legPress: {
     incline: 45, rail: 1.35, gauge: 0.5, low: 0.25, ahead: 0.05, start: 0.5, travel: 0.5, tube: 0.06,
@@ -222,8 +222,8 @@ export const GYM_INPUTS = {
    * A frame 39 inches high, a seat pad of 22 by 17 by 2 inches and a back pad 15
    * long and 2 thick. The other figures are authored.
    *
-   * @reference https://titan.fitness/products/leg-extension-curl-machine,
-   *   specifications, read 2026-12-23.
+   * @reference [Titan Fitness Leg Extension and Curl Machine](https://titan.fitness/products/leg-extension-curl-machine):
+   *   frame height and pad dimensions.
    */
   leverMachine: {
     extension: {
@@ -269,8 +269,8 @@ export const GYM_INPUTS = {
   /**
    * The 25 kg competition plate: 450 mm across, 58 mm thick, a 50.5 mm hole.
    *
-   * @reference https://eleiko.com/equipment/plates/weightlifting/3085231-25-eleiko-iwf-weightlifting-competition-plate-25-kg,
-   *   specifications of the 25 kg plate, read 2026-12-23.
+   * @reference [Eleiko IWF Weightlifting Competition Plate 25 kg](https://eleiko.com/equipment/plates/weightlifting/3085231-25-eleiko-iwf-weightlifting-competition-plate-25-kg):
+   *   diameter, thickness and bore specifications of the 25 kg plate.
    */
   weightPlate: { diameter: 0.45, thickness: 0.058, bore: 0.0505, mass: 25, material: "rubber", color: "#b3262e" },
   gripPlate: {

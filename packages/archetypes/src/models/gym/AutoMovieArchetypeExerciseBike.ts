@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeExerciseBike {
   /**
    * The affordance ids:
    *
-   * - `saddle`: the saddle, sat astride, `+Z` the way the rider faces.
+   * - `seat`: the saddle, sat astride, `+Z` the way the rider faces.
    * - `leftGrip`, `rightGrip`: the handlebar's ends, taken from above.
    * - `crank`: the crank's axle, out of the left side.
    * - `leftSpindle`, `rightSpindle`: counter-rotate the pedal plates about the crank pins.

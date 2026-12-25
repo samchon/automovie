@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeBicycle {
   /**
    * The affordance ids:
    *
-   * - `saddle`: the seat, facing forward.
+   * - `seat`: the seat, facing forward.
    * - `leftGrip`, `rightGrip`: the handlebar's grips on `+X` and `-X`, taken from
    *   above.
    * - `crank`: the crank's axle, out of the left side; its travel turns both

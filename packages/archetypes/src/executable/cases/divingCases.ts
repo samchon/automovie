@@ -476,8 +476,8 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "one hand takes each side of the shell",
         read: {
           type: "distance",
-          from: { site: "hold" },
-          to: { site: "brace" },
+          from: { site: "grip" },
+          to: { site: "supportGrip" },
           along: "x",
         },
         least: 0.1,
@@ -485,9 +485,9 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the hand on the left side wall mirrors the hand on the right",
-        read: { type: "distance", from: { at: {} }, to: { site: "brace" }, along: "x" },
+        read: { type: "distance", from: { at: {} }, to: { site: "supportGrip" }, along: "x" },
         equals: {
-          read: { type: "distance", from: { at: {} }, to: { site: "hold" }, along: "x" },
+          read: { type: "distance", from: { at: {} }, to: { site: "grip" }, along: "x" },
           times: -1,
         },
         within: 1e-9,

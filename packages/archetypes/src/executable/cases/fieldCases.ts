@@ -450,7 +450,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the front plate's face leans back by the set angle",
         read: {
           type: "angle",
-          from: { site: "face", axis: "y" },
+          from: { site: "front", axis: "y" },
           to: "z",
         },
         equals: { read: { type: "dimension", id: "angle" } },
@@ -470,7 +470,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the two plate faces are parallel",
         read: {
           type: "angle",
-          from: { site: "face", axis: "y" },
+          from: { site: "front", axis: "y" },
           to: { site: "rear", axis: "y" },
         },
         equals: 0,
@@ -488,7 +488,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("z", "clampLength", ["rearClamp"]),
       spanPromise("y", "clampHeight", ["rearClamp"]),
       spanPromise("x", "plateWidth", ["frontCover"]),
-      facingPromise("face", "z", 30),
+      facingPromise("front", "z", 30),
       facingPromise("rear", "z", 20),
       partReaches("spike-1", "y", "min", -0.012),
       partReaches("spike-3", "y", "max", 0),
@@ -504,7 +504,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("frontPlate", "x", "min", 0.03, 1e-6),
       partReaches("rearPlate", "x", "max", -0.03, 1e-6),
       partReaches("frontClamp", "z", "max", -0.15),
-      facingPromise("face", "z", 30),
+      facingPromise("front", "z", 30),
     ],
   },
   "field-starting-block-plates-apart": {
