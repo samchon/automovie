@@ -16,7 +16,8 @@ export namespace AutoMovieArchetypeTransitBus {
   export const FLOOR: number = TRANSIT_BUS.floor;
 
   /**
-   * Builds a rigid, two-door low-floor city bus for boarding, standing and
+   * Builds a rigid low-floor city bus with any number of curbside doorways, two
+   * where the author states none, for boarding, standing and
    * seated passenger scenes. The origin is at road height under the center of
    * the body. +Z points forward and −X faces the curb in right-hand traffic.
    * Open either door by advancing its leader to half the doorway width, in
@@ -66,7 +67,7 @@ export namespace AutoMovieArchetypeTransitBus {
 
     /**
      * Adds an overhead rail with this many hanging straps, and a stop button on
-     * the rear doorway's stanchion. Absent: the doorway stanchions alone.
+     * the rearmost doorway's stanchion. Absent: the doorway stanchions alone.
      */
     standingFittings?: IStandingFittings;
 
@@ -128,7 +129,14 @@ export namespace AutoMovieArchetypeTransitBus {
     /** The closed box over each wheel. */
     housing: IHousing;
 
-    /** The two curbside doorways. */
+    /**
+     * The curbside doorways, any number of them. The wall and its windows fill
+     * what they leave. A door that meets a wheel housing or its neighbour is
+     * reported.
+     */
+    doorways: readonly IDoorway[];
+
+    /** What every doorway is made to. */
     door: IDoor;
 
     /**
@@ -198,14 +206,23 @@ export namespace AutoMovieArchetypeTransitBus {
     sheet: number;
   }
 
-  /** A doorway of two leaves that slide apart, metres. */
+  /** A curbside doorway. */
+  export interface IDoorway {
+    /** Its name, unique on the bus, with which its affordances begin. */
+    id: DoorwayId;
+
+    /** Station of its middle. */
+    station: number;
+
+    /** Whether its stanchion stands ahead of it, 1, or behind it, -1. */
+    pole: -1 | 1;
+  }
+
+  /** The names of doorways: `middle1` and on are those between the two ends. */
+  export type DoorwayId = "front" | "rear" | `middle${number}`;
+
+  /** The two leaves of a doorway, which slide apart, metres. */
   export interface IDoor {
-    /** Station of the front doorway's middle, ahead of the front axle. */
-    front: number;
-
-    /** Station of the rear doorway's middle, between the axles. */
-    rear: number;
-
     /** Width of one leaf, half the doorway's. */
     leaf: number;
 
@@ -374,7 +391,8 @@ export namespace AutoMovieArchetypeTransitBus {
 
   /**
    * The affordance ids. `+Z` points forward and the curb side is `-X`; each
-   * door bay has the same five ids, prefixed `front` or `rear`:
+   * doorway has the same five ids, which begin with its name, here `front` and
+   * `rear`:
    *
    * - `wheel`: the steering wheel, a positive turn to the left, with
    *   `leftSteeringGrip` and `rightSteeringGrip` on its rim.
@@ -426,16 +444,7 @@ export namespace AutoMovieArchetypeTransitBus {
     | "rearRightSpin"
     | "driverSeat"
     | "fareReader"
-    | "frontDoor"
-    | "frontDoorFollower"
-    | "frontDoorway"
-    | "frontThreshold"
-    | "frontGrabRail"
-    | "rearDoor"
-    | "rearDoorFollower"
-    | "rearDoorway"
-    | "rearThreshold"
-    | "rearGrabRail"
+    | `${DoorwayId}${"Door" | "DoorFollower" | "Doorway" | "Threshold" | "GrabRail"}`
     | "aisle"
     | "seat";
 }

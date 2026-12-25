@@ -17,6 +17,7 @@ import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
 import { declareStopButton } from "../vehicle-structures/declareStopButton";
 import { declareVehicleLamps } from "../vehicle-structures/declareVehicleLamps";
 import { mirrored } from "../vehicle-structures/mirrored";
+import { stretchesBetween } from "../vehicle-structures/stretchesBetween";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
 import { TRANSIT_BUS } from "./TRANSIT_BUS";
 import { TRANSIT_BUS_AISLE_BAND } from "./TRANSIT_BUS_AISLE_BAND";
@@ -33,7 +34,7 @@ type BusBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, BusDimension>;
 const SIDES = [-1, 1] as const;
 const UP = { x: 0, y: 1, z: 0 };
 
-/** A low-floor city bus with two curbside doorways, its seats and a driver's place. */
+/** A low-floor city bus with its curbside doorways, its seats and a driver's place. */
 export function createTransitBusArchetype(
   params: AutoMovieArchetypeTransitBus.IParams,
   seed?: number,
@@ -72,13 +73,14 @@ export function createTransitBusArchetype(
           radius: 0.5 * pole.diameter,
           fittings: params.standingFittings,
         });
-  // The stop button faces the aisle from the rear doorway's stanchion.
+  // The stop button faces the aisle from the rearmost doorway's stanchion.
+  const [rearmost] = [...bus.doorways].sort((a, b) => a.station - b.station);
   const button =
-    params.standingFittings === undefined
+    params.standingFittings === undefined || rearmost === undefined
       ? undefined
       : declareStopButton({
           fittings: params.standingFittings,
-          part: "rearGrabRail-pole",
+          part: `${rearmost.id}GrabRail-pole`,
           radius: 0.5 * pole.diameter,
           out: 1,
         });
@@ -180,6 +182,19 @@ export function createTransitBusArchetype(
         things: ["steering-rim"],
         from: ["driver-back", "driver-cushion"],
       },
+      // An opening door passes the wheel housings and the next doorway's door.
+      ...bus.doorways.map(({ id }, index) => ({
+        type: "apart" as const,
+        things: leavesOf(id),
+        from: [
+          ...["front", "rear"].flatMap((axle) =>
+            ["inner", "cover", "end--1", "end-1"].map(
+              (sheet) => `wheel-housing-${axle}--1-${sheet}`,
+            ),
+          ),
+          ...bus.doorways.slice(index + 1).flatMap((next) => leavesOf(next.id)),
+        ],
+      })),
     ],
     joints: [
       ...cab.joints,
@@ -187,7 +202,7 @@ export function createTransitBusArchetype(
       ...(button?.joints ?? []),
       ...bus.doorways.flatMap(
       ({
-        door,
+        id: door,
       }): IAutoMovieModelJoint<AutoMovieArchetypeTransitBus.Affordance>[] =>
         (
           [
@@ -226,8 +241,8 @@ export function createTransitBusArchetype(
           ]),
       ...bus.doorways.flatMap(
         ({
-          door,
-          z,
+          id: door,
+          station: z,
         }): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<AutoMovieArchetypeTransitBus.Affordance>,
           BusDimension
@@ -455,18 +470,19 @@ function streetWall(bus: ITransitBusPlan): IBoxRow[] {
   ];
 }
 
-/** The curb side, open at the two doorways. */
+/** The curb side, open at its doorways. */
 function curbWall(bus: ITransitBusPlan): IBoxRow[] {
   const { rearAft, rearFore, frontAft, frontFore } = arches(bus);
-  const { front: entry, rear: exit, leaf } = bus.door;
   return [
-    sill(bus, -1, "curb-rear-sill-before-rear", -bus.end, rearAft),
-    arch(bus, -1, "curb-rear-arch-rear", "rear"),
-    sill(bus, -1, "curb-rear-sill-end", rearFore, exit - leaf),
-    sill(bus, -1, "curb-middle-sill-before-front", exit + leaf, frontAft),
-    arch(bus, -1, "curb-middle-arch-front", "front"),
-    sill(bus, -1, "curb-middle-sill-end", frontFore, entry - leaf),
-    sill(bus, -1, "curb-front-sill-end", entry + leaf, bus.end),
+    ...stretchesBetween(-bus.end, bus.end, [
+      [rearAft, rearFore],
+      [frontAft, frontFore],
+      ...openings(bus),
+    ]).map(([start, stop], index) =>
+      sill(bus, -1, `curb-sill-${index}`, start, stop),
+    ),
+    arch(bus, -1, "curb-arch-rear", "rear"),
+    arch(bus, -1, "curb-arch-front", "front"),
     {
       id: "curb-header",
       size: header(bus),
@@ -477,10 +493,22 @@ function curbWall(bus: ITransitBusPlan): IBoxRow[] {
   ];
 }
 
+/** From where to where each doorway opens the curb side. */
+function openings(bus: ITransitBusPlan): (readonly [number, number])[] {
+  const { leaf } = bus.door;
+  return bus.doorways.map(({ station }) => [station - leaf, station + leaf]);
+}
+
+/** The parts of a doorway's two leaves. */
+function leavesOf(doorway: AutoMovieArchetypeTransitBus.DoorwayId): string[] {
+  return ["Door", "DoorFollower"].flatMap((leaf) =>
+    ["cap", "window", "panel"].map((piece) => `${doorway}${leaf}-${piece}`),
+  );
+}
+
 /** The runs of window bays, each in equal steps no longer than the pitch. */
 function bays(bus: ITransitBusPlan): IBaysRow[] {
   const { window } = bus;
-  const { front: entry, rear: exit, leaf } = bus.door;
   const inner: number = bus.half - bus.wall;
   const bottom: number = bus.floor + window.sill;
   const top: number = bus.floor + bus.door.height;
@@ -501,9 +529,9 @@ function bays(bus: ITransitBusPlan): IBaysRow[] {
   });
   return [
     run(1, "street", -bus.end, bus.end),
-    run(-1, "curb-rear", -bus.end, exit - leaf),
-    run(-1, "curb-middle", exit + leaf, entry - leaf),
-    run(-1, "curb-front", entry + leaf, bus.end),
+    ...stretchesBetween(-bus.end, bus.end, openings(bus)).map(
+      ([start, stop], index) => run(-1, `curb-${index}`, start, stop),
+    ),
   ];
 }
 
@@ -612,7 +640,7 @@ function housings(bus: ITransitBusPlan): IBoxRow[] {
 /** Two leaves per doorway, each a panel, a window and a cap. */
 function doors(bus: ITransitBusPlan): IBoxRow[] {
   const { leaf: width, height, panel, cap, thickness, gap } = bus.door;
-  return bus.doorways.flatMap(({ door, z }) =>
+  return bus.doorways.flatMap(({ id: door, station: z }) =>
     (
       [
         [`${door}Door`, z],
@@ -726,7 +754,7 @@ function seats(bus: ITransitBusPlan): BusBoxRow[] {
 function bars(bus: ITransitBusPlan): IBarRow[] {
   const { diameter, across, beyondDoor } = bus.pole;
   // Each pole stands in the vestibule, clear of the way through the door.
-  return bus.doorways.map(({ door, z, pole }): IBarRow => {
+  return bus.doorways.map(({ id: door, station: z, pole }): IBarRow => {
     const at = { x: -across, z: z + pole * (bus.door.leaf + beyondDoor) };
     return {
       id: `${door}GrabRail-pole`,

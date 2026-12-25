@@ -103,8 +103,7 @@ describe("a transit bus", (): void => {
 
   test("opens both curbside doorways with a leading leaf and a follower one to one", (): void => {
     const { leaf, height } = TRANSIT_BUS.door;
-    for (const door of ["front", "rear"] as const) {
-      const z: number = TRANSIT_BUS.door[door];
+    for (const { id: door, station: z } of TRANSIT_BUS.doorways) {
       const doorway = bus.affordance(`${door}Doorway`);
       near(doorway.width!, 2 * leaf, `${door} width`);
       near(doorway.height!, height, `${door} height`);
@@ -131,8 +130,9 @@ describe("a transit bus", (): void => {
 
   test("stands an upright 1 3/8 in pole beyond each doorway, clear of the aisle and the route", (): void => {
     const { across, beyondDoor } = TRANSIT_BUS.pole;
-    for (const [door, sign] of [["front", -1], ["rear", 1]] as const) {
-      const z: number = TRANSIT_BUS.door[door] + sign * (TRANSIT_BUS.door.leaf + beyondDoor);
+    assert.deepEqual(TRANSIT_BUS.doorways.map(({ id, pole }) => [id, pole]), [["front", -1], ["rear", 1]]);
+    for (const { id: door, station, pole } of TRANSIT_BUS.doorways) {
+      const z: number = station + pole * (TRANSIT_BUS.door.leaf + beyondDoor);
       const rail = bus.affordance(`${door}GrabRail`);
       near(rail.aperture!, 1.375 * INCH, `${door} diameter`);
       near(rail.length!, 95 * INCH, `${door} length`);

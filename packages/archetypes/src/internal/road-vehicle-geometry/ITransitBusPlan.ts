@@ -19,9 +19,6 @@ export interface ITransitBusPlan extends AutoMovieArchetypeTransitBus.IBuild {
   /** The floor's cutout at each axle, in from the body's side. */
   well: { front: number; rear: number };
 
-  /** The two curbside doorways and which way along the bus each pole stands. */
-  doorways: readonly { door: "front" | "rear"; z: number; pole: -1 | 1 }[];
-
   /** The looks of the body, of what is dark on it, of its glazing, its seats, the driver's and its poles. */
   body: { color: string };
   dark: { color: string };

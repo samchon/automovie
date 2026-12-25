@@ -3,6 +3,23 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
+/** A bus with a third doorway at a station behind its middle one. */
+const threeDoors = (rear: number): AutoMovieArchetypeTransitBus.IParams => ({
+  aisleWidth: 0.59,
+  build: {
+    doorways: [
+      { id: "front", station: 5.05, pole: -1 },
+      { id: "middle1", station: 1, pole: 1 },
+      { id: "rear", station: rear, pole: 1 },
+    ],
+    rows: {
+      street: [-2.42, -1.57, -0.72, 0.13, 0.98, 1.83, 2.68],
+      curb: [-0.2, 2.68],
+      seat: 4,
+    },
+  },
+});
+
 /** The transit bus with its stated aisle, its two doorways and their leaves. */
 export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-default": {
@@ -60,9 +77,11 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
           length: 9.6,
           ceiling: 2.2,
           axle: { front: 2.2, wheelbase: 4.6 },
+          doorways: [
+            { id: "front", station: 3.75, pole: -1 },
+            { id: "rear", station: -0.6, pole: 1 },
+          ],
           door: {
-            front: 3.75,
-            rear: -0.6,
             leaf: 0.47,
             height: 1.95,
             panel: 0.9,
@@ -112,6 +131,46 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.5,
       },
     ],
+  },
+  "transit-bus-of-three-doors": {
+    create: () => AutoMovieArchetypeTransitBus.create(threeDoors(-2.2)),
+    state: { middle1Door: 0.45 },
+    promises: [
+      {
+        name: "the rear doorway stands at its stated place behind the middle one",
+        read: {
+          type: "distance",
+          from: { site: "middle1Doorway" },
+          to: { site: "rearDoorway" },
+          along: "z",
+        },
+        equals: -3.2,
+      },
+      {
+        name: "the middle door opens and the rear one stays closed",
+        read: { type: "gap", from: ["rearDoor-panel"], to: ["rearDoorFollower-panel"] },
+        most: 1e-9,
+      },
+      {
+        name: "the open middle doorway is as wide as two leaves",
+        read: { type: "gap", from: ["middle1Door-panel"], to: ["middle1DoorFollower-panel"] },
+        equals: 0.9,
+      },
+      {
+        name: "the wall ends where the rear doorway begins",
+        read: {
+          type: "distance",
+          from: { site: "rearDoorway" },
+          to: { parts: ["curb-sill-1"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: -0.45,
+      },
+    ],
+  },
+  "transit-bus-door-over-its-axle": {
+    create: () => AutoMovieArchetypeTransitBus.create(threeDoors(-3.7)),
+    faults: "wheel-housing-rear",
   },
   "transit-bus-at-full-left-lock": {
     create: () =>

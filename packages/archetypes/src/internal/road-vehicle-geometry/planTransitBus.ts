@@ -6,7 +6,7 @@ export function planTransitBus(
   build: AutoMovieArchetypeTransitBus.IBuild,
   colors: Readonly<Record<AutoMovieArchetypeTransitBus.Colored, string>>,
 ): ITransitBusPlan {
-  const { axle, tyre, housing, door } = build;
+  const { axle, tyre, housing } = build;
   return {
     ...build,
     half: 0.5 * build.width,
@@ -22,10 +22,6 @@ export function planTransitBus(
       front: tyre.width + housing.front.across,
       rear: tyre.width + housing.rear.across,
     },
-    doorways: [
-      { door: "front", z: door.front, pole: -1 },
-      { door: "rear", z: door.rear, pole: 1 },
-    ],
     body: { color: colors.body },
     dark: { color: colors.dark },
     glass: { color: colors.glass, density: build.glassDensity },

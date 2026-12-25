@@ -6,44 +6,54 @@ import type {
 import { RAIL_CARRIAGE_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_COLORS } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_COLORS";
 import { RAIL_CARRIAGE_REFERENCE } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
-import type { RailCarriageDoorId } from "../../../internal/road-vehicle-geometry/RailCarriageDoorId";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
 import { createRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createRailCarriageArchetype";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
 import type { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
 
-/** Declares the middle car of a rapid-transit train. */
+/**
+ * Declares a car of a train or a tram: a rapid-transit middle car where its
+ * author states no other build.
+ */
 export namespace AutoMovieArchetypeRailCarriage {
   /**
    * The affordance ids. The car's origin is centred at rail-top height, `Z`
    * runs along the track and the platform side is `+X`:
    *
-   * - `threshold`: the floor strip just inside the principal doorway at `Z = 0`,
+   * - `threshold`: the floor strip just inside the principal doorway, the
+   *   middle one of the platform side's list, at `Z = 0` in the car of `BUILD`,
    *   an unrotated surface with `+Y` up.
    * - `doorway`: the principal bay's opening in the `+X` side, an aperture two
    *   door leaves wide and the door's height tall.
    * - `aisle`: the cabin floor along the car's middle, an unrotated surface with
    *   `+Y` up.
    * - `seat`: the aisle-side seat on the `-X` side, facing `+Z`, its pad at the
-   *   `seatHeight` above the floor, with a backrest.
+   *   `seatHeight` above the floor, with a backrest. It is the rearmost seat of
+   *   the last entry in `rows` that has seats on that side.
    * - `grabRail`: the vertical pole just inside the principal bay, a bar from the
    *   floor to the ceiling held in a power grip; any turn about it is the same
    *   grasp.
    * - `door`, `rearDoor`, `frontDoor`: the leading leaves of the platform side's
    *   three door pairs at `Z = 0`, `-Z` and `+Z`, each a slider whose travel,
    *   one leaf's width, opens it along `+Z`.
+   * - `door1` and on: the leading leaves of further doorways on the platform side.
    * - `farDoor0`, `farDoor1`, `farDoor2`: the leading leaves of the far side's
    *   three pairs from `-Z` to `+Z`, framed the same way.
    * - `doorFollower` and the like: each pair's following leaf, which moves along
    *   `-Z` by the same travel as its leader.
    * - `frontTruck`, `rearTruck`: the turn of the truck toward `+Z` and `-Z` about
    *   the vertical under the floor.
+   * - `truck1` and on: the turn of further trucks.
    * - `frontTruckFrontAxle` and the like: the roll of each truck's two wheelsets.
    * - With `standingFittings`: `overheadRail`, a rail along the car gripped
    *   from below, `strapHandle1` and on from `-Z`, each strap's grip bar,
    *   `strapPendulum1` and on, each strap's swing about the rail, and the
    *   `stopButton`, pressed toward the platform.
+   *
+   * A car lacks the ids of what its build leaves out: `threshold`, `doorway`,
+   * `grabRail` and `stopButton` without a doorway on the platform side, `seat`
+   * without a row on the far side.
    */
   export type Affordance =
     | StandingRailAffordance
@@ -52,16 +62,29 @@ export namespace AutoMovieArchetypeRailCarriage {
     | "aisle"
     | "seat"
     | "grabRail"
-    | `${"front" | "rear"}Truck`
-    | `${"front" | "rear"}Truck${"Front" | "Rear"}Axle`
-    | RailCarriageDoorId;
+    | TruckId
+    | `${TruckId}${"Front" | "Rear"}Axle`
+    | DoorwayId
+    | `${DoorwayId}Follower`;
+
+  /** The names of doorways, those on the far side with `far`. */
+  export type DoorwayId =
+    | "door"
+    | "rearDoor"
+    | "frontDoor"
+    | `door${number}`
+    | `farDoor${number}`;
+
+  /** The names of trucks. */
+  export type TruckId = "frontTruck" | "rearTruck" | `truck${number}`;
 
   /** The height of the seat pad's top above the finished cabin floor, in metres. */
   export type Dimension = "seatHeight";
 
   /**
-   * What the car is built to, metres unless stated. It has two walls of three
-   * doorways each, and `build` replaces any of these figures.
+   * What the car is built to, metres unless stated. `build` replaces any of
+   * these figures. A station is a place along the car from its middle, positive
+   * toward `+Z`.
    */
   export interface IBuild {
     /** Length over the couplers. */
@@ -91,14 +114,26 @@ export namespace AutoMovieArchetypeRailCarriage {
     /** Width of the metal strip along each edge of the floor. */
     threshold: number;
 
-    /** The sliding doors. */
+    /**
+     * The doorways of each side, any number of them; the walls and windows fill
+     * what they leave. A door that meets its neighbour is reported.
+     */
+    doorways: {
+      platform: readonly IDoorway[];
+      far: readonly IDoorway[];
+    };
+
+    /** What every sliding door is made to. */
     door: IDoor;
 
     /** The windows between the doorways. */
     window: IWindow;
 
-    /** The double seats either side of the aisle. */
+    /** The double seats. */
     seat: ISeat;
+
+    /** Where the rows of double seats stand. */
+    rows: readonly ISeatRows[];
 
     /** The poles inside the doorways. */
     pole: IPole;
@@ -106,7 +141,13 @@ export namespace AutoMovieArchetypeRailCarriage {
     /** The rail over the aisle, which `standingFittings` adds. */
     overhead: IOverhead;
 
-    /** The two trucks. */
+    /**
+     * Where the trucks stand, any number of them: three make a car of six
+     * axles. A truck that meets its neighbour is reported.
+     */
+    trucks: readonly ITruckPlace[];
+
+    /** What every truck is made to. */
     truck: ITruck;
 
     /** The coupler at each end. */
@@ -119,11 +160,17 @@ export namespace AutoMovieArchetypeRailCarriage {
     glassDensity: number;
   }
 
-  /** A doorway closed by two leaves that slide between skin and liner. */
-  export interface IDoor {
-    /** Between the middles of two neighbouring doorways. */
-    pitch: number;
+  /** A doorway in one side. */
+  export interface IDoorway {
+    /** Its name, unique in the car, which its leading leaf bears. */
+    id: DoorwayId;
 
+    /** Station of its middle. */
+    station: number;
+  }
+
+  /** The two leaves of a doorway, which slide between skin and liner. */
+  export interface IDoor {
     /** One leaf's width, half a doorway, which is also how far it slides. */
     leaf: number;
 
@@ -164,7 +211,23 @@ export namespace AutoMovieArchetypeRailCarriage {
     post: number;
   }
 
-  /** A double seat and the rows it stands in. */
+  /** Rows of double seats that stand one behind the other, facing `+Z`. */
+  export interface ISeatRows {
+    /** Station of the rear edge of the rearmost pad. */
+    station: number;
+
+    /**
+     * How many rows.
+     *
+     * @type uint32
+     */
+    count: number;
+
+    /** The side of the aisle. Absent: both. */
+    side?: "platform" | "far";
+  }
+
+  /** A double seat. */
   export interface ISeat {
     /** Width of one place. */
     width: number;
@@ -183,16 +246,6 @@ export namespace AutoMovieArchetypeRailCarriage {
 
     /** From one row to the next. */
     pitch: number;
-
-    /**
-     * Rows behind each of the first two doorways.
-     *
-     * @type uint32
-     */
-    rows: number;
-
-    /** Between a doorway's open leaf and the first row's pad. */
-    behindDoor: number;
   }
 
   /** A vertical pole by a doorway. */
@@ -216,11 +269,17 @@ export namespace AutoMovieArchetypeRailCarriage {
     height: number;
   }
 
+  /** A truck's place under the car. */
+  export interface ITruckPlace {
+    /** Its name, unique in the car, with which its axles' names begin. */
+    id: TruckId;
+
+    /** Station of its middle. */
+    station: number;
+  }
+
   /** A truck of two wheelsets that turns under the floor. */
   export interface ITruck {
-    /** Between the middles of the two trucks. */
-    apart: number;
-
     /** Between the axles of one truck. */
     wheelbase: number;
 
@@ -314,8 +373,8 @@ export namespace AutoMovieArchetypeRailCarriage {
    * The origin is centered across and along the car at rail-top height. Y is
    * up, Z runs along the track and +X faces the platform.
    *
-   * The door slider at its maximum travel opens the principal bay at Z = 0. The
-   * other five pairs have separate controls. The seat is the aisle-side seat on
+   * The door slider at its maximum travel opens the principal bay at Z = 0. Every
+   * other pair has a control of its own. The seat is the aisle-side seat on
    * −X, facing +Z. The grabRail is vertical, just inside the principal bay. The
    * trucks turn and their wheels roll. `AutoMovieArchetypeRailPlatform` is the
    * platform beside it.

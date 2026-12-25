@@ -45,9 +45,11 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
     over: 0.055,
     sheet: 0.04,
   },
+  doorways: [
+    { id: "front", station: 5.05, pole: -1 },
+    { id: "rear", station: -1.35, pole: 1 },
+  ],
   door: {
-    front: 5.05,
-    rear: -1.35,
     leaf: 0.45,
     height: 2.06,
     panel: 0.98,
