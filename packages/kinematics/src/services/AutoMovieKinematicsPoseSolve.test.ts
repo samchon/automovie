@@ -609,6 +609,29 @@ describe("The pose of one moment", (): void => {
     }
   });
 
+  test("four legs that lie in one another at rest open no farther than their gap asks", (): void => {
+    const comfort = { type: "square", below: 1, above: 1 } as const;
+    const [gap, side]: readonly [number, number] = [0.005, 0.078];
+    const rig: IAutoMovieRig = {
+      ...FOUR_LEGGED_RIG,
+      joints: FOUR_LEGGED_RIG.joints!.map((joint) => ({
+        ...joint,
+        ...(joint.id.endsWith("-upper") ? { frame: { ...joint.frame, position: { ...joint.frame!.position, x: Math.sign(joint.frame!.position.x) * side } } } : {}),
+        ...(joint.motion.type === "axes" ? { motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, comfort })) } } : {}),
+      })),
+    };
+    const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+    const solids = prepareSolids(stated.staging, ["fore", "hind"].map((pair) => ({ a: ["four-legged", `${pair}-left-upper`], b: ["four-legged", `${pair}-right-upper`], gap })));
+    const { pose } = ask(stated, { solids, habits: Int32Array.from(stated.staging.bodies[0]!.rig.coordinates.keys()), rounds: 200 });
+    // The upper legs have a radius of 0.08 metres and are nearest where their upper caps have their middle, 0.08 below the hip.
+    const sine: number = (0.08 + gap / 2 - side) / 0.08;
+    for (const [name, sign, z] of [["fore-left", 1, 1.3], ["fore-right", -1, 1.3], ["hind-left", 1, -0.3], ["hind-right", -1, -0.3]] as const) {
+      const { position } = placePart(stated.staging, pose, "four-legged", `${name}-hoof`);
+      close(position.x, sign * (side + 1.1 * sine), 0.01, `${name} opens`);
+      close(position.z, z, 0.01, `${name} hangs down`);
+    }
+  });
+
   test("a target behind a wall is reached over it and never through it", (): void => {
     const low = guarded([10, 10, 10], [0.35, 0.7], wall(0.55, 0.6, 0.4));
     const over = ask(low, { solids: pairs(low, 0.01, 0.002), rounds: 300 });
