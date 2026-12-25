@@ -24,7 +24,7 @@ export function placeWalker(props: { readonly id: string; readonly legs: number;
     ({ id: name, motion: "turn", direction, range: { least, most }, rest, speed: 1080, acceleration: 10800 });
   const bar = (name: string): IAutoMovieRigLink => ({
     id: name, mass: { mass: 0, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } },
-    solids: [{ kind: "capsule", id: `${name}Hull`, material: "rubber", radius: 0.015, halfLength: 0.135, transform: { position: { x: 0, y: -0.15, z: 0 }, rotation: level } }],
+    solids: [{ kind: "capsule", id: `${name}Hull`, material: "rubber", radius: 0.015, halfLength: 0.12, transform: { position: { x: 0, y: -0.15, z: 0 }, rotation: level } }],
   });
   const hips: readonly IAutoMovieVector3[] = walkerHips(legs);
   const rest: number = (Math.acos(height / 0.6) * 180) / Math.PI;

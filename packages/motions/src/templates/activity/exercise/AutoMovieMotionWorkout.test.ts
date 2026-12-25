@@ -28,12 +28,12 @@ describe("A set of repetitions", (): void => {
       seconds: 3.4,
       bodies: [
         placeBox({ id: "ground", half: { x: 1, y: 0.05, z: 1 }, mass: null, at: { x: 0, y: -0.05, z: 0 } }),
-        placeBox({ id: "rail", half: { x: 0.015, y: 0.3, z: 0.015 }, mass: null, at: { x: 0.12, y: 0.58, z: 0 } }),
+        placeBox({ id: "rail", half: { x: 0.015, y: 0.3, z: 0.015 }, mass: null, at: { x: 0.135, y: 0.58, z: 0 } }),
         placeWalker({ id: "body", legs: 2, height: 0.52, speed: 0 }),
       ],
       statements: [AutoMovieMotionWorkout.workout({
         id: "squats", from: STAGE_START, returns: [],
-        holds: [{ a: onPart("rail", "middle"), b: onPart("body", "flank0"), hold: { ...OPEN, x: { type: "held", value: -0.02 }, y: { type: "open" } } }],
+        holds: [{ a: onPart("rail", "middle"), b: onPart("body", "flank0"), hold: { ...OPEN, x: { type: "held", value: -0.035 }, y: { type: "open" } } }],
         set: {
           period: { least: 1, most: 1 }, count: 3,
           parts: [{
@@ -72,7 +72,7 @@ describe("A set of repetitions", (): void => {
         AutoMovieMotionContact.hold({ ...lies, id: "lies", from: STAGE_START, lasts: { type: "instant", id: "lifts/starts" } }),
         AutoMovieMotionWorkout.workout({
           id: "lifts", from: STAGE_START, arrives: 0.6, stance: UNSTATED,
-          holds: [{ a: onPart("arm", "tip"), b: onPart("weight", "top"), hold: OPEN, lead: 1 }],
+          holds: [{ a: onPart("arm", "tip"), b: onPart("weight", "top"), hold: OPEN }],
           set: {
             period: { least: 1, most: 1 }, count: 2,
             parts: [{

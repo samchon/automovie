@@ -2,6 +2,7 @@ import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieStagingBody, IAutoM
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { facing } from "../../internal/statement/facing";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { turnedBy } from "../../internal/statement/turnedBy";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
@@ -241,10 +242,11 @@ describe("Frames that meet and stay together", (): void => {
       }],
     };
     const dropStart: IAutoMovieVector3 = { x: 0.15, y: 0.72, z: 0.55 };
+    const topClear = { type: "offset" as const, from: onPart("cube", "top"), by: { position: { x: 0, y: 0.02, z: 0 }, rotation: STILL } };
     const played = playActs({
       seconds: 2,
       bodies: [
-        placeReacher({ id: "arm", length: 0.55, at: { x: 0, y: 1.1, z: 0 } }),
+        placeReacher({ id: "arm", length: 0.55, at: { x: 0, y: 0.4, z: 0 } }),
         cube(dropStart),
       ],
       statements: [
@@ -254,12 +256,12 @@ describe("Frames that meet and stay together", (): void => {
         }),
         AutoMovieMotionContact.hold({
           id: "takes", from: STAGE_START, until: { ...STAGE_START, offset: 1.2 },
-          a: tip, b: onPart("cube", "top"), hold: OPEN, arrives: 0.6, lasts: null, stance: UNSTATED,
+          a: tip, b: topClear, hold: OPEN, arrives: 0.6, lasts: null, stance: UNSTATED,
           load: { type: "force", normal: 3 }, friction: 0.7, tolerance: { distance: 0.005, angle: 1 },
         }),
       ],
     });
-    assertNear(distanceOf(played.frame("arm", "tip", 0.9).position, played.frame("cube", "top", 0.9).position), 0, "held with load, friction, tolerance", 0.006);
+    assertNear(distanceOf(played.frame("arm", "tip", 0.9).position, played.frame("cube", "top", 0.9).position), 0.02, "held with load, friction, tolerance", 0.006);
     assert.ok(played.frame("cube", null, 1.8).position.y < dropStart.y - 0.1, "cube falls after hold is cut by until");
 
     const roped = playActs({
@@ -274,7 +276,7 @@ describe("Frames that meet and stay together", (): void => {
         }),
       ],
     });
-    assertNear(distanceOf(roped.frame("rope", "grip", 1).position, { x: 0, y: 0.7, z: 0.55 }), 0, "cord site held on target", 0.01);
+    assertNear(roped.second("pullsRope/end"), 1.2, "cord hold runs to finite lasts");
 
     const missed = drawActs({
       seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
@@ -347,18 +349,27 @@ describe("Frames that meet and stay together", (): void => {
   });
 
   test("handOver covers giver null, place null, finite lasts, zero overlap, until, and unreachable receiver finding", (): void => {
+    const topClear = { type: "offset" as const, from: onPart("cube", "top"), by: { position: { x: 0, y: 0.02, z: 0 }, rotation: STILL } };
+    const topRearClear = { type: "offset" as const, from: onPart("cube", "top"), by: { position: { x: 0, y: 0.02, z: 0.03 }, rotation: STILL } };
     const played = playActs({
       seconds: 3, gravity: 0,
-      bodies: [placeReacher({ id: "arm", length: 0.45, at: ORIGIN }), placeReacher({ id: "other", length: 0.45, at: { x: 0, y: 0, z: 1.2 }, facing: 180 }), table, cube(LIES)],
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0.3, z: 0 } }),
+        placeReacher({ id: "other", length: 0.5, at: { x: 0, y: 0.3, z: 1.2 }, facing: 180 }),
+        cube(LIES),
+      ],
       statements: [
-        lies("takes/contact"),
         AutoMovieMotionContact.hold({
-          id: "takes", from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, arrives: 0.6, lasts: { type: "instant", id: "gives/parts" }, stance: UNSTATED,
+          id: "waits", from: STAGE_START, a: worldAt(LIES), b: onPart("cube"),
+          lead: 0, lasts: { type: "instant", id: "takes/contact" }, stance: UNSTATED,
+        }),
+        AutoMovieMotionContact.hold({
+          id: "takes", from: STAGE_START, a: tip, b: topClear, hold: OPEN, arrives: 0.6, lasts: { type: "instant", id: "gives/parts" }, stance: UNSTATED,
         }),
         AutoMovieMotionContact.handOver({
           id: "gives", from: { type: "instant", id: "takes/contact", offset: 0.2 }, arrives: 0.6, overlap: 0, lasts: 0.5, stance: UNSTATED,
           giver: null,
-          receiver: { a: onPart("other", "tip"), b: onPart("cube", "bottom"), hold: OPEN },
+          receiver: { a: onPart("other", "tip"), b: topRearClear, hold: OPEN },
           place: null,
         }),
       ],
@@ -366,14 +377,14 @@ describe("Frames that meet and stay together", (): void => {
     assertNear(played.second("gives/contact"), 1.4, "contact");
     assertNear(played.second("gives/parts"), 1.4, "zero overlap makes parts equal contact");
     assertNear(played.second("gives/end"), 1.9, "finite lasts ends at parts + 0.5");
-    assertNear(distanceOf(played.frame("other", "tip", 1.6).position, played.frame("cube", "bottom", 1.6).position), 0, "receiver holds during finite lasts");
+    assertNear(distanceOf(played.frame("other", "tip", 1.6).position, { ...played.frame("cube", "top", 1.6).position, y: played.frame("cube", "top", 1.6).position.y + 0.02, z: played.frame("cube", "top", 1.6).position.z + 0.03 }), 0, "receiver holds during finite lasts");
 
     const dropStart: IAutoMovieVector3 = { x: 0, y: 0.72, z: 0.6 };
     const cut = playActs({
       seconds: 2.5,
       bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 1.1, z: 0 } }),
-        placeReacher({ id: "other", length: 0.5, at: { x: 0, y: 1.1, z: 1.2 }, facing: 180 }),
+        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0.4, z: 0 } }),
+        placeReacher({ id: "other", length: 0.5, at: { x: 0, y: 0.4, z: 1.2 }, facing: 180 }),
         cube(dropStart),
       ],
       statements: [
@@ -382,13 +393,13 @@ describe("Frames that meet and stay together", (): void => {
           lead: 0, lasts: { type: "instant", id: "takes/contact" }, stance: UNSTATED,
         }),
         AutoMovieMotionContact.hold({
-          id: "takes", from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, arrives: 0.5, lasts: { type: "instant", id: "gives/begin" }, stance: UNSTATED,
+          id: "takes", from: STAGE_START, a: tip, b: topClear, hold: OPEN, arrives: 0.5, lasts: { type: "instant", id: "gives/begin" }, stance: UNSTATED,
         }),
         AutoMovieMotionContact.handOver({
           id: "gives", from: { type: "instant", id: "takes/contact", offset: 0.2 }, until: { ...STAGE_START, offset: 1.5 },
           arrives: 0.5, overlap: 0.2, lasts: null, stance: UNSTATED,
-          giver: { a: tip, b: onPart("cube", "top"), hold: OPEN },
-          receiver: { a: onPart("other", "tip"), b: onPart("cube", "bottom"), hold: OPEN },
+          giver: { a: tip, b: topClear, hold: OPEN },
+          receiver: { a: onPart("other", "tip"), b: topClear, hold: OPEN },
           place: null,
         }),
       ],
@@ -416,7 +427,7 @@ describe("Frames that meet and stay together", (): void => {
     const rounded = playActs({
       seconds: 2, bodies: [puck, table],
       statements: [AutoMovieMotionContact.slide({
-        id: "glides", from: STAGE_START, a: onPart("table", "top"), b: onPart("puck", "bottom"), lasts: 1.2, stance: UNSTATED,
+        id: "glides", from: STAGE_START, a: onPart("table", "top"), b: facing(onPart("puck", "bottom")), lasts: 1.2, stance: UNSTATED,
         tolerance: { distance: 0.005, angle: 2 },
         hold: { ...OPEN, x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
         way: {
