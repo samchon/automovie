@@ -98,8 +98,7 @@ export function addLaws(
     if (most === 0) {
       for (const { work, weight } of uses) {
         if (work.steps === 0) continue;
-        const size: number = work.scales.reduce((product, scale) => product * greatestSize(scale), lawSize(work, leadersOf(work, () => undefined))) ||
-          1;
+        const size: number = sizeOf(work);
         allowed.set(
           work,
           Math.min(allowed.get(work)!, (UNTOLD * size) / share),
@@ -125,6 +124,8 @@ export function addLaws(
           allowed.get(work)!,
           tolerance.distance / lengthOf(move),
           tolerance.angle / lengthOf(turn),
+          // How fast the frame moves is not known yet, so the error is a share of the size.
+          movingFrom(work) === null ? Infinity : UNTOLD * sizeOf(work),
         ),
       );
     }
@@ -168,7 +169,8 @@ export function addLaws(
   }
 
   const frames: AutoMovieKinematicsMotionAddition.IFrame[] = [];
-  for (const work of works)
+  for (const work of works) {
+    const moving: number | null = movingFrom(work);
     for (const target of work.frames) {
       const { move, turn, delay } = frameTarget(work, target);
       const term: IAutoMovieStagedCurve | null = lengthOf(move) === 0 && lengthOf(turn) === 0
@@ -184,7 +186,10 @@ export function addLaws(
         target,
         move: spread(over, move),
         turn: spread(over, turn),
+        ...(moving === null ? {} : { moving }),
       });
+      // How far it jumps shows with the speed.
+      if (moving !== null) continue;
       const film: IAutoMovieMotionInterval = {
         start: seconds[0]!,
         end: seconds[1]!,
@@ -206,6 +211,7 @@ export function addLaws(
         `the turn of target ${target}`,
       );
     }
+  }
 
   for (const [work, { size, of }] of jumps)
     findings.push(tellAddition(work.statement, {
@@ -241,6 +247,18 @@ export function addLaws(
     const start: number = Math.min(...own.map((one) => one.start));
     const end: number = Math.max(...own.map((one) => one.end));
     return start < end ? { start, end } : null;
+  }
+
+  /** The greatest size of an addition before the factor of its target, or 1 where it has none. */
+  function sizeOf(work: IAdditionWork): number {
+    return work.scales.reduce((product, scale) => product * greatestSize(scale), lawSize(work, leadersOf(work, () => undefined))) || 1;
+  }
+
+  /** The second just before which the speed of a target counts, or `null` where none does. */
+  function movingFrom(
+    { addition: { law }, given }: IAdditionWork,
+  ): number | null {
+    return law.type === "decay" && law.start === "motion" ? (given as number) : null;
   }
 
   /** One addition for a target with a delay. It is written when the first one asks for it. */

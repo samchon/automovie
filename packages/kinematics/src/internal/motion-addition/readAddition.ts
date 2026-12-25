@@ -29,7 +29,8 @@ import { writeKeys } from "./writeKeys";
  *
  * A swing that starts with the speed of its target counts by that speed: its law is the answer to
  * a speed of 1, and the weight of each target has the target's own speed in it, as it is just
- * before the start and in the movement below all additions.
+ * before the start and in the movement below all additions. How fast a frame moves is known only
+ * with the poses, so its curves stay those of a speed of 1 until then.
  *
  * @param findings Gets what was left out or assumed.
  */
@@ -126,11 +127,8 @@ export function readAddition(
   let named: number = 0;
   for (const [index, target] of on.entries()) {
     if (target.type === "frame") {
-      if (law.type === "decay" && law.start === "motion") tell({
-        kind: "unsupported", value: index, expected: "A coordinate, or a start with a stated speed",
-        reason: `Target ${index} is a frame, and how fast it moves is known only when the poses are. This target is left out.`, fix: "Name the coordinates that swing on, or state the start as speed with its size.",
-      });
-      else frames.push(index);
+      // A start that never comes leaves nothing to add.
+      if (law.type !== "decay" || law.start !== "motion" || (given as number) > -Infinity) frames.push(index);
       continue;
     }
     const use: IAutoMovieResolvedCoordinateUse = read.coordinates[named++]!;

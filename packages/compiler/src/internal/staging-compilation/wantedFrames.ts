@@ -28,6 +28,7 @@ import { relativeMotion } from "./relativeMotion";
 import { secondsWithin } from "./secondsWithin";
 import { shiftFrame } from "./shiftFrame";
 import { statementInterval } from "./statementInterval";
+import { swingOn } from "./swingOn";
 
 /**
  * Write where each frame has to be that additions move: at its place in the movement below them,
@@ -35,6 +36,8 @@ import { statementInterval } from "./statementInterval";
  *
  * It is written once, from a movement that has settled. So what the additions ask for stays where
  * it is while the bodies are led there.
+ *
+ * One that swings on by its own speed gets that speed here, because no pose is known before.
  *
  * A frame whose place nobody can read keeps its place. That is told at its first addition, and
  * the other frames are moved.
@@ -47,7 +50,11 @@ export function wantedFrames(
 ): readonly IMovedFrame[] {
   const groups: IPart[][] = [];
   for (const one of added.frames) {
-    const part: IPart | null = readPart(timed, one);
+    const read: IPart | null = readPart(timed, one);
+    if (read === null) continue;
+    const part: IPart | null = one.moving === undefined
+      ? read
+      : swingOn(timed, pieces, read, one.moving);
     if (part === null) continue;
     const same: IPart[] | undefined = groups.find(([first]) =>
       isSameFrame(first!.frame, part.frame),
@@ -70,7 +77,7 @@ export function wantedFrames(
     // What bodies carry counts for a frame that is made of others.
     const bodies: Iterable<number> = frames.some(({ type }) => type === "derived") ? staging.bodies.keys() : frames.flatMap(bodiesOfFrame);
     const own: readonly number[] = [...seconds, ...parts.flatMap((
-      { added: { move, turn } },
+      { move, turn },
     ) => [...move.times, ...turn.times])];
     const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
       interval,
@@ -84,7 +91,7 @@ export function wantedFrames(
           value: relativeMotion(WORLD, shiftFrame(place, parts.map((
             part,
             index,
-          ) => readShift(axes[index]!, part.added, second, side)))),
+          ) => readShift(axes[index]!, part, second, side)))),
         };
       },
       tolerance: fineTolerance(staging.staging.tolerance),
@@ -95,21 +102,21 @@ export function wantedFrames(
       curves.errors.forEach((error) => passes.tell(placeFinding(staging, statement, error)));
       return [];
     }
-    const [shift, turn]: readonly [boolean, boolean] = [parts.some((part) => part.shift), parts.some((
+    const [shift, turns]: readonly [boolean, boolean] = [parts.some((part) => part.shift), parts.some((
       part,
-    ) => part.turn)];
+    ) => part.turns)];
     return [{
-      targets: parts.map(({ statement: number, target, interval: time }) => ({ statement: number, target, interval: time })),
+      targets: parts.map(({ statement: number, target, interval: time, move, turn: about }) => ({ statement: number, target, interval: time, move, turn: about })),
       interval,
       curves: curves.value,
       shift,
-      turn,
+      turn: turns,
       wanted: parts.filter((part) => part.statement === statement).map((
         { target },
       ) => ({
         statement, target,
         place: shift ? curves.value.place : null,
-        attitude: turn ? curves.value.attitude : null,
+        attitude: turns ? curves.value.attitude : null,
       })),
       seconds: secondsWithin(interval, own),
     }];
@@ -122,17 +129,19 @@ interface IPart extends IMovedFrame.ITarget {
 
   /** The frame whose axes state the direction. */
   readonly axes: IAutoMovieResolvedFrame;
-  readonly added: AutoMovieKinematicsMotionAddition.IFrame;
+
+  /** Whether it states a shift. */
   readonly shift: boolean;
-  readonly turn: boolean;
+
+  /** Whether it states a turn. */
+  readonly turns: boolean;
 }
 
 /** Find the frames of a target. Each frame of the list stands before the one whose axes its shift has. */
 function readPart(
   { staging, schedule }: ITimed,
-  added: AutoMovieKinematicsMotionAddition.IFrame,
+  { addition, target, move, turn }: AutoMovieKinematicsMotionAddition.IFrame,
 ): IPart | null {
-  const { addition, target } = added;
   const { statement, frames } = staging.statements[addition]!;
   const stated = statement.type === "addition"
     ? statement.on[target]
@@ -146,15 +155,16 @@ function readPart(
     interval: statementInterval(staging, schedule.seconds, addition),
     frame: frames[place]!,
     axes: frames[place + 1]!,
-    added,
+    move,
+    turn,
     shift: stated.move !== undefined,
-    turn: stated.turn !== undefined,
+    turns: stated.turn !== undefined,
   };
 }
 
 function readShift(
   axes: IMoving,
-  { move, turn }: AutoMovieKinematicsMotionAddition.IFrame,
+  { move, turn }: Pick<IMovedFrame.ITarget, "move" | "turn">,
   second: number,
   side: AutoMovieCompilerSide,
 ): IFrameShift {

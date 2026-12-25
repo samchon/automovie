@@ -117,6 +117,14 @@ export namespace AutoMovieKinematicsMotionAddition {
 
     /** Turn about these axes as a rotation vector, degrees. */
     readonly turn: IAutoMovieStagedCurve;
+
+    /**
+     * Second just before which the speed of the frame still counts. Then both curves are those
+     * of a speed of 1 metre and 1 degree per second in each axis, and the caller multiplies each
+     * axis by the speed of the frame there, as seen from the frame that states the axes. Absent,
+     * the curves are whole.
+     */
+    readonly moving?: number;
   }
 
   /**

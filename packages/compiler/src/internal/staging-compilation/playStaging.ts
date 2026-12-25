@@ -81,7 +81,7 @@ export function playStaging(
     masses: played.movement.masses,
     laid: bare.value,
     tracks: played.tracks,
-    added: { parts: played.movement.added.parts, frames: played.movement.added.frames },
+    added: { parts: played.movement.added.parts, frames: listAddedFrames(played.movement) },
     wanted: played.movement.moved.flatMap(({ wanted }) => wanted),
     held: played.held,
     rounds: played.rounds,
@@ -112,6 +112,21 @@ export function playStaging(
       ],
     },
   };
+}
+
+/** What the additions ask of frames, each with the speed in it by which its frame swings on. */
+function listAddedFrames(
+  { added, moved }: IMovement,
+): IMovement["added"]["frames"] {
+  return added.frames.flatMap((one) => {
+    if (one.moving === undefined) return [one];
+    const found = moved.flatMap(({ targets }) => targets).find(
+      ({ statement, target }) => statement === one.addition && target === one.target,
+    );
+    const { addition, target } = one;
+    // Without one the frame rested, or nobody could tell how fast it moved.
+    return found === undefined ? [] : [{ addition, target, move: found.move, turn: found.turn }];
+  });
 }
 
 /**

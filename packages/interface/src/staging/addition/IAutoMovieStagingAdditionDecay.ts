@@ -24,7 +24,8 @@ export interface IAutoMovieStagingAdditionDecay {
 
   /**
    * What it starts with: a displacement of 1, a speed of 1 per second, or the
-   * speed that the target has at that moment and then loses.
+   * speed that the target has just before that moment and then loses. The speed of a
+   * frame is the one that it has as seen from the frame whose axes state the direction.
    */
   readonly start: "displacement" | "speed" | "motion";
 }

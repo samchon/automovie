@@ -100,6 +100,32 @@ describe("Where additions want a frame", (): void => {
     assert.deepEqual([0.5, 1, 2, 2.5].map((second) => movedAt(frames, second, "right").length), [0, 1, 1, 0]);
   });
 
+  test("a frame swings on by the speed that it has as seen from the named axes", (): void => {
+    const swing = (within: IAutoMovieFrameReference, ends: string = "end", share: number = 0.5): IAutoMovieStagingStatement => ({
+      type: "addition", id: "overshoots", location: TRIAL_LOCATION, during: spanOf(atMoment("one"), atMoment(ends)), ramp: 0,
+      law: { type: "decay", from: atMoment("one"), frequency: 1, damping: 0.5, start: "motion" },
+      on: [{ type: "frame", frame: onBody("mast"), in: within, move: { x: 1, y: 1, z: share } }],
+    });
+    const { frames, told } = ask([swing(onBody("flag"))]);
+    assert.deepEqual(told, []);
+    // It goes 1 m in a second along Z, of which the factor takes a half.
+    const [fades, turns] = [Math.PI, Math.PI * Math.sqrt(3)];
+    for (const second of [1, 1.2, 1.5, 2, 3]) {
+      const [moved] = movedAt(frames, second, "right");
+      const since: number = second - 1;
+      const { position } = moved!.at;
+      [[position.x, 0], [position.y, 0], [position.z, second + (0.5 * Math.exp(-fades * since) * Math.sin(turns * since)) / turns]]
+        .forEach(([value, expected], axis) => near(value!, expected!, distance, `axis ${axis} at ${second} s`));
+    }
+
+    // In its own axes it rests, and an addition that ends too early lets it jump.
+    const own = ask([swing(onBody("mast"))]);
+    assert.deepEqual([own.frames.length, own.told.map(({ kind, value }) => [kind, value])], [0, [["conflict", 0]]]);
+    const early = ask([swing(TRIAL_WORLD, "two", 2)]);
+    assert.equal(early.frames.length, 1);
+    assert.deepEqual(early.told.map(({ kind }) => kind), ["conflict"]);
+  });
+
   test("a frame that has no place is told, and the others are moved", (): void => {
     const { frames, told } = ask([shake("lost", "one", "two", [move(onBody("mast"), 0.02)]), shake("shakes", "one", "two", [move(onBody("flag"), 0.02)])], [1]);
     assert.deepEqual(frames.map(({ targets }) => targets.map(({ statement }) => statement)), [[FIRST + 1]]);

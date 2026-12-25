@@ -340,6 +340,27 @@ describe("Laws over a chain of hinges", (): void => {
     }
   });
 
+  test("a frame that swings on by its own speed is handed on for a speed of 1", (): void => {
+    const [omega, damping, along] = [4 * Math.PI, 0.3, 0.5];
+    const ask = (stop: number) => layAdditions({
+      rig: drawRig([-1, 0]), end: 4, instants: { stop },
+      additions: [lay("overshoot", { type: "decay", from: at("stop"), frequency: 2, damping, start: "motion" }, [{ type: "frame", frame: { type: "world" }, in: { type: "world" }, move: { x: 0, y: along, z: 0 } }])],
+    });
+    const { answer } = ask(1);
+    const { frames } = acceptStaged(answer);
+    assert.deepEqual(warned(answer), []);
+    assert.deepEqual(frames.map(({ target, moving }) => [target, moving]), [[0, 1]]);
+    const root: number = omega * Math.sqrt(1 - damping * damping);
+    for (const second of every(0, 4, 1000)) {
+      const since: number = Math.max(0, second - 1);
+      const swing: number = (Math.exp(-damping * omega * since) * Math.sin(root * since)) / root;
+      assert.ok(Math.abs(evaluateStagedCurve(frames[0]!.move, second)[1]! - along * swing) <= (along * 1.001e-3) / omega);
+    }
+    const never = ask(Number.NaN).answer;
+    assert.deepEqual(acceptStaged(never).frames, []);
+    assert.deepEqual(warned(never), []);
+  });
+
   test("an addition that cannot be laid costs itself alone, and is told", (): void => {
     const lag = (id: string, own: number, ahead: number): Addition => lay(id, { type: "lag", of: { body: "drawn", of: `j${ahead}`, axis: "turn" }, delay: 0.1 }, [on(own)]);
     const stops: Addition["law"] = { type: "wave", period: { keys: [{ at: at("start"), value: 1 }, { at: at("stop"), value: 0 }] }, sines: [{ amplitude: 1, phase: 0 }] };

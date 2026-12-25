@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IRootCurves } from "./IRootCurves";
@@ -37,5 +40,11 @@ export namespace IMovedFrame {
 
     /** Its seconds. */
     readonly interval: IAutoMovieMotionInterval;
+
+    /** The shift that it asks for in the axes that it states, metres, with the speed of the frame in it. */
+    readonly move: IAutoMovieStagedCurve;
+
+    /** The turn about these axes as a rotation vector, degrees, with the speed of the frame in it. */
+    readonly turn: IAutoMovieStagedCurve;
   }
 }
