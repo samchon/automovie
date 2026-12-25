@@ -27,11 +27,17 @@ Keep the root `AGENTS.md` under 200 lines. Include the rules a reader needs acro
 ### Folder files
 
 - Open a folder's `AGENTS.md` with a brief definition of its module: what it is, what it owns and what belongs elsewhere.
-- Follow the definition with the rules and pitfalls the code cannot show.
-- Keep a rule that holds only inside the folder in this file, and practice that holds across folders in root skills.
-- When the folder's practice outgrows this file, move it to the folder's own `.agents/skills/` and link it from here.
+- Follow the definition with the rules and pitfalls the code cannot show, and move practice that outgrows this file into the folder's `.agents/skills/` linked from here.
 
 ## Skill files
+
+### Root and folder skills
+
+Root skills under `.agents/skills/` state universal, cross-workspace first principles: architecture, boundaries, optimization laws, craft and verification discipline.
+
+A folder's `AGENTS.md` and its `.agents/skills/` state that module's own coherent narrative: the boundary it guards, the laws it owns and the enduring mission it fulfills. Even when a folder skill addresses a theme a root skill covers, write it from that module's own responsibilities and contracts, never as a copy of the root rule, a temporary task list or a one-off fixture note.
+
+### Files and portals
 
 - Give each distinct skill a top-level `.agents/skills/<name>/SKILL.md`, with the directory's name as `name` and a short, specific third-person description.
 - Make `SKILL.md` a portal when the skill covers several substantial topics that can be read independently. A portal holds only the scope and the links by task.

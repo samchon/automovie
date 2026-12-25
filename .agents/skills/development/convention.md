@@ -8,8 +8,10 @@ Prefix top-level public names with `AutoMovie` and the owning package's name as 
 
 ## Layout
 
+- Respect the workspace dependency layers: `@automovie/interface`, then `@automovie/geometry`, then `@automovie/physics`, then `@automovie/kinematics`, then `@automovie/film`, with `@automovie/compiler` assembling them and `@automovie/motions` importing only `@automovie/interface`.
+- Import another workspace package only from its public entry point, never from its `src/internal/` or subpaths. When a higher layer needs a helper from a lower package, promote that shared primitive to the lower package's public API.
 - Export every SDK operation and its types from the package's entry point. Group public declarations by topic under `src/`, and operations in classes or namespaces with one block per owner.
-- A public operation only delegates to package-private functions, which hold all its logic.
+- Keep one exported declaration per non-test file. A public operation only delegates to package-private functions, which hold all its logic.
 - Put package-private code in `src/internal/` as plain functions, constants and types, one declaration per file and never grouped in a namespace, class or exported object. Organize the folder by the algorithms and data its functions share, never as a copy of the public tree.
 - Route re-exports between folders through their `index.ts` files.
 
@@ -20,6 +22,7 @@ Prefix top-level public names with `AutoMovie` and the owning package's name as 
 - Name object types. Give each object variant in a union a named interface with a literal discriminant, in its own file for a public union.
 - Discriminate a success or failure result by a `success` boolean and any other union by `type`. When several variants share one `success` value, also tag each of them with `type`.
 - Refer to an exported type by its own declaration, and write a string-literal union plainly, never derived from a tuple.
+- Place default parameters last, merge duplicate imports from one module, and parenthesize a non-null assertion before `===` or `==`.
 
 ## Results and errors
 

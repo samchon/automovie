@@ -8,7 +8,7 @@ Restore a broken viewer or capture before other work, and verify it through the 
 
 Judge appearance from captured stills. Capture the actual consumer at the current revision, and record what reproduces each still.
 
-Judge pose, contacts, form, staging and silhouette in clay, with material detail off under the scene's lights. Judge materials, lighting, shadows and textures in the beauty pass of the delivery renderer.
+Judge pose, contacts, form, staging and silhouette in clay, with material detail off under the scene's lights. Inspect across multiple passes together because clay alone hides material, texture, hair, brow, contrast, orientation and fold defects: use `beauty` in the delivery renderer for lighting, shadows, materials and textures, `albedo` for base color and contrast without lighting, `normal` for surface continuity and shading seams, `faces` for flipped winding, and `outline` for silhouette and fold breaks.
 
 A result holds only for the subjects, views, times and states its capture covered. Mark missing cells with their cause and leave them unverified.
 

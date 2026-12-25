@@ -4,7 +4,7 @@ Find every defect and prove every cause under the [workflow](../development/work
 
 ## Finding defects
 
-[Capture](capture.md#cells) the subject as a whole and each of its parts close up with the adjacent parts, at every required scale, view and time. Name each capture with the capture request's `round` key, because the next capture replaces an unnamed one. Measure the quantities the subject skill names. Record each defect with its cell.
+[Capture](capture.md#cells) the subject as a whole and each of its parts close up with the adjacent parts, at every required scale, view, pass and time. Name each capture with the capture request's `round` key, because the next capture replaces an unnamed one. Measure the quantities the subject skill names. Record each defect with its cell.
 
 Judge the subject by the real thing or the recorded design it represents. A defect stays a defect when a reference model or an earlier version shows it too.
 
@@ -21,7 +21,7 @@ Narrow the factors that take part down to the value or logic to correct.
 
 ## Correcting
 
-When you correct a cause, add a [regression check](../development/repair.md#verification) at its owner when none covers it.
+Fix the round's findings together by cause after confirming every cause, and add a [regression check](../development/repair.md#verification) at each owner when none covers it.
 
 ## Comparing again
 

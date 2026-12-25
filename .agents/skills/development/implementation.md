@@ -4,11 +4,15 @@
 
 Search for an existing operation before writing a new one, and choose the method under [optimization](../optimization/SKILL.md).
 
-Compute each quantity at one owner, from its inputs and by the declaration or law that governs it, and read it from there. Never hardcode a result, special-case a scene, asset or input, or try one value after another in place of a method. A constant stays hardcoded after it is moved or renamed, and so does a table that reproduces one body.
+Compute each quantity at one owner, from its inputs and by the declaration or law that governs it, and read it from there. Never hardcode a result, special-case a motion, archetype, scene, asset or fixture, or try one value after another in place of a method. A constant stays hardcoded after it is moved or renamed, and so does a table that reproduces one body.
 
 Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body. Add a public option only for a use that exists.
 
 Never replace or wrap a global, a prototype or another module's method at run time. Change it at its owner.
+
+## Determinism
+
+Compute transcendentals and non-square powers through `AutoMovieGeometryMath` (or `binary64Operations` inside `@automovie/geometry`), never host `Math.sin`, `Math.cos`, `Math.atan2`, `Math.hypot`, `Math.pow` or non-square `**`, because host implementations differ across platforms. `Math.sqrt` is IEEE-754 exact and allowed.
 
 ## Inputs
 

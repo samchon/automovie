@@ -26,6 +26,12 @@ Calculate as little as the picture needs. AutoMovie is no simulator of the real 
 - Describe costly work as data before running it, so that a planner can skip or share it. Never call a callback to discover what it needs.
 - When uses share a value, keep the events, random draws and findings of each use. When you skip a value, only its own findings may disappear.
 
+## Data and traversal
+
+- Reject misses with the cheapest exact witness or bounding test before running a heavy query, such as a cheap geometric witness before a winding number or narrowphase distance.
+- Traverse only the active frontier through compact adjacency such as compressed sparse row indices instead of scanning whole meshes, rigs or scenes per step.
+- Keep symbolic and intermediate expressions flat, such as linear combinations or indexed arrays, so repeated composition never expands into recursive expression blowup.
+
 ## Order
 
 Keep the declared order in sums, ties and findings. Worker count, hash order and completion order never change a result.
