@@ -169,8 +169,12 @@ function assembleClampedHermite(
     const slps: number[] = new Array(width);
     for (let c: number = 0; c < width; ++c) {
       const base: number = 4 * (width * lastPiece + c);
-      vals[c] = Cubic.cubicValue(fitted.coefficients, base, len);
-      slps[c] = Cubic.cubicRate(fitted.coefficients, base, len);
+      const a0: number = fitted.coefficients[base]!;
+      const a1: number = fitted.coefficients[base + 1]!;
+      const a2: number = fitted.coefficients[base + 2]!;
+      const a3: number = fitted.coefficients[base + 3]!;
+      vals[c] = a0 + len * (a1 + len * (a2 + len * a3));
+      slps[c] = a1 + len * (2 * a2 + 3 * len * a3);
     }
     knotValues[knotCount - 1] = vals;
     knotSlopes[knotCount - 1] = slps;
