@@ -128,7 +128,7 @@ Unproven. The call closure of `unitQuaternion` holds 9 declarations (88 lines) a
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `unitQuaternion` holds 9 declarations (88 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-6` (src/internal/rig-reading/UNIT_TOLERANCE.ts:7), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+Broken. The call closure of `unitQuaternion` holds 9 declarations (88 lines) and was not read in full. The norm test `Math.abs(norm - 1) > UNIT_TOLERANCE` (src/validation/AutoMovieGeometryViolationCollector.ts:156) is false for a NaN norm, so a quaternion with a NaN component passes as a unit rotation. Repair: reject a norm that is not finite before comparing it, and state that result in the public comment.
 
 - satisfied: false
 
