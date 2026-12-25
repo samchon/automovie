@@ -112,13 +112,16 @@ export function placedUnknowns(
   return { success: true, value: placed };
 }
 
-/** Whether a relation holds all six directions of its frames so it decides a root's whole place. */
+/** Whether a relation holds all six directions so it decides a root's whole place. */
 function holdsWholePlace(
   staging: AutoMovieKinematicsBaseChecking.IProps["staging"],
   relation: number,
 ): boolean {
   const { statement } = staging.statements[relation]!;
-  if (statement.type !== "relation" || statement.meet !== "frames")
+  if (
+    statement.type !== "relation" ||
+    (statement.meet !== "frames" && statement.meet !== "surfaces")
+  )
     return false;
   const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
   return Reading.DIRECTION_NAMES.every((name) => {

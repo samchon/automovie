@@ -86,6 +86,21 @@ export function openForRaise(
     }
   }
 
+  const isCoTargetedRelation = (statement: number): boolean => {
+    const { statement: decl, frames } = staging.statements[statement]!;
+    if (decl.type !== "relation" || frames.length < 2) return false;
+    const a = rigidFrame(frames[0]!);
+    const b = rigidFrame(frames[1]!);
+    return (
+      a !== null &&
+      a.body >= 0 &&
+      targeted.has(`${a.body}/${a.link}`) &&
+      b !== null &&
+      b.body >= 0 &&
+      targeted.has(`${b.body}/${b.link}`)
+    );
+  };
+
   const held: AutoMovieKinematicsMotionAddition.IHeldLink[] = [];
   const unknowns: IAutoMovieResolvedPart.IUnknown[] = [];
   for (const body of [...found.keys()].sort((a, b) => a - b)) {
@@ -93,7 +108,7 @@ export function openForRaise(
     if (!root && moves.size === 0) continue;
     const { rig } = staging.bodies[body]!;
     for (const { statement, link, interval: time } of tiedLinks(timed, pieces, body, interval)) {
-      if (holds.has(statement) || targeted.has(`${body}/${link}`)) continue;
+      if (holds.has(statement) || isCoTargetedRelation(statement)) continue;
       held.push({ body, link, interval: time });
       if (root || [...moves].some((one) => movesLink(rig, one, link)))
         for (const one of free) if (movesLink(rig, one, link)) moves.add(one);

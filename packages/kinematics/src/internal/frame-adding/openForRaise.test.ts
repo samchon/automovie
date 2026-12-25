@@ -133,4 +133,77 @@ describe("Open unknowns and held links for frame additions", (): void => {
       );
     });
   });
+
+  test("a goal on a link targeted by a frame addition still keeps that link in held", (): void => {
+    const staging = {
+      ...TRIAL_SETTING,
+      id: "goal-before-addition",
+      end: atMoment("end"),
+      bodies: [placeBody("arm", ARM_RIG, {}, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("half", 1),
+        momentAt("end", 2),
+        {
+          type: "goal" as const,
+          id: "stays",
+          when: { type: "moment" as const, at: atMoment("half") },
+          aim: {
+            type: "frame" as const,
+            in: TRIAL_WORLD,
+            frame: onBody("arm", "palm"),
+            hold: OPEN_TURNS,
+          },
+        },
+        {
+          type: "addition" as const,
+          id: "lifts",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          ramp: 0,
+          law: {
+            type: "keys" as const,
+            curve: {
+              keys: [
+                { at: atMoment("begin"), value: 0 },
+                { at: atMoment("half"), value: 1 },
+                { at: atMoment("end"), value: 0 },
+              ],
+            },
+          },
+          on: [
+            { type: "frame" as const, frame: onBody("arm", "palm"), in: TRIAL_WORLD, move: { x: 0, y: 0.02, z: 0 } },
+          ],
+        },
+      ],
+    };
+    withTimed(staging, (timed) => {
+      const interval = { start: 0, end: 2 };
+      const pieces = [
+        {
+          body: 0,
+          interval,
+          holder: -1,
+          place: standCurve("place", [0, 0, 0], interval),
+          attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+          coordinates: [null, null],
+          still: new Float64Array(2),
+        },
+      ];
+      const additionIndex: number = timed.staging.statements.findIndex(
+        ({ statement }) => statement.type === "addition",
+      );
+      const opened = openForRaise(
+        timed,
+        pieces,
+        [additionIndex],
+        new Set([0]),
+        interval,
+      );
+      // The goal on palm (link 2) takes precedence over the addition at `half`, so link 2 MUST stay in `held`.
+      assert.equal(
+        opened.held.some(({ body, link }) => body === 0 && link === 2),
+        true,
+      );
+    });
+  });
 });
