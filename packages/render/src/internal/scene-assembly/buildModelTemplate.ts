@@ -37,6 +37,7 @@ import { bindSkinSlopes } from "./bindSkinSlopes";
 import { buildGeometry } from "./buildGeometry";
 import { createSkinSlopes } from "./createSkinSlopes";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
+import { listRigOverlaps } from "./listRigOverlaps";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
 import { readRigRest } from "./readRigRest";
 import { readSkinRest } from "./readSkinRest";
@@ -280,7 +281,11 @@ export function buildModelTemplate(
       regions,
     });
   }
-  return { rest, parts, geometryFindings, morphBytes, skins: prepareSkins(model) };
+  return {
+    rest, parts, geometryFindings, morphBytes,
+    overlaps: listRigOverlaps(model, parts),
+    skins: prepareSkins(model),
+  };
 }
 
 /** Prepare the solving of the skins once, when a copy is first posed by itself. */

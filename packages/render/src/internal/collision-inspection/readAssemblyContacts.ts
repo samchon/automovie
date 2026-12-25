@@ -41,12 +41,14 @@ import { tolerance } from "./tolerance";
  * @param stated The metres that two parts, by uuid, may lie in each other. With it
  *   each pair that lies deeper goes to `overlaps`; it stays a touching pair. A pair
  *   that may lie in each other at any depth, `Infinity`, is not measured.
+ * @param asked Whether two parts, by uuid, are compared at all. Absent, all are.
  * @returns Each touching pair as `uuid|uuid`, the smaller first.
  */
 export function readAssemblyContacts(
   built: AutoMovieRenderCollisionSource.IAssemblyBuilt,
   stated?: (first: string, second: string) => number,
   overlaps: IAssemblyOverlap[] = [],
+  asked?: (first: string, second: string) => boolean,
 ): ReadonlySet<string> {
   const budget: ICollisionSurfaceBudget = {
     posedVertices: null,
@@ -119,6 +121,7 @@ export function readAssemblyContacts(
         continue;
       const a: string = boxes[i]!.id;
       const b: string = boxes[j]!.id;
+      if (asked?.(a, b) === false) continue;
       const search = (allowed: number): CollisionWitnessOutcome =>
         findCollisionWitness({
           pair: { first: a, second: b },

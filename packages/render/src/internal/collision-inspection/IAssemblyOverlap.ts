@@ -1,4 +1,4 @@
-/** Two parts that lie in each other as built, deeper than their assembly states. */
+/** Two parts that lie in each other, deeper than their assembly states. */
 export interface IAssemblyOverlap {
   /** Uuid of the one part. */
   readonly first: string;
