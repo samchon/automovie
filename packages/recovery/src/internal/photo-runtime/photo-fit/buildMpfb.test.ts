@@ -45,7 +45,7 @@ function close(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} vs ${expected}`);
 }
 
-describe("MPFB2 body sampling", () => {
+describe("HM08 body sampling", () => {
   it("combines sparse families on a shared knot and grounds after weighting", async () => {
     const targets: IMpfbTarget[] = [
       { name: "asian-female-young", text: "# displacement\n0 0 -2 0\n4 0 -500 0" },

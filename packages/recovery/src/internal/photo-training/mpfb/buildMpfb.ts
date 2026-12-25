@@ -42,7 +42,7 @@ export async function buildMpfb(
       .map((name: string): number => {
         const slot: number | undefined = slots.get(name);
         if (slot === undefined)
-          throw new Error(`Unknown MPFB2 factor ${name}.`);
+          throw new Error(`Unknown HM08 factor ${name}.`);
         return slot;
       });
     const delta: IMpfbDelta = readMpfbDelta(target.text, geometry);
@@ -54,13 +54,13 @@ export async function buildMpfb(
     displacement: (text: string): IMpfbDelta => readMpfbDelta(text, geometry),
     mesh(parameters: readonly number[]): Float64Array {
       if (parameters.length !== axes.length)
-        throw new Error(`Expected ${axes.length} MPFB2 body parameters.`);
+        throw new Error(`Expected ${axes.length} HM08 body parameters.`);
       const weights: Float64Array = new Float64Array(slots.size);
       for (const [name, weight] of fixed) weights[slots.get(name)!] = weight;
       for (let i: number = 0; i < axes.length; ++i) {
         const value: number = parameters[i];
         if (!(value >= 0 && value <= 1))
-          throw new Error(`MPFB2 parameter ${i} must be in [0, 1].`);
+          throw new Error(`HM08 parameter ${i} must be in [0, 1].`);
         // Adjacent segments share their end label. In a gap, hold that
         // label at unit weight. A blank label means no displacement.
         const part: IPart = axes[i].find((p: IPart): boolean => value <= p.highest)!;
@@ -107,16 +107,16 @@ interface IBlend extends IMpfbDelta {
 function readAxes(macro: string, names: readonly string[]): IPart[][] {
   const data: unknown = JSON.parse(macro);
   if (!data || typeof data !== "object" || !("macrotargets" in data))
-    throw new Error("Missing MPFB2 macrotargets.");
+    throw new Error("Missing HM08 macrotargets.");
   const table: unknown = data.macrotargets;
   if (!table || typeof table !== "object")
-    throw new Error("Invalid MPFB2 macrotargets.");
+    throw new Error("Invalid HM08 macrotargets.");
   return names.map((name: string): IPart[] => {
     const axis: unknown = Object.getOwnPropertyDescriptor(table, name)?.value;
     if (
       !axis || typeof axis !== "object" || !("parts" in axis) || !Array.isArray(axis.parts)
     )
-      throw new Error(`Missing MPFB2 axis ${name}.`);
+      throw new Error(`Missing HM08 axis ${name}.`);
     const parts: IPart[] = axis.parts;
     for (const [i, part] of parts.entries())
       if (
@@ -128,11 +128,11 @@ function readAxes(macro: string, names: readonly string[]): IPart[][] {
         typeof part.high !== "string" ||
         (i > 0 && (part.lowest < parts[i - 1].highest || part.low !== parts[i - 1].high))
       )
-        throw new Error(`Invalid MPFB2 knot in ${name}.`);
+        throw new Error(`Invalid HM08 knot in ${name}.`);
     if (
       !parts.length || parts[0].lowest > 0 || parts[parts.length - 1].highest < 1
     )
-      throw new Error(`Incomplete MPFB2 domain for ${name}.`);
+      throw new Error(`Incomplete HM08 domain for ${name}.`);
     return parts;
   });
 }

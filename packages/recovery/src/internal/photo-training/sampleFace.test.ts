@@ -7,8 +7,8 @@ import { sampleFace } from "./sampleFace";
 
 /**
  * HM08's median lower lip, from the oral fissure's lower margin down to
- * sublabiale: vertex, height and forward position in metres, read from MPFB2
- * d9648f3257a0's CC0 `src/mpfb/data/3dobjs/base.obj`.
+ * sublabiale: vertex, height and forward position in metres, read from the
+ * CC0 HM08 base mesh (`base.obj`).
  */
 const LOWER_LIP: readonly (readonly [number, number, number])[] = [
   [493, 0.66014, 0.15396],

@@ -36,7 +36,7 @@ export async function prepareFaceSampler(
       gunzipSync(await readFile(file)).toString("utf8"),
     );
     if (!delta.offsets.length)
-      throw new Error("Empty MPFB2 facial target " + name);
+      throw new Error("Empty HM08 facial target " + name);
     return delta;
   }
   const axes = await Promise.all(
