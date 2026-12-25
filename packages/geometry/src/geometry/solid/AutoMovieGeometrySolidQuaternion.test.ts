@@ -22,3 +22,32 @@ test("the right operand of a product acts first", (): void => {
   assert.ok(V.distance(Q.rotate(Q.multiply(p, q), v), Q.rotate(p, Q.rotate(q, v))) < 1e-14);
   assert.ok(V.distance(Q.rotate(Q.multiply(q, p), v), Q.rotate(p, Q.rotate(q, v))) > 0.1);
 });
+
+test("handles zero axis, extreme axis scales, large vectors, inverse products and non-mutation", (): void => {
+  assert.deepEqual(Q.fromAxisAngle([0, 0, 0], 90), [0, 0, 0, 1]);
+
+  for (const scale of [1e-200, 1, 1e200]) {
+    const axis: AutoMovieVector3Tuple = [3 * scale, -4 * scale, 12 * scale];
+    const axisBefore: AutoMovieVector3Tuple = [...axis];
+    const q: AutoMovieQuaternionTuple = Q.fromAxisAngle(axis, 90);
+    assert.deepEqual(axis, axisBefore);
+    const norm: number = Math.sqrt(
+      q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3],
+    );
+    assert.ok(Math.abs(norm - 1) <= 1e-14);
+
+    const inv: AutoMovieQuaternionTuple = [-q[0], -q[1], -q[2], q[3]];
+    const id: AutoMovieQuaternionTuple = Q.multiply(q, inv);
+    assert.ok(Math.abs(id[0]) <= 1e-14);
+    assert.ok(Math.abs(id[1]) <= 1e-14);
+    assert.ok(Math.abs(id[2]) <= 1e-14);
+    assert.ok(Math.abs(id[3] - 1) <= 1e-14);
+  }
+
+  const quarterZ: AutoMovieQuaternionTuple = Q.fromAxisAngle([0, 0, 1], 90);
+  const huge: AutoMovieVector3Tuple = [1e307, 0, 1e-320];
+  const turnedHuge: AutoMovieVector3Tuple = Q.rotate(quarterZ, huge);
+  assert.ok(Math.abs(turnedHuge[0]) <= 1e292);
+  assert.ok(Math.abs(turnedHuge[1] - 1e307) <= 1e292);
+  assert.equal(turnedHuge[2], 1e-320);
+});

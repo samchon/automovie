@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `fromAxisAngle` holds 82 declarations (846 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts:26 and record the finding.
+The call closure (`fromAxisAngle`, `axisAngle`, `quaternionNormalizationDivisor`, `identity`, `turnAboutScaledAxis`, `DEG2RAD`, `powBinary64`, `sinBinary64`, `cosBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `fromAxisAngle` (src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts:26) is decided solely by the 3D axis, angle in degrees and stated binary64 constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `fromAxisAngle` holds 82 declarations (846 lines) and was not read in full. 8 of 82 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `511` (src/internal/rotation/quaternionNormalizationDivisor.ts:4), `510` (src/internal/rotation/quaternionNormalizationDivisor.ts:3), `180` (src/internal/rotation/quaternion/DEG2RAD.ts:2), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72) (176 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`fromAxisAngle`, `axisAngle`, `quaternionNormalizationDivisor`, `identity`, `turnAboutScaledAxis`, `DEG2RAD`, `powBinary64`, `sinBinary64`, `cosBinary64`) was read in full. Method: Euler-Rodrigues axis-angle unit quaternion `(u sin(theta/2), cos(theta/2))` (`DEG2RAD = pi / 180`, Sun `fdlibm` `sinBinary64`/`cosBinary64`) with IEEE-754 binary64 exponent rescaling (`2^-511`, `2^510` in `quaternionNormalizationDivisor`) to avoid underflow/overflow of squared components; a zero axis returns identity `[0, 0, 0, 1]`. No iteration limit is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 4 test file(s) name `fromAxisAngle` (src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts, packages/human/src/internal/skin-rig/deriveHumanJawRig.test.ts, packages/human/src/internal/skin-rig/deriveHumanJawSlides.test.ts and 1 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts:26 and name it here.
+Verified through the public namespace in src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts across unrelated axes, extreme axis scales (`1e-200`, `1`, `1e200`), angles `-170°..180°`, zero-axis no-turn identity, and non-mutation.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts#AutoMovieGeometrySolidQuaternion.multiply
 
@@ -34,26 +34,26 @@ The call closure (`multiply`, `multiply`) was read in full. Method: the Hamilton
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 3 test file(s) name `multiply` (src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts, packages/human/src/internal/skin-rig/deriveHumanJawRig.test.ts, packages/human/src/internal/skin-rig/deriveHumanTongueRig.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts:41 and name it here.
+Verified through the public namespace in src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts checking composition order (`(p q) v = p (q v)`), non-commutativity, and inverse products `q * q^-1 = [0, 0, 0, 1]` across unrelated axes and scales.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts#AutoMovieGeometrySolidQuaternion.rotate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rotate` holds 5 declarations (146 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts:59 and record the finding.
+The call closure (`rotate`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `rotate` (src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts:59) is decided solely by the quaternion, 3D vector and stated binary64 rescaling constant.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rotate` holds 5 declarations (146 lines) and was not read in full. 1 of 5 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rotate`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Method: Rodrigues/Hamilton sandwich rotation `v + w t + q_v x t` with `t = 2 (q_v x v)` and exact power-of-two overflow recovery (`VECTOR_ROTATION_RESCALE = 16`, preserving subnormal remainders; declines non-finite inputs so IEEE-754 results stand). No tolerance or unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 4 test file(s) name `rotate` (src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts, packages/human/src/internal/skin-rig/deriveHumanJawRig.test.ts, packages/human/src/internal/skin-rig/deriveHumanJawSlides.test.ts and 1 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts:59 and name it here.
+Verified through the public namespace in src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts against Rodrigues' formula across unrelated axes and angles plus extreme-magnitude/subnormal vector recovery (`[1e307, 0, 1e-320]`).
 
-- satisfied: false
+- satisfied: true

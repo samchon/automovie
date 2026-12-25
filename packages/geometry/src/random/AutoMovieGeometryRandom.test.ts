@@ -206,6 +206,26 @@ describe("AutoMovieGeometryRandom", (): void => {
               throwsError(
                 () => AutoMovieGeometryRandom.createFractalNoise3(seed, 4, 1),
                 ["roughness"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createFractalNoise2(seed, NaN, 0.5),
+                ["octaves"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createFractalNoise3(seed, 1.5, 0.5),
+                ["octaves"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createFractalNoise2(seed, 2, NaN),
+                ["roughness"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createGradientNoise2(seed)(NaN, 0),
+                ["x"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createGradientNoise3(seed)(0, NaN, 0),
+                ["y"],
               )
             );
           },

@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `createFractalNoise2` holds 91 declarations (1133 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/random/AutoMovieGeometryRandom.ts:35 and record the finding.
+The call closure (`createFractalNoise2`, `createFractalNoise2Slope`, `createGradientNoise2Slope`, `admitNoiseOctaves`, `admitNoiseCoordinate`, `fadeGradientNoise`, `createRandom`, `deriveSeed`, `hashFnv1a64`, `philox4x32`, `powBinary64`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `createFractalNoise2` (src/random/AutoMovieGeometryRandom.ts:35) is decided solely by the hex seed, octave count, roughness, 2D coordinates and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `createFractalNoise2` holds 91 declarations (1133 lines) and was not read in full. 10 of 91 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/counter-random/createRandom.ts:16), `16` (src/internal/counter-random/createRandom.ts:16), `0x100000000` (src/internal/counter-random/createRandom.ts:21), `5` (src/internal/counter-random/createRandom.ts:32) (195 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`createFractalNoise2`, `createFractalNoise2Slope`, `createGradientNoise2Slope`, `admitNoiseOctaves`, `admitNoiseCoordinate`, `fadeGradientNoise`, `createRandom`, `deriveSeed`, `hashFnv1a64`, `philox4x32`, `powBinary64`, `cosBinary64`, `sinBinary64`) was read in full. Method: amplitude-normalized multi-octave fractional Brownian motion over 2D Perlin gradient noise (Perlin 2002; quintic fade `6t^5 - 15t^4 + 10t^3` and Quilez gradient-noise derivative formula) with Philox4x32-10 corner streams (Salmon et al. SC11 2011; `4294967296 = 2^32`, `GRADIENT_NOISE_2_BOUND` derived from `2^53` counter capacity) and Sun `fdlibm` `cosBinary64`/`sinBinary64`/`powBinary64`. Refuses non-safe-integer or `< 1` `octaves`, non-finite or out-of-`(0, 1)` `roughness`, and non-finite or out-of-bound coordinates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -22,15 +22,15 @@ Verified through the public namespace in src/random/AutoMovieGeometryRandom.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `createFractalNoise3` holds 90 declarations (1109 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/random/AutoMovieGeometryRandom.ts:51 and record the finding.
+The call closure (`createFractalNoise3`, `createGradientNoise3`, `admitNoiseOctaves`, `admitNoiseCoordinate`, `fadeGradientNoise`, `createRandom`, `deriveSeed`, `hashFnv1a64`, `philox4x32`, `powBinary64`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `createFractalNoise3` (src/random/AutoMovieGeometryRandom.ts:51) is decided solely by the hex seed, octave count, roughness, 3D coordinates and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `createFractalNoise3` holds 90 declarations (1109 lines) and was not read in full. 10 of 90 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/counter-random/createRandom.ts:16), `16` (src/internal/counter-random/createRandom.ts:16), `0x100000000` (src/internal/counter-random/createRandom.ts:21), `5` (src/internal/counter-random/createRandom.ts:32) (194 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`createFractalNoise3`, `createGradientNoise3`, `admitNoiseOctaves`, `admitNoiseCoordinate`, `fadeGradientNoise`, `createRandom`, `deriveSeed`, `hashFnv1a64`, `philox4x32`, `powBinary64`, `cosBinary64`, `sinBinary64`) was read in full. Method: amplitude-normalized multi-octave fractional Brownian motion over 3D Perlin gradient noise (Perlin 2002; quintic fade `6t^5 - 15t^4 + 10t^3`, uniform spherical corner gradients scaled by `2 / sqrt(3)`) with Philox4x32-10 corner streams (Salmon et al. SC11 2011; `4294967296 = 2^32`, `GRADIENT_NOISE_3_BOUND` derived from `2^53` counter capacity) and Sun `fdlibm` `cosBinary64`/`sinBinary64`/`powBinary64`. Refuses non-safe-integer or `< 1` `octaves`, non-finite or out-of-`(0, 1)` `roughness`, and non-finite or out-of-bound coordinates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -42,15 +42,15 @@ Verified through the public namespace in src/random/AutoMovieGeometryRandom.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `createGradientNoise2` holds 52 declarations (716 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/random/AutoMovieGeometryRandom.ts:65 and record the finding.
+The call closure (`createGradientNoise2`, `createGradientNoise2Slope`, `admitNoiseCoordinate`, `fadeGradientNoise`, `createRandom`, `deriveSeed`, `hashFnv1a64`, `philox4x32`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `createGradientNoise2` (src/random/AutoMovieGeometryRandom.ts:65) is decided solely by the hex seed, 2D coordinates and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `createGradientNoise2` holds 52 declarations (716 lines) and was not read in full. 8 of 52 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4294967296` (src/internal/gradient-noise/createGradientNoise2Slope.ts:32), `8` (src/internal/counter-random/createRandom.ts:16), `16` (src/internal/counter-random/createRandom.ts:16), `0x100000000` (src/internal/counter-random/createRandom.ts:21) (142 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`createGradientNoise2`, `createGradientNoise2Slope`, `admitNoiseCoordinate`, `fadeGradientNoise`, `createRandom`, `deriveSeed`, `hashFnv1a64`, `philox4x32`, `cosBinary64`, `sinBinary64`) was read in full. Method: 2D improved Perlin gradient noise (Perlin 2002; quintic fade `6t^5 - 15t^4 + 10t^3` and `sqrt(2)` unit-square normalization) with Philox4x32-10 corner angles (Salmon et al. SC11 2011; `4294967296 = 2^32`, `GRADIENT_NOISE_2_BOUND` within `2^53` counter capacity) and Sun `fdlibm` `cosBinary64`/`sinBinary64`. Refuses non-finite or out-of-bound coordinates; no unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -62,15 +62,15 @@ Verified through the public namespace in src/random/AutoMovieGeometryRandom.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `createGradientNoise3` holds 51 declarations (706 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/random/AutoMovieGeometryRandom.ts:77 and record the finding.
+The call closure (`createGradientNoise3`, `admitNoiseCoordinate`, `fadeGradientNoise`, `createRandom`, `deriveSeed`, `hashFnv1a64`, `philox4x32`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `createGradientNoise3` (src/random/AutoMovieGeometryRandom.ts:77) is decided solely by the hex seed, 3D coordinates and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `createGradientNoise3` holds 51 declarations (706 lines) and was not read in full. 8 of 51 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4294967296` (src/internal/gradient-noise/createGradientNoise3.ts:35), `8` (src/internal/counter-random/createRandom.ts:16), `16` (src/internal/counter-random/createRandom.ts:16), `0x100000000` (src/internal/counter-random/createRandom.ts:21) (141 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`createGradientNoise3`, `admitNoiseCoordinate`, `fadeGradientNoise`, `createRandom`, `deriveSeed`, `hashFnv1a64`, `philox4x32`, `cosBinary64`, `sinBinary64`) was read in full. Method: 3D improved Perlin gradient noise (Perlin 2002; quintic fade `6t^5 - 15t^4 + 10t^3`, uniform spherical gradients scaled by `2 / sqrt(3)`) with Philox4x32-10 corner streams (Salmon et al. SC11 2011; `4294967296 = 2^32`, `GRADIENT_NOISE_3_BOUND` within `2^53` counter capacity) and Sun `fdlibm` `cosBinary64`/`sinBinary64`. Refuses non-finite or out-of-bound coordinates; no unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

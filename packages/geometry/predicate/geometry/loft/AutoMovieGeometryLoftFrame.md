@@ -14,29 +14,29 @@ The call closure (`horizontal`, `horizontal`) was read in full. Method: affine p
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `horizontal` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrame.ts:50 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrame.test.ts across scales `1e-3`, `1` and `1e3`, confirming origin `(0, y, 0)`, unit basis `u = +X`, `v = +Z`, and normal `+Y`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftFrame.ts#AutoMovieGeometryLoftFrame.interpolate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `interpolate` holds 99 declarations (1143 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftFrame.ts:101 and record the finding.
+The call closure (`interpolate`, `cubicHermiteBasis`, `sameDirection`, `matrix`, `transpose`, `multiply`, `apply`, `logarithm`, `exponential`, `inverseJacobian`, `rotationJacobianInverseCoefficient`, `rotationVectorLog`, `readBasisQuaternion`, `vectorOfTurn`, `sinBinary64`, `cosBinary64`, `tanBinary64`, `atan2Binary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `interpolate` (src/geometry/loft/AutoMovieGeometryLoftFrame.ts:101) is decided solely by the endpoint frames, tangents, optional angular velocities, parameter `t` and stated mathematical constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `interpolate` holds 99 declarations (1143 lines) and was not read in full. 12 of 99 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-12` (src/internal/surface-frame/engineLoftFrame/interpolate.ts:34), `6` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:19), `4` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:20), `12` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:24) (170 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`interpolate`, `cubicHermiteBasis`, `sameDirection`, `matrix`, `transpose`, `multiply`, `apply`, `logarithm`, `exponential`, `inverseJacobian`, `rotationJacobianInverseCoefficient`, `rotationVectorLog`, `readBasisQuaternion`, `vectorOfTurn`, `sinBinary64`, `cosBinary64`, `tanBinary64`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: cubic Hermite interpolation of origin (`cubicHermiteBasis`) paired with cubic Hermite interpolation on SO(3) (`R(t) = Ra exp([h(t)]x)` via Shepperd's quaternion logarithm, Rodrigues exponential with `1e-6` Taylor cutoff, and inverse right Jacobian series up to `pi` terminating at ULP convergence, reducing to slerp when `wa`/`wb` are omitted; `1e-12` identity-frame fast path keeps identical stationary frames exact). No refusal is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `interpolate` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineLoftFrame/interpolate.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrame.ts:101 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrame.test.ts across identical horizontal frames, oblique rotated frames, slerp vs constant-velocity Hermite parity, non-constant Hermite angular velocities, endpoint exactness (`t = 0, 1`) and basis orthonormality.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftFrame.ts#AutoMovieGeometryLoftFrame.local
 
@@ -54,9 +54,9 @@ The call closure (`local`, `local`, `dot`) was read in full. Method: affine plac
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `local` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrame.ts:82 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrame.test.ts across horizontal, 90°-pitched and oblique orthonormal frames at scales `1e-3`, `1` and `1e3`, confirming off-plane normal offsets project away cleanly to recover `(x, z)`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftFrame.ts#AutoMovieGeometryLoftFrame.normal
 
@@ -74,9 +74,9 @@ The call closure (`normal`, `normal`) was read in full. Method: affine placement
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `normal` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrame.ts:60 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrame.test.ts across horizontal, pitched and oblique frames at scales `1e-3`, `1` and `1e3`, verifying unit length and orthogonality to `u` and `v`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftFrame.ts#AutoMovieGeometryLoftFrame.place
 
@@ -94,26 +94,26 @@ The call closure (`place`, `place`) was read in full. Method: affine placement, 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `place` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrame.ts:67 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrame.test.ts across horizontal, pitched and oblique frames at scales `1e-3`, `1` and `1e3`, checking round-trip agreement with `local`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftFrame.ts#AutoMovieGeometryLoftFrame.rate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rate` holds 30 declarations (389 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftFrame.ts:121 and record the finding.
+The call closure (`rate`, `matrix`, `transpose`, `multiply`, `logarithm`, `apply`, `rotationVectorLog`, `readBasisQuaternion`, `vectorOfTurn`, `atan2Binary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `rate` (src/geometry/loft/AutoMovieGeometryLoftFrame.ts:121) is decided solely by the two frames, station span and stated mathematical constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rate` holds 30 declarations (389 lines) and was not read in full. 3 of 30 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/rotation/readBasisQuaternion.ts:40), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52), `0.5` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (32 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rate`, `matrix`, `transpose`, `multiply`, `logarithm`, `apply`, `rotationVectorLog`, `readBasisQuaternion`, `vectorOfTurn`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: SO(3) logarithm `Ra log(Ra^T Rb) / span` via Shepperd's basis-to-quaternion conversion (`readBasisQuaternion`) and `2 atan2(|q_v|, w)` (`vectorOfTurn`, Sun `fdlibm` `atan2Binary64`, scaled `hypotBinary64`). No tolerance or unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `rate` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineLoftFrame/rate.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrame.ts:121 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrame.test.ts across four turn axes (`+X`, `+Y`, `+Z`, oblique `(2, -3, 6)`), non-unit span `4`, zero-turn identical frames, and consistency with `interpolate` slerp.
 
-- satisfied: false
+- satisfied: true

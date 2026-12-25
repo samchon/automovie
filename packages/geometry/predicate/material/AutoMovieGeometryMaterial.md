@@ -122,15 +122,15 @@ Verified through the public namespace in src/material/AutoMovieGeometryMaterial.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `proceduralPattern` holds 53 declarations (731 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/material/AutoMovieGeometryMaterial.ts:129 and record the finding.
+The call closure (`proceduralPattern`, `evaluateProceduralPattern`, `clampUnitInterval`, `proceduralFractal`, `proceduralNoise`, `proceduralCells`, `proceduralHash`, `pcg3d`, `fadeGradientNoise`, `lerp`, `hypotBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `proceduralPattern` (src/material/AutoMovieGeometryMaterial.ts:129) is decided solely by the pattern AST, seed, scale, 3D point and stated mathematical constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `proceduralPattern` holds 53 declarations (731 lines) and was not read in full. 8 of 53 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4294967296` (src/internal/procedural-material/evaluateProceduralPattern.ts:51), `0x9e3779b9` (src/internal/procedural-material/proceduralHash.ts:10), `15` (src/internal/procedural-material/proceduralNoise.ts:28), `8` (src/internal/procedural-material/proceduralNoise.ts:32) (132 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`proceduralPattern`, `evaluateProceduralPattern`, `clampUnitInterval`, `proceduralFractal`, `proceduralNoise`, `proceduralCells`, `proceduralHash`, `pcg3d`, `fadeGradientNoise`, `lerp`, `hypotBinary64`, `sinBinary64`) was read in full. Method: recursive pattern-node evaluator dividing coordinates by `surface.scale` and clamping to `[0, 1]` over algebraic nodes (`constant`, `coordinate`, `sum`, `product`, `minimum`, `maximum`, `length` via scaled `hypotBinary64`, `floor`, `sine` via `sinBinary64`, piecewise-linear `ramp`), 3D Perlin gradient noise/fBm (Perlin 2002), 3D Worley cellular distances (Worley 1996) and PCG3D lattice hashing (Jarzynski & Olano 2020; `4294967296 = 2^32`, golden-ratio salt `0x9e3779b9`). No tolerance or unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -162,15 +162,15 @@ Verified through the public namespace in src/material/AutoMovieGeometryMaterial.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `sampleProceduralSurface` holds 60 declarations (868 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/material/AutoMovieGeometryMaterial.ts:186 and record the finding.
+The call closure (`sampleProceduralSurface`, `samplePoint`, `proceduralPieceOffset`, `proceduralPattern`, `evaluateProceduralPattern`, `cosBinary64`, `sinBinary64`, `hypotBinary64`, `hashFnv1a32`, `pcg3d`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `sampleProceduralSurface` (src/material/AutoMovieGeometryMaterial.ts:186) is decided solely by the surface record, sampling mode (`object` or `piece`), coordinates and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `sampleProceduralSurface` holds 60 declarations (868 lines) and was not read in full. 9 of 60 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `180` (src/internal/procedural-material/samplePoint.ts:23), `48` (src/internal/procedural-material/proceduralPieceOffset.ts:18), `4294967296` (src/internal/procedural-material/proceduralPieceOffset.ts:21), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36) (137 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`sampleProceduralSurface`, `samplePoint`, `proceduralPieceOffset`, `proceduralPattern`, `evaluateProceduralPattern`, `cosBinary64`, `sinBinary64`, `hypotBinary64`, `hashFnv1a32`, `pcg3d`) was read in full. Method: affine 2D UV rotation/scaling/tiling (`-rotationDeg * pi / 180` via Payne-Hanek/Sun `fdlibm` `cosBinary64`/`sinBinary64`) plus deterministic FNV-1a/PCG3D module-piece offset (`SPREAD = 64`, `4294967296 = 2^32`, domain tag `48`), evaluated through `proceduralPattern` (Perlin 2002, Worley 1996, Jarzynski & Olano 2020) and linearly interpolated across colour, roughness and relief endpoints. No tolerance or unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

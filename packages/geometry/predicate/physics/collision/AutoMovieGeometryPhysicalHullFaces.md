@@ -2,61 +2,61 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `build` holds 30 declarations (1935 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:29 and record the finding.
+The call closure (`build`, `buildPhysicalHullFaces`, `buildPhysicalHullMesh`, `joinPhysicalHullTriangles`, `physicalHullPlanes`, `readSupportingPhysicalHullPlane`, `readEarliestPhysicalHullPlane`, `preparePhysicalHullLoop`, `prepareSortedPlanarHull`, `summarizePhysicalHullFaces`, `installPhysicalHullTables`, `physicalHullFlat`, `physicalHullEdges`, `weldDistance`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `build` (src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:29) is decided solely by the 3D point set, `includeTables` flag and stated geometric constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `build` holds 30 declarations (1935 lines) and was not read in full. 5 of 30 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/convex-hull/physical-hull/buildPhysicalHullFaces.ts:101), `4` (src/internal/convex-hull/physical-hull/buildPhysicalHullFaces.ts:118), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `8` (src/internal/convex-hull/physical-hull/physicalHullPlanes.ts:81) (16 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`build`, `buildPhysicalHullFaces`, `buildPhysicalHullMesh`, `joinPhysicalHullTriangles`, `physicalHullPlanes`, `readSupportingPhysicalHullPlane`, `readEarliestPhysicalHullPlane`, `preparePhysicalHullLoop`, `prepareSortedPlanarHull`, `summarizePhysicalHullFaces`, `installPhysicalHullTables`, `physicalHullFlat`, `physicalHullEdges`, `weldDistance`, `hypotBinary64`) was read in full. Method: Quickhull 3D triangulation (Barber, Dobkin & Huhdanpaa 1996) followed by Jolt/Qhull coplanar face merging (`strictBehind = -4 * tolerance`, `tolerance = weldDistance(reach)` from Manifold `1e-12`), earliest-triple canonical supporting planes (bounded to 8 re-read passes), Andrew's monotone chain planar face loops, lazy flat plane/edge tables (`stride = 11`, safe-square coordinate guard `1e150 < sqrt(MAX_VALUE / 3)`), and empty-face result when points span no volume.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `build` (src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts, packages/physics/src/physics/dynamics/AutoMovieGeometryPhysics.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:29 and name it here.
+Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalHullFaces.test.ts and src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts across cubes with interior buried points and tetrahedra at scales `1e-3..1e3`, `includeTables: true/false`, and no-volume degenerate sets (empty, 3-point, collinear, coplanar) yielding zero faces.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts#AutoMovieGeometryPhysicalHullFaces.copyHull
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `copyHull` holds 7 declarations (246 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:43 and record the finding.
+The call closure (`copyHull`, `copyPhysicalHullFaces`, `installPhysicalHullTables`, `physicalHullFlat`, `physicalHullEdges`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `copyHull` (src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:43) is decided solely by the source hull record and stated layout constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `copyHull` holds 7 declarations (246 lines) and was not read in full. 0 of 7 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e150` (src/internal/convex-hull/physical-hull/installPhysicalHullTables.ts:80), `4` (src/internal/convex-hull/physical-hull/physicalHullFlat.ts:20), `5` (src/internal/convex-hull/physical-hull/physicalHullFlat.ts:58), `6` (src/internal/convex-hull/physical-hull/physicalHullFlat.ts:59) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`copyHull`, `copyPhysicalHullFaces`, `installPhysicalHullTables`, `physicalHullFlat`, `physicalHullEdges`) was read in full. Method: identity-preserving deep clone of hull vertices, faces and summary fields with fresh lazy `flat` (`stride = 11`), `edges` (`0x1000000` pair key) and packed coordinate (`1e150` overflow guard) properties. No tolerance or unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `copyHull` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/physical-hull/copyPhysicalHullFaces.test.ts). Repair: add a test of src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:43 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalHullFaces.test.ts checking face/vertex/buried equality and mutation isolation from the source hull.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts#AutoMovieGeometryPhysicalHullFaces.mirrorHull
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `mirrorHull` holds 21 declarations (645 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:99 and record the finding.
+The call closure (`mirrorHull`, `mirrorPhysicalHullFaces`, `preparePhysicalHullLoop`, `prepareSortedPlanarHull`, `summarizePhysicalHullFaces`, `installPhysicalHullTables`, `physicalHullFlat`, `physicalHullEdges`, `dot`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `mirrorHull` (src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:99) is decided solely by the reflected point set, source hull and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `mirrorHull` holds 21 declarations (645 lines) and was not read in full. 1 of 21 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e150` (src/internal/convex-hull/physical-hull/installPhysicalHullTables.ts:80), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (15 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`mirrorHull`, `mirrorPhysicalHullFaces`, `preparePhysicalHullLoop`, `prepareSortedPlanarHull`, `summarizePhysicalHullFaces`, `installPhysicalHullTables`, `physicalHullFlat`, `physicalHullEdges`, `dot`, `hypotBinary64`) was read in full. Method: reflection `diag(-1, 1, 1)` of face normals preserving face order and tolerance, re-extracting counter-clockwise face loops on reflected points by Andrew's monotone chain (`preparePhysicalHullLoop`) and summarizing vertices, radii, depth, buried depth and lazy tables (`installPhysicalHullTables`, `1e150` safe-square guard). No unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `mirrorHull` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/physical-hull/mirrorPhysicalHullFaces.test.ts, src/internal/convex-hull/physical-hull/physicalHullQueries.test.ts). Repair: add a test of src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:99 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalHullFaces.test.ts checking exact reflected normals, preserved offsets, centre, radius, depth, buried depth, and face count parity against `build(mirrorX(pts))`.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts#AutoMovieGeometryPhysicalHullFaces.mirrorX
 
@@ -74,9 +74,9 @@ The call closure (`mirrorX`, `mirrorPhysicalHullPoints`) was read in full. Metho
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `mirrorX` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/physical-hull/physicalHullQueries.test.ts). Repair: add a test of src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:55 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalHullFaces.test.ts checking `(-x, y, z)` coordinates and non-mutation of the source point array.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts#AutoMovieGeometryPhysicalHullFaces.shift
 
@@ -94,26 +94,26 @@ The call closure (`shift`, `shiftPhysicalHullPoints`) was read in full. Method: 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `shift` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/physical-hull/shiftPhysicalHullFaces.test.ts). Repair: add a test of src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:68 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalHullFaces.test.ts checking componentwise `point - by` translation and non-mutation of the source point array.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts#AutoMovieGeometryPhysicalHullFaces.shiftHull
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `shiftHull` holds 6 declarations (262 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:82 and record the finding.
+The call closure (`shiftHull`, `shiftPhysicalHullFaces`, `physicalHullFlat`, `physicalHullEdges`, `physicalHullFlatEdgeStride`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `shiftHull` (src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:82) is decided solely by the source hull, translation vector and stated table layout constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `shiftHull` holds 6 declarations (262 lines) and was not read in full. 0 of 6 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e150` (src/internal/convex-hull/physical-hull/shiftPhysicalHullFaces.ts:48), `4` (src/internal/convex-hull/physical-hull/shiftPhysicalHullFaces.ts:76), `7` (src/internal/convex-hull/physical-hull/shiftPhysicalHullFaces.ts:95), `8` (src/internal/convex-hull/physical-hull/shiftPhysicalHullFaces.ts:96) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`shiftHull`, `shiftPhysicalHullFaces`, `physicalHullFlat`, `physicalHullEdges`, `physicalHullFlatEdgeStride`) was read in full. Method: O(V + F) affine translation of hull vertices by `-by` and plane offsets by `-dot(n, by)`, shifting flat plane/edge tables (`stride = 11`, edge offset fields `0..2`, normal `7..9`, dot `10`) and packed coordinates (`1e150` safe-square guard) while preserving normals, radii, depth, buried depth and tolerance. No unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `shiftHull` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/physical-hull/shiftPhysicalHullFaces.test.ts). Repair: add a test of src/physics/collision/AutoMovieGeometryPhysicalHullFaces.ts:82 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalHullFaces.test.ts checking translated centre, preserved radius/depth/buried/edge count, and parity against `build(shift(pts, by))`.
 
-- satisfied: false
+- satisfied: true

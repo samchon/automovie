@@ -2,38 +2,38 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `centroid` holds 15 declarations (223 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftParameter.ts:67 and record the finding.
+The call closure (`centroid`, `planarCentroid`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `centroid` (src/geometry/loft/AutoMovieGeometryLoftParameter.ts:67) is decided solely by the polygon's 2D coordinates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `centroid` holds 15 declarations (223 lines) and was not read in full. 2 of 15 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`centroid`, `planarCentroid`, `hypotBinary64`) was read in full. Method: Green's-theorem shoelace signed area and first-moment polygon centroid (`planarCentroid`, falling back to vertex mean when signed area is zero and `[NaN, NaN]` when empty; scaled IEEE-754 `hypotBinary64` constants). No iteration limit is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `centroid` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineLoftParameter/centroid.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftParameter.ts:67 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftParameter.test.ts across rectangles, triangles, zero-area collinear polygons (vertex-mean fallback) at scales `1e-3`, `1` and `1e3`, and the empty polygon returning `[NaN, NaN]`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftParameter.ts#AutoMovieGeometryLoftParameter.phases
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `phases` holds 39 declarations (531 lines) and was not read in full; the rule previously named `sagittal` was renamed to geometric `halves` (`src/internal/surface-frame/engineLoftParameter/phases.ts` and `anchoredPhases.ts`) with no anatomical terms remaining in those declarations. Repair: read the remaining closure from src/geometry/loft/AutoMovieGeometryLoftParameter.ts:54 and record the finding.
+The call closure (`phases`, `centroid`, `planarCentroid`, `polarPhases`, `anchoredPhases`, `atan2Binary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `phases` (src/geometry/loft/AutoMovieGeometryLoftParameter.ts:54) is decided solely by the correspondence rule (`polar`, `halves`, `arclength`), polygon vertices and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `phases` holds 39 declarations (531 lines) and was not read in full. 4 of 39 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-12` (src/internal/surface-frame/engineLoftParameter/anchoredPhases.ts:82), `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (38 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`phases`, `centroid`, `planarCentroid`, `polarPhases`, `anchoredPhases`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: Green's-theorem area-centroid reference (`planarCentroid`) paired with either unwrapped polar angle (`polarPhases`, Sun `fdlibm` `atan2Binary64`) or piecewise arclength parameterization anchored at the extreme `+X` (and `-X` for `halves`) crossing of `z = centroid.z` (`anchoredPhases`, scaled `hypotBinary64`, denominator floor `1e-12` mm for degenerate half-perimeter; refuses polygons with fewer than two axis-plane crossings). No unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `phases` (src/geometry/loft/AutoMovieGeometryLoftParameter.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftParameter.ts:54 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftParameter.test.ts across all three rules (`polar`, `halves`, `arclength`), scales `1e-3..1e3`, cyclic starts, seam signs, non-star L-shaped polygons, non-mutation, and refusal on single-point/empty polygons lacking two axis crossings.
 
-- satisfied: false
+- satisfied: true

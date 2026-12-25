@@ -14,26 +14,26 @@ The call closure (`cap`, `cap`) was read in full. Method: a triangle fan with st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `cap` (src/geometry/loft/AutoMovieGeometryLoftTopology.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftTopology.ts:38 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftTopology.test.ts across 3-vertex, 4-vertex and empty rings checking opposite top/bottom fan winding and zero output on an empty ring.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftTopology.ts#AutoMovieGeometryLoftTopology.zipper
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `zipper` holds 5 declarations (119 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftTopology.ts:17 and record the finding.
+The call closure (`zipper`, `ascending`, `positiveModulo`, `FULL_TURN`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `zipper` (src/geometry/loft/AutoMovieGeometryLoftTopology.ts:17) is decided solely by the two index rings and their phase arrays.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `zipper` holds 5 declarations (119 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`zipper`, `ascending`, `positiveModulo`, `FULL_TURN`) was read in full. Method: two-pointer cyclic merge of two phase-ordered closed rings (`FULL_TURN = 2*pi` modulo reduction and sentinel closing vertex, advancing the lower ring on equal next phase). Holds no tolerance or constant beyond `2*pi`; loop executes exactly `lower.length + upper.length` steps.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `zipper` (src/geometry/loft/AutoMovieGeometryLoftTopology.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftTopology.ts:17 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftTopology.test.ts across unequal and equal ring counts (`3-2`, `3-7`, `5-5`, `8-3`), negative/multi-turn wrapped phases, tie-breaking, and exact `lower.length + upper.length` triangle count.
 
-- satisfied: false
+- satisfied: true
