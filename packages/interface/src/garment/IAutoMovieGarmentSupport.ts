@@ -37,6 +37,26 @@ export interface IAutoMovieGarmentSupport {
    */
   readonly fastened?: readonly string[];
 
-  /** Gravity in which it comes to rest, metres per second squared. Absent: standard gravity, downward. */
+  /** Gravity in which it hangs, metres per second squared. Absent: standard gravity, downward. */
   readonly gravity?: IAutoMovieVector3;
+
+  /**
+   * Seconds that the cloth moves at most until it is worn. It ends sooner when nothing moves any more, and what still
+   * moves then is told as a warning.
+   */
+  readonly moves?: {
+    /**
+     * While stitches draw open seams together. Absent: a quarter of a second.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly stitches?: number;
+
+    /**
+     * While folds and hems fall under the weight. Absent: half a second.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly weight?: number;
+  };
 }

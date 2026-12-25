@@ -21,6 +21,7 @@ import { readGarmentNear } from "./readGarmentNear";
  * @param solids What it lies on, raised by `raiseObstacles`.
  * @param levels Points that stay at a height of the wearer's frame, whichever way the weight acts.
  * @param stitches Pairs of points that are drawn together.
+ * @param seconds How long it moves at most, the time included in which its holds shut.
  */
 export function requestGarment(
   sheet: IAutoMovieRigLooseSheet,
@@ -29,6 +30,7 @@ export function requestGarment(
   levels: readonly IGarmentLevel[],
   stitches: readonly (readonly [number, number])[],
   gravity: IAutoMovieVector3,
+  seconds?: number,
 ): AutoMoviePhysicsLooseSimulation.IProps {
   /** What rests on something keeps so much more, since it is known to within so much. */
   const near: number = readGarmentNear(thickness);
@@ -44,6 +46,7 @@ export function requestGarment(
   function pointOf(point: number): AutoMoviePhysicsLooseSimulation.IEnd {
     return { type: "points", body: CLOTH, part: 0, points: Uint32Array.of(point), weights: Float64Array.of(1) };
   }
+  const closes: number = seconds === undefined ? DRAWN : Math.min(DRAWN, seconds / 2);
   const slides = { type: "meets", friction: 0, restitution: 0 } as const;
   return {
     bodies: [{ body: CLOTH, rig: rigOf(cloth), loose: [0], shape: [], pieces: {
@@ -55,12 +58,12 @@ export function requestGarment(
     ],
     holds: [
       ...stitches.map(([a, b], index): AutoMoviePhysicsLooseSimulation.IHold => ({
-        statement: index, during: always, a: pointOf(a), b: pointOf(b), directions: EVERY, turns: false, closes: DRAWN, breaks: null,
+        statement: index, during: always, a: pointOf(a), b: pointOf(b), directions: EVERY, turns: false, closes, breaks: null,
       })),
       ...levels.map(({ particle, height }, index): AutoMoviePhysicsLooseSimulation.IHold => ({
         statement: stitches.length + index, during: always, a: pointOf(particle),
         b: { type: "link", body: WORLD, link: 0, at: { position: { x: 0, y: height, z: 0 }, rotation: STILL } },
-        directions: UP, turns: false, closes: DRAWN, breaks: null,
+        directions: UP, turns: false, closes, breaks: null,
       })),
     ],
     contacts: [{ body: WORLD, link: null, loose: null }, part].map((other, index) => ({
@@ -72,7 +75,8 @@ export function requestGarment(
     tolerance: { distance: near, angle: TURN, time: SECONDS.end },
     interval: SECONDS,
     start: "settled",
-    // The way to the rest ends by itself, so nothing has to be cut off.
+    ...(seconds !== undefined && { settling: stitches.length + levels.length > 0 ? seconds - closes : seconds }),
+    // The time to settle is bounded, so nothing has to be cut off.
     most: Infinity,
   };
 }
@@ -83,8 +87,8 @@ const [CLOTH, WORLD]: readonly [number, number] = [0, 1];
 /** Degrees that nobody sees at a cloth. A guess. */
 const TURN: number = 1;
 
-/** Seconds in which stitches are drawn together, before everything rests. Nobody sees that time. */
-const DRAWN: number = 1;
+/** Seconds in which stitches are drawn together, before everything rests. Nobody sees that time. A guess. */
+const DRAWN: number = 1 / 8;
 
 /** The one frame that is played behind the rest. */
 const SECONDS = { start: 0, end: 1 / 60 } as const;

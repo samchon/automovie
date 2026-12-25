@@ -1,6 +1,8 @@
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
+import { MOVES } from "./MOVES";
 import { WATCHED } from "./WATCHED";
 import { boundPoints } from "./boundPoints";
 import { carrySpeeds } from "./carrySpeeds";
@@ -23,6 +25,9 @@ import { turnMarks } from "./turnMarks";
  * Let everything come to rest while what leads stands as it does at the first second, and
  * give each part the speed of what holds it.
  *
+ * Cords and bodies on joints are waited for until they rest within the tolerance. Sheets and volumes get a stated short time,
+ * since each of their small steps costs far more and a fold that still creeps is not seen.
+ *
  * What does not come to rest begins as it stands after the time to settle. If it went farther than its own size it goes
  * on for ever, so it begins where it was laid.
  */
@@ -42,7 +47,8 @@ export function settleLoose(
     readBase(moving, bases, start),
   );
   const size: number = readSize(one);
-  const longest: number = readLongest(one, size);
+  const bound: ILooseSettling = boundRest(one, size);
+  const { longest } = bound;
   const span: ILooseSpan = prepareSpan(one, start, start + longest, laid);
   const wide: Float64Array = fitReach(one, span, laid, [start]);
   const begin: ILooseState = {
@@ -52,16 +58,16 @@ export function settleLoose(
     laps: turnLaps(one, span, laid, start, true),
   };
 
-  const { state: found, moves, frames } = comeToRest(
+  const { state: found, moves, since, frames } = comeToRest(
     one,
     span,
     begin,
     start,
-    longest,
+    bound,
     budget,
   );
   // Without a rest all of them count.
-  tellFaults(one, frames, moves === null ? found.since : -Infinity);
+  tellFaults(one, frames, moves === null ? since : -Infinity);
   const gone: boolean = moves !== null && measureApart(one, found, laid) > size;
   if (moves !== null)
     report.tell("undecided", moves, `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
@@ -90,25 +96,37 @@ export function settleLoose(
   };
 }
 
-/** Seconds that everything gets to settle, however small it is, once all holds are shut and before the rest is watched. */
+/** Seconds that cords and bodies get to settle, however small they are, once all holds are shut and before the rest is watched. */
 const LEAST: number = 1;
+
+/** Seconds that sheets and volumes get where none are stated, 480 small steps. A guess: a hem falls by more than a metre in it. */
+const HANGS: number = 1 / 2;
+
+/** Seconds over which a sheet or a volume must have stayed. A guess. */
+const STAYS: number = 1 / 8;
+
+/** Share of the size of the largest part that a point of a sheet or a volume may go in that time, a millimetre of a garment. A guess. */
+const CREEPS: number = 1 / 1_000;
 
 /** How often the largest part may fall by its own size before nothing has settled. One metre does so in about three seconds. */
 const FALLS: number = 7;
 
 /**
- * Read how many seconds everything gets until it has rested: those in which the holds shut, those to settle by the time
- * in which its largest part falls by its own size, and those over which the rest is watched.
+ * Read what counts as rest and how many seconds everything gets for it: those in which the holds shut and those to settle.
+ * Without a sheet or a volume the latter follow from the time in which the largest part falls by its own size, and those over
+ * which the rest is watched come on top.
  */
-function readLongest(
-  { holds, props: { gravity } }: Pick<ILooseCase, "holds" | "props">,
+function boundRest(
+  { holds, meshes, distance, props: { gravity, settling } }: Pick<ILooseCase, "holds" | "meshes" | "distance" | "props">,
   size: number,
-): number {
+): ILooseSettling {
+  const shuts: number = holds.reduce((most, { closes }) => Math.max(most, closes ?? 0), 0);
+  if (meshes) return { shuts, longest: shuts + (settling ?? HANGS), way: CREEPS * size, lasts: STAYS };
   const pull: number = Math.sqrt(
     gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
   );
-  const shuts: number = holds.reduce((most, { closes }) => Math.max(most, closes ?? 0), 0);
-  return shuts + (pull === 0 ? LEAST : Math.max(LEAST, FALLS * Math.sqrt((2 * size) / pull))) + WATCHED;
+  const settles: number = pull === 0 ? LEAST : Math.max(LEAST, FALLS * Math.sqrt((2 * size) / pull));
+  return { shuts, longest: shuts + settles + WATCHED, way: MOVES * distance, lasts: WATCHED };
 }
 
 /** Read the size of the largest part, metres. A cord has its length, and bodies on joints all of theirs together. */

@@ -10,7 +10,7 @@ export interface IAutoMovieGarmentSolver {
   /**
    * Settle the pieces on their wearer.
    *
-   * A garment that does not fit or does not come to rest has its best places beside what is wrong with it. `null` is
+   * A garment that does not fit has its best places beside what is wrong with it. `null` is
    * left for one that is only cut and not sewn.
    */
   wear(

@@ -46,6 +46,24 @@ test("a patch comes to rest on what lies below it, at the distance that it keeps
   }
 });
 
+test("a garment that finds nothing to hang on is given with a warning that tells how fast it moves", (): void => {
+  const away = { ...block, positions: block.positions.map((value, k) => (k % 3 === 1 ? value - 10 : value)) };
+  const result = wearGarment(patch, { ...support, wearer: away }, left);
+  assert.ok(result.success, result.success ? "" : result.errors[0]!.reason);
+  assert.equal(result.value.positions.length, 15);
+  assert.ok(result.warnings?.some(({ severity, reason }) => severity === "warning" && /metres per second/u.test(reason)));
+});
+
+test("a time to hang that is stated bounds the way of the cloth, and one of nothing is told", (): void => {
+  const away = { ...block, positions: block.positions.map((value, k) => (k % 3 === 1 ? value - 10 : value)) };
+  // In a twentieth of a second it falls by about 12 mm, less than its size, so it is given as it stands then.
+  const { value } = wearGarment(patch, { ...support, wearer: away, moves: { weight: 0.05 } }, left);
+  assert.ok(value);
+  const fallen: number = 0.02 - value.positions[13]!;
+  assert.ok(fallen > 0.005 && fallen < 0.02, `${fallen}`);
+  assert.ok(told(patch, { moves: { stitches: 0 } }).includes("moves.stitches"));
+});
+
 test("a garment that closes asks which closures are shut, and is worn all the same", (): void => {
   const closed: IAutoMovieGarmentCut = {
     ...patch,

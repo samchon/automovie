@@ -15,7 +15,7 @@ import { requestGarment } from "./requestGarment";
 import { writeGarmentSheet } from "./writeGarmentSheet";
 
 /**
- * Let a cloth, sewn or still in pieces, come to rest on what it is worn on.
+ * Let a cloth, sewn or still in pieces, hang on what it is worn on for a short bounded time.
  *
  * What is stitched is drawn together and what is held stays at its level, both only as far as the cloth and
  * what lies below admit.
@@ -24,6 +24,7 @@ import { writeGarmentSheet } from "./writeGarmentSheet";
  * @param start World `XYZ` triples per particle.
  * @param obstacles What the cloth lies on, each with the least distance that its middle keeps.
  * @param stitches Pairs of particles that are drawn together.
+ * @param seconds How long it moves at most.
  * @returns The places per particle, with everything that was found on the way.
  */
 export function settleGarment(
@@ -35,6 +36,7 @@ export function settleGarment(
   levels: readonly IGarmentLevel[],
   stitches: readonly (readonly [number, number])[],
   gravity: IAutoMovieVector3,
+  seconds: number,
 ): IAutoMovieStagingResult<Float64Array, Float64Array> {
   const sheet: IAutoMovieRigLooseSheet = writeGarmentSheet(
     cut,
@@ -53,6 +55,7 @@ export function settleGarment(
       levels,
       stitches,
       gravity,
+      seconds,
     ),
   );
   const places: Float64Array = answer.value.end[0]?.places.slice() ?? start;

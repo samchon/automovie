@@ -32,14 +32,18 @@ import { settleGarment } from "./settleGarment";
 import { suspendGarment } from "./suspendGarment";
 import { wrapGarment } from "./wrapGarment";
 
+/** Seconds that a cloth moves at most, 240 small steps for open stitches and 480 under its weight. Guesses. */
+const MOVES = { stitches: 1 / 4, weight: 1 / 2 } as const;
+
 /**
- * Sew a cut garment around its support and let it come to rest there.
+ * Sew a cut garment around its support and let it hang there.
  *
  * A piece that names a part of its wearer starts round it, and any other flat where it stands. Where the seams do not
- * meet so, stitches draw them together before the weight acts, and the vertices join once the cloth rests so. Then the
- * whole cloth settles under its weight.
+ * meet so, stitches draw them together before the weight acts, and the vertices join. So laid, the garment has its shape
+ * already. It then hangs under its weight for a short bounded time, which lays its folds and lets its hems fall.
  *
- * What is stated wrongly, does not fit or does not come to rest is told, and the garment is worn as well as it can be.
+ * What is stated wrongly or does not fit is told, and the garment is worn as well as it can be. That it still moves, still
+ * crosses itself or was not known to within the tolerance on the way is told as a warning beside it.
  *
  * @param left Unit level vector toward the wearer's left.
  * @param under Garments that already lie at rest below this one, each a fixed
@@ -62,6 +66,9 @@ export function wearGarment(
   function tell(axis: string, value: unknown, reason: string, fix?: string): void {
     errors.push(createGarmentError(cut, axis, value, reason, fix));
   }
+  function warn(axis: string, value: unknown, reason: string, fix?: string): void {
+    warnings.push({ ...createGarmentError(cut, axis, value, reason, fix), severity: "warning" });
+  }
   if (!topology) {
     tell("density", cut.density, "the pieces are cut and never sewn");
     return { success: false, value: null, errors };
@@ -83,6 +90,14 @@ export function wearGarment(
   for (const id of fastened ?? [])
     if (!cut.closures.some((closure) => closure.id === id))
       tell("fastened", id, "a shut closure is one of the cut's");
+
+  const moves: Record<keyof typeof MOVES, number> = { ...MOVES };
+  for (const key of ["stitches", "weight"] as const) {
+    const stated: number | undefined = support.moves?.[key];
+    if (stated === undefined) continue;
+    if (stated > 0 && stated < Infinity) moves[key] = stated;
+    else tell(`moves.${key}`, stated, `a cloth moves for a time above 0, so ${MOVES[key]} seconds are taken`);
+  }
 
   const rings: ReadonlyMap<string, IGarmentRing> = new Map(Object.entries(wearer.rings ?? {}).flatMap(([name, ring]) => {
     const prepared: IGarmentRing | null = prepareGarmentRing(ring);
@@ -119,7 +134,8 @@ export function wearGarment(
     apart: 2 * fabric.thickness,
   });
   const start: Float64Array = closeGarmentSeams(topology, draw(topology));
-  freeGarmentStart(topology, start, surfaces, fabric.thickness, gap);
+  if (freeGarmentStart(topology, start, surfaces, fabric.thickness, gap))
+    warn("at", at, "the laid cloth still crosses itself where it begins to hang", "Place its pieces farther apart.");
   const settled: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
     cut,
     topology,
@@ -129,11 +145,11 @@ export function wearGarment(
     levels,
     listGarmentTies(topology, fastened),
     gravity ?? Gravity.down(),
+    moves.weight,
   );
   if (!settled.success)
-    for (const { value, reason, fix } of settled.errors) tell("at", value, reason, fix);
-  for (const { value, reason, fix } of settled.warnings ?? [])
-    warnings.push({ ...createGarmentError(cut, "at", value, reason, fix), severity: "warning" });
+    for (const { kind, value, reason, fix } of settled.errors) (kind === "undecided" ? warn : tell)("at", value, reason, fix);
+  for (const { value, reason, fix } of settled.warnings ?? []) warn("at", value, reason, fix);
 
   const positions: Float64Array = settled.value;
   const { extension, place, yarns } = measureGarmentExtension(topology, pattern, positions);
@@ -187,6 +203,7 @@ export function wearGarment(
           : suspendGarment(sewn, placed),
       open.stitches,
       { x: 0, y: 0, z: 0 },
+      moves.stitches,
     ).value;
     const widest = measureGarmentOpening(open.topology, open.stitches, drawn);
     // Contact keeps the two sides of a seam as far apart as their cloth is thick, until they are one.

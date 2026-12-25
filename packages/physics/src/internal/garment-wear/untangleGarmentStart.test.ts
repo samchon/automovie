@@ -48,10 +48,16 @@ test("a corner of a cloth that passes through another sheet comes back out, and 
     });
   };
   assert.equal(new Set(side()).size, 2);
-  untangleGarmentStart({
-    points, faces, thickness, clear: () => {},
-  });
+  assert.equal(untangleGarmentStart({ points, faces, thickness, clear: () => {} }), false);
   assert.equal(new Set(side()).size, 1);
+});
+
+test("a cloth that is always put back where it crossed is told to cross still", (): void => {
+  const lower = sheet((x, y) => [x, 0, y]);
+  const upper = sheet((x, y) => [x + 0.003, 0.15 * (x + y) - 0.005, y + 0.004], lower.points.length);
+  const points: Float64Array = Float64Array.from([...lower.points, ...upper.points].flat());
+  const laid: Float64Array = points.slice();
+  assert.equal(untangleGarmentStart({ points, faces: [...lower.faces, ...upper.faces], thickness: 0.001, clear: () => points.set(laid) }), true);
 });
 
 test("two sheets that lie too close move apart until the cloth fits between them", (): void => {

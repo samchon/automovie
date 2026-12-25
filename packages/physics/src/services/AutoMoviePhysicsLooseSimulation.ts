@@ -76,6 +76,14 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly start: "settled" | readonly IState[];
 
     /**
+     * Seconds that sheets and volumes get at most to settle, once all holds are shut. They then begin as they stand, which
+     * is told. By default half a second. Cords and bodies on joints are waited for by their own fall.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly settling?: number;
+
+    /**
      * Counted operations after which everything stands where it then is, which is told. A
      * clock is never asked, so every machine ends at the same place.
      *

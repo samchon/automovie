@@ -9,10 +9,10 @@ import type { ILooseFrame } from "./ILooseFrame";
  */
 export function tellFaults(
   { report, distance }: ILooseCase,
-  frames: readonly ILooseFrame[],
+  frames: readonly Pick<ILooseFrame, "start" | "end" | "fault">[],
   rested: number | null = null,
 ): void {
-  const all: readonly ILooseFrame[] = frames.filter(
+  const all = frames.filter(
     ({ fault, end }) => fault !== null && (rested === null || fault.passes || end > rested),
   );
   if (all.length === 0) return;
