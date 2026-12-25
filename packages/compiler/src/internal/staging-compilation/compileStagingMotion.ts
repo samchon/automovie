@@ -10,6 +10,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedState,
   IAutoMovieStaging,
+  IAutoMovieStagingBody,
   IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -29,7 +30,6 @@ import { continueStaging } from "./continueStaging";
 import { playStagingMotion } from "./playStagingMotion";
 import { resolveDemand } from "./resolveDemand";
 import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
-import { tellWorn } from "./tellWorn";
 
 /**
  * Compile one staging into its playable motion and deferred report basis,
@@ -47,9 +47,13 @@ export function compileStagingMotion(props: {
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
     options?: AutoMovieCompilerRigReading.IOptions,
   ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
-  readonly isWornBy?: Parameters<typeof tellWorn>[2];
+  readonly inspect?: (played: {
+    readonly bodies: readonly IAutoMovieStagingBody[];
+    readonly motion: IAutoMovieStagedMotion;
+    readonly timed: AutoMovieKinematicsStepPlaying.IDrawn["timed"];
+  }) => readonly AutoMovieKinematicsStepPlaying.IFinding[];
 }): IAutoMovieStagingResult<IPlayedStaging, IPlayedStaging | null> {
-  const { passes, demand, isWornBy = (): boolean => false } = props;
+  const { passes, demand, inspect } = props;
   const resolvedDemand = resolveDemand(demand);
   const stagingInput: IAutoMovieStaging = resolvedDemand.applyToStaging(
     props.staging,
@@ -80,22 +84,22 @@ export function compileStagingMotion(props: {
   );
   if (played.success) {
     const { staging } = played.value.timed ?? { staging: whole };
-    const worn: readonly AutoMovieKinematicsStepPlaying.IFinding[] = declare(
-      staging,
-      tellWorn(
-        stagingInput.bodies,
-        {
-          compilation: { motion: played.value.motion, report: undefined as never },
-          timed: played.value.timed,
-        },
-        isWornBy,
-      ),
-    );
+    const extra: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
+      inspect === undefined
+        ? []
+        : declare(
+            staging,
+            inspect({
+              bodies: stagingInput.bodies,
+              motion: played.value.motion,
+              timed: played.value.timed,
+            }),
+          );
     return answer(
       [
         ...AutoMovieKinematicsFindingPlacing.read(declared),
         ...played.value.findings,
-        ...worn,
+        ...extra,
       ],
       played.value,
     );

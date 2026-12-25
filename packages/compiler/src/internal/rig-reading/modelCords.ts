@@ -28,8 +28,18 @@ import { rigLosses } from "./rigLosses";
 import { rigidFrame } from "./rigidFrame";
 import { siteId } from "./siteId";
 
-/** The share of a length that counts as rounding. */
+/**
+ * Dimensionless relative length tolerance (1e-9, i.e., 1 nm per metre, ~4.5e6 binary64 ulps)
+ * absorbing rigid-transform and vector-distance rounding when comparing rest length against
+ * anchor separation across metre-scale models.
+ */
 const ROUNDING: number = 1e-9;
+
+/**
+ * Minimum number of pieces (2 segments / 3 vertices) between two fixed anchors on a free cord
+ * so at least one interior vertex is free to deflect under gravity (`AutoMoviePhysicsCordMechanics`).
+ */
+const MIN_FREE_CORD_PIECES: number = 2;
 
 /** The axes of the model. */
 const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -155,7 +165,7 @@ export function modelCords(
           }),
     );
     const before: number = Math.ceil(from.beyond / piece);
-    const inside: number = Math.max(2, Math.ceil(free / piece));
+    const inside: number = Math.max(MIN_FREE_CORD_PIECES, Math.ceil(free / piece));
     const after: number = Math.ceil(to.beyond / piece);
     const steps: readonly number[] = [
       ...evenly(from.beyond, before),

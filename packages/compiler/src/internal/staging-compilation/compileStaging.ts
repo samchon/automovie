@@ -2,8 +2,10 @@ import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieRig,
+  IAutoMovieStagedMotion,
   IAutoMovieStagedState,
   IAutoMovieStaging,
+  IAutoMovieStagingBody,
   IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -15,7 +17,6 @@ import {
 import type { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
 import { compileStagingMotion } from "./compileStagingMotion";
 import { reportPlayed } from "./reportPlayed";
-import type { tellWorn } from "./tellWorn";
 
 /**
  * Compile one staging: read it, and play as much of it as can be played.
@@ -37,8 +38,12 @@ export function compileStaging(props: {
     options?: AutoMovieCompilerRigReading.IOptions,
   ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
 
-  /** Whether a declaration is a dressing on the body of another one. Absent, none is. */
-  readonly isWornBy?: Parameters<typeof tellWorn>[2];
+  /** Optional post-play inspection hook returning additional findings over the played staging. */
+  readonly inspect?: (played: {
+    readonly bodies: readonly IAutoMovieStagingBody[];
+    readonly motion: IAutoMovieStagedMotion;
+    readonly timed: AutoMovieKinematicsStepPlaying.IDrawn["timed"];
+  }) => readonly AutoMovieKinematicsStepPlaying.IFinding[];
 }): IAutoMovieStagingResult<ICompiled, ICompiled | null> {
   const played = compileStagingMotion(props);
   if (played.value === null)

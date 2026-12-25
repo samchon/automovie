@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`install` is `open(props).compile`, so it has the same call path. That path names dressing on a body: the `isWornBy` input and `IIsWornBy` type (`src/services/AutoMovieCompilerStagingCompilation.ts:48-56`), the pass `src/internal/staging-compilation/tellWorn.ts` with its dressings, wearer and cloth, and `src/internal/rig-reading/isWornBy.ts`. Repair: delete these and let the owner of worn things register what it has to tell.
+`install` is `open(props).compile`, so it shares the same subject-free call path (`src/services/AutoMovieCompilerStagingCompilation.ts`, `compileStaging.ts`, `compileStagingMotion.ts`, `playStagingMotion.ts`, `reportPlayed.ts`, `registerPasses.ts`). `isWornBy` and `IIsWornBy` were deleted from `AutoMovieCompilerStagingCompilation` and replaced by a generic, owner-registered post-play inspection hook `inspect?: IInspectPlayed`; no dressing, wearer, cloth, or skin knowledge exists on the service call path (verified in `src/internal/staging-compilation/tellWorn.test.ts`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
@@ -22,9 +22,9 @@ Exhausted rounds now emit `undecided` findings (`src/internal/staging-compilatio
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The records that `open` registers pass `isWornBy` to the compilation (`src/services/AutoMovieCompilerStagingCompilation.ts:239-240`), and `src/internal/staging-compilation/tellWorn.ts` decides findings from whether a dressing is worn by a body. Both are knowledge of a kind of object. Repair as for `install`.
+The records that `open` registers pass only the generic, owner-registered `inspect` callback (`src/services/AutoMovieCompilerStagingCompilation.ts`, `compileStagingMotion.ts`). No dressing, wearer, cloth, or skin knowledge exists in `open` or its call path (verified in `src/internal/staging-compilation/tellWorn.test.ts`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 

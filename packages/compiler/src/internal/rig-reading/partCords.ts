@@ -288,5 +288,9 @@ interface ISpan {
   readonly length: number;
 }
 
-/** The share of a length that counts as rounding. */
+/**
+ * Dimensionless relative length tolerance (1e-9, i.e., 1 nm per metre, ~4.5e6 binary64 ulps)
+ * absorbing rigid-transform and arc-length rounding along centreline spans from
+ * `AutoMovieGeometryCordCourseOperations` across metre-scale models.
+ */
 const ROUNDING: number = 1e-9;

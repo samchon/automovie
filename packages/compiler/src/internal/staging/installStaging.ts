@@ -21,8 +21,14 @@ import { locateReport } from "../motion-archive/locateReport";
 import { readJoin } from "../motion-archive/readJoin";
 import { recordCompilation } from "../motion-archive/recordCompilation";
 import { tellBeside } from "../motion-archive/tellBeside";
+import type { IRigReader } from "../rig-reading/IRigReader";
+import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
+import { RIG_READERS } from "../rig-reading/RIG_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
+import { readFigureRig } from "../rig-reading/readFigureRig";
+import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import type { IServiceHost } from "../session/IServiceHost";
+import { tellWorn } from "../staging-compilation/tellWorn";
 import type { ISkinInput } from "../staging-skins/ISkinInput";
 import { recordSkins } from "../staging-skins/recordSkins";
 
@@ -40,8 +46,22 @@ export function installStaging(
   const { compile, motion, report, loads, prepareLoads } =
     AutoMovieCompilerStagingCompilation.open({
       records,
-      rig: AutoMovieCompilerRigReading.install({ records }),
-      isWornBy,
+      rig: AutoMovieCompilerRigReading.install({
+        records,
+        readers: RIG_READERS,
+        resolveReader: (target) =>
+          DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
+        drawn: DRAWN_READERS,
+      }),
+      inspect: (context, played) =>
+        tellWorn(
+          played.bodies,
+          {
+            compilation: { motion: played.motion, report: undefined as never },
+            timed: played.timed,
+          },
+          (dressing, body) => isWornBy(context, dressing, body),
+        ),
     });
   const ask = recordCompilation(records, compile);
   const askMotion = records.record<

@@ -11,6 +11,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedState,
   IAutoMovieStaging,
+  IAutoMovieStagingBody,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingDemand,
   IAutoMovieStagingReport,
@@ -42,18 +43,22 @@ export namespace AutoMovieCompilerStagingCompilation {
     readonly rig: IReadRig;
 
     /**
-     * Whether a declaration that one body names is a dressing on the body of what another
-     * one names. Absent, no body wears another one, and nothing is told of it.
+     * Optional post-play inspection callback registered by a declaration owner to report
+     * additional findings over the compiled bodies, timed staging and motion. Absent,
+     * no extra post-play inspection runs.
      */
-    readonly isWornBy?: IIsWornBy;
+    readonly inspect?: IInspectPlayed;
   }
 
-  /** Tell whether one declaration is worn by another one. */
-  export type IIsWornBy = (
+  /** Inspect a played staging after playback to append owner-specific findings. */
+  export type IInspectPlayed = (
     context: IAutoMovieCompilerQueryContext,
-    dressing: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
-    body: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
-  ) => boolean;
+    played: {
+      readonly bodies: readonly IAutoMovieStagingBody[];
+      readonly motion: IAutoMovieStagedMotion;
+      readonly timed: AutoMovieKinematicsStepPlaying.IDrawn["timed"];
+    },
+  ) => readonly AutoMovieKinematicsStepPlaying.IFinding[];
 
   /**
    * Give the rig of a declaration that a body names, and what is wrong with it beside the best
@@ -256,8 +261,9 @@ export namespace AutoMovieCompilerStagingCompilation {
             continues: continues ?? null,
             demand,
             rig: (reference, options) => props.rig(context, reference, options),
-            isWornBy: (dressing, body) =>
-              props.isWornBy?.(context, dressing, body) ?? false,
+            inspect: props.inspect
+              ? (played) => props.inspect!(context, played)
+              : undefined,
           }),
         ),
     });

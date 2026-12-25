@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
+  IAutoMovieDeclaration,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -7,25 +8,29 @@ import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
 import type { IRigReader } from "./IRigReader";
-import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
-import { RIG_READERS } from "./RIG_READERS";
 import { admitMade } from "./admitMade";
 import { errorsOf } from "./errorsOf";
 import { isKeyOf } from "./isKeyOf";
 import { readDeclaredRig } from "./readDeclaredRig";
-import { readFigureRig } from "./readFigureRig";
 import { rigAnswer } from "./rigAnswer";
 import { rigFinding } from "./rigFinding";
 
 /**
- * Make the rig of one declaration and admit it.
+ * Make the rig of one declaration through owner-registered readers and admit it.
  *
- * A rig with a fault is handed on with all its findings. There is none only where the
- * declaration gives no body.
+ * A declared `rig` node is read directly; every other declaration kind is dispatched
+ * through caller-registered `readers` or `resolveReader`. A rig with a fault is handed
+ * on with all its findings. There is none only where the declaration gives no body.
  */
 export function readRig(
   context: IAutoMovieCompilerQueryContext,
   key: IDeclarationKey,
+  options: {
+    readonly readers: {
+      readonly [Target in IAutoMovieDeclaration["type"]]?: IRigReader<Target>;
+    };
+    readonly resolveReader?: (target: string) => IRigReader | undefined;
+  },
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
   if (context.member(key.target, key.id, key.scope) === undefined)
     return refuse(rigFinding({
@@ -51,15 +56,13 @@ export function readRig(
   function make(): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
     if (isKeyOf(key, "rig"))
       return { success: true, value: readDeclaredRig(context.member("rig", key.id, key.scope)!) };
-    // A kind that the compiler does not have is one of a generator, which makes the rig itself.
-    const read = (RIG_READERS[key.target]
-      ?? (DECLARATION_KINDS.has(key.target) ? undefined : readFigureRig)) as IRigReader | undefined;
+    const read = (options.readers[key.target] ?? options.resolveReader?.(key.target)) as IRigReader | undefined;
     if (read === undefined)
       return refuse(rigFinding({
         kind: "unsupported",
         segments: [],
         value: key.target,
-        expected: `A declaration of the type ${["rig", ...Object.keys(RIG_READERS)].join(", ")}`,
+        expected: `A declaration of the type ${["rig", ...Object.keys(options.readers)].join(", ")}`,
         reason: `The ${key.target} "${key.id}" gives no rig.`,
         fix: "Name a declaration that has a rig, or state the rig itself.",
       }));

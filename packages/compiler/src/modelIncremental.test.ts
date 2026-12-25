@@ -12,6 +12,8 @@ import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { createDatabase } from "./internal/records/createDatabase";
 import { collectionKey } from "./internal/records/inputs/collectionKey";
 import { rootKey } from "./internal/records/inputs/rootKey";
+import { DRAWN_READERS } from "./internal/rig-reading/DRAWN_READERS";
+import { RIG_READERS } from "./internal/rig-reading/RIG_READERS";
 import { createSession } from "./internal/session/createSession";
 import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
@@ -485,7 +487,11 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       productionServices,
     );
     const records = AutoMovieCompilerRecording.create({ registry: session.database });
-    const readRig = AutoMovieCompilerRigReading.install({ records });
+    const readRig = AutoMovieCompilerRigReading.install({
+      records,
+      readers: RIG_READERS,
+      drawn: DRAWN_READERS,
+    });
     const fresh = new AutoMovieCompiler({ capacity: 0 });
     const red: IAutoMovieColor = { r: 0.8, g: 0.1, b: 0.1, a: 1, hex: "#cc1a1a" };
     const blue: IAutoMovieColor = { r: 0.1, g: 0.2, b: 0.9, a: 1, hex: "#1a33e6" };

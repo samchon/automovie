@@ -16,6 +16,8 @@ import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
 import { createDatabase } from "../records/createDatabase";
+import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
+import { RIG_READERS } from "../rig-reading/RIG_READERS";
 import { createSession } from "../session/createSession";
 import { productionServices } from "../session/productionServices";
 import { createBarrierStaging } from "../test/createBarrierStaging";
@@ -517,6 +519,8 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
             },
           }),
         },
+        readers: RIG_READERS,
+        drawn: DRAWN_READERS,
       });
       assert.ok(session.database.submit("", [crate]).success);
       const withoutDrawn = session.open("").run({}, (context) => ({

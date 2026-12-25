@@ -23,6 +23,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../AutoMovieCompiler";
+import type { IRigReader } from "../internal/rig-reading/IRigReader";
+import { DRAWN_READERS } from "../internal/rig-reading/DRAWN_READERS";
+import { RIG_READERS } from "../internal/rig-reading/RIG_READERS";
+import { readFigureRig } from "../internal/rig-reading/readFigureRig";
+import { DECLARATION_KINDS } from "../internal/session/DECLARATION_KINDS";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
 import { createAdult } from "../internal/test/createAdult";
@@ -104,6 +109,10 @@ function open(...nodes: readonly IAutoMovieDeclaration[]): IReading {
         },
       }),
     },
+    readers: RIG_READERS,
+    resolveReader: (target) =>
+      DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
+    drawn: DRAWN_READERS,
   });
   const submit = (...all: readonly IAutoMovieDeclaration[]): void => {
     assert.ok(session.database.submit("", all).success);
@@ -547,6 +556,64 @@ describe("The rig of a declaration", (): void => {
       assert.ok(res.errors.length > 0);
     } finally {
       reading.close();
+    }
+  });
+
+  test("dispatches purely through caller-registered readers and drawn-offset readers when no table is provided", (): void => {
+    const bareSession = createSession({}, productionServices);
+    const customSession = createSession({}, productionServices);
+    const bare = AutoMovieCompilerRigReading.install({
+      records: AutoMovieCompilerRecording.create({ registry: bareSession.database }),
+    });
+    const custom = AutoMovieCompilerRigReading.install({
+      records: AutoMovieCompilerRecording.create({ registry: customSession.database }),
+      readers: {
+        model: (_request, key) => ({
+          success: true,
+          value: {
+            type: "rig",
+            id: key.id,
+            links: [
+              {
+                id: "root",
+                mass: {
+                  mass: 1,
+                  centre: { x: 0, y: 0, z: 0 },
+                  moments: { x: 1, y: 1, z: 1 },
+                  products: { x: 0, y: 0, z: 0 },
+                },
+                solids: [],
+              },
+            ],
+            sites: [],
+            materials: [],
+          },
+        }),
+      },
+      drawn: {
+        model: () => ({ success: true, value: { root: 0.25 } }),
+      },
+    });
+    try {
+      assert.ok(bareSession.database.submit("", [crate]).success);
+      assert.ok(customSession.database.submit("", [crate]).success);
+      const refused = bareSession.open("").run({}, (context) => ({
+        success: true,
+        value: bare(context, { type: "reference", target: "model", id: "crate" }),
+      }));
+      assert.ok(refused.success);
+      assert.equal(refused.value.success, false);
+      assert.equal(refused.value.errors[0]?.kind, "unsupported");
+
+      const registered = customSession.open("").run({}, (context) => ({
+        success: true,
+        value: custom(context, { type: "reference", target: "model", id: "crate" }),
+      }));
+      assert.ok(registered.success && registered.value.success);
+      assert.equal(registered.value.value.links[0]?.drawn, 0.25);
+    } finally {
+      bareSession.database.close();
+      customSession.database.close();
     }
   });
 });
