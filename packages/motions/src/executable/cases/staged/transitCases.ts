@@ -20,7 +20,6 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
-import { outOf } from "../../../internal/whole-body/outOf";
 import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { GROUND } from "./GROUND";
@@ -150,7 +149,7 @@ function lift(): IStagedCase {
 
 /** One hand in a strap and one foot ahead. The bus rolls evenly and then stops hard. */
 function standing(): IStagedCase {
-  const rests = (side: AutoMovieBodySide): IAutoMovieFrameReference => inBus(0.06 + (0.09 * outOf(side)), 0.95, 0);
+  const rests: stepsTo.IWay["rests"] = { left: inBus(0.06 + 0.09, 0.95, 0), right: inBus(0.06 - 0.09, 0.95, 0) };
   const way = { seconds: 0.55, rests, ground: onPart("bus", "aisle"), steps: [{ side: "left", to: inBus(0.24, 1.2, 0) }, { side: "right", to: inBus(-0.12, 0.8, -15) }] } as const satisfies Omit<stepsTo.IWay, "id" | "from">;
   const stops: number = 2.95;
   const along = (seconds: number, z: number, speed: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 0, z }, speed });

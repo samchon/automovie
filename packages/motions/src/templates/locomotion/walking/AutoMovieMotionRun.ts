@@ -9,8 +9,10 @@ import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 import { SPREADS } from "../../../internal/whole-body/SPREADS";
 import { aheadOf } from "../../../internal/whole-body/aheadOf";
+import { armBends } from "../../../internal/whole-body/armBends";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
@@ -41,6 +43,9 @@ export namespace AutoMovieMotionRun {
     /** Seconds for which the foot before it bears, and seconds in the air. */
     readonly stands: number;
     readonly flies: number;
+
+    /** Which sides swing an arm along with this step, where they differ from the run. */
+    readonly swings?: readonly AutoMovieBodySide[];
   }
 
   /** A run. */
@@ -60,8 +65,8 @@ export namespace AutoMovieMotionRun {
     /** Legs by which the swinging foot is up as it passes the other one. */
     readonly lifts?: number;
 
-    /** Whether a hand swings along with a step. Both do when absent. */
-    readonly swings?: (side: AutoMovieBodySide, step: number) => boolean;
+    /** Which sides swing an arm along with a step. Both do when absent. */
+    readonly swings?: readonly AutoMovieBodySide[];
 
     /**
      * How far the trunk turns. As a foot leaves, the chest is ahead on its side, and the pelvis has
@@ -92,7 +97,7 @@ export namespace AutoMovieMotionRun {
   }
 
   /** The beats and the contacts of a run. */
-  export function parts({ body: person, stood, steps, by, first = "right", leans = 0.35, lifts = 0.32, swings = () => true, trunk = TRUNK, heels = true }: IRun & AutoMovieMotionWalk.IStood): IParts {
+  export function parts({ body: person, stood, steps, by, first = "right", leans = 0.35, lifts = 0.32, swings = SIDES, trunk = TRUNK, heels = true }: IRun & AutoMovieMotionWalk.IStood): IParts {
     const limbs = limbsOf(person);
     const { pelvis, chest: shoulders } = trunk ?? { pelvis: 0, chest: 0 };
     /** A place of the way from where a frame was at the begin. */
@@ -117,10 +122,13 @@ export namespace AutoMovieMotionRun {
     const chest = (index: number, left: number): readonly IAutoMovieMotionPlacing[] =>
       (shoulders === 0 ? [] : [{ frame: onPart(person, "chest"), in: held(onPart(person, "chest"), stood), facing: placeOf(index).turn + left, spread: SPREADS.chest }]);
     /** The arm of the foot that pushes swings ahead, and the other one back. */
-    const hands = (step: number): readonly IAutoMovieMotionPlacing[] => SIDES.filter((side) => swings(side, step)).map((side) => {
-      const out: number = outOf(side);
-      return { frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbs.arms(side === footed(step - 1) ? { x: 0.24 * out, y: 0.12, z: 0.55 } : { x: 0.47 * out, y: -0.36, z: -0.34 }), spread: SPREADS.hand };
-    });
+    const hands = (step: number): readonly IAutoMovieMotionPlacing[] => {
+      const arms: readonly AutoMovieBodySide[] = steps[step - 1]!.swings ?? swings;
+      return SIDES.filter((side) => arms.includes(side)).map((side) => {
+        const out: number = outOf(side);
+        return { frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbs.arms(side === footed(step - 1) ? { x: 0.24 * out, y: 0.12, z: 0.55 } : { x: 0.47 * out, y: -0.36, z: -0.34 }), spread: SPREADS.hand };
+      });
+    };
     const passes = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index + 1)}Sole`);
       const { x, z } = placeOf(index);
@@ -153,7 +161,7 @@ export namespace AutoMovieMotionRun {
       halt: {
         beats: [
           beat("slows", HALTS.slows, { root: hips(steps.length, 0, -0.06), named: [passes(steps.length)] }), beat("closes", HALTS.closes, { root: hips(steps.length, 0, -0.02) }),
-          beat("stands", HALTS.stands, { root: hips(steps.length, 0, 0), named: [...hang(person), ...chest(steps.length, 0)] }),
+          beat("stands", HALTS.stands, { root: hips(steps.length, 0, 0), named: chest(steps.length, 0), bends: SIDES.flatMap((side) => armBends({ body: person, side }, HANGING)) }),
         ],
         contacts: [...on(steps.length, footed(steps.length), `land${steps.length}`, null, null), ...on(steps.length, footed(steps.length + 1), "closes", null, null)],
         balanced: [{ bodies: [bodyOf.id(person)], from: "stands", to: null }],
@@ -206,8 +214,3 @@ export namespace AutoMovieMotionRun {
 const TRUNK: AutoMovieMotionWalk.ITrunk = { pelvis: 6, chest: 17.5 };
 
 const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;
-
-/** Both hands beside the hips. */
-function hang(person: IAutoMovieMotionBody): readonly IAutoMovieMotionPlacing[] {
-  return SIDES.map((side) => ({ frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbsOf(person).arms({ x: 0.41 * outOf(side), y: -0.67, z: 0.07 }), spread: SPREADS.hand }));
-}

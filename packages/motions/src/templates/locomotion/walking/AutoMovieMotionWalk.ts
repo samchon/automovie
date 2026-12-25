@@ -442,8 +442,8 @@ export namespace AutoMovieMotionWalk {
     /** What bears both feet at the begin. The ground on which they stood when absent. */
     readonly ground?: IAutoMovieFrameReference;
 
-    /** Where a sole is at the begin, on something that moves. Where it stood when absent. */
-    readonly rests?: (side: AutoMovieBodySide) => IAutoMovieFrameReference;
+    /** Where each sole is at the begin, on something that moves. Where it stood when absent. */
+    readonly rests?: Readonly<Partial<Record<AutoMovieBodySide, IAutoMovieFrameReference>>>;
   }
 
   /** One step onto a place. */
@@ -471,7 +471,7 @@ export namespace AutoMovieMotionWalk {
   export function onMarks({ id, location, from, until, body, stood = from, marks, seconds, shared = SHARED, ground, rests }: IMarks): IAutoMovieStagingGroup {
     const soleOf = (side: AutoMovieBodySide): IAutoMovieFrameReference => onPart(body, `${side}Sole`);
     /** Where a foot stands before a step. */
-    const before = (side: AutoMovieBodySide, index: number): IAutoMovieFrameReference => marks.slice(0, index).filter((step) => step.side === side).at(-1)?.to ?? rests?.(side) ?? facing(held(soleOf(side), stood));
+    const before = (side: AutoMovieBodySide, index: number): IAutoMovieFrameReference => marks.slice(0, index).filter((step) => step.side === side).at(-1)?.to ?? rests?.[side] ?? facing(held(soleOf(side), stood));
     const next = (side: AutoMovieBodySide, index: number): string | null => {
       const later: number = marks.findIndex((step, at) => at >= index && step.side === side);
       return later < 0 ? null : `off${later + 1}`;

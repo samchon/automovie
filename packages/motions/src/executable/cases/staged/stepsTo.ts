@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -31,8 +31,8 @@ export namespace stepsTo {
     /** What bears both feet at the begin. The ground when absent. */
     readonly ground?: IAutoMovieFrameReference;
 
-    /** Where a sole is at the begin, on something that moves. Where it was in the world when absent. */
-    readonly rests?: (side: AutoMovieBodySide) => IAutoMovieFrameReference;
+    /** Where each sole is at the begin, on something that moves. Where it was in the world when absent. */
+    readonly rests?: AutoMovieMotionWalk.IMarks["rests"];
   }
   export type IStep = AutoMovieMotionWalk.IMark;
 

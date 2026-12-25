@@ -31,3 +31,23 @@ test("the trunk turns as measured where nothing is stated, and not at all where 
     assert.equal(chest, undefined);
   }
 });
+
+test("swings are declared per run or step, and halting hangs both arms by joint values", (): void => {
+  const [first, second, third] = run.steps;
+  const { beats, halt } = AutoMovieMotionRun.parts({
+    ...run,
+    swings: ["left"],
+    steps: [first, { ...second!, swings: [] }, { ...third!, swings: ["right"] }],
+  });
+  const palmsAt = (name: string): readonly string[] => beats
+    .find((beat) => beat.name === name)!
+    .named
+    .map(({ frame }) => (frame.type === "body" ? frame.frame ?? "" : ""))
+    .filter((part) => part.endsWith("Palm"));
+  assert.deepEqual(palmsAt("leaves1"), ["leftPalm"]);
+  assert.deepEqual(palmsAt("leaves2"), []);
+  assert.deepEqual(palmsAt("leaves3"), ["rightPalm"]);
+  const stands = halt.beats.find((beat) => beat.name === "stands")!;
+  assert.equal(stands.named.some(({ frame }) => frame.type === "body" && (frame.frame ?? "").endsWith("Palm")), false);
+  assert.ok((stands.bends ?? []).length >= 8);
+});
