@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `length`, `waist
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/accessory-wearable/goRoundWaist.ts:15-72`, it computes an oval polygon's arc lengths, the strap's rounds and its bend rows, a solved placement. `IAutoMovieModelBend` currently accepts only explicit bend rows (`form`), not a waist surface for an articulated `closed` channel to wrap, so replacing `goRoundWaist.ts` requires extending the model bend contract first. Repair: extend `IAutoMovieModelBend` to wrap a declared waist surface or path and let the compiler lay the strap round it.
+No expression in the source files it reaches computes mass, support, clearance, fit or placement. `createBelt.ts` declares the oval waist bend via `IAutoMovieModelBend.wrap` (`{ along: breadth, across: depth, thickness }`), the fitted belt length via a declarative `draw.laws.length` expression, and the 3 hand-written constraint rows bound the order and containment of authored sizes for the compiler to check; `goRoundWaist.ts` and `IWaistRound.ts` were removed and all 15 `accessoryWearable-` cases passed locally in `listArchetypeCases.test.ts` with `--maxWorkers=1`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

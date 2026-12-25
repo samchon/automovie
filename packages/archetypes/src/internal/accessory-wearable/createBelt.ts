@@ -18,7 +18,6 @@ import { BELT_LAP } from "./BELT_LAP";
 import { BELT_LOOP } from "./BELT_LOOP";
 import { BELT_TONGUE } from "./BELT_TONGUE";
 import { beltBuckle } from "./beltBuckle";
-import { goRoundWaist } from "./goRoundWaist";
 
 /**
  * An open belt lying flat along X on Y zero, its buckle at the `+X` end and its
@@ -53,20 +52,13 @@ export function createBelt(
     typeof waist === "number"
       ? { breadth: waist / Math.PI, depth: waist / Math.PI }
       : waist;
-  const round = room && goRoundWaist(room, params.thickness);
-  // Once round to the buckle's middle and on by the lap, with the frame's other half.
-  const length =
-    stated ??
-    (round && round.around + round.past(lap) + 0.5 * params.buckleWidth);
-  const closing =
-    params.sheet !== undefined || length === undefined
-      ? undefined
-      : round?.closing(length - params.buckleWidth + 0.5 * bar * params.thickness);
   const { leather, metal } = { ...BELT_COLORS, ...colors };
   const hide = { color: leather, surface: "leather" } as const;
   const width = quantity("width");
   const buckleWidth = quantity("buckleWidth");
   const thickness = quantity("thickness");
+  const breadth = quantity("breadth");
+  const depth = quantity("depth");
   const half = scaled(0.5, width);
   const west = scaled(-0.5, quantity("length"));
   const frame = scaled(0.5, quantity("length"));
@@ -92,8 +84,33 @@ export function createBelt(
       family: "accessoryWearable",
       units: ACCESSORY_UNITS,
       seed,
-      fixed: { ...authored, length, ...room },
+      fixed: { ...authored, length: stated, ...room },
       limits: ACCESSORY_LIMITS,
+      ...(room === undefined
+        ? {}
+        : {
+            // Once round the oval's first centerline and on by the lap share of the
+            // second, with half the buckle frame. Author-stated `length` wins over this law.
+            laws: {
+              length: sum(
+                sum(
+                  scaled(
+                    (1 + lap / 360) * Math.PI,
+                    difference(scaled(1.5, sum(breadth, depth)), {
+                      function: "sqrt",
+                      of: {
+                        operator: "*",
+                        left: sum(scaled(1.5, breadth), scaled(0.5, depth)),
+                        right: sum(scaled(0.5, breadth), scaled(1.5, depth)),
+                      },
+                    }),
+                  ),
+                  scaled(Math.PI * (1 + (3 * lap) / 360), thickness),
+                ),
+                scaled(0.5, buckleWidth),
+              ),
+            },
+          }),
       // The strap is sewn round the buckle's bar, so it meets the frame it passes.
       // The middle row keeps it within the frame's hole.
       constraints: [
@@ -112,12 +129,17 @@ export function createBelt(
           minimum: 0,
           reason: "The strap passes through the buckle's frame.",
         },
-        ...(round === undefined
+        ...(room === undefined
           ? []
           : [
               {
-                terms: { length: 1, buckleWidth: -1 },
-                minimum: round.inside,
+                terms: {
+                  length: 1,
+                  buckleWidth: -1,
+                  breadth: -0.5 * Math.PI,
+                  depth: -0.5 * Math.PI,
+                },
+                minimum: 0,
                 reason: "The strap goes round the waist and through its buckle.",
               },
             ]),
@@ -194,7 +216,7 @@ export function createBelt(
       { parts: ["strap", "buckle"], depth: scaled(0.5 * bar, thickness) },
       { parts: ["strap", "keeper"], depth: thickness },
     ],
-    ...(closing === undefined || closing.form.length === 0
+    ...(room === undefined || params.sheet !== undefined
       ? {}
       : {
           bends: [
@@ -202,7 +224,11 @@ export function createBelt(
               id: "closing",
               part: "strap",
               about: { x: 0, y: 0, z: 1 },
-              ...closing,
+              wrap: {
+                along: breadth,
+                across: depth,
+                thickness,
+              },
               longest: {
                 operator: "/",
                 left: difference(east, west),
