@@ -81,16 +81,26 @@ describe("AutoMovieArchetypeSock", (): void => {
   });
 
   it("trims a turn into the leg that is tighter than its seam without crossing itself", (): void => {
-    // The turn is 5 mm long and high under a 5 mm seam allowance; its cut line trims cleanly
-    // at the intersection of the instep and shin offsets `(0.105, 0.115)`.
+    // The 8-segment quadratic Bézier turn is 5 mm long and high under a 5 mm seam allowance;
+    // its first and last chord normals (1, 15) and (15, 1) intersect at exact offset
+    // `seam * (1 + sqrt(226)) / 16` past the corner `(ankle / 2, foot / 2)`.
     const sock = cut({ ankleHeight: 0.115 });
     assert.ok(sock.success, JSON.stringify(sock));
     assert.equal(sock.value.outlines.length, 2);
     for (const outline of sock.value.outlines) assert.ok(outline.cutArea > outline.grossArea);
     const right = sock.value.outlines.find(({ panel }) => panel === "right")!;
+    const xs: number[] = right.points.map(({ x }) => x);
+    const ys: number[] = right.points.map(({ y }) => y);
+    assert.ok(Math.abs(Math.min(...xs) + PARAMS.allowance.seam) < 1e-12);
+    assert.ok(Math.abs(Math.min(...ys) + PARAMS.allowance.seam) < 1e-12);
+    assert.ok(Math.abs(Math.max(...ys) - (PARAMS.height + PARAMS.allowance.cuff)) < 1e-12);
+    const slope: number = 2 * PARAMS.segments - 1;
+    const corner: number = (PARAMS.allowance.seam * (1 + Math.sqrt(slope * slope + 1))) / (slope + 1);
+    const cornerX: number = PARAMS.ankle / 2 + corner;
+    const cornerY: number = PARAMS.foot / 2 + corner;
     assert.ok(
       right.points.some(
-        (point) => Math.abs(point.x - 0.105) < 1e-12 && Math.abs(point.y - 0.115) < 1e-12,
+        (point) => Math.abs(point.x - cornerX) < 1e-12 && Math.abs(point.y - cornerY) < 1e-12,
       ),
       JSON.stringify(right.points),
     );
