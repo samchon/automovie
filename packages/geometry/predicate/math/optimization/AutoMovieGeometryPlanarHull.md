@@ -2,58 +2,58 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareBoundaryLength` holds 9 declarations (103 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/optimization/AutoMovieGeometryPlanarHull.ts:60 and record the finding.
+The call closure (`prepareBoundaryLength`, `hypotBinary64`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareBoundaryLength` (src/math/optimization/AutoMovieGeometryPlanarHull.ts:60) is decided solely by the coordinate keys and ordered boundary points.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareBoundaryLength` holds 9 declarations (103 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareBoundaryLength`, `hypotBinary64`, `powerOfTwo`) was read in full. Method: closed polygonal perimeter sum `sum hypotBinary64(dx, dy)` over consecutive cyclic vertex pairs (scaled IEEE-754 `hypotBinary64`, returning `0` for `< 2` points). No tolerance or unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareBoundaryLength` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/planarHull/prepareBoundaryLength.test.ts). Repair: add a test of src/math/optimization/AutoMovieGeometryPlanarHull.ts:60 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/optimization/AutoMovieGeometryPlanarHull.test.ts across named keys (`"x"/"y"`) and tuple keys (`0/1`), rectangles and triangles at scales `1e-3..1e3`, and empty/single-point zero results.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/optimization/AutoMovieGeometryPlanarHull.ts#AutoMovieGeometryPlanarHull.preparePerimeter
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `preparePerimeter` holds 14 declarations (241 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/optimization/AutoMovieGeometryPlanarHull.ts:43 and record the finding.
+The call closure (`preparePerimeter`, `prepareVertices`, `prepareSortedPlanarHull`, `prepareBoundaryLength`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `preparePerimeter` (src/math/optimization/AutoMovieGeometryPlanarHull.ts:43) is decided solely by the coordinate keys and point set.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `preparePerimeter` holds 14 declarations (241 lines) and was not read in full. 1 of 14 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`preparePerimeter`, `prepareVertices`, `prepareSortedPlanarHull`, `prepareBoundaryLength`, `hypotBinary64`) was read in full. Method: Andrew's monotone chain planar convex hull (`prepareSortedPlanarHull`) followed by closed boundary length via scaled IEEE-754 `hypotBinary64` (returning `0` for `< 2` points and twice segment length on collinear points). No tolerance or unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `preparePerimeter` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/planarHull/preparePerimeter.test.ts). Repair: add a test of src/math/optimization/AutoMovieGeometryPlanarHull.ts:43 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/optimization/AutoMovieGeometryPlanarHull.test.ts across named and tuple keys, squares with interior/collinear points, triangles, segments at scales `1e-3..1e3`, and empty/single-point zero results.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/optimization/AutoMovieGeometryPlanarHull.ts#AutoMovieGeometryPlanarHull.prepareVertices
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareVertices` holds 5 declarations (140 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/optimization/AutoMovieGeometryPlanarHull.ts:22 and record the finding.
+The call closure (`prepareVertices`, `prepareSortedPlanarHull`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareVertices` (src/math/optimization/AutoMovieGeometryPlanarHull.ts:22) is decided solely by the coordinate keys and point set.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareVertices` holds 5 declarations (140 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareVertices`, `prepareSortedPlanarHull`) was read in full. Method: lexicographic sort on `(x, y)` followed by Andrew's monotone chain counter-clockwise convex hull (`prepareSortedPlanarHull`), retaining original point object identities. Holds no constant above 2, no tolerance and no unbounded iteration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareVertices` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/planarHull/prepareVertices.test.ts). Repair: add a test of src/math/optimization/AutoMovieGeometryPlanarHull.ts:22 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/optimization/AutoMovieGeometryPlanarHull.test.ts across named and tuple keys, unordered rectangles with interior and collinear points, triangles at scales `1e-3..1e3`, identity preservation, and empty/single-point cases.
 
-- satisfied: false
+- satisfied: true

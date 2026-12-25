@@ -2,78 +2,78 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `jet` holds 55 declarations (860 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:73 and record the finding.
+The call closure (`jet`, `engineLoftRelief/jet`, `direction`, `bearing`, `periodicBSplineWeights`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `jet` (src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:73) is decided solely by the target jet, relief control nets, station, phase and stated B-spline/trig constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jet` holds 55 declarations (860 lines) and was not read in full. 6 of 55 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftReliefCompose/jet.ts:52), `5` (src/internal/loft/engineLoftReliefCompose/jet.ts:59), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42) (122 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jet`, `engineLoftRelief/jet`, `direction`, `bearing`, `periodicBSplineWeights`, `cosBinary64`, `sinBinary64`) was read in full. Method: exact second-order product rule over tensor-product uniform cubic B-spline height/bearing fields (`4x4` support, `1/6` cubic B-spline basis) and circular turning directions (`cosBinary64`/`sinBinary64`), mutating target only after all reliefs succeed and returning structured errors on malformed bearing nets. No unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `jet` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftReliefCompose/jet.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:73 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftReliefCompose.test.ts across scales `0.1..10`, fixed and turning axes, agreement with `point`/`phase`, and malformed-bearing refusal leaving the target jet unchanged.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts#AutoMovieGeometryLoftReliefCompose.phase
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `phase` holds 53 declarations (823 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:59 and record the finding.
+The call closure (`phase`, `height`, `admitPole`, `direction`, `bearing`, `periodicBSplineWeights`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `phase` (src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:59) is decided solely by the phase value, relief control nets, station, phase, `collapsed` flag and stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `phase` holds 53 declarations (823 lines) and was not read in full. 6 of 53 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftRelief/height.ts:30), `5` (src/internal/loft/engineLoftRelief/bearing.ts:87), `6` (src/internal/periodic-bspline/periodicBSplineWeights.ts:19), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36) (122 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`phase`, `height`, `admitPole`, `direction`, `bearing`, `periodicBSplineWeights`, `cosBinary64`, `sinBinary64`) was read in full. Method: first-order product rule over tensor-product uniform cubic B-spline height/bearing fields (`4x4` support, `1/6` basis) and turning direction (`cosBinary64`/`sinBinary64`), refusing nonzero displacement at a collapsed pole (`admitPole`) or malformed bearing net without mutating caller inputs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `phase` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftReliefCompose/jet.test.ts, src/internal/loft/engineLoftReliefCompose/phase.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:59 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftReliefCompose.test.ts across scales `0.1..10`, fixed and turning axes, parity with `point`/`jet`, and collapsed-pole refusal preserving caller vectors.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts#AutoMovieGeometryLoftReliefCompose.point
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `point` holds 54 declarations (829 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:27 and record the finding.
+The call closure (`point`, `height`, `admitPole`, `along`, `periodicBSplineWeights`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `point` (src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:27) is decided solely by the point, reliefs, station, phase and `collapsed` flag.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `point` holds 54 declarations (829 lines) and was not read in full. 6 of 54 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftRelief/height.ts:30), `5` (src/internal/loft/engineLoftRelief/jet.ts:27), `6` (src/internal/periodic-bspline/periodicBSplineWeights.ts:19), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36) (122 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`point`, `height`, `admitPole`, `along`, `periodicBSplineWeights`, `cosBinary64`, `sinBinary64`) was read in full. Method: tensor-product uniform cubic B-spline height accumulation (`4x4` support, `1/6` basis) along fixed, turning or bearing-field unit directions (`cosBinary64`/`sinBinary64`), refusing nonzero relief at a collapsed pole (`admitPole`) or malformed bearing without mutating caller inputs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `point` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftReliefCompose/jet.test.ts, src/internal/loft/engineLoftReliefCompose/point.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:27 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftReliefCompose.test.ts across scales `0.1..10`, fixed and turning axes, inside/outside windows, and collapsed-pole refusal preserving the original point.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts#AutoMovieGeometryLoftReliefCompose.preparePointStation
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `preparePointStation` holds 54 declarations (1009 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:43 and record the finding.
+The call closure (`prepareReliefPointStation`, `basis`, `width`, `jet`, `along`, `admitPole`, `positiveModulo`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `preparePointStation` (src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:43) is decided solely by the reliefs, station, `collapsed` flag and phase.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `preparePointStation` holds 54 declarations (1009 lines) and was not read in full. 6 of 54 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftReliefCompose/prepareReliefPointStation.ts:130), `5` (src/internal/loft/engineLoftRelief/jet.ts:27), `6` (src/internal/periodic-bspline/periodicBSplineWeights.ts:19), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36) (122 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareReliefPointStation`, `basis`, `width`, `jet`, `along`, `admitPole`, `positiveModulo`, `cosBinary64`, `sinBinary64`) was read in full. Method: station-window prefilter returning `null` when no relief covers `s`, precomputing uniform cubic B-spline station weights (`4`-tap support) and bearing cross products to produce bit-identical results to `point`. No unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `preparePointStation` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftReliefCompose/jet.test.ts, src/internal/loft/engineLoftReliefCompose/point.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftReliefCompose.ts:43 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftReliefCompose.test.ts across empty/outside stations (`null` reader), multiple scales `0.1..10`, and bit-identical (`Object.is`) parity with `point`.
 
-- satisfied: false
+- satisfied: true

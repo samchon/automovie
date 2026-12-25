@@ -15,5 +15,5 @@ export function normal(
     jet.s,
   );
   const l: number = hypotBinary64(n[0], n[1], n[2]);
-  return l > 1e-12 ? [n[0] / l, n[1] / l, n[2] / l] : null;
+  return Number.isFinite(l) && l > 1e-12 ? [n[0] / l, n[1] / l, n[2] / l] : null;
 }

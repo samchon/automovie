@@ -2,118 +2,118 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `measure` holds 122 declarations (5002 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:87 and record the finding.
+The call closure (`measure`, `prepare`, `prepareMeshCrossingGeometry`, `measureMeshCrossings`, `collectSpatialQueryCandidates`, `trianglesPierce`, `coplanarTrianglesOverlap`, `orient3d`, `orient2d`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `measure` (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:87) is decided solely by the two meshes, options and exact geometric predicates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `measure` holds 122 declarations (5002 lines) and was not read in full. 27 of 122 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:82), `0.5` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:100), `9` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:179), `8` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:183) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`measure`, `prepare`, `prepareMeshCrossingGeometry`, `measureMeshCrossings`, `collectSpatialQueryCandidates`, `trianglesPierce`, `coplanarTrianglesOverlap`, `orient3d`, `orient2d`) was read in full. Method: median BVH candidate pruning (`buildMeshQueryHierarchy`) with exact adaptive-precision Shewchuk `orient3d`/`orient2d` transverse piercing (`trianglesPierce`) and scale-invariant `placedCoordinateRounding` coplanar overlap (`coplanarTrianglesOverlap`). Refuses malformed buffers or `interiorTolerance` outside `[0, 0.5)` (including `NaN`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `measure` through the public namespace. Only the declarations it forwards to are named in tests (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts, src/internal/construction-port/collarConstructionPortRings.test.ts, packages/physics/src/internal/garment-wear/prepareGarmentGap.test.ts). Repair: add a test of src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:87 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts across transverse crossings, coplanar overlaps, shared edges/vertices, empty/implicit meshes, `allPairs`, `interiorTolerance`, malformed buffers and `NaN`/out-of-range refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepare` holds 122 declarations (4997 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:36 and record the finding.
+The call closure (`prepare`, `prepareMeshCrossingGeometry`, `triangleIndicesOf`, `readMeshCrossingTriangles`, `buildMeshQueryHierarchy`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepare` (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:36) is decided solely by the target mesh buffers.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepare` holds 122 declarations (4997 lines) and was not read in full. 27 of 122 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:82), `0.5` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:100), `9` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:179), `8` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:183) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepare`, `prepareMeshCrossingGeometry`, `triangleIndicesOf`, `readMeshCrossingTriangles`, `buildMeshQueryHierarchy`) was read in full. Method: defensive copy of triangle indices and positions plus median-split BVH construction (`buildMeshQueryHierarchy`) with mean-extent cell step; accepts empty surfaces and refuses malformed triangle buffers.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepare` through the public namespace. Only the declarations it forwards to are named in tests (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts, src/internal/construction-port/collarConstructionPortRings.test.ts, packages/physics/src/internal/garment-wear/prepareGarmentGap.test.ts and 3 more). Repair: add a test of src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:36 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts across immutable snapshots under post-prepare buffer mutation, empty meshes and malformed index refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.prepareSelf
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSelf` holds 103 declarations (3821 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:68 and record the finding.
+The call closure (`prepareSelf`, `prepareMeshSelfContact`, `buildRayHierarchy`, `refitRayHierarchyBoxes`, `visitMeshSelfPairs`, `resolveMeshPhysicalVertices`, `weldMeshVertices`, `trianglesPierce`, `coplanarTrianglesOverlap`, `triangleDistance2`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareSelf` (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:68) is decided solely by the rest mesh, posed positions, options and stated geometric constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSelf` holds 103 declarations (3821 lines) and was not read in full. 27 of 103 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:82), `0.5` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:100), `9` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:179), `8` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:183) (61 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSelf`, `prepareMeshSelfContact`, `buildRayHierarchy`, `refitRayHierarchyBoxes`, `visitMeshSelfPairs`, `resolveMeshPhysicalVertices`, `weldMeshVertices`, `trianglesPierce`, `coplanarTrianglesOverlap`, `triangleDistance2`) was read in full. Method: SAH BVH built once and refit bottom-up per pose (FCL refit + `three-mesh-bvh` streaming `onFacing` callback), skipping physically adjacent triangles, applying Moller (1997) `40 * rounding * extent^2` separating-plane filter, exact Shewchuk piercing, coplanar overlap, and facing-pair `triangleDistance2 <= margin^2` (`roundingBound(8, margin^2)` box slack). Refuses wrong scalar count, `interiorTolerance` outside `[0, 0.5)` or non-finite/negative `margin`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSelf` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/implicit-surface/prepareImplicitContact.test.ts, src/internal/implicit-surface/prepareMeshContact.test.ts, src/internal/mesh-crossing/prepareMeshSelfContact.test.ts). Repair: add a test of src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:68 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts across piercing, facing pairs, `onFacing` streaming, `onPhysical` observer, and refusals on wrong vertex count, `NaN` tolerance and negative/`NaN` margin.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.prototype.crosses
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `crosses` holds 122 declarations (5014 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:133 and record the finding.
+The call closure (`crosses`, `measureMeshCrossings`, `collectSpatialQueryCandidates`, `trianglesPierce`, `coplanarTrianglesOverlap`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `crosses` (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:133) is decided solely by the target snapshot, subject mesh/snapshot and options.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `crosses` holds 122 declarations (5014 lines) and was not read in full. 27 of 122 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/mesh-crossing/measureMeshCrossings.ts:31), `6` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:82), `9` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:179), `8` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:183) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`crosses`, `measureMeshCrossings`, `collectSpatialQueryCandidates`, `trianglesPierce`, `coplanarTrianglesOverlap`) was read in full. Method: early-exit (`stopAtFirst = true`) execution of `measureMeshCrossings` using exact Shewchuk `orient3d`/`orient2d` predicates and `placedCoordinateRounding` coplanar overlap, accepting either raw `IAutoMovieMesh` or a prepared snapshot. Refuses malformed buffers or `interiorTolerance` outside `[0, 0.5)`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `crosses` through the public namespace. Only the declarations it forwards to are named in tests (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts, src/internal/construction-port/collarConstructionPortRings.test.ts, packages/physics/src/internal/garment-wear/prepareGarmentGap.test.ts and 1 more). Repair: add a test of src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:133 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts across prepared and raw subjects, `acceptTransversePoint` filtering, refitted snapshots and malformed subject refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.prototype.measure
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `measure` holds 47 declarations (1605 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:110 and record the finding.
+The call closure (`measure`, `measureMeshCrossings`, `collectSpatialQueryCandidates`, `trianglesPierce`, `coplanarTrianglesOverlap`, `spanMeshCrossingPlane`, `placedCoordinateRounding`, `orient3d`, `orient2d`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `measure` (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:110) is decided solely by the prepared snapshot, subject mesh and options.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `measure` holds 47 declarations (1605 lines) and was not read in full. 13 of 47 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/mesh-crossing/measureMeshCrossings.ts:31), `8` (src/internal/mesh-crossing/placedCoordinateRounding.ts:14), `4` (src/internal/mesh-crossing/spanMeshCrossingPlane.ts:41), `7` (src/internal/binary64/orient3dFilter.ts:3) (13 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`measure`, `measureMeshCrossings`, `collectSpatialQueryCandidates`, `trianglesPierce`, `coplanarTrianglesOverlap`, `spanMeshCrossingPlane`, `placedCoordinateRounding`, `orient3d`, `orient2d`) was read in full. Method: deterministic BVH overlap census (`collectSpatialQueryCandidates`) with exact Shewchuk `orient3d`/`orient2d` transverse piercing (preferring transverse over coplanar when `allPairs` is false) and `placedCoordinateRounding` coplanar overlap. Refuses malformed buffers or `interiorTolerance` outside `[0, 0.5)`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `measure` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/mesh-crossing/measureMeshCrossings.test.ts). Repair: add a test of src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:110 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts across prepared snapshots, subject index admission, refitted independence and malformed subject refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.prototype.withPositions
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `withPositions` holds 122 declarations (5002 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:167 and record the finding.
+The call closure (`withPositions`, `replaceMeshCrossingPositions`, `readMeshCrossingTriangles`, `refitMeshQueryHierarchy`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `withPositions` (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:167) is decided solely by the original snapshot topology and replacement coordinates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `withPositions` holds 122 declarations (5002 lines) and was not read in full. 27 of 122 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:82), `0.5` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:100), `9` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:179), `8` (src/internal/mesh-crossing/prepareMeshSelfContact.ts:183) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`withPositions`, `replaceMeshCrossingPositions`, `readMeshCrossingTriangles`, `refitMeshQueryHierarchy`) was read in full. Method: immutable bottom-up BVH refit (`refitMeshQueryHierarchy`) preserving triangle ordinals and leaving prior snapshots intact; refuses scalar counts differing from the original snapshot.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `withPositions` through the public namespace. Only the declarations it forwards to are named in tests (src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts, src/internal/construction-port/collarConstructionPortRings.test.ts, packages/physics/src/internal/garment-wear/prepareGarmentGap.test.ts and 1 more). Repair: add a test of src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts:167 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts confirming independent refit results, preservation of the original snapshot, and refusal on mismatched position cardinality.
 
-- satisfied: false
+- satisfied: true

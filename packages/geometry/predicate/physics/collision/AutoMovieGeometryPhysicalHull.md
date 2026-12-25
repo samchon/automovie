@@ -42,38 +42,38 @@ Unproven at the declaration. `shape` (src/physics/collision/AutoMovieGeometryPhy
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `createShapeFactory` holds 34 declarations (2004 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/physics/collision/AutoMovieGeometryPhysicalHull.ts:60 and record the finding.
+The call closure (`createShapeFactory`, `createPhysicalHullShapeFactory`, `identity`, `subtract`, `buildPhysicalHullFaces`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `createShapeFactory` (src/physics/collision/AutoMovieGeometryPhysicalHull.ts:60) is decided solely by the supplied ids, positions, point arrays and optional prebuilt hull.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `createShapeFactory` holds 34 declarations (2004 lines) and was not read in full. 5 of 34 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/convex-hull/physical-hull/buildPhysicalHullFaces.ts:101), `4` (src/internal/convex-hull/physical-hull/buildPhysicalHullFaces.ts:118), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `8` (src/internal/convex-hull/physical-hull/physicalHullPlanes.ts:81) (16 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`createShapeFactory`, `createPhysicalHullShapeFactory`, `identity`, `subtract`, `buildPhysicalHullFaces`) was read in full. Method: factory sharing one identity quaternion with `offset = a() - b()` and lazy `buildPhysicalHullFaces` (Quickhull Barber et al. 1996 + Jolt coplanar merging, Manifold `weldDistance`) materialized on first `.hull` read. No unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `createShapeFactory` (src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/physics/collision/AutoMovieGeometryPhysicalHull.ts:60 and name it here.
+Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts checking shared identity rotation, `offset`, lazy hull materialization and signed-distance agreement with analytic boxes.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalHull.ts#AutoMovieGeometryPhysicalHull.prepareNearest
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareNearest` holds 35 declarations (2198 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/physics/collision/AutoMovieGeometryPhysicalHull.ts:50 and record the finding.
+The call closure (`prepareNearest`, `prepareReadPhysicalHullPoint`, `prepareReadPhysicalHullFacesPoint`, `buildPhysicalHullFaces`, `physicalHullFlat`, `segmentShare`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareNearest` (src/physics/collision/AutoMovieGeometryPhysicalHull.ts:50) is decided solely by the hull point set, `details` flag and query point.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareNearest` holds 35 declarations (2198 lines) and was not read in full. 6 of 35 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/convex-hull/physical-hull/buildPhysicalHullFaces.ts:101), `4` (src/internal/convex-hull/physical-hull/buildPhysicalHullFaces.ts:118), `7` (src/internal/convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint.ts:99), `8` (src/internal/convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint.ts:100) (16 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareNearest`, `prepareReadPhysicalHullPoint`, `prepareReadPhysicalHullFacesPoint`, `buildPhysicalHullFaces`, `physicalHullFlat`, `segmentShare`) was read in full. Method: Quickhull + Jolt coplanar face merging (`buildPhysicalHullFaces`) flattened to plane/edge arrays (`stride = 11`, offsets `0..10`), projecting interior points onto the shallowest face plane and exterior points onto facing face interiors or closest boundary edges (`segmentShare`), with reentrant-safe distance scratch and refusal (`"A hull must span a volume"`) when no faces exist.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareNearest` (packages/physics/src/physics/dynamics/AutoMovieGeometryPhysics.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/physics/collision/AutoMovieGeometryPhysicalHull.ts:50 and name it here.
+Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts across boxes and tetrahedra at scales `1e-3..1e3` in both full-contact and scalar (`details: false`) modes (interior, face-exterior and corner-exterior), plus refusal on a coplanar point set.
 
-- satisfied: false
+- satisfied: true

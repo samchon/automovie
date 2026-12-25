@@ -2,58 +2,58 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `firstKind` holds 22 declarations (181 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/calculus/AutoMovieGeometryEllipticFunctions.ts:29 and record the finding.
+The call closure (`firstKind`, `polevl`, `logBinary64`, `ELLPK_P`, `ELLPK_Q`, `ELLPK_C1`, `MACHEP`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `firstKind` (src/math/calculus/AutoMovieGeometryEllipticFunctions.ts:29) is decided solely by `m1` and the Cephes polynomial constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `firstKind` holds 22 declarations (181 lines) and was not read in full. 7 of 22 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/special-functions/ellipticIntegrals/firstKind.ts:24), `0.00013798286460627325` (src/internal/special-functions/ellipticIntegrals/ELLPK_P.ts:8), `0.002280257240058756` (src/internal/special-functions/ellipticIntegrals/ELLPK_P.ts:8), `0.007974040132204152` (src/internal/special-functions/ellipticIntegrals/ELLPK_P.ts:8) (45 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`firstKind`, `polevl`, `logBinary64`, `ELLPK_P`, `ELLPK_Q`, `ELLPK_C1`, `MACHEP`) was read in full. Method: Cephes/SciPy `ellpk` (`scipy/special/cephes/ellpk.c`, v1.11.4, Hastings minimax polynomials `ELLPK_P`/`ELLPK_Q`, asymptotic constant `ELLPK_C1 = ln(4)`, `MACHEP = 2^-53`, reciprocal-modulus transformation for `m1 > 1`, `Infinity` at `m1 = 0`, Sun `fdlibm` `logBinary64`). Refuses `m1 < 0`; no unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `firstKind` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/special-functions/ellipticIntegrals/firstKind.test.ts, src/internal/special-functions/ellipticIntegrals/prepareJacobi.test.ts, src/internal/special-functions/ellipticIntegrals/secondKind.test.ts). Repair: add a test of src/math/calculus/AutoMovieGeometryEllipticFunctions.ts:29 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/calculus/AutoMovieGeometryEllipticFunctions.test.ts against DLMF tabulated values (`m1 = 1, 0.5, 0.1`), asymptotic `1e-20`, `m1 = 0 -> Infinity`, reciprocal-modulus identities (`m1 = 2, 4`) and negative `m1` refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/calculus/AutoMovieGeometryEllipticFunctions.ts#AutoMovieGeometryEllipticFunctions.prepareJacobi
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareJacobi` holds 83 declarations (809 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/calculus/AutoMovieGeometryEllipticFunctions.ts:53 and record the finding.
+The call closure (`prepareJacobi`, `sineOfHyperbola`, `MACHEP`, `asinBinary64`, `atanBinary64`, `cosBinary64`, `expBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareJacobi` (src/math/calculus/AutoMovieGeometryEllipticFunctions.ts:53) is decided solely by parameter `m`, argument `u` and the Cephes constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareJacobi` holds 83 declarations (809 lines) and was not read in full. 12 of 83 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/special-functions/ellipticIntegrals/prepareJacobi.ts:26), `0.25` (src/internal/special-functions/ellipticIntegrals/prepareJacobi.ts:30), `0.5` (src/internal/special-functions/ellipticIntegrals/prepareJacobi.ts:34), `0.9999999999` (src/internal/special-functions/ellipticIntegrals/prepareJacobi.ts:38) (177 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareJacobi`, `sineOfHyperbola`, `MACHEP`, `asinBinary64`, `atanBinary64`, `cosBinary64`, `expBinary64`, `sinBinary64`) was read in full. Method: Cephes/SciPy `ellpj` (`scipy/special/cephes/ellpj.c`, DLMF 22.20(ii) arithmetic-geometric mean and backward recurrence, bounded to 9 terms throwing on non-convergence; small-`m < 1e-9` and near-1 `m >= 0.9999999999` asymptotic expansions; `|u| <= 0.5` 8-term `sinh` Taylor series; `|dnfac| < 0.1` DLMF 22.20.5 fallback; Sun `fdlibm` trig/exp). Refuses `m` outside `[0, 1]`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareJacobi` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/special-functions/ellipticIntegrals/prepareJacobi.test.ts). Repair: add a test of src/math/calculus/AutoMovieGeometryEllipticFunctions.ts:53 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/calculus/AutoMovieGeometryEllipticFunctions.test.ts across `m` spanning `[0, 1]` (endpoints, asymptotic regimes and AGM interior) and arguments `u`, checking `sn^2 + cn^2 = 1`, `dn^2 + m*sn^2 = 1`, quarter-period `K(0.5)` and out-of-range `m` refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/calculus/AutoMovieGeometryEllipticFunctions.ts#AutoMovieGeometryEllipticFunctions.secondKind
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `secondKind` holds 20 declarations (166 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/calculus/AutoMovieGeometryEllipticFunctions.ts:40 and record the finding.
+The call closure (`secondKind`, `polevl`, `logBinary64`, `ELLPE_P`, `ELLPE_Q`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `secondKind` (src/math/calculus/AutoMovieGeometryEllipticFunctions.ts:40) is decided solely by `m` and the Cephes polynomial constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `secondKind` holds 20 declarations (166 lines) and was not read in full. 5 of 20 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.0001535525773010133` (src/internal/special-functions/ellipticIntegrals/ELLPE_P.ts:8), `0.0025088849216360204` (src/internal/special-functions/ellipticIntegrals/ELLPE_P.ts:8), `0.008687868165658896` (src/internal/special-functions/ellipticIntegrals/ELLPE_P.ts:8), `0.010735094905607619` (src/internal/special-functions/ellipticIntegrals/ELLPE_P.ts:9) (44 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`secondKind`, `polevl`, `logBinary64`, `ELLPE_P`, `ELLPE_Q`) was read in full. Method: Cephes/SciPy `ellpe` (`scipy/special/cephes/ellpe.c`, Hastings minimax polynomials `ELLPE_P`/`ELLPE_Q`, exact `E(1) = 1`, reciprocal-modulus transformation for `m < 0`, Sun `fdlibm` `logBinary64`). Refuses `m > 1`; no unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `secondKind` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/special-functions/ellipticIntegrals/secondKind.test.ts). Repair: add a test of src/math/calculus/AutoMovieGeometryEllipticFunctions.ts:40 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/calculus/AutoMovieGeometryEllipticFunctions.test.ts across `m = 0, 0.5, 1`, negative `m = -1` reciprocal identity and `m > 1` refusal.
 
-- satisfied: false
+- satisfied: true

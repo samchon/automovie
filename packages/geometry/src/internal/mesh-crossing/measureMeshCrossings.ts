@@ -28,7 +28,7 @@ export function measureMeshCrossings(
 ): IAutoMovieMeshCrossing[] {
   const allPairs: boolean = options?.allPairs === true;
   const tolerance: number = options?.interiorTolerance ?? 0;
-  if (tolerance < 0 || tolerance >= 0.5)
+  if (!(tolerance >= 0 && tolerance < 0.5))
     throw new Error("Mesh crossing interior tolerance needs a [0, 0.5) value.");
   const ours: readonly IMeshCrossingTriangle[] =
     prepared ?? indexMeshCrossingTriangles(first!);

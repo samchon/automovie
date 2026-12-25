@@ -408,4 +408,62 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
         Math.abs(narrower(still, apart) - 1.25) < SHAPE_DISTANCE &&
         raw.hull === undefined, "pair preparation retains the hull geometry");
   });
+
+  test("prepareNearest reports full contact and scalar signed distances across shapes, scales and degenerate refusal", (): void => {
+    for (const scale of [1e-3, 1, 1e3]) {
+      const boxPts: IAutoMovieVector3[] = [-1, 1].flatMap((x: number) =>
+        [-1, 1].flatMap((y: number) =>
+          [-1, 1].map((z: number): IAutoMovieVector3 => ({
+            x: x * scale,
+            y: y * scale,
+            z: z * scale,
+          })),
+        ),
+      );
+      const full = AutoMovieGeometryPhysicalHull.prepareNearest(boxPts);
+      const scalar = AutoMovieGeometryPhysicalHull.prepareNearest(boxPts, false);
+
+      const probes: readonly {
+        readonly p: IAutoMovieVector3;
+        readonly expected: number;
+      }[] = [
+        { p: { x: 0.25 * scale, y: 0, z: 0 }, expected: -0.75 * scale },
+        { p: { x: 2.5 * scale, y: 0.2 * scale, z: -0.3 * scale }, expected: 1.5 * scale },
+        { p: { x: 4 * scale, y: 5 * scale, z: scale }, expected: 5 * scale },
+      ];
+      for (const { p, expected } of probes) {
+        const hit = full(p);
+        const dist: number = scalar(p);
+        assert.ok(Math.abs(hit.distance - expected) <= 1e-9 * scale);
+        assert.ok(Math.abs(dist - expected) <= 1e-9 * scale);
+        const nLen: number = Math.sqrt(
+          hit.normal.x * hit.normal.x +
+            hit.normal.y * hit.normal.y +
+            hit.normal.z * hit.normal.z,
+        );
+        assert.ok(Math.abs(nLen - 1) <= 1e-12);
+      }
+
+      const tetraPts: IAutoMovieVector3[] = [
+        { x: 0, y: 0, z: 0 },
+        { x: scale, y: 0, z: 0 },
+        { x: 0, y: scale, z: 0 },
+        { x: 0, y: 0, z: scale },
+      ];
+      assert.ok(
+        AutoMovieGeometryPhysicalHull.prepareNearest(tetraPts, false)({
+          x: 0.1 * scale,
+          y: 0.1 * scale,
+          z: 0.1 * scale,
+        }) < 0,
+      );
+    }
+
+    const flat = AutoMovieGeometryPhysicalHull.prepareNearest([
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+    ]);
+    assert.throws(() => flat({ x: 0, y: 0, z: 1 }), /span a volume/);
+  });
 });

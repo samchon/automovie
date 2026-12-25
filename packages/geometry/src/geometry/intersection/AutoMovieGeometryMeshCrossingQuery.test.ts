@@ -448,5 +448,82 @@ describe("AutoMovieGeometryMeshCrossingQuery", () => {
       [true, false, one],
       "independent refit",
     );
+    assert.throws(
+      (): AutoMovieGeometryMeshCrossingQuery => prepared.withPositions([0, 0, 0]),
+      /cardinality/,
+    );
+    assert.throws(
+      (): IAutoMovieMeshCrossing[] =>
+        AutoMovieGeometryMeshCrossingQuery.measure(flat, through, {
+          interiorTolerance: NaN,
+        }),
+      /interior tolerance/,
+    );
+  });
+
+  test("prepareSelf reports self-crossings, facing pairs, observer vertices and refuses invalid options", (): void => {
+    const rest: IAutoMovieMesh = {
+      positions: [
+        0, 0, 0, 2, 0, 0, 0, 2, 0,
+        0.5, 0.5, 0.2, 1.5, 0.5, 0.2, 0.5, 1.5, 0.2,
+      ],
+      indices: [0, 1, 2, 3, 4, 5],
+      normals: null,
+      uvs: null,
+      skin: null,
+    };
+    let observedCount: number = 0;
+    const selfQuery = AutoMovieGeometryMeshCrossingQuery.prepareSelf(
+      rest,
+      (vertices: readonly number[]): void => {
+        observedCount = vertices.length;
+      },
+    );
+    assert.equal(observedCount, 6);
+
+    const facingRest = selfQuery(rest.positions, { margin: 0.5 });
+    assert.deepStrictEqual(facingRest.crossings, []);
+    assert.equal(facingRest.facing.length, 0);
+
+    const flippedSecond: number[] = [
+      0, 0, 0, 2, 0, 0, 0, 2, 0,
+      0.5, 0.5, 0.2, 0.5, 1.5, 0.2, 1.5, 0.5, 0.2,
+    ];
+    const facingHit = selfQuery(flippedSecond, { margin: 0.5 });
+    assert.equal(facingHit.crossings.length, 0);
+    assert.equal(facingHit.facing.length, 1);
+    assert.ok(Math.abs(facingHit.facing[0]!.distance - 0.2) <= 1e-12);
+
+    const streamed: number[] = [];
+    selfQuery(flippedSecond, {
+      margin: 0.5,
+      onFacing: (a: number, b: number): void => {
+        streamed.push(a, b);
+      },
+    });
+    assert.deepStrictEqual(streamed, [0, 1]);
+
+    const pierced: number[] = [
+      0, 0, 0, 2, 0, 0, 0, 2, 0,
+      0.5, 0.5, -1, 0.5, 0.5, 1, 1.5, 0.5, 1,
+    ];
+    const crossed = selfQuery(pierced);
+    assert.deepStrictEqual(crossed.crossings, [
+      { triangle: 0, other: 1, coplanar: false },
+    ]);
+
+    assert.throws(() => selfQuery([0, 0, 0]), /vertex count/);
+    assert.throws(
+      () => selfQuery(rest.positions, { interiorTolerance: NaN }),
+      /interior tolerance/,
+    );
+    assert.throws(
+      () => selfQuery(rest.positions, { margin: -0.1 }),
+      /nonnegative margin/,
+    );
+    assert.throws(
+      () => selfQuery(rest.positions, { margin: NaN }),
+      /nonnegative margin/,
+    );
   });
 });

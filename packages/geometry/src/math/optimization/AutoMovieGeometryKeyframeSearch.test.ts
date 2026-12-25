@@ -50,5 +50,25 @@ describe("interval ownership", () => {
     assert.equal(read(4), second);
     assert.equal(read(7.5), base);
     assert.equal(read(10), undefined);
+    assert.equal(read(NaN), undefined);
+    assert.equal(Search.prepareFirstContaining([first])(NaN), undefined);
+  });
+
+  test("prepareSegmentSweep and hinted prepareSegment agree across forward, reverse and random seeks", () => {
+    const keys: readonly number[] = [-10, -2.5, 0, 1, 4.5, 100];
+    const timeAt = (index: number): number => keys[index]!;
+    const probes: readonly number[] = [-20, -10, -5, -2.5, 0, 0.5, 1, 3, 4.5, 50, 100, 150, 0, -15, 4.5];
+    for (const tie of ["previous", "next"] as const) {
+      const direct = Search.prepareSegment(keys.length, timeAt, tie);
+      const sweep = Search.prepareSegmentSweep(keys.length, timeAt, tie);
+      let hint: number | undefined;
+      for (const t of probes) {
+        const expected: number = direct(t);
+        assert.equal(sweep(t), expected);
+        const hinted: number = direct(t, hint);
+        assert.equal(hinted, expected);
+        hint = hinted;
+      }
+    }
   });
 });
