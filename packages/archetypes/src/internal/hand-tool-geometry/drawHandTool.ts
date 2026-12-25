@@ -246,7 +246,7 @@ export function drawHandTool(
 /** A length below another one of the same tool. */
 const below = (
   maximum: Dimension,
-  source: string = length.source,
+  source: IAutoMovieModelLimit["source"] = length.source,
 ): IAutoMovieModelLimit<Dimension> => ({
   ...length,
   maximum,

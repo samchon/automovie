@@ -1,3 +1,5 @@
+import type { IAutoMovieModelSource } from "@automovie/interface";
+
 /**
  * Sweep seeds over one cited dimension of one archetype and report every way it leaves its band.
  *
@@ -43,7 +45,7 @@ export namespace archetypeBandSweep {
         row.tolerance ?? 1e-9 * Math.max(1, Math.abs(row.maximum));
       if (low < row.minimum - slack || high > row.maximum + slack)
         findings.push(
-          `${row.name}: measured ${low} to ${high}, outside ${row.minimum} to ${row.maximum} (${row.source})`,
+          `${row.name}: measured ${low} to ${high}, outside ${row.minimum} to ${row.maximum} (${cited(row.source)})`,
         );
       else if (
         row.limit !== true &&
@@ -51,11 +53,14 @@ export namespace archetypeBandSweep {
         high - low < COVERAGE * (row.maximum - row.minimum)
       )
         findings.push(
-          `${row.name}: measured ${low} to ${high} covers less than ${COVERAGE} of ${row.minimum} to ${row.maximum} (${row.source})`,
+          `${row.name}: measured ${low} to ${high} covers less than ${COVERAGE} of ${row.minimum} to ${row.maximum} (${cited(row.source)})`,
         );
     }
     return findings;
   }
+
+  const cited = (source: string | IAutoMovieModelSource): string =>
+    typeof source === "string" ? source : JSON.stringify(source);
 
   /** How many seeds are swept: the 200 of the archetype campaign's acceptance law (#3365). */
   export const SEEDS: number = 200;
@@ -78,7 +83,7 @@ export namespace archetypeBandSweep {
     maximum: number;
 
     /** The citation. */
-    source: string;
+    source: string | IAutoMovieModelSource;
 
     /** True for a limit the dimension must respect without filling it, such as a code minimum with an open upper end; the coverage check is skipped. */
     limit?: boolean;

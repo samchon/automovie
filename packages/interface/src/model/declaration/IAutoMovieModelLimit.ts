@@ -1,4 +1,5 @@
 import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
+import type { IAutoMovieModelSource } from "./IAutoMovieModelSource";
 
 /**
  * Feasible range of an author's value that is never drawn, such as the energy
@@ -33,6 +34,6 @@ export interface IAutoMovieModelLimit<Dimension extends string = string> {
   /** Measurement unit of both bounds. */
   unit: AutoMovieModelUnit;
 
-  /** Measurement, reference or physical law the range comes from. */
-  source: string;
+  /** The rule that the range was read in, or the geometric or physical reason in a sentence. */
+  source: string | IAutoMovieModelSource;
 }

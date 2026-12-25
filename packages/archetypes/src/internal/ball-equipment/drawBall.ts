@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
@@ -79,7 +80,7 @@ export function drawBall(
 }
 
 type Dimension = AutoMovieArchetypeBall.Dimension;
-type Bands = Partial<Record<Dimension, IAutoMovieModelBand>>;
+type Bands = Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>;
 type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 
 /** Why each size is above zero. */

@@ -13,6 +13,7 @@ import type {
   IAutoMovieModelLaw,
   IAutoMovieModelLimit,
   IAutoMovieModelReader,
+  IAutoMovieModelValue,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -32,6 +33,7 @@ import { modelMeasure } from "./modelMeasure";
 import { modelSolve } from "./modelSolve";
 import { roundedLaw } from "./roundedLaw";
 import { roundedSum } from "./roundedSum";
+import { sourceText } from "./sourceText";
 import { wrongSide } from "./wrongSide";
 
 /**
@@ -40,7 +42,7 @@ import { wrongSide } from "./wrongSide";
  *
  * What the author states is the size. A law and a figure hold where nothing is stated, and
  * a band says what a seed draws from, so a warning names a band or figure that a stated
- * size leaves. An error names a size that the object cannot have: past its limit, broken
+ * size leaves. A preset's single value only fills in what is not stated. An error names a size that the object cannot have: past its limit, broken
  * where a count is due, on the wrong side of zero for its band, or against a row.
  *
  * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): sizes that depend on others
@@ -151,7 +153,7 @@ export function drawModel(
       if (band) narrows.set(key, [...(narrows.get(key) ?? []), band]);
   }
   for (const [name, unit] of Object.entries(draw.units).sort(compare)) {
-    const spec: IAutoMovieModelBand | IAutoMovieModelFigures | undefined = raw.get(
+    const spec: Spec | undefined = raw.get(
       name,
     );
     const limit: IAutoMovieModelLimit | undefined = bounds.get(name);
@@ -182,7 +184,7 @@ export function drawModel(
       else if (limit?.required) {
         tell(
           ["fixed", name],
-          `Supply the required measurement from ${limit.source}`,
+          `Supply the required measurement from ${sourceText(limit.source)}`,
         );
         blocked.add(name);
       } else if (unavailable.has(name)) blocked.add(name);
@@ -196,7 +198,8 @@ export function drawModel(
       blocked.add(name);
       continue;
     }
-    const counted: string | undefined = limit?.whole ? limit.source : band?.whole ? band.source : undefined;
+    const counter = limit?.whole ? limit.source : band?.whole ? band.source : undefined;
+    const counted: string | undefined = counter && sourceText(counter);
     const broken: boolean = counted !== undefined && !Number.isSafeInteger(fixed);
     if (broken)
       tell(["fixed", name], `Not a whole number, which ${counted} asks for`, undefined, fixed);
@@ -209,11 +212,11 @@ export function drawModel(
       warn(name, fixed, `Value differs from the one of ${model}`, figure, figure, unit);
     }
     if (band && (fixed < band.minimum || fixed > band.maximum)) {
-      const reason: string = `Value outside ${band.source}`;
+      const reason: string = `Value outside ${sourceText(band.source)}`;
       if (wrongSide(fixed, band.minimum))
         tell(["fixed", name], reason, undefined, fixed,
           { kind: "range", minimum: band.minimum, maximum: band.maximum, unit });
-      else warn(name, fixed, reason, band.minimum, band.maximum, unit);
+      else if (!spec || !("value" in spec)) warn(name, fixed, reason, band.minimum, band.maximum, unit);
     }
   }
   const rows: IAutoMovieModelConstraint[] = (draw.constraints ?? []).filter(
@@ -276,7 +279,7 @@ export function drawModel(
     try {
       const minimum: number | null = bound(limit.minimum);
       const maximum: number | null = bound(limit.maximum);
-      if (limit.unit !== draw.units[name] || !limit.source || (minimum !== null && maximum !== null &&
+      if (limit.unit !== draw.units[name] || !sourceText(limit.source) || (minimum !== null && maximum !== null &&
         (minimum > maximum || (minimum === maximum && limit.open))))
         throw new RangeError("Inconsistent measurement limit.");
       if ((minimum !== null && ((fixed < minimum &&
@@ -289,7 +292,7 @@ export function drawModel(
         (fixed === maximum &&
           (limit.open === "maximum" ||
           limit.open === "both")))))
-        tell(["fixed", name], `Value outside ${limit.source}`, "Choose a value in the resolved interval.", fixed, {
+        tell(["fixed", name], `Value outside ${sourceText(limit.source)}`, "Choose a value in the resolved interval.", fixed, {
           kind: "range", minimum, maximum, unit: limit.unit, ...(limit.open ? { open: limit.open } : {}) });
     } catch (error) {
       if (error === blocked) continue;
@@ -333,7 +336,7 @@ export function drawModel(
     }
     tell(
       ["constraints", index],
-      row.reason,
+      sourceText(row.reason),
       `Correct ${terms.filter(([, factor]) => factor).map(([name]) => name).join(", ")} in ${draw.family}.`,
     );
   }
@@ -353,21 +356,22 @@ export function drawModel(
 
   /** The band of a size with each narrowing that can be read, or none without a usable range. */
   function narrowed(
-    name: string, unit: AutoMovieModelUnit, spec: IAutoMovieModelBand | IAutoMovieModelFigures,
+    name: string, unit: AutoMovieModelUnit, spec: Spec,
   ): IAutoMovieModelBand | undefined {
-    let band: IAutoMovieModelBand | undefined = "minimum" in spec && spec.minimum <= spec.maximum && spec.unit === unit
+    const stated: IAutoMovieModelBand | undefined = "rows" in spec ? undefined : modelBand(spec);
+    let band: IAutoMovieModelBand | undefined = stated && stated.minimum <= stated.maximum && stated.unit === unit
       ? {
           unit,
-          source: spec.source,
-          minimum: spec.minimum,
-          maximum: spec.maximum,
+          source: stated.source,
+          minimum: stated.minimum,
+          maximum: stated.maximum,
         }
       : undefined;
     try {
       const own: IAutoMovieModelBand = modelBand(spec);
       if (
         own.unit !== unit ||
-        !own.source ||
+        !sourceText(own.source) ||
         own.minimum > own.maximum ||
         !counts(own)
       )
@@ -547,6 +551,7 @@ export function drawModel(
 }
 type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
 type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
+type Spec = IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures;
 type Relation = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelLaw>;
 type Law =
   | Relation

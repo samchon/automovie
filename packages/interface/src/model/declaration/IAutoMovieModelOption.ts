@@ -4,6 +4,7 @@ import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieModelFigures } from "./IAutoMovieModelFigures";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
+import type { IAutoMovieModelValue } from "./IAutoMovieModelValue";
 
 /**
  * What one option of a choice fixes, opens and offers next.
@@ -34,7 +35,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
    * author value for a dimension that only another option has is passed over with a
    * finding.
    */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Dimension>>>>;
 
   /**
    * Ranges this option allows within those that stand once every option is

@@ -6,6 +6,7 @@ import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieModelFigures } from "./IAutoMovieModelFigures";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
+import type { IAutoMovieModelValue } from "./IAutoMovieModelValue";
 
 /**
  * The dimensions and discrete choices that decide a variant.
@@ -65,12 +66,13 @@ export interface IAutoMovieModelDraw<
   wearer?: Readonly<Partial<Record<Dimension, string>>>;
 
   /**
-   * Published ranges every variant shares, from which a seed draws.
+   * Published ranges every variant shares, from which a seed draws, and published
+   * single sizes, which hold where the author states none.
    *
    * An author value outside one is taken with a warning. It is an error only on the
    * wrong side of zero for the range, or where a count is no whole number.
    */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Dimension>>>>;
 
   /**
    * What an author value has to meet. A limit is never drawn from, and beside a band,

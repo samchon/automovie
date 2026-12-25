@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { authoredLimit } from "../authored-measures/authoredLimit";
@@ -18,7 +19,7 @@ export function authoredDraw<D extends string>(
   fixed: Readonly<Partial<Record<D, number | undefined>>>,
   seed: number | undefined,
   constraints?: readonly IAutoMovieModelConstraint<D>[],
-  bands?: Readonly<Partial<Record<D, IAutoMovieModelBand>>>,
+  bands?: Readonly<Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>>,
   laws?: IAutoMovieModelDraw<D>["laws"],
 ): IAutoMovieModelDraw<D> {
   const limits: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};

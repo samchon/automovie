@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { authoredLimit } from "./authoredLimit";
@@ -29,7 +30,7 @@ export function roundSize<D extends string>(
   units: Readonly<Record<D, AutoMovieModelUnit>>,
   stated: Readonly<Partial<Record<D, number | undefined>>>,
   published: {
-    readonly bands?: Readonly<Partial<Record<D, IAutoMovieModelBand>>>;
+    readonly bands?: Readonly<Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>>;
     readonly limits?: Readonly<Partial<Record<D, IAutoMovieModelLimit<D>>>>;
   } = {},
 ): IRoundSize<D> {
@@ -56,7 +57,7 @@ export function roundSize<D extends string>(
       left: quantity<D>(girth),
       right: Math.PI,
     };
-  const band: IAutoMovieModelBand | undefined = published.bands?.[ruled];
+  const band: IAutoMovieModelBand | IAutoMovieModelValue | undefined = published.bands?.[ruled];
   const limit: IAutoMovieModelLimit<D> | undefined = published.limits?.[ruled];
   if (given === ruled && band !== undefined) size.bands[given] = band;
   else if (given === ruled && limit !== undefined) size.limits[given] = limit;
@@ -65,7 +66,8 @@ export function roundSize<D extends string>(
       units[given],
       `The object has a ${given}.`,
     );
-  const rule = band ?? limit;
+  // One published size is no rule for what an author states in its place.
+  const rule = band === undefined ? limit : "value" in band ? undefined : band;
   if (given !== ruled && rule !== undefined)
     size.constraints.push({
       terms: { [given]: given === across ? Math.PI : 1 / Math.PI } as Partial<
@@ -88,7 +90,7 @@ export function roundSize<D extends string>(
 /** What a draw or one of its options takes from `roundSize`. */
 interface IRoundSize<D extends string> {
   /** The published range of the size that is drawn. */
-  bands: Partial<Record<D, IAutoMovieModelBand>>;
+  bands: Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>;
 
   /** The bounds of the size that its author states. */
   limits: Partial<Record<D, IAutoMovieModelLimit<D>>>;

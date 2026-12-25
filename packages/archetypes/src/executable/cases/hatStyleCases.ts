@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
-import { AutoMovieArchetypeWearable } from "../../models/props/equipment/AutoMovieArchetypeWearable";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -155,11 +154,11 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(sunHat, {
     "hat-brimHat-of-an-own-size-called-published": [
       { sizes: "published" },
-      AutoMovieArchetypeWearable.BANDS.hat.brim!.source,
+      "Two Stetson fedoras",
     ],
     "hat-brimHat-for-a-smaller-head-called-published": [
       { sizes: "published", width: 0.3, depth: 0.16, height: 0.1 },
-      AutoMovieArchetypeWearable.BANDS.hat.headRound!.source,
+      "once round the head",
     ],
     "hat-brimHat-brim-narrower-than-its-pinch": [
       { width: 0.25 },

@@ -11,6 +11,7 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { modelBand } from "./modelBand";
+import { sourceText } from "./sourceText";
 import { wrongSide } from "./wrongSide";
 
 // Prove eligibility using only declared intervals, owners and authored values.
@@ -259,7 +260,7 @@ export function chooseModelOptions(
         return reject(`${key} differs from the published figure`, key);
       if (limit) {
         if (fixed === undefined && limit.required && !spec && !law && figure === undefined)
-          return reject(`missing ${key} from ${limit.source}`);
+          return reject(`missing ${key} from ${sourceText(limit.source)}`);
       }
       if (limit && fixed !== undefined) {
         const { minimum, maximum, open, whole } = limit;
@@ -268,7 +269,7 @@ export function chooseModelOptions(
             (fixed === minimum && (open === "minimum" || open === "both")))) ||
           (typeof maximum === "number" && (fixed > maximum ||
             (fixed === maximum && (open === "maximum" || open === "both")))))
-          return reject(`${key} outside ${limit.source}`, key);
+          return reject(`${key} outside ${sourceText(limit.source)}`, key);
       }
       if (spec && figure === undefined) {
         const band = modelBand(spec);
@@ -283,7 +284,7 @@ export function chooseModelOptions(
         }
         if (low > high || (fixed !== undefined && ((whole && !Number.isSafeInteger(fixed)) ||
           ((fixed < low || fixed > high) && (!loose || wrongSide(fixed, low)))))) {
-          return reject(`${key} outside ${band.source}`, key);
+          return reject(`${key} outside ${sourceText(band.source)}`, key);
         }
       } else if (fixed !== undefined && !supplied && !law && !limit && figure === undefined && local.has(key))
         return reject(`inactive ${key}`);

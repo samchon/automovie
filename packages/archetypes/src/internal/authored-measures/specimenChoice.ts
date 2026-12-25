@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelChoice,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { authoredLimit } from "./authoredLimit";
@@ -13,7 +14,7 @@ import { authoredLimit } from "./authoredLimit";
  * `specimen` the author's, each of which it then requires.
  *
  * @param value The author's choice; `published` when absent.
- * @param published The maker's figures as bands.
+ * @param published The maker's sizes and ranges.
  * @param units The family's units.
  * @param limits Limits of the specimen that are more than "above zero".
  * @param catalogue The maker's own choices, such as its standard sizes, and the
@@ -23,7 +24,7 @@ import { authoredLimit } from "./authoredLimit";
  */
 export function specimenChoice<D extends string>(
   value: "published" | "specimen" | undefined,
-  published: Readonly<Partial<Record<D, IAutoMovieModelBand>>>,
+  published: Readonly<Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>>,
   units: Readonly<Record<D, AutoMovieModelUnit>>,
   limits?: Readonly<Partial<Record<D, IAutoMovieModelLimit<D>>>>,
   catalogue?: {
