@@ -29,7 +29,7 @@ export function placeModel(props: {
   let root: IAutoMovieRigidTransform;
   try {
     const entity = session.model.product(declaration, { type: "entity" });
-    assure(entity.success, JSON.stringify(entity));
+    assure(entity.success, () => JSON.stringify(entity));
     // A model without joints has no entity, and its root is its origin.
     root = entity.value?.root.frame ??
       { position: { x: 0, y: 0, z: 0 }, rotation: turnedBy("y", 0) };

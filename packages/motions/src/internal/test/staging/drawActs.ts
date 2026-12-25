@@ -17,7 +17,7 @@ interface IDrawnActs {
 /** Compile acts as {@link compileActs} does and read what is drawn, also when something is wrong with it. */
 export function drawActs(props: Parameters<typeof compileActs>[0]): IDrawnActs {
   const compiled = compileActs(props);
-  assert.ok(compiled.value !== null, JSON.stringify(compiled));
+  if (compiled.value === null) assert.fail(JSON.stringify(compiled));
   const { motion, report }: { readonly motion: IAutoMovieStagedMotion; readonly report: IPlayedActs["report"] } = compiled.value;
   const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
   assert.ok(player.success);

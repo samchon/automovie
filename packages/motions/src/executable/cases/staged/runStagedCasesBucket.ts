@@ -26,7 +26,7 @@ export function runStagedCasesBucket(bucket: number, buckets: number = runStaged
     const staged: Map<string, IStagedCase.IStage> = new Map();
 
     const stageOf = (one: IStagedCase, person: IStagedCase.PersonName): IStagedCase.IStage => {
-      const key: string = `${one.name}\0${person}`;
+      const key: string = runStagedCasesBucket.stageKey(one, person);
       const kept: IStagedCase.IStage | undefined = staged.get(key);
       if (kept !== undefined) return kept;
       const built: IStagedCase.IStage = one.stage(person);
@@ -44,25 +44,16 @@ export function runStagedCasesBucket(bucket: number, buckets: number = runStaged
 
     test.each(played.map((one) => [one.name, one] as const))("%s reaches what it states with unlike people", (_, one): void => {
       try {
-        // A case that names everybody in it is the same for all of them.
-        const unique: [person: IStagedCase.PersonName, stage: IStagedCase.IStage][] = [];
-        for (const person of UNLIKE_PEOPLE) {
-          const stage: IStagedCase.IStage = stageOf(one, person);
-          const existing: number = unique.findIndex(([, kept]) => runStagedCasesBucket.sameStage(kept, stage));
-          if (existing >= 0) unique[existing] = [person, stage];
-          else unique.push([person, stage]);
-        }
-        const plays = unique.map(([person, { misses = [], ...acts }]) => {
+        const unique = runStagedCasesBucket.selectStages(one, stageOf);
+        const plays: readonly runStagedCasesBucket.IPlayedCase[] = unique.map(([person, { misses = [], ...acts }]) => {
           const { report } = playActs({ ...acts, compiler: compiler() });
           const missed = report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
           return { person, misses: [...misses].sort(), missed, names: [...new Set(missed.map(({ statement }) => statement.path.join("/")))].sort() };
         });
-        assert.deepEqual(
-          plays.map(({ person, names }) => ({ person, names })), plays.map(({ person, misses }) => ({ person, names: misses })),
-          JSON.stringify(plays.map(({ person, missed }) => ({ person, missed }))),
-        );
+        runStagedCasesBucket.assertPlays(plays);
       } finally {
-        for (const person of UNLIKE_PEOPLE) staged.delete(`${one.name}\0${person}`);
+        if (one.invariant === true) staged.delete(one.name);
+        else for (const person of UNLIKE_PEOPLE) staged.delete(`${one.name}\0${person}`);
       }
     });
   });
@@ -70,6 +61,61 @@ export function runStagedCasesBucket(bucket: number, buckets: number = runStaged
 export namespace runStagedCasesBucket {
   /** Number of static parallel staged-case bucket test files (`stagedCases.01.test.ts` .. `stagedCases.12.test.ts`). */
   export const BUCKETS: number = 12;
+
+  /** Outcome summary of one played person-stage in a staged case. */
+  export interface IPlayedCase {
+    readonly person: IStagedCase.PersonName;
+    readonly misses: readonly string[];
+    readonly missed: readonly unknown[];
+    readonly names: readonly string[];
+  }
+
+  /** Cache key for a staged case and person, collapsing explicitly invariant cases to one entry. */
+  export function stageKey(one: IStagedCase, person: IStagedCase.PersonName): string {
+    return one.invariant === true ? one.name : `${one.name}\0${person}`;
+  }
+
+  /**
+   * Select the distinct `(person, stage)` entries to play for a case.
+   *
+   * Explicitly invariant cases reuse one construction under the last representative in
+   * {@link UNLIKE_PEOPLE}; variable cases evaluate every person and deduplicate via {@link sameStage}.
+   */
+  export function selectStages(
+    one: IStagedCase,
+    stageOf: (one: IStagedCase, person: IStagedCase.PersonName) => IStagedCase.IStage,
+  ): readonly (readonly [person: IStagedCase.PersonName, stage: IStagedCase.IStage])[] {
+    if (one.invariant === true) {
+      const representative: IStagedCase.PersonName = UNLIKE_PEOPLE[UNLIKE_PEOPLE.length - 1]!;
+      return [[representative, stageOf(one, representative)]];
+    }
+    const unique: [person: IStagedCase.PersonName, stage: IStagedCase.IStage][] = [];
+    for (const person of UNLIKE_PEOPLE) {
+      const stage: IStagedCase.IStage = stageOf(one, person);
+      const existing: number = unique.findIndex(([, kept]) => sameStage(kept, stage));
+      if (existing >= 0) unique[existing] = [person, stage];
+      else unique.push([person, stage]);
+    }
+    return unique;
+  }
+
+  /** Assert played outcomes match expected misses, encoding the full `missed` diagnostic only on failure. */
+  export function assertPlays(plays: readonly IPlayedCase[]): void {
+    let matches: boolean = true;
+    for (const { names, misses } of plays) {
+      if (names.length !== misses.length || !names.every((name, index) => name === misses[index])) {
+        matches = false;
+        break;
+      }
+    }
+    if (!matches) {
+      assert.deepEqual(
+        plays.map(({ person, names }) => ({ person, names })),
+        plays.map(({ person, misses }) => ({ person, names: misses })),
+        JSON.stringify(plays.map(({ person, missed }) => ({ person, missed }))),
+      );
+    }
+  }
 
   /**
    * Exact structural equality of two compiled case stages, preserving `-0` vs `+0` (`Object.is`),

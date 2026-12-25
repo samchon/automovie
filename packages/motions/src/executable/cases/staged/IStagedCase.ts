@@ -25,6 +25,12 @@ export interface IStagedCase {
   readonly name: string;
 
   /**
+   * True when every person in the case is explicitly fixed so `stage(person)` does not depend on
+   * its `person` argument and can be built and played once.
+   */
+  readonly invariant?: boolean;
+
+  /**
    * The bodies and what they do. It is called when the case is played, because a rig costs a compilation.
    *
    * @param person Who each person is that the case does not name.

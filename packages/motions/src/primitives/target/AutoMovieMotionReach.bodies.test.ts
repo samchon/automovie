@@ -62,9 +62,9 @@ function playActs(props: {
     ],
   };
   const declared = suiteCompiler.staging.replace(declarations);
-  assert.ok(declared.success, JSON.stringify(declared));
+  if (!declared.success) assert.fail(JSON.stringify(declared));
   const compiled = suiteCompiler.staging.compile({ staging });
-  assert.ok(compiled.value !== null, JSON.stringify(compiled));
+  if (compiled.value === null) assert.fail(JSON.stringify(compiled));
   assert.deepEqual(compiled.success ? [] : compiled.errors, []);
   const { motion, report: compiledReport }: { readonly motion: IAutoMovieStagedMotion; readonly report: IPlayedActs["report"] } = compiled.value;
   const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
@@ -105,7 +105,7 @@ function playActs(props: {
 function placePersonInSuite(person: keyof typeof STAGED_PEOPLE): IPlacedModel {
   const declaration: IAutoMovieHumanInput = { type: "human", id: "person", ...AutoMovieHumanParameters.fromRecord(STAGED_PEOPLE[person]) };
   const rig = suiteCompiler.model.product(declaration, { type: "rig" });
-  assert.ok(rig.success, JSON.stringify(rig));
+  if (!rig.success) assert.fail(JSON.stringify(rig));
   const heel = rig.value.ends?.find((end) => end.id === "leftHeel");
   assert.ok(heel !== undefined, `${person} has no heel`);
   const height: number = -heel.rest.position.y;
@@ -118,7 +118,7 @@ function placePersonInSuite(person: keyof typeof STAGED_PEOPLE): IPlacedModel {
 function placeHorseInSuite(horse: "horse" | "cob"): IPlacedModel {
   const declaration: IAutoMovieModelDeclaration = AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS[horse], id: "horse" }, 3);
   const entity = suiteCompiler.model.product(declaration, { type: "entity" });
-  assert.ok(entity.success, JSON.stringify(entity));
+  if (!entity.success) assert.fail(JSON.stringify(entity));
   const root = entity.value?.root.frame ?? { position: ORIGIN, rotation: turnedBy("y", 0) };
   return {
     declaration, height: root.position.y,

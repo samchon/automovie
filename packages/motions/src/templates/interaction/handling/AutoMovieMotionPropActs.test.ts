@@ -50,9 +50,9 @@ function playActs(props: {
     ],
   };
   const declared = suiteCompiler.staging.replace(declarations);
-  assert.ok(declared.success, JSON.stringify(declared));
+  if (!declared.success) assert.fail(JSON.stringify(declared));
   const compiled = suiteCompiler.staging.compile({ staging });
-  assert.ok(compiled.value !== null, JSON.stringify(compiled));
+  if (compiled.value === null) assert.fail(JSON.stringify(compiled));
   assert.deepEqual(compiled.success ? [] : compiled.errors, []);
   const { motion, report: compiledReport }: { readonly motion: IAutoMovieStagedMotion; readonly report: IPlayedActs["report"] } = compiled.value;
   const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });

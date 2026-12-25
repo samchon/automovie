@@ -1,11 +1,9 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieHumanInput, IAutoMovieRig, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { assure } from "../../../internal/test/staging/assure";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -27,29 +25,20 @@ export function placeSitter(props: Pick<Parameters<typeof placePerson>[0], "id" 
   readonly ahead?: number;
 }): IPlacedModel {
   const { id, person, on, sole = 0, ahead = 0, facing = 0, values = [], compiler } = props;
-  const owned: AutoMovieCompiler | undefined = compiler ?? withStageCompiler.current();
-  const session: AutoMovieCompiler = owned ?? new AutoMovieCompiler();
-  let placed: IPlacedModel;
-  let read: ReturnType<AutoMovieCompiler["model"]["product"]>;
-  try {
-    placed = placePerson({ id, person, at: ORIGIN, compiler: session });
-    read = session.model.product(placed.declaration as IAutoMovieHumanInput, { type: "rig" });
-  } finally {
-    if (owned === undefined) session.close();
-  }
-  assure(read.success, JSON.stringify(read));
-  const rig: Omit<IAutoMovieRig, "location"> = read.value as Omit<IAutoMovieRig, "location">;
+  const { placed, rig } = placePerson.withRig({ id, person, at: ORIGIN, ...(compiler === undefined ? {} : { compiler }) });
   const seat = rig.sites?.find((site) => site.id === "seat")?.on;
   const heel = rig.ends?.find((end) => end.id === "leftHeel")?.rest.position;
   const [hip, knee, ankle] = ["leftUpperLeg", "leftLowerLeg", "leftFoot"].map((joint) => rig.joints?.find((one) => one.id === joint)?.frame.position);
-  const missing: readonly string[] = [
-    ...(seat?.type === "link" ? [] : ["seat"]),
-    ...(heel !== undefined ? [] : ["heel"]),
-    ...(hip !== undefined ? [] : ["hip"]),
-    ...(knee !== undefined ? [] : ["knee"]),
-    ...(ankle !== undefined ? [] : ["ankle"]),
-  ];
-  assure(seat?.type === "link" && heel !== undefined && hip !== undefined && knee !== undefined && ankle !== undefined, `${person} cannot sit (missing ${missing.join(", ")})`);
+  assure(seat?.type === "link" && heel !== undefined && hip !== undefined && knee !== undefined && ankle !== undefined, () => {
+    const missing: readonly string[] = [
+      ...(seat?.type === "link" ? [] : ["seat"]),
+      ...(heel !== undefined ? [] : ["heel"]),
+      ...(hip !== undefined ? [] : ["hip"]),
+      ...(knee !== undefined ? [] : ["knee"]),
+      ...(ankle !== undefined ? [] : ["ankle"]),
+    ];
+    return `${person} cannot sit (missing ${missing.join(", ")})`;
+  });
   const under: IAutoMovieVector3 = seat.frame.position;
   const thigh: number = AutoMovieGeometryMath.hypot(knee.x, knee.y, knee.z);
   // The joint of the hip and the heel at rest are both stated in the hips.

@@ -1,7 +1,18 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelDeclaration, IAutoMovieRig, IAutoMovieStagedMotion } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
+import { compileActs } from "../../../internal/test/staging/compileActs";
+import { drawActs } from "../../../internal/test/staging/drawActs";
+import { placeModel } from "../../../internal/test/staging/placeModel";
+import { placePerson } from "../../../internal/test/staging/placePerson";
+import { statesOutcome } from "../../../internal/test/staging/statesOutcome";
+import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
 import type { IStagedCase } from "./IStagedCase";
+import { exchangeCases } from "./exchangeCases";
+import { placeSitter } from "./placeSitter";
 import { runStagedCasesBucket } from "./runStagedCasesBucket";
 
 const baseStage = (): IStagedCase.IStage => ({
@@ -148,5 +159,195 @@ describe("Staged case stage equality", (): void => {
     assert.equal(runStagedCasesBucket.sameStage(withValue(deepA), withValue(deepB)), false);
     tailA.next = deepA;
     assert.equal(runStagedCasesBucket.sameStage(withValue(deepA), withValue(deepA)), false);
+  });
+});
+
+/** Minimal valid standing/sitting human rig for deterministic harness count guards. */
+function fakeHumanRig(height: number = 0.9): Omit<IAutoMovieRig, "location"> {
+  const still = { x: 0, y: 0, z: 0, w: 1 } as const;
+  return {
+    type: "rig",
+    id: "human",
+    links: [
+      { id: "hips", mass: null, solids: [] },
+      { id: "leftUpperLeg", mass: null, solids: [] },
+      { id: "leftLowerLeg", mass: null, solids: [] },
+      { id: "leftFoot", mass: null, solids: [] },
+    ],
+    joints: [
+      { id: "leftUpperLeg", parent: "hips", child: "leftUpperLeg", frame: { position: { x: 0.09, y: -0.05, z: 0 }, rotation: still }, motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -30, most: 120 }, rest: 0 }] } },
+      { id: "leftLowerLeg", parent: "leftUpperLeg", child: "leftLowerLeg", frame: { position: { x: 0, y: -0.43, z: 0 }, rotation: still }, motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 150 }, rest: 0 }] } },
+      { id: "leftFoot", parent: "leftLowerLeg", child: "leftFoot", frame: { position: { x: 0, y: -0.42, z: 0 }, rotation: still }, motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -50, most: 40 }, rest: 0 }] } },
+    ],
+    sites: [
+      { id: "seat", on: { type: "link", id: "hips", frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: still } }, surface: { type: "point" } },
+    ],
+    ends: [
+      { id: "leftHeel", from: "hips", site: "seat", rest: { position: { x: 0.09, y: -height, z: 0 }, rotation: still } },
+    ],
+  };
+}
+
+describe("Staged harness performance and count guards", (): void => {
+  test("skips full JSON.stringify diagnostics on passing stages and preserves exact JSON diagnostics on forced failures", (): void => {
+    let encodes: number = 0;
+    const tracked = <T extends object>(value: T): T => ({
+      ...value,
+      toJSON: (): unknown => {
+        encodes++;
+        return value;
+      },
+    });
+    const minimalMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "acts",
+      digest: "minimal",
+      interval: { start: 0, end: 1 },
+      curves: [],
+      bodies: [],
+      orders: [],
+      relations: [],
+      events: [],
+      instants: [],
+    };
+    const fakeSuccessCompiler = {
+      model: {
+        product: (_decl: unknown, req: { readonly type: string }) =>
+          req.type === "rig"
+            ? tracked({ success: true, value: fakeHumanRig(), warnings: [] })
+            : tracked({ success: true, value: { root: { frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } }, warnings: [] }),
+      },
+      staging: {
+        replace: () => tracked({ success: true, value: null, warnings: [] }),
+        compile: () => tracked({ success: true, value: { motion: minimalMotion, report: { statements: [], pairs: [] } }, warnings: [] }),
+      },
+    } as unknown as AutoMovieCompiler;
+
+    placePerson({ id: "a", person: "f-average", at: { x: 0, y: 0, z: 0 }, compiler: fakeSuccessCompiler });
+    placeModel({ declaration: { type: "model", id: "box", parts: [] } as unknown as IAutoMovieModelDeclaration, at: { x: 0, y: 0, z: 0 }, compiler: fakeSuccessCompiler });
+    compileActs({ bodies: [], statements: [], compiler: fakeSuccessCompiler });
+    drawActs({ bodies: [], statements: [], compiler: fakeSuccessCompiler });
+    runStagedCasesBucket.assertPlays([
+      { person: "m-large", misses: [], names: [], missed: [tracked({ note: "unused-on-pass" })] },
+    ]);
+    assert.equal(encodes, 0);
+
+    // Forced failures still emit the exact JSON.stringify diagnostic payload.
+    const fakeFailCompiler = {
+      model: {
+        product: () => tracked({ success: false, value: null, errors: [{ kind: "invalid", reason: "forced-model-fail" }] }),
+      },
+      staging: {
+        replace: () => tracked({ success: false, value: null, errors: [{ kind: "invalid", reason: "forced-replace-fail" }] }),
+        compile: () => tracked({ success: false, value: null, errors: [{ kind: "invalid", reason: "forced-compile-fail" }] }),
+      },
+    } as unknown as AutoMovieCompiler;
+
+    assert.throws(() => placePerson({ id: "a", person: "f-average", at: { x: 0, y: 0, z: 0 }, compiler: fakeFailCompiler }), /forced-model-fail/);
+    assert.throws(() => placeModel({ declaration: { type: "model", id: "box", parts: [] } as unknown as IAutoMovieModelDeclaration, at: { x: 0, y: 0, z: 0 }, compiler: fakeFailCompiler }), /forced-model-fail/);
+    assert.throws(() => compileActs({ bodies: [], statements: [], compiler: fakeFailCompiler }), /forced-replace-fail/);
+    const fakeNullValueCompiler = {
+      staging: {
+        replace: () => ({ success: true, value: null, warnings: [] }),
+        compile: () => tracked({ success: false, value: null, errors: [{ kind: "invalid", reason: "forced-null-motion" }] }),
+      },
+    } as unknown as AutoMovieCompiler;
+    assert.throws(() => drawActs({ bodies: [], statements: [], compiler: fakeNullValueCompiler }), /forced-null-motion/);
+    assert.throws(
+      () => runStagedCasesBucket.assertPlays([{ person: "m-large", misses: [], names: ["missed/goal"], missed: [tracked({ note: "forced-miss-detail" })] }]),
+      /forced-miss-detail/,
+    );
+    assert.ok(encodes >= 5);
+  });
+
+  test("reuses invariant exchange pairs (5 builds, 10 product calls, 5 plays) while running variable pairs across all unlike people (3 builds, 3 plays)", (): void => {
+    let productCalls: number = 0;
+    const fakeCompiler = {
+      model: {
+        product: (decl: { readonly massKg?: number }, req: { readonly type: string }) => {
+          productCalls++;
+          if (req.type === "rig") {
+            const height: number = 0.8 + ((decl.massKg ?? 70) - 35) * 0.002;
+            return { success: true, value: fakeHumanRig(height), warnings: [] };
+          }
+          return { success: true, value: { root: { frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } }, warnings: [] };
+        },
+      },
+    } as unknown as AutoMovieCompiler;
+
+    const all: readonly IStagedCase[] = exchangeCases();
+    const invariantNames: readonly string[] = [
+      "exchange-handshake-m-tall-f-small",
+      "exchange-handshake-f-small-f-small",
+      "exchange-handshake-m-large-f-small",
+      "exchange-handshake-m-long-armed-m-short-armed",
+      "exchange-handshake-m-broad-m-narrow",
+    ];
+    const invariantPairs: readonly IStagedCase[] = invariantNames.map((name) => {
+      const found = all.find((one) => one.name === name);
+      assert.ok(found !== undefined, `missing ${name}`);
+      assert.equal(found.invariant, true, `${name} must be invariant`);
+      return found;
+    });
+    const variablePair: IStagedCase = all.find((one) => one.name === "exchange-handshake-alike")!;
+    assert.notEqual(variablePair.invariant, true);
+
+    const runCases = (cases: readonly IStagedCase[]) => {
+      const staged: Map<string, IStagedCase.IStage> = new Map();
+      let builds: number = 0;
+      let plays: number = 0;
+      const representatives: IStagedCase.PersonName[][] = [];
+      const stageOf = (one: IStagedCase, person: IStagedCase.PersonName): IStagedCase.IStage => {
+        const key: string = runStagedCasesBucket.stageKey(one, person);
+        const kept: IStagedCase.IStage | undefined = staged.get(key);
+        if (kept !== undefined) return kept;
+        builds++;
+        const built: IStagedCase.IStage = one.stage(person);
+        staged.set(key, built);
+        return built;
+      };
+      return withStageCompiler(fakeCompiler, () => {
+        for (const one of cases) assert.equal(statesOutcome(stageOf(one, UNLIKE_PEOPLE[0]!).statements), true);
+        for (const one of cases) {
+          const selected = runStagedCasesBucket.selectStages(one, stageOf);
+          plays += selected.length;
+          representatives.push(selected.map(([person]) => person));
+        }
+        return { builds, plays, representatives };
+      });
+    };
+
+    const invariantResult = runCases(invariantPairs);
+    assert.equal(invariantResult.builds, 5);
+    assert.equal(productCalls, 10);
+    assert.equal(invariantResult.plays, 5);
+    for (const reps of invariantResult.representatives) {
+      assert.deepEqual(reps, [UNLIKE_PEOPLE[UNLIKE_PEOPLE.length - 1]!]);
+    }
+
+    productCalls = 0;
+    const variableResult = runCases([variablePair]);
+    assert.equal(variableResult.builds, 3);
+    assert.equal(productCalls, 6);
+    assert.equal(variableResult.plays, 3);
+    assert.deepEqual(variableResult.representatives, [[...UNLIKE_PEOPLE]]);
+  });
+
+  test("placeSitter reads the human rig product once per seated person", (): void => {
+    let productCalls: number = 0;
+    const fakeCompiler = {
+      model: {
+        product: (_decl: unknown, req: { readonly type: string }) => {
+          productCalls++;
+          assert.equal(req.type, "rig");
+          return { success: true, value: fakeHumanRig(0.9), warnings: [] };
+        },
+      },
+    } as unknown as AutoMovieCompiler;
+
+    const seated = placeSitter({ id: "a", person: "f-average", on: { x: 0, y: 0.45, z: 0 }, compiler: fakeCompiler });
+    assert.equal(productCalls, 1);
+    assert.ok(Number.isFinite(seated.height));
+    assert.ok((seated.body.start?.values?.length ?? 0) >= 6);
   });
 });

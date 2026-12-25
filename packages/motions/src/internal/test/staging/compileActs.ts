@@ -43,7 +43,7 @@ export function compileActs(props: {
   const session: AutoMovieCompilerStaging = owned === undefined ? new AutoMovieCompilerStaging() : owned.staging;
   try {
     const declared = session.replace(declarations);
-    assure(declared.success, JSON.stringify(declared));
+    assure(declared.success, () => JSON.stringify(declared));
     return session.compile({ staging });
   } finally {
     if (owned === undefined) session.close();

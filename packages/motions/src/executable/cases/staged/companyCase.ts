@@ -14,16 +14,18 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
  *
  * Whoever does not move stands on the places that both feet have at the begin.
  */
-export function companyCase(name: string, { seconds, persons = [{ id: "a" }], things = () => [], tables = [], boxes = [], misses, does }: companyCase.ICompany): IStagedCase {
+export function companyCase(name: string, { seconds, persons = [{ id: "a" }], things, tables = [], boxes = [], misses, does, invariant }: companyCase.ICompany): IStagedCase {
+  const isInvariant: boolean = invariant ?? (things === undefined && persons.every(({ person }) => person !== undefined));
   return {
     name,
+    ...(isInvariant ? { invariant: true } : {}),
     stage: (unnamed) => {
       const placed: readonly IPlacedModel[] = [
         ...persons.map(({ id, person = unnamed, at = ORIGIN, facing = 0, values = [], layers = [] }): IPlacedModel => {
           const { body, ...model } = placePerson({ id, person, at, facing, values });
           return { ...model, body: { ...body, layers } };
         }),
-        ...tables.map(tableAt.placed), ...things(unnamed),
+        ...tables.map(tableAt.placed), ...(things === undefined ? [] : things(unnamed)),
       ];
       return {
         ...(seconds === undefined ? {} : { seconds }), bodies: [GROUND, ...boxes, ...placed.map(({ body }) => body)], declarations: placed.map(({ declaration }) => declaration),
@@ -50,6 +52,12 @@ export namespace companyCase {
 
     /** The acts and the promises. */
     readonly does: () => readonly IAutoMovieStagingStatement[];
+
+    /**
+     * Explicitly declare whether `stage(person)` is independent of its `person` argument. Absent,
+     * inferred true only when every entry in `persons` fixes `person` and `things` is omitted.
+     */
+    readonly invariant?: boolean;
   }
 
   /** One person. */
