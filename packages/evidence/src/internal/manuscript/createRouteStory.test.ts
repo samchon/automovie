@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { AutoMovieEvidenceNarrativeScope } from "../../narrative/AutoMovieEvidenceNarrativeScope";
 import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovieEvidenceProductionStage";
 import { selectFiles } from "../selection/selectFiles";
 import { ProductionWorkflowFixture } from "../test/evidence/ProductionWorkflowFixture";
@@ -91,4 +92,18 @@ test("refuses unknown routes, stages and layers, and a part that is no folder", 
       /one exact part folder/u,
       part,
     );
+  assert.throws(
+    () =>
+      createRouteStory(
+        { location: "/film" },
+        {
+          mode: "short",
+          scope: {
+            mode: "first-part-pilot",
+            part: "001-opening",
+          } as AutoMovieEvidenceNarrativeScope as { mode: "complete-work" },
+        },
+      ),
+    /Only partitioned production routes support a first-part pilot/u,
+  );
 });

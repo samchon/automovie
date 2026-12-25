@@ -91,19 +91,73 @@ function declare(statement: Statement): [name: string, callable: boolean][] {
       ? [
           [
             statement.id.name,
-            !statement.declare &&
-              statement.body?.type === "TSModuleBlock" &&
-              exportsFrom(statement.body.body),
+            !statement.declare && moduleBodyCallable(statement.body),
           ],
         ]
       : [];
   if (statement.type === "VariableDeclaration")
     return statement.declarations.flatMap(
-      ({ id, init }): [string, boolean][] =>
-        id.type === "Identifier"
-          ? [[id.name, !statement.declare && mayCall(init)]]
-          : // A destructured value comes from elsewhere.
-            [["", true]],
+      ({ id, init }): [string, boolean][] => {
+        const callable: boolean =
+          !statement.declare &&
+          (init == null ? statement.kind !== "const" : mayCall(init));
+        if (id.type === "Identifier") return [[id.name, callable]];
+        // A destructured value comes from elsewhere.
+        const names: string[] = collectPatternNames(id);
+        return names.length > 0
+          ? names.map((name: string): [string, boolean] => [
+              name,
+              !statement.declare,
+            ])
+          : [["", !statement.declare]];
+      },
+    );
+  return [];
+}
+
+/** Walk a namespace body, recursing through dotted nested namespaces. */
+function moduleBodyCallable(
+  body: Extract<Statement, { type: "TSModuleDeclaration" }>["body"],
+): boolean {
+  if (!body) return false;
+  if (body.type === "TSModuleBlock") return exportsFrom(body.body);
+  if (body.type === "TSModuleDeclaration")
+    return !body.declare && moduleBodyCallable(body.body);
+  return false;
+}
+
+/** Collect every identifier bound by a destructuring pattern. */
+function collectPatternNames(pattern: unknown): string[] {
+  if (!pattern || typeof pattern !== "object" || !("type" in pattern))
+    return [];
+  const node: {
+    type: string;
+    name?: string;
+    argument?: unknown;
+    left?: unknown;
+    elements?: readonly unknown[];
+    properties?: readonly { type: string; argument?: unknown; value?: unknown }[];
+  } = pattern as {
+    type: string;
+    name?: string;
+    argument?: unknown;
+    left?: unknown;
+    elements?: readonly unknown[];
+    properties?: readonly { type: string; argument?: unknown; value?: unknown }[];
+  };
+  if (node.type === "Identifier" && typeof node.name === "string")
+    return [node.name];
+  if (node.type === "RestElement") return collectPatternNames(node.argument);
+  if (node.type === "AssignmentPattern") return collectPatternNames(node.left);
+  if (node.type === "ArrayPattern" && Array.isArray(node.elements))
+    return node.elements.flatMap((element: unknown): string[] =>
+      collectPatternNames(element),
+    );
+  if (node.type === "ObjectPattern" && Array.isArray(node.properties))
+    return node.properties.flatMap((property): string[] =>
+      property.type === "RestElement"
+        ? collectPatternNames(property.argument)
+        : collectPatternNames(property.value),
     );
   return [];
 }

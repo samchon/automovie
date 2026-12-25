@@ -30,6 +30,13 @@ export function createRouteStory(
   const part: string | undefined = readPart(
     narrative.scope ?? { mode: "complete-work" },
   );
+  if (
+    part !== undefined &&
+    !route.some((entry: IStoryRouteLayer): boolean => entry.partitioned === true)
+  )
+    throw new Error(
+      `Only partitioned production routes support a first-part pilot, not ${narrative.mode}.`,
+    );
   const stages: Partial<Record<string, AutoMovieEvidenceProductionStage>> = {
     ...construction,
   };

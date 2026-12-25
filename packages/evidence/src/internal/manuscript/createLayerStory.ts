@@ -42,7 +42,7 @@ export function createLayerStory(
       const files: string[] = [...(layer.files ?? UNIT_FILES)];
       return {
         name: layer.name,
-        root: (layer.root ?? `${BODY_ROOT}/${layer.name}`).replace(/\/+$/u, ""),
+        root: normalizeLayerRoot(layer.name, layer.root),
         files,
         hosts: files,
         stage: layer.stage ?? "evidence",
@@ -53,6 +53,41 @@ export function createLayerStory(
       };
     }),
   };
+}
+
+/** Normalize and validate one layer's folder from the production root. */
+function normalizeLayerRoot(
+  name: string,
+  raw: string | undefined,
+): string {
+  if (raw === undefined) return `${BODY_ROOT}/${name}`;
+  const value: string = raw.replaceAll("\\", "/");
+  if (value.trim() === "")
+    throw new Error(
+      `The layer ${name} root must be a relative folder path, received ${JSON.stringify(raw)}.`,
+    );
+  if (value.startsWith("/") || /^[A-Za-z]:/u.test(value))
+    throw new Error(
+      `The layer ${name} root must stay inside the production folder, received ${JSON.stringify(raw)}.`,
+    );
+  let normalized: string = value;
+  while (normalized.startsWith("./")) normalized = normalized.slice(2);
+  normalized = normalized.replace(/\/+$/u, "");
+  if (normalized === "" || normalized === ".") return "";
+  const segments: string[] = normalized.split("/");
+  if (
+    segments.some(
+      (segment: string): boolean =>
+        segment === "" ||
+        segment === "." ||
+        segment === ".." ||
+        /[*?!]/u.test(segment),
+    )
+  )
+    throw new Error(
+      `The layer ${name} root must be a relative folder path, received ${JSON.stringify(raw)}.`,
+    );
+  return normalized;
 }
 
 /** Checklists the layer answers when the production holds them. */

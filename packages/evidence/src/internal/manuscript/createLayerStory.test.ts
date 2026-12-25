@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieEvidenceLayer } from "../../narrative/IAutoMovieEvidenceLayer";
+import { prefixFiles } from "../selection/prefixFiles";
+import { ProductionWorkflowFixture } from "../test/evidence/ProductionWorkflowFixture";
 import type { IStory } from "./IStory";
 import type { IStoryDuty } from "./IStoryDuty";
 import { createLayerStory } from "./createLayerStory";
 import { findLayer } from "./findLayer";
+import { isCitable } from "./isCitable";
 
 test("gives a layer of any name its folder, files, stage and checklists", (): void => {
   const story: IStory = createLayerStory({ location: "/film" }, [
@@ -55,7 +58,35 @@ test("refuses a name that is no folder, a repeated name, an unknown stage and a 
     [[{ name: "a", stage: "draft" as "disabled" }], /Unknown stage of a/u],
     [[{ name: "a", cites: [{ layer: "a" }] }], /no other listed layer/u],
     [[{ name: "a", cites: [{ layer: "b" }] }], /no other listed layer/u],
+    [[{ name: "a", root: "" }], /relative folder path/u],
+    [[{ name: "a", root: "/abs/path" }], /inside the production folder/u],
+    [[{ name: "a", root: "C:/abs" }], /inside the production folder/u],
+    [[{ name: "a", root: "../escape" }], /relative folder path/u],
+    [[{ name: "a", root: "docs//body" }], /relative folder path/u],
+    [[{ name: "a", root: "docs/*" }], /relative folder path/u],
   ];
   for (const [layers, message] of cases)
     assert.throws(() => createLayerStory({ location: "/film" }, layers), message);
+});
+
+test("normalizes layer roots including production root and keeps prefixFiles and isCitable consistent", (): void => {
+  ProductionWorkflowFixture.withRoot((root: string): void => {
+    ProductionWorkflowFixture.write(root, "001-open.md", "# Open\n");
+    const story: IStory = createLayerStory({ location: root }, [
+      { name: "rootLayer", root: "." },
+      { name: "winLayer", root: ".\\docs\\story\\bible\\" },
+    ]);
+    assert.equal(findLayer(story, "rootLayer").root, "");
+    assert.equal(findLayer(story, "winLayer").root, "docs/story/bible");
+    assert.deepEqual(prefixFiles(".", ["**/*.md", "!**/index.md"]), [
+      "**/*.md",
+      "!**/index.md",
+    ]);
+    assert.deepEqual(prefixFiles("", ["**/*.md", "!**/index.md"]), [
+      "**/*.md",
+      "!**/index.md",
+    ]);
+    assert.equal(isCitable(story, { layer: "rootLayer" }), true);
+    assert.equal(isCitable(story, { layer: "winLayer" }), false);
+  });
 });

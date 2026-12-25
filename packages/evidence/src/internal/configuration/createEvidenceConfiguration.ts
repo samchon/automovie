@@ -17,6 +17,7 @@ import { createLayerReference } from "../contracts/references/createLayerReferen
 import { createReferenceRoot } from "../createReferenceRoot";
 import type { IStory } from "../manuscript/IStory";
 import type { IStoryLayer } from "../manuscript/IStoryLayer";
+import { PACKAGE_DOCS_ROOT } from "../manuscript/PACKAGE_DOCS_ROOT";
 import { createLayerStory } from "../manuscript/createLayerStory";
 import { createRouteStory } from "../manuscript/createRouteStory";
 import { isCitable } from "../manuscript/isCitable";
@@ -58,7 +59,9 @@ export function createEvidenceConfiguration(
         narrative?.mode === "none" && narrative.screenplay === "fixed",
       instructions:
         narrative?.mode === "none" &&
-        fs.existsSync(path.join(props.location, "docs", "instructions")),
+        fs.existsSync(
+          path.join(props.location, PACKAGE_DOCS_ROOT, "instructions"),
+        ),
     }),
     ...(stages.entities === "evidence" || stages.composition === "evidence"
       ? createSubjectClaims(story)
@@ -67,7 +70,10 @@ export function createEvidenceConfiguration(
     (props.research === undefined &&
       narrative?.mode === "short" &&
       selectFiles(props.location, RESEARCH_FILES).length > 0)
-      ? createResearchClaims(root)
+      ? createResearchClaims({
+          location: props.location,
+          skills: props.skills,
+        })
       : []),
   ];
   const own: IEvidenceClaim[] = structuredClone(narrative?.claims ?? []);
