@@ -51,7 +51,7 @@ export function createBarrierStaging({ angle = 80, end = 10 }: { readonly angle?
     statements: moments.flatMap(([id, second, value]): IAutoMovieStaging["statements"] => [
       { type: "instant", id, at: { type: "second", second } },
       {
-        type: "goal", id: `${id}-angle`, when: { type: "moment", at: { type: "instant", id } },
+        type: "goal", id: `${id}-angle`, required: true, when: { type: "moment", at: { type: "instant", id } },
         aim: {
           type: "measure", measure: { type: "coordinate", coordinate: { body: "barrier", of: "hinge", axis: "lift" } },
           within: { least: value, most: value },
