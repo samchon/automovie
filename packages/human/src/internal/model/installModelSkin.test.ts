@@ -157,6 +157,8 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
   let generated: ReturnType<IFixture["generate"]>;
   let again: ReturnType<IFixture["generate"]>;
   let prepared: IPreparation;
+  let preparedValidBeforeMutation: boolean;
+  let preparedValidAfterMutation: boolean;
   let fresh: IPreparation;
   let drawn: ReturnType<IFixture["skin"]>;
   let encoded: ReturnType<IFixture["encode"]>;
@@ -176,8 +178,10 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.ok(generated.success, generated.success ? "" : JSON.stringify(generated.errors));
     const { skeleton } = generated.value;
     prepared = identify({ ...generated.value, parameters: shape, construction });
+    preparedValidBeforeMutation = verifyHumanPreparation(prepared, context.digest);
     originalRootY = skeleton.bones[0]!.rest.translation.y;
     skeleton.bones[0]!.rest.translation.y += 1;
+    preparedValidAfterMutation = verifyHumanPreparation(prepared, context.digest);
     again = queries.generate(context, structuredClone(shape));
     assert.ok(again.success);
     countsAfterGenerate = [
@@ -200,7 +204,9 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
   }, 600_000);
 
   test("equal measures find one calibration again, and an edit of its result does not reach it", (): void => {
-    assert.ok(verifyHumanPreparation(prepared, context.digest));
+    assert.equal(preparedValidBeforeMutation, true);
+    assert.equal(preparedValidAfterMutation, false);
+    assert.ok(verifyHumanPreparation(fresh, context.digest));
     assert.ok(again.success);
     assert.equal(again.value.skeleton.bones[0]!.rest.translation.y, originalRootY);
     // Equal measures found the placement and its calibration again.
