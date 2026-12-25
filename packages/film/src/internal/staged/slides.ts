@@ -35,6 +35,8 @@ export function slides(
     if (from >= to || !sides.some((side): boolean => side.type !== "derived" && side.body !== -1 &&
       !!motion.bodies[side.body]!.rig.rig.materials?.some(({ scraping }): boolean => scraping !== undefined)))
       continue;
+    const touchAt: ReturnType<typeof AutoMovieKinematicsSurfaceRolling.prepareTouch> = AutoMovieKinematicsSurfaceRolling.prepareTouch({
+      bodies: motion.bodies, a: relation.a, b: relation.b, still: tolerance.distance / period });
     const speeds: IAutoMovieSoundKey[] = [];
     let loudest: { readonly slip: number; readonly point: IAutoMovieVector3; readonly sample: IAutoMovieStagedSample } | null = null;
     let unread: string | null = null;
@@ -42,9 +44,7 @@ export function slides(
     for (let i: number = 0; i <= count && unread === null; ++i) {
       const at: number = (to - from) * i / count;
       const sample: IAutoMovieStagedSample = i === count ? read(to, "left", true) : read(from + at, "right", true);
-      const touch: IAutoMovieStagingResult<AutoMovieKinematicsSurfaceRolling.ITouching, null> =
-        AutoMovieKinematicsSurfaceRolling.touch({ bodies: motion.bodies, sample, a: relation.a, b: relation.b,
-          still: tolerance.distance / period });
+      const touch: IAutoMovieStagingResult<AutoMovieKinematicsSurfaceRolling.ITouching, null> = touchAt(sample);
       if (!touch.success) {
         unread = touch.errors[0]!.reason;
         continue;

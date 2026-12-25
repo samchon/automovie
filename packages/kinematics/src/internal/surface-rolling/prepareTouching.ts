@@ -36,25 +36,35 @@ const { add, cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
 /** Seconds over which the place of touch is followed to read its speed. */
 const MOMENT: number = 1 / 1000;
 
-/** Read how two sides that touch pass each other at one second of a played motion. */
-export function readTouching({
+/**
+ * Prepare to read how two sides that touch pass each other at any second of a played motion.
+ *
+ * Which surface bears the other one is found once.
+ */
+export function prepareTouching({
   bodies,
-  sample,
   a,
   b,
   still,
-}: Props): IAutoMovieStagingResult<Touching, null> {
-  const seen: ISeen | string =
+}: Props): (sample: IAutoMovieStagedSample) => IAutoMovieStagingResult<Touching, null> {
+  const read: Reader =
     a.type === "loose"
       ? b.type === "loose"
-        ? "Both sides are loose, and their points tell no place of touch."
-        : overLoose(sample, bodies, a, b, true)
+        ? () => "Both sides are loose, and their points tell no place of touch."
+        : overLoose(bodies, a, b, true)
       : b.type === "loose"
-        ? overLoose(sample, bodies, b, a, false)
-        : overLinks(sample, bodies, a, b);
+        ? overLoose(bodies, b, a, false)
+        : overLinks(bodies, a, b);
+  return (sample) => tellTouching(read(sample), still);
+}
+
+function tellTouching(
+  seen: ISeen | string,
+  still: number,
+): IAutoMovieStagingResult<Touching, null> {
   if (typeof seen === "string")
     return refuseWay(
-      "AutoMovieKinematicsSurfaceRolling.touch",
+      "AutoMovieKinematicsSurfaceRolling.prepareTouch",
       {
         kind: "missing",
         value: null,
@@ -108,23 +118,32 @@ function speedAt({ at, velocity }: IPlaceState, point: Vector): Vector {
 }
 
 function overLinks(
-  sample: IAutoMovieStagedSample,
   bodies: Props["bodies"],
   a: IAutoMovieResolvedFrame,
   b: IAutoMovieResolvedFrame,
-): ISeen | string {
+): Reader {
   const [own, other] = [anchorFrame(a), anchorFrame(b)];
   if (own === null || other === null)
-    return "A side is computed from others, and no link carries it.";
-  const [low, high] = [placeIn(sample, own), placeIn(sample, other)];
-  if (typeof low === "string") return low;
-  if (typeof high === "string") return high;
+    return () => "A side is computed from others, and no link carries it.";
   const pair: ReturnType<typeof pairSurfaces> = pairSurfaces(
     // Which of two round sides bears the other changes no speed.
     { bodies: bodies.map(({ rig }) => ({ rig, fixed: false })) },
     a,
     b,
   );
+  return (sample) => {
+    const [low, high] = [placeIn(sample, own), placeIn(sample, other)];
+    if (typeof low === "string") return low;
+    return typeof high === "string" ? high : passLinks(pair, low, high);
+  };
+}
+
+/** Speeds at the place where the surfaces of two links touch. */
+function passLinks(
+  pair: ReturnType<typeof pairSurfaces>,
+  low: IPlaceState,
+  high: IPlaceState,
+): ISeen {
   if (pair.type !== "round") {
     // What lies flat takes its place of touch along, so that travels over the first side alone.
     const slip: number = length(
@@ -179,18 +198,31 @@ function overLinks(
 
 /** The nearest point of a loose part under the origin of a frame on a link. */
 function overLoose(
-  sample: IAutoMovieStagedSample,
   bodies: Props["bodies"],
   { body, site }: IAutoMovieResolvedFrameLoose,
   other: IAutoMovieResolvedFrame,
   first: boolean,
-): ISeen | string {
+): Reader {
   const frame: IAutoMovieResolvedFrameFixed | null = anchorFrame(other);
   if (frame === null)
-    return "A side is computed from others, and no link carries it.";
-  const there: IPlaceState | string = placeIn(sample, frame);
-  if (typeof there === "string") return there;
+    return () => "A side is computed from others, and no link carries it.";
   const part: number = bodies[body]!.rig.sites[site]!.loose;
+  return (sample) => {
+    const there: IPlaceState | string = placeIn(sample, frame);
+    return typeof there === "string"
+      ? there
+      : passLoose(sample, body, part, there, first);
+  };
+}
+
+/** Speeds at the point of a loose part that is nearest to a place. */
+function passLoose(
+  sample: IAutoMovieStagedSample,
+  body: number,
+  part: number,
+  there: IPlaceState,
+  first: boolean,
+): ISeen | string {
   const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
   if (state.type === "absent") return "One of the bodies does not exist.";
   const [points, speeds] = [state.loose[part], state.looseSpeeds?.[part]];
@@ -226,3 +258,6 @@ function overLoose(
 
 /** Speeds at a place of touch. */
 type ISeen = Omit<Touching, "state">;
+
+/** Reads the speeds from the state of all bodies, or says what is missing. */
+type Reader = (sample: IAutoMovieStagedSample) => ISeen | string;

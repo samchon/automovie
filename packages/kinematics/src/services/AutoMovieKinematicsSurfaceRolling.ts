@@ -13,8 +13,8 @@ import type {
 
 import { followRolling } from "../internal/surface-rolling/followRolling";
 import { placeRolling } from "../internal/surface-rolling/placeRolling";
+import { prepareTouching } from "../internal/surface-rolling/prepareTouching";
 import { readRolling } from "../internal/surface-rolling/readRolling";
-import { readTouching } from "../internal/surface-rolling/readTouching";
 import { rollBody } from "../internal/surface-rolling/rollBody";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
@@ -151,13 +151,10 @@ export namespace AutoMovieKinematicsSurfaceRolling {
     readonly side: AutoMovieCompilerSide;
   }
 
-  /** Two sides of a played motion that touch at one second. */
+  /** Two sides of a played motion that touch. */
   export interface ITouch {
     /** The bodies of the motion. */
     readonly bodies: readonly Pick<IAutoMovieStagedBody, "rig">[];
-
-    /** Their state at the second, read with rates. */
-    readonly sample: IAutoMovieStagedSample;
 
     /** The first frame of the relation. */
     readonly a: IAutoMovieResolvedFrame;
@@ -247,17 +244,18 @@ export namespace AutoMovieKinematicsSurfaceRolling {
   }
 
   /**
-   * Tell whether two sides that touch hold, roll or slide at one second of a played motion, and
-   * how fast, as a sound needs it.
+   * Prepare to tell whether two sides that touch hold, roll or slide at a second of a played
+   * motion, and how fast, as a sound needs it.
    *
-   * It costs one or two readings of the touch and is asked only where something is to be heard.
-   * The force between both is that of the relation in the motion. There is no value where a body
-   * does not exist, the sample has no rates, or no link and no loose part carries a side.
+   * Their surfaces are prepared here. What is given back takes the state of all bodies at a second,
+   * read with rates. It costs one or two readings of the touch and is asked only where something is
+   * to be heard. The force between both is that of the relation in the motion. There is no value where
+   * a body does not exist, the sample has no rates, or no link and no loose part carries a side.
    */
-  export function touch(
+  export function prepareTouch(
     props: ITouch,
-  ): IAutoMovieStagingResult<ITouching, null> {
-    return readTouching(props);
+  ): (sample: IAutoMovieStagedSample) => IAutoMovieStagingResult<ITouching, null> {
+    return prepareTouching(props);
   }
 
   /**

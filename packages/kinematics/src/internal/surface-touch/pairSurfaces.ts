@@ -1,15 +1,18 @@
+import { AutoMovieGeometrySurfaceGapOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsSurfacePreparing } from "../../services/AutoMovieKinematicsSurfacePreparing";
 import type { ISurfacePoints } from "../motion-measuring/ISurfacePoints";
 import { anchorFrame } from "../motion-measuring/anchorFrame";
 import { pointSurface } from "../motion-measuring/pointSurface";
 import type { ITouchPair } from "./ITouchPair";
 import type { ITouchSide } from "./ITouchSide";
 import { prepareTouchSide } from "./prepareTouchSide";
+import { sourceOfSite } from "./sourceOfSite";
 
 /**
  * Tell which of two surfaces that meet touches the other one.
@@ -21,10 +24,10 @@ export function pairSurfaces(
   {
     bodies,
   }: {
-    readonly bodies: readonly Pick<
-      IAutoMovieResolvedStaging["bodies"][number],
-      "rig" | "fixed"
-    >[];
+    readonly bodies: readonly (
+      Pick<IAutoMovieResolvedStaging["bodies"][number], "rig" | "fixed">
+      & Pick<AutoMovieKinematicsSurfacePreparing.ISurfaces, "gaps">
+    )[];
   },
   a: IAutoMovieResolvedFrame,
   b: IAutoMovieResolvedFrame,
@@ -34,7 +37,7 @@ export function pairSurfaces(
     if (frame === null || frame.body < 0) return null;
     const { rig } = bodies[frame.body]!;
     const points: ISurfacePoints | null = pointSurface(rig, frame);
-    return points !== null || prepareTouchSide(rig, frame)?.at === null
+    return points !== null || sourceOfSite(rig, frame.site)?.kind === "terrain"
       ? { frame, points }
       : null;
   };
@@ -60,14 +63,18 @@ export function pairSurfaces(
     ? [other, own]
     : [own, other];
   const [low, high]: readonly (ITouchSide | null)[] = [under, over].map(
-    ({ frame }) => prepareTouchSide(bodies[frame.body]!.rig, frame),
+    ({ frame }) => prepareTouchSide(bodies[frame.body]!, frame),
   );
   if (!low || !high) return { type: "none" };
   return {
     type: "round",
     first,
     over: over.points!,
-    touch: { under: low, over: high },
+    touch: {
+      under: low,
+      over: high,
+      work: AutoMovieGeometrySurfaceGapOperations.createSurfaceGapWorkspace([low.body, high.body]),
+    },
   };
 }
 

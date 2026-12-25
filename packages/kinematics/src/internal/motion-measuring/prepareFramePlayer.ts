@@ -14,6 +14,7 @@ import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinem
 import { basedFrames } from "../frame-reading/basedFrames";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
+import { holdLines } from "../frame-reading/holdLines";
 import { readTracks } from "../frame-reading/readTracks";
 import { liveParts } from "../staged-motion/liveParts";
 import { weighLinks } from "../tree-sweep/weighLinks";
@@ -74,6 +75,7 @@ export function prepareFramePlayer(
     (reader
       ? weighSample(motion, reader.read({ second, side, rates: true }), masses)
       : { type: "open", missing: "a motion that is not damaged", halve: false });
+  const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(context.motion.bodies, parts);
   const firstOf = firstExistence(context.motion);
   const place: IFramePlayer["place"] = (asked, second, side) => {
     const own: readonly IAutoMovieResolvedFrame[] = asked.flatMap(frameParts);
@@ -145,7 +147,7 @@ export function prepareFramePlayer(
       : null;
     if (bases && "type" in bases) return bases;
     const answer = AutoMovieKinematicsFrameReading.place({
-      bodies: context.motion.bodies,
+      bodies,
       relations: relationsAt(context.motion, second, side),
       loose: [],
       frames: asked,

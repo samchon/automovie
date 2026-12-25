@@ -8,6 +8,7 @@ import type {
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
+import { holdLines } from "../frame-reading/holdLines";
 import { relationsAt } from "../motion-measuring/relationsAt";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { FramePlacer } from "./FramePlacer";
@@ -121,6 +122,7 @@ export function followFrames(
   const weighs: boolean = every.some(
     (one) => one.type === "derived" && one.rule.type === "mass",
   );
+  const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(motion.bodies, every);
   const firstOf = firstExistence(motion);
   const open = (second: number, side: AutoMovieCompilerSide) => {
     const played = playMoment(playback, second, side, true);
@@ -134,7 +136,7 @@ export function followFrames(
       },
     );
     const scene: Omit<AutoMovieKinematicsFrameReading.IProps, "frames"> = {
-      bodies: motion.bodies,
+      bodies,
       relations: weighs ? relationsAt(motion, played.second, played.side) : [],
       loose: placeTracks(tracks, played),
       links: motion.bodies.map(

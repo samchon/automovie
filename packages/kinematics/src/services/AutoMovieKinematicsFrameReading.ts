@@ -13,6 +13,7 @@ import type {
 
 import { delayedSecond } from "../internal/frame-reading/delayedSecond";
 import { placeFrames } from "../internal/frame-reading/placeFrames";
+import type { AutoMovieKinematicsSurfacePreparing } from "./AutoMovieKinematicsSurfacePreparing";
 import type { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 /** Place any frame that a staging can name, from the links of its bodies. */
@@ -51,7 +52,7 @@ export namespace AutoMovieKinematicsFrameReading {
   }
 
   /** What is read of a body. */
-  export interface IBody {
+  export interface IBody extends Pick<AutoMovieKinematicsSurfacePreparing.ISurfaces, "lines"> {
     /** Its rig. */
     readonly rig: IAutoMovieResolvedRig;
   }

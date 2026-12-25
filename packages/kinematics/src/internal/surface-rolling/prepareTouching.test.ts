@@ -89,13 +89,12 @@ describe("What two sides that touch do at one second", (): void => {
     ],
   ): AutoMovieKinematicsSurfaceRolling.ITouching =>
     acceptStaged(
-      AutoMovieKinematicsSurfaceRolling.touch({
+      AutoMovieKinematicsSurfaceRolling.prepareTouch({
         bodies,
-        sample,
         a,
         b,
         still: STILL,
-      }),
+      })(sample),
     );
 
   test("a wheel that turns by its way over its radius rolls over both sides alike", (): void => {
@@ -128,21 +127,35 @@ describe("What two sides that touch do at one second", (): void => {
     const { bodies: both, ...rest } = sampleOf(0, 0);
     const [first, second] = both;
     assert.ok(second!.type === "present");
+    const touch = AutoMovieKinematicsSurfaceRolling.prepareTouch({ bodies, a: top, b: tread, still: STILL });
     for (const other of [
       { ...second!, velocities: null },
       { type: "absent" } as const,
     ])
       assert.deepEqual(
-        refuseStaged(
-          AutoMovieKinematicsSurfaceRolling.touch({
-            bodies,
-            sample: { ...rest, bodies: [first!, other] },
-            a: top,
-            b: tread,
-            still: STILL,
-          }),
-        ).map(({ kind }) => kind),
+        refuseStaged(touch({ ...rest, bodies: [first!, other] })).map(({ kind }) => kind),
         ["missing"],
       );
+    // What failed at one second leaves nothing behind for another one.
+    assert.equal(acceptStaged(touch(sampleOf(0, 0))).state, "holds");
+  });
+
+  test("two round sides are read at any second in any order", (): void => {
+    const still: IAutoMovieStagedSample = {
+      ...sampleOf(0, 0),
+      bodies: [at(1, 0, NONE, NONE), at(1, 2 * RADIUS, NONE, NONE)],
+    };
+    const moved: IAutoMovieStagedSample = {
+      ...still,
+      bodies: [at(1, 0, NONE, NONE), at(1, 2 * RADIUS, { x: 2, y: 0, z: 0 }, NONE)],
+    };
+    const prepare = (): ReturnType<typeof AutoMovieKinematicsSurfaceRolling.prepareTouch> => AutoMovieKinematicsSurfaceRolling.prepareTouch({
+      bodies: [{ rig: wheel! }, { rig: wheel! }], a: { ...tread, body: 0 } as IAutoMovieResolvedFrame, b: tread, still: STILL,
+    });
+    const touch = prepare();
+    const states = [still, moved, still].map((sample) => acceptStaged(touch(sample)));
+    assert.deepEqual(states.map(({ state }) => state), ["holds", "slides", "holds"]);
+    for (const [index, sample] of [still, moved, still].entries())
+      assert.deepEqual(states[index], acceptStaged(prepare()(sample)));
   });
 });

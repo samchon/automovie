@@ -26,13 +26,13 @@ export function placeProjected(
   const surfaces: Rule.IFrameSurface[] = [];
   const passed: StagedFinding[] = [];
   for (const body of bodies) {
-    const { rig } = scene.bodies[body]!;
+    const { rig, lines } = scene.bodies[body]!;
     if ((scene.links[body] ?? null) === null) {
       const { errors } = refuseFrame("missing", body, "A body with a place at this moment", `A frame is laid onto ${rig.rig.id}, which has no place at this moment, so its line passes by it.`, "Place that body first, or name a body that is present.");
       passed.push(...errors.map((error) => ({ ...error, severity: "warning" as const })));
       continue;
     }
-    for (const { link, body: solid, inWorld } of listLines(rig))
+    for (const { link, body: solid, inWorld } of lines?.() ?? listLines(rig))
       surfaces.push({ link: placeLink(scene, body, link)!, solid, inWorld });
   }
   return addWarnings(

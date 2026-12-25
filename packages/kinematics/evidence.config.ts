@@ -57,6 +57,7 @@ const config = {
         "services/AutoMovieKinematicsStatementReads.ts",
         "services/AutoMovieKinematicsStatementResolving.ts",
         "services/AutoMovieKinematicsStretchOrder.ts",
+        "services/AutoMovieKinematicsSurfacePreparing.ts",
         "services/AutoMovieKinematicsSurfaceRolling.ts",
         "services/AutoMovieKinematicsTreeSweep.ts",
         "services/AutoMovieKinematicsValueOrder.ts",

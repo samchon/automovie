@@ -16,8 +16,6 @@ import { touchSurface } from "../motion-measuring/touchSurface";
 import type { IRoundTouch } from "./IRoundTouch";
 import type { ITouchPair } from "./ITouchPair";
 
-type Body = AutoMovieGeometrySurfaceGapOperations.ISurfaceGapBody;
-
 const STILL: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -27,9 +25,6 @@ const [ALONG_X, UPWARD, ALONG_Z]: readonly [IAutoMovieVector3, IAutoMovieVector3
   { x: 0, y: 1, z: 0 },
   { x: 0, y: 0, z: 1 },
 ];
-
-/** The buffers of each pair that was read, which every reading of it uses again. */
-const WORKSPACES: WeakMap<Body, WeakMap<Body, AutoMovieGeometrySurfaceGapOperations.ISurfaceGapWorkspace>> = new WeakMap();
 
 /**
  * Find where a surface touches the one under it.
@@ -66,7 +61,7 @@ export function meetRound(
       level: [ALONG_X, ALONG_Z],
     };
   }
-  const { under, over } = pair;
+  const { under, over, work } = pair;
   const gap: AutoMovieGeometrySurfaceGapOperations.ISurfaceGap = AutoMovieGeometrySurfaceGapOperations.createSurfaceGap();
   AutoMovieGeometrySurfaceGapOperations.readSurfaceGap(
     under.body,
@@ -76,7 +71,7 @@ export function meetRound(
       ? at
       : AutoMovieGeometryRigidTransform.prepareCompose(at)(over.at),
     Infinity,
-    workspaceOf(under.body, over.body),
+    work,
     gap,
   );
   const up: IAutoMovieVector3 = { ...gap.normal };
@@ -90,17 +85,4 @@ export function meetRound(
     up,
     level: [rotateVector(lean, ALONG_X), rotateVector(lean, ALONG_Z)],
   };
-}
-
-function workspaceOf(
-  under: Body,
-  over: Body,
-): AutoMovieGeometrySurfaceGapOperations.ISurfaceGapWorkspace {
-  const own: WeakMap<Body, AutoMovieGeometrySurfaceGapOperations.ISurfaceGapWorkspace> = WORKSPACES.get(under) ??
-    new WeakMap();
-  WORKSPACES.set(under, own);
-  const work: AutoMovieGeometrySurfaceGapOperations.ISurfaceGapWorkspace = own.get(over) ??
-    AutoMovieGeometrySurfaceGapOperations.createSurfaceGapWorkspace([under, over]);
-  own.set(over, work);
-  return work;
 }
