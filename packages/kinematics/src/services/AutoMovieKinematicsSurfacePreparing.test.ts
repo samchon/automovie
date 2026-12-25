@@ -221,6 +221,10 @@ describe("The solids of a rig that its reader holds", (): void => {
           kind: "terrain",
           material: "mat",
           ground: {
+            kind: "ground",
+            spaceId: "space",
+            surfaceId: "ground",
+            key: "flat-line",
             boundary: [
               { x: 0, z: 0 },
               { x: 1, z: 0 },
