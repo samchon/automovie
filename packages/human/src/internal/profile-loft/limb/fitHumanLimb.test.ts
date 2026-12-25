@@ -78,16 +78,23 @@ describe("the skin of a trunk", (): void => {
     }
   });
 
-  test("has a chest of the person's own proportion and the tapes, and tells what they leave of its breadth and depth", (): void => {
+  test("has the breadth and the depth over the breasts beside the tapes", (): void => {
     const own: IHumanLimbSkin = fit().skin;
     const [breadth, depth]: [number, number] = [spanHumanSkin(at(own, 2), 0), spanHumanSkin(at(own, 2), 90)];
-    for (const share of [0.94, 1.06]) {
-      const { skin, told } = fit({ chest: [breadth, depth * share] });
-      near(spanHumanSkin(at(skin, 2), 90) / spanHumanSkin(at(skin, 2), 0), depth * share / breadth, 1e-4);
+    for (const share of [0.98, 1, 1.01]) {
+      const { skin, told } = fit({ chest: [breadth * share, depth * share] });
+      assert.deepEqual(told, []);
+      near(spanHumanSkin(at(skin, 2), 0), breadth * share, 0.1);
+      near(spanHumanSkin(at(skin, 2), 90), depth * share, 0.1);
       near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
-      assert.deepEqual(told.map(([measure]) => measure), ["chestBreadth", "chestDepth"]);
     }
-    assert.deepEqual(fit({ chest: [breadth, depth] }).told, []);
+  });
+
+  test("tells of a chest that is too large for the tape over the bust, and keeps the ribs of the form", (): void => {
+    const { skin, told } = fit({ chest: [320, 260] });
+    assert.deepEqual(told.map(([measure]) => measure), ["chestBreadth", "chestDepth"]);
+    near(spanHumanSkin(at(skin, 2), 90) / spanHumanSkin(at(skin, 2), 0), 260 / 320, 1e-4);
+    near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
   });
 
   test("tells of points that the chest is too narrow for", (): void => {
