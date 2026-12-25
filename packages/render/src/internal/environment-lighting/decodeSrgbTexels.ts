@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
 import { decodeSrgb } from "../raster-processing/decodeSrgb";
+import type { ISymbolTag } from "../scene-assembly/ISymbolTag";
+import { createSymbolTag } from "../scene-assembly/createSymbolTag";
 
 /**
  * Turn the sRGB values of a texture with more than 8 bits a sample into linear
@@ -59,5 +61,7 @@ function decode<T extends Uint16Array | Float32Array>(
   return decoded;
 }
 
-/** The images that hold decoded values, whatever their scene states of the file. */
-const DECODED: WeakSet<THREE.Texture["source"]> = new WeakSet();
+/** Marker on decoded texture sources, whatever their scene states of the file. */
+const DECODED: ISymbolTag<THREE.Texture["source"]> = createSymbolTag(
+  "automovieDecodedSrgbSource",
+);

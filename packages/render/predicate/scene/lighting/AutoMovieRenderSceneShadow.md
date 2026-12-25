@@ -14,9 +14,9 @@ Reads, admits, formats, orders or binds declared values (`internal/environment-l
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `SHADOW_MASKS` (`src/internal/environment-lighting/SHADOW_MASKS.ts:6`), `SHADOW_MASK_BINDINGS` (`src/internal/environment-lighting/SHADOW_MASK_BINDINGS.ts:4`), `SHADOW_ROLES` (`src/internal/environment-lighting/SHADOW_ROLES.ts:9`). `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object metadata and stages are carried via stateless non-enumerable symbol slots/tags via `createSymbolSlot`/`createSymbolTag` on owned objects and explicitly disposed handles), and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
@@ -40,9 +40,9 @@ Reads, admits, formats, orders or binds declared values (`internal/environment-l
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `DIRECTIONAL_ANCHORS` (`src/internal/environment-lighting/DIRECTIONAL_ANCHORS.ts:6`), `PANEL_CASTERS` (`src/internal/environment-lighting/PANEL_CASTERS.ts:4`). `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object metadata and stages are carried via stateless non-enumerable symbol slots/tags via `createSymbolSlot`/`createSymbolTag` on owned objects and explicitly disposed handles), and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
@@ -118,9 +118,9 @@ Reads, admits, formats, orders or binds declared values (`internal/environment-l
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `DIRECTIONAL_ANCHORS` (`src/internal/environment-lighting/DIRECTIONAL_ANCHORS.ts:6`), `PANEL_CASTERS` (`src/internal/environment-lighting/PANEL_CASTERS.ts:4`). `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object metadata and stages are carried via stateless non-enumerable symbol slots/tags via `createSymbolSlot`/`createSymbolTag` on owned objects and explicitly disposed handles), and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 

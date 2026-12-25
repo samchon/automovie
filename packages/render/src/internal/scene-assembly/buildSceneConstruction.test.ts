@@ -4,6 +4,7 @@ import {
   AutoMovieRenderSceneLayout,
   AutoMovieRenderThreeKind,
 } from "../../index";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import * as THREE from "three";
 
 /**
@@ -14,8 +15,8 @@ import * as THREE from "three";
  * 1. Closed and open generating lines retain point order and share one owned
  *    material.
  * 2. Repeated disposal emits each native disposal event once.
- * 3. Duplicate identities and point exhaustion refuse.
- *
+ * 3. Duplicate identities refuse; exceeding `maxPoints` draws up to the budget
+ *    and records a `"construction-point-budget"` draw fault.
  */
 test("builds a construction's curves, members and labels as drawn lines and meshes", async (): Promise<void> => {
   const lines: Parameters<typeof AutoMovieRenderSceneLayout.buildConstruction>[0]["lines"] = [
@@ -42,6 +43,7 @@ test("builds a construction's curves, members and labels as drawn lines and mesh
       lines,
       options: { color: 0xff9900, maxPoints: 5 },
     });
+  assert.deepEqual(readDrawFaults(result.object), []);
   const [section, guide]: (THREE.Object3D | undefined)[] =
     result.object.children;
   if (
@@ -112,12 +114,65 @@ test("builds a construction's curves, members and labels as drawn lines and mesh
         }),
       refusal("Construction lines need unique identities and enough ordered points"),
     );
-  assert.throws(
-    (): unknown =>
-      AutoMovieRenderSceneLayout.buildConstruction({
-        lines,
-        options: { color: 0, maxPoints: 4 },
-      }),
-    refusal("Construction point population exceeds maxPoints"),
-  );
+
+  // Exceeding maxPoints draws up to the budget and reports the omitted remainder as a draw fault.
+  const clipped: ReturnType<typeof AutoMovieRenderSceneLayout.buildConstruction> =
+    AutoMovieRenderSceneLayout.buildConstruction({
+      lines,
+      options: { color: 0x3366cc, maxPoints: 4 },
+    });
+  try {
+    assert.equal(clipped.object.children.length, 1);
+    assert.equal(clipped.object.children[0]?.name, "section");
+    assert.deepEqual(
+      readDrawFaults(clipped.object).map(({ code }): string => code),
+      ["construction-point-budget"],
+    );
+  } finally {
+    await clipped.dispose();
+  }
+});
+
+test("draws a multi-segment 3D frame up to maxPoints and reports truncated points as a draw fault", async (): Promise<void> => {
+  const frame: ReturnType<typeof AutoMovieRenderSceneLayout.buildConstruction> =
+    AutoMovieRenderSceneLayout.buildConstruction({
+      lines: [
+        {
+          id: "ridge",
+          closed: false,
+          points: [
+            [-2, 0, -1],
+            [-1, 1.5, 0],
+            [0, 2, 0.5],
+            [1, 1.5, 0],
+            [2, 0, -1],
+            [2, 0, 1],
+          ],
+        },
+        {
+          id: "base-ring",
+          closed: true,
+          points: [
+            [-2, 0, -1],
+            [2, 0, -1],
+            [2, 0, 1],
+            [-2, 0, 1],
+          ],
+        },
+      ],
+      options: { color: 0x22aa88, maxPoints: 4 },
+    });
+  try {
+    assert.equal(frame.object.children.length, 1);
+    const [ridge]: (THREE.Object3D | undefined)[] = frame.object.children;
+    assert.ok(ridge !== undefined && AutoMovieRenderThreeKind.isLine(ridge));
+    assert.equal(ridge.name, "ridge");
+    assert.equal(ridge.geometry.getAttribute("position").count, 4);
+    assert.deepEqual(
+      readDrawFaults(frame.object).map(({ code }): string => code),
+      ["construction-point-budget"],
+    );
+  } finally {
+    await frame.dispose();
+  }
 });

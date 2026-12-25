@@ -60,21 +60,21 @@ Searched the code of `src/scene/assembly/AutoMovieRenderSceneLayout.ts` and the 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-This unit computes, but no `@reference` on its call path (10 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/scene-assembly/buildSceneConstruction.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+Packs caller-supplied polyline coordinates into `THREE.Line` / `THREE.LineLoop` `Float32Array` buffers by plain arithmetic (`src/internal/scene-assembly/buildSceneConstruction.ts`), with no fitted constant or geometric refitting. Both `buildSceneConstruction.ts` and `src/scene/assembly/AutoMovieRenderSceneLayout.ts` state units (model metres), valid sizes (`color` in `[0, 0xffffff]`, `maxPoints >= 1`, `>= 3` closed / `>= 2` open points), linear `O(min(N, maxPoints))` cost growth, and limit behavior (draws up to `maxPoints` and records a `"construction-point-budget"` draw fault).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-`src/internal/scene-assembly/buildSceneConstruction.ts:41` throws when the points exceed `maxPoints`, a request that is fully understood. Repair: draw up to the limit and report the remainder as a draw fault.
+Its call path reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. `src/internal/scene-assembly/buildSceneConstruction.ts` draws polylines up to `options.maxPoints` and reports any omitted remainder via `setDrawFault` (`"construction-point-budget"`), refusing only malformed inputs (`color`, `maxPoints < 1`, duplicate/empty `id`, too few points, non-3D coordinates). Owned material and geometries are retired once via `createResourceRetirement` and cleaned up on failure via `constructOwnedSceneResources`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Only one test block calls it through the public name: "builds a construction's curves, members and labels as drawn lines and meshes" (`internal/scene-assembly/buildSceneConstruction.test.ts:20`). Repair: add a case on an unrelated scene, shape, size or format through the public export.
+Called through the public export `AutoMovieRenderSceneLayout.buildConstruction` in 2 unrelated test blocks (`internal/scene-assembly/buildSceneConstruction.test.ts`): "builds a construction's curves, members and labels as drawn lines and meshes" (closed triangle section + open guide, idempotent disposal, refusal on duplicate ids, and whole-line omission fault at `maxPoints: 4`) and "draws a multi-segment 3D frame up to maxPoints and reports truncated points as a draw fault" (multi-segment 3D ridge + base ring truncated mid-line at `maxPoints: 4` with draw-fault verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/assembly/AutoMovieRenderSceneLayout.ts#AutoMovieRenderSceneLayout.buildMaterialLibrary
 
@@ -92,9 +92,9 @@ Reads, admits, formats, orders or binds declared values (`internal/scene-assembl
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `READABLE_VERTEX_PATCHES` (`src/internal/material-textures/READABLE_VERTEX_PATCHES.ts:4`), `SHADER_BINDINGS` (`src/internal/material-textures/SHADER_BINDINGS.ts:6`). `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object metadata and stages are carried via stateless non-enumerable symbol slots/tags via `createSymbolSlot`/`createSymbolTag` on owned objects and explicitly disposed handles), and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
@@ -118,7 +118,7 @@ Cited works on its call path: Bullet, DirectXTex, FCL, Filament, Humanoit and 3 
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-The public doc in `src/scene/assembly/AutoMovieRenderSceneLayout.ts` says a missing attached bone or part-skin joint throws, but `src/internal/scene-assembly/mountModelTemplate.ts` draws the part and sets the fault `bone-missing`. The behaviour keeps the clause and the stated contract is wrong. Repair: state the fault in the doc. Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `ASSEMBLY_BINDINGS` (`src/internal/collision-inspection/ASSEMBLY_BINDINGS.ts:6`), `DIRECTIONAL_ANCHORS` (`src/internal/environment-lighting/DIRECTIONAL_ANCHORS.ts:6`), `DRAW_BINDINGS` (`src/internal/skeletal-pose/DRAW_BINDINGS.ts:9`) and 6 more. `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+The public doc in `src/scene/assembly/AutoMovieRenderSceneLayout.ts` says a missing attached bone or part-skin joint throws, but `src/internal/scene-assembly/mountModelTemplate.ts` draws the part and sets the fault `bone-missing`. The behaviour keeps the clause and the stated contract is wrong. Repair: state the fault in the doc.
 
 - satisfied: false
 
@@ -144,9 +144,9 @@ Cited works on its call path: DirectXTex, Humanoit, three.js. The docs of the un
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `DECODED` (`src/internal/environment-lighting/decodeSrgbTexels.ts:63`), `DIRECTIONAL_ANCHORS` (`src/internal/environment-lighting/DIRECTIONAL_ANCHORS.ts:6`), `PANEL_CASTERS` (`src/internal/environment-lighting/PANEL_CASTERS.ts:4`) and 7 more. `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object metadata and stages are carried via stateless non-enumerable symbol slots/tags via `createSymbolSlot`/`createSymbolTag` on owned objects and explicitly disposed handles), and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
@@ -170,9 +170,9 @@ Cited works on its call path: DirectXTex, Humanoit, three.js. The docs of the un
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `READABLE_VERTEX_PATCHES` (`src/internal/material-textures/READABLE_VERTEX_PATCHES.ts:4`), `SHADER_BINDINGS` (`src/internal/material-textures/SHADER_BINDINGS.ts:6`), `SHADOW_MASKS` (`src/internal/environment-lighting/SHADOW_MASKS.ts:6`) and 2 more. `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object metadata and stages are carried via stateless non-enumerable symbol slots/tags via `createSymbolSlot`/`createSymbolTag` on owned objects and explicitly disposed handles), and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
