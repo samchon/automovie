@@ -120,6 +120,8 @@ export function declareUnevenBars(
       part: "highBar",
       spread: { index: 0, count: 1, to: { part: "lowBar" }, space: "around" },
     },
+    // The posts end in the bars' axes.
+    fits: bars.map(({ id }) => ({ parts: [id, ...ends.map(({ name }) => `${id}-post-${name}`)], depth: radius })),
     parts: [
       ...ends.map(
         (

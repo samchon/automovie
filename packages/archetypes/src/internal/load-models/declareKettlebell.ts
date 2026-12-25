@@ -116,6 +116,25 @@ export function declareKettlebell(
         }),
       ),
     ],
+    // The horns run from the handle into the body, which stands in its foot. A ball of radius
+    // R lies no deeper than c² / R in a round of radius c.
+    fits: [
+      { parts: ["handle", "horn-left", "horn-right"], depth: slim },
+      {
+        parts: ["body", "horn-left", "horn-right"],
+        depth: { operator: "*", left: 0.5, right: { operator: "-", left: diameter, right: window } },
+      },
+      ...(params.base === undefined
+        ? []
+        : [{
+            parts: ["body", "foot"],
+            depth: {
+              operator: "/" as const,
+              left: { operator: "*" as const, left: base, right: base },
+              right: { operator: "*" as const, left: 2, right: diameter },
+            },
+          }]),
+    ],
     connections: [
       {
         parent: { part: null },

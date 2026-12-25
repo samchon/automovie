@@ -179,6 +179,17 @@ export function declareTennisNet(
         { x: 1, y: 0, z: 0 },
       ),
     ],
+    // The tape folds over the cord and the netting, which all end in the posts' axes.
+    fits: [
+      {
+        parts: ["net-strap", ...sides.flatMap(({ name }) => [`cord-${name}`, `net-twine-${name}`, `net-tape-${name}`])],
+        depth: binding / 2,
+      },
+      ...sides.map(({ name }) => ({
+        parts: [`post-${name}`, `cord-${name}`, `net-twine-${name}`, `net-tape-${name}`],
+        depth: { operator: "*" as const, left: 0.5, right: bar },
+      })),
+    ],
     connections: sides.map((
       { name, x },
     ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeTennisNet.Dimension> => ({

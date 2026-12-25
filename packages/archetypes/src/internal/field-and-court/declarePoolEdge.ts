@@ -192,6 +192,8 @@ export function declarePoolEdge(
         },
       },
     ],
+    // The upright pedestal ends within the sloped slab.
+    fits: [{ parts: ["pedestal", "top"], depth: { dimension: "slab" } }],
     connections: [
       ...(edge.connections ?? []),
       {

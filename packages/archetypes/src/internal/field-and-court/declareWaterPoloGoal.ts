@@ -245,6 +245,19 @@ export function declareWaterPoloGoal(
         first: 1,
       },
     ],
+    // The stays and the net's cords meet in one another's axes and end on the frame.
+    fits: [
+      {
+        parts: [
+          "crossbar",
+          ...sides.flatMap(({ name }) => [`post-${name}`, `top-stay-${name}`, `rear-stay-${name}`]),
+          ...(net === undefined
+            ? ["net-top", "net-back", "net-cross", "net-left", "net-right"]
+            : ["rear-rail", ...net.parts.map(({ id }) => id)]),
+        ],
+        depth: stay.radius,
+      },
+    ],
     connections: [
       ...sides.flatMap((
         { name, mouth, float, inner },

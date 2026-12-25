@@ -198,6 +198,10 @@ export function declareTarget(
               count: sectors / 2,
             },
           ],
+    // The crossbar ends in the legs' axes, and the back leg in the crossbar's.
+    fits: stand === null
+      ? []
+      : [{ parts: ["legLeft", "legRight", "crossbar", "legBack"], depth: scaled(0.5 * stand.thick, width) }],
     connections,
     sites: touching([
       {

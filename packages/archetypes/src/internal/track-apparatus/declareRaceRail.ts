@@ -31,6 +31,8 @@ export function declareRaceRail(
     id: params.id ?? "raceRail",
     name: "racecourse inner rail",
     draw,
+    // Each length of the rail runs from the head of one post to the next.
+    fits: [{ parts: ["post", "rail"], depth: post }],
     parts: [
       {
         id: "post",

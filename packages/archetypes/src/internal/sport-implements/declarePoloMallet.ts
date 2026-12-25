@@ -108,6 +108,8 @@ export function declarePoloMallet(
         },
       },
     ],
+    // The cane goes to the head's axis.
+    fits: [{ parts: ["head", "shaft"], depth: radius }],
     connections: [
       {
         parent: {

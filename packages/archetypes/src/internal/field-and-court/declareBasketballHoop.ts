@@ -265,6 +265,12 @@ export function declareBasketballHoop(
     relations: pole
       ? [{ type: "apart", things: ["pole"], from: ["backboard"] }]
       : [],
+    fits: [
+      { parts: ["bracket", "ring"], depth: rod },
+      ...(pole ? [{ parts: ["pole", "pole-arm"], depth: pole.radius }] : []),
+      // Neighbouring panels share the twine between them.
+      ...(basket === null ? [] : [{ parts: ["net"], depth: basket.twine / 2 }]),
+    ],
     connections: [
       ...(basket === null
         ? []

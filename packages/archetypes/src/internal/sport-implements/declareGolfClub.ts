@@ -110,6 +110,8 @@ export function declareGolfClub(
         },
       },
     ],
+    // The hosel starts in the head's heel.
+    fits: [{ parts: ["head", "hosel"], depth: scaled(0.5, quantity<Dimension>("hoselDiameter")) }],
     connections: [
       {
         // The heel's foot is on the shaft's line, and the sole turns about it.

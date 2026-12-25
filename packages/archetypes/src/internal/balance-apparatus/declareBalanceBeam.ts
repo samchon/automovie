@@ -140,6 +140,11 @@ export function declareBalanceBeam(
         ),
       ]),
     ],
+    // Both braces end in the middle of their post.
+    fits: stands.map(({ name }) => ({
+      parts: [`foot-${name}`, `stand-${name}`, `brace-${name}-left`, `brace-${name}-right`],
+      depth: { operator: "max" as const, left: brace, right: scaled(0.5, quantity("postDepth")) },
+    })),
     connections: [
       {
         parent: { part: null, offset: { y: height } },

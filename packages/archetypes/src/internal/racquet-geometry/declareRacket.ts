@@ -330,6 +330,9 @@ export function declareRacket(
     name: traits.name,
     draw,
     parts,
+    fits: throat === "shaft"
+      ? [{ parts: ["throat", "head"], depth: build === "strung" ? scaled(0.5, rimWidth) : neckRadius }]
+      : [],
     connections,
     sites: touching([
       ...arm,

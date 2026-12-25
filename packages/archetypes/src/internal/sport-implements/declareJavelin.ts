@@ -101,6 +101,8 @@ export function declareJavelin(
         },
       },
     ],
+    // The cord is wound round the shaft where its halves meet.
+    fits: [{ parts: ["shaft", "tail", "cord"], depth: scaled(0.5, cord) }],
     connections: [
       { parent: { part: null }, child: { part: "head" } },
       { parent: { part: null }, child: { part: "shaft" } },

@@ -225,6 +225,13 @@ export function declareHighJump(
       },
       ...(box?.parts ?? []),
     ],
+    // An arm runs from its upright's axis through its peg.
+    fits: pegs
+      ? HANDS.flatMap(({ name }) => [
+          { parts: [`upright-${name}`, `arm-${name}`], depth: scaled(0.5, upright) },
+          { parts: [`arm-${name}`, `peg-${name}`, `backing-${name}`], depth: { operator: "max" as const, left: peg, right: arm } },
+        ])
+      : [],
     connections: HANDS.flatMap((
       { name, side },
     ): Node<IAutoMovieModelConnection>[] => [

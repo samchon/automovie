@@ -47,6 +47,8 @@ export function declareTightrope(
     name: "tightrope",
     draw,
     ...(give && { bends: [give.bend], rig: { channels: give.channels } }),
+    // The wire ends in the posts' axes.
+    fits: [{ parts: ["wire", ...posts.map(({ id }) => id)], depth: postRadius }],
     parts: [
       {
         id: "wire",

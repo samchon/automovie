@@ -41,6 +41,13 @@ export function declareTransitionRack(
     id: params.id ?? "transitionRack",
     name: "transition rack",
     draw,
+    // The legs end in the bar's axis.
+    fits: [
+      {
+        parts: ["bar", ...ends.flatMap(({ name }) => legs.map(({ name: way }) => `${name}-${way}`))],
+        depth: { operator: "max", left: radius, right: leg },
+      },
+    ],
     parts: [
       {
         id: "bar",

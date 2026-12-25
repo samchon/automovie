@@ -108,6 +108,7 @@ export function declareBoxingGlove(
         ...padding,
       },
     ],
+    fits: [{ parts: ["fist", "thumb"], depth: thumb }],
     connections: [
       {
         parent: { part: null, offset: { y: scaled(0.5, height), z: scaled(0.5, length) } },

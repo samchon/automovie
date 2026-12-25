@@ -146,6 +146,10 @@ export function declareVolleyballNet(
         }),
       ),
     ],
+    // The antennas stand in the net's plane.
+    fits: [
+      { parts: ["net-twine", "net-band", ...sides.map(({ name }) => `antenna-${name}`)], depth: params.antennaRadius },
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: height } },

@@ -169,6 +169,20 @@ export function declareRing(
         },
       ),
     ],
+    // A tie runs from its post's axis to the corner where two ropes meet.
+    fits: [
+      ...corners.map(({ id }) => ({
+        parts: [`${id}Post`, ...levels.map((_, index) => `${id}Tie${index + 1}`)],
+        depth: scaled(0.5, postDiameter),
+      })),
+      ...levels.map((_, index) => ({
+        parts: [
+          ...sides.map(({ name }) => `${name}Rope${index + 1}`),
+          ...corners.map(({ id }) => `${id}Tie${index + 1}`),
+        ],
+        depth: scaled(0.5, rope),
+      })),
+    ],
     connections: [
       {
         parent: { part: null },

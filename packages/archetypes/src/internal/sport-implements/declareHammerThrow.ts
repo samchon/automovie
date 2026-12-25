@@ -90,6 +90,13 @@ export function declareHammerThrow(
         },
       },
     ],
+    // The braces are bent out of the wire's loop and round the handle's ends.
+    fits: [
+      {
+        parts: ["wire", "brace-left", "brace-right", "handle"],
+        depth: { operator: "max", left: scaled(0.5, grip), right: scaled(0.5, quantity<Dimension>("braceDiameter")) },
+      },
+    ],
     connections: [
       { parent: { part: null }, child: { part: "head", align: { y: "min" } } },
     ],

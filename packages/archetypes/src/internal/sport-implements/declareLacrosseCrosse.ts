@@ -127,6 +127,8 @@ export function declareLacrosseCrosse(
       },
       ...(params.mesh === undefined ? strings : [bag]),
     ],
+    // The mesh is tied round the rim.
+    fits: [{ parts: ["rim", ...(params.mesh === undefined ? strings : [bag]).map(({ id }) => id)], depth: rim }],
     connections:
       params.mesh === undefined
         ? []

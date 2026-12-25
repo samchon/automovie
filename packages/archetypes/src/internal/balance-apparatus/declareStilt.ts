@@ -102,6 +102,9 @@ export function declareStilt(
         } satisfies Part,
       ]),
     ],
+    fits: brace === undefined
+      ? []
+      : [{ parts: ["platform", "brace", "cuff"], depth: scaled(0.5, quantity<Dimension>("braceDiameter")) }],
     connections: [
       ...(strap === undefined ? [] : [
         { parent: { part: "platform", align: { y: "max" as const } }, child: { part: "strap" } },

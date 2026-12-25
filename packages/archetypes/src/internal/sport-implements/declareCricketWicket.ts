@@ -150,6 +150,8 @@ export function declareCricketWicket(
         },
       ]),
     ],
+    // A bail's spigots are the ends of one rod through its barrel.
+    fits: bails.map(({ name }) => ({ parts: [name, `${name}Spigot`], depth: spigot })),
     connections: stumps.flatMap(({ name }) =>
       cheeks.map(({ name: side }) => ({
         parent: { part: name, align: { y: "max" as const }, axes: "model" as const },

@@ -94,6 +94,8 @@ export function declarePullUpBar(
         },
       ]),
     ],
+    // The bar ends in the uprights' axes.
+    fits: [{ parts: ["bar", ...uprights.map(({ name }) => `upright-${name}`)], depth: upright }],
     connections: uprights.map(({ name, side }) => ({
       parent: axis(side, 0),
       child: { part: `plate-${name}`, align: { y: "min" as const } },
