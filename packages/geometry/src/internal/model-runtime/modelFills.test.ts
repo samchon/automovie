@@ -1,8 +1,10 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type { IAutoMovieModel, IAutoMovieModelOutput, IAutoMovieModelPart } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { assembleTestModel } from "../test/model/assembleTestModel";
+import type { IModelInput } from "./IModelInput";
 import { ModelIssues } from "./ModelIssues";
 import { modelFills } from "./modelFills";
 
@@ -50,5 +52,146 @@ describe("What lies in the rooms of a model", (): void => {
     const flat: IAutoMovieModelPart = { ...room, geometry: { type: "primitive", shape: { type: "plane", width: 1, depth: 1 } } };
     assert.deepEqual(modelFills(scene(1000, flat), issues), []);
     assert.equal(issues.errors.length, 1);
+  });
+
+  test("weighs a room directly from its resting mass with exact parity to uniform density", (): void => {
+    const byMass = (
+      mass: number,
+      share: number = 0.5,
+      part: IAutoMovieModelPart = room,
+    ): Pick<IAutoMovieModel, "parts" | "outputs"> => ({
+      parts: [part],
+      outputs: [{ channel: "filling", factor: 1, to: { type: "fill", part: "drink", share, mass } }],
+    });
+    const refIssues = new ModelIssues();
+    const [refFill] = modelFills(scene(1000), refIssues);
+    const massIssues = new ModelIssues();
+    const [massFill] = modelFills(byMass(4, 0.5), massIssues);
+    assert.equal(massIssues.errors.length, 0);
+    assert.equal(massFill!.share, 0.5);
+    assert.equal(massFill!.rows.length, refFill!.rows.length);
+    for (let i: number = 0; i < refFill!.rows.length; ++i) {
+      const a = massFill!.rows[i]!.mass;
+      const b = refFill!.rows[i]!.mass;
+      assert.ok(nclose(a.mass, b.mass, 1e-9), `row ${i} mass`);
+      assert.ok(nclose(a.centerOfMass.x, b.centerOfMass.x, 1e-9), `row ${i} com.x`);
+      assert.ok(nclose(a.centerOfMass.y, b.centerOfMass.y, 1e-9), `row ${i} com.y`);
+      assert.ok(nclose(a.centerOfMass.z, b.centerOfMass.z, 1e-9), `row ${i} com.z`);
+      assert.ok(nclose(a.inertia.x, b.inertia.x, 1e-9), `row ${i} inertia.x`);
+      assert.ok(nclose(a.inertia.y, b.inertia.y, 1e-9), `row ${i} inertia.y`);
+      assert.ok(nclose(a.inertia.z, b.inertia.z, 1e-9), `row ${i} inertia.z`);
+    }
+
+    // Non-dyadic share (0.3) with resting mass 2.4 kg gives full mass 8 kg.
+    const nonDyadicIssues = new ModelIssues();
+    const [nonDyadic] = modelFills(byMass(2.4, 0.3), nonDyadicIssues);
+    assert.equal(nonDyadicIssues.errors.length, 0);
+    assert.ok(nclose(nonDyadic!.rows[8]!.mass.mass, 8, 1e-9));
+
+    // Zero resting mass at share 0 produces no error and no fill rows; positive mass at share 0 is refused.
+    const emptyIssues = new ModelIssues();
+    assert.deepEqual(modelFills(byMass(0, 0), emptyIssues), []);
+    assert.equal(emptyIssues.errors.length, 0);
+
+    const badZeroShare = new ModelIssues();
+    assert.deepEqual(modelFills(byMass(0.5, 0), badZeroShare), []);
+    assert.equal(badZeroShare.errors.length, 1);
+
+    const negativeMass = new ModelIssues();
+    assert.deepEqual(modelFills(byMass(-1, 0.5), negativeMass), []);
+    assert.equal(negativeMass.errors.length, 1);
+
+    // Stating both density and mass is refused.
+    const conflictIssues = new ModelIssues();
+    assert.deepEqual(
+      modelFills({
+        parts: [room],
+        outputs: [{ channel: "filling", factor: 1, to: { type: "fill", part: "drink", share: 0.5, density: 1000, mass: 4 } }],
+      }, conflictIssues),
+      [],
+    );
+    assert.equal(conflictIssues.errors.length, 1);
+  });
+
+  test("resolves fill depth into volume share and weighs a tapered bottle room without manual frustum math", (): void => {
+    // Tapered body (y = 0..0.15, r = 0.03 -> 0.06), shoulder (0.15..0.20, r = 0.06 -> 0.02),
+    // and straight neck (0.20..0.25, r = 0.02).
+    const baseInput = (
+      outputs: readonly IAutoMovieModelOutput.IDeclared[],
+      partShape: IModelInput["parts"][number]["shape"] = {
+        type: "tube",
+        stations: [
+          { y: 0, outer: 0.03 },
+          { y: 0.15, outer: 0.06 },
+          { y: 0.2, outer: 0.02 },
+          { y: 0.25, outer: 0.02 },
+        ],
+      },
+      turn?: { readonly z: number },
+    ): IModelInput => ({
+      id: "vessel",
+      family: "vessel",
+      name: "vessel",
+      stands: false,
+      dimensions: {},
+      provenance: { models: {}, bands: {}, figures: {}, units: {} },
+      parts: [
+        { id: "base", shape: { type: "cylinder", radius: 0.03, height: 0.01 } },
+        { id: "drinkRoom", shape: partShape, drawn: true },
+      ],
+      connections: [
+        { parent: { part: null }, child: { part: "base", align: { y: "max" } } },
+        { parent: { part: null, ...(turn ? { turn } : {}) }, child: { part: "drinkRoom" } },
+      ],
+      sites: [],
+      joints: [],
+      materials: [],
+      images: [],
+      fragments: [],
+      lines: [],
+      outputs,
+      physics: { mass: 0.3, material: "glass" },
+    });
+
+    // Analytical volume ratio below y = 0.10 (where r = 0.05):
+    // V_below / (pi/3) = 0.10 * (0.03^2 + 0.03*0.05 + 0.05^2) = 0.00049
+    // V_total / (pi/3) = 0.15*(0.0063) + 0.05*(0.0052) + 0.05*(0.0012) = 0.001265
+    // Exact share = 490 / 1265 = 98 / 253.
+    const expectedShare: number = 98 / 253;
+    const record = assembleTestModel(baseInput([
+      { channel: "filling", factor: 1, to: { type: "fill", part: "drinkRoom", depth: 0.1, mass: 0.49 } },
+    ]));
+    const [compiled] = record.scene.outputs ?? [];
+    assert.ok(compiled && compiled.to.type === "fill");
+    assert.ok(!("depth" in compiled.to));
+    assert.ok(Math.abs(compiled.to.share - expectedShare) < 5e-3, `got ${compiled.to.share} vs ${expectedShare}`);
+    assert.equal(compiled.to.mass, 0.49);
+
+    const fillIssues = new ModelIssues();
+    const [filled] = modelFills(record.scene, fillIssues);
+    assert.equal(fillIssues.errors.length, 0);
+    assert.ok(nclose(filled!.rows[8]!.mass.mass, 0.49 / compiled.to.share, 1e-9));
+
+    // A tilted box (0.2 wide x 0.4 tall rotated 90 deg about Z -> 0.2 m high along model +Y)
+    // filled to depth 0.05 m holds 25% of its volume.
+    const tilted = assembleTestModel(
+      baseInput(
+        [{ channel: "filling", factor: 1, to: { type: "fill", part: "drinkRoom", depth: 0.05, mass: 2 } }],
+        { type: "box", width: 0.2, height: 0.4, depth: 0.1 },
+        { z: 90 },
+      ),
+    );
+    const [tiltedOut] = tilted.scene.outputs ?? [];
+    assert.ok(tiltedOut && tiltedOut.to.type === "fill");
+    assert.ok(nclose(tiltedOut.to.share, 0.25, 1e-9), `got ${tiltedOut.to.share}`);
+
+    // Invalid depth combinations are reported during assembly.
+    for (const bad of [
+      { type: "fill", part: "drinkRoom", depth: -0.01, mass: 0.2 } as IAutoMovieModelOutput.IDeclared["to"],
+      { type: "fill", part: "drinkRoom", share: 0.5, depth: 0.1, mass: 0.2 } as unknown as IAutoMovieModelOutput.IDeclared["to"],
+      { type: "fill", part: "drinkRoom", depth: 0.1, density: 1000, mass: 0.2 } as IAutoMovieModelOutput.IDeclared["to"],
+    ]) {
+      assert.throws(() => assembleTestModel(baseInput([{ channel: "filling", factor: 1, to: bad }])));
+    }
   });
 });

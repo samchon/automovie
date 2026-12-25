@@ -653,7 +653,25 @@ export function prepareRelationKinematics(
     assigned: ReadonlyMap<string, readonly number[]>,
     includeInner: boolean,
   ): number {
-    if (!thing.bodies.length) return -Infinity;
+    return planeLowerBound(
+      thing,
+      { x: 0, y: 1, z: 0 },
+      0,
+      drivers,
+      assigned,
+      includeInner,
+    );
+  }
+
+  function planeLowerBound(
+    thing: IRelationThing,
+    normal: IAutoMovieVector3,
+    offset: number,
+    drivers: readonly IRelationKinematics.IDriver[],
+    assigned: ReadonlyMap<string, readonly number[]>,
+    includeInner: boolean,
+  ): number {
+    if (!thing.bodies.length || !Number.isFinite(offset)) return -Infinity;
     const intervals = resolveJointIntervals(drivers, assigned, includeInner);
     if (!intervals) return -Infinity;
     const rest: IAutoMovieModelReader.IState = ensureRest();
@@ -666,25 +684,55 @@ export function prepareRelationKinematics(
       const v: number = rest[jointId]?.[axisIndex] ?? 0;
       return [v, v];
     };
-    let minHeight: number = Infinity;
+    const { x: nx, y: ny, z: nz } = normal;
+    const axisKind: 0 | 1 | 2 | 3 | 4 | 5 | 6 =
+      nx === 1 && ny === 0 && nz === 0
+        ? 1
+        : nx === -1 && ny === 0 && nz === 0
+          ? 2
+          : nx === 0 && ny === 1 && nz === 0
+            ? 3
+            : nx === 0 && ny === -1 && nz === 0
+              ? 4
+              : nx === 0 && ny === 0 && nz === 1
+                ? 5
+                : nx === 0 && ny === 0 && nz === -1
+                  ? 6
+                  : 0;
+    const basis: IBasis | null =
+      axisKind === 0 ? orthonormalBasis(normal) : null;
+    if (axisKind === 0 && !basis) return -Infinity;
+    let minClearance: number = Infinity;
     for (const body of thing.bodies) {
       if (!isBodyEnvelopeSupported(body)) return -Infinity;
       const coreBox: IBox | null = sweepBodyBox(
         body,
         jointAxes,
         readInterval,
-        null,
+        basis,
       );
       if (!coreBox) return -Infinity;
+      const projMin: number =
+        axisKind === 1 || axisKind === 0
+          ? coreBox.minX
+          : axisKind === 2
+            ? -coreBox.maxX
+            : axisKind === 3
+              ? coreBox.minY
+              : axisKind === 4
+                ? -coreBox.maxY
+                : axisKind === 5
+                  ? coreBox.minZ
+                  : -coreBox.maxZ;
       const err: number =
         16 *
         Number.EPSILON *
-        (Math.abs(coreBox.minY) + Math.abs(body.radius) + 1);
-      const low: number = coreBox.minY - body.radius - err;
+        (Math.abs(projMin) + Math.abs(body.radius) + Math.abs(offset) + 1);
+      const low: number = projMin - body.radius - offset - err;
       if (!Number.isFinite(low)) return -Infinity;
-      if (low < minHeight) minHeight = low;
+      if (low < minClearance) minClearance = low;
     }
-    return Number.isFinite(minHeight) ? minHeight : -Infinity;
+    return Number.isFinite(minClearance) ? minClearance : -Infinity;
   }
 
   return {
@@ -696,6 +744,7 @@ export function prepareRelationKinematics(
     fullSweptApart,
     apartLowerBound,
     aboveLowerBound,
+    planeLowerBound,
   };
 }
 

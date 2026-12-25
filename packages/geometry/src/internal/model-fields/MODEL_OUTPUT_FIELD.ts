@@ -4,7 +4,7 @@ import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
 
 /** What a channel of the rig moves in the picture. */
-export const MODEL_OUTPUT_FIELD: ModelField.IRecord<IAutoMovieModelOutput> = {
+export const MODEL_OUTPUT_FIELD: ModelField.IRecord<IAutoMovieModelOutput.IDeclared> = {
   fields: {
     channel: MODEL_PLACE.word,
     factor: MODEL_PLACE.own,
@@ -31,8 +31,10 @@ export const MODEL_OUTPUT_FIELD: ModelField.IRecord<IAutoMovieModelOutput> = {
           type: MODEL_PLACE.fixed,
           part: MODEL_PLACE.part,
           share: MODEL_PLACE.ratio,
+          depth: MODEL_PLACE.metres,
           repose: MODEL_PLACE.degrees,
           density: MODEL_PLACE.density,
+          mass: MODEL_PLACE.kilograms,
         },
         stream: {
           type: MODEL_PLACE.fixed,

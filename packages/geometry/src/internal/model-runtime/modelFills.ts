@@ -23,8 +23,8 @@ import type { ModelIssues } from "./ModelIssues";
 const STEPS: number = 8;
 
 /**
- * Weigh what lies in each room of a model whose contents have a density, over the share
- * that is full.
+ * Weigh what lies in each room of a model whose contents have a density or mass,
+ * over the share that is full.
  *
  * No fluid is solved. The contents lie below a level plane while the model stands as it
  * was declared, and keep that place in it while it tilts.
@@ -42,7 +42,15 @@ export function modelFills(
     const density: number | undefined = stated.find(
       ({ to }) => to.density !== undefined,
     )?.to.density;
-    if (density === undefined) return [];
+    const mass: number | undefined = stated.find(
+      ({ to }) => to.mass !== undefined,
+    )?.to.mass;
+    if (density === undefined && mass === undefined) return [];
+    if (density !== undefined && mass !== undefined) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} cannot state both density and mass.`, mass);
+      return [];
+    }
     const { geometry, transform }: IAutoMovieModelPart = parts.find((part) => part.id === id)!;
     const mesh = geometry.type === "primitive"
       ? tessellateToMesh(geometry.shape)
@@ -52,15 +60,42 @@ export function modelFills(
       indices: mesh.indices ??
         Uint32Array.from({ length: mesh.positions.length / 3 }, (_, point) => point),
     });
-    if (!room || !(room.volume > 0) || density < 0) {
-      issues.tell("model.output", "range", ["outputs"],
-        `What lies in ${id} weighs nothing here, because it needs a closed room and a density of at least 0.`, density);
-      return [];
+    const { share, repose }: IAutoMovieModelOutputFill = stated[0]!.to;
+    let fullMass: number;
+    if (mass !== undefined) {
+      if (!room || !(room.volume > 0) || !Number.isFinite(mass) || mass < 0) {
+        issues.tell("model.output", "range", ["outputs"],
+          `What lies in ${id} weighs nothing here, because it needs a closed room and a mass of at least 0.`, mass);
+        return [];
+      }
+      if (!Number.isFinite(share) || share < 0 || share > 1 + 1e-9) {
+        issues.tell("model.output", "range", ["outputs"],
+          `What lies in ${id} needs a resting share between 0 and 1 to weigh its contents.`, share);
+        return [];
+      }
+      if (share === 0) {
+        if (mass === 0) return [];
+        issues.tell("model.output", "range", ["outputs"],
+          `What lies in ${id} needs a positive resting share to weigh ${mass} kg.`, mass);
+        return [];
+      }
+      fullMass = mass / Math.min(1, share);
+      if (!Number.isFinite(fullMass)) {
+        issues.tell("model.output", "range", ["outputs"],
+          `What lies in ${id} cannot derive a finite full mass from share ${share}.`, mass);
+        return [];
+      }
+    } else {
+      if (!room || !(room.volume > 0) || !Number.isFinite(density!) || density! < 0) {
+        issues.tell("model.output", "range", ["outputs"],
+          `What lies in ${id} weighs nothing here, because it needs a closed room and a density of at least 0.`, density!);
+        return [];
+      }
+      fullMass = room.volume * density!;
     }
     const { translation, rotation } = transform ?? identity();
     const place = preparePoint({ position: translation, rotation });
     const up: IAutoMovieVector3 = rotateVector(inverse(rotation), { x: 0, y: 1, z: 0 });
-    const { share, repose }: IAutoMovieModelOutputFill = stated[0]!.to;
     return [{
       part: id,
       share,
@@ -69,7 +104,7 @@ export function modelFills(
         const full: number = step / STEPS;
         return {
           share: full,
-          mass: weigh(full * room.volume * density, step === 0
+          mass: weigh(full * fullMass, step === 0
             ? []
             : closed(room.cut(room.surface({ up, share: full, ...(repose === undefined ? {} : { repose }) }))), rotation, place),
         };

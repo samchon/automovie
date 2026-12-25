@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelLight,
   IAutoMovieModelLine,
   IAutoMovieModelOutput,
+  IAutoMovieModelOutputFill,
   IAutoMovieModelPart,
   IAutoMovieModelPlace,
   IAutoMovieModelProducts,
@@ -61,6 +62,7 @@ import { modelPartName } from "./modelPartName";
 import { modelSite } from "./modelSite";
 import { placeAssembly } from "./placeAssembly";
 import { placeLight } from "./placeLight";
+import { resolveFillOutput } from "./resolveFillOutput";
 import { placeModel } from "./placeModel";
 import { siteAperture } from "./siteAperture";
 import { unweighedParts } from "./unweighedParts";
@@ -315,8 +317,16 @@ export function assembleModel(
       const moved: readonly IModelPiece[] = namedPieces(to.part);
       if (!moved.length) missing("part", to.part);
       for (const { part } of moved)
-        outputs.push({ ...output, to: { ...to, part: part.id } });
-    } else outputs.push(output);
+        if (to.type === "fill") {
+          const resolved: IAutoMovieModelOutputFill | null = resolveFillOutput(
+            part,
+            to,
+            layout.path(output),
+            issues,
+          );
+          if (resolved !== null) outputs.push({ ...output, to: resolved });
+        } else outputs.push({ ...output, to: { ...to, part: part.id } });
+    } else outputs.push({ ...output, to });
   }
   for (const fit of input.fits ?? []) {
     const parts: string[] = [];

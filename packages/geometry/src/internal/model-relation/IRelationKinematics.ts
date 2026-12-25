@@ -1,4 +1,7 @@
-import type { IAutoMovieModelReader } from "@automovie/interface";
+import type {
+  IAutoMovieModelReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ILinePose } from "../model-lines/ILinePose";
 import type { IRelationThing } from "./IRelationThing";
@@ -70,6 +73,20 @@ export interface IRelationKinematics {
    */
   aboveLowerBound(
     thing: IRelationThing,
+    drivers: readonly IRelationKinematics.IDriver[],
+    assigned: ReadonlyMap<string, readonly number[]>,
+    includeInner: boolean,
+  ): number;
+
+  /**
+   * Certified lower bound on the minimum `dot(unitNormal, point) - radius - offset`
+   * clearance of `thing` over every pose in the current branch. Returns `-Infinity`
+   * when unbounded.
+   */
+  planeLowerBound(
+    thing: IRelationThing,
+    normal: IAutoMovieVector3,
+    offset: number,
     drivers: readonly IRelationKinematics.IDriver[],
     assigned: ReadonlyMap<string, readonly number[]>,
     includeInner: boolean,

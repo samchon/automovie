@@ -152,7 +152,7 @@ export function bindModel(
     ...(fits && { fits: list<IAutoMovieModelFit>("fits", MODEL_FIT_FIELD, fits) }),
     ...(formings && { formings: list<IAutoMovieModelForming>("formings", MODEL_FORMING_FIELD, formings) }),
     ...(lights && { lights: list<IAutoMovieModelLight>("lights", MODEL_LIGHT_FIELD, lights) }),
-    ...(outputs && { outputs: list<IAutoMovieModelOutput>("outputs", MODEL_OUTPUT_FIELD, outputs) }),
+    ...(outputs && { outputs: list<IAutoMovieModelOutput.IDeclared>("outputs", MODEL_OUTPUT_FIELD, outputs) }),
   };
   const weighed: IAutoMovieModelPhysics | null = physics && active(physics, ["physics"])
     ? bindPhysics(physics)

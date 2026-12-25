@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { familyFinding } from "../family/familyFinding";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ILinePose } from "../model-lines/ILinePose";
@@ -16,6 +17,8 @@ import { modelState } from "../model-runtime/modelState";
 import { poseModel } from "../model-runtime/poseModel";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
+import { dot } from "../vectors/vector3/dot";
+import type { IRelationBody } from "./IRelationBody";
 import type { IRelationKinematics } from "./IRelationKinematics";
 import type { IRelationMiss } from "./IRelationMiss";
 import type { IRelationName } from "./IRelationName";
@@ -72,9 +75,10 @@ export function checkModelRelations(
   }
 
   function check(relation: IAutoMovieModelRelation, index: number): void {
-    const least: number = (relation.type === "apart" || relation.type === "above" ? relation.distance : relation.margin) ??
-      0;
-    if (least < 0)
+    const least: number = (relation.type === "apart" || relation.type === "above" || relation.type === "clear"
+      ? relation.distance
+      : relation.margin) ?? 0;
+    if (!Number.isFinite(least) || least < 0)
       throw new RangeError("A relation cannot ask for a negative distance");
     const first: readonly IRelationName[] = relation.things.flatMap(names);
     if (relation.type === "above") {
@@ -96,6 +100,60 @@ export function checkModelRelations(
             );
             return height === -Infinity ? Infinity : least - height;
           },
+        );
+      }
+      return;
+    }
+    if (relation.type === "clear") {
+      const normal: IAutoMovieVector3 = unitNormal(relation.normal);
+      const offset: number = relation.offset ?? 0;
+      if (!Number.isFinite(offset))
+        throw new RangeError("A plane relation requires a finite offset");
+      if (relation.of === undefined) {
+        for (const { thing } of first) {
+          const a = find(thing);
+          judge(
+            relation,
+            index,
+            a.thing,
+            null,
+            a.reach,
+            () => (posed) => clearPlane(a.thing, posed, null, normal, offset, least),
+            (kinematics, drivers, assigned, includeInner) => {
+              const clearance: number = kinematics.planeLowerBound(
+                a.thing,
+                normal,
+                offset,
+                drivers,
+                assigned,
+                includeInner,
+              );
+              return clearance === -Infinity ? Infinity : least - clearance;
+            },
+          );
+        }
+        return;
+      }
+      const carriers: readonly IRelationName[] = names(relation.of);
+      for (const { thing, repeat, copy } of first) {
+        const own = carriers.length === 1
+          ? carriers[0]
+          : carriers.find(
+              (carrier) => carrier.repeat === repeat && carrier.copy === copy,
+            );
+        if (!own)
+          throw new RangeError(`Name the copy of ${relation.of} that belongs to ${label(thing)}`);
+        const a = find(thing);
+        const b = find(own.thing);
+        const carrierBody: IRelationBody = singleCarrierBody(b.thing);
+        judge(
+          relation,
+          index,
+          a.thing,
+          b.thing,
+          Math.max(a.reach, b.reach),
+          () => (posed) => clearPlane(a.thing, posed, carrierBody, normal, offset, least),
+          null,
         );
       }
       return;
@@ -227,7 +285,7 @@ export function checkModelRelations(
   }
 
   function judge(
-    { poses }: IAutoMovieModelRelation,
+    { type, poses }: IAutoMovieModelRelation,
     index: number,
     a: IRelationThing,
     b: IRelationThing | null,
@@ -284,11 +342,59 @@ export function checkModelRelations(
     if (miss.missing <= near) return;
     const turned: readonly string[] = Object.entries(at).filter(([, row]) => row.some(Boolean))
       .map(([id, row]) => `${id} at ${row.join(", ")}`);
+    const target: string = type === "clear"
+      ? (b ? `the plane of ${b.name}` : "the plane")
+      : (b ? b.name : "what carries the model");
     issues.errors.push(familyFinding("model.relation", "range", ["relations", index], miss.missing,
-      `${a.name} ${miss.reason} ${b ? b.name : "what carries the model"} ${turned.length ? `with ${turned.join(" and ")}` : "at rest"}, ` +
+      `${a.name} ${miss.reason} ${target} ${turned.length ? `with ${turned.join(" and ")}` : "at rest"}, ` +
         `so ${relationMetres(miss.missing)} is missing.`,
       "Change the dimensions that size or place these two by the missing distance."));
   }
+}
+
+function unitNormal(normal: IAutoMovieVector3): IAutoMovieVector3 {
+  const { x, y, z } = normal;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
+    throw new RangeError("A plane relation requires a finite nonzero normal");
+  const length: number = hypotBinary64(x, hypotBinary64(y, z));
+  if (!(length > 0) || !Number.isFinite(length))
+    throw new RangeError("A plane relation requires a finite nonzero normal");
+  return { x: x / length, y: y / length, z: z / length };
+}
+
+function singleCarrierBody(thing: IRelationThing): IRelationBody {
+  const [first] = thing.bodies;
+  if (!first || thing.bodies.some(({ joints }) => joints.at(-1) !== first.joints.at(-1)))
+    throw new RangeError(`The solids of ${thing.name} move against one another, so no single plane moves with them`);
+  return first;
+}
+
+function clearPlane(
+  thing: IRelationThing,
+  posed: ILinePose,
+  carrier: IRelationBody | null,
+  normal: IAutoMovieVector3,
+  offset: number,
+  least: number,
+): IRelationMiss {
+  const inverse: IAutoMovieTransform | null = carrier === null
+    ? null
+    : invertFrame(relationMotion(carrier, posed));
+  let clearance: number = Infinity;
+  for (const body of thing.bodies) {
+    const motion: IAutoMovieTransform = inverse === null
+      ? relationMotion(body, posed)
+      : compose(inverse, relationMotion(body, posed));
+    const { points, radius } = move(body, motion);
+    for (const point of points)
+      clearance = Math.min(clearance, dot(normal, point) - radius - offset);
+  }
+  return {
+    missing: least - clearance,
+    reason: clearance < 0
+      ? `reaches ${relationMetres(-clearance)} past`
+      : `stands ${relationMetres(clearance)} from`,
+  };
 }
 
 function above(

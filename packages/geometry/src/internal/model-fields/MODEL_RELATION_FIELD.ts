@@ -2,6 +2,7 @@ import type { IAutoMovieModelRelation } from "@automovie/interface";
 
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
+import { modelAxesField } from "./modelAxesField";
 
 const THING: ModelField.ISlots<IAutoMovieModelRelation.Thing> = {
   text: "part",
@@ -33,6 +34,15 @@ export const MODEL_RELATION_FIELD: ModelField.IUnion<IAutoMovieModelRelation> = 
       type: MODEL_PLACE.fixed,
       things: { list: THING },
       from: { list: THING },
+      distance: MODEL_PLACE.metres,
+      poses: POSES,
+    },
+    clear: {
+      type: MODEL_PLACE.fixed,
+      things: { list: THING },
+      normal: modelAxesField(null),
+      offset: MODEL_PLACE.metres,
+      of: MODEL_PLACE.part,
       distance: MODEL_PLACE.metres,
       poses: POSES,
     },

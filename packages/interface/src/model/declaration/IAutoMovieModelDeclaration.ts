@@ -138,7 +138,7 @@ export interface IAutoMovieModelDeclaration<
   lights?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelLight, Dimension>[];
 
   /** What the channels of its rig move in the picture. */
-  outputs?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelOutput, Dimension>[];
+  outputs?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelOutput.IDeclared, Dimension>[];
 
   /** The taut lines between moving parts. */
   lines?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, Dimension>[];
