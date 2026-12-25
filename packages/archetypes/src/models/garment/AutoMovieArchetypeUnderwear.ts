@@ -140,7 +140,7 @@ export namespace AutoMovieArchetypeUnderwear {
 
   /** How boxer briefs are cut. A size is a share of the wearer's own. */
   export interface IBoxerBriefsCut {
-    /** Width round the hips. */
+    /** Width round the hips and the seat, of the greater girth of both. */
     readonly hips: number;
 
     /** Width round the thigh. */
@@ -254,7 +254,7 @@ export namespace AutoMovieArchetypeUnderwear {
     /** What the waistband rises further at each seam. */
     readonly lift: { readonly centre: number; readonly side: number; readonly front: number };
 
-    /** The front's and the back's share of the hips. Both sides share the rest. */
+    /** The front's and the back's share of the width round the hips and the seat. Both sides share the rest. */
     readonly hips: { readonly front: number; readonly back: number };
 
     /** The inset's and the back's share of the leg. The side takes the rest. */

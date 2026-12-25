@@ -184,7 +184,8 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         assert.ok(lower.success, lower.success ? "" : JSON.stringify(lower.errors));
         assert.ok(upper.success, upper.success ? "" : JSON.stringify(upper.errors));
         const fitted = set === close;
-        assert.equal(lower.value.solution.girth, 0.96 * (1 / (fitted ? 1.25 : 1.15)));
+        // The seat, 1.0 m, is wider than the hips, 0.96 m.
+        assert.equal(lower.value.solution.girth, 1 / (fitted ? 1.25 : 1.15));
         assert.equal(lower.value.solution.thigh, 0.55 * (1 / (fitted ? 1.25 : 1.4)));
         assert.equal(lower.value.solution.height, fitted ? (0.35 - 0.2) * (1 / 1.18) : 0.3 - 0.2);
         assert.equal(upper.value.solution.chestWidth, (fitted ? 1 / 1.3 : 1.02) / 4);
@@ -218,7 +219,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       const [boxer, bra] = own.layers.map(({ garment }) => compiler.model.product(garment, { type: "cut" }));
       assert.ok(boxer?.success, JSON.stringify(boxer));
       assert.ok(bra?.success, JSON.stringify(bra));
-      assert.equal(boxer.value.solution.girth, 0.96 * 0.8);
+      assert.equal(boxer.value.solution.girth, 1.0 * 0.8);
       // A figure that the author leaves out stays the block's.
       assert.equal(boxer.value.solution.thigh, 0.55 * (1 / 1.4));
       // 100 mm from the hips, 200 mm below the waist, to the thigh, and a fifth of it above them.

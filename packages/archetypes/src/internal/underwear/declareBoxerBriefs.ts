@@ -127,7 +127,7 @@ export function declareBoxerBriefs(
       ...garmentLimits(
         "measures",
         measures,
-        ["hips", "upperLeg", "waistToHips"],
+        ["hips", "seat", "upperLeg", "waistToHips"],
         { above: 0, reason: "a measure is positive" },
       ),
       {
@@ -179,6 +179,7 @@ function figures(
   const { leg, inset, tusk } = block;
   return [
     { id: "measures.hips", value: sectionGirth(measures.hips) },
+    { id: "measures.seat", value: sectionGirth(measures.seat) },
     { id: "measures.upperLeg", value: measures.upperLeg },
     { id: "measures.waistToUpperLeg", value: measures.waistToUpperLeg },
     {
@@ -208,8 +209,20 @@ function figures(
       id: "gusset",
       value: { type: "product", values: ["measures.hips", cut.gusset] },
     },
+    // The tube goes round the hips and the seat below them, so the greater of both,
+    // the least of their negatives, sets its width.
+    {
+      id: "slimmest",
+      value: {
+        type: "least",
+        values: [
+          { type: "product", values: [-1, "measures.hips"] },
+          { type: "product", values: [-1, "measures.seat"] },
+        ],
+      },
+    },
     // The girths the pieces share out.
-    { id: "girth", value: { type: "product", values: ["measures.hips", cut.hips] } },
+    { id: "girth", value: { type: "product", values: [-1, "slimmest", cut.hips] } },
     { id: "thigh", value: { type: "product", values: ["measures.upperLeg", cut.leg] } },
     { id: "legBack", value: { type: "product", values: ["thigh", leg.back] } },
     { id: "legSide", value: { type: "product", values: ["thigh", 1 - leg.inset - leg.back] } },
