@@ -331,6 +331,7 @@ export function createHeadphonesArchetype(
           crownPad: "The band's padding has a radius.",
         }),
       },
+      // Estimates, which stand until the author states the sizes.
       laws: {
         padThickness: scaled(0.25, cupDiameter),
         crownPad: scaled(1.5, band),
