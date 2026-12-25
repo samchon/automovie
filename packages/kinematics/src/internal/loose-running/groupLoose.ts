@@ -29,6 +29,7 @@ import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ILooseRequest } from "./ILooseRequest";
 import { contactsOfLoose } from "./contactsOfLoose";
 import { drawnReach } from "./drawnReach";
+import { looseLinks } from "./looseLinks";
 import { moverOfLoose } from "./moverOfLoose";
 
 /**
@@ -307,9 +308,40 @@ export function groupLoose(
       body,
     ) => body === own[0]!.part.body);
     if (isAlone && touching.length === 0) return [];
-    /** A body that moves by itself over all of the run is no leader of it. */
+    /** Whether a body carries non-loose coordinates whose curves `simulateLoose` reads over `life`. */
+    const hasLedCoordinates = (body: number): boolean => {
+      const { rig } = staging.bodies[body]!;
+      if (rig.coordinates.length === 0) return false;
+      const fullLoose: readonly ILooseRequest.IMember[] = own.filter(
+        (one) =>
+          one.part.body === body &&
+          one.part.loose !== null &&
+          seconds[one.from]! <= life.start &&
+          life.end <= seconds[one.to]!,
+      );
+      const released = releaseJoints(staging, fullLoose).bodies[body]!.rig;
+      const looseSet: ReadonlySet<number> = new Set(
+        fullLoose.flatMap((one) => looseLinks(released, one.part.loose!)),
+      );
+      let looseCoords: number = 0;
+      for (const link of looseSet) looseCoords += released.links[link]!.count;
+      return looseCoords < rig.coordinates.length;
+    };
+    /**
+     * A body that moves by itself over all of the run is no leader of it, unless it already
+     * existed before the run began (so `simulateLoose` reads its pre-run state at `begin`) or
+     * carries non-loose coordinates whose curves `simulateLoose` reads over the run.
+     */
     const isLed = (body: number): boolean =>
-      !own.some(({ part, from: begin, to: end }) => part.body === body && part.loose === null && seconds[begin]! <= life.start && life.end <= seconds[end]!);
+      !own.some(
+        ({ part, from: begin, to: end }) =>
+          part.body === body &&
+          part.loose === null &&
+          seconds[begin]! <= life.start &&
+          life.end <= seconds[end]! &&
+          seconds[begin]! <= seconds[staging.bodies[body]!.from]! &&
+          !hasLedCoordinates(body),
+      );
     const waits: readonly number[] = [...new Set([...beside, ...own.map((
       { part },
     ) => part.body), ...holding, ...carriers, ...cutting])];
