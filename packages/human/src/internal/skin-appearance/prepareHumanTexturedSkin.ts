@@ -49,6 +49,7 @@ import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
 import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
 import { HUMAN_SKIN_DIFFUSION } from "./HUMAN_SKIN_DIFFUSION";
+import type { IHumanCanalLight } from "./IHumanCanalLight";
 import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
 import type { IHumanEyeLook } from "./IHumanEyeLook";
 import type { IHumanFaceGloss } from "./IHumanFaceGloss";
@@ -79,6 +80,7 @@ import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { resolveHumanEye } from "./resolveHumanEye";
 import { settleHumanSkinFinish } from "./settleHumanSkinFinish";
+import { shadeHumanCanals } from "./shadeHumanCanals";
 import { tintHumanSclera } from "./tintHumanSclera";
 import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
 import { weighHumanFaceGloss } from "./weighHumanFaceGloss";
@@ -708,16 +710,17 @@ function drawSkin(
     ]);
   }
 
+  const canal: IHumanCanalLight = shadeHumanCanals(positions, corners, Int32Array.from(
+    { length: positions.length / 3 },
+    (_: unknown, v: number): number => HUMAN_CANAL_OWNERS.has(prepared.owners[prepared.coordinates[3 * v]!]!)
+      ? prepared.coordinates[3 * v]!
+      : -1,
+  ));
   if (regions.nail.vertices.length > 0) {
     const plate: Float32Array = new Float32Array(positions.length / 3);
     for (const { vertices, weights } of [regions.nail, regions.edge])
       for (let i: number = 0; i < vertices.length; ++i)
         plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
-    // No light reaches the inside of a nostril or an ear to be thrown back.
-    const dark: Uint8Array = Uint8Array.from(
-      prepared.owners,
-      (name: string): number => Number(HUMAN_CANAL_OWNERS.has(name)),
-    );
     // Oiliness is that of the body, and the material's roughness that of the cheek.
     const { body, cheek }: typeof HUMAN_FACE_GLOSS = HUMAN_FACE_GLOSS;
     const regional: readonly IHumanFaceGloss[] | null = face && Array.from(plate, (
@@ -731,9 +734,8 @@ function drawSkin(
         (_: number, v: number): number => roughness * Math.sqrt((regional?.[v] ?? body).width / cheek.width),
       ), Float32Array.from(
         plate,
-        (_: number, v: number): number => dark[prepared.coordinates[3 * v]!] === 1
-          ? 0
-          : Math.min(1, finish.oiliness * (regional?.[v] ?? body).strength / body.strength),
+        (_: number, v: number): number =>
+          canal.gloss[v]! * Math.min(1, finish.oiliness * (regional?.[v] ?? body).strength / body.strength),
       ), finish.oiliness, pores === null
         ? null
         : (triangle, weights): number => active[triangle] === 0
@@ -819,6 +821,9 @@ function drawSkin(
     lifted?.factors ?? tone.factors,
   );
   const colors: number[] | Float32Array = split.colors!;
+  unwrap.sources.forEach((v: number, i: number): void => {
+    for (let c: number = 0; c < 3; ++c) colors[3 * i + c] = colors[3 * i + c]! * canal.colors[3 * v + c]!;
+  });
   const base: readonly [number, number, number] = lifted?.base ?? tone.base;
   const white: readonly number[] | null = lifted?.wall ?? conjunctiva;
   // No chart spans the edge of the wall, so its vertices belong to it alone.
