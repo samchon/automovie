@@ -185,9 +185,15 @@ export function prepareHumanoidSurfaceRayTools(
       for (const neighbor of adjacent) {
         const entry: ILazySegmentReading = segments.get(neighbor)!;
         if (entry.segment.shapes.length === 0) continue;
+        const b: IAutoMoviePhysicalShapeBounds.IResult = entry.bounds;
+        if (
+          origin.x < b.min.x - HUMANOID_SKIN_GIVE || origin.x > b.max.x + HUMANOID_SKIN_GIVE ||
+          origin.y < b.min.y - HUMANOID_SKIN_GIVE || origin.y > b.max.y + HUMANOID_SKIN_GIVE ||
+          origin.z < b.min.z - HUMANOID_SKIN_GIVE || origin.z > b.max.z + HUMANOID_SKIN_GIVE
+        ) continue;
         for (const reading of segmentShapes(entry)) {
           const along: number = reading.exit(origin, d);
-          if (along > far) {
+          if (along > 0 && along > far) {
             far = along;
             left = reading;
           }

@@ -47,8 +47,9 @@ export function shapeHumanLimb(
   let cachedMoundOff: number = 0;
   let activeCount: number = 0;
   const activeDir: Float64Array = new Float64Array(lifts.length);
-  const activeInvWidth: Float64Array = new Float64Array(lifts.length);
-  const activeScale: Float64Array = new Float64Array(lifts.length);
+  const activeWidth: Float64Array = new Float64Array(lifts.length);
+  const activeAlong2: Float64Array = new Float64Array(lifts.length);
+  const activeHeight: Float64Array = new Float64Array(lifts.length);
 
   const preparePlace = (place: number): void => {
     cachedPlace = place;
@@ -67,8 +68,9 @@ export function shapeHumanLimb(
       const along: number = off / (off < 0 ? swelling.above : swelling.below);
       if (along > SPANS || along < -SPANS) continue;
       activeDir[count] = swelling.direction;
-      activeInvWidth[count] = 1 / swelling.width;
-      activeScale[count] = height * Math.exp(-along * along);
+      activeWidth[count] = swelling.width;
+      activeAlong2[count] = along * along;
+      activeHeight[count] = height;
       ++count;
     }
     activeCount = count;
@@ -77,17 +79,17 @@ export function shapeHumanLimb(
   return {
     middle: (place) => [Spline.evaluate(side, place), Spline.evaluate(front, place)],
     radius: (place, direction) => {
-      if (place !== cachedPlace) preparePlace(place);
+      if (!Object.is(place, cachedPlace)) preparePlace(place);
       const turn: number = direction * Math.PI / 180;
-      const sinTurn: number = Math.sin(turn);
-      const cosTurn: number = Math.cos(turn);
+      const sinTurn: number = AutoMovieGeometryMath.sin(turn);
+      const cosTurn: number = AutoMovieGeometryMath.cos(turn);
       const half: number = sinTurn < 0 ? cachedBehind : cachedDepth;
-      let radius: number = 1 / Math.hypot(cosTurn / cachedBreadth, sinTurn / half)
-        * (1 + cachedSquare * (1 - Math.cos(4 * turn)) / 2);
+      let radius: number = 1 / AutoMovieGeometryMath.hypot(cosTurn / cachedBreadth, sinTurn / half)
+        * (1 + cachedSquare * (1 - AutoMovieGeometryMath.cos(4 * turn)) / 2);
       for (let i: number = 0; i < activeCount; ++i) {
-        const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) * activeInvWidth[i]!;
+        const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) / activeWidth[i]!;
         if (roundOff > SPANS || roundOff < -SPANS) continue;
-        radius += activeScale[i]! * Math.exp(-roundOff * roundOff);
+        radius += activeHeight[i]! * AutoMovieGeometryMath.exp(-activeAlong2[i]! - roundOff * roundOff);
       }
       if (mound) {
         radius += mound.height * moundHumanBreast(mound, AutoMovieGeometryMath.shortestDegrees(direction - mound.direction), cachedMoundOff);

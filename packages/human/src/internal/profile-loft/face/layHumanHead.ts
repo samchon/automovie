@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -69,13 +69,12 @@ export function layHumanHead(
   const pairs: IPair[] = Object.entries(goals)
     .map(([name, goal]) => [own[name as keyof ISites], goal]);
   pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);
-  const chinFloor: number = goals.menton![1] - 0.02 * head.height;
   for (const place of HELD) for (const turn of ROUND) {
     const [x, y, z]: AutoMovieVector3Tuple = tube.at(place, turn);
-    // Do not pin anterior/lateral neck stations at or above the chin level: on
-    // short or thick necks whose cervical axis tilts back, pinning above menton
-    // forces the TPS to fold the lower face through the neck.
-    if (turn > -90 && y > chinFloor) continue;
+    // Do not pin anterior/lateral neck stations at or above menton: on short or
+    // thick necks whose cervical axis tilts back, pinning above the chin forces
+    // the TPS to fold the lower face through the neck.
+    if (turn > -90 && y >= goals.menton![1]) continue;
     const held: AutoMovieVector3Tuple = [Math.abs(turn) === 90 ? 0 : x, y, z];
     pairs.push([held, held]);
   }
@@ -83,7 +82,7 @@ export function layHumanHead(
   const front: IHumanHead["front"] = prepareLook(tube, carry, NET, [0, 1, 2]);
   return {
     tube, carry, stomion, tragion, front,
-    steep: (left, height) => Math.min(STEEPEST, Math.hypot(1,
+    steep: (left, height) => Math.min(STEEPEST, AutoMovieGeometryMath.hypot(1,
       (front(left + SPAN, height) - front(Math.max(0, left - SPAN), height)) / (2 * SPAN),
       (front(left, height + SPAN) - front(left, height - SPAN)) / (2 * SPAN))),
     side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
@@ -117,7 +116,7 @@ function prepareLook(
   for (let place: number = net.from; place < net.to; place += net.step)
     for (let turn: number = net.turns[0]; turn <= net.turns[1]; turn += net.turn) nodes.push({ place, turn, at: carry(tube.at(place, turn)) });
   return (first, second) => {
-    const away = (at: AutoMovieVector3Tuple): number => Math.hypot(at[a] - first, at[b] - second);
+    const away = (at: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(at[a] - first, at[b] - second);
     let { place, turn, at } = nodes.reduce((best, node) => (away(node.at) < away(best.at) ? node : best));
     for (let round: number = 0; round < ROUNDS && away(at) > 1e-4; ++round) {
       const byPlace: AutoMovieVector3Tuple = V.scale(V.sub(carry(tube.at(place + 1e-4, turn)), at), 1e4);

@@ -97,12 +97,34 @@ test.each([
   const parameters: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy: stated } };
   const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params: parameters }));
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-  const { positions, indices } = result.value.mesh;
+  const { positions, indices, coordinates, owners } = result.value.mesh;
   const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(parameters);
-  // An eyeball lies in its socket, before the skin, and the jaw's midline opening centre can lie inside the oral cavity.
-  // Canonical joints are [left, up, forward] in mm; the skin mesh is [forward, up, right] in m.
-  for (const [name, [x, y, z]] of Object.entries(joints)) if (!name.endsWith("Eye") && name !== "jaw")
-    assert.ok(Math.abs(windHumanSurface(positions, indices, [z / 1000, y / 1000, -x / 1000])) > 0.5, `${name} lies outside the skin`);
+  // An eyeball lies in its socket, before the skin. Canonical joints are
+  // [left, up, forward] in mm; the skin mesh is [forward, up, right] in m.
+  for (const [name, [x, y, z]] of Object.entries(joints)) if (!name.endsWith("Eye")) {
+    const point: AutoMovieVector3Tuple = [z / 1000, y / 1000, -x / 1000];
+    if (Math.abs(windHumanSurface(positions, indices, point)) > 0.5) continue;
+    // The midline mandibular opening centre (Mehl et al. 2025) can lie inside
+    // the subtracted oral cavity air space; verify it is enclosed by mouth.sac.
+    if (name === "jaw") {
+      const mouthSac: number = owners.indexOf("mouth.sac");
+      let bestDist2: number = Infinity;
+      let bestOwner: number = -1;
+      for (let v: number = 0; v < positions.length / 3; ++v) {
+        const dx: number = positions[3 * v]! - point[0];
+        const dy: number = positions[3 * v + 1]! - point[1];
+        const dz: number = positions[3 * v + 2]! - point[2];
+        const d2: number = dx * dx + dy * dy + dz * dz;
+        if (d2 < bestDist2) {
+          bestDist2 = d2;
+          bestOwner = coordinates[3 * v]!;
+        }
+      }
+      assert.equal(bestOwner, mouthSac, `jaw lies outside both solid skin and mouth.sac (nearest=${owners[bestOwner]})`);
+      continue;
+    }
+    assert.fail(`${name} lies outside the skin`);
+  }
   const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({ positions, indices, joints, stated });
   const wrong: string[] = [];
   for (const [name, value] of Object.entries(read)) {

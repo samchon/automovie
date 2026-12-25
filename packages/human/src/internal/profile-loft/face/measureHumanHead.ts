@@ -69,7 +69,8 @@ export function measureHumanHead(
     frontotemporale: beside(head.minimumFrontalWidth / 2, own.frontotemporale),
     gonion: [
       head.mandibularWidth / 2,
-      // Mandibular angle always sits above menton (Farkas 1994); guard against backward-tilted neck sections pushing own.gonion below own.menton.
+      // Mandibular angle lies above menton (~25–35% of lower facial height menton–subnasale; Farkas 1994).
+      // Guard against backward-tilted neck sections placing own.gonion below own.menton.
       Math.max(menton[1] + 0.25 * (subnasale[1] - menton[1]), level(own.gonion[1])),
       back + head.length * (own.gonion[2] - own.opisthocranion[2]) / (own.glabella[2] - own.opisthocranion[2]),
     ],

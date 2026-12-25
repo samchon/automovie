@@ -5,6 +5,8 @@ export interface IHumanLidOpening {
   readonly eye: AutoMovieVector3Tuple;
   /** Radius of the eyeball at its equator, in millimetres. */
   readonly radius: number;
+  /** Axial semi-axis of the eyeball's sclera along the gaze, in millimetres. */
+  readonly axial: number;
   /** Front edge of the lids' margin at a share of the way from the inner to the outer corner, from the eye: left, up and forward. */
   margin(share: number, lid: "upper" | "lower"): AutoMovieVector3Tuple;
   /** Back edge of the margin, which lies on the eyeball. */

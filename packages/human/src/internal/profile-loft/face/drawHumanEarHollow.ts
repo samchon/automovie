@@ -52,7 +52,9 @@ export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembl
       const kept: number = Math.max((2 * far(point) + far(edge)) / 3, cover);
       // Stay strictly inside the auricle's tapered back shell at height `z` so the ear covers every wall of its hollow.
       const bound: number = shell + root * (Math.max(shell, kept) - shell);
-      return Math.max(0.05 * aside, Math.min(half + root * (Math.min(far(point) + aside, kept) - half), bound - 0.1 * aside));
+      const ceiling: number = Math.max(0, bound - 0.1 * aside);
+      const raw: number = half + root * (Math.min(far(point) + aside, kept) - half);
+      return Math.min(ceiling, Math.max(Math.min(0.05 * aside, ceiling), raw));
     };
     const at = (reach: number, out: number): AutoMovieVector3Tuple => [middle[0] + reach * outward[0], middle[1] + reach * outward[1], out];
     const over: number = U.smoothstepBetween(0, 1, (ear.head(foot[0], foot[1]) - foot[2]) / (CLEAR * wide) + 1);
