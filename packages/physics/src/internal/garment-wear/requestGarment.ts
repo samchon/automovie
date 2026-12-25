@@ -76,10 +76,26 @@ export function requestGarment(
     interval: SECONDS,
     start: "settled",
     ...(seconds !== undefined && { settling: stitches.length + levels.length > 0 ? seconds - closes : seconds }),
-    // The time to settle is bounded, so nothing has to be cut off.
-    most: Infinity,
+    // Bounded interactive budget scaled to mesh complexity and settling window.
+    most: Math.min(
+      MAX_GARMENT_BUDGET,
+      Math.max(
+        MIN_GARMENT_BUDGET,
+        Math.ceil(
+          (seconds ?? 0.5) *
+            960 *
+            (500 * (sheet.triangles.length / 3) +
+              500 * (sheet.rest.length / 3) * Math.max(1, solids.length) +
+              10_000),
+        ),
+      ),
+    ),
   };
 }
+
+/** Lower and upper finite operation budgets for interactive garment settling. */
+const MIN_GARMENT_BUDGET: number = 10_000_000;
+const MAX_GARMENT_BUDGET: number = 4_000_000_000;
 
 /** Bodies of the request: the cloth, and all on which it lies. */
 const [CLOTH, WORLD]: readonly [number, number] = [0, 1];

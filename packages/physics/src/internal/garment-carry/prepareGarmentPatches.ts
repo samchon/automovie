@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IGarmentWall } from "./IGarmentWall";
 
@@ -48,10 +48,9 @@ export function prepareGarmentPatches(props: {
   const { count, sides, lengths, held, hold, grip } = props;
   const { size, starts, patches, weights } = layPatches(count, sides, lengths);
   const wide: number = 3 * size;
-  const rows: number[][] = Array.from({ length: wide }, () =>
-    new Array<number>(wide).fill(0),
-  );
-  const scratch: Float64Array = new Float64Array(wide * wide);
+  const lower: Float64Array = new Float64Array(wide * wide);
+  const rightScratch: Float64Array = new Float64Array(wide);
+  const solScratch: Float64Array = new Float64Array(wide);
   const stiffness: Float64Array = new Float64Array(count);
   for (const v of sides) ++stiffness[v]!;
   for (const v of held) stiffness[v]! += grip;
@@ -62,9 +61,10 @@ export function prepareGarmentPatches(props: {
   const block: Float64Array = new Float64Array(9);
   const way: Float64Array = new Float64Array(3);
   const normals: Float64Array = new Float64Array(6);
+  const pivotTol: number = Number.EPSILON * Math.max(1, wide);
   return () => {
     let turn: number = 0;
-    let solve: ((right: readonly number[]) => number[]) | null = null;
+    let factored: boolean = false;
     return (positions, carried, walls, clear) => {
       clear();
       const kept: Float64Array = positions.slice();
@@ -78,9 +78,11 @@ export function prepareGarmentPatches(props: {
         least = stretch;
         kept.set(positions);
         if (step === 0 && turn++ % RENEW === 0)
-          solve = factor(positions, walls);
-        if (!solve) return;
-        move(positions, solve(restrict()));
+          factored = factor(positions, walls);
+        if (!factored) return;
+        restrict(rightScratch);
+        solveFlatCholesky(lower, wide, rightScratch, solScratch);
+        move(positions, solScratch);
         clear();
       }
     };
@@ -113,21 +115,39 @@ export function prepareGarmentPatches(props: {
     return stretch;
   }
 
-  /** Read which way every particle may move, and factor the matrix of the patches for it. */
+  /** Read which way every particle may move, and factor the flat lower-triangular matrix in place. */
   function factor(
     positions: Float64Array,
     walls: readonly IGarmentWall[],
-  ): ReturnType<typeof AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky> {
+  ): boolean {
     for (let i: number = 0; i < count; ++i) release(positions, walls, i);
-    for (const row of rows) row.fill(0);
+    lower.fill(0);
     for (let i: number = 0; i < count; ++i) join(i, i, stiffness[i]!);
     for (let i: number = 0; i < sides.length; i += 2)
       join(sides[i]!, sides[i + 1]!, -1);
-    return AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
-      rows,
-      RIDGE,
-      scratch,
-    );
+    for (let i: number = 0; i < wide; ++i) {
+      const offI: number = i * wide;
+      for (let j: number = 0; j < i; ++j) {
+        let sum: number = lower[offI + j]!;
+        const offJ: number = j * wide;
+        for (let k: number = 0; k < j; ++k)
+          sum -= lower[offI + k]! * lower[offJ + k]!;
+        const entry: number = sum / lower[offJ + j]!;
+        if (AutoMovieGeometryMath.overflowsBinary64(entry)) return false;
+        lower[offI + j] = entry;
+      }
+      let diag: number = lower[offI + i]! + RIDGE;
+      if (AutoMovieGeometryMath.overflowsBinary64(diag)) return false;
+      let taken: number = 0;
+      for (let k: number = 0; k < i; ++k) {
+        const value: number = lower[offI + k]!;
+        diag -= value * value;
+        taken += value * value;
+      }
+      if (!(diag > 0) || diag <= pivotTol * Math.max(1, taken)) return false;
+      lower[offI + i] = Math.sqrt(diag);
+    }
+    return true;
   }
 
   function release(
@@ -197,23 +217,21 @@ export function prepareGarmentPatches(props: {
       }
     for (let i: number = starts[a]!; i < starts[a + 1]!; ++i)
       for (let j: number = starts[b]!; j < starts[b + 1]!; ++j) {
-        const [k, l]: [number, number] = [3 * patches[i]!, 3 * patches[j]!];
+        const k: number = 3 * patches[i]!;
+        const l: number = 3 * patches[j]!;
         const both: number = weights[i]! * weights[j]!;
         for (let r: number = 0; r < 3; ++r)
           for (let c: number = 0; c < 3; ++c) {
-            if (l <= k) rows[k + r]![l + c]! += both * block[3 * r + c]!;
-            if (a !== b && k <= l)
-              rows[l +
-              c]![k +
-              r]! += both * block[3 * r +
-              c]!;
+            const val: number = both * block[3 * r + c]!;
+            if (l <= k) lower[(k + r) * wide + (l + c)]! += val;
+            if (a !== b && k <= l) lower[(l + c) * wide + (k + r)]! += val;
           }
       }
   }
 
-  /** The pull on the patches. */
-  function restrict(): number[] {
-    const right: number[] = new Array<number>(wide).fill(0);
+  /** Gather the pull on the patches into the flat scratch vector. */
+  function restrict(right: Float64Array): void {
+    right.fill(0);
     for (let i: number = 0; i < count; ++i)
       for (let axis: number = 0; axis < 3; ++axis) {
         let sum: number = 0;
@@ -227,10 +245,9 @@ export function prepareGarmentPatches(props: {
           right[3 * patches[k]! +
           axis]! += weights[k]! * sum;
       }
-    return right;
   }
 
-  function move(positions: Float64Array, steps: readonly number[]): void {
+  function move(positions: Float64Array, steps: Float64Array): void {
     for (let i: number = 0; i < count; ++i) {
       way.fill(0);
       for (let k: number = starts[i]!; k < starts[i + 1]!; ++k)
@@ -244,6 +261,31 @@ export function prepareGarmentPatches(props: {
           3 * axis +
           c]! * way[c]!;
     }
+  }
+}
+
+/** Solve `L L^T x = b` in place using flat lower-triangular typed arrays. */
+function solveFlatCholesky(
+  lower: Float64Array,
+  size: number,
+  right: Float64Array,
+  out: Float64Array,
+): void {
+  for (let i: number = 0; i < size; ++i) {
+    let sum: number = right[i]!;
+    const offI: number = i * size;
+    for (let j: number = 0; j < i; ++j)
+      sum -= lower[offI + j]! * out[j]!;
+    out[i] = sum / lower[offI + i]!;
+  }
+  for (let i: number = size - 1; i >= 0; --i) {
+    let sum: number = out[i]!;
+    let idx: number = (i + 1) * size + i;
+    for (let j: number = i + 1; j < size; ++j) {
+      sum -= lower[idx]! * out[j]!;
+      idx += size;
+    }
+    out[i] = sum / lower[i * size + i]!;
   }
 }
 

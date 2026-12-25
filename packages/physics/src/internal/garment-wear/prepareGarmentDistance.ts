@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { GarmentPoint } from "./GarmentPoint";
 
@@ -15,9 +16,19 @@ export function prepareGarmentDistance(
   { positions, indices }: { positions: ArrayLike<number>; indices: ArrayLike<number> },
   open: boolean,
 ): (point: GarmentPoint) => IGarmentNearest {
-  const mesh = {
-    positions: Array.from(positions),
-    indices: Array.from(indices),
+  const mesh: IAutoMovieMesh = {
+    positions:
+      positions instanceof Float32Array
+        ? positions
+        : Array.isArray(positions)
+          ? (positions as number[])
+          : Float32Array.from(positions),
+    indices:
+      indices instanceof Uint32Array || indices instanceof Uint16Array
+        ? indices
+        : Array.isArray(indices)
+          ? (indices as number[])
+          : Uint32Array.from(indices),
     normals: null,
     uvs: null,
     skin: null,

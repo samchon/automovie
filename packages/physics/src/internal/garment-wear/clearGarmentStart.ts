@@ -66,23 +66,68 @@ export function clearGarmentStart(
           gap + Math.max(span(a, middle), span(b, middle), span(c, middle))
         )
           continue;
-        let deepest: { out: GarmentPoint; by: number; weights: number[] } | undefined;
-        const split: number = Math.ceil(
-          Math.max(span(a, b), span(b, c), span(c, a)) / (SPLIT * gap),
-        );
-        for (let u: number = 0; u <= split; ++u)
-          for (let v: number = 0; v <= split - u; ++v) {
-            const weights: number[] = [
-              u / split,
-              v / split,
-              1 - (u + v) / split,
-            ];
-            const way = leave([0, 1, 2].map((k) =>
-              weights[0]! * a[k]! + weights[1]! * b[k]! + weights[2]! * c[k]!) as unknown as GarmentPoint);
-            if (way && way.by > (deepest?.by ??
-              0))
-              deepest = { ...way, weights };
+        // Hierarchically subdivide the triangle, pruning any sub-triangle whose
+        // centroid distance exceeds gap + its circumradius.
+        let deepest: { out: GarmentPoint; by: number; weights: [number, number, number] } | undefined;
+        const maxEdge: number = Math.max(span(a, b), span(b, c), span(c, a));
+        const limit: number = SPLIT * gap;
+        const maxDepth: number = maxEdge > limit
+          ? Math.min(MAX_SUBDIV_DEPTH, Math.ceil(AutoMovieGeometryMath.log(maxEdge / limit) / Math.LN2))
+          : 0;
+        const checkSubTriangle = (
+          w0a: number,
+          w0b: number,
+          w0c: number,
+          w1a: number,
+          w1b: number,
+          w1c: number,
+          w2a: number,
+          w2b: number,
+          w2c: number,
+          depth: number,
+        ): void => {
+          const wa: number = (w0a + w1a + w2a) / 3;
+          const wb: number = (w0b + w1b + w2b) / 3;
+          const wc: number = (w0c + w1c + w2c) / 3;
+          const mx: number = wa * a[0] + wb * b[0] + wc * c[0];
+          const my: number = wa * a[1] + wb * b[1] + wc * c[1];
+          const mz: number = wa * a[2] + wb * b[2] + wc * c[2];
+          const reading = nearest([mx, my, mz]);
+          if (reading.gap < gap) {
+            const by: number = gap + gap * SPARE - reading.gap;
+            if (by > (deepest?.by ?? 0))
+              deepest = { out: reading.out, by, weights: [wa, wb, wc] };
           }
+          if (depth >= maxDepth) return;
+          const p0x: number = w0a * a[0] + w0b * b[0] + w0c * c[0];
+          const p0y: number = w0a * a[1] + w0b * b[1] + w0c * c[1];
+          const p0z: number = w0a * a[2] + w0b * b[2] + w0c * c[2];
+          const p1x: number = w1a * a[0] + w1b * b[0] + w1c * c[0];
+          const p1y: number = w1a * a[1] + w1b * b[1] + w1c * c[1];
+          const p1z: number = w1a * a[2] + w1b * b[2] + w1c * c[2];
+          const p2x: number = w2a * a[0] + w2b * b[0] + w2c * c[0];
+          const p2y: number = w2a * a[1] + w2b * b[1] + w2c * c[1];
+          const p2z: number = w2a * a[2] + w2b * b[2] + w2c * c[2];
+          const r0: number = AutoMovieGeometryMath.hypot(p0x - mx, p0y - my, p0z - mz);
+          const r1: number = AutoMovieGeometryMath.hypot(p1x - mx, p1y - my, p1z - mz);
+          const r2: number = AutoMovieGeometryMath.hypot(p2x - mx, p2y - my, p2z - mz);
+          if (reading.gap >= gap + Math.max(r0, r1, r2)) return;
+          const m01a: number = (w0a + w1a) * 0.5;
+          const m01b: number = (w0b + w1b) * 0.5;
+          const m01c: number = (w0c + w1c) * 0.5;
+          const m12a: number = (w1a + w2a) * 0.5;
+          const m12b: number = (w1b + w2b) * 0.5;
+          const m12c: number = (w1c + w2c) * 0.5;
+          const m20a: number = (w2a + w0a) * 0.5;
+          const m20b: number = (w2b + w0b) * 0.5;
+          const m20c: number = (w2c + w0c) * 0.5;
+          const next: number = depth + 1;
+          checkSubTriangle(w0a, w0b, w0c, m01a, m01b, m01c, m20a, m20b, m20c, next);
+          checkSubTriangle(m01a, m01b, m01c, w1a, w1b, w1c, m12a, m12b, m12c, next);
+          checkSubTriangle(m20a, m20b, m20c, m12a, m12b, m12c, w2a, w2b, w2c, next);
+          checkSubTriangle(m01a, m01b, m01c, m12a, m12b, m12c, m20a, m20b, m20c, next);
+        };
+        checkSubTriangle(1, 0, 0, 0, 1, 0, 0, 0, 1, 0);
         if (!deepest) continue;
         const { out, by, weights } = deepest;
         const square: number = weights.reduce((sum, w) => sum + w * w, 0);
@@ -109,6 +154,9 @@ const ROUNDS: number = 40;
 
 /** Distance between the points that are checked on a face, in gaps that they keep. A guess. */
 const SPLIT: number = 4;
+
+/** Maximum hierarchical subdivision depth per face. */
+const MAX_SUBDIV_DEPTH: number = 6;
 
 function span(a: GarmentPoint, b: GarmentPoint): number {
   return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
