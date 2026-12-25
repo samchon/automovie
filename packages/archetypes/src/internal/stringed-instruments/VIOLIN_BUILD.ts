@@ -36,7 +36,7 @@ export const VIOLIN_BUILD: AutoMovieArchetypeViolin.IBuild = {
   },
   string: 0.07,
   // The outer pegs stand 55 mm apart and the next two 16 mm in a pegbox of 75 mm.
-  pegs: { along: [0.27, 0.8, 0.48, 0.07], turn: 360 },
+  pegs: { along: [0.27, 0.8, 0.48, 0.07] },
   pegboxLean: 0.2,
   endButton: [0.2, 0.03, 0.02],
 };

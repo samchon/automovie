@@ -35,6 +35,5 @@ export const SAFE_REFERENCE: Readonly<
   dialHeight: 1.1,
   dialDiameter: 0.08,
   dialDepth: 0.03,
-  dialTurn: 1440,
   mass: 1081 * AutoMovieArchetypeUnits.POUND,
 };

@@ -66,7 +66,6 @@ export function declareViolin(
     nutSpacing: scaled(1 / 3, nutSpacing),
     pegboxLength,
     pegs: build.pegs.along.map((beyond) => scaled(beyond, pegboxLength)),
-    turn: build.pegs.turn,
     high,
     // Across is +Z, along +X and out of the belly +Y.
     lay: (x, y, z) => ({

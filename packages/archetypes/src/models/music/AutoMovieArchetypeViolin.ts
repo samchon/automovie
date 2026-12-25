@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeViolin {
    *   `string1` is the E on the `+Z` edge, on the `-Z` edge of a left-handed
    *   violin, and the strings are spaced as the luthiers' table gives at the
    *   nut and the bridge.
-   * - `string1Peg` to `string4Peg`: each string's peg, turned either way.
+   * - `string1Peg` to `string4Peg`: each string's peg, turned either way without a stop.
    */
   export type Affordance = "neck" | `string${number}` | `string${number}Peg`;
 
@@ -141,9 +141,6 @@ export namespace AutoMovieArchetypeViolin {
   export interface IPegs {
     /** Each peg's distance beyond the nut from `string1` on, of the pegbox's length. */
     along: readonly [number, number, number, number];
-
-    /** How far a peg turns either way, degrees. */
-    turn: number;
   }
 
   /** The build of a violin whose author states none. */

@@ -551,8 +551,10 @@ export function declareSiegeEngine(
       ...(slung
         ? ([
             {
+              // Its cords turn all the way round the tip.
               id: "sling",
               kind: "hinge",
+              endless: true,
               at: {
                 part: "arm",
                 align: { y: "max" },
@@ -562,9 +564,6 @@ export function declareSiegeEngine(
                   along: { x: 0, y: 0, z: 1 },
                 },
               },
-              // Its cords turn all the way round the tip.
-              travel: 180,
-              reverse: 180,
               carries: cradle,
             },
           ] satisfies IAutoMovieModelDeclaration.INode<

@@ -69,7 +69,6 @@ export function declareCelloBody(
     string: build.strings.thick,
     pegboxLength: scaled(build.pegbox, neckLength),
     pegs: build.pegs.along.map((beyond) => scaled(beyond, neckLength)),
-    turn: build.pegs.turn,
     high: 1,
     lay: (x, y, z) => ({ x, y: sum(endpinLength, y), z }),
   });

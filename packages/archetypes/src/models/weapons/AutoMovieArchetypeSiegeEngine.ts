@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * - `counterweight`: a trebuchet's hanging box on its pin at the short end,
    *   turning against the arm so it hangs plumb.
    * - `sling`: of a hung sling, its hinge at the arm's tip, a positive travel
-   *   raising the pouch and a reverse letting it down.
+   *   raising the pouch and a reverse letting it down, without a stop.
    * - `pouch`: where the stone sits, facing up; it rides the arm, or the sling
    *   where it hangs.
    * - `pin`: the release pin the crew pulls; home, it holds the cocked arm.

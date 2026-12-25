@@ -259,8 +259,11 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-violin-peg-turned": {
     create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin }, 1),
-    state: travelEndState("string2Peg"),
-    promises: [travelPromise("string2Peg"), ...violinStrings],
+    state: { string2Peg: 540 },
+    promises: [
+      { name: "the peg turns on past a whole turn", read: { type: "travel", joint: "string2Peg" }, equals: 540 },
+      ...violinStrings,
+    ],
   },
   "instrument-violin-flat-board": {
     create: () => AutoMovieArchetypeViolin.create({
@@ -637,8 +640,10 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-guitar-peg-turned": {
     create: () => AutoMovieArchetypeGuitar.create({ ...INSTRUMENT_INPUTS.guitar }, 1),
-    state: travelEndState("string4Peg"),
-    promises: [travelPromise("string4Peg")],
+    state: { string4Peg: 540 },
+    promises: [
+      { name: "the peg turns on past a whole turn", read: { type: "travel", joint: "string4Peg" }, equals: 540 },
+    ],
   },
   "instrument-guitar-flat-saddle": {
     create: () => AutoMovieArchetypeGuitar.create({

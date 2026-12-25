@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * The three hinges in series by which a line turns any way about the point it
- * leaves, each half a turn either way: about the vertical, about a level axis
- * that lifts it, and about its own direction at rest.
+ * leaves, each without a stop: about the vertical, about a level axis that lifts
+ * it, and about its own direction at rest.
  *
  * @param ids The ids of the three hinges, in that order from the root.
  * @param lift The level axis; a positive turn about it lifts the line.
@@ -19,12 +19,11 @@ export function declareSwivel<Id extends string>(
 ): readonly {
   readonly id: Id;
   readonly facing: { readonly out: IAutoMovieVector3; readonly along: IAutoMovieVector3 };
-  readonly travel: number;
-  readonly reverse: number;
+  readonly endless: true;
   readonly rides: Id | null;
 }[] {
   const up = { x: 0, y: 1, z: 0 };
-  const turn = { travel: 180, reverse: 180 };
+  const turn = { endless: true } as const;
   return [
     { id: ids.swing, facing: { out: up, along: lift }, ...turn, rides },
     { id: ids.aim, facing: { out: lift, along: up }, ...turn, rides: ids.swing },

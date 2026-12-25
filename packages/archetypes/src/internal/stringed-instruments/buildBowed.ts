@@ -304,12 +304,11 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       // A peg turns alone. Its string stays drawn tight.
       id: `${id}Peg` as const,
       kind: "hinge" as const,
+      endless: true as const,
       at: {
         part: `${id}Peg`,
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
-      travel: input.turn,
-      reverse: input.turn,
       carries: [`${id}Peg`, `${id}PegHead`],
       rides: null,
     })),
@@ -370,9 +369,6 @@ interface IBowed<D extends string>
 
   /** Each peg's distance beyond the nut, from the highest string's on. */
   pegs: readonly Bind<D>[];
-
-  /** How far a peg turns either way, degrees. */
-  turn: number;
 
   /** The side of `+X` the highest string lies on. */
   high: 1 | -1;

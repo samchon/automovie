@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeGuitar {
    *   `string1` is the high E on the `+Z` edge, the player's right hand's side of
    *   the neck seen from the body; the outer strings span the build's share of
    *   the nut's width at the nut and the saddle's at the saddle.
-   * - `string1Peg` to `string6Peg`: each string's tuning peg, turned either way.
+   * - `string1Peg` to `string6Peg`: each string's tuning peg, turned either way without a stop.
    * - `lap`: the waist's `+Z` side with its normal toward the player's thigh
    *   when the neck points left and the board faces out.
    * - A left-handed guitar has `string1` and `lap` on the `-Z` side.
@@ -278,9 +278,6 @@ export namespace AutoMovieArchetypeGuitar {
 
     /** The posts' distance from the middle, of the headstock's width. */
     across: number;
-
-    /** How far a peg turns either way, degrees. */
-    turn: number;
   }
 
   /** The build of a guitar whose author states none. */

@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeSafe {
    *   and half way up. It opens toward `+Z` up to `swing`.
    * - `handle`: the lever, which lies level toward the hinge and goes down by
    *   `handleTurn` about its spindle.
-   * - `dial`: the combination dial, which turns `dialTurn` either way.
+   * - `dial`: the combination dial, which turns either way without a stop.
    * - `floor`: the bottom inside, where things are put.
    * - `shelf1` onward: the shelves from the lowest, where the author asks for
    *   some.
@@ -82,7 +82,6 @@ export namespace AutoMovieArchetypeSafe {
    *   axis to its end, its thickness and its room before the door.
    * - `handleTurn`: how far the lever goes down, degrees.
    * - `dialDiameter`, `dialDepth`: the dial's own sizes.
-   * - `dialTurn`: how far the dial turns either way, degrees.
    * - `mass`: the empty safe, kilograms.
    */
   export type Dimension =
@@ -104,7 +103,6 @@ export namespace AutoMovieArchetypeSafe {
     | "dialHeight"
     | "dialDiameter"
     | "dialDepth"
-    | "dialTurn"
     | "mass";
 
   /**

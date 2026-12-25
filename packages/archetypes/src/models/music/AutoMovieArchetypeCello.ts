@@ -354,9 +354,6 @@ export namespace AutoMovieArchetypeCello {
   export interface IPegs {
     /** Each peg's height over the nut from `string1` on, of the neck's length. */
     along: readonly [number, number, number, number];
-
-    /** How far a peg turns either way, degrees. */
-    turn: number;
   }
 
   /** The endpin. */

@@ -84,8 +84,11 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cello-peg-turned": {
     create: () => instrument("cello"),
-    state: travelEndState("string1Peg"),
-    promises: [travelPromise("string1Peg"), ringsFreely("string1")],
+    state: { string1Peg: 540 },
+    promises: [
+      { name: "the peg turns on past a whole turn", read: { type: "travel", joint: "string1Peg" }, equals: 540 },
+      ringsFreely("string1"),
+    ],
   },
   "cello-endpin-in": {
     create: () => instrument("cello"),

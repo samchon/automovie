@@ -39,7 +39,7 @@ export const GUITAR_BUILD: AutoMovieArchetypeGuitar.IBuild = {
   // A plate 6 in long and 1 3/8 in broad.
   bridge: { long: 0.384, broad: 0.069, high: 0.07 },
   headstock: { thick: 0.65, lean: 0.25 },
-  pegs: { along: [0.2, 0.5, 0.8], across: 0.3, turn: 360 },
+  pegs: { along: [0.2, 0.5, 0.8], across: 0.3 },
   sectionChamfer: 0.4,
   heelFoot: 0.01,
   heelMiddle: [0.06, 0.6],

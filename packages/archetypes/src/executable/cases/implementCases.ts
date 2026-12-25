@@ -1012,7 +1012,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-siege-engine-sling-back": {
     create: () => slungTrebuchet(),
-    state: travelEndState("sling", "reverse"),
+    state: { sling: -180 },
     promises: placedAt("pouch", { x: 0, y: 2.53, z: 0.9 }, 1e-6),
   },
   ...faultyCases(slungTrebuchet, {

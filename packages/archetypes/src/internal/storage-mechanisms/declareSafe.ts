@@ -226,12 +226,11 @@ export function declareSafe(
         id: "dial",
         kind: "hinge",
         label: "knob",
+        endless: true,
         at: {
           ...face(dialHeight, handleInset, dialDepth),
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: quantity<Dimension>("dialTurn"),
-        reverse: quantity<Dimension>("dialTurn"),
         carries: ["dial"],
       },
     ],
