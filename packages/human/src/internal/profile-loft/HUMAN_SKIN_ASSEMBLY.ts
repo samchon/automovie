@@ -41,7 +41,7 @@ const SEAM = { lay: share(1 / 15.85, "lids"), cut: share(0.4 / 15.85, "lids") } 
  * cut is as sharp as the rim of a lid, the sharpest edge of the skin.
  */
 export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(share(0.1836, "leg"),
-  union(share(0.34, "arm"),
+  union(share(0.28, "arm"),
     cut(SEAM.cut,
       // The neck of the trunk ends inside the head, so the mouth opens both.
       union(share(0.3569, "head"), "trunk",

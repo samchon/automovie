@@ -88,6 +88,8 @@ export namespace IHumanLimbForm {
     readonly width: number;
     /** The trunk carries it on both sides. */
     readonly paired?: true;
+    /** Sex-specific height multiplier for dimorphic anatomy (defaults to 1 for both sexes). */
+    readonly sex?: { readonly female: number; readonly male: number };
   }
 
   /**

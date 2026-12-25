@@ -9,5 +9,5 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  * jaw and of the shoulders.
  */
 export const HUMAN_HEAD_REACH: IHumanLimbForm.IReach = {
-  from: 2.83, root: 3.13, to: 3.89, depth: 0.48, band: { from: 3.32, to: 3.89, near: 0.27 },
+  from: 2.83, root: 3.13, to: 3.89, depth: 0.48, band: { from: 3.32, to: 3.89, near: 0.65 },
 };

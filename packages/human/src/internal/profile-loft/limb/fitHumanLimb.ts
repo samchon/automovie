@@ -180,7 +180,7 @@ export function fitHumanLimb(
     interpolateIntermediateRatios(next.stations);
     const worst: number = Math.max(uneven, ...misses.map(({ off, yields }) => (yields ? 0 : off)));
     if (!best || worst < best.worst) best = { state, misses, worst };
-    if (worst <= 1) break;
+    if (worst <= 0.1) break;
     state = next;
   }
   for (const { measure, place, asked, drawn, off } of best!.misses) if (off > 1) miss?.(measure, place, asked, drawn);
