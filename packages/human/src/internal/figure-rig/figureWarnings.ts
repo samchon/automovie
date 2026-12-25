@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import { HUMAN_ARM_AGES } from "../joint/read-human-joint-strength/HUMAN_ARM_AGES";
 import { humanLegAges } from "../joint/read-human-joint-strength/humanLegAges";
 import { humanFinding } from "../model/humanFinding";
 
@@ -110,7 +111,12 @@ export function figureWarnings(
     ...(single.length === 0 ? [] : [warning(
       single.join(", "), "torques measured over the angle and the speed of each joint",
       "The greatest torque of these turns is one number for every angle and speed. " +
-      "Both shoulder adductions, elbow stretches and wrist extensions were measured in motion, the others in a held position.",
+      "Both shoulder adductions, elbow stretches and wrist extensions were measured in motion, the others in a held position. " +
+      `Those of the arms follow the age by a line over people of ${HUMAN_ARM_AGES.from} to ${HUMAN_ARM_AGES.to} years. ` +
+      (age === undefined
+        ? "Nobody stated the age of this person, so the mean age of the survey stands for it. "
+        : age < HUMAN_ARM_AGES.from || age > HUMAN_ARM_AGES.to ? `This person is ${age}, where nobody measured it. ` : "") +
+      "Those of the hips are of adults around 30 years and do not change with the age.",
     )]),
   ];
 }

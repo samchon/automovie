@@ -535,6 +535,11 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(named(unweighed), [...assumed, "null"].sort());
     const missing = compiler.model.product(unweighed, { type: "rig" }).warnings?.filter(({ value }) => value === null);
     assert.deepEqual(missing?.map(({ path }) => path.endsWith("massKg")), [true]);
+    // An age outside of the measured ones is told for the arms, not only for the legs.
+    const told = (age?: number): string => figureWarnings(rig, age).find(({ value }) => value === single)!.reason;
+    for (const age of [8, 90]) assert.match(told(age), new RegExp(`This person is ${age}, where nobody measured it`, "u"));
+    for (const age of [15, 40, 83]) assert.doesNotMatch(told(age), /nobody measured it/u);
+    assert.match(told(), /Nobody stated the age/u);
     const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };
     assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 4), ["eyes", "coco18", "coco-wholebody", "skin"]);
     const stiff: Rig = { ...rig, joints: rig.joints!.filter(({ id }) => id !== "jaw") };
