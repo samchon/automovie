@@ -81,7 +81,8 @@ test("an inline Human supplies one neutral surface without rigging for measureme
     assert.ok(neutral.value.joints.leftUpperLeg && neutral.value.joints.rightUpperLeg);
     assert.equal(result.value.layers.length, 0);
     const work = JSON.stringify({ executions, evictions });
-    assert.equal(executions.filter((name) => name === "human.skin").length, 0, work);
+    assert.equal(executions.filter((name) => name === "human.boundSkin").length, 0, work);
+    assert.equal(executions.filter((name) => name === "human.skinArchive").length, 0, work);
     assert.equal(executions.filter((name) => name === "human.skinSurface").length, 1, work);
     assert.equal(executions.filter((name) => name === "human.skinWearer").length, 1, work);
   } finally {
