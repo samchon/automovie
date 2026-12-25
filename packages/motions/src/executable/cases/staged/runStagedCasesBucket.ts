@@ -77,7 +77,6 @@ export namespace runStagedCasesBucket {
    * fields first to short-circuit without serializing statements.
    */
   export function sameStage(a: IStagedCase.IStage, b: IStagedCase.IStage): boolean {
-    if (Object.is(a, b)) return true;
     if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
     const leftKeys: readonly (string | symbol)[] = Reflect.ownKeys(a);
     const rightKeys: readonly (string | symbol)[] = Reflect.ownKeys(b);
@@ -110,8 +109,7 @@ function samePlainDescriptor(left: PropertyDescriptor | undefined, right: Proper
 
 /** Exact structural equality on plain stage data using `Object.is` for numbers and `Reflect.ownKeys` for objects/arrays. */
 function sameData(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return Object.is(a, b);
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
     const leftKeys: readonly (string | symbol)[] = Reflect.ownKeys(a);

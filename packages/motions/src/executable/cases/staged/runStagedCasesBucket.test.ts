@@ -70,5 +70,19 @@ describe("Staged case stage equality", (): void => {
     const sym = Symbol("k");
     const withSym = { ...baseStage(), [sym]: 1 } as IStagedCase.IStage;
     assert.equal(runStagedCasesBucket.sameStage(baseStage(), withSym), false);
+
+    // Shared references to sparse arrays or accessor arrays must still be inspected and declined.
+    const sharedHole: unknown[] = new Array(1);
+    const sharedHoleStage = { ...baseStage(), statements: sharedHole } as unknown as IStagedCase.IStage;
+    assert.equal(runStagedCasesBucket.sameStage(sharedHoleStage, sharedHoleStage), false);
+    assert.equal(runStagedCasesBucket.sameStage(sharedHoleStage, { ...baseStage(), statements: sharedHole } as unknown as IStagedCase.IStage), false);
+
+    let reads: number = 0;
+    const sharedGetterArray: unknown[] = [0];
+    Object.defineProperty(sharedGetterArray, 0, { enumerable: true, configurable: true, get: () => ++reads });
+    const sharedGetterStage = { ...baseStage(), statements: sharedGetterArray } as unknown as IStagedCase.IStage;
+    assert.equal(runStagedCasesBucket.sameStage(sharedGetterStage, sharedGetterStage), false);
+    assert.equal(runStagedCasesBucket.sameStage(sharedGetterStage, { ...baseStage(), statements: sharedGetterArray } as unknown as IStagedCase.IStage), false);
+    assert.equal(reads, 0);
   });
 });
