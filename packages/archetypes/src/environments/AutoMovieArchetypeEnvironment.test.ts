@@ -164,17 +164,17 @@ describe("AutoMovieArchetypeEnvironment doors", (): void => {
 describe("AutoMovieArchetypeEnvironment room views", (): void => {
   const fixture = Object.freeze(prepare());
 
-  test("names every chosen view by its room in code-unit order", (): void => {
-    const names: string[] = fixture.groups.flatMap(({ space, stations }) =>
-      stations.map(({ id }) => `station/${space}/${id}`));
+  test("names every chosen view by its building and room in code-unit order", (): void => {
+    const names: string[] = fixture.groups.flatMap(({ building, space, stations }) =>
+      stations.map(({ id }) => `station/${building}/${space}/${id}`));
     assert.ok(fixture.groups.every(({ stations }) => stations.length > 0));
     assert.deepEqual(Object.keys(fixture.views), names.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   });
 
   test("resolves each view to its eye looking at its target", (): void => {
-    for (const { space, stations } of fixture.groups)
+    for (const { building, space, stations } of fixture.groups)
       for (const { id, pose } of stations) {
-        const key: string = `station/${space}/${id}`;
+        const key: string = `station/${building}/${space}/${id}`;
         const camera: THREE.Camera = resolve(key, fixture.views);
         assert.ok(vclose(camera.position, pose.position, 1e-6), `${key} position`);
         assert.ok(vclose(camera.getWorldDirection(new THREE.Vector3()), pose.direction, 1e-6), `${key} direction`);
@@ -192,22 +192,25 @@ describe("AutoMovieArchetypeEnvironment room views", (): void => {
     assert.ok(new Set(hidden.map(({ face }) => face)).size >= 2);
   });
 
-  test("lets a production view of the same key win once merged over the station views", (): void => {
+  test("puts a production's own view in the place of the station view of its name", (): void => {
     const own: IAutoMovieRenderDrawView = { position: { x: 1, y: 2, z: 3 }, target: { x: 1, y: 2, z: 0 } };
-    const key: string = "station/ground/living/0";
-    assert.ok(vclose(resolve(key, { ...fixture.views, [key]: (): IAutoMovieRenderDrawView => own }).position, own.position, 1e-6));
+    const key: string = "station/set/house/ground/living/0";
+    const views: Views = AutoMovieRenderInspectionCamera.stationViews(fixture.groups, { [key]: () => own });
+    assert.deepEqual(Object.keys(views), Object.keys(fixture.views));
+    assert.ok(vclose(resolve(key, views).position, own.position, 1e-6));
   });
 
-  test("reports a space id holding a space, and one two buildings share, naming the space and station", (): void => {
+  test("keeps the views of a space id holding a space, and of one two buildings share", (): void => {
     const [living, bedroom] = fixture.groups;
     assert.ok(living && bedroom);
-    assert.throws(
-      () => AutoMovieRenderInspectionCamera.stationViews([living, { ...bedroom, space: "ground/bed room" }]),
-      /space "ground\/bed room" station "0"/,
-    );
-    assert.throws(
-      () => AutoMovieRenderInspectionCamera.stationViews([...fixture.groups, { ...living, building: "set/annex" }]),
-      /space "ground\/living" station "0"/,
-    );
+    const views: Views = AutoMovieRenderInspectionCamera.stationViews([
+      living, { ...bedroom, space: "ground/bed room" }, { ...living, building: "set/annex" },
+    ]);
+    for (const [key, group] of [
+      ["station/set/house/ground/living/0", living],
+      ["station/set/annex/ground/living/0", living],
+      ["station/set/house/ground/bed%20room/0", bedroom],
+    ] as const)
+      assert.ok(vclose(resolve(key, views).position, group.stations[0]!.pose.position, 1e-6), key);
   });
 });
