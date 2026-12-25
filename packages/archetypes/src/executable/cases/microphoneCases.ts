@@ -82,6 +82,55 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "microphone-boom-on-a-round-base": {
+    create: () =>
+      AutoMovieArchetypeMicrophone.create({
+        ...MICROPHONE_INPUTS.straightStand,
+        kind: "boomStand",
+        top: "boom",
+        foot: "base",
+        baseDiameter: 0.32,
+        tilt: 60,
+        mass: 6,
+      }, 1),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the round base is as wide as stated",
+        read: { type: "extent", along: "x", parts: ["base"] },
+        equals: 0.32,
+        within: 1e-9,
+      },
+      {
+        name: "the clip stands at the boom's end",
+        read: { type: "distance", from: { at: {} }, to: { site: "mount" }, along: "z" },
+        equals: { read: { type: "dimension", id: "boom" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "microphone-upright-on-legs": {
+    create: () =>
+      AutoMovieArchetypeMicrophone.create({
+        ...MICROPHONE_INPUTS.straightStand,
+        baseHeight: undefined,
+        top: "clip",
+        foot: "legs",
+        spread: 0.6,
+        leg: 0.016,
+        hub: 0.25,
+        mass: 2,
+      }, 1),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the clip stands over the middle of the legs",
+        read: { type: "distance", from: { at: {} }, to: { site: "mount" }, along: "z" },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
   "microphone-straight-stand-without-overlap-faulty": {
     create: () => AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.straightStand, overlap: 0.2 }, 1),
     faults: "The retracted tube must clear the floor and retain overlap at full extension.",

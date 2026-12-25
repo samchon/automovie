@@ -35,7 +35,8 @@ export namespace AutoMovieArchetypeMicrophone {
    * and `tiltKnob` hold the height and the tilt until they are turned.
    *
    * A straight stand is the same without a boom, on a round base: its `mount`
-   * stands on the upright and rises with `height`.
+   * stands on the upright and rises with `height`. Either stand takes the other's
+   * top or foot, where its author states both.
    *
    * A lavalier's `jaw` turns the back jaw on its spring until its lever meets the
    * front jaw. A desk stand's `muteButton` sinks into its base.
@@ -70,6 +71,18 @@ export namespace AutoMovieArchetypeMicrophone {
     | "straightStand"
     | "lavalier"
     | "deskStand";
+
+  /** The kinds that stand on a floor and hold a microphone. */
+  export type StandKind = "boomStand" | "straightStand";
+
+  /** The form of a floor stand. */
+  export interface IStandForm {
+    /** What the upright ends in: a `boom` that tilts, or the `clip` alone. */
+    top: "boom" | "clip";
+
+    /** What it stands on: three `legs`, or a round weighted `base`. */
+    foot: "legs" | "base";
+  }
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
@@ -128,7 +141,7 @@ export namespace AutoMovieArchetypeMicrophone {
    *   `clipHeight`, `clipThickness`, `jawGap`, `cableLength`, `cableDiameter`:
    *   `mountLength`: a lavalier's capsule, windscreen, mount, clip and cable;
    *   the mount length runs from the clip's front jaw to the capsule's axis.
-   * - `baseDiameter`, `baseHeight`: also a straight stand's round base.
+   * - `baseDiameter`, `baseHeight`: also a floor stand's round base.
    * - `baseDiameter`, `topDiameter`, `baseHeight`, `baseMass`,
    *   `rubberThickness`, `neckReach`, `neckRise`, `neckDiameter`,
    *   `grilleDiameter`, `grilleLength`, `muteDiameter`, `muteHeight`,
@@ -202,6 +215,7 @@ export namespace AutoMovieArchetypeMicrophone {
       | IDeskStand
       | IStand
       | IStraightStand
+      | IOwnStand
     );
 
   /** The band of each free dimension, by kind. */
@@ -348,8 +362,10 @@ export namespace AutoMovieArchetypeMicrophone {
    * Authored tripod, telescoping tube and clip sizes in metres, and the boom's
    * tilt in degrees.
    */
-  export interface IStand {
+  export interface IStand extends Partial<IStandForm> {
     kind: "boomStand";
+    top?: "boom";
+    foot?: "legs";
     lower: number;
     upper: number;
     leg: number;
@@ -368,8 +384,10 @@ export namespace AutoMovieArchetypeMicrophone {
   }
 
   /** Authored tube, base and clip sizes of a straight stand in metres. */
-  export interface IStraightStand {
+  export interface IStraightStand extends Partial<IStandForm> {
     kind: "straightStand";
+    top?: "clip";
+    foot?: "base";
     lower: number;
     upper: number;
 
@@ -386,6 +404,34 @@ export namespace AutoMovieArchetypeMicrophone {
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
+  /**
+   * A floor stand whose author states its top and its foot, as a boom on a round
+   * base or an upright on legs. A maker's figures hold for the parts that the stand
+   * shares with its kind; the sizes of the others and the mass are the author's:
+   * `boom` and `tilt` of a boom, `spread`, `leg` and `hub` of legs, `baseDiameter` and
+   * `baseHeight` of a base.
+   */
+  export interface IOwnStand extends IStandForm {
+    kind: StandKind;
+    lower: number;
+    upper: number;
+
+    /** Tube engagement at maximum height and exposed length at minimum height. */
+    overlap: number;
+    clip: number;
+    clipWidth: number;
+
+    /** What the stand is made to, over {@link BUILDS}. */
+    build?: Partial<IStandBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = { kind: KINDS } as const;
+  export const CHOICES = {
+    kind: KINDS,
+    top: kindsOf<IStandForm["top"]>({ boom: true, clip: true }),
+    foot: kindsOf<IStandForm["foot"]>({ legs: true, base: true }),
+  } as const;
 }

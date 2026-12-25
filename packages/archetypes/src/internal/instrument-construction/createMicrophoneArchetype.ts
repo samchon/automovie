@@ -5,23 +5,28 @@ import type {
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { BOOM_STAND_LIMITS } from "../microphone/BOOM_STAND_LIMITS";
 import { DESK_STAND_LIMITS } from "../microphone/DESK_STAND_LIMITS";
 import { HANDHELD_LIMITS } from "../microphone/HANDHELD_LIMITS";
 import { LAVALIER_LIMITS } from "../microphone/LAVALIER_LIMITS";
-import { STRAIGHT_STAND_LIMITS } from "../microphone/STRAIGHT_STAND_LIMITS";
+import { MICROPHONE_STANDS } from "../microphone/MICROPHONE_STANDS";
 import { declareDeskStandMicrophone } from "../microphone/declareDeskStandMicrophone";
 import { declareLavalierMicrophone } from "../microphone/declareLavalierMicrophone";
+import { microphoneStandOption } from "../microphone/microphoneStandOption";
 import { MICROPHONE_BANDS } from "./MICROPHONE_BANDS";
 import { MICROPHONE_UNITS } from "./MICROPHONE_UNITS";
 import { declareHandheldMicrophone } from "./declareHandheldMicrophone";
 import { declareMicrophoneStand } from "./declareMicrophoneStand";
 
-/** What each stand has: a boom at its top, and legs in place of a round base. */
-const STANDS = {
-  boomStand: { boom: true, legs: true },
-  straightStand: { boom: false, legs: false },
-} as const;
+/** The form that a stand's author states, over its maker's. */
+const formOf = (
+  params: Extract<
+    AutoMovieArchetypeMicrophone.IParams,
+    { kind: AutoMovieArchetypeMicrophone.StandKind }
+  >,
+): AutoMovieArchetypeMicrophone.IStandForm => {
+  const { top, foot } = MICROPHONE_STANDS[params.kind];
+  return { top: params.top ?? top, foot: params.foot ?? foot };
+};
 
 /**
  * A microphone: a handheld vocal microphone, a boom stand or a straight stand
@@ -55,26 +60,16 @@ export function createMicrophoneArchetype(
               ),
             },
           },
-          boomStand: {
-            limits: BOOM_STAND_LIMITS,
-            choices: {
-              size: specimenChoice<AutoMovieArchetypeMicrophone.Dimension>(
-                size,
-                MICROPHONE_BANDS.boomStand,
-                MICROPHONE_UNITS,
-              ),
-            },
-          },
-          straightStand: {
-            limits: STRAIGHT_STAND_LIMITS,
-            choices: {
-              size: specimenChoice<AutoMovieArchetypeMicrophone.Dimension>(
-                size,
-                MICROPHONE_BANDS.straightStand,
-                MICROPHONE_UNITS,
-              ),
-            },
-          },
+          boomStand: microphoneStandOption(
+            "boomStand",
+            params.kind === "boomStand" ? formOf(params) : undefined,
+            size,
+          ),
+          straightStand: microphoneStandOption(
+            "straightStand",
+            params.kind === "straightStand" ? formOf(params) : undefined,
+            size,
+          ),
           lavalier: { limits: LAVALIER_LIMITS },
           deskStand: { limits: DESK_STAND_LIMITS },
         },
@@ -87,5 +82,5 @@ export function createMicrophoneArchetype(
     return declareLavalierMicrophone(params, draw);
   if (params.kind === "deskStand")
     return declareDeskStandMicrophone(params, draw);
-  return declareMicrophoneStand(params, draw, STANDS[params.kind]);
+  return declareMicrophoneStand(params, draw, formOf(params));
 }

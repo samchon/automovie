@@ -3,8 +3,8 @@ import type { IAutoMovieModelLimit } from "@automovie/interface";
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 
-/** Limits of the boom stand's sizes that its maker does not publish. */
-export const BOOM_STAND_LIMITS: Readonly<
+/** Limits of a floor stand's sizes that no maker publishes. */
+export const MICROPHONE_STAND_LIMITS: Readonly<
   Partial<
     Record<
       AutoMovieArchetypeMicrophone.Dimension,
@@ -23,6 +23,7 @@ export const BOOM_STAND_LIMITS: Readonly<
   },
   leg: authoredLimit("m", "Diameter of a leg."),
   hub: authoredLimit("m", "Height of the hub the legs spread from."),
+  baseHeight: authoredLimit("m", "Height of the round base."),
   overlap: authoredLimit(
     "m",
     "Tube engagement at maximum height and exposed length at minimum height.",

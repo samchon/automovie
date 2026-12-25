@@ -27,20 +27,22 @@ import { MICROPHONE_COLORS } from "../microphone/MICROPHONE_COLORS";
 export function declareMicrophoneStand(
   params: Extract<
     AutoMovieArchetypeMicrophone.IParams,
-    { kind: "boomStand" | "straightStand" }
+    { kind: AutoMovieArchetypeMicrophone.StandKind }
   >,
   draw: IAutoMovieModelDraw<Dimension>,
-  form: Readonly<Record<"boom" | "legs", boolean>>,
+  { top, foot: standing }: Readonly<AutoMovieArchetypeMicrophone.IStandForm>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMicrophone.Affordance,
   Dimension
 > {
+  const boomed: boolean = top === "boom";
+  const legged: boolean = standing === "legs";
   const build = { ...MICROPHONE_BUILDS.stand, ...params.build };
   const { clutch, knob } = build;
   const colors = { ...MICROPHONE_COLORS, ...params.colors };
   const minHeight: Bind = quantity("minHeight");
-  const boom: Bind = form.boom ? quantity("boom") : 0;
-  const hub: Bind = quantity(form.legs ? "hub" : "baseHeight");
+  const boom: Bind = boomed ? quantity("boom") : 0;
+  const hub: Bind = quantity(legged ? "hub" : "baseHeight");
   const lower: Bind = quantity("lower");
   const upper: Bind = quantity("upper");
   const collar: Bind = scaled(clutch.long, lower);
@@ -72,7 +74,7 @@ export function declareMicrophoneStand(
             "The retracted tube must clear the floor and retain overlap at full extension.",
         },
         {
-          terms: form.legs
+          terms: legged
             ? { minHeight: 1, overlap: -1, hub: -1 }
             : { minHeight: 1, overlap: -1, baseHeight: -1 },
           minimum: 0,
@@ -81,7 +83,7 @@ export function declareMicrophoneStand(
       ],
     },
     parts: [
-      ...(form.legs
+      ...(legged
         ? [
             {
               id: "leg",
@@ -138,7 +140,7 @@ export function declareMicrophoneStand(
         },
         color: colors.tubes,
       },
-      ...(form.boom
+      ...(boomed
         ? [
             {
               id: "boom",
@@ -173,13 +175,13 @@ export function declareMicrophoneStand(
     ],
     // The first leg stands under the boom, so what the boom carries stays over
     // the feet. A tripod with a leg straight behind tips over its front pair.
-    repeats: form.legs
+    repeats: legged
       ? [{ parts: ["leg"], course: { type: "circle" }, count: 3, first: 1 }]
       : [],
     connections: [
       placeAt("clip", { y: minHeight, z: boom }, { y: "min" }),
       placeAt<Dimension>("heightClutch", { y: difference(sleeve, collar) }),
-      ...(form.legs ? [] : [placeAt<Dimension>("base", {})]),
+      ...(legged ? [] : [placeAt<Dimension>("base", {})]),
     ],
     joints: [
       {
@@ -190,7 +192,7 @@ export function declareMicrophoneStand(
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
         travel,
-        carries: form.boom ? ["upper-tube"] : ["upper-tube", "clip"],
+        carries: boomed ? ["upper-tube"] : ["upper-tube", "clip"],
         rides: null,
       },
       {
@@ -205,7 +207,7 @@ export function declareMicrophoneStand(
         carries: ["heightClutch"],
         rides: null,
       },
-      ...(form.boom
+      ...(boomed
         ? [
             {
               // The boom rises about the clamp, and sinks as far the other way.
@@ -253,7 +255,7 @@ export function declareMicrophoneStand(
           by: { of: "heightClutch" },
           free: { least: clutch.turn, most: clutch.turn },
         },
-        ...(form.boom
+        ...(boomed
           ? [
               {
                 type: "latch" as const,
