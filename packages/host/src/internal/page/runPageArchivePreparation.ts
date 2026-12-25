@@ -37,18 +37,27 @@ export async function runPageArchivePreparation(
   let text: string;
   const resolvedRoot: string = path.resolve(props.root);
   const entryFile: string = path.resolve(resolvedRoot, props.entry);
-  const cacheKey: string = `${resolvedRoot}\0${entryFile}`;
-  const cached: string | undefined = props.bundleCache?.get(cacheKey);
-  if (cached !== undefined) {
-    text = cached;
-  } else {
+  if (props.bundle !== undefined) {
     try {
-      text =
-        await bundlePageArchivePreparation(props.esbuild, resolvedRoot, entryFile, REPORT);
+      text = await props.bundle(props.esbuild, resolvedRoot, entryFile, REPORT);
       if (props.signal?.aborted) return abortedPageArchivePreparation();
-      props.bundleCache?.set(cacheKey, text);
     } catch (error) {
       return { success: false, type: "build", message: messageOf(error) };
+    }
+  } else {
+    const cacheKey: string = `${resolvedRoot}\0${entryFile}`;
+    const cached: string | undefined = props.bundleCache?.get(cacheKey);
+    if (cached !== undefined) {
+      text = cached;
+    } else {
+      try {
+        text =
+          await bundlePageArchivePreparation(props.esbuild, resolvedRoot, entryFile, REPORT);
+        if (props.signal?.aborted) return abortedPageArchivePreparation();
+        props.bundleCache?.set(cacheKey, text);
+      } catch (error) {
+        return { success: false, type: "build", message: messageOf(error) };
+      }
     }
   }
   try {

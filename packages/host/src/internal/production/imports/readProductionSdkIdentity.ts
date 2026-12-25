@@ -23,7 +23,12 @@ export async function readProductionSdkIdentity(
   root: string,
   scope: "production" | "process" = "production",
   hash: InstalledFileHash = createInstalledFileHash(),
-  lsTreeCache?: Map<string, string>,
+  readTree?: (
+    checkout: string,
+    revision: string,
+    selected: readonly string[],
+    load: () => Promise<string>,
+  ) => Promise<string>,
 ): Promise<string> {
   const packages: IResolvedSdkPackage[] = await readProductionSdkPackages(
     root,
@@ -59,7 +64,7 @@ export async function readProductionSdkIdentity(
       ),
       await Promise.all(
         [...checkouts].map(([checkout, folders]) =>
-          readCheckout(checkout, folders, hash, lsTreeCache),
+          readCheckout(checkout, folders, hash, readTree),
         ),
       ),
       await Promise.all(
@@ -126,7 +131,12 @@ async function readCheckout(
   checkout: string,
   folders: string[],
   hash: InstalledFileHash,
-  lsTreeCache?: Map<string, string>,
+  readTree?: (
+    checkout: string,
+    revision: string,
+    selected: readonly string[],
+    load: () => Promise<string>,
+  ) => Promise<string>,
 ): Promise<readonly [string, readonly (readonly [string, string | null])[]]> {
   const selected: string[] = [...folders].sort(
     AutoMovieGeometryText.compareCodeUnits,
@@ -146,13 +156,20 @@ async function readCheckout(
       ).flat(),
     ];
   }
-  const treeKey: string = `${checkout}\0${revision}\0${selected.join("\0")}`;
-  const cachedTrees: string | undefined = lsTreeCache?.get(treeKey);
-  const [rawTrees, rawDiff, rawOthers]: readonly [string | null, string, string] =
+  const loadTree = async (): Promise<string> =>
+    (await git(checkout, ["ls-tree", "-r", "-z", revision, "--", ...selected]))
+      .split("\0")
+      .filter(
+        (record: string): boolean =>
+          record !== "" &&
+          isPackageRuntimeFile(record.slice(record.indexOf("\t") + 1)),
+      )
+      .join("\0");
+  const [trees, rawDiff, rawOthers]: readonly [string, string, string] =
     await Promise.all([
-      cachedTrees !== undefined
-        ? Promise.resolve(null)
-        : git(checkout, ["ls-tree", "-r", "-z", revision, "--", ...selected]),
+      readTree === undefined
+        ? loadTree()
+        : readTree(checkout, revision, selected, loadTree),
       git(checkout, [
         "diff",
         "--name-only",
@@ -171,20 +188,6 @@ async function readCheckout(
         ...selected,
       ]),
     ]);
-  let trees: string;
-  if (cachedTrees !== undefined) {
-    trees = cachedTrees;
-  } else {
-    trees = rawTrees!
-      .split("\0")
-      .filter(
-        (record: string): boolean =>
-          record !== "" &&
-          isPackageRuntimeFile(record.slice(record.indexOf("\t") + 1)),
-      )
-      .join("\0");
-    lsTreeCache?.set(treeKey, trees);
-  }
   const changed: string[] = [
     ...new Set([...rawDiff.split("\0"), ...rawOthers.split("\0")]),
   ]

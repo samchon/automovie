@@ -67,6 +67,28 @@ describe("trimPageArchives", () => {
     });
   });
 
+  test("protects archives newly appended into an existing hold record even when directory mtime does not change", async () => {
+    await withStore(async (store: IStore): Promise<void> => {
+      const first: string = store.skin("a", 40);
+      const second: string = store.skin("b", 40);
+      const free: string = store.skin("c", 40);
+      const holds: IPageArchiveHolds = createPageArchiveHolds(store.root);
+      await holds.hold(first);
+      const holdsDir: string = path.join(store.cache, "archive-use");
+      const dirBefore: Date = fs.statSync(holdsDir).mtime;
+      // Appending a second hold into the same live record file preserves both holds.
+      await holds.hold(second);
+      // Pin the parent directory mtime back to prove trim does not rely on directory mtime.
+      fs.utimesSync(holdsDir, dirBefore, dirBefore);
+      const trim: IPageArchiveTrim = await trimPageArchives(store.root, EMPTY);
+      assert.deepEqual(names(trim), [free]);
+      assert.equal(fs.existsSync(first), true);
+      assert.equal(fs.existsSync(second), true);
+      assert.equal(fs.existsSync(free), false);
+      await holds.release();
+    });
+  });
+
   test("touches no file of another form, and removes what a stopped preparation left", async () => {
     await withStore(async (store: IStore): Promise<void> => {
       const folder: string = path.dirname(store.skin("a", 40));

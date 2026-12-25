@@ -1,15 +1,12 @@
-import { lstat, rm, stat } from "node:fs/promises";
-import * as path from "node:path";
+import { lstat, rm } from "node:fs/promises";
 
 import type { IDropped } from "../file/IDropped";
 import { dropUnused } from "../file/dropUnused";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IStorageLimit } from "../production/IStorageLimit";
-import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IPageArchiveStore } from "./IPageArchiveStore";
 import type { IPageArchiveTrim } from "./IPageArchiveTrim";
 import type { IStoredPageArchive } from "./IStoredPageArchive";
-import { PAGE_ARCHIVE_HOLDS } from "./PAGE_ARCHIVE_HOLDS";
 import { listPageArchives } from "./listPageArchives";
 import { readHeldPageArchives } from "./readHeldPageArchives";
 
@@ -33,32 +30,14 @@ export async function trimPageArchives(
     root,
     now,
   );
-  const holdsFolder: string = path.resolve(
-    readProductionLayout(root).cache(PAGE_ARCHIVE_HOLDS),
-  );
-  async function readHoldsMtime(): Promise<number> {
-    try {
-      return (await stat(holdsFolder)).mtimeMs;
-    } catch (error) {
-      if (readErrorCode(error) === "ENOENT") return -1;
-      throw error;
-    }
-  }
-  let holdsMtime: number = await readHoldsMtime();
-  let held: ReadonlySet<string> = await readHeldPageArchives(root);
-
   const { dropped, inUse }: IDropped<IStoredPageArchive> = await dropUnused(
     archives,
     limit,
     now,
     async (archive: IStoredPageArchive): Promise<boolean> => {
-      // Refresh held set only when the holds directory changed; any file newly
-      // held in place also bumps its own mtimeMs which `drop` rejects.
-      const currentMtime: number = await readHoldsMtime();
-      if (currentMtime !== holdsMtime) {
-        holdsMtime = currentMtime;
-        held = await readHeldPageArchives(root);
-      }
+      // Read holds fresh right before each unlink candidate because in-place
+      // appends to an existing hold record do not update the parent directory mtime.
+      const held: ReadonlySet<string> = await readHeldPageArchives(root);
       return !held.has(archive.file) && (await drop(archive));
     },
   );
