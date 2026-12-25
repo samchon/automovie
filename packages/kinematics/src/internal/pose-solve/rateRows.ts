@@ -1,5 +1,9 @@
-import type { IAutoMovieStagingOpponent } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagingOpponent,
+} from "@automovie/interface";
 
+import { sameContent } from "../frame-reading/sameContent";
 import { AT_BOUND } from "./AT_BOUND";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -33,7 +37,7 @@ export function rateRows(
   { rows: held, pressed, atLeast, atMost }: IPoseHold,
   speeds: readonly ISpeedRow[],
 ): readonly (readonly IRateRow[])[] {
-  const { staging, rates } = props;
+  const { staging, seconds, rates } = props;
   const count: number = freedoms.length;
   const unit = (unknown: number): Float64Array => Float64Array.from(
     freedoms,
@@ -47,11 +51,48 @@ export function rateRows(
     (statement < 0
       ? limit
       : { type: "statement", statement: staging.statements[statement]!.address });
-  /** Whether a speed of the same goal says already how this value goes on. */
-  const spoken = ({ statement, part }: IPoseRow): boolean =>
-    statement >= 0 &&
-      part !== null &&
-      speeds.some(({ speed }) => speed.statement === statement && speed.part !== null && DIRECTIONS[speed.part]?.includes(part) === true);
+  /** Whether a speed of the same goal, or another wished speed at a moment goal's frame, says already how this value goes on. */
+  const spoken = ({ statement, part }: IPoseRow): boolean => {
+    if (statement < 0 || part === null) return false;
+    const resolved = staging.statements[statement]!;
+    const isMomentGoal: boolean =
+      resolved.statement.type === "goal" &&
+      resolved.statement.aim.type === "frame" &&
+      seconds[resolved.from] === seconds[resolved.to];
+    const goalFrames: readonly IAutoMovieResolvedFrame[] = isMomentGoal
+      ? resolved.frames.slice(0, 2)
+      : [];
+    const sameFrame = (frame: IAutoMovieResolvedFrame): boolean =>
+      goalFrames.some((one) => sameContent(one, frame));
+    return speeds.some(({ speed }) => {
+      if (
+        speed.statement === statement &&
+        speed.part !== null &&
+        DIRECTIONS[speed.part]?.includes(part) === true
+      )
+        return true;
+      if (!isMomentGoal || !speed.wished) return false;
+      if (speed.ask.type === "hold") {
+        if (speed.part === null || !DIRECTIONS[speed.part]?.includes(part))
+          return false;
+        return sameFrame(speed.ask.b);
+      }
+      if (speed.ask.type === "measure") {
+        const { reader } = speed.ask;
+        if (reader.type === "distance")
+          return (
+            DIRECTIONS["velocity.linear"]!.includes(part) &&
+            (sameFrame(reader.from) || sameFrame(reader.to))
+          );
+        if (reader.type === "angle")
+          return (
+            DIRECTIONS["velocity.angular"]!.includes(part) &&
+            (sameFrame(reader.from) || sameFrame(reader.to))
+          );
+      }
+      return false;
+    });
+  };
   const pressing: ReadonlySet<IPoseRow | null> = new Set(
     held.filter(({ presses }) => presses).map(({ row }) => row),
   );

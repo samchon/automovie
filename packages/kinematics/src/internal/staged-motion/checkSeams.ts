@@ -14,6 +14,7 @@ import type {
 
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { lengthOf } from "../least-work/lengthOf";
+import { addressKey } from "../staging-reading/addressKey";
 import type { ISeam } from "./ISeam";
 import type { ReadMotion } from "./ReadMotion";
 import type { ReportFinding } from "./ReportFinding";
@@ -34,12 +35,17 @@ import { unrollCurve } from "./unrollCurve";
  * middle of a smooth piece would have no effect.
  */
 export function checkSeams(
-  { bodies, staging: { tolerance } }: Pick<IAutoMovieResolvedStaging, "bodies" | "staging">,
+  { bodies, staging: { tolerance }, statements = [] }: Pick<IAutoMovieResolvedStaging, "bodies" | "staging"> & Partial<Pick<IAutoMovieResolvedStaging, "statements">>,
   motion: IAutoMovieStagedMotion,
   events: readonly IAutoMovieStagedEvent[],
   read: ReadMotion,
   report: ReportFinding,
 ): void {
+  const abruptAdditions: ReadonlySet<string> = new Set(
+    statements
+      .filter(({ statement }) => statement.type === "addition" && statement.ramp === 0)
+      .map(({ address }) => addressKey(address)),
+  );
   for (
     const [number, { id, rig, exists, coordinates, placements, parted = [] }] of
     motion.bodies.entries()
@@ -56,7 +62,12 @@ export function checkSeams(
         (event) => event.second === second,
       );
       const stays: boolean = value <= valueSpan ||
-        here.some((event) => event.kind === "change");
+        here.some(
+          (event) =>
+            event.kind === "change" ||
+            ((event.kind === "begin" || event.kind === "end") &&
+              abruptAdditions.has(addressKey(event.statement))),
+        );
       const flows: boolean = rate <= Math.max(rateSpan, near) ||
         here.some((
         event,

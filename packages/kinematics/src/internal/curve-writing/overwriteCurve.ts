@@ -39,6 +39,8 @@ export function overwriteCurve(props: {
   let stay: Float64Array = values;
   if (curve !== null) {
     const part: IAutoMovieStagedCurve = cutCurve(curve, time.start, time.end);
+    if (part.times[0]! > time.start)
+      parts.push(standCurve(kind, values, { start: time.start, end: part.times[0]! }));
     parts.push(part);
     reached = part.times.at(-1)!;
     stay = new Float64Array(values.length);

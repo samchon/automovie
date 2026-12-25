@@ -168,9 +168,10 @@ export function warmPose(
       }).value;
       if (bound === null) continue;
       const maxReach: number = bound.most;
-      if (!(maxReach > 1e-6)) continue;
+      if (!Number.isFinite(maxReach) || !(maxReach > 1e-6)) continue;
       const diff: Vector = V.subtract(world, baseFrame.position);
       const dist: number = V.length(diff);
+      if (!Number.isFinite(dist)) continue;
       const allowed: number = softminReach(dist, maxReach);
       if (dist > allowed + 1e-4 && dist > 1e-9) {
         const pull: number = (dist - allowed) / dist;

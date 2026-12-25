@@ -11,8 +11,12 @@ export function movesLink(
   motion: IAutoMovieStagedMotion,
   number: number,
   link: number,
+  visited: Set<string> = new Set(),
 ): boolean {
   if (number < 0) return false;
+  const key: string = `${number}:${link}`;
+  if (visited.has(key)) return false;
+  visited.add(key);
   const { coordinates, placements, rig }: IAutoMovieStagedBody = motion.bodies[number]!;
   const moves = (curve: number): boolean => curve >= 0 &&
     !isConstant(motion.curves[curve]!);
@@ -26,7 +30,7 @@ export function movesLink(
       moves(placement.place) || moves(placement.attitude) ||
       // Another placement may put it elsewhere, so only the same curves count as rest.
       placement.type !== first!.type || placement.place !== first!.place || placement.attitude !== first!.attitude ||
-      (placement.type === "held" && movesLink(motion, placement.body, placement.link)),
+      (placement.type === "held" && movesLink(motion, placement.body, placement.link, visited)),
     )
   );
 }

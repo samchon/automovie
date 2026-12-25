@@ -1,12 +1,16 @@
 import type {
   AutoMovieCompilerSide,
+  AutoMovieStagingRank,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IKeptGap } from "../edge-passing/IKeptGap";
 import { prepareSolids } from "../edge-passing/prepareSolids";
+import { activeAt } from "../frame-moving/activeAt";
+import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ITimed } from "../leg-solving/ITimed";
 import { laterStretches } from "../leg-solving/laterStretches";
 import { stretchesOf } from "../leg-solving/stretchesOf";
@@ -27,7 +31,11 @@ export function solidsAt(
   gaps: readonly IKeptGap[],
 ): SolidsAt {
   const { passes, staging, schedule, steps } = timed;
-  let bound: { readonly first: Int32Array; readonly reader: AutoMovieKinematicsClearanceMeasuring.IReader | null } | null = null;
+  let bound: {
+    readonly first: Int32Array;
+    readonly bodies: AutoMovieKinematicsClearanceMeasuring.IPrepared["bodies"];
+    readonly reader: AutoMovieKinematicsClearanceMeasuring.IReader | null;
+  } | null = null;
   return (second, side, open) => {
     const moves: ReadonlySet<number> = new Set(
       open.filter(({ root, coordinates }) => root || coordinates.length > 0).map(
@@ -53,13 +61,47 @@ export function solidsAt(
             ({ body }) => body,
           ),
     );
-    const { first, reader } = bound;
-    const solids = solidsOf(
-      reader.at({ second, side, named: gaps.filter(isNow) }),
-      first,
-      moves,
-      later,
-    );
+    const { first, bodies, reader } = bound;
+    const base: AutoMovieKinematicsStatementMeasuring.ISolids = reader.at({
+      second,
+      side,
+      named: gaps.filter(isNow),
+    });
+    const extra: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [];
+    for (const number of activeAt(staging, schedule.seconds, second)) {
+      const resolved = staging.statements[number]!;
+      const { statement, sets } = resolved;
+      if (
+        statement.type !== "goal" ||
+        statement.aim.type !== "measure" ||
+        (statement.aim.measure.type !== "clearance" &&
+          statement.aim.measure.type !== "inside") ||
+        sets.length < 2
+      )
+        continue;
+      const type: "apart" | "inside" = statement.aim.measure.type === "inside"
+        ? "inside"
+        : "apart";
+      const rank: AutoMovieStagingRank = resolved.rank ?? 0;
+      const [ones, others] = sets.slice(0, 2).map(({ parts }) =>
+        parts.flatMap((part) =>
+          linksOfPart(staging.bodies[part.body]!.rig, part)
+            .map((link) => first[part.body]! + link)
+            .filter((link) => bodies.links[link]!.solids.length > 0),
+        ),
+      );
+      for (const a of ones!)
+        for (const b of others!)
+          if (a !== b)
+            extra.push({
+              pair: { type, a, b, gap: 0 },
+              statement: number,
+              rank,
+            });
+    }
+    const merged: AutoMovieKinematicsStatementMeasuring.ISolids =
+      extra.length === 0 ? base : { ...base, pairs: [...base.pairs, ...extra] };
+    const solids = solidsOf(merged, first, moves, later);
     return solids === null ? null : { solids, first };
   };
 
@@ -70,6 +112,7 @@ export function solidsAt(
     );
     return {
       first: prepared.first,
+      bodies: prepared.bodies,
       reader: isBare
         ? null
         : passes.readClearances({ staging, schedule, pieces, prepared }),

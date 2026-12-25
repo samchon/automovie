@@ -46,5 +46,6 @@ export function resumeMovement(
     runs: loose.flatMap(({ members, runs }) => runs.map((run) => ({ members, run }))),
     // The leg finds anew where the additions of its bodies want their frames.
     moved: front.moved.filter(({ targets }) => !targets.some(isOfBegun)),
+    ...(finished === null ? {} : { resumed: finished.pieces }),
   });
 }

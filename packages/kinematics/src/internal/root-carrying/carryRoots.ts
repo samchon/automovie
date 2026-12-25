@@ -83,6 +83,7 @@ export function carryRoots(
   laid: readonly IAutoMovieResolvedPieces[],
   led: readonly IMovement.ILed[],
   before?: IMadeMovement.ICarried,
+  resumed?: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<IMadeMovement.ICarried> {
   const { passes, staging } = timed;
   const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({
@@ -159,9 +160,30 @@ export function carryRoots(
       listReads(timed, section).every(
         (read) => !isMovedOtherwise(staging, changes, done, read),
       );
+    const resumedSecond: number = timed.begin === 0
+      ? -Infinity
+      : timed.schedule.seconds[timed.begin]!;
+    const keptPiece: IAutoMovieResolvedPieces | undefined =
+      resumed !== undefined && end <= resumedSecond
+        ? resumed.find(
+            (one) =>
+              one.body === section.body &&
+              one.holder === section.holder &&
+              one.place !== null &&
+              one.attitude !== null &&
+              one.interval.start <= start &&
+              end <= one.interval.end,
+          )
+        : undefined;
     let root: IRootCurves;
     let told: IMadeMovement.ISection["told"];
-    if (isKept) {
+    if (keptPiece !== undefined) {
+      root = {
+        place: cutCurve(keptPiece.place!, start, end),
+        attitude: cutCurve(keptPiece.attitude!, start, end),
+      };
+      told = [];
+    } else if (isKept) {
       ({ root, told } = old!);
       told.forEach((one) => passes.tell(...one));
     } else {

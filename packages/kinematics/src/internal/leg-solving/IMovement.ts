@@ -102,6 +102,9 @@ export interface IMovement {
 
   /** Cached locked-joint values read from `pieces`. */
   readonly locks?: readonly ILocked[];
+
+  /** Finished pieces from earlier legs up to `timed.begin`, preserved verbatim across leg boundaries. */
+  readonly resumed?: readonly IAutoMovieResolvedPieces[];
 }
 export namespace IMovement {
   /** A time in which the root of one body follows its own curves. */

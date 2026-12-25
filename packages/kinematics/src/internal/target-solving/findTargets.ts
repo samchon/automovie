@@ -91,8 +91,18 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
             staging.statements[number]!.statement.type === "goal" &&
             reads.statements[number]!.may.some((one) => one.body === body && one.root),
         );
+      const isStatedRoot = (body: number): boolean =>
+        active.some(
+          (number) =>
+            staging.statements[number]!.statement.type === "goal" &&
+            reads.statements[number]!.may.some(
+              (one) => one.body === body && one.root && one.coordinates.length === 0,
+            ),
+        );
       const isFree = (body: number): boolean =>
-        !staging.bodies[body]!.fixed && giver(body) === "rest" && (isWished(body) || isUnplaced(body));
+        giver(body) === "rest" &&
+        ((!staging.bodies[body]!.fixed && (isWished(body) || isUnplaced(body))) ||
+          isStatedRoot(body));
 
       /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */
       const isDecided = (body: number, one: number): boolean =>

@@ -78,7 +78,11 @@ export function pairsNear(
     if (prev === undefined || gap > prev) namedMap.set(key, gap);
   }
 
-  const pairs = pairLinks(table, moves, first).flatMap(
+  const mayMove: readonly boolean[] = staging.bodies.map(
+    ({ fixed, rig }, body) =>
+      moves[body]! || !fixed || rig.coordinates.length > 0,
+  );
+  const pairs = pairLinks(table, mayMove, first).flatMap(
     (
       { pair, statement },
     ): readonly AutoMovieKinematicsStatementMeasuring.ISolidPair[] => {

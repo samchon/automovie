@@ -25,9 +25,9 @@ export function trackCurve(
 ): ICurveTrack {
   const curve: IAutoMovieStagedCurve = unrollCurve(written, { start, end });
   const { width } = curve;
-  const inside: Float64Array = curve.times.filter(
-    (second) => second > start && second < end,
-  );
+  const inside: readonly number[] = [...new Set(
+    Array.from(curve.times).filter((second) => second > start && second < end),
+  )].sort((a, b) => a - b);
   const knots: Float64Array = Float64Array.from(
     start < end ? [start, ...inside, end] : [start],
   );

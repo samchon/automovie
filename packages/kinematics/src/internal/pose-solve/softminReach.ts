@@ -16,12 +16,17 @@ export function softminReach(
   margin: number = DEFAULT_MARGIN_SHARE * maxReach,
 ): number {
   if (!(maxReach > 0) || !(distance > 0)) return 0;
-  if (!(margin > 0)) return Math.min(distance, maxReach);
+  if (!Number.isFinite(maxReach)) return distance;
+  if (!Number.isFinite(distance)) return maxReach;
+  if (!Number.isFinite(margin) || !(margin > 0))
+    return Math.min(distance, maxReach);
   const x: number = (maxReach - distance) / margin;
+  if (!Number.isFinite(x)) return x > 0 ? distance : maxReach;
   const softplus: number =
     x >= 0
       ? x + AutoMovieGeometryMath.log(1 + AutoMovieGeometryMath.exp(-x))
       : AutoMovieGeometryMath.log(1 + AutoMovieGeometryMath.exp(x));
   const clamped: number = maxReach - margin * softplus;
-  return clamped > 0 ? clamped : 0;
+  const ceiling: number = Math.min(distance, maxReach);
+  return clamped <= 0 ? 0 : clamped >= ceiling ? ceiling : clamped;
 }

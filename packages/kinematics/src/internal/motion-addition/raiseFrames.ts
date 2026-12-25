@@ -10,6 +10,7 @@ import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovie
 import { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
 import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { holderLink } from "../frame-owners/holderLink";
 import { poseBody } from "../least-work/poseBody";
 import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
@@ -45,7 +46,7 @@ export function raiseFrames(
       const knots: AutoMovieKinematicsPoseJoining.IKnot[] = [];
       for (const second of raisingSeconds(run, one.keys, held, one.ramp)) {
         const near = (side: AutoMovieCompilerSide): IAutoMovieResolvedPose | null =>
-          readNear(props, one, second, side, told);
+          readNear(props, one, holders, second, side, told);
         const [before, after] = [
           second > run.start ? near("left") : null,
           second < run.end ? near("right") : null,
@@ -113,12 +114,18 @@ function holderRuns(
 function readNear(
   { staging, pieces }: AutoMovieKinematicsMotionAddition.IRaising,
   { part, moved }: AutoMovieKinematicsMotionAddition.IRaisedPart,
+  holders: Int32Array,
   second: number,
   side: AutoMovieCompilerSide,
   told: StagedFinding[],
 ): IAutoMovieResolvedPose | null {
   const bodies: ReadonlySet<number> = new Set([
-    ...part.unknowns.map(({ body }) => body),
+    ...part.unknowns.flatMap(({ body, root }) => {
+      if (!root) return [body];
+      const holder: number = holders[body] ?? -1;
+      const carrier: number = holder >= 0 ? (holderLink(staging, body, holder)?.body ?? -1) : -1;
+      return carrier >= 0 ? [body, carrier] : [body];
+    }),
     ...[...part.statements, ...moved(second, side).map(({ statement }) => statement)].flatMap((number) => {
       const { bodies: named, frames } = staging.statements[number]!;
       return [...named, ...frames.flatMap(frameBodies)];
@@ -189,7 +196,11 @@ function solveKey(
       degrees: unit === "deg" ? Math.max(known.degrees, Math.abs(value)) : known.degrees,
     });
   }
-  return pose;
+  return {
+    bodies: near.bodies.map(
+      (one) => pose.bodies.find((other) => other.body === one.body) ?? one,
+    ),
+  };
 }
 
 /** Whether a movement passes a second without a bend. */

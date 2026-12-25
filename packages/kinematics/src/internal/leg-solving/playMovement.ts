@@ -115,6 +115,7 @@ export function playMovement(
     listPieces(joints.value),
     movement.led,
     made?.carried,
+    movement.resumed,
   );
   if (!carried.success) return carried;
   const rooted: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
