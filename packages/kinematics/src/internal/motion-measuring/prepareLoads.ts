@@ -11,6 +11,7 @@ import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import { measureBearing } from "./measureBearing";
 import { nameStatement } from "./nameStatement";
+import type { prepareBearingMeasure } from "./prepareBearingMeasure";
 
 /**
  * Prepare to read what relations bear at one second.
@@ -26,14 +27,18 @@ export function prepareLoads(
   context: IMeasureContext,
   second: number,
   side: AutoMovieCompilerSide,
+  measure?: ReturnType<typeof prepareBearingMeasure>,
 ): (statement: number) => AutoMovieKinematicsMassSupport.ILoad | IMeasureOpen | null {
   const { distance } = context.staging.staging.tolerance;
   // The relations of one body share the answer of its contacts.
   const known: Map<string, IBearing | IMeasureOpen> = new Map();
   const bear = (bodies: readonly number[]): IBearing | IMeasureOpen => {
     const key: string = bodies.join();
-    const found: IBearing | IMeasureOpen = known.get(key) ??
-      measureBearing(context, bodies, second, side, distance, true);
+    const found: IBearing | IMeasureOpen =
+      known.get(key) ??
+      (measure
+        ? measure.bearing(bodies, second, side, distance, true)
+        : measureBearing(context, bodies, second, side, distance, true));
     known.set(key, found);
     return found;
   };

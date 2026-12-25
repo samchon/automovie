@@ -95,13 +95,21 @@ export function prepareWay(props: {
     knotTimes.push(cut);
     knotSums.push(prevSum === null ? next : add(prevSum, next));
   }
-  const cache: Map<number, Sums> = new Map();
+  const knotCache: Map<number, Sums> = new Map();
   for (let i: number = 1; i < knotTimes.length; ++i)
-    if (knotSums[i] !== null) cache.set(knotTimes[i]!, knotSums[i]!);
+    if (knotSums[i] !== null) knotCache.set(knotTimes[i]!, knotSums[i]!);
+  // Bounded recent off-knot cache (proportional to live subdivision work, never growing unboundedly).
+  const recentOffKnot: Map<number, Sums> = new Map();
 
   return (second) => {
-    const cached: Sums | undefined = cache.get(second);
-    if (cached !== undefined) return cached;
+    const atKnot: Sums | undefined = knotCache.get(second);
+    if (atKnot !== undefined) return atKnot;
+    const cached: Sums | undefined = recentOffKnot.get(second);
+    if (cached !== undefined) {
+      recentOffKnot.delete(second);
+      recentOffKnot.set(second, cached);
+      return cached;
+    }
     if (openFailure !== null && second >= failedAt) return openFailure;
     // Binary search `knotTimes` for the largest knot <= second.
     let low: number = 0;
@@ -121,9 +129,16 @@ export function prepareWay(props: {
       : first;
     if ("type" in delta) return delta;
     const result: Sums = base === null ? delta : add(base, delta);
-    cache.set(second, result);
+    if (recentOffKnot.size >= MAX_OFF_KNOT) {
+      const oldest: number | undefined = recentOffKnot.keys().next().value;
+      if (oldest !== undefined) recentOffKnot.delete(oldest);
+    }
+    recentOffKnot.set(second, result);
     return result;
   };
 }
+
+/** Maximum off-knot integrals retained for live subdivision reuse. */
+const MAX_OFF_KNOT: number = 64;
 
 type Sums = readonly number[];

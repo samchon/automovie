@@ -20,6 +20,8 @@ export function serveRank(
 ): "exact" | "met" | "rounds" {
   const {
     rows,
+    diagCol,
+    diagVal,
     rowFirst,
     rowLast,
     least,
@@ -46,15 +48,21 @@ export function serveRank(
   const move = (by: Float64Array, sign: number): void => {
     for (let row: number = 0; row < end; ++row) {
       if (status[row] === 2) continue;
-      const entries: Float64Array = rows[row]!;
-      const lo: number = Math.max(settled, rowFirst[row]!);
-      const hi: number = rowLast[row]!;
-      if (lo > hi) continue;
+      const entries: Float64Array | null = rows[row]!;
       let value: number = 0;
-      if (lo === hi) value = entries[lo]! * by[lo]!;
-      else
-        for (let column: number = lo; column <= hi; ++column)
-          value += entries[column]! * by[column]!;
+      if (entries === null) {
+        const col: number = diagCol[row]!;
+        if (col < settled) continue;
+        value = diagVal[row]! * by[col]!;
+      } else {
+        const lo: number = Math.max(settled, rowFirst[row]!);
+        const hi: number = rowLast[row]!;
+        if (lo > hi) continue;
+        if (lo === hi) value = entries[lo]! * by[lo]!;
+        else
+          for (let column: number = lo; column <= hi; ++column)
+            value += entries[column]! * by[column]!;
+      }
       least[row] = least[row]! + sign * value;
       most[row] = most[row]! + sign * value;
     }
@@ -66,8 +74,15 @@ export function serveRank(
     round < state.exactRounds && !exact;
     ++round
   ) {
-    if (!state.active.some((row: number, position: number): boolean =>
-      soft[row] === 1 && Math.abs(RANKED_LIMITS.softness * state.multipliers[position]!) > state.exact)) break;
+    if (
+      !state.active.some(
+        (row: number, position: number): boolean =>
+          soft[row] === 1 &&
+          Math.abs(RANKED_LIMITS.softness * state.multipliers[position]!) >
+            state.exact,
+      )
+    )
+      break;
     move(vector, -1);
     let step: number = 0;
     let way: number = 0;

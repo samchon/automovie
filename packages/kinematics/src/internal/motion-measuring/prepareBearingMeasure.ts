@@ -1,0 +1,267 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import type { IBearingReader } from "../mass-movement/IBearingReader";
+import type { IPhaseContactReader } from "../mass-movement/IPhaseContactReader";
+import { prepareBearingReader } from "../mass-movement/prepareBearingReader";
+import { prepareBoundedFeasibility } from "../mass-movement/prepareBoundedFeasibility";
+import { preparePhaseContacts } from "../mass-movement/preparePhaseContacts";
+import { sameSupportContacts } from "../mass-movement/sameSupportContacts";
+import { holdsAt } from "../staged-motion/holdsAt";
+import type { IBearing } from "./IBearing";
+import type { IMeasureContext } from "./IMeasureContext";
+import type { IMeasureOpen } from "./IMeasureOpen";
+import type { IMovedBody } from "./IMovedBody";
+import type { IWeighedBody } from "./IWeighedBody";
+import type { IWrench } from "./IWrench";
+import { actingInfluence } from "./actingInfluence";
+import { addWrench } from "./addWrench";
+import { carriedGroup } from "./carriedGroup";
+import { missingBody } from "./missingBody";
+import { moveBodies } from "./moveBodies";
+import { openMeasure } from "./openMeasure";
+import { weighBody } from "./weighBody";
+
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/** Rounding of a sum of a few products, matching `readContactWrench`. */
+const ROUNDING: number = 64 * Number.EPSILON;
+
+/**
+ * Prepare a reusable bearing and reserve measurer scoped to one immutable `IMeasureContext`.
+ *
+ * Reuses prepared phase contact topology/kinematics per `(phase, group)`, single-point bounded
+ * feasibility pattern, and resting/unchanged bearing readers across repeated sample queries.
+ */
+export function prepareBearingMeasure(
+  context: IMeasureContext,
+): IBearingMeasure {
+  const { motion, pieces, schedule, staging } = context;
+  const { gravity } = staging.staging;
+  const phaseReaders: Map<string, IPhaseContactReader> = new Map();
+  const testFeasible = prepareBoundedFeasibility();
+  let lastBearing: {
+    readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];
+    readonly resolution: number;
+    readonly reader: IBearingReader;
+  } | null = null;
+
+  const open = (missing: string): IMeasureOpen => ({
+    type: "open",
+    missing,
+    halve: false,
+  });
+
+  function findPhase(second: number, side: AutoMovieCompilerSide): number {
+    const phases = schedule.phases;
+    let low: number = 0;
+    let high: number = phases.length - 1;
+    while (low <= high) {
+      const mid: number = (low + high) >> 1;
+      const iv = phases[mid]!.interval;
+      if (holdsAt(iv, second, side)) return mid;
+      if (second < iv.start || (second === iv.start && side === "left"))
+        high = mid - 1;
+      else low = mid + 1;
+    }
+    return -1;
+  }
+
+  function prepareSample(
+    bodies: Iterable<number>,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ISampleInput | IMeasureOpen {
+    const phase: number = findPhase(second, side);
+    if (phase < 0) return open("a phase of the schedule at this second");
+    const group: Int32Array = carriedGroup(context, bodies, second, side);
+    for (const body of group) {
+      const absent: IMeasureOpen | null = missingBody(
+        motion.bodies[body]!,
+        second,
+        side,
+      );
+      if (absent) return absent;
+    }
+    const influence: string | null = actingInfluence(context, group, {
+      start: second,
+      end: second,
+    });
+    if (influence !== null) return open(influence);
+
+    const readerKey: string = `${phase}:${group.join(",")}`;
+    let reader: IPhaseContactReader | undefined = phaseReaders.get(readerKey);
+    if (reader === undefined) {
+      reader = preparePhaseContacts({
+        staging,
+        schedule,
+        pieces,
+        bodies: group,
+        phase,
+      });
+      phaseReaders.set(readerKey, reader);
+    }
+    const contacts = reader.readInstant(second);
+    if (!contacts.success) return openMeasure(contacts);
+
+    const links: (body: number) => IMovedBody = moveBodies(
+      motion,
+      second,
+      side,
+    );
+    const weighed: IWeighedBody[] = [];
+    for (const body of group) {
+      const one: IWeighedBody | string = weighBody(
+        body,
+        staging.bodies[body]!,
+        links(body),
+        gravity,
+      );
+      if (typeof one === "string") return open(one);
+      weighed.push(one);
+    }
+    const { add, addScaled, scale, subtract } = AutoMovieGeometryVector3;
+    const mass: number = weighed.reduce((sum, one) => sum + one.mass, 0);
+    const centre: IAutoMovieVector3 = scale(
+      weighed.reduce((sum, one) => addScaled(sum, one.centre, one.mass), NONE),
+      1 / mass,
+    );
+    let whole: IWrench = { force: NONE, moment: NONE };
+    for (const one of weighed)
+      for (const wrench of one.wrenches)
+        whole = addWrench(whole, wrench, 1, subtract(one.centre, centre));
+    const acceleration: IAutoMovieVector3 = add(
+      scale(whole.force, 1 / mass),
+      gravity,
+    );
+    return {
+      group,
+      placed: contacts.value,
+      mass,
+      centre,
+      whole,
+      acceleration,
+    };
+  }
+
+  function bearing(
+    bodies: Iterable<number>,
+    second: number,
+    side: AutoMovieCompilerSide,
+    resolution: number,
+    loads: boolean,
+  ): IBearing | IMeasureOpen {
+    const sample: ISampleInput | IMeasureOpen = prepareSample(
+      bodies,
+      second,
+      side,
+    );
+    if ("type" in sample) return sample;
+    const { group, placed, mass, centre, whole, acceleration } = sample;
+    const support = AutoMovieKinematicsMassSupport.measure({
+      mass,
+      gravity,
+      centre,
+      turning: whole.moment,
+      force: NONE,
+      moment: NONE,
+      tolerance: resolution,
+      loads,
+      acceleration,
+      contacts: placed,
+    });
+    return support.success
+      ? { bodies: group, contacts: placed, support: support.value }
+      : openMeasure(support);
+  }
+
+  function reserve(
+    bodies: Iterable<number>,
+    second: number,
+    side: AutoMovieCompilerSide,
+    resolution: number,
+    exact: boolean,
+  ): number | IMeasureOpen {
+    const sample: ISampleInput | IMeasureOpen = prepareSample(
+      bodies,
+      second,
+      side,
+    );
+    if ("type" in sample) return sample;
+    const { placed, mass, centre, whole, acceleration } = sample;
+    const hasMissingContact: boolean =
+      placed.length === 0 ||
+      placed.some(({ normal, friction }) => normal && friction === null);
+    const forceLen: number = AutoMovieGeometryVector3.length(whole.force);
+    const terms: number =
+      mass *
+      (AutoMovieGeometryVector3.length(acceleration) +
+        AutoMovieGeometryVector3.length(gravity));
+    if (hasMissingContact || forceLen <= ROUNDING * terms) {
+      const support = AutoMovieKinematicsMassSupport.measure({
+        mass,
+        gravity,
+        centre,
+        turning: whole.moment,
+        force: NONE,
+        moment: NONE,
+        tolerance: resolution,
+        loads: false,
+        acceleration,
+        contacts: placed,
+      });
+      return support.success ? support.value.reserve : openMeasure(support);
+    }
+
+    let reader: IBearingReader;
+    if (
+      lastBearing !== null &&
+      Object.is(lastBearing.resolution, resolution) &&
+      sameSupportContacts(lastBearing.contacts, placed)
+    ) {
+      reader = lastBearing.reader;
+    } else {
+      reader = prepareBearingReader(placed, gravity, resolution, testFeasible);
+      lastBearing = { contacts: placed, resolution, reader };
+    }
+    const found: IAutoMovieStagingResult<number> = reader.read(
+      { force: whole.force, moment: whole.moment },
+      centre,
+      exact,
+    );
+    return found.success ? found.value : openMeasure(found);
+  }
+
+  return { bearing, reserve };
+}
+
+interface ISampleInput {
+  readonly group: Int32Array;
+  readonly placed: readonly AutoMovieKinematicsMassSupport.IContact[];
+  readonly mass: number;
+  readonly centre: IAutoMovieVector3;
+  readonly whole: IWrench;
+  readonly acceleration: IAutoMovieVector3;
+}
+
+interface IBearingMeasure {
+  readonly bearing: (
+    bodies: Iterable<number>,
+    second: number,
+    side: AutoMovieCompilerSide,
+    resolution: number,
+    loads: boolean,
+  ) => IBearing | IMeasureOpen;
+  readonly reserve: (
+    bodies: Iterable<number>,
+    second: number,
+    side: AutoMovieCompilerSide,
+    resolution: number,
+    exact: boolean,
+  ) => number | IMeasureOpen;
+}

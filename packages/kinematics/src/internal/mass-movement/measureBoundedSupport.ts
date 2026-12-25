@@ -23,6 +23,7 @@ import { searchBoundedLoad } from "./searchBoundedLoad";
 export function measureBoundedSupport(
   question: IBearingQuestion,
   tolerance: number,
+  witnesses: boolean = true,
 ): ILoadRegion | undefined {
   const { contacts, height, near } = question;
   const corners: readonly Vector[] = contacts.flatMap(
@@ -31,16 +32,21 @@ export function measureBoundedSupport(
   const about: Vector = { ...V.mean(corners), y: height };
   const length: number = Math.max(...corners.map((corner) => V.distance(corner, about))) ||
     1;
-  const search = searchBoundedLoad(question, about, length, OPEN * length);
-  const searched: { readonly x: number; readonly z: number; readonly found: ReturnType<typeof search> }[] = [];
+  const search = searchBoundedLoad(
+    question,
+    about,
+    length,
+    OPEN * length,
+    witnesses,
+  );
+  // Exact-direction lookup preserving `Object.is` semantics including signed zero (-0 vs +0).
+  const searched: Map<string, ReturnType<typeof search>> = new Map();
   const reach = (x: number, z: number): ReturnType<typeof search> => {
-    for (let i: number = 0; i < searched.length; ++i) {
-      const prior = searched[i]!;
-      if (Object.is(prior.x, x) && Object.is(prior.z, z))
-        return prior.found;
-    }
+    const key: string = `${Object.is(x, -0) ? "-0" : String(x)},${Object.is(z, -0) ? "-0" : String(z)}`;
+    const prior: ReturnType<typeof search> | undefined = searched.get(key);
+    if (prior !== undefined) return prior;
     const found = search(x, z);
-    searched.push({ x, z, found });
+    searched.set(key, found);
     return found;
   };
 

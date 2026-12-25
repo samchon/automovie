@@ -99,58 +99,78 @@ export function prepareBearingReader(
   );
   const maxTwistFactor: number = (maxRough * wide) / Math.sqrt(3);
 
-  // When not all contacts are plain, build an optional monotone plain-subset certificate:
-  // if every non-plain contact permits zero force, feasibility of the plain subset guarantees
-  // feasibility of the full contact set (reserve >= subsetReserve >= 0) without any LP solve.
-  let plainSubset: {
+  // When not all contacts are plain on one level, build optional monotone coplanar plain-subset
+  // certificates (one per distinct contact height, e.g. floor vs chair seat): if every non-plain
+  // contact permits zero force, every plain contact also permits zero force, so feasibility of any
+  // single level subset guarantees feasibility of the full contact set (reserve >= 0) with 0 LPs.
+  const plainSubsets: {
     readonly region: ILoadRegion;
     readonly height: number;
     readonly near: number;
     readonly minRough: number;
     readonly maxTwistFactor: number;
     readonly wide: number;
-    readonly rough: readonly number[];
-  } | null = null;
+  }[] = [];
   if (!plain && fall > 0) {
-    const sub: AutoMovieKinematicsMassSupport.IContact[] = [];
+    const levelGroups: {
+      height: number;
+      maxLen: number;
+      readonly contacts: AutoMovieKinematicsMassSupport.IContact[];
+      readonly places: (ILoadPlace & { readonly y: number })[];
+    }[] = [];
     let othersAllowZero: boolean = true;
     for (const contact of contacts) {
-      if (isPlainContact(contact)) sub.push(contact);
-      else if (!allowsZeroForce(contact)) {
-        othersAllowZero = false;
-        break;
-      }
-    }
-    if (othersAllowZero && sub.length > 0) {
-      const subPlaces = sub.flatMap(({ corners }, index) =>
-        corners.map((corner) => ({ ...level.enter(corner), bearers: [index] })),
-      );
-      if (subPlaces.length > 0) {
-        const subNear: number = ROUNDING * Math.max(...subPlaces.map(V.length));
-        const subHeight: number = subPlaces[0]!.y;
-        if (subPlaces.every(({ y }) => Math.abs(y - subHeight) <= subNear)) {
-          const subRegion: ILoadRegion = boundLoadPlaces(subPlaces, subNear);
-          const subRough: readonly number[] = sub.map(
-            ({ friction }) => friction ?? 0,
-          );
-          const subMin: number = Math.min(...subRough);
-          const subMax: number = Math.max(...subRough);
-          const subWide: number = Math.max(
-            0,
-            ...subRegion.corners.flatMap((a) =>
-              subRegion.corners.map((b) => AutoMovieGeometryMath.hypot(a.x - b.x, a.z - b.z)),
-            ),
-          );
-          plainSubset = {
-            region: subRegion,
-            height: subHeight,
-            near: subNear,
-            minRough: subMin,
-            maxTwistFactor: (subMax * subWide) / Math.sqrt(3),
-            wide: subWide,
-            rough: subRough,
-          };
+      if (!isPlainContact(contact)) {
+        if (!allowsZeroForce(contact)) {
+          othersAllowZero = false;
+          break;
         }
+        continue;
+      }
+      const pts: readonly Vector[] = contact.corners.map(level.enter);
+      if (pts.length === 0) continue;
+      const cMaxLen: number = Math.max(...pts.map(V.length));
+      const cNear: number = ROUNDING * cMaxLen;
+      const cHeight: number = pts[0]!.y;
+      if (!pts.every(({ y }) => Math.abs(y - cHeight) <= cNear)) continue;
+      let group = levelGroups.find((g) => {
+        const gNear: number = ROUNDING * Math.max(g.maxLen, cMaxLen);
+        return pts.every(({ y }) => Math.abs(y - g.height) <= gNear);
+      });
+      if (group === undefined) {
+        group = { height: cHeight, maxLen: cMaxLen, contacts: [], places: [] };
+        levelGroups.push(group);
+      } else if (cMaxLen > group.maxLen) {
+        group.maxLen = cMaxLen;
+      }
+      const contactIdx: number = group.contacts.length;
+      group.contacts.push(contact);
+      for (const pt of pts)
+        group.places.push({ ...pt, bearers: [contactIdx] });
+    }
+    if (othersAllowZero) {
+      for (const group of levelGroups) {
+        const subNear: number = ROUNDING * group.maxLen;
+        const subRegion: ILoadRegion = boundLoadPlaces(group.places, subNear);
+        const subRough: readonly number[] = group.contacts.map(
+          ({ friction }) => friction ?? 0,
+        );
+        const subMin: number = Math.min(...subRough);
+        const subMax: number = Math.max(...subRough);
+        const subWide: number = Math.max(
+          0,
+          ...subRegion.corners.flatMap((a) =>
+            subRegion.corners.map((b) => AutoMovieGeometryMath.hypot(a.x - b.x, a.z - b.z)),
+          ),
+        );
+        plainSubsets.push({
+          region: subRegion,
+          height: group.height,
+          near: subNear,
+          minRough: subMin,
+          maxTwistFactor: (subMax * subWide) / Math.sqrt(3),
+          wide: subWide,
+        });
       }
     }
   }
@@ -166,6 +186,7 @@ export function prepareBearingReader(
     readonly fz: number;
     readonly twist: number;
     readonly height: number;
+    readonly near: number;
     readonly frame: ILevelFrame;
     readonly region: ILoadRegion;
   } | null = null;
@@ -184,32 +205,33 @@ export function prepareBearingReader(
         V.dot(force, up) <= ROUNDING * length ? along : up,
       );
       const line: Vector = frame.enter(V.add(about, shift));
+      const centre: Vector = frame.enter(about);
+      const askNear: number = ROUNDING *
+        Math.max(
+          V.length(centre),
+          ...contacts.flatMap(({ corners }) =>
+            corners.map((corner) => {
+              const c: Vector = frame.enter(corner);
+              return V.length(c) + V.distance(c, centre);
+            }),
+          ),
+        );
       if (
         cachedAsk !== null &&
         Object.is(cachedAsk.fx, force.x) &&
         Object.is(cachedAsk.fy, force.y) &&
         Object.is(cachedAsk.fz, force.z) &&
         Object.is(cachedAsk.twist, twist) &&
-        Object.is(cachedAsk.height, line.y)
+        Object.is(cachedAsk.height, line.y) &&
+        Object.is(cachedAsk.near, askNear)
       ) {
         if (!cachedAsk.region.bears) return { success: true, value: -Infinity };
-        const centre: Vector = cachedAsk.frame.enter(about);
-        const askNear: number = ROUNDING *
-          Math.max(
-            V.length(centre),
-            ...contacts.flatMap(({ corners }) =>
-              corners.map((corner) => {
-                const c: Vector = cachedAsk!.frame.enter(corner);
-                return V.length(c) + V.distance(c, centre);
-              }),
-            ),
-          );
         return {
           success: true,
           value: measureRegionReserve(cachedAsk.region, line, askNear).reserve,
         };
       }
-      // Compute the region directly and cache it for identical subsequent (force, twist, height) queries.
+      // Compute the region directly and cache it for identical subsequent (force, twist, height, near) queries.
       const turned: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
         (contact) => ({
           ...contact,
@@ -219,14 +241,6 @@ export function prepareBearingReader(
           ...(contact.passes ? { passes: { ...contact.passes, along: frame.enter(contact.passes.along) } } : {}),
         }),
       );
-      const centre: Vector = frame.enter(about);
-      const askNear: number = ROUNDING *
-        Math.max(
-          V.length(centre),
-          ...turned.flatMap(({ corners }) =>
-            corners.map((corner) => V.length(corner) + V.distance(corner, centre)),
-          ),
-        );
       const question: IBearingQuestion = {
         contacts: turned,
         force: frame.enter(force),
@@ -242,6 +256,7 @@ export function prepareBearingReader(
           fz: force.z,
           twist,
           height: line.y,
+          near: askNear,
           frame,
           region: flat,
         };
@@ -252,12 +267,15 @@ export function prepareBearingReader(
         };
       }
       // When only non-negativity vs exact negative violation is needed, test single-point
-      // feasibility in 1 LP before outlining the entire 2D support polygon.
-      if (!exact && limited && testFeasible !== undefined && testFeasible(question, line))
+      // feasibility in 1 LP before outlining the entire 2D support polygon. Because the 16-gon
+      // friction pyramid is strictly inscribed inside the round friction cone, feasibility here
+      // certifies reserve >= 0 for both limited and unrestricted contacts; undecided or negative
+      // cases fall back to the full outline.
+      if (!exact && testFeasible !== undefined && testFeasible(question, line))
         return { success: true, value: 0 };
       const computed: ILoadRegion | undefined = limited
-        ? measureBoundedSupport(question, tolerance)
-        : measureSupportRegion(question, tolerance);
+        ? measureBoundedSupport(question, tolerance, false)
+        : measureSupportRegion(question, tolerance, false);
       if (computed !== undefined) {
         cachedAsk = {
           fx: force.x,
@@ -265,6 +283,7 @@ export function prepareBearingReader(
           fz: force.z,
           twist,
           height: line.y,
+          near: askNear,
           frame,
           region: computed,
         };
@@ -301,38 +320,39 @@ export function prepareBearingReader(
     exact: boolean = true,
   ): IAutoMovieStagingResult<number> {
     if (!region) {
-      if (!exact && plainSubset !== null) {
+      if (!exact && plainSubsets.length > 0) {
         const push: Vector = level.enter(load.force);
         const lean: number = Math.sqrt(push.x * push.x + push.z * push.z);
-        if (push.y > 0 && lean <= plainSubset.minRough * push.y) {
+        if (push.y > 0) {
           const turn: Vector = level.enter(load.moment);
           const { x, y, z }: Vector = level.enter(about);
-          const awayX: number = ((y - plainSubset.height) * push.x - turn.z) / push.y;
-          const awayZ: number = ((y - plainSubset.height) * push.z + turn.x) / push.y;
-          const twist: number = Math.abs(turn.y + awayZ * push.x - awayX * push.z);
-          if (twist <= plainSubset.maxTwistFactor * push.y) {
+          for (const sub of plainSubsets) {
+            if (lean > sub.minRough * push.y) continue;
+            const awayX: number = ((y - sub.height) * push.x - turn.z) / push.y;
+            const awayZ: number = ((y - sub.height) * push.z + turn.x) / push.y;
+            const twist: number = Math.abs(turn.y + awayZ * push.x - awayX * push.z);
+            if (twist > sub.maxTwistFactor * push.y) continue;
             const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
             const reserve: IRegionReserve = measureRegionReserve(
-              plainSubset.region,
+              sub.region,
               place,
-              plainSubset.near,
+              sub.near,
             );
-            if (reserve.reserve >= 0) {
-              if (twist <= plainSubset.near * push.y)
-                return { success: true, value: reserve.reserve };
-              if (reserve.reserve > 0 && plainSubset.wide > 0) {
-                const arms: readonly ILevelPoint[] = plainSubset.region.corners.map(
-                  ({ x: cx, z: cz }) => ({ x: cx - place.x, z: cz - place.z }),
-                );
-                const held: number =
-                  ((plainSubset.minRough * push.y - lean) / plainSubset.wide) *
-                  spreadWeight(arms);
-                if (twist < held)
-                  return {
-                    success: true,
-                    value: reserve.reserve * (1 - twist / held),
-                  };
-              }
+            if (reserve.reserve < 0) continue;
+            if (twist <= sub.near * push.y)
+              return { success: true, value: reserve.reserve };
+            if (reserve.reserve > 0 && sub.wide > 0) {
+              const arms: readonly ILevelPoint[] = sub.region.corners.map(
+                ({ x: cx, z: cz }) => ({ x: cx - place.x, z: cz - place.z }),
+              );
+              const held: number =
+                ((sub.minRough * push.y - lean) / sub.wide) *
+                spreadWeight(arms);
+              if (twist < held)
+                return {
+                  success: true,
+                  value: reserve.reserve * (1 - twist / held),
+                };
             }
           }
         }

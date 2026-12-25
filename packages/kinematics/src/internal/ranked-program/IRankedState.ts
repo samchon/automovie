@@ -6,6 +6,9 @@ import type { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/g
  * Rows and the unknown vector are held in coordinates that are reflected as
  * rows are settled. The first `settled` of them are fixed for good, and a row
  * that was settled has no entry behind them.
+ *
+ * Single-column (diagonal) rows stay implicit (`rows[row] === null`, stored in `diagCol` and
+ * `diagVal`) until first touched by active-set entry or an overlapping Householder reflection.
  */
 export interface IRankedState {
   /** Number of unknowns. */
@@ -17,8 +20,14 @@ export interface IRankedState {
   /** First row of each rank, and the number of all rows at the end. */
   readonly ends: Int32Array;
 
-  /** The rows, scaled and in the reflected coordinates. */
-  readonly rows: Float64Array[];
+  /** The rows, scaled and in the reflected coordinates, or `null` while still an implicit single-column row. */
+  readonly rows: (Float64Array | null)[];
+
+  /** Column index of an implicit single-column row (`-1` for an all-zero row). */
+  readonly diagCol: Int32Array;
+
+  /** Scaled non-zero value of an implicit single-column row. */
+  readonly diagVal: Float64Array;
 
   /** First non-zero column of each row in reflected coordinates (`size` when all zero). */
   readonly rowFirst: Int32Array;
@@ -81,7 +90,11 @@ export interface IRankedState {
   readonly columns: number[];
 
   /** The reflections in their order. */
-  readonly reflections: { readonly at: number; readonly vector: Float64Array; readonly factor: number }[];
+  readonly reflections: {
+    readonly at: number;
+    readonly vector: Float64Array;
+    readonly factor: number;
+  }[];
 
   /** By how much each scaled row is missed. */
   readonly misses: Float64Array;
@@ -93,7 +106,7 @@ export interface IRankedState {
   changes: number;
 
   /** Greatest number of such changes. */
-  readonly limit: number;
+  limit: number;
 
   /** Greatest number of proximal softening-removal rounds for one rank. */
   readonly exactRounds: number;

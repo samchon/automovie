@@ -14,6 +14,7 @@ import { findRelation } from "./findRelation";
 import { instantRange } from "./instantRange";
 import { missingRelation } from "./missingRelation";
 import { nameStatement } from "./nameStatement";
+import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { prepareLoads } from "./prepareLoads";
 import { sampleSeen } from "./sampleSeen";
@@ -38,6 +39,7 @@ export function sourceLoad(
   if (!relation)
     return sourceOpen("N", `relation ${nameStatement(context.staging.statements[statement]!.address)}`);
   const player: IFramePlayer = prepareFramePlayer(context, [relation.a]);
+  const measure = prepareBearingMeasure(context);
   return {
     unit: "N",
     cuts: [
@@ -52,7 +54,7 @@ export function sourceLoad(
     ...sampleSeen((second, side) => {
       const absent = missingRelation(relation, second, side);
       if (absent) return absent;
-      const load = prepareLoads(context, second, side)(statement);
+      const load = prepareLoads(context, second, side, measure)(statement);
       if (load === null) return instantRange(0);
       if ("type" in load) return load;
       const placed = player.place([relation.a], second, side);

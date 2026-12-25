@@ -1,0 +1,800 @@
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStatement,
+  IAutoMovieRigMaterial,
+  IAutoMovieRigSite,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
+import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
+import { takeStaged } from "../staged-answers/takeStaged";
+import { pairFriction } from "../staging-reading/pairFriction";
+import type { IRollingPair } from "../surface-rolling/IRollingPair";
+import { seePair } from "../surface-rolling/seePair";
+import type { ContactSlip } from "./ContactSlip";
+import type { IBodyPlacing } from "./IBodyPlacing";
+import type { IContactRound } from "./IContactRound";
+import type { IMovementSource } from "./IMovementSource";
+import type { IPhaseContactReader } from "./IPhaseContactReader";
+import type { IRelationSide } from "./IRelationSide";
+import type { ISitePlace } from "./ISitePlace";
+import { changesDuring } from "./changesDuring";
+import { findBodyPieces } from "./findBodyPieces";
+import { followContact } from "./followContact";
+import { listMovementKnots } from "./listMovementKnots";
+import { outlineContactArea } from "./outlineContactArea";
+import { placeRelationSide } from "./placeRelationSide";
+import { placeRelationSites } from "./placeRelationSites";
+import { preparePhasePlacing } from "./preparePhasePlacing";
+import { readContactAt } from "./readContactAt";
+import { readContactPass } from "./readContactPass";
+import { readContactSliding } from "./readContactSliding";
+import { refuseMass } from "./refuseMass";
+import { seeRolling } from "./seeRolling";
+import { takeRelationSide } from "./takeRelationSide";
+import { traceContactSlides } from "./traceContactSlides";
+
+const SERVICE: string = "AutoMovieKinematicsContactReading.read";
+
+const UP: Vector = { x: 0, y: 1, z: 0 };
+
+type IPlaced = AutoMovieKinematicsFrameReading.IPlaced;
+
+/**
+ * Prepare phase topology, knots, and shared per-`(body, second, side)` kinematics once for an
+ * immutable `(phase, bodies)` group.
+ *
+ * Dynamic slip semantics remain exact at every queried `second`: `slides` are never frozen across
+ * the phase when the contact anchor `(own, upright)` on the bearer changes, while repeated slip
+ * probes on the phase knot grid share body tree sweeps and side placements across contacts and
+ * outer samples.
+ */
+export function preparePhaseContacts(
+  props: Omit<AutoMovieKinematicsContactReading.IProps, "second">,
+): IPhaseContactReader {
+  const { staging, schedule, pieces, bodies, phase, slips = true } = props;
+  const {
+    interval,
+    relations,
+  }: {
+    readonly interval: IAutoMovieMotionInterval;
+    readonly relations: Int32Array;
+  } = schedule.phases[phase]!;
+  const { tolerance } = staging.staging;
+  const lasts: boolean = interval.end > interval.start;
+  const bodySet: ReadonlySet<number> = new Set(bodies);
+  const placingAt = preparePhasePlacing(SERVICE, staging, pieces, slips && lasts);
+
+  // Per-(frame, side, second) placed-frame cache shared across slip probes and outer samples.
+  const placedSideCache: Map<
+    IAutoMovieResolvedFrame,
+    Record<AutoMovieCompilerSide, Map<string, IPlacedSideEntry>>
+  > = new Map();
+
+  function placeSideCached(
+    sideObj: IRelationSide,
+    stretch: IAutoMovieMotionInterval,
+    at: number,
+  ): IAutoMovieStagingResult<IPlaced> {
+    const side: AutoMovieCompilerSide = at < stretch.end ? "right" : "left";
+    const tKey: string = exactNumberKey(at);
+    let bySide = placedSideCache.get(sideObj.frame);
+    if (bySide === undefined) {
+      bySide = { left: new Map(), right: new Map() };
+      placedSideCache.set(sideObj.frame, bySide);
+    }
+    const cached: IPlacedSideEntry | undefined = bySide[side].get(tKey);
+    const owns: readonly (IAutoMovieResolvedPieces | undefined)[] =
+      sideObj.bodies.map((body) => findBodyPieces(pieces, body, stretch));
+    const sweep: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> | null =
+      sideObj.body >= 0 ? placingAt(stretch, at, true).now(sideObj.body) : null;
+    if (
+      cached !== undefined &&
+      cached.sweep === sweep &&
+      sameOwns(cached.owns, owns)
+    )
+      return cached.result;
+    const { now }: IBodyPlacing = placingAt(stretch, at, true);
+    const result: IAutoMovieStagingResult<IPlaced> = placeRelationSide(
+      SERVICE,
+      props,
+      sideObj.frame,
+      now,
+      at,
+    );
+    bySide[side].set(tKey, { owns, sweep, result });
+    return result;
+  }
+
+  function isKnownSlipSide({ body, slides }: IRelationSide): boolean {
+    if (slides) return false;
+    const own: IAutoMovieResolvedPieces | undefined =
+      body < 0 ? undefined : findBodyPieces(pieces, body, interval);
+    return body < 0 || (own ? own.place !== null : staging.bodies[body]!.fixed);
+  }
+
+  // Prepare immutable relation topology, materials, load curves, knots, and finding-freedom once.
+  const entries: IPhaseEntry[] = [];
+  for (const relation of relations) {
+    const resolved: IAutoMovieResolvedStatement = staging.statements[relation]!;
+    const { statement, frames }: IAutoMovieResolvedStatement = resolved;
+    if (statement.type !== "relation") continue;
+    const staticFindings: StagedFinding[] = [];
+    const a: IRelationSide | null = takeStaged(
+      takeRelationSide(staging, frames[0]!),
+      staticFindings,
+    );
+    const b: IRelationSide | null = takeStaged(
+      takeRelationSide(staging, frames[1]!),
+      staticFindings,
+    );
+    if (!a || !b) {
+      if (staticFindings.length > 0)
+        entries.push({ kind: "findings", findings: staticFindings });
+      continue;
+    }
+    const sides: readonly [IRelationSide, IRelationSide] = [a, b];
+    const first: boolean = a.bodies.some((body) => bodySet.has(body));
+    const last: boolean = b.bodies.some((body) => bodySet.has(body));
+    if (first === last) {
+      if (staticFindings.length > 0)
+        entries.push({ kind: "findings", findings: staticFindings });
+      continue;
+    }
+    const borne: 0 | 1 = first ? 0 : 1;
+    if (sides[borne].bodies.some((body) => !bodySet.has(body))) {
+      staticFindings.push(
+        ...refuseMass(
+          SERVICE,
+          "conflict",
+          relation,
+          "Two sides that belong to different bodies",
+          `One frame of relation ${relation} is placed by bodies that are borne and by others that are not, so no side of it is the one that bears, and it bears nothing.`,
+          "Name frames of the one side by the bodies that are borne alone.",
+        ).errors,
+      );
+      entries.push({ kind: "findings", findings: staticFindings });
+      continue;
+    }
+
+    const order: readonly [IRelationSide, IRelationSide] = borne
+      ? sides
+      : [sides[1], sides[0]];
+    const siteOf = (sideObj: IRelationSide): IAutoMovieRigSite | null =>
+      sideObj.body < 0 || sideObj.site < 0
+        ? null
+        : (staging.bodies[sideObj.body]!.rig.rig.sites?.[sideObj.site] ?? null);
+    const siteA: IAutoMovieRigSite | null = siteOf(a);
+    const siteB: IAutoMovieRigSite | null = siteOf(b);
+    const matOf = (
+      sideObj: IRelationSide,
+      site: IAutoMovieRigSite | null,
+    ): IAutoMovieRigMaterial | undefined =>
+      site
+        ? staging.bodies[sideObj.body]!.rig.rig.materials?.find(
+            ({ id }) => id === site.material,
+          )
+        : undefined;
+    const one: IAutoMovieRigMaterial | undefined = matOf(a, siteA);
+    const two: IAutoMovieRigMaterial | undefined = matOf(b, siteB);
+    const paired: number | undefined = pairFriction(one, two);
+    const friction: number | null = statement.friction ?? paired ?? null;
+    const slidingFriction: number | null =
+      statement.friction === undefined || statement.friction === paired
+        ? readContactSliding(one, two)
+        : statement.friction;
+
+    const loadLimits: readonly number[] = [siteA, siteB].flatMap(
+      (site) => site?.load ?? [],
+    );
+    const pullLimits: readonly number[] = [siteA, siteB].flatMap(
+      (site) => site?.pull ?? [],
+    );
+    const mostLimit: number | null =
+      loadLimits.length > 0 ? Math.min(...loadLimits) : null;
+    const pullLimit: number | null =
+      pullLimits.length > 0 ? Math.min(...pullLimits) : null;
+
+    const preparedLoad: IPreparedLoad = prepareLoad(
+      resolved,
+      schedule.seconds,
+      interval,
+    );
+    const loadMissingWarning: StagedFinding | null =
+      preparedLoad.kind === "missing" && statement.load?.type === "force"
+        ? {
+            ...refuseMass(
+              SERVICE,
+              "missing",
+              relation,
+              "A force that is stated at some second",
+              `No key of the force of relation ${relation} ever comes, so its load is taken as open.`,
+              "Key the force at a moment that comes, or state one number.",
+            ).errors[0]!,
+            severity: "warning",
+          }
+        : null;
+
+    const slipKnown: boolean =
+      slips && lasts && isKnownSlipSide(order[0]) && isKnownSlipSide(order[1]);
+    const followFindingFree: boolean = proveFollowFindingFree(
+      props,
+      interval,
+      order[0],
+    );
+
+    entries.push({
+      kind: "relation",
+      relation,
+      staticFindings,
+      sides,
+      borne,
+      order,
+      distanceTolerance: statement.tolerance?.distance ?? tolerance.distance,
+      friction,
+      slidingFriction,
+      mostLimit,
+      pullLimit,
+      preparedLoad,
+      loadMissingWarning,
+      isSurfaces: statement.meet === "surfaces",
+      frames: [frames[0]!, frames[1]!],
+      roundComputed: false,
+      round: null,
+      knots: null,
+      slipKnown,
+      followFindingFree,
+      anchorSlides: new Map(),
+      roundSlidesComputed: false,
+      roundSlides: [],
+      roundPassComputed: false,
+      roundPass: undefined,
+    });
+  }
+
+  function evaluate(
+    second: number,
+    wantMoves: boolean,
+  ): {
+    readonly contacts: readonly AutoMovieKinematicsMassMovement.IContact[];
+    readonly instant: readonly AutoMovieKinematicsMassSupport.IContact[];
+    readonly findings: readonly StagedFinding[];
+  } {
+    const placing: IBodyPlacing = placingAt(interval, second, false);
+    const contacts: AutoMovieKinematicsMassMovement.IContact[] = [];
+    const instant: AutoMovieKinematicsMassSupport.IContact[] = [];
+    const findings: StagedFinding[] = [];
+
+    for (const entry of entries) {
+      if (entry.kind === "findings") {
+        findings.push(...entry.findings);
+        continue;
+      }
+      if (entry.staticFindings.length > 0)
+        findings.push(...entry.staticFindings);
+
+      const {
+        relation,
+        sides,
+        borne,
+        order,
+        distanceTolerance,
+        friction,
+        slidingFriction,
+        mostLimit,
+        pullLimit,
+        preparedLoad,
+        loadMissingWarning,
+        isSurfaces,
+        frames: relFrames,
+        slipKnown,
+        followFindingFree,
+      } = entry;
+
+      const placed: readonly [ISitePlace, ISitePlace] | null = takeStaged(
+        placeRelationSites(
+          SERVICE,
+          props,
+          interval,
+          placing,
+          second,
+          relation,
+          sides,
+          borne,
+        ),
+        findings,
+      );
+      if (!placed) continue;
+      const [bearer, other] = placed;
+      const found = outlineContactArea(bearer, other, distanceTolerance);
+      if (typeof found === "string")
+        findings.push(
+          ...refuseMass(
+            SERVICE,
+            "conflict",
+            relation,
+            "Two surfaces that lie on each other",
+            `Relation ${relation} states a contact that its sides do not have: ${found} It is taken to press at the place of the borne side.`,
+            "Place the one side on the other, within its outline.",
+          ).errors,
+        );
+      const area =
+        typeof found === "string"
+          ? {
+              corners: [other.at.position],
+              habit: null,
+              normal: readNormal(bearer, other),
+            }
+          : found;
+
+      const load: IReadLoad | null = readPreparedLoad(
+        preparedLoad,
+        interval,
+        second,
+      );
+      if (loadMissingWarning !== null) findings.push(loadMissingWarning);
+
+      let round: IContactRound | null = null;
+      if (isSurfaces && area.normal !== null && area.corners.length < 3) {
+        if (!entry.roundComputed) {
+          const pair: IRollingPair | string | null = seePair(
+            staging,
+            relFrames[0],
+            relFrames[1],
+          );
+          entry.round =
+            pair && typeof pair !== "string"
+              ? { pair, borne: pair.first === (borne === 0) }
+              : null;
+          entry.roundComputed = true;
+        }
+        round = entry.round;
+      }
+      const known: boolean = slips && lasts && area.normal !== null;
+      let knots: readonly number[] = [];
+      if (known) {
+        if (entry.knots === null)
+          entry.knots = listMovementKnots(
+            staging,
+            pieces,
+            Int32Array.from(new Set([...sides[0].bodies, ...sides[1].bodies])),
+            [],
+            interval,
+          );
+        knots = entry.knots;
+      }
+
+      let slides: readonly AutoMovieKinematicsMassMovement.ISlide[] = [];
+      if (known && slipKnown && friction !== null && friction < Infinity) {
+        const slipFriction: number = Math.min(
+          friction,
+          slidingFriction ?? friction,
+        );
+        if (round !== null) {
+          if (!entry.roundSlidesComputed) {
+            const rollingSlip: ContactSlip = (stretch, at) => {
+              const seen = seeRolling(props, round.pair, stretch, at);
+              return seen && V.scale(seen.slip, round.borne ? 1 : -1);
+            };
+            entry.roundSlides = traceContactSlides(
+              rollingSlip,
+              knots,
+              slipFriction,
+              tolerance,
+            );
+            entry.roundSlidesComputed = true;
+          }
+          slides = entry.roundSlides;
+        } else {
+          const bearerPlaced = placeSideCached(order[0], interval, second);
+          const otherPlaced = placeSideCached(order[1], interval, second);
+          if (bearerPlaced.success && otherPlaced.success) {
+            const middle: Vector = V.mean(area.corners);
+            const own: Vector = Rigid.prepareLocalPoint(bearerPlaced.value.at)(
+              middle,
+            );
+            const back: IAutoMovieQuaternion = Q.inverse(
+              bearerPlaced.value.at.rotation,
+            );
+            const upright: Vector = Q.rotateVector(back, area.normal!);
+            const anchorKey: string = `${exactNumberKey(own.x)},${exactNumberKey(own.y)},${exactNumberKey(own.z)},${exactNumberKey(upright.x)},${exactNumberKey(upright.y)},${exactNumberKey(upright.z)}`;
+            const cachedSlides:
+              | readonly AutoMovieKinematicsMassMovement.ISlide[]
+              | undefined = entry.anchorSlides.get(anchorKey);
+            if (cachedSlides !== undefined) {
+              slides = cachedSlides;
+            } else {
+              const slip: ContactSlip = (stretch, at) => {
+                const p0 = placeSideCached(order[0], stretch, at);
+                if (!p0.success || !p0.value.velocity) return null;
+                const p1 = placeSideCached(order[1], stretch, at);
+                if (!p1.success || !p1.value.velocity) return null;
+                const point: Vector = Rigid.preparePoint(p0.value.at)(own);
+                const under: Vector = V.add(
+                  p0.value.velocity.linear,
+                  V.scale(
+                    V.cross(
+                      p0.value.velocity.angular,
+                      V.subtract(point, p0.value.at.position),
+                    ),
+                    AutoMovieGeometryMath.radians(1),
+                  ),
+                );
+                const over: Vector = V.add(
+                  p1.value.velocity.linear,
+                  V.scale(
+                    V.cross(
+                      p1.value.velocity.angular,
+                      V.subtract(point, p1.value.at.position),
+                    ),
+                    AutoMovieGeometryMath.radians(1),
+                  ),
+                );
+                const up: Vector = Q.rotateVector(
+                  p0.value.at.rotation,
+                  upright,
+                );
+                const passed: Vector = V.subtract(over, under);
+                return V.addScaled(passed, up, -V.dot(passed, up));
+              };
+              slides = traceContactSlides(slip, knots, slipFriction, tolerance);
+              entry.anchorSlides.set(anchorKey, slides);
+            }
+          }
+        }
+      }
+
+      let passes: AutoMovieKinematicsMassMovement.IPass | undefined;
+      if (known && round !== null) {
+        if (!entry.roundPassComputed) {
+          entry.roundPass = readContactPass(
+            props,
+            interval,
+            relation,
+            round.borne,
+            knots,
+          );
+          entry.roundPassComputed = true;
+        }
+        passes = entry.roundPass;
+      }
+
+      const moves: IAutoMovieResolvedPieces | null =
+        wantMoves || !followFindingFree
+          ? takeStaged(
+              followContact(
+                SERVICE,
+                props,
+                interval,
+                second,
+                order,
+                placed,
+                area.corners,
+                lasts ? round : null,
+                slides.length > 0,
+              ),
+              findings,
+            )
+          : null;
+
+      const full: AutoMovieKinematicsMassMovement.IContact = {
+        at: {
+          relation,
+          corners: area.corners,
+          habit: area.habit,
+          normal: area.normal,
+          friction,
+          most: mostLimit,
+          pull: pullLimit,
+          share: load?.type === "share" ? load.value : null,
+          force: load?.type === "force" ? load.value : null,
+        },
+        moves,
+        ...(load?.curve ? { load: load.curve } : {}),
+        ...(slides.length > 0 ? { slides } : {}),
+        ...(passes ? { passes } : {}),
+      };
+      if (wantMoves) contacts.push(full);
+      else instant.push(readContactAt(full, { begin: second, end: second }, 0));
+    }
+
+    return { contacts, instant, findings };
+  }
+
+  return {
+    readAt: (second: number) => {
+      const { contacts, findings } = evaluate(second, true);
+      return answerWith(contacts, findings);
+    },
+    readInstant: (second: number) => {
+      const { instant, findings } = evaluate(second, false);
+      return answerWith(instant, findings);
+    },
+  };
+}
+
+function exactNumberKey(value: number): string {
+  return Object.is(value, -0) ? "-0" : String(value);
+}
+
+function sameOwns(
+  a: readonly (IAutoMovieResolvedPieces | undefined)[],
+  b: readonly (IAutoMovieResolvedPieces | undefined)[],
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i)
+    if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** Direction from the side that bears to the other one, or `null` when neither names a site. */
+function readNormal(bearer: ISitePlace, borne: ISitePlace): Vector | null {
+  if (bearer.site) return Rigid.prepareDirection(bearer.at)(UP);
+  return borne.site ? V.scale(Rigid.prepareDirection(borne.at)(UP), -1) : null;
+}
+
+function prepareLoad(
+  {
+    statement,
+    moments,
+  }: Pick<IAutoMovieResolvedStatement, "statement" | "moments">,
+  seconds: Float64Array,
+  interval: IAutoMovieMotionInterval,
+): IPreparedLoad {
+  if (statement.type !== "relation" || !statement.load)
+    return { kind: "none" };
+  const { load } = statement;
+  const scalar = load.type === "share" ? load.share : load.normal;
+  if (typeof scalar === "number")
+    return { kind: "constant", type: load.type, value: scalar };
+  const { start, end }: IAutoMovieMotionInterval = interval;
+  const curve: IAutoMovieStagedCurve | null =
+    AutoMovieKinematicsNumberWriting.write({
+      scalar,
+      interval: end > start ? interval : { start, end: start + 1 },
+      seconds: Array.from(
+        moments.subarray(moments.length - scalar.keys.length),
+        (moment) => seconds[moment]!,
+      ),
+    });
+  if (!curve) return { kind: "missing" };
+  return {
+    kind: "curve",
+    type: load.type,
+    curve,
+    changing: end > start && changesDuring(curve, interval),
+  };
+}
+
+function readPreparedLoad(
+  prepared: IPreparedLoad,
+  interval: IAutoMovieMotionInterval,
+  second: number,
+): IReadLoad | null {
+  if (prepared.kind === "none" || prepared.kind === "missing") return null;
+  if (prepared.kind === "constant")
+    return { type: prepared.type, value: prepared.value, curve: null };
+  const read: Float64Array = new Float64Array(1);
+  Cubic.readStagedCurve(
+    prepared.curve,
+    second,
+    second < interval.end || interval.end === interval.start ? "right" : "left",
+    read,
+  );
+  return {
+    type: prepared.type,
+    value: read[0]!,
+    curve: prepared.changing ? prepared.curve : null,
+  };
+}
+
+/**
+ * Prove conservatively that `followContact` on `bearer` cannot emit any error or warning finding
+ * over `interval`. When not proved, instant mode falls back to running `followContact`.
+ */
+function proveFollowFindingFree(
+  source: IMovementSource,
+  interval: IAutoMovieMotionInterval,
+  bearer: IRelationSide,
+): boolean {
+  const { staging, pieces } = source;
+  const visited: Set<number> = new Set();
+  let cur: IRelationSide | null = bearer;
+  while (cur !== null) {
+    if (isDelayed(cur.frame)) return false;
+    if (cur.bodies.length === 0) return true;
+    if (cur.slides) return false;
+    if (visited.has(cur.body)) return false;
+    visited.add(cur.body);
+
+    const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+      pieces,
+      cur.body,
+      interval,
+    );
+    if (!own?.place || !own.attitude) return true;
+    const holder = findHolderSide(staging, own);
+    if (holder === "error") return false;
+
+    const { rig } = staging.bodies[cur.body]!;
+    let turns: boolean =
+      changesDuring(own.attitude, interval) || Boolean(own.parted?.length);
+    for (
+      let above: number = cur.link;
+      above >= 0;
+      above = rig.links[above]!.parent
+    ) {
+      const { first, count } = rig.links[above]!;
+      for (
+        const curve of own.coordinates.slice(
+          Math.max(first, 0),
+          Math.max(first, 0) + count,
+        )
+      )
+        turns ||= curve !== null && changesDuring(curve, interval);
+    }
+    const shifts: boolean = changesDuring(own.place, interval);
+    if (!turns && !shifts) {
+      cur = holder;
+      continue;
+    }
+    if (!turns && holder === null) return true;
+    // `moveContactBearer` will invoke `fitContactWay` on `cur`.
+    return proveFixedBodyChainCovered(staging, pieces, interval, cur.body);
+  }
+  return true;
+}
+
+function proveFixedBodyChainCovered(
+  staging: IMovementSource["staging"],
+  pieces: readonly IAutoMovieResolvedPieces[],
+  interval: IAutoMovieMotionInterval,
+  startBody: number,
+): boolean {
+  const seen: Set<number> = new Set();
+  let body: number = startBody;
+  while (body >= 0) {
+    if (seen.has(body)) return false;
+    seen.add(body);
+    const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+      pieces,
+      body,
+      interval,
+    );
+    if (
+      !own ||
+      !own.place ||
+      !own.attitude ||
+      own.parted?.length ||
+      own.interval.start > interval.start ||
+      own.interval.end < interval.end
+    )
+      return false;
+    if (own.holder < 0) return true;
+    let ruled: boolean = false;
+    let nextBody: number | null = null;
+    for (const frame of staging.statements[own.holder]!.frames.slice(0, 2)) {
+      const held: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(
+        staging,
+        frame,
+      );
+      if (!held.success) return false;
+      ruled ||= held.value.slides;
+      if (held.value.slides || held.value.body === body) continue;
+      nextBody = held.value.body;
+      break;
+    }
+    if (nextBody !== null) {
+      body = nextBody;
+      continue;
+    }
+    if (ruled) return true;
+    return false;
+  }
+  return true;
+}
+
+function isDelayed(frame: IAutoMovieResolvedFrame): boolean {
+  if (frame.type !== "derived" || frame.rule.type === "held") return false;
+  return frame.rule.type === "delayed" || frame.of.some(isDelayed);
+}
+
+function findHolderSide(
+  staging: IMovementSource["staging"],
+  { body, holder }: IAutoMovieResolvedPieces,
+): IRelationSide | null | "error" {
+  if (holder >= 0)
+    for (const frame of staging.statements[holder]!.frames.slice(0, 2)) {
+      const held: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(
+        staging,
+        frame,
+      );
+      if (!held.success) return "error";
+      if (!held.value.slides && held.value.body !== body && held.value.body >= 0)
+        return held.value;
+    }
+  return null;
+}
+
+interface IPlacedSideEntry {
+  readonly owns: readonly (IAutoMovieResolvedPieces | undefined)[];
+  readonly sweep: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> | null;
+  readonly result: IAutoMovieStagingResult<IPlaced>;
+}
+
+type IPreparedLoad =
+  | { readonly kind: "none" }
+  | { readonly kind: "missing" }
+  | {
+      readonly kind: "constant";
+      readonly type: "share" | "force";
+      readonly value: number;
+    }
+  | {
+      readonly kind: "curve";
+      readonly type: "share" | "force";
+      readonly curve: IAutoMovieStagedCurve;
+      readonly changing: boolean;
+    };
+
+interface IReadLoad {
+  readonly type: "share" | "force";
+  readonly value: number;
+  readonly curve: IAutoMovieStagedCurve | null;
+}
+
+type IPhaseEntry =
+  | {
+      readonly kind: "findings";
+      readonly findings: readonly StagedFinding[];
+    }
+  | {
+      readonly kind: "relation";
+      readonly relation: number;
+      readonly staticFindings: readonly StagedFinding[];
+      readonly sides: readonly [IRelationSide, IRelationSide];
+      readonly borne: 0 | 1;
+      readonly order: readonly [IRelationSide, IRelationSide];
+      readonly distanceTolerance: number;
+      readonly friction: number | null;
+      readonly slidingFriction: number | null;
+      readonly mostLimit: number | null;
+      readonly pullLimit: number | null;
+      readonly preparedLoad: IPreparedLoad;
+      readonly loadMissingWarning: StagedFinding | null;
+      readonly isSurfaces: boolean;
+      readonly frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
+      roundComputed: boolean;
+      round: IContactRound | null;
+      knots: readonly number[] | null;
+      readonly slipKnown: boolean;
+      readonly followFindingFree: boolean;
+      readonly anchorSlides: Map<
+        string,
+        readonly AutoMovieKinematicsMassMovement.ISlide[]
+      >;
+      roundSlidesComputed: boolean;
+      roundSlides: readonly AutoMovieKinematicsMassMovement.ISlide[];
+      roundPassComputed: boolean;
+      roundPass: AutoMovieKinematicsMassMovement.IPass | undefined;
+    };

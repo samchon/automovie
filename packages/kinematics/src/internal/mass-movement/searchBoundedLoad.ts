@@ -34,6 +34,7 @@ export function searchBoundedLoad(
   about: Vector,
   length: number,
   farthest: number,
+  witnesses: boolean = true,
 ): (x: number, z: number) => IReach {
   const size: number = V.length(force);
   const along: Vector = V.scale(force, 1 / size);
@@ -144,6 +145,10 @@ export function searchBoundedLoad(
       return { type, place: { x: 0, z: 0, bearers: [] } };
     }
     const raw: readonly number[] = result.value.x;
+    const xPos: number = raw[0]! * units[0]!;
+    const zPos: number = raw[1]! * units[1]!;
+    if (!witnesses)
+      return { type: "solved", place: { x: xPos, z: zPos, bearers: [] } };
     const values: Float64Array = new Float64Array(count);
     for (let unknown: number = 0; unknown < count; ++unknown)
       values[unknown] = raw[unknown]! * units[unknown]!;
@@ -151,7 +156,7 @@ export function searchBoundedLoad(
       (corners.some((one) => one.contact === contact && lengthOf([0, 1, 2].map((
         axis,
       ) => values[one.first + axis]!)) > LOADED * size) ? [contact] : []));
-    return { type: "solved", place: { x: values[0]!, z: values[1]!, bearers } };
+    return { type: "solved", place: { x: xPos, z: zPos, bearers } };
   };
 }
 

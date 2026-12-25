@@ -7,7 +7,8 @@ import { releaseRow } from "./releaseRow";
  * Find the shortest vector that keeps the first `end` rows in their bounds.
  *
  * It starts from the rows that are at a bound already. A row that may be missed
- * gives way in the measure of its softness.
+ * gives way in the measure of its softness. Untouched single-column rows are evaluated
+ * directly from `diagCol` / `diagVal` without allocating dense storage.
  *
  * @returns `"met"`, `"none"` when the rows contradict each other, or `"rounds"`
  * when the changes are used up or bring no progress.
@@ -19,6 +20,8 @@ export function leastDistance(
 ): "met" | "none" | "rounds" {
   const {
     rows,
+    diagCol,
+    diagVal,
     rowFirst,
     rowLast,
     boundsScratch,
@@ -80,15 +83,20 @@ export function leastDistance(
     let edge: number = 0;
     for (let row: number = 0; row < end; ++row) {
       if (status[row] !== 0) continue;
-      const entries: Float64Array = rows[row]!;
-      const lo: number = Math.max(settled, rowFirst[row]!);
-      const hi: number = rowLast[row]!;
+      const entries: Float64Array | null = rows[row]!;
       let value: number = 0;
-      if (lo === hi) {
-        value = entries[lo]! * vector[lo]!;
+      if (entries === null) {
+        const col: number = diagCol[row]!;
+        if (col >= settled) value = diagVal[row]! * vector[col]!;
       } else {
-        for (let column: number = lo; column <= hi; ++column)
-          value += entries[column]! * vector[column]!;
+        const lo: number = Math.max(settled, rowFirst[row]!);
+        const hi: number = rowLast[row]!;
+        if (lo === hi) {
+          value = entries[lo]! * vector[lo]!;
+        } else {
+          for (let column: number = lo; column <= hi; ++column)
+            value += entries[column]! * vector[column]!;
+        }
       }
       const upperGap: number = most[row]! - value;
       if (upperGap < worst) {

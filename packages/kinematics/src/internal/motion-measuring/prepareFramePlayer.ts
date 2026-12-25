@@ -112,6 +112,9 @@ export function prepareFramePlayer(
     IAutoMovieResolvedFrameDerived,
     AutoMovieKinematicsFrameReading.IKept | IMeasureOpen
   > = new Map();
+  // Active recursion guards so malformed cyclic in-memory held/delayed graphs fail cleanly instead of overflowing.
+  const activeHeld: Set<IAutoMovieResolvedFrameDerived> = new Set();
+  const activeDelayed: Set<IAutoMovieResolvedFrameDerived> = new Set();
   const place: IFramePlayer["place"] = (asked, second, side) => {
     const { present, based, delayed, held } =
       asked === frames ? defaultTable : buildAskedTable(asked);
@@ -145,6 +148,8 @@ export function prepareFramePlayer(
     }
     for (let i: number = 0; i < delayed.length; ++i) {
       const part: IAutoMovieResolvedFrameDerived = delayed[i]!;
+      if (activeDelayed.has(part))
+        return { type: "open", missing: "an acyclic delayed frame", halve: false };
       const then = delayedSecond(
         part,
         second,
@@ -152,7 +157,9 @@ export function prepareFramePlayer(
         context.motion.interval.start,
         firstOf,
       );
+      activeDelayed.add(part);
       const placed = place(part.of, then.second, then.side);
+      activeDelayed.delete(part);
       if ("type" in placed) return placed;
       const { at, velocity } = placed[0]!;
       kept.push({
@@ -163,6 +170,8 @@ export function prepareFramePlayer(
     }
     for (let i: number = 0; i < held.length; ++i) {
       const part: IAutoMovieResolvedFrameDerived = held[i]!;
+      if (activeHeld.has(part))
+        return { type: "open", missing: "an acyclic held frame", halve: false };
       const isCanonical: boolean = canonicalHeld.has(part);
       let cached = isCanonical ? heldCache.get(part) : undefined;
       if (cached === undefined) {
@@ -171,7 +180,9 @@ export function prepareFramePlayer(
         if (!(then >= start && then <= end)) {
           cached = { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
         } else {
+          activeHeld.add(part);
           const placed = place(part.of, then, then === end ? "left" : "right");
+          activeHeld.delete(part);
           cached = "type" in placed ? placed : { frame: part, at: placed[0]!.at };
         }
         if (isCanonical) heldCache.set(part, cached);
@@ -235,13 +246,27 @@ type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, I
 
 /** Bodies that a frame reads at its own second in this motion, so not those of another moment or of another movement. */
 function presentParts(frame: IAutoMovieResolvedFrame): readonly number[] {
-  if (frame.type !== "derived") return frame.body >= 0 ? [frame.body] : [];
-  if (
-    frame.rule.type === "held" ||
-    frame.rule.type === "delayed" ||
-    (frame.rule.type === "base" &&
-    !isLaidFrame(frame))
-  )
-    return [];
-  return [...frame.of.flatMap(presentParts), ...frame.bodies];
+  const out: number[] = [];
+  const active: Set<IAutoMovieResolvedFrame> = new Set();
+  const visit = (node: IAutoMovieResolvedFrame): void => {
+    if (active.has(node)) return;
+    if (node.type !== "derived") {
+      if (node.body >= 0) out.push(node.body);
+      return;
+    }
+    if (
+      node.rule.type === "held" ||
+      node.rule.type === "delayed" ||
+      (node.rule.type === "base" && !isLaidFrame(node))
+    )
+      return;
+    active.add(node);
+    for (let i: number = 0; i < node.of.length; ++i)
+      visit(node.of[i]!);
+    active.delete(node);
+    for (let i: number = 0; i < node.bodies.length; ++i)
+      out.push(node.bodies[i]!);
+  };
+  visit(frame);
+  return out;
 }

@@ -3,19 +3,23 @@ import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geomet
 import type { IRankedState } from "./IRankedState";
 import { RANKED_LIMITS } from "./RANKED_LIMITS";
 import { enterRow } from "./enterRow";
+import { materializeRow } from "./materializeRow";
 
 /**
  * Take the rows that are held out of the work: each fixes one unknown for good.
  *
  * A row of which stronger rows leave nothing fixes none. What is left is measured
  * against the length with which the row came, because a row that repeats a
- * stronger one leaves rounding alone.
+ * stronger one leaves rounding alone. Implicit single-column rows remain unmaterialized
+ * unless a Householder mirror actually overlaps their column with a non-zero entry.
  *
  * @reference [DAQP](https://github.com/darnstrom/daqp): Householder elimination and reflection across hierarchical ranks.
  */
 export function settleRows(state: IRankedState): void {
   const {
     rows,
+    diagCol,
+    diagVal,
     rowFirst,
     rowLast,
     least,
@@ -38,7 +42,7 @@ export function settleRows(state: IRankedState): void {
       return;
     }
     status[row] = 2;
-    const entries: Float64Array = rows[row]!;
+    const entries: Float64Array = materializeRow(state, row);
     const at: number = state.settled;
     const lo: number = Math.max(at, rowFirst[row]!);
     const hi: number = rowLast[row]!;
@@ -63,17 +67,31 @@ export function settleRows(state: IRankedState): void {
     }
     for (let other: number = 0; other < rows.length; ++other) {
       if (status[other] === 2) continue;
+      const existing: Float64Array | null = rows[other]!;
+      if (existing === null) {
+        const col: number = diagCol[other]!;
+        if (col < at || col > mLast) continue;
+        const mVal: number = mirror[col - at]!;
+        if (mVal === 0) continue;
+        const sum: number = mVal * diagVal[other]! * factor;
+        if (sum === 0) continue;
+        const target: Float64Array = materializeRow(state, other);
+        for (let entry: number = 0; entry < mirror.length; ++entry)
+          target[at + entry] = target[at + entry]! - sum * mirror[entry]!;
+        if (at < rowFirst[other]!) rowFirst[other] = at;
+        if (mLast > rowLast[other]!) rowLast[other] = mLast;
+        continue;
+      }
       const ovLo: number = Math.max(at, rowFirst[other]!);
       const ovHi: number = Math.min(mLast, rowLast[other]!);
       if (ovLo > ovHi) continue;
-      const target: Float64Array = rows[other]!;
       let sum: number = 0;
       for (let column: number = ovLo; column <= ovHi; ++column)
-        sum += mirror[column - at]! * target[column]!;
+        sum += mirror[column - at]! * existing[column]!;
       if (sum === 0) continue;
       sum *= factor;
       for (let entry: number = 0; entry < mirror.length; ++entry)
-        target[at + entry] = target[at + entry]! - sum * mirror[entry]!;
+        existing[at + entry] = existing[at + entry]! - sum * mirror[entry]!;
       if (at < rowFirst[other]!) rowFirst[other] = at;
       if (mLast > rowLast[other]!) rowLast[other] = mLast;
     }
@@ -88,15 +106,24 @@ export function settleRows(state: IRankedState): void {
 
   for (let row: number = 0; row < rows.length; ++row) {
     if (status[row] === 2) continue;
-    const lo: number = Math.max(before, rowFirst[row]!);
-    const hi: number = Math.min(state.settled - 1, rowLast[row]!);
-    if (lo <= hi) {
-      const entries: Float64Array = rows[row]!;
-      let value: number = 0;
-      for (let column: number = lo; column <= hi; ++column)
-        value += entries[column]! * vector[column]!;
-      least[row] = least[row]! - value;
-      most[row] = most[row]! - value;
+    const entries: Float64Array | null = rows[row]!;
+    if (entries === null) {
+      const col: number = diagCol[row]!;
+      if (col >= before && col < state.settled) {
+        const value: number = diagVal[row]! * vector[col]!;
+        least[row] = least[row]! - value;
+        most[row] = most[row]! - value;
+      }
+    } else {
+      const lo: number = Math.max(before, rowFirst[row]!);
+      const hi: number = Math.min(state.settled - 1, rowLast[row]!);
+      if (lo <= hi) {
+        let value: number = 0;
+        for (let column: number = lo; column <= hi; ++column)
+          value += entries[column]! * vector[column]!;
+        least[row] = least[row]! - value;
+        most[row] = most[row]! - value;
+      }
     }
     status[row] = 0;
   }
@@ -105,10 +132,12 @@ export function settleRows(state: IRankedState): void {
   if (state.settled === size) return;
   if (state.settled === before) state.factor.reset();
   else
-    state.factor = AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl({
-      maxDimension: size - state.settled,
-      maxActive: rows.length + 1,
-    });
+    state.factor = AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl(
+      {
+        maxDimension: size - state.settled,
+        maxActive: rows.length + 1,
+      },
+    );
   kept.forEach((row: number, position: number): void => {
     enterRow(state, row, multipliers[position]!);
     if (state.factor.singularIndex < 0) return;

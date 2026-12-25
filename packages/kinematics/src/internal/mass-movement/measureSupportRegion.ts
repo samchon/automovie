@@ -13,6 +13,7 @@ import type { ILoadRegion } from "./ILoadRegion";
 export function measureSupportRegion(
   { contacts, force, twist, height }: IBearingQuestion,
   tolerance: number,
+  witnesses: boolean = true,
 ): ILoadRegion {
   const owners: number[] = contacts.flatMap(({ corners }, index) =>
     corners.map(() => index),
@@ -39,6 +40,12 @@ export function measureSupportRegion(
     })),
     corners: region.corners.map(({ point, forces }) => {
       const rise: number = (height - point.y) / force.y;
+      if (!witnesses)
+        return {
+          x: point.x + rise * force.x,
+          z: point.z + rise * force.z,
+          bearers: [],
+        };
       const loads: readonly Vector[] = forces();
       return {
         x: point.x + rise * force.x,

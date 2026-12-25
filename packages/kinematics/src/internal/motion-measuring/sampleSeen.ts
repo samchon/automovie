@@ -7,7 +7,8 @@ import { sampleMeasure } from "./sampleMeasure";
 /**
  * Prepare a measure that is read at single seconds, so that its answer over a time is one by samples.
  *
- * A span that is halved asks for the seconds of its halves again, so what was read is kept.
+ * A span that is halved asks for the seconds of its halves again, so recent readings are kept
+ * in a bounded per-side LRU without retaining unbounded off-knot entries over long query streams.
  */
 export function sampleSeen(
   measure: (
@@ -15,17 +16,27 @@ export function sampleSeen(
     side: AutoMovieCompilerSide,
   ) => IMeasureRange | IMeasureOpen,
 ): ISampler {
-  const known: Record<AutoMovieCompilerSide, Map<number, IMeasureRange | IMeasureOpen>> = {
+  const known: Record<
+    AutoMovieCompilerSide,
+    Map<number, IMeasureRange | IMeasureOpen>
+  > = {
     left: new Map(),
     right: new Map(),
   };
   const read: ISampler["read"] = (second, side) => {
-    const before: IMeasureRange | IMeasureOpen | undefined = known[side].get(
-      second,
-    );
-    if (before) return before;
+    const bucket: Map<number, IMeasureRange | IMeasureOpen> = known[side];
+    const before: IMeasureRange | IMeasureOpen | undefined = bucket.get(second);
+    if (before) {
+      bucket.delete(second);
+      bucket.set(second, before);
+      return before;
+    }
     const found: IMeasureRange | IMeasureOpen = measure(second, side);
-    known[side].set(second, found);
+    if (bucket.size >= MAX_SEEN) {
+      const oldest: number | undefined = bucket.keys().next().value;
+      if (oldest !== undefined) bucket.delete(oldest);
+    }
+    bucket.set(second, found);
     return found;
   };
   return {
@@ -33,6 +44,9 @@ export function sampleSeen(
     enclose: (start, end) => sampleMeasure(read, start, end, null),
   };
 }
+
+/** Maximum recent readings retained per side for live halving reuse. */
+const MAX_SEEN: number = 64;
 
 /** Both ways to ask for a measure. */
 interface ISampler {
