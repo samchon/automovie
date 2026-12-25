@@ -1,7 +1,7 @@
-import type { AutoMovieBodySide, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { OPEN_PLACE } from "../../../internal/statement/OPEN_PLACE";
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { held } from "../../../internal/statement/held";
@@ -13,9 +13,8 @@ import { placePerson } from "../../../internal/test/staging/placePerson";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { beat } from "../../../internal/whole-body/beat";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
-import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
-import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
@@ -24,27 +23,28 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesWay } from "./goesWay";
+import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
-import { softThing } from "./softThing";
+import { softMatter } from "./softMatter";
 
 /**
- * A fall under an open canopy: a sheet that the air holds back, eight lines from its rim to the
+ * A fall under an open canopy: a dome that goes with the person, eight lines from its rim to the
  * shoulders, and a landing on both feet.
  *
- * All sizes, matter and seconds are chosen. The speed is the one at which the air bears a person
- * of 75 kg under a sheet of this size.
+ * All sizes and seconds are chosen. The speed is the one at which the air bears a person of 75 kg
+ * under a canopy of this size.
  */
 export function canopyCases(): readonly IStagedCase[] {
   return [lands()];
 }
 
-/** The hips go down evenly, the knees take the speed at the ground, and the sheet comes down after. */
+/** The hips go down evenly, the knees take the speed at the ground, and the canopy sinks after. */
 function lands(): IStagedCase {
   const [from, to] = [STAGE_START, at("goes/land")];
   return companyCase("canopy-landing", {
-    seconds: FALLS + GIVES + RISES + 0.5, persons: [], things: (person) => [falls(person)], boxes: [canopy(), ...LINES.map(line)],
+    seconds: FALLS + GIVES + RISES + 0.5, persons: [], things: (person) => [falls(person), inHand.loose(canopy())],
     does: () => [
       goesWay("a", held(onPart("a"), STAGE_START), [{ at: 0, place: ORIGIN }, { at: FALLS, place: { x: 0, y: -HIGH, z: 0 } }]),
       AutoMovieMotionPassage.course({
@@ -56,13 +56,12 @@ function lands(): IStagedCase {
         ],
         contacts: SIDES.map((side) => ({ a: shifted(GROUND_TOP, { x: limbs.stance(0.5 * outOf(side)) }), b: onPart("a", `${side}Sole`), from: "land", to: null, sets: "nears" })),
       }),
-      AutoMovieMotionForce.immerse({
-        id: "air bears", location: here(), from: STAGE_START, lasts: null,
-        fluid: { on: { bodies: ["canopy"] }, surface: { type: "world" }, bounded: false, density: 1.2, viscosity: 1.8e-5, flow: ORIGIN },
-      }),
-      ...LINES.flatMap(({ id, rim, side }) => [made(`${id} is sewn on`, onPart(id, "top"), onPart("canopy", rim)), made(`${id} bears`, onPart(id, "low"), onPart("a", `${side}ShoulderTop`))]),
+      // It goes with the middle of the shoulders and stays level.
+      propAct.joins("canopy bears", STAGE_START, { a: onPart("canopy", "harness"), b: { type: "between", members: SIDES.map((side) => ({ frame: onPart("a", `${side}ShoulderTop`), weight: 1 })) }, hold: propAct.ANYHOW }, null),
+      propAct.joins("canopy is level", STAGE_START, { a: onPart("canopy", "harness"), b: { type: "world" }, hold: { ...propAct.SQUARE, ...OPEN_PLACE } }, null),
+      AutoMovieMotionPosture.play({ id: "canopy sinks", location: here(), from: to, body: "canopy", pace: { type: "eased" }, keys: [{ when: 0, values: [{ of: "sinks", value: 0 }] }, { when: GIVES + RISES, values: [{ of: "sinks", value: SINKS }] }] }),
       ...SIDES.flatMap((side) => [
-        ...propAct.steadies(`${side} hand goes to a line`, side, STAGE_START, { a: onPart(`${side}0`, "held"), b: onPart("a", `${side}Palm`), hold: propAct.ANYHOW }, 0.7, at("goes/land")),
+        ...propAct.steadies(`${side} hand goes to a line`, side, STAGE_START, { a: onPart("canopy", `${side}0 held`), b: onPart("a", `${side}Palm`), hold: propAct.ANYHOW }, 0.7, at("goes/land")),
         propAct.shapes(`${side} closes`, at(STAGE_START.id, 0.6), side, FINGERS.gripped, 0.2, at("goes/land")),
       ]),
       seen.past(onPart("canopy", "middle"), "crown", AXES.up, [from, to], { least: ABOVE - 1.5 }),
@@ -75,27 +74,25 @@ function lands(): IStagedCase {
 const [SPEED, FALLS, GIVES, RISES] = [4, 2, 0.25, 0.9] as const;
 const HIGH: number = SPEED * FALLS;
 
-/** Metres along each side of the sheet, of the ball that it lies round, and from the shoulders to its middle. */
-const [WIDE, ROUND, ABOVE] = [9, 5, 8] as const;
+/** Metres over the middle of the canopy from rim to rim, of the ball that it lies round, from the shoulders to its middle, and by which it sinks at last. */
+const [WIDE, ROUND, ABOVE, SINKS] = [9, 5, 8, 1.5] as const;
 
-/** A shoulder in the axes of the hips, metres. The lines come to the real one at once. */
-const SHOULDER = { x: 0.17, y: 0.5 } as const;
+/** Degrees of the ball from the middle of the canopy to its rim, and from one seam to the next. */
+const [SPREAD, GORE] = [(WIDE / 2 / ROUND) * (180 / Math.PI), 22.5] as const;
 
-/** Eighths of the sheet at which the lines hold it on the left, two along each side of its rim. The right ones mirror them. */
-const HOLDS = [[8, 6], [8, 2], [6, 8], [6, 0]] as const;
-const LINES = SIDES.flatMap((side) => HOLDS.map(([across, along], index): ILine => ({ id: `${side}${index}`, side, rim: `${side} rim${index}`, across: side === "left" ? across : 8 - across, along })));
+/** Metres from the middle between the shoulders to each one. */
+const SHOULDER: number = 0.17;
+
+/** Degrees from the left to straight ahead at which the lines are fast to the rim on the left. The right ones mirror them. */
+const LINES = SIDES.flatMap((side) => [67.5, 22.5, -22.5, -67.5].map((ahead, index): ILine => ({ id: `${side}${index}`, side, ahead })));
 
 interface ILine {
   readonly id: string;
   readonly side: AutoMovieBodySide;
-
-  /** Its site on the sheet, and the eighths at which that lies. */
-  readonly rim: string;
-  readonly across: number;
-  readonly along: number;
+  readonly ahead: number;
 }
 
-/** Somebody who falls already, so far over the ground. The sheet over them sets out as fast. */
+/** Somebody who falls already, so far over the ground. */
 function falls(person: IStagedCase.PersonName): IPlacedModel {
   const { body, ...model } = placePerson({ id: "a", person, at: { x: 0, y: HIGH, z: 0 } });
   return { ...model, body: { ...body, ...(body.start === undefined ? {} : { start: { ...body.start, velocity: { linear: { x: 0, y: -SPEED, z: 0 } } } }) } };
@@ -106,31 +103,35 @@ function below(placing: IAutoMovieMotionPlacing): IAutoMovieMotionPlacing {
   return { ...placing, in: shifted(placing.in, { y: -HIGH }) };
 }
 
-/** The sheet lies round a ball at the begin. Its middle keeps its distances to all points, and the cloth folds along the rim. */
-function canopy(): IAutoMovieStagingBody {
-  return softThing.cloth({
-    id: "canopy", width: WIDE, length: WIDE, matter: "ripstop", in: onPart("a"), at: { x: 0, y: SHOULDER.y + ABOVE, z: 0 }, begins: domed,
-    sites: { middle: [4, 4], ...Object.fromEntries(LINES.map(({ rim, across, along }) => [rim, [across, along] as const])) },
+/** The dome over the middle of the shoulders, and its lines, which hang through as soon as it sinks. A hand holds one low on it. */
+function canopy(): IAutoMovieModelDeclaration {
+  const { radius } = softMatter.CORDS.canopyLine;
+  const [middle, look] = [ABOVE - ROUND, { color: "#d9603b", roughness: 0.8 }] as const;
+  const lines = LINES.map((line) => {
+    const [low, rim]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [{ x: SHOULDER * outOf(line.side), y: 0, z: 0 }, onRim(line)];
+    const up: IAutoMovieVector3 = { x: rim.x - low.x, y: rim.y + middle, z: rim.z };
+    return { ...line, low, rim, up, length: Math.hypot(up.x, up.y, up.z) };
   });
+  return {
+    type: "model", location: here(), id: "canopy", name: "open canopy", draw: { family: "canopy", units: {} },
+    parts: [{
+      id: "dome", drawn: true, ...look,
+      shape: { type: "dome", radii: { x: ROUND, y: ROUND, z: ROUND }, wall: 0.002, latitude: { from: 90 - SPREAD, to: 90 }, latitudes: 4, longitudes: 360 / GORE },
+    }],
+    connections: [{ parent: { part: null, offset: { y: middle } }, child: { part: "dome" } }],
+    joints: [{ id: "sinks", kind: "slider", at: { part: null, facing: { out: AXES.ahead, along: AXES.down } }, travel: SINKS, carries: ["dome"], rides: null }],
+    sites: [
+      { id: "harness", at: { part: null }, surface: { type: "point" } }, { id: "middle", at: { part: "dome", offset: { y: ROUND } }, surface: { type: "point" } },
+      ...lines.map(({ id, low, up }) => ({ id: `${id} held`, at: { part: null, offset: { x: low.x + 0.05 * up.x, y: 0.05 * up.y, z: 0.05 * up.z } }, surface: { type: "point" as const } })),
+    ],
+    lines: lines.map(({ id, low, rim, length }) => ({ id, color: "#e8e4da", roughness: 0.8, radius, length, from: { part: null, offset: low }, to: { part: "dome", offset: rim } })),
+    physics: null,
+  };
 }
 
-function domed(across: number, along: number): IAutoMovieVector3 {
-  const [x, z] = [across - WIDE / 2, along - WIDE / 2];
-  const way: number = Math.hypot(x, z);
-  const out: number = way === 0 ? 0 : (ROUND * Math.sin(way / ROUND)) / way;
-  return { x: x * out, y: ROUND * (Math.cos(way / ROUND) - 1), z: z * out };
-}
-
-/** A line that is straight at the begin. Its first twentieth is where a hand holds it. */
-function line({ id, side, across, along }: ILine): IAutoMovieStagingBody {
-  const { x, y, z } = domed((across * WIDE) / 8, (along * WIDE) / 8);
-  return softThing.cord({
-    id, in: onPart("a"), matter: "canopyLine", sites: { low: 0, held: 0.05, top: 1 },
-    from: { x: SHOULDER.x * outOf(side), y: SHOULDER.y, z: 0 }, to: { x, y: SHOULDER.y + ABOVE + y, z },
-  });
-}
-
-/** An end that is fast from the first second. Neither of the two leads, so the line pulls at both. */
-function made(id: string, a: ReturnType<typeof onPart>, b: ReturnType<typeof onPart>): IAutoMovieStagingGroup {
-  return AutoMovieMotionContact.hold({ id, location: here(), from: STAGE_START, a, b, hold: propAct.ANYHOW, closes: 0.1, lasts: null, stance: UNSTATED });
+/** Where a line is fast, metres from the middle of the ball. */
+function onRim({ side, ahead }: ILine): IAutoMovieVector3 {
+  const [spread, turned] = [(SPREAD * Math.PI) / 180, (ahead * Math.PI) / 180];
+  const out: number = ROUND * Math.sin(spread);
+  return { x: outOf(side) * out * Math.cos(turned), y: ROUND * Math.cos(spread), z: out * Math.sin(turned) };
 }

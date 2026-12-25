@@ -57,9 +57,6 @@ export namespace softMatter {
     /** Woven polyester, as a flag. */
     bunting: { density: 0.11, bulk: 500, bend: 8.6e-6, stretch: null, friction: 0.3, damping: 0.4 },
 
-    /** Thin nylon with a grid of thicker threads, as a canopy. */
-    ripstop: { density: 0.04, bulk: 600, bend: 3e-6, stretch: null, friction: 0.3, damping: 0.4 },
-
     /** Knitted wool, as a sock. */
     knit: { density: 0.3, bulk: 300, bend: 2e-5, stretch: 60, friction: 0.5, damping: 0.7 },
 
@@ -89,9 +86,6 @@ export namespace softMatter {
 
     /** A line of a canopy. */
     canopyLine: { radius: 0.002, density: 0.005, bend: 1e-5, friction: 0.3, damping: 0.4 },
-
-    /** A fishing line of one nylon thread. */
-    monofilament: { radius: 0.00015, density: 0.0001, bend: 1e-7, friction: 0.2, damping: 0.3 },
 
     /** The lace of a shoe. */
     lace: { radius: 0.002, density: 0.004, bend: 3.1e-7, friction: 0.5, damping: 0.6 },

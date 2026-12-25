@@ -35,6 +35,7 @@ import { companyCase } from "./companyCase";
 import { goesWay } from "./goesWay";
 import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
+import { hungLine } from "./hungLine";
 import { inCar } from "./inCar";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
@@ -42,7 +43,6 @@ import { placeOnSeat } from "./placeOnSeat";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
-import { softThing } from "./softThing";
 import { staysOn } from "./staysOn";
 import { stick } from "./stick";
 import { thingStays } from "./thingStays";
@@ -222,14 +222,11 @@ function towed(): IStagedCase {
   const hitch: IAutoMovieFrameReference = shifted(onPart("car", "rearSeat"), { y: -0.2, z: -1.75 });
   return companyCase("riding-towed-skis", {
     seconds, persons: [],
-    boxes: [
-      stick.loose(stick({ id: "bar", radius: 0.015, length: 0.4, mass: 0.4 })),
-      softThing.cord({ id: "rope", in: hitch, matter: "towRope", from: ORIGIN, to: { x: 0, y: 0.15 * rope, z: -Math.sqrt(1 - 0.15 ** 2) * rope }, sites: { car: 0, bar: 1 } }),
-    ],
+    boxes: [stick.loose(stick({ id: "bar", radius: 0.015, length: 0.4, mass: 0.4 }))],
     things: (person) => {
       const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: SKI.thickness + SKI.camber, z: 0 } });
       return [
-        inCar.sedan("button", []), ...SIDES.map((side) => inHand.loose(AutoMovieArchetypeSki.create({ location: here(), id: `${side}Ski`, size: "169cm", ...SKI }))),
+        inCar.sedan("button", []), hungLine({ id: "rope", matter: "towRope", begins: "car", stretches: [{ to: "bar", length: rope }] }), ...SIDES.map((side) => inHand.loose(AutoMovieArchetypeSki.create({ location: here(), id: `${side}Ski`, size: "169cm", ...SKI }))),
         { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: { type: "projected", from: shifted(hitch, { z: -rope - 0.35 }), onto: ["ground"] } } } },
       ];
     },

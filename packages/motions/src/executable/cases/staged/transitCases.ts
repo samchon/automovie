@@ -4,7 +4,6 @@ import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantRefe
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
-import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -43,7 +42,7 @@ import { withJoints } from "./withJoints";
  * walkway.
  *
  * All places, degrees and seconds are chosen.
- * The straps of the bus hang by their weight, so they swing with it and with the hand that holds one.
+ * The straps of the bus swing to the side and settle once it has stopped. The hand holds the fourth one.
  */
 export function transitCases(): readonly IStagedCase[] {
   return [bus(), train(), lift(), standing(), movingFloor()];
@@ -153,6 +152,7 @@ function lift(): IStagedCase {
 function standing(): IStagedCase {
   const rests = (side: AutoMovieBodySide): IAutoMovieFrameReference => inBus(0.06 + (0.09 * outOf(side)), 0.95, 0);
   const way = { seconds: 0.55, rests, ground: onPart("bus", "aisle"), steps: [{ side: "left", to: inBus(0.24, 1.2, 0) }, { side: "right", to: inBus(-0.12, 0.8, -15) }] } as const satisfies Omit<stepsTo.IWay, "id" | "from">;
+  const stops: number = 2.95;
   const along = (seconds: number, z: number, speed: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 0, z }, speed });
   return companyCase("transit-stand-in-bus", {
     seconds: 4.6, persons: [],
@@ -161,9 +161,14 @@ function standing(): IStagedCase {
       return [inHand.loose(transitBus()), { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: onPart("bus", "aisle") } } }];
     },
     does: () => [
-      goesWay("bus", { type: "world" }, [along(0, 0, 2.4), along(1.75, 4.2, 2.4), along(2.95, 5.64, 0), along(4.6, 5.64, 0)]),
+      goesWay("bus", { type: "world" }, [along(0, 0, 2.4), along(1.75, 4.2, 2.4), along(stops, 5.64, 0), along(4.6, 5.64, 0)]),
       stepsTo({ id: "stands", from: STAGE_START, ...way }),
-      { type: "release", id: "straps swing", location: here(), during: during(STAGE_START, null), body: "bus", joints: Array.from({ length: STRAPS }, (_, index) => `strapPendulum${index + 1}`) },
+      AutoMovieMotionPosture.layOver({
+        id: "straps swing", location: here(), from: at(STAGE_START.id, stops), lasts: null, ramp: 0,
+        // They start with some degrees per second.
+        on: [1, 2, 3, 5, 6].map((strap) => ({ type: "coordinate", coordinate: { body: "bus", of: `strapPendulum${strap}` }, factor: 40 })),
+        law: { type: "decay", from: at(STAGE_START.id, stops), frequency: 1.1, damping: 0.1, start: "speed" },
+      }),
       AutoMovieMotionContact.hold({ ...barGrip.join("left", { on: onPart("bus", "strapHandle4"), radius: 0.011 }), id: "holds the strap", location: here(), from: STAGE_START, arrives: 0.8, lasts: at(STAGE_START.id, 3.9), stance: UNSTATED }),
       propAct.passes("left hand hangs", at("holds the strap/end"), [handHangs("left", 0.6)]),
     ],

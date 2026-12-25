@@ -5,7 +5,6 @@ import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantRefe
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -39,7 +38,6 @@ import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
-import { softThing } from "./softThing";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
@@ -49,9 +47,8 @@ import { HANGING } from "../../../internal/whole-body/HANGING";
  * All metres, degrees and seconds are chosen.
  *
  * The earth is a layer in a hole of the ground. A blade that passes takes it out and bears it as a layer of its own, and it is
- * laid down again where the blade is tipped and where the palms draw it. A lure hangs on the line of a cast and leaves
- * with it. The line that runs off the reel behind it, and the one that runs taut to the water while it is wound, are a third of a
- * millimetre thick, which no hint shows.
+ * laid down again where the blade is tipped and where the palms draw it. A lure hangs below the tip of the rod, trails it by a
+ * moment and leaves it in the cast. The line is a third of a millimetre thick, which no hint shows, so it is no thing here.
  */
 export function outdoorCases(): readonly IStagedCase[] {
   return [digs(), plants(), casts("overhead"), casts("sidearm"), reels(), fights()];
@@ -196,14 +193,11 @@ function casts(style: keyof typeof SWINGS): IStagedCase {
   const water: IAutoMovieFrameReference = worldAt({ x: 0, y: 0.2, z: 12 });
   const side: IAutoMovieVector3 = AXES.right;
   const [drop, lure] = [0.5, onPart("lure", "eye")];
+  const plumb: IAutoMovieFrameReference = { type: "aimed", from: TIP, axis: AXES.down, toward: { type: "projected", from: TIP, onto: ["ground"] } };
   return companyCase(`outdoor-cast-${style}`, {
     seconds: 3, things: () => [rod(), loose(AutoMovieArchetypeLure.create({ location: here(), id: "lure", length: 0.06, thickness: 0.012, mass: 0.014 }))],
-    boxes: [
-      softThing.cord({ id: "line", in: TIP, matter: "monofilament", from: ORIGIN, to: { x: 0, y: -drop, z: 0 }, sites: { top: 0, end: 1 } }),
-    ],
     does: () => [
-      propAct.joins("line hangs", STAGE_START, { a: onPart("line", "top"), b: TIP, hold: ANYHOW }, at("casts/arrival2")), propAct.joins("lure hangs", STAGE_START, { a: lure, b: onPart("line", "end"), hold: ANYHOW }, null),
-      { type: "release", id: "hooks swing", location: here(), during: during(STAGE_START, null), body: "lure", joints: ["frontHook", "rearHook"] },
+      propAct.joins("lure hangs", STAGE_START, { a: lure, b: { type: "delayed", frame: shifted(plumb, { y: -drop }), seconds: 0.05 }, hold: ANYHOW }, at("casts/arrival2")),
       seen.apart(lure, TIP, "casts/arrival0", { least: drop - 0.05, most: drop + 0.05 }), seen.past(lure, TIP, AXES.ahead, "casts/arrival4", { least: drop }),
       // The index keeps the line until the rod comes over.
       ...wields({ ...FINGERS.gripped, Index: hooked }, at("casts/arrival1")), propAct.shapes("lets go", at("casts/arrival1"), "right", { ...FINGERS.gripped, Index: open }, 0.05, null),
