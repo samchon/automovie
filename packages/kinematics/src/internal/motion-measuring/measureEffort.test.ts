@@ -6,6 +6,8 @@ import { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKine
 import { acceptStaged } from "../test/acceptStaged";
 import { askBoom } from "../test/askBoom";
 import { playStated } from "../test/playStated";
+import { createContext } from "./createContext";
+import { sourceEffort } from "./sourceEffort";
 
 type ISpan = IAutoMovieMeasured["spans"][number];
 
@@ -104,6 +106,26 @@ describe("The effort of coordinates that a coupling ties", (): void => {
       const arm: number = Math.abs(-crank * Math.sin(angle) - (crank ** 2 * Math.sin(angle) * Math.cos(angle)) / Math.sqrt(rod ** 2 - (crank * Math.sin(angle)) ** 2));
       near(shareOf(press({ load, coupling, drum }, "drum", { drum: degrees, tray: placeAt(angle) })), (load * GRAVITY * arm) / drum);
     }
+  });
+
+  test("a joint that states no strength tells the greatest moment that it had to give over the whole time", (): void => {
+    const [arm, mass, turned]: readonly [number, number, number] = [0.3, 20, 60];
+    const rig: IAutoMovieRig = {
+      type: "rig", id: "lever",
+      links: [{ id: "stand", mass: weighs(30), solids: [] }, { id: "beam", mass: { ...weighs(mass), centre: { x: arm, y: 0, z: 0 } }, solids: [] }, { id: "wheel", mass: weighs(2), solids: [] }],
+      joints: [["swing", "stand", "beam"], ["spin", "stand", "wheel"]].map(([id, parent, child]) => ({
+        id: id!, parent: parent!, child: child!, frame: STILL,
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] },
+      })),
+    };
+    // Level at the end alone. The slow turn itself is even, so the weight is all that it needs.
+    const { staging, schedule, motion } = playStated({ end: 2, bodies: [{ id: "lever", rig, fixed: true, values: { swing: [turned, -turned / 2], spin: 10 } }], statements: [] });
+    const ask = (coordinate: number) => sourceEffort(createContext({ staging, schedule, motion }, null), { body: 0, coordinates: Int32Array.of(coordinate), shares: null }, motion.interval);
+    const told = [ask(0).read(0, "right"), ask(0).read(2, "left"), ask(0).enclose(0, 2, null)];
+    const wanted: number = Number((mass * GRAVITY * arm).toPrecision(3));
+    for (const one of told) assert.equal(one.type === "open" ? one.missing : "", `strength of swing of lever, needed up to ${wanted} N*m`);
+    const still = ask(1).read(1, "right");
+    assert.equal(still.type === "open" ? still.missing : "", "strength of spin of lever, needed up to 0 N*m");
   });
 
   test("a sum with a range bears nothing, so its slide needs a strength of its own", (): void => {

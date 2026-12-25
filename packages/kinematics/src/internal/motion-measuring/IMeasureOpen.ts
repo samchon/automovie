@@ -1,3 +1,5 @@
+import type { IAutoMovieQuantity } from "@automovie/interface";
+
 /** A span for which a measure has no range. */
 export interface IMeasureOpen {
   /** The variant. */
@@ -8,4 +10,7 @@ export interface IMeasureOpen {
 
   /** Whether a shorter span could have one. What is missing is missing in every part else. */
   readonly halve: boolean;
+
+  /** How much of what is missing was needed there, at least 0. Absent where nothing tells it. */
+  readonly needed?: IAutoMovieQuantity;
 }

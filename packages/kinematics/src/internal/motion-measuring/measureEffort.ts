@@ -1,11 +1,14 @@
 import {
   AutoMovieGeometryRigRoomOperations,
   AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieQuantity,
   IAutoMovieResolvedBody,
   IAutoMovieResolvedRig,
+  IAutoMovieRigStrength,
   IAutoMovieStagedBody,
 } from "@automovie/interface";
 
@@ -19,6 +22,7 @@ import type { IMovedBody } from "./IMovedBody";
 import type { IRelationForce } from "./IRelationForce";
 import type { IWeighedBody } from "./IWeighedBody";
 import { actingInfluence } from "./actingInfluence";
+import { bearLoads } from "./bearLoads";
 import { coordinateFreedomOf } from "./coordinateFreedomOf";
 import { coordinateValue } from "./coordinateValue";
 import { directEffort } from "./directEffort";
@@ -39,16 +43,20 @@ import { weighBody } from "./weighBody";
  * The share of their strength that some coordinates of a body need at one second.
  *
  * Where the contacts tell the forces of all its relations, each coordinate has its own
- * load. Where they do not, the loads are open, and the answer is the least share by which all coordinates of the body together bear the motion. It lies between that
- * with a pyramid of friction inside the cone and that with one around it.
+ * load. Where they do not, the loads are open, and the answer is the least share by which all
+ * coordinates of the body together bear the motion. It lies between that with a pyramid of friction
+ * inside the cone and that with one around it.
  *
  * What a coupling holds in place needs no strength of its own. One that holds nothing passes the load
  * of each side on to the other, by its ratio at that moment. So those that it ties bear their loads
  * together, and one of them that states no strength gives none. Where several state one, the
  * motion does not say who works, and the answer is the least share for all of them.
  *
+ * One that states no strength and gets none from another has no share. What it had to give is told where
+ * the contacts tell it.
+ *
  * @param rig The rig of the body with plain couplings alone, as its ties are at that second.
- * @param coordinates Those that are asked. All of them state a strength.
+ * @param coordinates Those that are asked.
  */
 export function measureEffort(
   context: IMeasureContext,
@@ -90,10 +98,11 @@ export function measureEffort(
   if (typeof forces === "string") return open(forces);
 
   const { strengthOf } = AutoMovieGeometryRigRoomOperations;
-  const readCoordinate = (coordinate: number): ICoordinateStrength | string => {
-    const stated = coordinateFreedomOf(resolved.rig, coordinate)?.strength;
-    if (!stated)
-      return `strength of ${nameCoordinate(resolved.rig, coordinate)} of ${resolved.id}`;
+  const statedOf = (coordinate: number): IAutoMovieRigStrength | undefined =>
+    coordinateFreedomOf(resolved.rig, coordinate)?.strength;
+  const readCoordinate = (coordinate: number): ICoordinateStrength | null => {
+    const stated: IAutoMovieRigStrength | undefined = statedOf(coordinate);
+    if (!stated) return null;
     const { slides, rate } = own.moved.freedoms[coordinate]!;
     const speed: number = slides
       ? rate
@@ -135,62 +144,75 @@ export function measureEffort(
   const isServed = (coordinate: number): boolean => {
     const reached: readonly number[] = reachTied(ties, [coordinate], isHeld);
     return (
-      reached.some((one) => coordinateFreedomOf(resolved.rig, one)?.strength !== undefined) ||
+      reached.some((one) => statedOf(one) !== undefined) ||
       ties.some(({ coordinates: tied }) => tied.some(isHeld) && tied.some((
         one,
       ) => reached.includes(one)))
     );
   };
-  const strengths = (
-    numbers: readonly number[],
-  ): readonly ICoordinateStrength[] | string => {
-    const found: ICoordinateStrength[] = [];
-    for (const number of numbers) {
-      const strength: ICoordinateStrength | string = readCoordinate(number);
-      if (typeof strength !== "string") found.push(strength);
-      else if (isServed(number))
-        found.push({ coordinate: number, raising: 0, lowering: 0 });
-      else return strength;
-    }
-    return found;
-  };
-  if (coordinates.length > 0 && !coordinates.some(bearing))
-    return instantRange(0);
   const isTied = (coordinate: number): boolean => !isHeld(coordinate) &&
     ties.some((
     tie,
   ) => tie.coordinates.includes(coordinate));
-  const asked: readonly number[] = coordinates.filter(bearing);
-  const alone: readonly ICoordinateStrength[] | string = strengths(
-    asked.filter((one) => !isTied(one)),
-  );
-  if (typeof alone === "string") return open(alone);
-  const together: readonly ICoordinateStrength[] | string = strengths(
-    reachTied(ties, asked.filter(isTied), isHeld),
-  );
-  if (typeof together === "string") return open(together);
   const influence: string | null = actingInfluence(context, [body], {
     start: second,
     end: second,
   });
-  if (influence !== null) return open(influence);
-  const direct: number | null = directEffort(
-    own,
-    resolved.fixed,
-    forces,
-    { alone, together, ties },
-    gravity,
-    tolerance.distance,
+  const direct = influence === null
+    ? bearLoads(own, resolved.fixed, forces, gravity, tolerance.distance)
+    : null;
+  const slight: number = ROUNDING * Math.max(
+    ...own.wrenches.map(({ force }) => AutoMovieGeometryVector3.length(force)),
   );
-  if (direct !== null) return instantRange(direct);
+  /** What a coordinate has to give alone, 0 where only rounding is left, or `null` where nothing tells it. */
+  const needOf = (coordinate: number): IAutoMovieQuantity | null => {
+    const load: number = direct && !isTied(coordinate) ? Math.abs(direct.loads[coordinate]!) : NaN;
+    if (Number.isNaN(load)) return null;
+    return { value: load <= slight ? 0 : load, unit: own.moved.freedoms[coordinate]!.slides ? "N" : "N*m" };
+  };
+  /** Tell that a coordinate states no strength, and what it had to give. */
+  const lacking = (coordinate: number): IMeasureOpen => {
+    const needed: IAutoMovieQuantity | null = needOf(coordinate);
+    return {
+      ...open(`strength of ${nameCoordinate(resolved.rig, coordinate)} of ${resolved.id}`),
+      ...(needed && { needed }),
+    };
+  };
+  const strengths = (
+    numbers: readonly number[],
+  ): readonly ICoordinateStrength[] | IMeasureOpen => {
+    const found: ICoordinateStrength[] = [];
+    for (const number of numbers) {
+      const strength: ICoordinateStrength | null = readCoordinate(number);
+      if (strength) found.push(strength);
+      else if (isServed(number))
+        found.push({ coordinate: number, raising: 0, lowering: 0 });
+      else return lacking(number);
+    }
+    return found;
+  };
+  const asked: readonly number[] = coordinates.filter((one) =>
+    bearing(one) && (statedOf(one) !== undefined || !isHeld(one)));
+  if (coordinates.length > 0 && asked.length === 0) return instantRange(0);
+  const alone: readonly ICoordinateStrength[] | IMeasureOpen = strengths(
+    asked.filter((one) => !isTied(one)),
+  );
+  if ("type" in alone) return alone;
+  const together: readonly ICoordinateStrength[] | IMeasureOpen = strengths(
+    reachTied(ties, asked.filter(isTied), isHeld),
+  );
+  if ("type" in together) return together;
+  if (influence !== null) return open(influence);
+  if (direct?.borne)
+    return instantRange(directEffort(direct.loads, { alone, together, ties }));
 
   const free: readonly number[] = resolved.rig.coordinates.flatMap(
     ({ link }, coordinate) => (link >= 0 && !isHeld(coordinate)
       ? [coordinate]
       : []),
   );
-  const all: readonly ICoordinateStrength[] | string = strengths(free);
-  if (typeof all === "string") return open(all);
+  const all: readonly ICoordinateStrength[] | IMeasureOpen = strengths(free);
+  if ("type" in all) return all;
   const system: IForceSystem | IMeasureOpen = gatherForces(
     context,
     read,
@@ -215,3 +237,6 @@ export function measureEffort(
   const value: number = most < Infinity ? (least + most) / 2 : least;
   return rangeOf({ least, most, first: value, last: value }, "proof");
 }
+
+/** Share of the greatest force on a link, at an arm of a metre, that the rounding of a load can reach. */
+const ROUNDING: number = 1e-12;

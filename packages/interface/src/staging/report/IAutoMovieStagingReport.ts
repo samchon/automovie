@@ -44,7 +44,8 @@ export interface IAutoMovieStagingReport {
   /**
    * Limits of the rigs, read again from the finished motion. Only limits that
    * are exceeded or that could not be tested are listed. The strength of a coordinate is
-   * read when `effort` was asked.
+   * read when `effort` was asked. One that states no strength stands there as untested with the
+   * greatest force or moment that it had to give.
    */
   readonly limits: readonly IAutoMovieStagingReportLimit[];
 

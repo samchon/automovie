@@ -6,7 +6,7 @@ import type { IGearTie } from "./IGearTie";
  * @param bears Whether something holds a coordinate that is no strength of its own. A load ends there.
  */
 export function reachTied(
-  ties: readonly IGearTie[],
+  ties: readonly Pick<IGearTie, "coordinates">[],
   from: readonly number[],
   bears: (coordinate: number) => boolean,
 ): readonly number[] {
