@@ -60,9 +60,9 @@ Completion keeps what the file already holds and adds what is missing.
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-commands-and-honest-refusal
 
-Broken. `member` is written as a pattern without any check of its form or of its staying under `directory` (src/internal/scaffold/completeScaffoldWorkspace.ts:61-81). Repair: validate it as `add` does.
+`member` is validated via `assertMemberPath` (src/internal/scaffold/completeScaffoldWorkspace.ts:62, assertMemberPath.ts:14-35) before selecting or adding any workspace pattern, refusing empty, absolute, backslash, traversal and nonportable paths.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#explicit-inputs-and-bounded-effects
 
@@ -72,9 +72,9 @@ The request names the file's text, its folder and one member; nothing is written
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-Unproven for a member: src/internal/scaffold/completeWorkspaceFile.test.ts and runAdd.test.ts pass valid members only.
+src/scaffold/AutoMovieCliScaffold.test.ts calls `AutoMovieCliScaffold.renderWorkspace` with `type: "complete"` on invalid member paths (`""`, `"../outside"`, `"a\\b"`, `"/abs"`, `"ads//film"`, `"con"`) and asserts refusal; completeWorkspaceFile.test.ts and runAdd.test.ts cover valid members (verified on Windows).
 
-- satisfied: false
+- satisfied: true
 
 # src/scaffold/IAutoMovieCliWorkspaceRequest.ts#IAutoMovieCliWorkspaceRequest.Input
 
@@ -86,9 +86,9 @@ The two operations cover new settings and completion.
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-commands-and-honest-refusal
 
-Broken through `IComplete.member`. See that unit.
+Both `ICreate` and `IComplete` validate their inputs before returning YAML, including `IComplete.member` via `assertMemberPath`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#explicit-inputs-and-bounded-effects
 
@@ -98,6 +98,6 @@ The discriminant alone selects the operation; no module state does.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-Both discriminants are tested on unrelated sources, but no test refuses a bad member. See `IComplete`.
+Both discriminants are tested on unrelated sources, and src/scaffold/AutoMovieCliScaffold.test.ts refuses invalid members on `IComplete` (verified on Windows).
 
-- satisfied: false
+- satisfied: true

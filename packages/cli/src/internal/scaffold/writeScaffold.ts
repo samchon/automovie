@@ -8,6 +8,7 @@ import { createScaffold } from "./createScaffold";
 import { installInstructions } from "./installInstructions";
 import { isScaffoldInstruction } from "./isScaffoldInstruction";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
+import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
 
 /**
  * Write a scaffold into a directory and report the written, kept and removed
@@ -29,15 +30,25 @@ export function writeScaffold(
   force: boolean,
   workspaceFile?: string,
 ): string {
-  if (
-    force === false &&
-    fs.existsSync(directory) &&
-    fs.readdirSync(directory).length !== 0
-  )
-    throw new Error(
-      `${directory} is not empty; pass --force to write into it, keeping every file you wrote or changed.`,
-    );
+  const existing: fs.Stats | null = readStat(directory);
+  if (existing !== null) {
+    if (!existing.isDirectory())
+      throw new Error(`${directory} exists and is not a directory.`);
+    if (force === false && fs.readdirSync(directory).length !== 0)
+      throw new Error(
+        `${directory} is not empty; pass --force to write into it, keeping every file you wrote or changed.`,
+      );
+  }
   const files: Record<string, string> = createScaffold(props);
+  if (Object.hasOwn(files, "pnpm-workspace.yaml")) {
+    const localWorkspace: string = path.join(directory, "pnpm-workspace.yaml");
+    const workspaceStat: fs.Stats | null = readStat(localWorkspace);
+    if (workspaceStat !== null) {
+      if (!workspaceStat.isFile())
+        throw new Error(`${localWorkspace} exists and is not a file.`);
+      validateWorkspaceFile(localWorkspace);
+    }
+  }
   if (workspaceFile !== undefined)
     completeWorkspaceFile(
       workspaceFile,
@@ -119,4 +130,32 @@ function listReportedFiles(files: readonly string[]): string {
 /** Format installer file counts independently of the production host. */
 function countFiles(count: number, label: string): string {
   return `${count} ${label}${count === 1 ? "" : "s"}`;
+}
+
+/** Read stat for an existing path, or null when absent. */
+function readStat(target: string): fs.Stats | null {
+  try {
+    return fs.statSync(target);
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+/** Validate an existing workspace file before writing any scaffold file. */
+function validateWorkspaceFile(file: string): void {
+  const source: string = fs.readFileSync(fs.realpathSync(file), "utf8");
+  try {
+    renderScaffoldWorkspace({
+      type: "complete",
+      directory: path.dirname(file),
+      source,
+    });
+  } catch (error: unknown) {
+    if (error instanceof Error && error.message.includes(file)) throw error;
+    throw new Error(
+      `Invalid ${file}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
 }

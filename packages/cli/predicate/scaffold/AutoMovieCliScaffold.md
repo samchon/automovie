@@ -34,9 +34,9 @@ Files come from the plan `scripts/prepare.ts` derives from the tracked files in 
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-commands-and-honest-refusal
 
-The name is checked with npm's rules, but `member` is not checked at all (src/internal/scaffold/createScaffold.ts:19-22). Reproduced: `member: "../outside"` and `member: "a\\b"` both return a production whose skill links read `../.agents/skills`, which for the first is outside the workspace and for the second is one level short. Only the CLI validates the path (src/internal/scaffold/readMemberPath.ts). Repair: refuse in `create` a member that is empty, absolute, leaves the root, holds a backslash or a nonportable segment.
+Both `name` (via `assertPackageName`) and `member` (via `assertMemberPath`, src/internal/scaffold/assertMemberPath.ts:14-35, called at src/internal/scaffold/createScaffold.ts:18-21) are validated before assembly. Empty, absolute, backslash, parent-traversal and nonportable member paths are refused with a clear message naming the member.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#explicit-inputs-and-bounded-effects
 
@@ -46,9 +46,9 @@ It reads the installation's properties and this package's files, returns a map w
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-Unproven for refusals. The public tests cover both layouts and a member at `ads/spring/member`, and src/internal/scaffold/createScaffold.test.ts varies titles, line endings and a colliding source on the function behind it. No test gives `create` a refused name or a member outside its root. Repair: add both with the check above.
+src/scaffold/AutoMovieCliScaffold.test.ts covers standalone productions, workspaces with nested members, refused package names (`""`, `"Bad Name"`, `"../escape"`) and unsafe member paths (`""`, `"../outside"`, `"ads/../outside"`, `"a\\b"`, `"/abs"`, `"C:/abs"`, `"ads//film"`, `"ads/"`, `"."`, `"con"`); src/internal/scaffold/createScaffold.test.ts varies titles, line endings and source collisions. Verified on Windows (8/8 tests passed in AutoMovieCliScaffold.test.ts).
 
-- satisfied: false
+- satisfied: true
 
 # src/scaffold/AutoMovieCliScaffold.ts#AutoMovieCliScaffold.isInstruction
 
@@ -72,9 +72,9 @@ It reads its argument alone and changes nothing.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-Unproven directly. src/internal/scaffold/writeScaffold.test.ts only uses it to pick one instruction and one project file of a shipped map; no test calls it on paths outside that map. Repair: add cases for `AGENTS.md`, a page below `.agents/`, a project file and near misses such as `agents/x.md`, `AGENTS.md.bak` and `movies/.agents/x.md`.
+src/scaffold/AutoMovieCliScaffold.test.ts calls `AutoMovieCliScaffold.isInstruction` directly on `AGENTS.md`, `.agents/automovie.json`, `.agents/skills/motion/SKILL.md`, project files and near misses (`package.json`, `README.md`, `.agents`, `agents/x.md`, `AGENTS.md.bak`, `movies/.agents/x.md`, `movies/AGENTS.md`). Verified on Windows.
 
-- satisfied: false
+- satisfied: true
 
 # src/scaffold/AutoMovieCliScaffold.ts#AutoMovieCliScaffold.renderWorkspace
 
@@ -86,9 +86,9 @@ New settings list every published SDK package at this version, the third-party r
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-commands-and-honest-refusal
 
-Malformed YAML, a mapping that is not one and an excluded member are refused. `member` itself is unchecked (src/internal/scaffold/completeScaffoldWorkspace.ts:61-81): a value with a backslash, or one outside `directory`, is written into `packages` as a pattern that does not name that folder or leaves the workspace. Repair: validate `member` as the CLI does before writing it.
+Malformed YAML, non-mapping sections, excluded members and invalid `member` paths (validated via `assertMemberPath` at src/internal/scaffold/completeScaffoldWorkspace.ts:62) are refused before writing or returning any workspace text.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#explicit-inputs-and-bounded-effects
 

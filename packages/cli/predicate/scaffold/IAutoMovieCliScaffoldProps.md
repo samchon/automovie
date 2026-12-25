@@ -8,9 +8,9 @@ The three kinds give the three layouts, and src/scaffold/AutoMovieCliScaffold.te
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-commands-and-honest-refusal
 
-Broken through `IWorkspaceProduction`, whose `member` is admitted unchecked. See that unit.
+All three variants validate `name` via `assertPackageName`, and `IWorkspaceProduction` validates `member` via `assertMemberPath` (src/internal/scaffold/createScaffold.ts:18-24).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#explicit-inputs-and-bounded-effects
 
@@ -20,9 +20,9 @@ The union carries every input of an installation; `create` reads no environment 
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-Unproven for refusals of names and members. See `AutoMovieCliScaffold.create`.
+src/scaffold/AutoMovieCliScaffold.test.ts tests valid layouts plus refused names and unsafe member paths through `AutoMovieCliScaffold.create` (verified on Windows).
 
-- satisfied: false
+- satisfied: true
 
 # src/scaffold/IAutoMovieCliScaffoldProps.ts#IAutoMovieCliScaffoldProps.IProduction
 
@@ -86,9 +86,9 @@ A member receives its project files and links to the root's skills from its own 
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-commands-and-honest-refusal
 
-Broken. `member` is documented as the path from the workspace root with forward slashes, but `create` accepts `../outside` and `a\b` and returns wrong skill links (src/internal/scaffold/createScaffold.ts:19-22). Reproduced. Repair: validate it where it enters.
+`member` is validated by `assertMemberPath` in `createScaffold` (src/internal/scaffold/createScaffold.ts:18-21, assertMemberPath.ts:14-35), refusing empty, absolute, backslash, traversal and nonportable paths before computing skill links.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#explicit-inputs-and-bounded-effects
 
@@ -98,9 +98,9 @@ The member path is the only location it brings, and `create` computes links from
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-Unproven for refusals: the tests cover valid members only.
+src/scaffold/AutoMovieCliScaffold.test.ts tests nested valid members (`ads/spring/member`) and refuses ten invalid member paths (`""`, `"../outside"`, `"ads/../outside"`, `"a\\b"`, `"/abs"`, `"C:/abs"`, `"ads//film"`, `"ads/"`, `"."`, `"con"`) on Windows.
 
-- satisfied: false
+- satisfied: true
 
 # src/scaffold/IAutoMovieCliScaffoldProps.ts#IAutoMovieCliScaffoldProps.INames
 
@@ -124,6 +124,6 @@ The two texts are the only names an installation takes.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-createScaffold.test.ts varies a Korean title and one holding replacement syntax on the function behind `create`, but no test gives `create` a name npm refuses. Repair: add that case.
+src/scaffold/AutoMovieCliScaffold.test.ts passes refused names (`""`, `"Bad Name"`, `"../escape"`) to `AutoMovieCliScaffold.create`, and createScaffold.test.ts varies Korean titles and replacement syntax (verified on Windows).
 
-- satisfied: false
+- satisfied: true

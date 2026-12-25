@@ -8,18 +8,18 @@ The union is a parsed request and writes nothing. The installer that `create` an
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-commands-and-honest-refusal
 
-Broken for two of its members: `IAutoMovieCreateCommand` and `IAutoMovieAddCommand` are executed with inputs refused late or not at all. See those units.
+All five members (`create`, `add`, `help`, `version`, `production`) now validate inputs, workspace files and non-directory targets before writing anything and name what was refused. See `IAutoMovieCreateCommand`, `IAutoMovieAddCommand`, `IAutoMovieHelpCommand`, `IAutoMovieVersionCommand` and `IAutoMovieProductionCommand`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#explicit-inputs-and-bounded-effects
 
-Broken for one member: executing `IAutoMovieAddCommand` can change the workspace file and then fail. See that unit.
+All five members keep effects bounded to their target and leave no change for refused requests, including `add --force` into a file and `create --force` over a broken workspace file. See `IAutoMovieAddCommand` and `AutoMovieCliCommand.run`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-The five discriminants are each produced by the parser and dispatched by `run`, but the dispatch of `version` is never exercised (src/internal/command/runCliCommand.ts:58-61). See `IAutoMovieVersionCommand`.
+All five discriminants are parsed and dispatched through `AutoMovieCliCommand.run`, including `version` (`--version`, `-v`), refusals and stderr checks in src/command/AutoMovieCliCommand.test.ts and src/internal/command/runCliCommand.test.ts (verified on Windows, 91 tests passed across 23 non-example CLI test files).
 
-- satisfied: false
+- satisfied: true

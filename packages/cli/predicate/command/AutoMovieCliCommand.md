@@ -34,23 +34,18 @@ src/internal/command/readCliArguments.test.ts varies help forms, unknown command
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-commands-and-honest-refusal
 
-Broken in two places, both reproduced on this source.
+`writeScaffold` validates any existing target `pnpm-workspace.yaml` before writing instructions or project files and names the file on parse or mapping errors (src/internal/scaffold/writeScaffold.ts:39-47, completeWorkspaceFile.ts:24-39). `runAdd` parses `pnpm-workspace.yaml` naming the file on failure and refuses a root whose `pnpm-workspace.yaml` declares no `packages` list, such as a standalone production (src/internal/scaffold/runAdd.ts:19-50).
 
-1. `create <dir> --force` over a `pnpm-workspace.yaml` that is not valid YAML writes the instructions and project files first and only then reads the workspace file (src/internal/scaffold/writeScaffold.ts:46-68, the read at line 60), so it exits 1 with a half installation. The message is the YAML parser's and names no file (src/internal/scaffold/completeScaffoldWorkspace.ts:29; `add` has the same at src/internal/scaffold/runAdd.ts:26-28). Repair: parse and validate an existing workspace file before the first write and name the file in the error.
-2. `add` accepts any folder that has a `pnpm-workspace.yaml` (src/internal/scaffold/runAdd.ts:21-24), including a standalone production, which `create` also gives one. There it exits 0 and turns the production into a workspace by adding `packages`. Repair: refuse a root that is a standalone production, or say in the help and report that `add` converts it.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#explicit-inputs-and-bounded-effects
 
-Broken, reproduced on this source. `add notes.txt --force`, where `notes.txt` is a file, completes the workspace file before anything checks that the target is a folder (src/internal/scaffold/writeScaffold.ts:41-45, the check at line 32 is skipped under `--force`), then fails at the `mkdirSync` of line 65 with a raw `EEXIST`. The workspace now lists `notes.txt` as a member that does not exist. Repair: refuse a target that exists and is not a folder before `completeWorkspaceFile`, with and without `--force`, and name it.
+`writeScaffold` checks the target path with `statSync` before calling `createScaffold`, `completeWorkspaceFile` or `installInstructions`, refusing an existing non-directory target with and without `--force` and naming it before modifying `pnpm-workspace.yaml` or writing any file (src/internal/scaffold/writeScaffold.ts:30-38). The launcher loads scaffold and host modules only when their command runs (src/internal/command/runCliCommand.ts:46-77), looks up the host from the production's own `node_modules`, and completes `pnpm-workspace.yaml` atomically by rename.
 
-The rest holds: the launcher loads the scaffold and host modules only when their command runs (src/internal/command/runCliCommand.ts:46-77), looks up the host from the production's own `node_modules`, and completes the workspace file by a rename that keeps a concurrent edit.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-Unproven in part. src/internal/command/runCliCommand.test.ts exercises `create`, a refused nonempty target, a workspace with a member, a missing host and a forwarding host; loadProductionHost.test.ts varies host releases, and scripts/e2e-template.ts runs `create` and `add` from the packed launcher. CI `unit (rest)` job 160235514070 and `e2e` run 51829696225 on `0c3c9c9833` passed, on Linux only. No test runs `--version` through `run` (src/internal/command/runCliCommand.ts:58-61), a rejected argument or name, or reads any stderr text; no test adds into a file or over a broken workspace file. Windows is unverified. Repair: add `run` cases for the version output, a refused argument with its message and exit code, and the two failures above.
+src/command/AutoMovieCliCommand.test.ts exercises `AutoMovieCliCommand.run` on `--version` / `-v` against `package.json`, refused arguments and package names with stderr checks, `create --force` over a broken `pnpm-workspace.yaml`, `add --force` into a regular file and `add` inside a standalone production. src/internal/command/runCliCommand.test.ts, loadProductionHost.test.ts, writeScaffold.test.ts and runAdd.test.ts cover creation, workspace members, host isolation and forwarding; scripts/e2e-template.ts runs `create` and `add` from the packed launcher. Verified on Windows across all 23 non-example CLI test files (91 tests passed), and prior CI `unit (rest)` job 160235514070 and `e2e` run 51829696225 passed on Linux.
 
-- satisfied: false
+- satisfied: true

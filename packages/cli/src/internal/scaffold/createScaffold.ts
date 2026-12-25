@@ -5,6 +5,7 @@ import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliSca
 import { PACKAGE_ROOT } from "../PACKAGE_ROOT";
 import type { IScaffoldFile } from "./IScaffoldFile";
 import type { ScaffoldLayer } from "./ScaffoldLayer";
+import { assertMemberPath } from "./assertMemberPath";
 import { assertPackageName } from "./assertPackageName";
 import { removeMarkdownReferences } from "./removeMarkdownReferences";
 import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
@@ -14,12 +15,16 @@ export function createScaffold(
   props: IAutoMovieCliScaffoldProps,
   packageRoot: string = PACKAGE_ROOT,
 ): Record<string, string> {
+  const member: string | undefined =
+    props.kind === "workspace-production"
+      ? assertMemberPath(props.member)
+      : undefined;
   const tokens: Readonly<Record<string, string>> = {
     name: assertPackageName(props.name),
     title: props.title,
     skills:
-      props.kind === "workspace-production"
-        ? path.posix.relative(`/${props.member}`, "/.agents/skills")
+      member !== undefined
+        ? path.posix.relative(`/${member}`, "/.agents/skills")
         : ".agents/skills",
   };
   const files: Record<string, string> = Object.create(null) as Record<

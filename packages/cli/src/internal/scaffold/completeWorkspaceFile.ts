@@ -20,12 +20,21 @@ import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
 export function completeWorkspaceFile(file: string, member?: string): boolean {
   const target: string = fs.realpathSync(file);
   const source: string = fs.readFileSync(target, "utf8");
-  const next: string = renderScaffoldWorkspace({
-    type: "complete",
-    directory: path.dirname(file),
-    source,
-    ...(member === undefined ? {} : { member }),
-  });
+  let next: string;
+  try {
+    next = renderScaffoldWorkspace({
+      type: "complete",
+      directory: path.dirname(file),
+      source,
+      ...(member === undefined ? {} : { member }),
+    });
+  } catch (error: unknown) {
+    if (error instanceof Error && error.message.includes(file)) throw error;
+    throw new Error(
+      `Invalid ${file}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
   if (next === source) return false;
   const pending: string = `${target}.${randomUUID()}.tmp`;
   const descriptor: number = fs.openSync(

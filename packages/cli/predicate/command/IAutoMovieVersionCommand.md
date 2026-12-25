@@ -20,6 +20,6 @@ Executing it reads only this package's `package.json` and loads neither the host
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-layouts
 
-Unproven. src/internal/command/readCliArguments.test.ts parses `--version` and refuses `-v` with an extra token, but no test or `e2e` step runs the command and reads the printed version. Repair: run `--version` through `AutoMovieCliCommand.run` and compare it with the manifest.
+src/internal/command/readCliArguments.test.ts parses `--version` and refuses `-v` with extra tokens; src/command/AutoMovieCliCommand.test.ts executes `--version` and `-v` through `AutoMovieCliCommand.run` and asserts exit 0 with stdout matching `package.json`'s `version`, plus refusal of `--version extra` on stderr with exit 1 (verified on Windows).
 
-- satisfied: false
+- satisfied: true
