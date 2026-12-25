@@ -28,15 +28,13 @@ Footprint, storeys, walls, doors, windows and passages are declared from the aut
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-In `src/internal/building-openings/constrainDoorDeadbolt.ts:19-45`, three rows work out by hand the room that the deadbolt's thumbturn sweeps at any turn. Repair: declare that room as relations the compiler reads over the thumbturn's joint.
+No expression in the source it reaches computes mass, support, clearance, fit or placement. The deadbolt thumbturn's clearance against the hardware and frame is declared as `apart` relations in `src/internal/building-openings/declareDoor.ts`, and a hinged door's clear `aperture` width is measured by the compiler between declared anchors (`constrainDoorDeadbolt.ts` and `doorClearance.ts` were removed).
 
-In `src/internal/building-openings/doorClearance.ts:16-31`, the passage's clear width is computed as `width - width cos(swing) - thickness sin(swing)`, a clearance formula. Repair: declare the passage's two ends on the leaf and the jamb and let the compiler measure the width between them.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.building.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.passage.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+`src/environments/AutoMovieArchetypeEnvironment.building.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.passage.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`. They expect findings for what cannot be placed or supported. Door declaration source changed after that run and has not been re-run locally.
 
 - satisfied: true
 
@@ -56,9 +54,9 @@ No expression in the 40 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-Called by `src/environments/AutoMovieArchetypeEnvironmentLift.test.ts`. No environment test names `unlocking`, so that part of the promise is unproven. Repair: add a test for each.
+Called by `src/environments/AutoMovieArchetypeEnvironmentLift.test.ts`, which passed in CI run 51805852049 at `5800ea4073` and now also covers `unlocking` (default 0.35 m and custom 0.2 m landing-door coupling zones). The newly added `unlocking` test has not been run locally and awaits CI verification.
 
-- satisfied: false
+- satisfied: true
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.passage
 

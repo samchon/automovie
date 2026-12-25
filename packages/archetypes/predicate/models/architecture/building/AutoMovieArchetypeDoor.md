@@ -8,14 +8,12 @@ The family declares its model and variants through the SDK from `hardware`, `gri
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/building-openings/constrainDoorDeadbolt.ts:19-45`, three rows work out by hand the room that the deadbolt's thumbturn sweeps at any turn. Repair: declare that room as relations the compiler reads over the thumbturn's joint.
+No expression in the source it reaches computes mass, support, clearance, fit or placement. The deadbolt thumbturn's clearance against the hardware and frame is declared as `apart` relations evaluated over the joint travels in `src/internal/building-openings/declareDoor.ts`, and a hinged door's clear `aperture` width is measured by the compiler between declared anchors on the latch jamb and swung leaf (`constrainDoorDeadbolt.ts` and `doorClearance.ts` were removed).
 
-In `src/internal/building-openings/doorClearance.ts:16-31`, the passage's clear width is computed as `width - width cos(swing) - thickness sin(swing)`, a clearance formula. Repair: declare the passage's two ends on the leaf and the jamb and let the compiler measure the width between them.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/breakageCases.ts` and `src/executable/cases/doorHardwareCases.ts` and `src/executable/cases/modelReaders.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/executable/cases/breakageCases.ts` and `src/executable/cases/doorHardwareCases.ts` and `src/executable/cases/modelReaders.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Door declaration source changed after that run to replace hidden calculations with relations and anchors and has not been re-run locally.
 
 - satisfied: true

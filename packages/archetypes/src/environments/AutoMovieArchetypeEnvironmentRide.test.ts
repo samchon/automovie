@@ -224,6 +224,24 @@ describe("a tracked ride with the coaster car", (): void => {
     assert.ok(nclose(feasible.maximum!, 10, 1e-9), `${feasible.maximum}`);
   });
 
+  test("segments each rail span by rail.segments and reports a non-positive count", (): void => {
+    const pieces = (segments: number): number => {
+      const content = declare({ rail: { gauge: 1.2, width: 0.1, height: 0.12, segments } });
+      assert.equal(content.sections?.[0]?.segments, segments);
+      const place = compile(content);
+      const track = requireArchetypeFixture(environmentCompiler.environment.display(place))
+        .find(({ placement }) => placement === "park/ride/track");
+      assert.ok(track);
+      return track.model.parts.length;
+    };
+    assert.ok(pieces(4) > pieces(1));
+    const errors = faultsOf(declare({ rail: { gauge: 1.2, width: 0.1, height: 0.12, segments: 0 } }));
+    assert.ok(
+      errors.some(({ path }) => path === "$.entries.ride.content.sections.track.segments"),
+      JSON.stringify(errors),
+    );
+  });
+
   test("anchors the carrier, its seat and each stop along a longer track", (): void => {
     const place = compile(
       declare({
@@ -306,6 +324,83 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
         { type: "restExtent" },
       );
       const faults = requireDrawnFaults(result);
+      assert.match(JSON.stringify(faults), /The wheels turn under the floor/);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("honours custom colors and build geometry for back, offsets, wheels and lap bar", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      const colors = {
+        shell: "#112233",
+        upholstery: "#445566",
+        steel: "#778899",
+        wheels: "#223344",
+      } as const;
+      const custom = AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car", {
+        mass: 320,
+        restraint: true,
+        colors,
+        build: {
+          back: 0.16,
+          seatBehind: 0.25,
+          boardingAhead: 0.18,
+          wheelRoom: { beside: 0.03, above: 0.04 },
+          wheelbase: 0.5,
+          lap: { beside: 0.05, ahead: 0.34, over: 0.07, turn: 70 },
+        },
+      });
+      const colorOf = (partId: string): string | undefined =>
+        custom.parts.find(({ id }) => id === partId)?.color;
+      assert.equal(colorOf("floor"), colors.shell);
+      assert.equal(colorOf("seat"), colors.upholstery);
+      assert.equal(colorOf("axle-front"), colors.steel);
+      assert.equal(colorOf("wheel-front-left"), colors.wheels);
+
+      const stock = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "stock", { mass: 320, restraint: true }),
+        ),
+      );
+      const built = requireArchetypeFixture(compiler.model.compile(custom));
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(built, { tables: ["extent"], sites: [] }),
+      );
+      const span = (parts: readonly string[], along: IAutoMovieVector3) =>
+        requireArchetypeFixture(reader.read({ type: "extent", parts, state: {}, along }));
+      const backZ = span(["back"], { x: 0, y: 0, z: 1 });
+      assert.ok(nclose(backZ.max - backZ.min, 0.16, 1e-6), `back thickness ${backZ.max - backZ.min}`);
+      const baseX = span(["base"], { x: 1, y: 0, z: 0 });
+      const { width, length, wheelWidth } = built.model.dimensions;
+      assert.ok(
+        nclose(baseX.max - baseX.min, width! - 2 * (wheelWidth! + 0.03), 1e-6),
+        `base width ${baseX.max - baseX.min}`,
+      );
+      const frontAxle = span(["axle-front"], { x: 0, y: 0, z: 1 });
+      const rearAxle = span(["axle-rear"], { x: 0, y: 0, z: 1 });
+      const axleGap = (frontAxle.min + frontAxle.max) / 2 - (rearAxle.min + rearAxle.max) / 2;
+      assert.ok(nclose(axleGap, 0.5 * length!, 1e-6), `wheelbase ${axleGap}`);
+
+      const siteZ = (pub: typeof built, id: AutoMovieArchetypeEnvironmentRide.CarAffordance): number =>
+        pub.model.affordances.find((site) => site.id === id)!.frame.translation.z;
+      assert.ok(nclose(siteZ(stock, "seat") - siteZ(built, "seat"), 0.05, 1e-6));
+      assert.ok(nclose(siteZ(built, "boarding") - siteZ(stock, "boarding"), 0.02, 1e-6));
+      const restraint = built.model.affordances.find(({ id }) => id === "restraint")!;
+      assert.equal(restraint.travel, 70);
+      const leftArmX = span(["restraint-left"], { x: 1, y: 0, z: 0 });
+      const rightArmX = span(["restraint-right"], { x: 1, y: 0, z: 0 });
+      const armSpread = (leftArmX.min + leftArmX.max) / 2 - (rightArmX.min + rightArmX.max) / 2;
+      assert.ok(nclose(armSpread, built.model.dimensions.seatWidth! + 2 * 0.05, 1e-6), `lap beside ${armSpread}`);
+
+      const tight = compiler.model.product(
+        AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "tight", {
+          build: { wheelRoom: { beside: 0.01, above: 0.08 } },
+        }),
+        { type: "restExtent" },
+      );
+      const faults = requireDrawnFaults(tight);
       assert.match(JSON.stringify(faults), /The wheels turn under the floor/);
     } finally {
       compiler.close();

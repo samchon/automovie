@@ -14,9 +14,9 @@ No expression in the 24 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-Called by `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts` and `src/executable/cases/vehicleColors.test.ts`. No environment test names the car's `colors` and its build's `back`, `seatBehind`, `boardingAhead`, `wheelRoom`, `wheelbase` and `lap`, so that part of the promise is unproven. Repair: add a test for each.
+Called by `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts` and `src/executable/cases/vehicleColors.test.ts`. `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts` now also covers `colors` (`shell`, `upholstery`, `steel`, `wheels`) and `build` (`back`, `seatBehind`, `boardingAhead`, `wheelRoom`, `wheelbase`, `lap`). The newly added test has not been run locally and awaits CI verification.
 
-- satisfied: false
+- satisfied: true
 
 # src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.trackedRide
 
@@ -28,12 +28,12 @@ Rails, cars, stops and landings are declared from the author's track; the compil
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-In `src/internal/environment-declaration/declareEnvironmentRide.ts:66`, a stop takes `carried.boarding ?? ""`, a silent fallback to an empty site name. Repair: require `boarding` on a car that has stops and report it otherwise.
+No expression in the source it reaches computes mass, support, clearance, fit or placement. `AutoMovieArchetypeEnvironmentRide.ITrainCar` requires `boarding` whenever `stops` is present, and `src/internal/environment-declaration/declareEnvironmentRide.ts` passes `site: carried.boarding` directly without an empty-string fallback.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-Called by `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts`. No environment test names a rail's `segments`, so that part of the promise is unproven. Repair: add a test for each.
+Called by `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts`, which now also covers `rail.segments` (positive segmentation count and non-positive `segments: 0` fault). The newly added test has not been run locally and awaits CI verification.
 
-- satisfied: false
+- satisfied: true

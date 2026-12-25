@@ -57,17 +57,18 @@ export function declareEnvironmentRide({
       model: share(each.model),
       rest: each.rest,
     })),
-    stops: cars.flatMap((carried) =>
-      Object.entries(carried.stops ?? {}).map(
+    stops: cars.flatMap((carried) => {
+      if (carried.stops === undefined) return [];
+      return Object.entries(carried.stops).map(
         ([station, at]): IAutoMovieEnvironmentCarrierStop => ({
           id: station,
           car: carried.id,
           at,
-          site: carried.boarding ?? "",
+          site: carried.boarding,
           gap,
           landing: { length, depth, thickness, finish: face },
         }),
-      ),
-    ),
+      );
+    }),
   };
 }

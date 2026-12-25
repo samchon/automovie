@@ -56,16 +56,13 @@ export namespace AutoMovieArchetypeEnvironmentRide {
     readonly platform: IPlatform;
   }
 
-  /** One more car of a ride. It may have the model of another. */
-  export interface ITrainCar {
+  /** Common fields of any additional car in a ride's train. */
+  interface ITrainCarBase {
     /** Id, unique among the cars, and none of `track`, `stops` and `walls`. */
     readonly id: string;
 
     /** The car, its origin on the path, `+Z` along it and `+Y` off the rails. */
     readonly model: IAutoMovieEnvironmentModelSource;
-
-    /** Id of its level `surface` site over which a rider boards. A car with stops has one. */
-    readonly boarding?: string;
 
     /**
      * Metres along the path at which it stands.
@@ -73,13 +70,27 @@ export namespace AutoMovieArchetypeEnvironmentRide {
      * @minimum 0
      */
     readonly rest: number;
-
-    /**
-     * Metres along the path at which this car stops, by station name, distinct
-     * from the other cars' names. A car that serves no station has none.
-     */
-    readonly stops?: Readonly<Record<string, number>>;
   }
+
+  /** One more car of a ride. A car that serves stops must name its boarding site. */
+  export type ITrainCar =
+    | (ITrainCarBase & {
+        /** Id of its level `surface` site over which a rider boards. */
+        readonly boarding: string;
+
+        /**
+         * Metres along the path at which this car stops, by station name, distinct
+         * from the other cars' names.
+         */
+        readonly stops: Readonly<Record<string, number>>;
+      })
+    | (ITrainCarBase & {
+        /** Optional boarding site when this car serves no station. */
+        readonly boarding?: string;
+
+        /** Absent when this car serves no station. */
+        readonly stops?: undefined;
+      });
 
   /** The rails; what is absent is {@link RAIL}'s. */
   export interface IRail {
