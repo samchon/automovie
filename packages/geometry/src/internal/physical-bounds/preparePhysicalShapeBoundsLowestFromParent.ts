@@ -9,6 +9,8 @@ import { PHYSICAL_HULL_COORDS } from "../convex-hull/physical-hull/PHYSICAL_HULL
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
+import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
+import { lowestTurnedPoint } from "./lowestTurnedPoint";
 import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
 import { prepareLowestFromShapeFrame } from "./prepareLowestFromShapeFrame";
 
@@ -17,8 +19,8 @@ import { prepareLowestFromShapeFrame } from "./prepareLowestFromShapeFrame";
  * world Y and unit rotation.
  *
  * Pre-bakes fixed local offsets and hull vertices into the parent frame at
- * preparation so each read computes one Y-row of the parent rotation matrix
- * with zero per-call object allocations.
+ * preparation so each read writes the parent rotation matrix once and makes no
+ * object.
  */
 export function preparePhysicalShapeBoundsLowestFromParent(
   shape: IAutoMoviePhysicalShape,
@@ -26,6 +28,7 @@ export function preparePhysicalShapeBoundsLowestFromParent(
   parentY: number,
   parentRotation: IAutoMovieRigidTransform["rotation"],
 ) => number {
+  const matrix: Float64Array = new Float64Array(9);
   const own: IAutoMovieRigidTransform = shape.transform;
   const ox: number = own.position.x;
   const oy: number = own.position.y;
@@ -40,14 +43,8 @@ export function preparePhysicalShapeBoundsLowestFromParent(
         rotateVectorYQuaternion(parentRotation, own.position) -
         radius;
     return (parentY, parentRotation) => {
-      const qx: number = parentRotation.x;
-      const qy: number = parentRotation.y;
-      const qz: number = parentRotation.z;
-      const qw: number = parentRotation.w;
-      const r10: number = 2 * (qx * qy + qw * qz);
-      const r11: number = 1 - 2 * (qx * qx + qz * qz);
-      const r12: number = 2 * (qy * qz - qw * qx);
-      return parentY + (r10 * ox + r11 * oy + r12 * oz) - radius;
+      writeRotationMatrix(matrix, parentRotation.x, parentRotation.y, parentRotation.z, parentRotation.w);
+      return parentY + turnedY(ox, oy, oz) - radius;
     };
   }
   if (shape.kind === "capsule" && ownSafe) {
@@ -60,15 +57,9 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     const ay: number = axis.y;
     const az: number = axis.z;
     return (parentY, parentRotation) => {
-      const qx: number = parentRotation.x;
-      const qy: number = parentRotation.y;
-      const qz: number = parentRotation.z;
-      const qw: number = parentRotation.w;
-      const r10: number = 2 * (qx * qy + qw * qz);
-      const r11: number = 1 - 2 * (qx * qx + qz * qz);
-      const r12: number = 2 * (qy * qz - qw * qx);
-      const centerY: number = parentY + (r10 * ox + r11 * oy + r12 * oz);
-      const axisY: number = r10 * ax + r11 * ay + r12 * az;
+      writeRotationMatrix(matrix, parentRotation.x, parentRotation.y, parentRotation.z, parentRotation.w);
+      const centerY: number = parentY + turnedY(ox, oy, oz);
+      const axisY: number = turnedY(ax, ay, az);
       return centerY - (Math.abs(axisY) * halfLength + radius);
     };
   }
@@ -84,23 +75,19 @@ export function preparePhysicalShapeBoundsLowestFromParent(
       const py: number = parentRotation.y;
       const pz: number = parentRotation.z;
       const pw: number = parentRotation.w;
-      const pr10: number = 2 * (px * py + pw * pz);
-      const pr11: number = 1 - 2 * (px * px + pz * pz);
-      const pr12: number = 2 * (py * pz - pw * px);
-      const centerY: number = parentY + (pr10 * ox + pr11 * oy + pr12 * oz);
+      writeRotationMatrix(matrix, px, py, pz, pw);
+      const centerY: number = parentY + turnedY(ox, oy, oz);
       // Inline world = parentRotation * own.rotation.
       const qx: number = pw * bx + px * bw + py * bz - pz * by;
       const qy: number = pw * by - px * bz + py * bw + pz * bx;
       const qz: number = pw * bz + px * by - py * bx + pz * bw;
       const qw: number = pw * bw - px * bx - py * by - pz * bz;
-      const r10: number = 2 * (qx * qy + qw * qz);
-      const r11: number = 1 - 2 * (qx * qx + qz * qz);
-      const r12: number = 2 * (qy * qz - qw * qx);
+      writeRotationMatrix(matrix, qx, qy, qz, qw);
       return (
         centerY -
-        (Math.abs(r10) * half.x +
-          Math.abs(r11) * half.y +
-          Math.abs(r12) * half.z)
+        (Math.abs(matrix[3]!) * half.x +
+          Math.abs(matrix[4]!) * half.y +
+          Math.abs(matrix[5]!) * half.z)
       );
     };
   }
@@ -117,28 +104,13 @@ export function preparePhysicalShapeBoundsLowestFromParent(
           )?.[PHYSICAL_HULL_COORDS]
         : undefined;
     if (prepacked !== undefined && prepacked.length > 0) {
-      const coordLength: number = prepacked.length;
       const hasOffset: boolean = ox !== 0 || oy !== 0 || oz !== 0;
       return (parentY, parentRotation) => {
-        const qx: number = parentRotation.x;
-        const qy: number = parentRotation.y;
-        const qz: number = parentRotation.z;
-        const qw: number = parentRotation.w;
-        const r10: number = 2 * (qx * qy + qw * qz);
-        const r11: number = 1 - 2 * (qx * qx + qz * qz);
-        const r12: number = 2 * (qy * qz - qw * qx);
-        let minimum: number = Infinity;
-        for (let o: number = 0; o < coordLength; o += 3) {
-          const y: number =
-            r10 * prepacked[o]! +
-            r11 * prepacked[o + 1]! +
-            r12 * prepacked[o + 2]!;
-          if (y < minimum) minimum = y;
-        }
+        writeRotationMatrix(matrix, parentRotation.x, parentRotation.y, parentRotation.z, parentRotation.w);
         return (
           parentY +
-          (hasOffset ? r10 * ox + r11 * oy + r12 * oz : 0) +
-          minimum
+          (hasOffset ? turnedY(ox, oy, oz) : 0) +
+          lowestTurnedPoint(prepacked, matrix)
         );
       };
     }
@@ -168,22 +140,9 @@ export function preparePhysicalShapeBoundsLowestFromParent(
         safe = false;
     }
     if (safe) {
-      const coordLength: number = count * 3;
       return (parentY, parentRotation) => {
-        const qx: number = parentRotation.x;
-        const qy: number = parentRotation.y;
-        const qz: number = parentRotation.z;
-        const qw: number = parentRotation.w;
-        const r10: number = 2 * (qx * qy + qw * qz);
-        const r11: number = 1 - 2 * (qx * qx + qz * qz);
-        const r12: number = 2 * (qy * qz - qw * qx);
-        let minimum: number = Infinity;
-        for (let o: number = 0; o < coordLength; o += 3) {
-          const y: number =
-            r10 * coords[o]! + r11 * coords[o + 1]! + r12 * coords[o + 2]!;
-          if (y < minimum) minimum = y;
-        }
-        return parentY + minimum;
+        writeRotationMatrix(matrix, parentRotation.x, parentRotation.y, parentRotation.z, parentRotation.w);
+        return parentY + lowestTurnedPoint(coords, matrix);
       };
     }
   }
@@ -194,4 +153,9 @@ export function preparePhysicalShapeBoundsLowestFromParent(
       parentY + rotateVectorYQuaternion(parentRotation, own.position),
       multiplyQuaternion(parentRotation, own.rotation),
     );
+
+  /** The Y of a vector that the matrix turns. */
+  function turnedY(x: number, y: number, z: number): number {
+    return matrix[3]! * x + matrix[4]! * y + matrix[5]! * z;
+  }
 }
