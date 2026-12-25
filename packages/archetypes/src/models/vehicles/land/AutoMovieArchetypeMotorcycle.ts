@@ -9,6 +9,7 @@ import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYC
 import { MOTORCYCLE_REFERENCE } from "../../../internal/vehicle-structures/MOTORCYCLE_REFERENCE";
 import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
+import type { IVehicleLenses } from "../../../internal/vehicle-structures/IVehicleLenses";
 import { MOTORCYCLE_BUILD } from "../../../internal/vehicle-structures/MOTORCYCLE_BUILD";
 import { MOTORCYCLE_COLORS } from "../../../internal/vehicle-structures/MOTORCYCLE_COLORS";
 import { createMotorcycleArchetype } from "../../../internal/vehicle-structures/createMotorcycleArchetype";
@@ -318,6 +319,9 @@ export namespace AutoMovieArchetypeMotorcycle {
 
     /** The head lamp's beam. */
     beam: IVehicleBeam;
+
+    /** The lenses' colours, unlit and lit. */
+    lenses: IVehicleLenses;
   }
 
   /**

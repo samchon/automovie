@@ -1,4 +1,5 @@
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { VEHICLE_LENS_LIGHT } from "../vehicle-structures/VEHICLE_LENS_LIGHT";
 import { shellDensity } from "../vehicle-structures/shellDensity";
 import type { ICarBuild } from "./ICarBuild";
 
@@ -32,6 +33,7 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     front: 0.07,
     rear: { width: 0.2, height: 0.12, below: 0.1, indicator: 0.05 },
     beam: { intensity: 15000, range: 80, cone: 30, full: 8 },
+    lenses: VEHICLE_LENS_LIGHT,
   },
   bonnet: { lid: 0.03, inset: 0.02, perch: 0.25 },
   engine: { width: 0.7, height: 0.7, gap: 0.05 },

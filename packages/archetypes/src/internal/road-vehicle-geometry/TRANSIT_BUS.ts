@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { VEHICLE_LENS_LIGHT } from "../vehicle-structures/VEHICLE_LENS_LIGHT";
 import { shellDensity } from "../vehicle-structures/shellDensity";
 
 const { INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
@@ -66,6 +67,7 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
     above: 0.295,
     indicator: 0.07,
     beam: { intensity: 15000, range: 80, cone: 30, full: 8 },
+    lenses: VEHICLE_LENS_LIGHT,
   },
   cooler: { width: 1.65, length: 2.6, start: -2.95 },
   seat: {

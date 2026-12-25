@@ -1,4 +1,5 @@
 import type { IVehicleBeam } from "../vehicle-structures/IVehicleBeam";
+import type { IVehicleLenses } from "../vehicle-structures/IVehicleLenses";
 import type { ICarRecipeHandle } from "./ICarRecipeHandle";
 
 /**
@@ -61,6 +62,9 @@ export interface ICarBuild {
     rear: { width: number; height: number; below: number; indicator: number };
 
     beam: IVehicleBeam;
+
+    /** The lenses' colours, unlit and lit. */
+    lenses: IVehicleLenses;
   };
 
   /** The bonnet's lid: its thickness, its inset from each side, its front edge's depth as a seat. */

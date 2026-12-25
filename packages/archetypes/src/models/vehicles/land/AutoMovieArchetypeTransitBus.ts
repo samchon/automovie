@@ -8,6 +8,7 @@ import { TRANSIT_BUS_COLORS } from "../../../internal/road-vehicle-geometry/TRAN
 import { createTransitBusArchetype } from "../../../internal/road-vehicle-geometry/createTransitBusArchetype";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
+import type { IVehicleLenses } from "../../../internal/vehicle-structures/IVehicleLenses";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
 
 /** Constructs a low-floor city bus with passenger contacts, doors and steering. */
@@ -147,7 +148,8 @@ export namespace AutoMovieArchetypeTransitBus {
 
     /**
      * A lamp's size, how far it stands in from the body's side, its lower edge over the
-     * floor, the height of the indicator on top of it and a head lamp's beam.
+     * floor, the height of the indicator on top of it, a head lamp's beam and the lenses'
+     * colours, unlit and lit.
      */
     lamp: {
       width: number;
@@ -157,6 +159,7 @@ export namespace AutoMovieArchetypeTransitBus {
       above: number;
       indicator: number;
       beam: IVehicleBeam;
+      lenses: IVehicleLenses;
     };
 
     /** The air conditioner's width, its length and the station where it starts. */

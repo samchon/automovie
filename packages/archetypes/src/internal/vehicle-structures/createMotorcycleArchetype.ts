@@ -574,7 +574,7 @@ export function createMotorcycleArchetype(
       : []),
   ];
   const lamps = declareMotorcycleLamps(board, colors.lampShell, build.lamps);
-  const lit = declareVehicleLamps(["headlamp"], build.lamps.beam);
+  const lit = declareVehicleLamps(["headlamp"], build.lamps);
   const placed = declareBoxes<Dimension>([...boxes, ...lamps.boxes]);
   return {
     id: id ?? "motorcycle",

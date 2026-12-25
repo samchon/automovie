@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieColor,
   IAutoMovieMaterial,
   IAutoMovieModelLight,
   IAutoMovieModelOutput,
@@ -7,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IVehicleBeam } from "./IVehicleBeam";
+import type { IVehicleLenses } from "./IVehicleLenses";
 import { VEHICLE_LENSES } from "./VEHICLE_LENSES";
 
 /**
@@ -17,9 +17,12 @@ import { VEHICLE_LENSES } from "./VEHICLE_LENSES";
  * A tail lamp and its brake lamp share a lens, which the brake lights up brighter.
  *
  * @param heads The part of each head lamp's lens, from whose front face its beam goes ahead.
- * @param beam The beam of each head lamp.
+ * @param lamps The beam of each head lamp, and the looks and the light of the lenses.
  */
-export function declareVehicleLamps(heads: readonly string[], beam: IVehicleBeam): {
+export function declareVehicleLamps(
+  heads: readonly string[],
+  { beam, lenses }: Readonly<{ beam: IVehicleBeam; lenses: IVehicleLenses }>,
+): {
   readonly materials: readonly IAutoMovieMaterial[];
   readonly channels: readonly IAutoMovieRigChannel[];
   readonly lights: readonly IAutoMovieModelLight[];
@@ -31,14 +34,24 @@ export function declareVehicleLamps(heads: readonly string[], beam: IVehicleBeam
     rest: 0,
     to: { type: "material", material, property: "emission" },
   });
-  const { r, g, b } = beam.color ?? WARM;
-  const glow: Rgb = [r, g, b];
+  const glow: IVehicleLenses.Rgb = beam.color ?? WARM;
+  /** A smooth coloured lens, by its look in daylight and the light that it gives. */
+  const lens = (id: string, unlit: IVehicleLenses.Rgb, lighted: IVehicleLenses.Rgb): IAutoMovieMaterial => ({
+    id,
+    name: id,
+    baseColor: { ...unlit, a: 1, hex: null },
+    metallic: 0,
+    roughness: lenses.roughness,
+    emissive: { ...lighted, a: null, hex: null },
+    opacity: 1,
+    baseColorTexture: null,
+  });
   return {
     materials: [
-      lens(VEHICLE_LENSES.head, [0.8, 0.8, 0.8], glow),
-      lens(VEHICLE_LENSES.tail, [0.35, 0.01, 0.01], [1, 0.02, 0.01]),
-      lens(VEHICLE_LENSES.left, [0.6, 0.2, 0.02], [1, 0.35, 0.02]),
-      lens(VEHICLE_LENSES.right, [0.6, 0.2, 0.02], [1, 0.35, 0.02]),
+      lens(VEHICLE_LENSES.head, lenses.head, glow),
+      lens(VEHICLE_LENSES.tail, lenses.tail.unlit, lenses.tail.lit),
+      lens(VEHICLE_LENSES.left, lenses.indicator.unlit, lenses.indicator.lit),
+      lens(VEHICLE_LENSES.right, lenses.indicator.unlit, lenses.indicator.lit),
     ],
     channels: CHANNELS.map((id) => ({
       id,
@@ -49,7 +62,7 @@ export function declareVehicleLamps(heads: readonly string[], beam: IVehicleBeam
     lights: heads.map((part) => ({
       id: part,
       type: "spot",
-      color: linear(glow, null),
+      color: { ...glow, a: null, hex: null },
       intensity: beam.intensity,
       range: beam.range,
       coneAngle: beam.cone,
@@ -68,8 +81,8 @@ export function declareVehicleLamps(heads: readonly string[], beam: IVehicleBeam
         rest: 0,
         to: { type: "light", light, property: "emission" },
       })),
-      lit("tailLamps", VEHICLE_LENSES.tail, 0.2),
-      lit("brakeLamps", VEHICLE_LENSES.tail, 0.8),
+      lit("tailLamps", VEHICLE_LENSES.tail, lenses.share.tail),
+      lit("brakeLamps", VEHICLE_LENSES.tail, lenses.share.brake),
       lit("indicatorLeft", VEHICLE_LENSES.left),
       lit("indicatorRight", VEHICLE_LENSES.right),
     ],
@@ -80,23 +93,3 @@ export function declareVehicleLamps(heads: readonly string[], beam: IVehicleBeam
 const WARM = { r: 1, g: 0.95, b: 0.85 } as const;
 
 const CHANNELS = ["headlamps", "tailLamps", "brakeLamps", "indicatorLeft", "indicatorRight"] as const;
-
-type Rgb = readonly [r: number, g: number, b: number];
-
-/** A smooth coloured lens, by its look in daylight and the light that it gives. */
-function lens(id: string, look: Rgb, glow: Rgb): IAutoMovieMaterial {
-  return {
-    id,
-    name: id,
-    baseColor: linear(look, 1),
-    metallic: 0,
-    roughness: 0.15,
-    emissive: linear(glow, null),
-    opacity: 1,
-    baseColorTexture: null,
-  };
-}
-
-function linear([r, g, b]: Rgb, a: number | null): IAutoMovieColor {
-  return { r, g, b, a, hex: null };
-}

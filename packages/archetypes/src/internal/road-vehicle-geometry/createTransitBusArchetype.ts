@@ -58,7 +58,7 @@ export function createTransitBusArchetype(
   const place = { ...TRANSIT_BUS_CAB, ...params.cab };
   const cab = declareTransitBusCab(bus, place);
   const wheels = declareTransitBusWheels(bus, place);
-  const lamps = declareVehicleLamps(SIDES.map((side) => `lamp-1-${side}`), bus.lamp.beam);
+  const lamps = declareVehicleLamps(SIDES.map((side) => `lamp-1-${side}`), bus.lamp);
   const runs = bays(bus).map(declareBays);
   const doorway: number = 2 * leaf.leaf;
   const standing =

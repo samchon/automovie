@@ -182,7 +182,7 @@ export function createCarArchetype(
           declareCarBelts(layout),
         ]),
   ];
-  const lamps = declareVehicleLamps(["headlamp-left", "headlamp-right"], build.lamps.beam);
+  const lamps = declareVehicleLamps(["headlamp-left", "headlamp-right"], build.lamps);
   const catches = tieCarCatches(layout, params.cockpit);
   return {
     type: "model",

@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { VEHICLE_LENS_LIGHT } from "./VEHICLE_LENS_LIGHT";
 
 /** The build of a motorcycle and a scooter. The sizes are estimates that an author can state over. */
 export const MOTORCYCLE_BUILD: Readonly<AutoMovieArchetypeMotorcycle.IBuild> = {
@@ -12,5 +13,6 @@ export const MOTORCYCLE_BUILD: Readonly<AutoMovieArchetypeMotorcycle.IBuild> = {
     underShield: 0.1,
     underBar: 0.05,
     beam: { intensity: 12000, range: 60, cone: 30, full: 8 },
+    lenses: VEHICLE_LENS_LIGHT,
   },
 };
