@@ -14,6 +14,7 @@ import { exposedFaces } from "../model-form/exposedFaces";
 import { extrudedForms } from "../model-form/extrudedForms";
 import { linearForms } from "../model-form/linearForms";
 import { loftForms } from "../model-form/loftForms";
+import { modelForms } from "../model-form/modelForms";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import { assembleTestModel } from "../test/model/assembleTestModel";
@@ -23,6 +24,7 @@ import { ModelIssues } from "./ModelIssues";
 import { bendModel } from "./bendModel";
 import { bindModel } from "./bindModel";
 import { modelReader } from "./modelReader";
+import { placeModel } from "./placeModel";
 import { posedMesh } from "./posedMesh";
 
 /** A level bar of 2 m along X that bends about Z. */
@@ -640,5 +642,119 @@ describe("bendModel", (): void => {
       rotation: tongueSite.frame.rotation,
     })({ x: 0, y: 0, z: 0 });
     assert.ok(Number.isFinite(tipPos.x) && Number.isFinite(tipPos.y));
+  });
+
+  test("wrap bend rejects unrepresentable tiny-diameter travel cleanly without hanging", (): void => {
+    const unitBar = {
+      type: "path",
+      radius: 0.01,
+      points: [
+        { x: 0, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+      ],
+    } as const;
+    const tinyWrap: IAutoMovieModelBend = {
+      id: "tiny",
+      part: "bar",
+      length: 1,
+      about: { x: 0, y: 0, z: 1 },
+      wrap: { along: 1e-20, across: 1e-20, thickness: 0 },
+      longest: 0.25,
+      halvings: 2,
+    };
+    assert.throws(
+      () => bendModel(tinyWrap, unitBar, linearForms(unitBar)),
+      { name: "RangeError", message: /Unrepresentable hinge travel/ },
+    );
+
+    // Non-finite perimeter (overflowing or subnormal) and huge travel also fail cleanly.
+    for (const wrap of [
+      { along: 1e308, across: 1e308, thickness: 0 },
+      { along: 1e-324, across: 1e-324, thickness: 0 },
+      { along: 1e-20, across: 1e-20, thickness: 1e-30 },
+    ] as const) {
+      assert.throws(
+        () => bendModel({ ...tinyWrap, wrap }, unitBar, linearForms(unitBar)),
+        RangeError,
+      );
+    }
+
+    // Through model placement, an unrepresentable wrap records a clean model.bend finding.
+    const issues: ModelIssues = new ModelIssues();
+    const input: IModelInput = {
+      id: "tiny-wrap-model",
+      name: "tiny-wrap-model",
+      family: "test",
+      dimensions: {},
+      provenance: { models: {}, bands: {}, figures: {}, units: {} },
+      parts: [{ id: "bar", shape: unitBar }],
+      connections: [],
+      joints: [],
+      bends: [tinyWrap],
+      sites: [],
+      lines: [],
+      materials: [],
+      images: [],
+      fragments: [],
+      physics: null,
+      stands: false,
+    };
+    placeModel(
+      input,
+      (shape, physical, index) =>
+        issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      issues,
+    );
+    assert.ok(
+      issues.errors.some(
+        (finding) =>
+          finding.producer === "model.bend" &&
+          /Unrepresentable hinge travel/.test(finding.reason),
+      ),
+      `expected model.bend finding, got ${JSON.stringify(issues.errors)}`,
+    );
+  });
+
+  test("wrap bend on extreme-aspect-ratio ellipses keeps single-revolution turn at 360 deg without spurious 2pi jumps", (): void => {
+    const bar = {
+      type: "path",
+      radius: 0.01,
+      points: [
+        { x: 0, y: 0, z: 0 },
+        { x: 2, y: 0, z: 0 },
+      ],
+    } as const;
+    for (const wrap of [
+      { along: 1, across: 1e-20, thickness: 0 },
+      { along: 1e-20, across: 1, thickness: 0 },
+    ] as const) {
+      const bent: IBentPart = bendModel(
+        {
+          id: "needle",
+          part: "bar",
+          length: 2,
+          about: { x: 0, y: 0, z: 1 },
+          wrap,
+          longest: 2 / 16,
+          halvings: 4,
+          held: "last",
+        },
+        bar,
+        linearForms(bar),
+      );
+      assert.equal(bent.hinges.length, 15);
+      const totalTurn: number = bent.hinges.reduce(
+        (sum, h) => sum + h.travel,
+        0,
+      );
+      assert.ok(
+        bent.hinges.every((h) => Number.isFinite(h.travel) && h.travel >= 0),
+        `expected finite non-negative hinge travels for ${JSON.stringify(wrap)}`,
+      );
+      assert.ok(
+        Math.abs(totalTurn - 360) < 1e-2,
+        `expected total turn near 360 deg for ${JSON.stringify(wrap)}, got ${totalTurn}`,
+      );
+    }
   });
 });
