@@ -118,6 +118,7 @@ export function planRoute(
       ]),
       ...radius > 0 ? [] : [bin, -bin].map((turn) => ({ course: 0, length: 0, turn })),
     ];
+  const singleMoves: readonly (readonly IRoutePiece[])[] = moves.map((move) => [move]);
 
   const facing: number | null = props.to.heading === undefined ? null : props.to.heading * DEG2RAD;
   const stated: IRouteStand = body.settle(
@@ -137,6 +138,9 @@ export function planRoute(
   if (unreached !== null) told.push(tell("goal", stated, unreached, ended));
   const arrival: IRouteStand = ended === null ? stated : ended.stand;
   const goal: IAim = { x: arrival.pose.x, z: arrival.pose.z, heading: facing };
+  const heuristic2d: IHeuristic2D | null = ended === null
+    ? null
+    : buildHeuristic2D(scene, props.body, start, arrival, spacing, clearance, rounding);
 
   const strict = search(false);
   if (strict.end !== null) {
@@ -183,17 +187,21 @@ export function planRoute(
       goal: false,
     };
     const nodes: INode[] = [root];
-    const queue: IIndexMinHeap = createIndexMinHeap();
-    const closed: Set<string> = new Set();
+    const strictQueue: IIndexMinHeap | null = relaxed ? null : createIndexMinHeap();
+    const relaxedQueue: IPairMinHeap | null = relaxed ? createPairMinHeap() : null;
+    const closedNum: Set<number> = new Set();
+    let closedStr: Set<string> | null = null;
+    let closedCount: number = 0;
     let nearest: INode = root;
     let shortest: number = off(start);
     /** A later way must beat the first queued goal, which wins ties by index. */
     let limit: number | undefined = relaxed ? Infinity : undefined;
     /** Whether the search goes on from no further placement. */
     let full: boolean = false;
-    queue.push(0, 0);
-    while (queue.size() > 0) {
-      const index: number = queue.pop();
+    if (relaxed) relaxedQueue!.push(0, 0, 0);
+    else strictQueue!.push(0, 0);
+    while ((relaxed ? relaxedQueue!.size() : strictQueue!.size()) > 0) {
+      const index: number = relaxed ? relaxedQueue!.pop() : strictQueue!.pop();
       const node: INode = nodes[index]!;
       if (node.goal === "untried") {
         const stand: IRouteStand | null = arrive(node);
@@ -203,24 +211,43 @@ export function planRoute(
       }
       if (node.goal) return { end: node, nodes, nearest, whole: true };
       if (full) continue;
+      if (
+        relaxed &&
+        (node.breach === null ? 0 : node.breach.excess) >= (limit ?? Infinity)
+      )
+        continue;
       const { pose, feet } = node.stand;
-      const cell: string = cellOf(pose, feet[0]!.ground);
-      if (closed.has(cell)) continue;
+      const under: number = feet[0]!.ground;
+      const keyNum: number = packCell(pose, under);
+      if (keyNum >= 0) {
+        if (closedNum.has(keyNum)) continue;
+      } else {
+        const keyStr: string = cellString(pose, under);
+        if (closedStr !== null && closedStr.has(keyStr)) continue;
+      }
       // An open search promises the least change, which only its order proves.
-      if (closed.size === most) {
+      if (closedCount === most) {
         if (relaxed) return { end: null, nodes, nearest, whole: false };
         full = true;
         continue;
       }
-      closed.add(cell);
-      if (off(node.stand) < shortest) {
+      if (keyNum >= 0) closedNum.add(keyNum);
+      else {
+        closedStr ??= new Set();
+        closedStr.add(cellString(pose, under));
+      }
+      ++closedCount;
+      const distOff: number = off(node.stand);
+      if (distOff < shortest) {
         nearest = node;
-        shortest = off(node.stand);
+        shortest = distOff;
       }
       if (ended !== null) {
-        const pieces: readonly IRoutePiece[] = aim(pose, goal);
-        if (relaxed) extend(node, index, pieces, true);
-        else {
+        if (relaxed) {
+          const pieces: readonly IRoutePiece[] = aim(pose, goal);
+          extend(node, index, pieces, true);
+        } else if (heuristic2d === null || heuristic2d.lower(pose.x, pose.z) !== Infinity) {
+          const pieces: readonly IRoutePiece[] = aim(pose, goal);
           // Its cost alone gives its turn, so only a way that would win is tried.
           const cost: number = node.cost + costOf(pieces);
           nodes.push({
@@ -231,10 +258,11 @@ export function planRoute(
             breach: null,
             goal: "untried",
           });
-          queue.push(cost, nodes.length - 1);
+          strictQueue!.push(cost, nodes.length - 1);
         }
       }
-      for (const move of moves) extend(node, index, [move], false);
+      for (let m: number = 0; m < moves.length; ++m)
+        extend(node, index, singleMoves[m]!, false);
     }
     return { end: null, nodes, nearest, whole: !full };
 
@@ -257,7 +285,8 @@ export function planRoute(
     ): void {
       let { stand, breach } = node;
       for (const piece of pieces) {
-        const leg: IRouteLeg | null = legs(stand, piece, limit);
+        const floor: number = relaxed && breach !== null ? breach.excess : 0;
+        const leg: IRouteLeg | null = legs(stand, piece, limit, true, floor);
         if (leg === null) return;
         stand = leg.to;
         if (
@@ -267,18 +296,33 @@ export function planRoute(
         )
           breach = leg.breach;
       }
-      if (
-        arrives ? !level(stand, arrival) : closed.has(cellOf(stand.pose, stand.feet[0]!.ground))
-      )
-        return;
+      if (arrives) {
+        if (!level(stand, arrival)) return;
+      } else {
+        const under: number = stand.feet[0]!.ground;
+        const keyNum: number = packCell(stand.pose, under);
+        if (keyNum >= 0) {
+          if (closedNum.has(keyNum)) return;
+        } else if (closedStr !== null && closedStr.has(cellString(stand.pose, under)))
+          return;
+      }
       const excess: number = breach === null ? 0 : breach.excess;
+      if (relaxed && excess >= (limit ?? Infinity)) return;
       const cost: number = node.cost + costOf(pieces);
-      if (arrives && relaxed) limit = Math.min(limit ?? Infinity, excess);
+      if (arrives && relaxed) limit = excess;
       nodes.push({ stand, from: index, pieces, cost, breach, goal: arrives });
-      queue.push(
-        relaxed ? excess : cost + (arrives ? 0 : ahead(stand)),
-        nodes.length - 1,
-      );
+      if (relaxed) {
+        relaxedQueue!.push(
+          excess,
+          arrives ? -Infinity : cost + ahead(stand, false),
+          nodes.length - 1,
+        );
+      } else {
+        strictQueue!.push(
+          cost + (arrives ? 0 : ahead(stand, true)),
+          nodes.length - 1,
+        );
+      }
     }
   }
 
@@ -294,20 +338,44 @@ export function planRoute(
 
   /**
    * The least cost that any way from a stand to the goal can have: the straight
-   * distance, or the shortest curves of a body that only goes one way, and the
-   * turning between both headings.
+   * distance (or conservative 2D obstacle-aware distance in strict search), or the
+   * shortest curves of a body that only goes one way, and the turning between both
+   * headings.
    */
-  function ahead(stand: IRouteStand): number {
+  function ahead(stand: IRouteStand, use2d: boolean): number {
     const { heading } = goal;
-    if (body.round || heading === null) return away(stand);
+    let planWay: number = away(stand);
+    if (use2d && heuristic2d !== null) {
+      const h2d: number = heuristic2d.lower(stand.pose.x, stand.pose.z);
+      if (h2d < Infinity && h2d > planWay) planWay = h2d;
+    }
+    if (body.round || heading === null) return planWay;
     const way: number = radius > 0 && courses.length === 1
-      ? turnRouteCurves(stand.pose, { x: goal.x, z: goal.z, heading }, radius, courses[0]!)
-        .reduce((sum, { length }) => sum + length, 0)
-      : away(stand);
+      ? Math.max(
+          planWay,
+          turnRouteCurves(stand.pose, { x: goal.x, z: goal.z, heading }, radius, courses[0]!)
+            .reduce((sum, { length }) => sum + length, 0),
+        )
+      : planWay;
     return way + body.girth * Math.abs(near(heading - stand.pose.heading));
   }
 
-  function cellOf({ x, z, heading }: IRoutePose, under: number): string {
+  function packCell({ x, z, heading }: IRoutePose, under: number): number {
+    const column: number = Math.round((x - start.pose.x) / spacing);
+    const row: number = Math.round((z - start.pose.z) / spacing);
+    if (
+      column < -32768 || column > 32767 ||
+      row < -32768 || row > 32767 ||
+      bins > 4096 ||
+      under < -1 || under > 510
+    )
+      return -1;
+    const turnedRaw: number = Math.round((heading - start.pose.heading) / bin) % bins;
+    const turned: number = turnedRaw < 0 ? turnedRaw + bins : turnedRaw;
+    return ((((under + 1) * 4096 + turned) * 65536 + (row + 32768)) * 65536) + (column + 32768);
+  }
+
+  function cellString({ x, z, heading }: IRoutePose, under: number): string {
     const column: number = Math.round((x - start.pose.x) / spacing), row: number = Math.round((z - start.pose.z) / spacing);
     const turned: number = Math.round((heading - start.pose.heading) / bin) %
       bins;
@@ -626,4 +694,275 @@ function placeOf({ pose, y, placed }: IRouteStand): IAutoMovieRoutePlan.IPlace {
 /** The turn within half a circle to either side, and half a circle as positive. */
 function near(angle: number): number {
   return angle - 2 * Math.PI * Math.ceil(angle / (2 * Math.PI) - 0.5);
+}
+
+/** Worst-case ratio of 8-connected octile grid distance to Euclidean distance (at 22.5 deg). */
+const OCTILE_RATIO: number = Math.sqrt(4 - 2 * Math.SQRT2);
+
+/** Maximum cells allowed for the 2D holonomic-with-obstacles heuristic grid. */
+const MAX_HEURISTIC_CELLS: number = 65_536;
+
+interface IHeuristic2D {
+  lower(x: number, z: number): number;
+}
+
+/**
+ * Build a conservative admissible 2D holonomic-with-obstacles lower bound from the
+ * arrival cell backwards over level constant-height scenes (Dolgov et al. 2010).
+ */
+function buildHeuristic2D(
+  scene: readonly IAutoMovieRoutePlan.IStanding[],
+  bodyProps: IAutoMovieRoutePlan.IBody,
+  start: IRouteStand,
+  arrival: IRouteStand,
+  spacing: number,
+  clearance: number,
+  rounding: number,
+): IHeuristic2D | null {
+  let levelY: number | null = null;
+  let minX: number = Infinity, maxX: number = -Infinity;
+  let minZ: number = Infinity, maxZ: number = -Infinity;
+  const groundBoxes: number[] = [];
+  for (let i: number = 0; i < scene.length; ++i) {
+    const item = scene[i]!;
+    if (item.geometry.kind !== "ground") continue;
+    if (item.geometry.rule.kind !== "constant") return null;
+    const h: number = item.geometry.rule.value;
+    if (levelY === null) levelY = h;
+    else if (levelY !== h) return null;
+    const { boundary } = item.geometry;
+    let gx0: number = Infinity, gx1: number = -Infinity;
+    let gz0: number = Infinity, gz1: number = -Infinity;
+    for (let j: number = 0; j < boundary.length; ++j) {
+      const p = boundary[j]!;
+      if (p.x < gx0) gx0 = p.x;
+      if (p.x > gx1) gx1 = p.x;
+      if (p.z < gz0) gz0 = p.z;
+      if (p.z > gz1) gz1 = p.z;
+    }
+    if (gx0 < minX) minX = gx0;
+    if (gx1 > maxX) maxX = gx1;
+    if (gz0 < minZ) minZ = gz0;
+    if (gz1 > maxZ) maxZ = gz1;
+    groundBoxes.push(gx0, gz0, gx1, gz1);
+  }
+  if (levelY === null || start.y !== levelY || arrival.y !== levelY) return null;
+
+  let contactArm: number = 0;
+  for (let i: number = 0; i < bodyProps.contacts.length; ++i) {
+    const c = bodyProps.contacts[i]!;
+    const arm: number = hypotBinary64(c.x, c.z);
+    if (arm > contactArm) contactArm = arm;
+  }
+  let rInscribed: number = 0;
+  let yDisk: number = levelY;
+  for (let i: number = 0; i < bodyProps.shapes.length; ++i) {
+    const s = bodyProps.shapes[i]!;
+    const { position, rotation } = s.transform;
+    if (position.x !== 0 || position.z !== 0) continue;
+    if (s.kind !== "sphere" && (rotation.x !== 0 || rotation.z !== 0)) continue;
+    let r: number = 0;
+    if (s.kind === "sphere" || s.kind === "capsule") r = s.radius;
+    else if (s.kind === "box") r = Math.min(s.halfExtents.x, s.halfExtents.z);
+    if (r > rInscribed) {
+      rInscribed = r;
+      yDisk = levelY + position.y;
+    }
+  }
+
+  const halfDiag: number = spacing * Math.SQRT2 * 0.5;
+  const pad: number = contactArm + bodyProps.gap + halfDiag + spacing;
+  const originX: number = start.pose.x;
+  const originZ: number = start.pose.z;
+  const goalCol: number = Math.round((arrival.pose.x - originX) / spacing);
+  const goalRow: number = Math.round((arrival.pose.z - originZ) / spacing);
+  const minCol: number = Math.min(0, goalCol, Math.floor((minX - pad - originX) / spacing));
+  const maxCol: number = Math.max(0, goalCol, Math.ceil((maxX + pad - originX) / spacing));
+  const minRow: number = Math.min(0, goalRow, Math.floor((minZ - pad - originZ) / spacing));
+  const maxRow: number = Math.max(0, goalRow, Math.ceil((maxZ + pad - originZ) / spacing));
+  const cols: number = maxCol - minCol + 1;
+  const rows: number = maxRow - minRow + 1;
+  const total: number = cols * rows;
+  if (cols <= 0 || rows <= 0 || total > MAX_HEURISTIC_CELLS) return null;
+
+  const wallBoxes: number[] = [];
+  const blockRadius: number = rInscribed + clearance - halfDiag - rounding;
+  if (rInscribed > 0 && blockRadius > 0) {
+    for (let i: number = 0; i < scene.length; ++i) {
+      const item = scene[i]!;
+      if (item.geometry.kind !== "box") continue;
+      const q = item.frame.rotation;
+      if (q.x !== 0 || q.z !== 0 || (q.y !== 0 && q.w !== 0)) continue;
+      const b = item.bounds;
+      if (b.max.y - levelY <= bodyProps.step) continue;
+      if (!(b.min.y < yDisk && b.max.y > yDisk)) continue;
+      wallBoxes.push(b.min.x, b.min.z, b.max.x, b.max.z);
+    }
+  }
+  if (wallBoxes.length === 0) return null;
+
+  const blocked: Uint8Array = new Uint8Array(total);
+  const groundMargin: number = contactArm + bodyProps.gap + halfDiag;
+  const blockRadiusSq: number = blockRadius * blockRadius;
+  for (let r: number = 0; r < rows; ++r) {
+    const cz: number = originZ + (minRow + r) * spacing;
+    const rowOff: number = r * cols;
+    for (let c: number = 0; c < cols; ++c) {
+      const cx: number = originX + (minCol + c) * spacing;
+      let onGround: boolean = false;
+      for (let g: number = 0; g < groundBoxes.length; g += 4) {
+        if (
+          cx >= groundBoxes[g]! - groundMargin &&
+          cx <= groundBoxes[g + 2]! + groundMargin &&
+          cz >= groundBoxes[g + 1]! - groundMargin &&
+          cz <= groundBoxes[g + 3]! + groundMargin
+        ) {
+          onGround = true;
+          break;
+        }
+      }
+      if (!onGround) {
+        blocked[rowOff + c] = 1;
+        continue;
+      }
+      for (let w: number = 0; w < wallBoxes.length; w += 4) {
+        const dx: number = cx < wallBoxes[w]!
+          ? wallBoxes[w]! - cx
+          : cx > wallBoxes[w + 2]!
+            ? cx - wallBoxes[w + 2]!
+            : 0;
+        const dz: number = cz < wallBoxes[w + 1]!
+          ? wallBoxes[w + 1]! - cz
+          : cz > wallBoxes[w + 3]!
+            ? cz - wallBoxes[w + 3]!
+            : 0;
+        if (dx * dx + dz * dz < blockRadiusSq) {
+          blocked[rowOff + c] = 1;
+          break;
+        }
+      }
+    }
+  }
+  const startIdx: number = (0 - minRow) * cols + (0 - minCol);
+  const goalIdx: number = (goalRow - minRow) * cols + (goalCol - minCol);
+  blocked[startIdx] = 0;
+  blocked[goalIdx] = 0;
+
+  const dist: Float64Array = new Float64Array(total);
+  dist.fill(Infinity);
+  const visited: Uint8Array = new Uint8Array(total);
+  const heap: IIndexMinHeap = createIndexMinHeap();
+  dist[goalIdx] = 0;
+  heap.push(0, goalIdx);
+  const diagStep: number = spacing * Math.SQRT2;
+  while (heap.size() > 0) {
+    const cur: number = heap.pop();
+    if (visited[cur]!) continue;
+    visited[cur] = 1;
+    const base: number = dist[cur]!;
+    const r: number = (cur / cols) | 0;
+    const c: number = cur - r * cols;
+    for (let dr: number = -1; dr <= 1; ++dr) {
+      const nr: number = r + dr;
+      if (nr < 0 || nr >= rows) continue;
+      const nRowOff: number = nr * cols;
+      for (let dc: number = -1; dc <= 1; ++dc) {
+        if (dr === 0 && dc === 0) continue;
+        const nc: number = c + dc;
+        if (nc < 0 || nc >= cols) continue;
+        const ni: number = nRowOff + nc;
+        if (blocked[ni]! || visited[ni]!) continue;
+        const nextDist: number = base + (dr !== 0 && dc !== 0 ? diagStep : spacing);
+        if (nextDist < dist[ni]!) {
+          dist[ni] = nextDist;
+          heap.push(nextDist, ni);
+        }
+      }
+    }
+  }
+
+  const slack: number = 2 * diagStep;
+  return {
+    lower(x: number, z: number): number {
+      const c: number = Math.round((x - originX) / spacing);
+      const r: number = Math.round((z - originZ) / spacing);
+      if (c < minCol || c > maxCol || r < minRow || r > maxRow) return 0;
+      const d: number = dist[(r - minRow) * cols + (c - minCol)]!;
+      if (d === Infinity) return Infinity;
+      const bound: number = (d - slack) / OCTILE_RATIO;
+      return bound > 0 ? bound : 0;
+    },
+  };
+}
+
+interface IPairMinHeap {
+  push(primary: number, secondary: number, item: number): void;
+  pop(): number;
+  size(): number;
+}
+
+/** Deterministic binary min-heap ordered lexicographically by (primary, secondary, item). */
+function createPairMinHeap(): IPairMinHeap {
+  const primaries: number[] = [];
+  const secondaries: number[] = [];
+  const items: number[] = [];
+  let length: number = 0;
+
+  function less(i: number, j: number): boolean {
+    const pa: number = primaries[i]!, pb: number = primaries[j]!;
+    if (pa !== pb) return pa < pb;
+    const sa: number = secondaries[i]!, sb: number = secondaries[j]!;
+    if (sa !== sb) return sa < sb;
+    return items[i]! < items[j]!;
+  }
+
+  function swap(i: number, j: number): void {
+    const tp: number = primaries[i]!;
+    primaries[i] = primaries[j]!;
+    primaries[j] = tp;
+    const ts: number = secondaries[i]!;
+    secondaries[i] = secondaries[j]!;
+    secondaries[j] = ts;
+    const ti: number = items[i]!;
+    items[i] = items[j]!;
+    items[j] = ti;
+  }
+
+  return {
+    push(primary: number, secondary: number, item: number): void {
+      let i: number = length++;
+      primaries[i] = primary;
+      secondaries[i] = secondary;
+      items[i] = item;
+      while (i > 0) {
+        const parent: number = (i - 1) >> 1;
+        if (!less(i, parent)) break;
+        swap(i, parent);
+        i = parent;
+      }
+    },
+    pop(): number {
+      const top: number = items[0]!;
+      const last: number = --length;
+      if (last > 0) {
+        primaries[0] = primaries[last]!;
+        secondaries[0] = secondaries[last]!;
+        items[0] = items[last]!;
+        let i: number = 0;
+        for (;;) {
+          const left: number = (i << 1) + 1;
+          if (left >= length) break;
+          const right: number = left + 1;
+          const smallest: number = right < length && less(right, left) ? right : left;
+          if (!less(smallest, i)) break;
+          swap(i, smallest);
+          i = smallest;
+        }
+      }
+      return top;
+    },
+    size(): number {
+      return length;
+    },
+  };
 }

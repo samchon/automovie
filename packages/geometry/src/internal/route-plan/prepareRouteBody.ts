@@ -86,6 +86,10 @@ export function prepareRouteBody(
       return axis.x === 0 && axis.z === 0;
     });
 
+  const singleCentered: boolean = contacts.length === 1 &&
+    contacts[0]!.x === 0 &&
+    contacts[0]!.z === 0;
+
   return {
     cores,
     girth,
@@ -115,7 +119,8 @@ export function prepareRouteBody(
     }
     // A turn on the spot goes no way.
     const goes: boolean = from !== null && turn !== null;
-    const goesX: number = sinBinary64(pose.heading + course), goesZ: number = cosBinary64(pose.heading + course);
+    const goesX: number = goes ? sinBinary64(pose.heading + course) : 0;
+    const goesZ: number = goes ? cosBinary64(pose.heading + course) : 0;
     function follow(under: number): void {
       const onward: IAutoMovieEnvironmentPlanPoint | null = goes && under >= 0
         ? ground.onward(under)
@@ -129,7 +134,9 @@ export function prepareRouteBody(
         ASIDE,
       );
     }
-    const feet: IRouteFoot[] = contacts.map((contact, index) => {
+    const feet: IRouteFoot[] = new Array<IRouteFoot>(contacts.length);
+    for (let index: number = 0; index < contacts.length; ++index) {
+      const contact = contacts[index]!;
       const x: number = pose.x + contact.x * cos + contact.z * sin;
       const z: number = pose.z - contact.x * sin + contact.z * cos;
       const before: IRouteFoot | null = from === null ? null : from.feet[index]!;
@@ -143,34 +150,53 @@ export function prepareRouteBody(
       if (found !== null && (before === null || found.ground === before.ground ||
         Math.abs(found.height - expected) <= step)) {
         rest(found);
-        return found;
+        feet[index] = found;
+        continue;
       }
       if (before !== null) {
         // The way of the contact: the body's own, and its turn about the origin.
         const way: number = turn === null ? 0 : 1, spin: number = turn === null ? 1 : turn;
-        const wayX: number = way * sinBinary64(pose.heading + course) + spin * (z - pose.z);
-        const wayZ: number = way * cosBinary64(pose.heading + course) - spin * (x - pose.x);
+        const wayX: number = way * goesX + spin * (z - pose.z);
+        const wayZ: number = way * goesZ - spin * (x - pose.x);
         const speed: number = hypotBinary64(wayX, wayZ);
         const over: IRouteGround.IGap | null = speed === 0 ? null
           : ground.gap(x, z, wayX / speed, wayZ / speed, expected, step);
         if (over !== null && (found === null || over.width <= gap)) {
           miss("gap", over.width - gap, over.width, gap);
           miss("step", over.rise - step, over.rise, step);
-          return over.foot;
+          feet[index] = over.foot;
+          continue;
         }
       }
       if (found !== null) {
         const rise: number = Math.abs(found.height - expected);
         miss("step", rise - step, rise, step);
         rest(found);
-        return found;
+        feet[index] = found;
+        continue;
       }
       miss("gap", Infinity, null, gap);
-      return { x, z, height: expected, slopeX: 0, slopeZ: 0, ground: -1 };
-    });
+      feet[index] = { x, z, height: expected, slopeX: 0, slopeZ: 0, ground: -1 };
+    }
+
+    const half: number = pose.heading / 2;
+    const halfSin: number = sinBinary64(half);
+    const halfCos: number = cosBinary64(half);
+    if (singleCentered) {
+      const y: number = feet[0]!.height;
+      return {
+        pose,
+        feet,
+        y,
+        up: UP_LEVEL,
+        placed: Float64Array.of(pose.x, y, pose.z, 0, halfSin, 0, halfCos),
+        breach,
+      };
+    }
 
     let mean: number = 0, alongX: number = 0, alongZ: number = 0;
-    for (const [index, { height }] of feet.entries()) {
+    for (let index: number = 0; index < feet.length; ++index) {
+      const height: number = feet[index]!.height;
       mean += height / feet.length;
       alongX += (contacts[index]!.x - middleX) * height;
       alongZ += (contacts[index]!.z - middleZ) * height;
@@ -178,11 +204,21 @@ export function prepareRouteBody(
     const leanX: number = inverseXX * alongX + inverseXZ * alongZ;
     const leanZ: number = inverseXZ * alongX + inverseZZ * alongZ;
     const y: number = mean - leanX * middleX - leanZ * middleZ;
-    for (const [index, { height }] of feet.entries()) {
+    for (let index: number = 0; index < feet.length; ++index) {
       const off: number = Math.abs(
-        height - y - leanX * contacts[index]!.x - leanZ * contacts[index]!.z,
+        feet[index]!.height - y - leanX * contacts[index]!.x - leanZ * contacts[index]!.z,
       );
       miss("step", off - step, off, step);
+    }
+    if (leanX === 0 && leanZ === 0) {
+      return {
+        pose,
+        feet,
+        y,
+        up: UP_LEVEL,
+        placed: Float64Array.of(pose.x, y, pose.z, 0, halfSin, 0, halfCos),
+        breach,
+      };
     }
     const riseX: number = leanX * cos +
       leanZ * sin, riseZ: number = leanZ * cos -
@@ -195,10 +231,9 @@ export function prepareRouteBody(
     };
     // The shortest turn from +Y to the normal, after the heading.
     const size: number = hypotBinary64(up.z, up.x, 1 + up.y);
-    const half: number = pose.heading / 2;
     const { x: qx, y: qy, z: qz, w: qw }: IAutoMovieQuaternion = multiply(
       { x: up.z / size, y: 0, z: -up.x / size, w: (1 + up.y) / size },
-      { x: 0, y: sinBinary64(half), z: 0, w: cosBinary64(half) },
+      { x: 0, y: halfSin, z: 0, w: halfCos },
     );
     return {
       pose,
@@ -215,6 +250,9 @@ export function prepareRouteBody(
     }
   }
 }
+
+/** Level unit normal for flat or single-contact stands. */
+const UP_LEVEL: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** Greatest angle between a way and the one way of a ground, degrees. */
 const ASIDE: number = 90;
