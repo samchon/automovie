@@ -33,26 +33,47 @@ export function fitContactPlaces(
   holds: readonly IAutoMovieDirections[],
 ): readonly IClipHold[] {
   const found: IClipHold[] = [];
+  const frameCount: number = frames.length;
   for (const group of groupClipSpans(touches, spans)) {
-    const samples: readonly ISample[] = group.flatMap((span) => {
+    const samplesBySpan: Map<number, ISample[]> = new Map();
+    const samples: ISample[] = [];
+    for (const span of group) {
       const { start, end } = spans[span]!.during;
-      const inside: readonly number[] = frames.flatMap(
-        ({ time }, frame) => (time >= start && time <= end ? [frame] : []),
-      );
-      return inside.map((frame, index) => ({
-        span,
-        frame,
-        weight: (frames[inside[index + 1] ?? frame]!.time - frames[inside[index - 1] ?? frame]!.time) / 2,
-      }));
-    });
+      // Binary-search the sorted frame timestamps for `[start, end]`.
+      let low: number = 0;
+      let high: number = frameCount;
+      while (low < high) {
+        const mid: number = (low + high) >> 1;
+        if (frames[mid]!.time < start) low = mid + 1;
+        else high = mid;
+      }
+      const first: number = low;
+      let last: number = first;
+      while (last < frameCount && frames[last]!.time <= end) ++last;
+      const ownList: ISample[] = [];
+      for (let frame: number = first; frame < last; ++frame) {
+        const prevFrame: number = frame > first ? frame - 1 : frame;
+        const nextFrame: number = frame + 1 < last ? frame + 1 : frame;
+        const sample: ISample = {
+          span,
+          frame,
+          weight: (frames[nextFrame]!.time - frames[prevFrame]!.time) / 2,
+        };
+        ownList.push(sample);
+        samples.push(sample);
+      }
+      samplesBySpan.set(span, ownList);
+    }
     const at = ({ span, frame }: ISample): IAutoMovieRigidTransform => seen[spans[span]!.contact]![frame]!;
     const layout: IClipLayout = layClipSites(
       group.map((span) => touches[spans[span]!.contact]!),
       at(samples[0]!).rotation,
     );
-    const site = ({ span }: ISample): IAutoMovieVector3 => layout.places[group.indexOf(
-      span,
-    )]!;
+    const spanOrder: Map<number, number> = new Map(
+      group.map((span, order) => [span, order]),
+    );
+    const site = ({ span }: ISample): IAutoMovieVector3 =>
+      layout.places[spanOrder.get(span)!]!;
 
     const whole: number = samples.reduce((sum, { weight }) => sum + weight, 0);
     const mean = (read: (sample: ISample) => number): number => samples.reduce((
@@ -89,7 +110,7 @@ export function fitContactPlaces(
     group.forEach((span, order) => {
       const gx: number = layout.places[order]!.x - ownX;
       const gz: number = layout.places[order]!.z - ownZ;
-      const own: readonly ISample[] = samples.filter((sample) => sample.span === span);
+      const own: readonly ISample[] = samplesBySpan.get(span)!;
       const time: number = own.reduce((sum, { weight }) => sum + weight, 0);
       const place: IAutoMovieVector3 = {
         x: x + gx * M.cos(angle) - gz * M.sin(angle),

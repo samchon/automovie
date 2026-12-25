@@ -1,3 +1,5 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+
 import type { ISplinePoint } from "./ISplinePoint";
 import type { IWayPart } from "./IWayPart";
 import type { IWayPoint } from "./IWayPoint";
@@ -14,6 +16,7 @@ import { roundPoints } from "./roundPoints";
  * A point with a round is moved within it first. The ends of the way, its corners and its
  * stands keep their values.
  *
+ * @reference [ajian-motion](https://github.com/Ajian-Motion/ajian-motion): shape-limited Hermite and endpoint secant slopes.
  * @param same Whether two values are one, so that only rest can be between them.
  */
 export function joinPoints(
@@ -22,6 +25,7 @@ export function joinPoints(
   same: (a: readonly number[], b: readonly number[]) => boolean,
 ): IWayPart {
   const last: number = points.length - 1;
+  const width: number = points[0]!.value.length;
   const rest: readonly number[] = points[0]!.value.map(() => 0);
   const slopes: (readonly number[] | null)[] = points.map(({ slope }) => slope);
   const cuts: Set<number> = new Set([0, last]);
@@ -58,7 +62,8 @@ export function joinPoints(
     );
     const hard: Map<number, readonly number[]> = new Map();
     let part: IWayPart | null = null;
-    while (!part) {
+    // Run at most 2 global spline solves, then locally clamp any remaining steep Hermite slopes in O(P).
+    for (let pass: number = 0; !part; ++pass) {
       const fitted: IWayPart = fitSpline(
         points.slice(from, to + 1).map((point, index): ISplinePoint => {
           const stated: ISplinePoint["slope"] = slopes[from + index]!;
@@ -75,37 +80,134 @@ export function joinPoints(
         part = fitted;
         break;
       }
-      // One more slope is held in each round, so there are no more rounds than points.
       const found: number = hard.size;
+      let piece: number = 0;
       for (let index: number = from + 1; index < to; ++index) {
+        const targetAt: number = points[index]!.at;
+        while (piece < fitted.times.length && fitted.times[piece]! < targetAt)
+          ++piece;
         if (slopes[index] || hard.has(index)) continue;
-        const piece: number = fitted.times.indexOf(points[index]!.at);
         const slope: readonly number[] = rest.map(
-          (_, c) => fitted.coefficients[4 * (rest.length * piece + c) + 1]!,
+          (_, c) => fitted.coefficients[4 * (width * piece + c) + 1]!,
         );
-        let share: number = 1;
-        for (const near of [index - 1, index]) {
-          const [a, b] = [placed[near - from]!, placed[near + 1 - from]!];
-          const way: readonly number[] = b.map((value, c) => value - a[c]!);
-          const along: number = way.reduce(
-            (sum, value, c) => sum + value * slope[c]!,
-            0,
-          );
-          const most: number = (STEEPEST *
-            way.reduce((sum, value) => sum + value * value, 0)) /
-            (points[near +
-            1]!.at -
-            points[near]!.at);
-          if (along > most) share = Math.min(share, most / along);
-        }
+        const share: number = slopeShare(points, placed, from, index, slope);
         if (share < 1) hard.set(index, slope.map((value) => share * value));
       }
-      if (hard.size === found) part = fitted;
+      if (hard.size === found) {
+        part = fitted;
+      } else if (pass >= 1) {
+        // Clamp any remaining over-steep slopes directly via local Hermite piece assembly in O(P).
+        part = assembleClampedHermite(fitted, points, placed, slopes, hard, from, to, width);
+      }
     }
     times.push(...part.times.slice(1));
     coefficients.push(...part.coefficients);
   }
   return { times, coefficients };
+}
+
+/** Maximum scale factor in `(0, 1]` keeping `slope` within `STEEPEST` times both adjacent secants. */
+function slopeShare(
+  points: readonly IWayPoint[],
+  placed: readonly (readonly number[])[],
+  from: number,
+  index: number,
+  slope: readonly number[],
+): number {
+  let share: number = 1;
+  for (const near of [index - 1, index]) {
+    const a: readonly number[] = placed[near - from]!;
+    const b: readonly number[] = placed[near + 1 - from]!;
+    let along: number = 0;
+    let distSq: number = 0;
+    for (let c: number = 0; c < slope.length; ++c) {
+      const diff: number = b[c]! - a[c]!;
+      along += diff * slope[c]!;
+      distSq += diff * diff;
+    }
+    const most: number =
+      (STEEPEST * distSq) / (points[near + 1]!.at - points[near]!.at);
+    if (along > most) share = Math.min(share, most / along);
+  }
+  return share;
+}
+
+/**
+ * Rebuild Hermite cubic pieces in O(P) using the already-solved spline slopes clamped by `hard`,
+ * avoiding further O(P^2) global tridiagonal spline re-solves.
+ */
+function assembleClampedHermite(
+  fitted: IWayPart,
+  points: readonly IWayPoint[],
+  placed: readonly (readonly number[])[],
+  slopes: readonly (readonly number[] | null)[],
+  hard: ReadonlyMap<number, readonly number[]>,
+  from: number,
+  to: number,
+  width: number,
+): IWayPart {
+  const knotCount: number = fitted.times.length;
+  const pieceCount: number = knotCount - 1;
+  const knotValues: (readonly number[])[] = new Array(knotCount);
+  const knotSlopes: (readonly number[])[] = new Array(knotCount);
+  for (let k: number = 0; k < pieceCount; ++k) {
+    const vals: number[] = new Array(width);
+    const slps: number[] = new Array(width);
+    for (let c: number = 0; c < width; ++c) {
+      const base: number = 4 * (width * k + c);
+      vals[c] = fitted.coefficients[base]!;
+      slps[c] = fitted.coefficients[base + 1]!;
+    }
+    knotValues[k] = vals;
+    knotSlopes[k] = slps;
+  }
+  // End knot value & slope from last piece evaluated at its end.
+  {
+    const lastPiece: number = pieceCount - 1;
+    const len: number = fitted.times[knotCount - 1]! - fitted.times[lastPiece]!;
+    const vals: number[] = new Array(width);
+    const slps: number[] = new Array(width);
+    for (let c: number = 0; c < width; ++c) {
+      const base: number = 4 * (width * lastPiece + c);
+      vals[c] = Cubic.cubicValue(fitted.coefficients, base, len);
+      slps[c] = Cubic.cubicRate(fitted.coefficients, base, len);
+    }
+    knotValues[knotCount - 1] = vals;
+    knotSlopes[knotCount - 1] = slps;
+  }
+  // Overwrite slopes at every original interior point that has a clamped `hard` slope or exceeds STEEPEST.
+  let piece: number = 0;
+  for (let index: number = from + 1; index < to; ++index) {
+    const targetAt: number = points[index]!.at;
+    while (piece < knotCount && fitted.times[piece]! < targetAt) ++piece;
+    const clamped: readonly number[] | undefined = hard.get(index);
+    if (clamped !== undefined) {
+      knotSlopes[piece] = clamped;
+    } else if (!slopes[index]) {
+      const current: readonly number[] = knotSlopes[piece]!;
+      const share: number = slopeShare(points, placed, from, index, current);
+      if (share < 1) knotSlopes[piece] = current.map((v) => share * v);
+    }
+  }
+  const coefficients: Float64Array = new Float64Array(4 * width * pieceCount);
+  for (let k: number = 0; k < pieceCount; ++k) {
+    const len: number = fitted.times[k + 1]! - fitted.times[k]!;
+    const v0: readonly number[] = knotValues[k]!;
+    const s0: readonly number[] = knotSlopes[k]!;
+    const v1: readonly number[] = knotValues[k + 1]!;
+    const s1: readonly number[] = knotSlopes[k + 1]!;
+    for (let c: number = 0; c < width; ++c)
+      Cubic.writeCubicPiece(
+        coefficients,
+        4 * (width * k + c),
+        len,
+        v0[c]!,
+        s0[c]!,
+        v1[c]!,
+        s1[c]!,
+      );
+  }
+  return { times: fitted.times, coefficients: [...coefficients] };
 }
 
 /** Slope over the mean one from which a cubic between two values turns back. */

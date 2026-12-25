@@ -38,6 +38,7 @@ export function sampleClip(
   let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({
     frame: read(time, jumps),
     middle: null,
+    dirty: true,
   }));
   for (;;) {
     const frames: readonly IClipFrame[] = stretches.map(({ frame }) => frame);
@@ -49,25 +50,37 @@ export function sampleClip(
       return known;
     };
     const next: IStretch[] = [];
+    // Track which indices in `next` had a neighbouring split so only split-adjacent stretches re-test.
+    let splitPrev: boolean = false;
     stretches.forEach((stretch, index) => {
       const { frame } = stretch;
       const to: IClipFrame | undefined = frames[index + 1];
       const half: number = to ? (to.time - frame.time) / 2 : 0;
       if (!to || frame.jumps || half < error.time) {
-        next.push(stretch);
+        next.push({ frame, middle: stretch.middle, dirty: false });
+        splitPrev = false;
+        return;
+      }
+      if (!stretch.dirty) {
+        next.push({ frame, middle: stretch.middle, dirty: splitPrev });
+        splitPrev = false;
         return;
       }
       stretch.middle ??= read(frame.time + half, false);
       if (
         !differs(links, numbers, frame, rate(index), stretch.middle, to, rate(index + 1), error)
       ) {
-        next.push(stretch);
+        next.push({ frame, middle: stretch.middle, dirty: splitPrev });
+        splitPrev = false;
         return;
       }
+      // Splitting invalidates this stretch's two children plus its immediate left and right neighbours.
+      if (next.length > 0) next[next.length - 1]!.dirty = true;
       next.push(
-        { frame, middle: null },
-        { frame: stretch.middle, middle: null },
+        { frame, middle: null, dirty: true },
+        { frame: stretch.middle, middle: null, dirty: true },
       );
+      splitPrev = true;
     });
     if (next.length === stretches.length) return frames;
     stretches = next;
@@ -78,6 +91,7 @@ export function sampleClip(
 interface IStretch {
   readonly frame: IClipFrame;
   middle: IClipFrame | null;
+  dirty: boolean;
 }
 
 /** Whether the cubics between two samples miss the one in their middle. */

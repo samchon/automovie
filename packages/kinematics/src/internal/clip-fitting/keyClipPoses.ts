@@ -1,4 +1,13 @@
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type { IAutoMovieResolvedRig } from "@automovie/interface";
+
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipKeys } from "./IClipKeys";
 import type { IClipPose } from "./IClipPose";
@@ -8,6 +17,8 @@ import { findRigCoordinates } from "./findRigCoordinates";
 import { joinClipPoses } from "./joinClipPoses";
 import { measurePoseRate } from "./measurePoseRate";
 import { reduceClipKeys } from "./reduceClipKeys";
+
+const RAD_PER_DEG: number = Math.PI / 180;
 
 /**
  * Keep the fewest samples whose cubics hold every joint, site and attitude within the
@@ -35,6 +46,25 @@ export function keyClipPoses(
     coordinate: findRigCoordinates(rig, { of: to })!.coordinates[0]!,
     error,
   }));
+  // Precompute downstream lever-arm upper bounds per link so smooth spans skip full FK sweeps.
+  const reachFromLink: Float64Array = computeDownstreamReach(rig);
+  const rootReach: number = reachFromLink[0]!;
+  const coordCount: number = rig.coordinates.length;
+  const coordLever: Float64Array = new Float64Array(coordCount);
+  const coordIsTurn: Uint8Array = new Uint8Array(coordCount);
+  for (let c: number = 0; c < coordCount; ++c) {
+    const info = rig.coordinates[c]!;
+    if (info.unit === "deg") {
+      coordIsTurn[c] = 1;
+      coordLever[c] = reachFromLink[info.link]! * RAD_PER_DEG;
+    } else {
+      coordIsTurn[c] = 0;
+      coordLever[c] = 1;
+    }
+  }
+  const halfDistTol: number = 0.5 * tolerance.distance;
+  const halfAngleTol: number = 0.5 * tolerance.angle;
+
   const measure = (
     from: number,
     to: number,
@@ -50,12 +80,38 @@ export function keyClipPoses(
       frames[to]!.time - start,
       frames[at]!.time - start,
     );
+    const ref: IClipPose = poses[at]!;
+    let channel: number = 0;
+    for (let i: number = 0; i < channels.length; ++i) {
+      const { coordinate, error } = channels[i]!;
+      const err: number = Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) / error;
+      if (err > channel) channel = err;
+    }
+    // Cheap sound Lipschitz upper bound before full FK sweep.
+    const rootDist: number = V.distance(
+      vectorAt(pose.root, 0),
+      vectorAt(ref.root, 0),
+    );
+    const rootAngleRad: number = Q.angle(
+      quaternionAt(pose.root, 3),
+      quaternionAt(ref.root, 3),
+    );
+    let boundAngleDeg: number = M.degrees(rootAngleRad);
+    let boundDist: number = rootDist + rootAngleRad * rootReach;
+    if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol) {
+      for (let c: number = 0; c < coordCount; ++c) {
+        const diff: number = Math.abs(pose.values[c]! - ref.values[c]!);
+        if (diff === 0) continue;
+        boundDist += diff * coordLever[c]!;
+        if (coordIsTurn[c] === 1) boundAngleDeg += diff;
+        if (boundDist > halfDistTol || boundAngleDeg > halfAngleTol) break;
+      }
+      if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol)
+        return { distance: boundDist, angle: boundAngleDeg, channel };
+    }
     return {
       ...compareClipPoses(rig, sweep(pose), bodies[at]!),
-      channel: Math.max(
-        0,
-        ...channels.map(({ coordinate, error }) => Math.abs(pose.values[coordinate]! - poses[at]!.values[coordinate]!) / error),
-      ),
+      channel,
     };
   };
   // The last reading of a key goes to the next key that is kept, so it is the error between both.
@@ -83,4 +139,25 @@ export function keyClipPoses(
     angle = Math.max(angle, known.angle);
   });
   return { kept, poses, rates, distance, angle };
+}
+
+/** Upper bound on distance from each link origin to any descendant link or site, metres. */
+function computeDownstreamReach(rig: IAutoMovieResolvedRig): Float64Array {
+  const count: number = rig.links.length;
+  const reach: Float64Array = new Float64Array(count);
+  for (let s: number = 0; s < rig.sites.length; ++s) {
+    const link: number = rig.sites[s]!.link;
+    if (link < 0) continue;
+    const on = rig.rig.sites![s]!.on;
+    const siteOff: number = on.type === "link" ? V.length(on.frame.position) : 0;
+    if (siteOff > reach[link]!) reach[link] = siteOff;
+  }
+  for (let l: number = count - 1; l > 0; --l) {
+    const { parent, joint } = rig.links[l]!;
+    if (parent < 0) continue;
+    const jointOff: number = V.length(rig.rig.joints![joint]!.frame.position);
+    const candidate: number = jointOff + reach[l]!;
+    if (candidate > reach[parent]!) reach[parent] = candidate;
+  }
+  return reach;
 }
