@@ -1,6 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 
 /** A ring of a wall's face against the clock, mirrored across `mirror` where the face is read from behind; `null` without an area. */
 export function faceRing(
@@ -12,6 +13,8 @@ export function faceRing(
     y,
   }));
   const area: number = measurePlanarArea(row);
-  if (!area) return null;
+  // The loops of a ring that crosses itself may cancel out in the sum.
+  if (!area && !partPlanarRegion({ outer: row }, "face").value.length)
+    return null;
   return area < 0 ? row.reverse() : row;
 }

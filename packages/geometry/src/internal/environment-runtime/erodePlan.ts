@@ -8,6 +8,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { planarRegionFailure } from "../planar-region/planarRegionFailure";
 
 /**
@@ -20,17 +21,29 @@ import { planarRegionFailure } from "../planar-region/planarRegionFailure";
  * Each border is moved first. Only where the moved borders turn round, cross or meet are the strips along
  * every edge subtracted, which is exact and slower.
  *
+ * A plan whose rings cross is taken in its parts. Who reads its statement tells that.
+ *
  * @reference [Clipper2](https://github.com/AngusJohnson/Clipper2): an offset is a union, and mitred corners
  */
 export function erodePlan(
   boundary: readonly IAutoMovieEnvironmentPlanPoint[], holes: readonly (readonly IAutoMovieEnvironmentPlanPoint[])[], distance: number,
-): { boundary: IAutoMovieEnvironmentPlanPoint[]; holes: IAutoMovieEnvironmentPlanPoint[][] }[] {
-  const plan: IAutoMoviePlanarRegion = {
-    outer: flat(boundary),
-    holes: holes.map(flat),
-  };
+): ReturnType<typeof lifted>[] {
+  const plan = partPlanarRegion(
+    { outer: flat(boundary), holes: holes.map(flat) },
+    "plan",
+  );
+  if (!plan.success && !plan.value.length)
+    throw new RangeError(plan.errors[0]!.reason);
+  return plan.value.flatMap((part) => erodePart(part, distance));
+}
+
+/** Take from a region without a fault what lies nearer to its border than a distance. */
+function erodePart(
+  plan: IAutoMoviePlanarRegion,
+  distance: number,
+): ReturnType<typeof lifted>[] {
   if (distance <= 0) return [lifted(plan)];
-  const rings: IEdge[][] = [plan.outer, ...plan.holes!].map((ring, i) =>
+  const rings: IEdge[][] = [plan.outer, ...(plan.holes ?? [])].map((ring, i) =>
     edgesOf(ring, i === 0 ? 1 : -1),
   );
   const moved: (IAutoMovieVector2[] | null)[] = rings.map(move);

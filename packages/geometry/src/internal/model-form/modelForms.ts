@@ -72,7 +72,7 @@ export function modelForms({ shape, physical }: {
       case "mesh":
       case "sheet":
       case "revolution":
-        return drawn([meshForm(shape, physical ? tell : undefined)]);
+        return drawn([meshForm(shape, physical ? tell : undefined, tell)]);
       case "blade":
         return { success: true, value: [bladeForm(shape)] };
       case "oval":
@@ -103,7 +103,7 @@ export function modelForms({ shape, physical }: {
           throw new RangeError("Find the size of a weighed extrusion before its construction");
         return shape.course && shape.depth === undefined
           ? drawn(coursedForms(shape, shape.course, tell))
-          : { success: true, value: extrudedForms(shape) };
+          : drawn(extrudedForms(shape, tell));
       case "loft":
         return drawn(loftForms(shape, tell));
       case "pattern": {

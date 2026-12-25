@@ -12,6 +12,7 @@ import { placeInRing } from "../planar-outline/placeInRing";
 import { ringsMeet } from "../planar-outline/ringsMeet";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
+import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 
 /**
@@ -37,7 +38,11 @@ export function prepareAreaCut(
   if (Math.abs(determinant) <= 8 * Number.EPSILON)
     throw new RangeError("An area cannot cut an element that stands on edge to it");
   const own: readonly Ring[] = [face.outer, ...(face.holes ?? [])];
-  const whole: number = doubledArea(face);
+  // A face that crosses itself is told where the element is built.
+  const whole: number = partPlanarRegion(face, "face").value.reduce(
+    (sum: number, part: IAutoMoviePlanarRegion): number => sum + doubledArea(part),
+    0,
+  );
   const perimeter: number = own.reduce(
     (total: number, ring: Ring): number =>
       ring.reduce((sum: number, p: IAutoMovieVector2, i: number): number => {
@@ -67,8 +72,10 @@ export function prepareAreaCut(
         return inPlanarRegion(face.outer[0]!, { outer, holes }) ? null : [];
       const cut: ReturnType<typeof combinePlanarRegions> =
         combinePlanarRegions([face], [{ outer, holes }], "intersection");
-      if (!cut.success) throw new FormFailure("model.pattern", cut.errors);
-      const left: number = cut.value.reduce((
+      const parts: readonly IAutoMoviePlanarRegion[] | null = cut.value;
+      if (parts === null)
+        throw new FormFailure("model.pattern", cut.success ? [] : cut.errors);
+      const left: number = parts.reduce((
         sum: number,
         part: IAutoMoviePlanarRegion,
       ): number => sum + doubledArea(part), 0);
@@ -76,7 +83,7 @@ export function prepareAreaCut(
       // both, which takes this much off the copy or leaves this much of it.
       const slack: number = 2 * planarRounding([...face.outer, ...outer], "x", "y") * perimeter;
       if (left <= slack) return [];
-      return whole - left <= slack ? null : cut.value;
+      return whole - left <= slack ? null : parts;
     },
   };
 

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
+import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { subtractPlanarRegions } from "../planar-region/subtractPlanarRegions";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
@@ -59,12 +60,13 @@ export function roomViews(
     const face = { outer: flat(outline), holes: holes.map(flat) };
     const closed = openings.length
       ? subtractPlanarRegions(face, openings.map((opening) => ({ outer: flat(opening.outline) })))
-      : { success: true as const, value: [face] };
-    if (!closed.success) {
-      tell(new EnvironmentFault([], `The openings of ${id} cannot be cut out, so no view reads it: ${closed.errors[0]!.reason}`));
+      : partPlanarRegion(face, id);
+    // Rings that cross are told where the building states them, and their parts are read.
+    if (!closed.success && !closed.value?.length) {
+      tell(new EnvironmentFault([], `No view reads ${id}, of which nothing can be bounded: ${closed.errors[0]!.reason}`));
       continue;
     }
-    for (const region of closed.value) {
+    for (const region of closed.value ?? []) {
       const filled = triangulateRegion(region.outer, region.holes ?? [], id);
       if (!filled.success) {
         tell(new EnvironmentFault([], `A part of ${id} has no triangles, so no view reads it: ${filled.errors[0]!.reason}`));

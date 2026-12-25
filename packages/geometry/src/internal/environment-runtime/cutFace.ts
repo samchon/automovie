@@ -3,7 +3,11 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { faceRectangle } from "./faceRectangle";
 
-/** The parts of a ring that lie within a wall's face, each against the clock. */
+/**
+ * The parts of a ring that lie within a wall's face, each against the clock.
+ *
+ * Either ring may cross itself. Who reads its statement tells that.
+ */
 export function cutFace(
   face: readonly IAutoMovieVector2[],
   ring: readonly IAutoMovieVector2[],
@@ -28,6 +32,7 @@ export function cutFace(
     [{ outer: [...ring] }],
     "intersection",
   );
-  if (!cut.success) throw new RangeError(cut.errors[0]!.reason);
-  return cut.value.map(({ outer }) => [...outer]);
+  if (!cut.success && cut.value === null)
+    throw new RangeError(cut.errors[0]!.reason);
+  return (cut.value ?? []).map(({ outer }) => [...outer]);
 }

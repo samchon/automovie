@@ -17,13 +17,15 @@ import { planPieces } from "./planPieces";
  * @param outline Its corners in order round it, in the plane across the way.
  * @param segments Straight lengths of every span of the path, or the fewest that keep
  *   the outline on its course.
+ * @param tell Hears of an outline that crosses itself, whose parts are then built.
  */
 export function carrierRun(
   table: ISpatialPathTable, outline: readonly IAutoMovieVector2[], from: number, to: number,
   segments: number = trackSegments(table, outline),
+  tell?: (reason: string) => void,
 ): IModelForm[] {
   const parts: IAutoMovieVector3[][] = planPieces(
-    outline.map(({ x, y }) => ({ x, y: 0, z: y })),
+    outline.map(({ x, y }) => ({ x, y: 0, z: y })), [], "section", tell,
   );
   const ring = ({ locate }: ICourseLine.IPlace): IAutoMovieVector3[][] =>
     parts.map((part) => part.map(({ x, z }) => locate({ x, y: z })));

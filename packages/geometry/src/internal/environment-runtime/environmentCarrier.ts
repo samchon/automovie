@@ -136,8 +136,9 @@ export function environmentCarrier(
       const counted: boolean = segments === undefined || Number.isSafeInteger(segments) && segments > 0 && segments <= 0xffffffff;
       if (!counted)
         report(new EnvironmentFault([...field, "sections", section.id, "segments"], "Expected a positive whole count"));
-      build([id, section.id], section.finish, section.outlines.flatMap((outline) =>
-        carrierRun(table, outline, 0, length, counted ? segments : undefined)));
+      build([id, section.id], section.finish, section.outlines.flatMap((outline, i) =>
+        carrierRun(table, outline, 0, length, counted ? segments : undefined, (reason) =>
+          fail(["sections", section.id, "outlines", i], reason))));
     });
     if (casing) builder.attempt([...field, "casing"], () =>
       build([id, "walls"], body.casing!.finish, carrierWalls(body.casing!, casing.inner, casing.holes, 0, length)

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMoviePlanarRegion,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
@@ -13,12 +12,13 @@ import { combinePlanarRegions } from "./combinePlanarRegions";
  * An opening may cross or lie on the edge of the region, and openings may touch
  * or overlap. Returns the parts that stand, each ready to extrude, and one
  * warning for each two openings that share an area. A shared edge or corner is
- * no overlap.
+ * no overlap. Where a ring crosses itself or another one, the parts stand beside
+ * its fault, and overlaps are not looked for.
  */
 export function subtractPlanarRegions(
   region: IAutoMoviePlanarRegion,
   openings: readonly IAutoMoviePlanarRegion[],
-): IAutoMovieResult<IAutoMoviePlanarRegion[], IAutoMovieGeometryError, null> {
+): ReturnType<typeof combinePlanarRegions> {
   const cut: ReturnType<typeof combinePlanarRegions> = combinePlanarRegions(
     [region],
     openings,

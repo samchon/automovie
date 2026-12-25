@@ -369,6 +369,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "combinePlanarRegions",
     "measureTuplePlanarArea",
     "subtractPlanarRegions",
+    "triangulatePlanarParts",
     "triangulateRegion",
   ],
   AutoMovieGeometryPlanarIntersectionOperations: [
@@ -463,12 +464,12 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "numberRig",
     "pickRows",
     "placeLinks",
+    "prepareJointValues",
     "prepareRigFollowing",
     "prepareRigPoser",
     "prepareShapeWeights",
     "prepareWholeRig",
     "readAxisTurns",
-    "readJointValues",
     "settleRigValues",
   ],
   AutoMovieGeometryRigRoomOperations: [

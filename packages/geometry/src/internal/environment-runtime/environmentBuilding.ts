@@ -14,6 +14,7 @@ import type {
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { pathNode } from "../path-tree/pathNode";
+import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { subtractPlanarRegions } from "../planar-region/subtractPlanarRegions";
 import {
   prepareCompose,
@@ -134,7 +135,11 @@ export function environmentBuilding(
       ) => ({ ...p, y })));
       // Architectural stations measure clearance from wall centrelines.
       // Walkable patches and furniture still use the inset floor.
-      const cells = roomCells(local, rings.map((ring) => ring.map((p) => ({ ...p, y }))), level.height, frame);
+      let crossed: boolean = false;
+      const cells = roomCells(local, rings.map((ring) => ring.map((p) => ({ ...p, y }))), level.height, frame, (reason) => {
+        crossed = true;
+        report(new EnvironmentFault([...field, "rooms", room], reason));
+      });
       const surfaces: string[] = [];
       layer.spaces.push({ id: local, kind: "room", parent: owner, cells, surfaces });
       const lower: V[][] = flights.filter((f) => f.to === local).map((f) => f.cut);
@@ -160,7 +165,8 @@ export function environmentBuilding(
       for (const side of level.open ? ["floor"] as const : ["floor", "ceiling"] as const) {
         const holes = [...rings.slice(1), ...(side === "floor" ? lower : upper)];
         solid([...key, side], side, local, world(environmentFrame({ x: 0, y: side === "floor" ? y - slab : y + level.height, z: 0 })),
-          { type: "polygon", vertices: rings[0]!, holes }, slab, side === "floor" ? floor : body.finish);
+          { type: "polygon", vertices: rings[0]!, holes }, slab, side === "floor" ? floor : body.finish,
+          crossed ? undefined : (reason) => report(new EnvironmentFault([...field, "rooms", room], reason)));
       }
     });
     // The faces toward the room, whose outer rings run against the clock from above.
@@ -317,6 +323,9 @@ export function environmentBuilding(
         report(new EnvironmentFault([...at, "outline"], "The outline of an opening needs an area"));
       const ring: readonly IAutoMovieVector2[] = (shape ?? rect(-width / 2, width / 2, 0, height)).map((p) =>
         ({ x: across + p.x, y: bottom + p.y }));
+      const parted = partPlanarRegion({ outer: ring }, opening.id);
+      if (shape && !parted.success)
+        report(new EnvironmentFault([...at, "outline"], parted.errors[0]!.reason));
       const onto = (run: number): IAutoMovieVector2[] => ring.map((p) => ({ x: p.x - starts[run]!, y: p.y }));
       const excess: number = Math.max(...ring.map((p, i) => {
         const run: number = runAt(p.x);
@@ -421,12 +430,17 @@ export function environmentBuilding(
       const { left, right, bottom: foot, top: head, exact } = faceRectangle(wall.outline);
       if (!exact || group.some((cut) => !cut.exact)) {
         const whole: IAutoMoviePlanarRegion = { outer: [...wall.outline] };
-        const rest = group.length
-          ? subtractPlanarRegions(whole, group.map(({ ring }) => ({ outer: [...ring] })))
-          : { success: true as const, value: [whole] };
-        if (!rest.success)
-          report(new EnvironmentFault([...field, "walls", index], "The openings cannot be cut out of the wall: " + rest.errors[0]!.reason));
-        for (const region of rest.success ? rest.value : [whole]) piece(region);
+        const own = partPlanarRegion(whole, "wall " + index);
+        if (!own.success)
+          report(new EnvironmentFault([...field, "walls", index], own.errors[0]!.reason));
+        for (const stands of own.value) {
+          const rest = group.length
+            ? subtractPlanarRegions(stands, group.map(({ ring }) => ({ outer: [...ring] })))
+            : { success: true as const, value: [stands] };
+          if (!rest.success)
+            report(new EnvironmentFault([...field, "walls", index], "The openings cannot be cut out of the wall: " + rest.errors[0]!.reason));
+          for (const region of rest.value ?? [stands]) piece(region);
+        }
         continue;
       }
       const ends: number[] = [...new Set([left, right, ...group.flatMap((
@@ -494,9 +508,10 @@ export function environmentBuilding(
   };
 
   function solid(path: Path, kind: string, space: string | null, frame: IAutoMovieRigidTransform,
-    outline: IAutoMovieEnvironmentOutline, height: number, finish: IAutoMovieEnvironmentFinish): void {
+    outline: IAutoMovieEnvironmentOutline, height: number, finish: IAutoMovieEnvironmentFinish,
+    tell?: (reason: string) => void): void {
     if (height)
-      raise(path, kind, space, frame, finish, (key) => environmentMass(key, { type: "mass", height, outline, finish }));
+      raise(path, kind, space, frame, finish, (key) => environmentMass(key, { type: "mass", height, outline, finish }, tell));
   }
 
   /** Build a solid and enter it in the layer. */

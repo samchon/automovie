@@ -11,8 +11,10 @@ import { prepareAxisAngle } from "../rotation/quaternion";
 import { environmentFrame } from "./environmentFrame";
 import { environmentSolid } from "./environmentSolid";
 
+/** @param tell Hears of an outline that crosses itself or a hole, whose parts then stand. */
 export function environmentMass(
   id: string, { height, outline, finish }: IAutoMovieEnvironmentMass,
+  tell?: (reason: string) => void,
 ): ReturnType<typeof environmentSolid> {
   if (height <= 0)
     throw new RangeError("Expected positive construction thickness");
@@ -31,7 +33,7 @@ export function environmentMass(
       y: z,
     });
     forms = extrudedForms({ type: "extrusion", outer: outline.vertices.map(point), depth: height,
-      holes: (outline.holes ?? []).map((ring) => ring.map(point)) });
+      holes: (outline.holes ?? []).map((ring) => ring.map(point)) }, (_, reason) => tell?.(reason));
     frame =
       { position: { x: 0, y: height / 2, z: 0 }, rotation: prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) };
   }

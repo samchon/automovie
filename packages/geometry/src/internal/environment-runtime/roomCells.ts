@@ -8,7 +8,7 @@ import type {
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { planarCross } from "../planar-intersection/planarCross";
-import { triangulateRegion } from "../planar-region/triangulateRegion";
+import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { dot } from "../vectors/vector3/dot";
 
@@ -17,27 +17,36 @@ import { dot } from "../vectors/vector3/dot";
  *
  * @param rings The level outline of the room, in the space of its building.
  * @param frame Where the building stands.
+ * @param tell Hears of an outline that crosses itself, whose parts are then cells of their own.
  */
 export function roomCells(
   id: string, rings: IAutoMovieVector3[][], height: number, frame: IAutoMovieRigidTransform,
+  tell: (reason: string) => void,
 ): IAutoMovieConvexSpaceCell[] {
   const plan = (ring: IAutoMovieVector3[]): IAutoMovieVector2[] => ring.map(
     ({ x, z }) => ({ x, y: z }),
   );
-  const region = triangulateRegion(
+  const region = triangulatePlanarParts(
     plan(rings[0]!),
     rings.slice(1).map(plan),
     id,
   );
-  if (!region.success) throw new RangeError(region.errors[0]!.reason);
-  const { points, triangles } = region.value;
+  if (!region.success) {
+    const { reason } = region.errors[0]!;
+    if (!region.value.length) throw new RangeError(reason);
+    tell(reason);
+  }
   const floor: number = rings[0]![0]!.y;
-  if (rings.length === 1 && points.every((p, i) =>
-    planarCross(p, points[(i + 1) % points.length]!, points[(i + 2) % points.length]!) >= 0))
-    return [cell(points, 0)];
   const cells: IAutoMovieConvexSpaceCell[] = [];
-  for (let i: number = 0; i < triangles.length; i += 3)
-    cells.push(cell([points[triangles[i]!]!, points[triangles[i + 1]!]!, points[triangles[i + 2]!]!], i / 3));
+  for (const { points, rings: own, triangles } of region.value) {
+    if (own.length === 1 && points.every((p, i) =>
+      planarCross(p, points[(i + 1) % points.length]!, points[(i + 2) % points.length]!) >= 0)) {
+      cells.push(cell(points, cells.length));
+      continue;
+    }
+    for (let i: number = 0; i < triangles.length; i += 3)
+      cells.push(cell([points[triangles[i]!]!, points[triangles[i + 1]!]!, points[triangles[i + 2]!]!], cells.length));
+  }
   return cells;
 
   function cell(

@@ -108,7 +108,8 @@ export function environmentFurnishing(
   for (const area of body.keepClear ??
     []) builder.attempt([...field, "keepClear", area.id], () => {
     const { boundary, holes } = environmentOutline(area.outline, environmentFrame());
-    for (const ring of planPieces(boundary, holes, area.id)) {
+    for (const ring of planPieces(boundary, holes, area.id, (reason) =>
+      tell(new EnvironmentFault([...field, "keepClear", area.id, "outline"], reason)))) {
       if (!contained(ring)) tell(new EnvironmentFault([...field, "keepClear", area.id],
         'the area "' + area.id + '" reaches out of the room'));
       zones.push({ name: area.id, ring, bounds: bounds(ring) });

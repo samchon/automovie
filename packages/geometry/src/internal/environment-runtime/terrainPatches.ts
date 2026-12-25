@@ -12,6 +12,7 @@ import type {
 
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
+import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { subtractPlanarRegions } from "../planar-region/subtractPlanarRegions";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { multiply, rotateVector } from "../rotation/quaternion";
@@ -206,7 +207,7 @@ export function terrainPatches(
         left.push(d!);
       }, (reason) => tell(at, reason));
     const ring = [...right, ...left.reverse()];
-    const face = cut(TERRAIN_PIECES.streams + "/" + stream.id, ring, stream.finish);
+    const face = cut(TERRAIN_PIECES.streams + "/" + stream.id, ring, stream.finish, (reason) => tell(at, reason));
     for (const [i, point] of points.entries()) if (
       i && point.y > points[i - 1]!.y
     )
@@ -227,7 +228,7 @@ export function terrainPatches(
     const way = terrainWay(entry, path, points,
       (ring, plane) => { beds.push(...grade(path.id, ring, path.grade, 0, plane)); },
       (name, ring) => {
-        const face = cut(name, ring, path.finish ?? null);
+        const face = cut(name, ring, path.finish ?? null, (reason) => met.add(reason));
         if (!ring.every(inside))
           met.add("Path " + path.id + " leaves the parcel");
         for (const hole of features) if (meets(hole, face))
@@ -250,7 +251,8 @@ export function terrainPatches(
   each("regions", terrain.regions, (region, at) => {
     const name = TERRAIN_PIECES.regions + "/" + region.id;
     const area = environmentOutline(region.outline, frame);
-    const face: Face = { name, pieces: planPieces(area.boundary, area.holes, name), finish: region.finish };
+    const face: Face = { name, finish: region.finish,
+      pieces: planPieces(area.boundary, area.holes, name, (reason) => tell([...at, "outline"], reason)) };
     if (!area.boundary.every(inside)) tell(at, name + " leaves the parcel");
     for (const other of regions)
       if (meets(other, face)) tell(at, name + " overlaps " + other.name);
@@ -344,11 +346,12 @@ export function terrainPatches(
       planPieces(hole, [], name).some((other) => planOverlap(piece, other) > 0)));
     if (!cuts.length) return [{ name, ring, holes: inner, finish }];
     const left = subtractPlanarRegions({ outer: flat(ring), holes: inner.map(flat) }, cuts.map((hole) => ({ outer: flat(hole) })));
-    if (!left.success) {
+    // A ring that crosses itself is told where it is read.
+    if (!left.success && left.value === null) {
       tell(at, name + " cannot be cut around its holes and waters: " + left.errors[0]!.reason);
       return [{ name, ring, holes: inner, finish }];
     }
-    return left.value.map((region, i) => ({ name: i ? name + "/" + (i + 1) : name, finish,
+    return (left.value ?? []).map((region, i) => ({ name: i ? name + "/" + (i + 1) : name, finish,
       ring: deep(region.outer), holes: (region.holes ?? []).map(deep) }));
   }
 
@@ -365,6 +368,9 @@ export function terrainPatches(
     const area = environmentOutline(outline, base);
     if (area.holes.length)
       tell([...at, "outline"], "Use separate solid grading areas");
+    const plan = partPlanarRegion({ outer: area.boundary.map(({ x, z }) => ({ x, y: z })) }, String(at[1]));
+    if (!plan.success && plan.value.length)
+      tell([...at, "outline"], plan.errors[0]!.reason);
     return area.boundary;
   }
 
@@ -372,8 +378,9 @@ export function terrainPatches(
     name: string,
     ring: IAutoMovieVector3[],
     finish: IAutoMovieEnvironmentFinish | null,
+    crossed?: (reason: string) => void,
   ): Face {
-    return { name, pieces: planPieces(ring, [], name), finish };
+    return { name, pieces: planPieces(ring, [], name, crossed), finish };
   }
 
   /** Tell where a water has no ground under it. */

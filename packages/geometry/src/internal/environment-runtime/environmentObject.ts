@@ -1,5 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMovieEnvironmentObject, IAutoMovieSpace } from "@automovie/interface";
 
+import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { prepareCompose } from "../rigid-transforms/rigidTransform";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -50,8 +51,13 @@ export function environmentObject(
       else if (!model.joints.length) throw new EnvironmentFault([], `The site stands upright and bears nothing: ${ground.surface.id}`);
       builder.state.grounds.push(whole);
     }
-    for (const surface of surfaces) attempt([...at, "space", "surfaces", surface.id], () =>
-      lay({ surface, walkable: walkable.includes(surface.id) }));
+    for (const surface of surfaces) attempt([...at, "space", "surfaces", surface.id], () => {
+      const flat = (ring: readonly { x: number; z: number }[]) => ring.map(({ x, z }) => ({ x, y: z }));
+      const plan = partPlanarRegion({ outer: flat(surface.polygon), holes: (surface.holes ?? []).map(flat) }, surface.id);
+      if (!plan.success)
+        report(new EnvironmentFault([...at, "space", "surfaces", surface.id, "polygon"], plan.errors[0]!.reason));
+      lay({ surface, walkable: walkable.includes(surface.id) });
+    });
     for (const [i, name] of grounds.entries()) attempt([...at, "grounds", i], () => {
       const site = siteOf(name);
       const area = site ? supportArea(site) : null;

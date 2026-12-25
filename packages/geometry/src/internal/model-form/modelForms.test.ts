@@ -52,6 +52,25 @@ test("a reversed face through the origin cannot hide behind a positive signed vo
   assert.equal(result.value[0]!.volume, 0);
 });
 
+test("an outline that crosses itself is built in its parts and told once", (): void => {
+  // Two triangles of one square metre each, whose loops cancel out in the sum.
+  const outline: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x: 2, y: 2 }, { x: 2, y: 0 }, { x: 0, y: 2 }];
+  for (const shape of [{ type: "extrusion", outer: outline, depth: 2 }, { type: "sheet", outline }] as const) {
+    const result = modelForms({ shape, physical: true });
+    assert.ok(!result.success);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0]!.reason, /crosses itself between edge 0 and edge 2/u);
+    if (shape.type === "extrusion") {
+      assert.equal(result.value?.length, 2);
+      assert.ok(Math.abs(result.value.reduce((sum, form) => sum + form.volume, 0) - 4) < 1e-12);
+    } else {
+      const geometry = result.value![0]!.geometry;
+      assert.ok(geometry.type === "mesh");
+      assert.equal(geometry.mesh.indices?.length, 6);
+    }
+  }
+});
+
 test("the central opening of a square tube removes half-width squared from the section", (): void => {
   const forms: readonly IModelForm[] = build({ type: "tube", segments: 4,
     stations: [{ y: -1, outer: 2, inner: 1 }, { y: 1, outer: 2, inner: 1 }] });

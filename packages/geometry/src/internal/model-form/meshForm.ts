@@ -10,7 +10,7 @@ import { meshOf } from "../mesh-building/meshOf";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
-import { triangulateRegion } from "../planar-region/triangulateRegion";
+import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { identity } from "../rigid-transforms/transform/identity";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
@@ -22,28 +22,41 @@ import { outlinePoints } from "./outlinePoints";
  *
  * @param solid Tells why a mesh that should be a solid is only drawn. Absent, the form is
  *   a drawing.
+ * @param tell Hears of a sheet whose outline crosses itself or a hole, which is then drawn in
+ *   its parts.
  */
 export function meshForm(
   shape: Extract<IAutoMovieModelShape, { type: "sheet" | "mesh" | "revolution" }>,
   solid?: (field: string, reason: string) => void,
+  tell?: (field: string, reason: string) => void,
 ): IModelForm {
   const budget = { vertices: Math.floor(0xffffffff / 3), indices: 0xffffffff };
   let mesh: IAutoMovieMesh;
   if (shape.type === "mesh") mesh = shape.mesh;
   else if (shape.type === "sheet") {
-    const region = triangulateRegion(
+    const region = triangulatePlanarParts(
       outlinePoints(shape.outline),
       (shape.holes ?? []).map(outlinePoints),
       "sheet",
     );
-    if (!region.success) throw new FormFailure("model.sheet", region.errors);
+    if (!region.success) {
+      if (!region.value.length)
+        throw new FormFailure("model.sheet", region.errors);
+      const { path, reason } = region.errors[0]!;
+      tell?.(path.includes("holes") ? "holes" : "outline", reason);
+    }
     const p: number[] = [];
     const uv: number[] = [];
-    for (const { x, y } of region.value.points) {
-      p.push(x, y, 0);
-      uv.push(x, y);
+    const faces: number[] = [];
+    for (const { points, triangles } of region.value) {
+      const base: number = p.length / 3;
+      for (const { x, y } of points) {
+        p.push(x, y, 0);
+        uv.push(x, y);
+      }
+      for (const corner of triangles) faces.push(base + corner);
     }
-    mesh = meshOf(p, [...region.value.triangles], uv);
+    mesh = meshOf(p, faces, uv);
   } else {
     const surface = revolveProfile(shape, budget);
     if (!surface.success)
