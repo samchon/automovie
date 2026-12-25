@@ -14,9 +14,10 @@ import type { IAutoMovieStagingMeetingLaw } from "./IAutoMovieStagingMeetingLaw"
  *
  * It moves nothing by itself. Where two of these statements name the same two
  * solids at the same time, the later one in the staging counts. Without any, a
- * pair keeps the shared clearance, a loose thing meets others as `solid`, and
- * surfaces that a relation joins may touch where it joins them. A stated law counts
- * there too, so the depth of a hold is tested when one names it.
+ * pair keeps the shared clearance, two parts of one body keep what their rig states,
+ * a loose thing meets others as `solid`, and surfaces that a relation joins may touch
+ * where it joins them. A stated law counts there too, so the depth of a hold is tested
+ * when one names it.
  */
 export interface IAutoMovieStagingMeeting extends IAutoMovieCompilerNode {
   /** The variant. */
