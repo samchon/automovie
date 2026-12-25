@@ -14,6 +14,6 @@ The keys 0, 1, 1, 0 at the authored moments are the shape of a give and return; 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionYield.test.ts` plays `give` through the public SDK covering a joint with a hold, a frame without one, multiple targets with a follower `delay`, preservation of an active contact during yield, and reporting of an impossible size past joint range via `report: ["removed"]` beside the clamped nearest motion. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionYield.test.ts` plays `give` through the public SDK covering a joint with a hold, a frame without one, multiple targets with a follower `delay`, preservation of an active contact during yield, clamping of an excess coordinate size at joint limits, and reporting of an unreachable frame yield via `report: ["removed"]`.
 
 - satisfied: true

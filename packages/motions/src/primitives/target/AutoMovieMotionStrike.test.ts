@@ -253,7 +253,7 @@ describe("Something that is met with speed", (): void => {
       statements: [AutoMovieMotionStrike.strike({
         id: "blow", from: STAGE_START, end: tip, target: worldAt(target),
         hold: { turnY: { type: "held", value: 0 } },
-        approach: { pace: { type: "eased", peak: 0.25 } },
+        approach: { pace: { type: "eased", peak: 0.35 } },
         speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
         between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" },
         preparation: 0.5, delivery: 0.5, finish: 0.3, ...alone,
@@ -264,7 +264,7 @@ describe("Something that is met with speed", (): void => {
       statements: [AutoMovieMotionStrike.strike({
         id: "blow", from: STAGE_START, end: tip, target: worldAt(target),
         hold: { turnY: { type: "held", value: 0 } },
-        approach: { pace: { type: "eased", peak: 0.75 } },
+        approach: { pace: { type: "eased", peak: 0.65 } },
         speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
         between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" },
         preparation: 0.5, delivery: 0.5, finish: 0.3, ...alone,
@@ -277,12 +277,14 @@ describe("Something that is met with speed", (): void => {
 
   test("swing covers finite holds, hold, approach, speed, second body, and unkept grip finding", (): void => {
     const start: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const clubStart: IAutoMovieVector3 = { x: start.x, y: start.y - 0.05, z: start.z };
+    const topClear = { type: "offset" as const, from: onPart("club", "top"), by: { position: { x: 0, y: 0.02, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
     const target: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
     const played = playActs({
       seconds: 2,
       bodies: [
         placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad"),
-        placeBox({ id: "club", half: small, mass: 0.5, at: start }),
+        placeBox({ id: "club", half: small, mass: 0.5, at: clubStart }),
       ],
       statements: [AutoMovieMotionStrike.swing({
         id: "blow", from: STAGE_START, end: onPart("club", "middle"), target: worldAt(target),
@@ -293,7 +295,7 @@ describe("Something that is met with speed", (): void => {
         between: { a: { bodies: ["club"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
         preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
         holds: { type: "instant", id: "blow/contact" },
-        grips: [{ a: tip, b: onPart("club", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+        grips: [{ a: tip, b: topClear, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
       })],
     });
     assertNear(distanceOf(played.frame("club", "middle", 0.9).position, target), 0, "club meets target");
@@ -407,25 +409,41 @@ describe("Something that is met with speed", (): void => {
     assertNear(placeSent.second("flies/end"), 1.4, "place send ends at arrival");
     assertNear(distanceOf(placeSent.frame("ball", "middle", 1.4).position, landAt), 0, "sent thing reached target place", 0.02);
 
-    // Speed with angular velocity & turnTolerance.
+    // Speed with angular velocity & turnTolerance after a strike off the tee.
     const spinSent = playActs({
-      seconds: 1.5, gravity: 0,
-      bodies: [placeBox({ id: "ball", half: small, mass: 0.2, at: middle })],
-      statements: [AutoMovieMotionStrike.send({
-        id: "spins", from: STAGE_START, thing: onPart("ball", "middle"),
-        leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 1 }, angular: { x: 0, y: 120, z: 0 } }, speedTolerance: 0.05, turnTolerance: 5 },
-      })],
+      seconds: 2, gravity: 0,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeBox({ id: "ball", half: small, mass: 0.2, at: middle }),
+        placeBox({ id: "tee", half: { x: 0.02, y: 0.335, z: 0.02 }, mass: null, at: { ...middle, y: 0.335 } }),
+      ],
+      statements: [
+        AutoMovieMotionContact.rest({ id: "lies", from: STAGE_START, a: onPart("tee", "top"), b: onPart("ball", "bottom"), lasts: { type: "instant", id: "blow/contact" }, stance: UNSTATED }),
+        AutoMovieMotionStrike.strike({
+          id: "blow", from: STAGE_START, end: tip, target: worldAt({ ...middle, z: middle.z - small.z }), speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+          between: { a: ARM, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
+        }),
+        AutoMovieMotionStrike.send({
+          id: "spins", from: { type: "instant", id: "blow/contact" }, thing: onPart("ball", "middle"),
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 1 }, angular: { x: 0, y: 120, z: 0 } }, speedTolerance: 0.05, turnTolerance: 5 },
+        }),
+      ],
     });
-    assertNear(spinSent.frame("ball", "middle", 0.5).position.z, middle.z + 0.5, "linear speed met", 0.03);
+    assertNear(spinSent.frame("ball", "middle", 1.4).position.z, middle.z + 0.5, "linear speed met", 0.03);
+    const { rotation: spinRot } = spinSent.frame("ball", "middle", 1.4);
+    assertNear((2 * Math.acos(Math.min(1, Math.abs(spinRot.w))) * 180) / Math.PI, 60, "angular speed met", 5);
 
-    // Fixed immobile ball cannot leave with 5 m/s -> reports a finding.
+    // A ball held pinned to world cannot leave at 5 m/s -> reports an unmet leavesWith finding.
     const missed = drawActs({
       seconds: 1, gravity: 0,
-      bodies: [placeBox({ id: "fixedBall", half: small, mass: null, at: middle })],
-      statements: [AutoMovieMotionStrike.send({
-        id: "stuck", from: STAGE_START, thing: onPart("fixedBall", "middle"),
-        leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 5 } }, speedTolerance: 0.05 },
-      })],
+      bodies: [placeBox({ id: "ball", half: small, mass: 0.2, at: middle })],
+      statements: [
+        AutoMovieMotionContact.hold({ id: "pinned", from: STAGE_START, a: worldAt(middle), b: onPart("ball", "middle"), lasts: null, stance: UNSTATED }),
+        AutoMovieMotionStrike.send({
+          id: "stuck", from: { ...STAGE_START, offset: 0.3 }, thing: onPart("ball", "middle"),
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 5 } }, speedTolerance: 0.05 },
+        }),
+      ],
     });
     assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible send speed must report a finding");
   });

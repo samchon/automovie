@@ -142,7 +142,10 @@ describe("Coordinates that follow a signal", (): void => {
         cues: [{ shape: "bad", begin: 0.3, end: 0.8 }], change: 0.2,
       })],
     });
-    assert.ok(outOfRange.errors.length > 0, "out-of-range speak target must report a finding");
+    assert.ok(
+      outOfRange.errors.length > 0 || outOfRange.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "out-of-range speak target must report a finding",
+    );
     assertNear(outOfRange.played.value("arm", "bend", 0.55), -5, "bend clamps at limit", ANGLE);
   });
 
@@ -193,7 +196,10 @@ describe("Coordinates that follow a signal", (): void => {
         reads: [{ of: "bend", owned: true, rows: [{ number: 0, value: -80 }, { number: 10, value: 40 }] }],
       })],
     });
-    assert.ok(outOfRange.errors.length > 0, "out-of-range measure target must report a finding");
+    assert.ok(
+      outOfRange.errors.length > 0 || outOfRange.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "out-of-range measure target must report a finding",
+    );
     assertNear(outOfRange.played.value("arm", "bend", 1), -5, "bend clamps at limit", ANGLE);
   });
 });

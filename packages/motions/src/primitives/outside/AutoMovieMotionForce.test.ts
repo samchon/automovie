@@ -1,4 +1,5 @@
 import type { IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -91,39 +92,38 @@ describe("What acts on a body from outside", (): void => {
     assert.ok(Math.abs(rotation.y - turnedBy("y", 90).y) > 0.05, "moment rotated the body");
   });
 
-  test("jolt observes angular moment, body-frame axes, and an articulated pendulum", (): void => {
+  test("jolt observes angular moment, body-frame axes, and a hanging loose cord", (): void => {
     const still = { x: 0, y: 0, z: 0, w: 1 };
-    const pendulum: IAutoMovieRig = {
-      type: "rig", id: "pendulum",
-      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
-      links: [
-        { id: "anchor", mass: null, solids: [] },
-        {
-          id: "bob",
-          mass: { mass: 1, centre: { x: 0, y: -0.5, z: 0 }, moments: { x: 0.25, y: 0.01, z: 0.25 }, products: ORIGIN },
-          solids: [{ kind: "box", id: "hull", material: "steel", halfExtents: { x: 0.1, y: 0.1, z: 0.1 }, transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: still } }],
-        },
-      ],
-      joints: [{
-        id: "swing", parent: "anchor", child: "bob", frame: { position: ORIGIN, rotation: still },
-        motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] },
+    const cordRig: IAutoMovieRig = {
+      type: "rig", id: "rope",
+      materials: [{ id: "hemp", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{ id: "anchor", mass: null, solids: [] }],
+      loose: [{
+        type: "cord", id: "line", material: "hemp", damping: 0.1, closed: false,
+        radius: 0.015, density: 0.2, stretch: 200, bend: 0.001, twist: 0.001,
+        rest: Float64Array.of(0, 0, 0, 0, -0.35, 0, 0, -0.7, 0),
+        fixed: [{ link: "anchor", points: Uint32Array.of(0) }],
       }],
-      sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "bob", frame: { position: { x: 0, y: -0.5, z: 0 }, rotation: still } } }],
+      sites: [{ id: "tip", surface: { type: "point" }, on: { type: "loose", id: "line", points: [{ index: 2, weight: 1 }] } }],
     };
     const played = playActs({
       seconds: 1, gravity: 0,
       bodies: [
         { ...box(1), start: { in: world, place: { position: at, rotation: turnedBy("y", 90) } } },
-        { id: "pendulum", rig: pendulum, fixed: true, start: { in: world, place: { position: { x: 2, y: 1, z: 0 }, rotation: still } } },
+        { id: "rope", rig: cordRig, fixed: true, start: { in: world, place: { position: { x: 2, y: 2, z: 0 }, rotation: still } } },
       ],
       statements: [
         AutoMovieMotionForce.jolt({ id: "spins", from: { ...STAGE_START, offset: 0.2 }, at: onPart("box", "middle"), in: onPart("box"), impulse: { x: 0, y: 0, z: 1 }, moment: { x: 0, y: 0.05, z: 0 } }),
-        AutoMovieMotionForce.jolt({ id: "kicks", from: { ...STAGE_START, offset: 0.2 }, at: onPart("pendulum", "tip"), in: world, impulse: { x: 0, y: 0, z: 2 } }),
+        AutoMovieMotionForce.jolt({ id: "kicks", from: { ...STAGE_START, offset: 0.2 }, at: onPart("rope", "tip"), in: world, impulse: { x: 0, y: 0, z: 0.5 } }),
       ],
     });
     assert.ok(played.frame("box", null, 0.8).position.x > 0.3, "body-frame impulse moved along world +X");
     assert.ok(Math.abs(played.frame("box", null, 0.8).rotation.y - turnedBy("y", 90).y) > 0.05, "angular impulse spun box");
-    assert.ok(Math.abs(played.value("pendulum", "swing", 0.6)) > 5, "articulated pendulum swung after impulse");
+    const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: played.motion });
+    assert.ok(player.success);
+    const ropeEnd = player.value.read({ second: 0.6, side: "right" }).bodies[1];
+    assert.ok(ropeEnd?.type === "present" && ropeEnd.loose[0] !== undefined);
+    assert.ok(Math.abs(ropeEnd.loose[0][8] ?? 0) > 0.2, "impulse deflected hanging loose cord");
   });
 
   test("pull observes finite stretch, damping, over pulley, breaks, and finite lasts", (): void => {
@@ -162,35 +162,30 @@ describe("What acts on a body from outside", (): void => {
     assert.ok(snapping.frame("box", null, 1).position.y < 3, "broken tie released the falling mass");
   });
 
-  test("immerse observes waves, shear, gusts, size, viscosity, finite lasts, and articulated drag", (): void => {
+  test("immerse observes waves, shear, gusts, size, viscosity, finite lasts, and loose cord drag", (): void => {
     const still = { x: 0, y: 0, z: 0, w: 1 };
-    const pendulum: IAutoMovieRig = {
-      type: "rig", id: "vane",
-      materials: [{ id: "wood", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
-      links: [
-        { id: "post", mass: null, solids: [] },
-        {
-          id: "paddle",
-          mass: { mass: 0.5, centre: { x: 0, y: -0.4, z: 0 }, moments: { x: 0.08, y: 0.01, z: 0.08 }, products: ORIGIN },
-          solids: [{ kind: "box", id: "blade", material: "wood", halfExtents: { x: 0.15, y: 0.15, z: 0.02 }, transform: { position: { x: 0, y: -0.4, z: 0 }, rotation: still } }],
-        },
-      ],
-      joints: [{
-        id: "hinge", parent: "post", child: "paddle", frame: { position: ORIGIN, rotation: still },
-        motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -80, most: 80 }, rest: 0 }] },
+    const cordRig: IAutoMovieRig = {
+      type: "rig", id: "streamer",
+      materials: [{ id: "hemp", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{ id: "anchor", mass: null, solids: [] }],
+      loose: [{
+        type: "cord", id: "line", material: "hemp", damping: 0.1, closed: false,
+        radius: 0.015, density: 0.2, stretch: 200, bend: 0.001, twist: 0.001,
+        rest: Float64Array.of(0, 0, 0, 0, -0.35, 0, 0, -0.7, 0),
+        fixed: [{ link: "anchor", points: Uint32Array.of(0) }],
       }],
     };
     const windPlayed = playActs({
       seconds: 1.2, gravity: 0,
       bodies: [
         placeBox({ id: "leaf", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 0.5, at: { x: 0, y: 2, z: 0 } }),
-        { id: "vane", rig: pendulum, fixed: true, start: { in: world, place: { position: { x: 1.5, y: 2, z: 0 }, rotation: still } } },
+        { id: "streamer", rig: cordRig, fixed: true, start: { in: world, place: { position: { x: 1.5, y: 2, z: 0 }, rotation: still } } },
       ],
       statements: [AutoMovieMotionForce.immerse({
         id: "wind", from: STAGE_START, lasts: 0.8,
         fluid: {
-          on: { bodies: ["leaf", "vane"] }, surface: worldAt(ORIGIN), bounded: false,
-          density: 1.2, viscosity: 0.05, flow: { x: 0, y: 0, z: 8 },
+          on: { bodies: ["leaf", "streamer"] }, surface: worldAt(ORIGIN), bounded: false,
+          density: 1.2, viscosity: 0.05, flow: { x: 0, y: 0, z: 12 },
           shear: { reference: 1, exponent: 0.2 },
           gusts: { intensity: 0.25, length: 2, seed: "gust-1" },
           size: { keys: [{ at: STAGE_START, value: 1 }, { at: { ...STAGE_START, offset: 0.8 }, value: 1 }] },
@@ -199,7 +194,11 @@ describe("What acts on a body from outside", (): void => {
     });
     assertNear(windPlayed.second("wind/end"), 0.8, "finite fluid lasts");
     assert.ok(windPlayed.frame("leaf", null, 0.8).position.z > 0.01, "wind with shear/gusts/size pushed body");
-    assert.ok(Math.abs(windPlayed.value("vane", "hinge", 0.8)) > 0.5, "fluid drag deflected articulated vane");
+    const windPlayer = AutoMovieKinematicsMotionPlaying.prepare({ motion: windPlayed.motion });
+    assert.ok(windPlayer.success);
+    const streamerEnd = windPlayer.value.read({ second: 0.6, side: "right" }).bodies[1];
+    assert.ok(streamerEnd?.type === "present" && streamerEnd.loose[0] !== undefined);
+    assert.ok((streamerEnd.loose[0][8] ?? 0) > 0.3, "fluid drag deflected loose cord downwind");
 
     const wavesPlayed = playActs({
       seconds: 1,

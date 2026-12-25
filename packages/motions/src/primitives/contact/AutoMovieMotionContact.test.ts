@@ -318,7 +318,11 @@ describe("Frames that meet and stay together", (): void => {
       seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 }), placeExcavator({ id: "machine", at: { x: 3, y: 0, z: 0 }, start: [6, 2.5, -40] })],
       statements: [
         AutoMovieMotionContact.bear({
-          id: "crouches", from: STAGE_START, lasts: null, balanced: [],
+          id: "stands", from: STAGE_START, lasts: { type: "instant", id: "crouches/contact" }, balanced: [],
+          ends: [first, ...rest], pose: UNSTATED,
+        }),
+        AutoMovieMotionContact.bear({
+          id: "crouches", from: STAGE_START, arrives: 0.5, lasts: null, balanced: [],
           ends: [first, ...rest],
           pose: {
             root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.44, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } },

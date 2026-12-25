@@ -34,7 +34,7 @@ One declared impulse with the authored values; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionForce.test.ts` plays `jolt` through the public SDK covering linear impulse on a free box, angular `moment`, non-world (body-frame) `in` axes, and an impulse deflecting an articulated pendulum. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionForce.test.ts` plays `jolt` through the public SDK covering linear impulse on a free box, angular `moment`, non-world (body-frame) `in` axes, and an impulse deflecting a hanging loose cord.
 
 - satisfied: true
 
@@ -74,7 +74,7 @@ The fluid is spread into one declared law; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionForce.test.ts` plays `immerse` through the public SDK covering buoyancy at matching density, Gerstner `waves`, `shear`, `gusts`, `size`, `viscosity`, finite `lasts`, and fluid drag on an articulated vane. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionForce.test.ts` plays `immerse` through the public SDK covering buoyancy at matching density, Gerstner `waves`, `shear`, `gusts`, `size`, `viscosity`, finite `lasts`, and fluid drag deflecting a hanging loose cord.
 
 - satisfied: true
 

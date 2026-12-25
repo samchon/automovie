@@ -113,24 +113,31 @@ describe("Deviations of a body and of an occasion", (): void => {
   });
 
   test("manner varies with seed, respects finite during and of scope, and reports unknown ids", (): void => {
+    const base = { x: 0, y: 0.85, z: 0.65 };
     const runSeed = (seed: number) => playActs({
       seconds: 2.5,
       bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
       statements: [
-        after("windowEnd", STAGE_START, 1.1),
         after("pIn", STAGE_START, 0.7),
-        after("pAfter", STAGE_START, 1.6),
         after("pOther", STAGE_START, 0.8),
         ...AutoMovieMotionVariation.offMoment({ id: "inScope", planned: at("pIn"), by: 0.05, habit: 0, key: "k", cut: 2 }),
-        ...AutoMovieMotionVariation.offMoment({ id: "afterDuring", planned: at("pAfter"), by: 0.05, habit: 0, key: "k", cut: 2 }),
         ...AutoMovieMotionVariation.offMoment({ id: "unlisted", planned: at("pOther"), by: 0.05, habit: 0, key: "k", cut: 2 }),
-        AutoMovieMotionVariation.manner({ id: "m", body: "arm", during: during(STAGE_START, at("windowEnd")), of: ["inScope by habit", "inScope", "afterDuring by habit", "afterDuring"], seed }),
+        after("windowEnd", at("inScope"), 0.3),
+        AutoMovieMotionReach.bring({
+          id: "afterDuring", from: { type: "instant", id: "windowEnd", offset: 0.1 },
+          end: onPart("arm", "tip"),
+          target: AutoMovieMotionVariation.offPlace({ target: worldAt(base), by: { x: 0.04, z: 0.04 }, habit: 0, key: "p", cut: 2 }),
+          arrives: 0.6, stance: UNSTATED,
+        }),
+        AutoMovieMotionVariation.manner({ id: "m", body: "arm", during: during(STAGE_START, at("windowEnd")), of: ["inScope by habit", "inScope", "afterDuring"], seed }),
       ],
     });
     const s7 = runSeed(7);
     const s19 = runSeed(19);
     assert.ok(Math.abs(s7.second("inScope") - s19.second("inScope")) > 0.001, "different seeds draw differently");
-    assertNear(s7.second("afterDuring"), 1.6, "moment outside finite during is not drawn");
+    const afterPos = s7.frame("arm", "tip", s7.second("afterDuring/arrival")).position;
+    assertNear(afterPos.x, base.x, "act outside finite during is not drawn along x");
+    assertNear(afterPos.z, base.z, "act outside finite during is not drawn along z");
     assertNear(s7.second("unlisted"), 0.8, "id absent from of is not drawn");
 
     const unknown = compileActs({

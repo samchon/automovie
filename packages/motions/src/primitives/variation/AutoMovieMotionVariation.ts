@@ -70,7 +70,8 @@ export namespace AutoMovieMotionVariation {
    */
   export function offMoment({ id, location, planned, by, habit, key, cut }: IOffMoment): readonly [habit: IAutoMovieStagingInstant, moment: IAutoMovieStagingInstant] {
     const first: string = `${id} by habit`;
-    return [{ ...after(first, planned, drawnOff(by, habit, "body", key, cut)), location }, { ...after(id, at(first), drawnOff(by, 1 - habit, "occurrence", key, cut)), location }];
+    const atLocation = location === undefined ? {} : { location };
+    return [{ ...after(first, planned, drawnOff(by, habit, "body", key, cut)), ...atLocation }, { ...after(id, at(first), drawnOff(by, 1 - habit, "occurrence", key, cut)), ...atLocation }];
   }
 
   /** Whose misses are drawn. */

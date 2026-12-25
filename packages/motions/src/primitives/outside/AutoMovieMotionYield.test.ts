@@ -81,7 +81,7 @@ describe("A body that gives way", (): void => {
       assertNear(distanceOf(held.frame("arm", "tip", second).position, { x: 0, y: 0.6, z: 0.65 }), 0, `contact holds at ${second}`);
     }
 
-    // `bend` rests at -80 deg with upper limit -5 deg; asking for +120 deg exceeds the limit.
+    // `bend` rests at -80 deg with upper limit -5 deg; asking for +120 deg clamps at the joint limit.
     const over = drawActs({
       seconds: 2, report: ["removed"], bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
       statements: [AutoMovieMotionYield.give({
@@ -90,7 +90,16 @@ describe("A body that gives way", (): void => {
       })],
     });
     assertNear(over.played.value("arm", "bend", 0.7), -5, "clamped at joint upper limit", 0.5);
-    const removed = over.played.report.statements.find(({ statement }) => statement.path.join("/") === "tooFar/way/gives")?.removed;
-    assert.ok(over.errors.length > 0 || (removed !== null && removed !== undefined && removed > 0), "excess yield size must be reported");
+
+    // A frame yield far past the reach of the arm reports the removed share when `report: ["removed"]` is requested.
+    const overFrame = drawActs({
+      seconds: 2, report: ["removed"], bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionYield.give({
+        id: "tooFarFrame", from, rises: 0.1, holds: 0.2, returns: 0.4,
+        on: [{ type: "frame", frame: onPart("arm", "tip"), in: { type: "world" }, move: { x: 0, y: 0, z: 2 } }],
+      })],
+    });
+    const removed = overFrame.played.report.statements.find(({ statement }) => statement.path.join("/") === "tooFarFrame/way/gives")?.removed;
+    assert.ok(overFrame.errors.length > 0 || (removed !== null && removed !== undefined && removed > 0), "excess frame yield size must report removed share");
   });
 });

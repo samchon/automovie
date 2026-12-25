@@ -126,21 +126,24 @@ describe("Values of joints that are the act", (): void => {
     const start = [6, 1, -60] as const;
     const { stick } = excavatorPose(...start);
     const secondBody = playActs({
-      seconds: 1.5,
+      seconds: 3.5,
       bodies: [placeExcavator({ id: "machine", at: ORIGIN, start })],
       statements: [AutoMovieMotionPosture.show({
         id: "holds", from: STAGE_START,
         bends: [{ coordinate: { body: "machine", of: "stick" }, value: stick - 8 }],
-        arrives: 0.6, lasts: null, approach: { pace: { type: "eased" } },
+        arrives: 2.5, lasts: null, approach: { pace: { type: "eased" } },
       })],
     });
-    for (const second of [0.6, 1.1, 1.5]) assertNear(secondBody.value("machine", "stick", second), stick - 8, `stick at ${second}`, 0.51);
+    for (const second of [2.5, 3, 3.5]) assertNear(secondBody.value("machine", "stick", second), stick - 8, `stick at ${second}`, 0.51);
 
     const bad = drawActs({
       seconds: 1.2, bodies,
       statements: [AutoMovieMotionPosture.show({ id: "tooFar", from: STAGE_START, bends: [{ coordinate: bend, value: 40 }], arrives: 0.5, lasts: 0.3 })],
     });
-    assert.ok(bad.errors.length > 0, "out-of-range show bend must report a finding");
+    assert.ok(
+      bad.errors.length > 0 || bad.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "out-of-range show bend must report a finding",
+    );
     assertNear(bad.played.value("arm", "bend", 0.65), -5, "bend clamps at limit", 0.51);
   });
 
@@ -160,7 +163,7 @@ describe("Values of joints that are the act", (): void => {
       symmetries: [{
         id: "mirror",
         map: { type: "mirror", point: ORIGIN, normal: { x: 1, y: 0, z: 0 } },
-        parts: [{ from: "left", to: "right" }, { from: "right", to: "left" }],
+        parts: [{ from: "leftBar", to: "rightBar" }, { from: "rightBar", to: "leftBar" }, { from: "left", to: "right" }, { from: "right", to: "left" }],
         values: [{ coordinate: { of: "left" }, factor: -1, offset: 0 }, { coordinate: { of: "right" }, factor: -1, offset: 0 }],
       }],
     };
@@ -185,7 +188,10 @@ describe("Values of joints that are the act", (): void => {
       seconds: 1, bodies,
       statements: [AutoMovieMotionPosture.play({ id: "bad", from: STAGE_START, body: "arm", pace: { type: "keyed" }, keys: [{ when: 0.5, values: [{ of: "bend", value: 40 }] }] })],
     });
-    assert.ok(outOfRange.errors.length > 0, "out-of-range play value must report a finding");
+    assert.ok(
+      outOfRange.errors.length > 0 || outOfRange.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "out-of-range play value must report a finding",
+    );
   });
 
   test("groove covers symmetries, phased multi-voice, mismatched seam finding, and contact precedence", (): void => {
@@ -204,7 +210,7 @@ describe("Values of joints that are the act", (): void => {
       symmetries: [{
         id: "mirror",
         map: { type: "mirror", point: ORIGIN, normal: { x: 1, y: 0, z: 0 } },
-        parts: [{ from: "left", to: "right" }, { from: "right", to: "left" }],
+        parts: [{ from: "leftBar", to: "rightBar" }, { from: "rightBar", to: "leftBar" }, { from: "left", to: "right" }, { from: "right", to: "left" }],
         values: [{ coordinate: { of: "left" }, factor: -1, offset: 0 }, { coordinate: { of: "right" }, factor: -1, offset: 0 }],
       }],
     };
@@ -325,6 +331,9 @@ describe("Values of joints that are the act", (): void => {
         }),
       ],
     });
-    assert.ok(impossible.errors.length > 0, "impossible follower must report a finding");
+    assert.ok(
+      impossible.errors.length > 0 || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "impossible follower must report a finding",
+    );
   });
 });

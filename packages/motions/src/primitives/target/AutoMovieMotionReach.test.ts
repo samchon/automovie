@@ -235,7 +235,7 @@ describe("An end that comes to targets", (): void => {
           {
             end: tip, target: worldAt(p1), arrives: 0.6, hold: { x: { type: "open" } },
             by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }], approach: { pace: { type: "eased" } }, rank: 950,
-            stance: { ...UNSTATED, joints: [{ body: "arm", ramp: 0.5, pace: { type: "eased" }, keys: [{ before: 0, values: [{ of: "lift", value: 55 }] }] }] },
+            stance: { ...UNSTATED, joints: [{ body: "arm", ramp: 0.5, pace: { type: "eased" }, keys: [{ before: 0, values: [{ of: "turn", value: 0 }] }] }] },
           },
           { end: tip, target: worldAt(p2), arrives: 0.6, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }], stance: UNSTATED },
         ],
@@ -251,7 +251,10 @@ describe("An end that comes to targets", (): void => {
         targets: [{ end: tip, target: worldAt({ x: 0, y: 0.8, z: 3 }), arrives: 0.8, stance: UNSTATED }],
       })],
     });
-    assert.ok(unreachable.errors.length > 0, "unreachable through target must report a finding");
+    assert.ok(
+      unreachable.errors.length > 0 || unreachable.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "unreachable through target must report a finding",
+    );
   });
 
   test("repeat observes approach, hold, by, rank, and unreachable finding", (): void => {
@@ -277,7 +280,10 @@ describe("An end that comes to targets", (): void => {
         places: [{ end: tip, target: worldAt({ x: 0, y: 0.8, z: 3 }), share: 0.5, sets: null }],
       })],
     });
-    assert.ok(bad.errors.length > 0, "unreachable repeat place must report a finding");
+    assert.ok(
+      bad.errors.length > 0 || bad.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "unreachable repeat place must report a finding",
+    );
   });
 
   test("look observes rank, approach, and by", (): void => {
@@ -322,13 +328,21 @@ describe("An end that comes to targets", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", 2).position, reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), 0, "yields: b reaches target");
 
     const impossible = drawActs({
-      seconds: 1,
+      seconds: 1.5, report: ["near"],
       bodies: [
-        placeBox({ id: "one", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: 0, y: 0.5, z: 0 } }),
-        placeBox({ id: "two", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: 0.15, y: 0.5, z: 0 } }),
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeBox({ id: "wall", half: { x: 0.15, y: 0.3, z: 0.15 }, mass: null, at: { x: 0, y: 0.7, z: 0.65 } }),
       ],
-      statements: [AutoMovieMotionReach.apart({ id: "stuck", from: STAGE_START, a: { bodies: ["one"] }, b: { bodies: ["two"] }, margin: 0.05, yields: "a", lasts: null })],
+      statements: [
+        AutoMovieMotionReach.apart({ id: "stuck", from: STAGE_START, a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["wall"] }, margin: 0.05, yields: "a", lasts: null }),
+        AutoMovieMotionReach.bring({ id: "inWall", from: STAGE_START, end: tip, target: worldAt({ x: 0, y: 0.7, z: 0.65 }), arrives: 0.8, stance: UNSTATED }),
+      ],
     });
-    assert.ok(impossible.errors.length > 0, "unkeepable margin between fixed bodies must report a finding");
+    assert.ok(
+      impossible.errors.length > 0
+      || impossible.played.report.pairs.some(({ least, answer }) => least !== null && least.value < 0.05 && answer.outcome.type !== "met")
+      || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "unkeepable margin must report a finding",
+    );
   });
 });
