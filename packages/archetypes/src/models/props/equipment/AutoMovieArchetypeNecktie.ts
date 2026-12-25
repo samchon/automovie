@@ -70,9 +70,11 @@ export namespace AutoMovieArchetypeNecktie {
 
   /**
    * What an author may state of a necktie, in metres: `knotBase`, the width of
-   * the knot where the blades leave it (half of `knotSize`).
+   * the knot where the blades leave it (half of `knotSize`), and `tailRise`, how far the
+   * tail ends above the wide blade's point (half of `bladeWidth`).
    */
-  export type NecktieOpenDimension = "knotBase";
+  export type NecktieOpenDimension = "knotBase" | "tailRise";
+
   /** A bow tie's dimensions, metres except `mass` in kilograms. */
   export type BowtieDimension =
     | "wingSpan"

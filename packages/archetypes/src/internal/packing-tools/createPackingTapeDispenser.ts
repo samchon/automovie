@@ -75,11 +75,12 @@ export function createPackingTapeDispenser(
   const halfRoll = half(rollWidth);
   const halfDepth = half(handleDepth);
 
-  // The plate stands one frame thickness clear of the tape's edge.
-  const plateInner = sum(halfRoll, frame);
+  // The plate stands clear of the tape's edge, as the saddle does of the roll.
+  const clear = scaled(build.clear, frame);
+  const plateInner = sum(halfRoll, clear);
   const plateOuter = sum(plateInner, frame);
-  const saddleTop = sum(handleLength, scaled(2, frame));
-  const hubY = sum(sum(saddleTop, frame), roll);
+  const saddleTop = sum(handleLength, scaled(build.saddle, frame));
+  const hubY = sum(sum(saddleTop, clear), roll);
   const rollerY = difference(hubY, rollerDrop);
   const rollerZ = sum(sum(roll, tape), roller);
   const wrap = sum(roller, tape);
@@ -101,7 +102,7 @@ export function createPackingTapeDispenser(
   const barBack = difference(front, cutterDepth);
   const barDepth = scaled(build.bar, cutterDepth);
   // The roller, not the plate, meets the box first.
-  const plateFront = sum(rollerZ, half(roller));
+  const plateFront = sum(rollerZ, scaled(build.nose, roller));
 
   /** A place on the hub's or the roller's axis, at one x. */
   const shaft = (x: Value, y: Value, z: Value) =>

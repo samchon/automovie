@@ -69,6 +69,24 @@ describe("AutoMovieArchetypeEscalator band", (): void => {
           assert.ok(under > -PLACED && under < pitch - apart + PLACED, `${k} closes to the step below`);
         }
       });
+      // Each handrail stands on a panel that ends in a round edge before the combs, and the
+      // soffit lies under every step.
+      const reach = (part: string, along: { x: number; y: number; z: number }) =>
+        requireArchetypeFixture(reader.read({ type: "extent", parts: [part], state: {}, along }));
+      const { skirt } = AutoMovieArchetypeEscalator.BUILD;
+      const newel: number = (1 - skirt.above) / 2;
+      for (const part of ["leftPanel", "rightPanel"]) {
+        const up = reach(part, { x: 0, y: 1, z: 0 });
+        assert.ok(Math.abs(up.min - skirt.above) < PLACED && Math.abs(up.max - rise - 1) < PLACED, part);
+        // An arc is drawn within a millimetre.
+        assert.ok(Math.abs(reach(part, { x: 0, y: 0, z: 1 }).min + newel) < 2e-3, part);
+      }
+      const rail = reach("leftLowerNewel", { x: 1, y: 0, z: 0 });
+      assert.ok(Math.abs((rail.min + rail.max) / 2 - width / 2 - 0.1) < PLACED);
+      assert.ok(
+        Math.min(...steps.map((_, k) => upright(k).min)) > -2 * turn - pitch - PLACED &&
+          Math.abs(reach("soffit", { x: 0, y: 1, z: 0 }).min + 2 * turn + pitch + skirt.thickness) < PLACED,
+      );
       const grip = affordances.find(({ id }) => id === "leftGrip0")!.frame.translation;
       assert.ok(Math.hypot(grip.x - width / 2 - 0.1, grip.y - 1, grip.z - pitch / 2) < PLACED);
     }

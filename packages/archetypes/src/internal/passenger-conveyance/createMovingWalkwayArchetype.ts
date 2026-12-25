@@ -11,11 +11,13 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
 import { MOVING_WALKWAY_BUILD } from "./MOVING_WALKWAY_BUILD";
 import { MOVING_WALKWAY_COLORS } from "./MOVING_WALKWAY_COLORS";
+import { MOVING_WALKWAY_SIDES } from "./MOVING_WALKWAY_SIDES";
 import { MOVING_WALKWAY_UNITS } from "./MOVING_WALKWAY_UNITS";
+import { declareBalustrades } from "./declareBalustrades";
 
 /**
  * A band of pallets that runs level between two landings and back below, with a
- * handrail on each side.
+ * handrail on a balustrade and a skirt on each side.
  */
 export function createMovingWalkwayArchetype(
   params: AutoMovieArchetypeMovingWalkway.IParams,
@@ -28,6 +30,7 @@ export function createMovingWalkwayArchetype(
   type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
   const { plate, landing, railOffset, railDiameter } = params;
   const { pitch, turn } = { ...MOVING_WALKWAY_BUILD, ...params.pallets };
+  const { skirt, balustrade } = { ...MOVING_WALKWAY_SIDES, ...params.sides };
   const colors = { ...MOVING_WALKWAY_COLORS, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
@@ -36,6 +39,31 @@ export function createMovingWalkwayArchetype(
   const across: Value = { operator: "+", left: width, right: 2 * railOffset };
   const rail: Value = { operator: "*", left: 0.5, right: across };
   const opposite: Value = { operator: "*", left: -0.5, right: across };
+  const side: Value = { operator: "*", left: 0.5, right: width };
+  // The pallets hang from the course that comes back this far below.
+  const drop: number = 2 * turn;
+  const balustrades = declareBalustrades<Dimension>({
+    line: [{ y: 0, z: 0 }, { y: 0, z: length }],
+    side, rail: railOffset, railDiameter, handrail, skirt, balustrade, drop, landing, colors,
+  });
+  // Beside the pallets from comb to comb, and under each landing beside those that turn.
+  const skirts = declareBoxes<Dimension>(
+    ([["left", 1, "min"], ["right", -1, "max"]] as const).flatMap(([name, sign, inner]) =>
+      (
+        [
+          ["Skirt", 0, "min", length, skirt.above],
+          ["EntryPit", 0, "max", landing, -plate],
+          ["ExitPit", length, "min", landing, -plate],
+        ] as const
+      ).map(([id, z, by, depth, top]) => ({
+        id: `${name}${id}`,
+        size: [skirt.thickness, drop + top, depth] as const,
+        on: { part: null, offset: { x: scaled<Dimension>(sign, sum<Dimension>(side, skirt.gap)), y: top, z } },
+        by: { x: inner, y: "max", z: by } as const,
+        color: colors.skirts,
+      })),
+    ),
+  );
   const plates = declareBoxes<Dimension>([
     {
       id: "entryLanding",
@@ -74,10 +102,18 @@ export function createMovingWalkwayArchetype(
           minimum: pitch,
           reason: "A pallet lies level between the two combs.",
         },
+        {
+          terms: { handrail: 1 },
+          minimum: skirt.above,
+          open: "minimum",
+          reason: "The handrail runs above the deck beside the pallets.",
+        },
       ],
     },
     parts: [
       ...plates.parts,
+      ...skirts.parts,
+      ...balustrades.parts,
       {
         id: "pallet",
         color: colors.pallets,
@@ -98,6 +134,8 @@ export function createMovingWalkwayArchetype(
     ],
     connections: [
       ...plates.connections,
+      ...skirts.connections,
+      ...balustrades.connections,
       { parent: { part: null }, child: { part: "pallet", align: { x: "min" } } },
     ],
     repeats: [

@@ -78,18 +78,17 @@ export function createRollatorArchetype(
   const pinX = sum(wheelX, scaled(0.5, wheelWidth));
   const pinZ = sum(frontZ, scaled(trail, wheelDiameter));
   const crownY = sum(wheelDiameter, thin);
-  const crownTop = sum(crownY, diameter);
-  const yokeY = sum(crownY, radius);
+  const crownRise = scaled(made.crownRise, diameter);
+  const crownTop = sum(crownY, crownRise);
+  const yokeY = sum(crownY, scaled(0.5, crownRise));
   // A grip's top stands at the handle height.
   const gripRadius = scaled(gripWidth / 2, diameter);
   const gripY = difference(quantity<Dimension>("height"), gripRadius);
   const leverY = difference(gripY, scaled(lever.drop, diameter));
-  const leverZ = difference(backZ, diameter);
-  const gripEndZ = difference(
-    difference(backZ, scaled(2, diameter)),
-    gripLength,
-  );
-  const seatZ = sum(backZ, diameter);
+  const leverZ = difference(backZ, scaled(made.leverBehind, diameter));
+  const gripZ = difference(backZ, scaled(made.gripBehind, diameter));
+  const gripEndZ = difference(gripZ, gripLength);
+  const seatZ = sum(backZ, scaled(made.seatAhead, diameter));
   const railZ = sum(seatZ, seatDepth);
   const seatWidth = scaled(2, x);
   const wheels = SIDES.flatMap(({ side, sign, outward }) =>
@@ -119,12 +118,12 @@ export function createRollatorArchetype(
       },
       {
         // The front leg stands on its fork's crown.
-        terms: { seatHeight: 1, wheelDiameter: -1, diameter: -(rod / 2 + 1) },
+        terms: { seatHeight: 1, wheelDiameter: -1, diameter: -(rod / 2 + made.crownRise) },
         minimum: 0,
         reason: "The wheels turn under the seat.",
       },
       {
-        terms: { depth: 1, wheelDiameter: -1, seatDepth: -1, diameter: -1 },
+        terms: { depth: 1, wheelDiameter: -1, seatDepth: -1, diameter: -made.seatAhead },
         minimum: 0,
         reason: "The seat fits between the axles.",
       },
@@ -156,7 +155,7 @@ export function createRollatorArchetype(
             metal,
             false,
           ),
-          roundPart<Dimension>(`crown${side}`, scaled(made.crown / 2, diameter), diameter, colors.crowns),
+          roundPart<Dimension>(`crown${side}`, scaled(made.crown / 2, diameter), crownRise, colors.crowns),
           rodPart<Dimension>(
             `yoke${side}`,
             thin,
@@ -205,10 +204,7 @@ export function createRollatorArchetype(
             {
               x: at,
               y: leverY,
-              z: difference(
-                difference(leverZ, diameter),
-                scaled(lever.reach, gripLength),
-              ),
+              z: difference(gripZ, scaled(lever.reach, gripLength)),
             },
             colors.levers,
             false,
@@ -232,7 +228,7 @@ export function createRollatorArchetype(
       ),
       bevelledBlock<Dimension>(
         "seat",
-        { x: seatWidth, y: radius, z: seatDepth },
+        { x: seatWidth, y: scaled(made.seat, diameter), z: seatDepth },
         scaled(made.seatBevel, diameter),
         colors.seat,
       ),
@@ -322,17 +318,15 @@ export function createRollatorArchetype(
         carries: ["seat"],
         rides: null,
       },
-      // Half a turn each way: the two ends meet.
       ...SIDES.map(({ side, sign }) => ({
         id: `front${side}Swivel` as const,
         kind: "hinge" as const,
+        endless: true as const,
         at: {
           part: null,
           offset: { x: scaled<Dimension>(sign, pinX), y: crownTop, z: pinZ },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: 180,
-        reverse: 180,
         carries: [
           `crown${side}`,
           `yoke${side}`,

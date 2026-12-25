@@ -57,6 +57,15 @@ describe("AutoMovieArchetypeMovingWalkway band", (): void => {
       assert.ok(Math.max(...heights.map(({ max }) => max)) < PLACED);
       const lowest: number = Math.min(...heights.map(({ min }) => min));
       assert.ok(Math.abs(lowest + 2 * turn) < PLACED, `returns at ${lowest}`);
+      // Each handrail stands on a panel over a deck, and the soffit closes the way back.
+      const { skirt } = AutoMovieArchetypeMovingWalkway.SIDES;
+      for (const part of ["leftPanel", "rightPanel"]) {
+        const up = extent(part, { x: 0, y: 1, z: 0 });
+        assert.ok(Math.abs(up.min - skirt.above) < PLACED && Math.abs(up.max - 1) < PLACED, part);
+      }
+      assert.ok(Math.abs(extent("soffit", { x: 0, y: 1, z: 0 }).max + 2 * turn) < PLACED);
+      const beside = extent("leftSkirt", { x: 1, y: 0, z: 0 });
+      assert.ok(Math.abs(beside.min - width / 2 - skirt.gap) < PLACED, "leaves the pallets free");
     }
   });
 });

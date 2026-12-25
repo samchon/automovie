@@ -13,6 +13,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { declareBalustrades } from "./declareBalustrades";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
 import { ESCALATOR_BUILD } from "./ESCALATOR_BUILD";
 import { ESCALATOR_COLORS } from "./ESCALATOR_COLORS";
@@ -21,14 +22,14 @@ import { inclinesEscalator } from "./inclinesEscalator";
 
 /**
  * Steps that climb a storey between two landings and come back below, with a
- * handrail and a skirt on each side.
+ * handrail on a balustrade and a skirt on each side.
  */
 export function createEscalatorArchetype(
   params: AutoMovieArchetypeEscalator.IParams,
   seed: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEscalator.Affordance, Dimension> {
   const { incline, transition, plate, landing, railOffset, railDiameter } = params;
-  const { pitch, turn, skirt } = { ...ESCALATOR_BUILD, ...params.build };
+  const { pitch, turn, skirt, balustrade } = { ...ESCALATOR_BUILD, ...params.build };
   const colors = { ...ESCALATOR_COLORS, ...params.colors };
   const slope: number = (incline * Math.PI) / 180;
   const flat = { dimension: "flat" } as const;
@@ -118,6 +119,22 @@ export function createEscalatorArchetype(
       scaled(1 - Math.cos(slope), sum(lower, upper)),
     ),
   );
+  const rise = { dimension: "rise" } as const;
+  // Where the steps are level again at the upper floor.
+  const head: Value = sum(sum(flat, climbing.along), sum(scaled(Math.cos(slope), climb), easing.along));
+  const balustrades = declareBalustrades<Dimension>({
+    line: [
+      { y: 0, z: 0 },
+      { y: 0, z: flat },
+      { y: leaving.lift, z: sum(flat, leaving.along) },
+      { y: climbing.lift, z: sum(flat, climbing.along) },
+      { y: difference(rise, easing.lift), z: difference(head, easing.along) },
+      { y: difference(rise, levelling.lift), z: difference(head, levelling.along) },
+      { y: rise, z: head },
+      { y: rise, z: sum(head, flat) },
+    ],
+    side, rail: railOffset, railDiameter, handrail, skirt, balustrade, drop, landing, colors,
+  });
   // The line through the middles of the treads, in pieces that are straight, each with
   // its middle, its length and its climb in radians.
   const chord = (radius: Value): Value => scaled(2 * Math.sin(slope / 2), radius);
@@ -176,6 +193,12 @@ export function createEscalatorArchetype(
           minimum: 0,
           reason: "The two transitions leave an incline between them.",
         },
+        {
+          terms: { handrail: 1 },
+          minimum: skirt.above,
+          open: "minimum",
+          reason: "The handrail runs above the deck beside the steps.",
+        },
       ],
       ...(params.transition === undefined ? {
         choices: {
@@ -185,6 +208,7 @@ export function createEscalatorArchetype(
     },
     parts: [
       ...landings.parts,
+      ...balustrades.parts,
       {
         // One step under the middle of its tread, in the frame of its place on the band,
         // whose +X lies down and whose +Y lies along the model's +X. Its riser is the
@@ -249,6 +273,7 @@ export function createEscalatorArchetype(
     ],
     connections: [
       ...landings.connections,
+      ...balustrades.connections,
       { parent: { part: null }, child: { part: "step" } },
     ],
     repeats: [

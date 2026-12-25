@@ -38,6 +38,7 @@ export function createNecktie(
   const tail = scaled(0.5, quantity("tailWidth"));
   const knot = scaled(0.5, knotSize);
   const neck = scaled(0.5, quantity("knotBase"));
+  const rise = quantity("tailRise");
   const knotBottom = difference(length, knotSize);
   const loopY = difference(length, knot);
   return {
@@ -58,10 +59,14 @@ export function createNecktie(
             necktie: {
               limits: {
                 ...NECKTIE_LIMITS.necktie.limits,
-                ...authoredLimits<AutoMovieArchetypeNecktie.Dimension>(NECKTIE_UNITS, { knotBase: "The blades leave the knot with a width." }),
+                ...authoredLimits<AutoMovieArchetypeNecktie.Dimension>(NECKTIE_UNITS, {
+                  knotBase: "The blades leave the knot with a width.",
+                  tailRise: "The tail ends above the wide blade's point.",
+                }),
               },
               laws: {
                 knotBase: scaled(0.5, knotSize),
+                tailRise: wide,
               },
             },
           },
@@ -78,6 +83,11 @@ export function createNecktie(
           terms: { length: 1, knotSize: -1, bladeWidth: -0.5 },
           minimum: 0,
           reason: "The pointed blade ends below the knot.",
+        },
+        {
+          terms: { length: 1, knotSize: -1, tailRise: -1 },
+          minimum: 0,
+          reason: "The tail ends below the knot.",
         },
         {
           terms: { bladeWidth: 1, tailWidth: -1 },
@@ -109,8 +119,8 @@ export function createNecktie(
         shape: {
           type: "extrusion",
           outer: [
-            { x: scaled(-1, tail), y: wide },
-            { x: tail, y: wide },
+            { x: scaled(-1, tail), y: rise },
+            { x: tail, y: rise },
             { x: neck, y: knotBottom },
             { x: scaled(-1, neck), y: knotBottom },
           ],
@@ -209,7 +219,7 @@ export function createNecktie(
         at: {
           part: "tail",
           axes: "model",
-          offset: { y: sum(wide, neck), z: scaled(-1, tube) },
+          offset: { y: sum(rise, neck), z: scaled(-1, tube) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: thickness,

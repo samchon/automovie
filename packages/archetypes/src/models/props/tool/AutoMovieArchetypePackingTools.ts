@@ -250,6 +250,15 @@ export namespace AutoMovieArchetypePackingTools {
     /** How far below the roller's axis the plate holds its pin, of its radius. */
     gusset: number;
 
+    /** How far the plate reaches past the roller's axis, of the roller's radius. */
+    nose: number;
+
+    /** Height of the saddle on the handle, in thicknesses of the frame. */
+    saddle: number;
+
+    /** Room between the tape and the plate and the saddle, in thicknesses of the frame. */
+    clear: number;
+
     /**
      * The plate's top over the hub: its width, and its height over the axle's
      * middle, both in radii of the axle.

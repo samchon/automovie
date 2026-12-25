@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieA
  * All of it is authored: none was measured.
  */
 export const MICROPHONE_BUILDS: AutoMovieArchetypeMicrophone.IBuilds = {
-  lavalier: { foam: 0.8, bend: 0.25, lever: 0.25 },
+  lavalier: { foam: 0.8, bend: 0.25, lever: 0.25, mount: 2 },
   stand: {
     clutch: { thick: 1.4, long: 1.2, turn: 90 },
     knob: { thick: 1.2, reach: 1.5, turn: 180 },

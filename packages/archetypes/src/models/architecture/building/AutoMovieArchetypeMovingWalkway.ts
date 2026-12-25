@@ -8,8 +8,10 @@ import type {
 import { MOVING_WALKWAY_BANDS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_BANDS";
 import { MOVING_WALKWAY_BUILD } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_BUILD";
 import { MOVING_WALKWAY_COLORS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_COLORS";
+import { MOVING_WALKWAY_SIDES } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_SIDES";
 import { MOVING_WALKWAY_UNITS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_UNITS";
 import { createMovingWalkwayArchetype } from "../../../internal/passenger-conveyance/createMovingWalkwayArchetype";
+import type { AutoMovieArchetypeEscalator } from "./AutoMovieArchetypeEscalator";
 
 /** Declares a level moving walkway between two landings. */
 export namespace AutoMovieArchetypeMovingWalkway {
@@ -94,6 +96,12 @@ export namespace AutoMovieArchetypeMovingWalkway {
     turn: number;
   }
 
+  /** What stands beside the pallets: the skirts and the panels that carry the handrails. */
+  export type ISides = Pick<AutoMovieArchetypeEscalator.IBuild, "skirt" | "balustrade">;
+
+  /** The authored sides of a walkway whose author states none. */
+  export const SIDES: Readonly<ISides> = MOVING_WALKWAY_SIDES;
+
   /** The authored pallets of a walkway whose author states none. */
   export const PALLETS: Readonly<IPallets> = MOVING_WALKWAY_BUILD;
 
@@ -102,9 +110,11 @@ export namespace AutoMovieArchetypeMovingWalkway {
    *
    * - `landings`: the two floor plates.
    * - `pallets`: the pallets.
+   * - `skirts`: the skirts beside the pallets, the decks and the outer cladding.
+   * - `panels`: the panels under the handrails.
    * - `rails`: the handrails.
    */
-  export type Colored = "landings" | "pallets" | "rails";
+  export type Colored = "landings" | "pallets" | "skirts" | "panels" | "rails";
 
   /** The authored colours, as `#rrggbb`. */
   export const COLORS: Readonly<Record<Colored, string>> =
@@ -126,6 +136,9 @@ export namespace AutoMovieArchetypeMovingWalkway {
 
     /** What differs from {@link PALLETS}. */
     pallets?: Partial<IPallets>;
+
+    /** What differs from {@link SIDES}. */
+    sides?: Partial<ISides>;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;

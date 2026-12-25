@@ -74,7 +74,7 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Coordinate outside travel on knotDrop",
   },
   "necktie-wide-loosened": {
-    create: () => necktie({ length: 0.62, bladeWidth: 0.095, tailWidth: 0.04, knotDrop: 0.12, knotSize: 0.06, knotBase: 0.022, collarRadius: 0.07, thickness: 0.003, mass: 0.09 }),
+    create: () => necktie({ length: 0.62, bladeWidth: 0.095, tailWidth: 0.04, knotDrop: 0.12, knotSize: 0.06, knotBase: 0.022, tailRise: 0.15, collarRadius: 0.07, thickness: 0.003, mass: 0.09 }),
     state: travelEndState("knotDrop"),
     promises: [
       travelPromise("knotDrop"),
@@ -86,6 +86,11 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the blade comes down by the stated drop",
         read: { type: "extent", along: "y", end: "min", parts: ["wideBlade"] },
         equals: -0.12,
+      },
+      {
+        name: "the shorter tail ends where its author states, less the drop",
+        read: { type: "extent", along: "y", end: "min", parts: ["tail"] },
+        equals: 0.03,
       },
       {
         name: "the fingers pinch the knot at its mean width",
@@ -108,6 +113,7 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(necktie, {
     "necktie-knot-wider-at-the-blades": [{ knotBase: 0.06 }, "The knot narrows toward the blades."],
     "necktie-shorter-than-its-point": [{ length: 0.08 }, "The pointed blade ends below the knot."],
+    "necktie-tail-inside-its-knot": [{ tailRise: 0.51 }, "The tail ends below the knot."],
     "necktie-tail-wider-than-its-blade": [{ bladeWidth: 0.04 }, "The front blade is the wide one."],
   }),
   ...faultyCases(bowtie, {

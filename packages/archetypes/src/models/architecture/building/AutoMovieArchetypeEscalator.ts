@@ -264,7 +264,7 @@ export namespace AutoMovieArchetypeEscalator {
   export const BANDS: Readonly<Record<Drawn, IAutoMovieModelBand>> =
     ESCALATOR_BANDS;
 
-  /** The steps, the band's way back and the skirts beside it, metres. */
+  /** The steps, the band's way back and what stands beside it, metres. */
   export interface IBuild {
     /**
      * How deep a step is along the band.
@@ -286,6 +286,30 @@ export namespace AutoMovieArchetypeEscalator {
      * the gap that it leaves to them.
      */
     skirt: { above: number; thickness: number; gap: number };
+
+    /**
+     * What stands on the deck over the skirts and carries the handrails. The deck, the outer
+     * cladding and the soffit are as thick as the skirts.
+     */
+    balustrade: IBalustrade;
+  }
+
+  /** The panel under a handrail. */
+  export interface IBalustrade {
+    /**
+     * Its thickness, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    thickness: number;
+
+    /**
+     * How opaque it is: 1 for a sheet of metal, less for glass.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    opacity: number;
   }
 
   /** The authored build of an escalator whose author states none. */
@@ -296,10 +320,11 @@ export namespace AutoMovieArchetypeEscalator {
    *
    * - `landings`: the two floor plates.
    * - `steps`: the steps.
-   * - `skirts`: the panels beside the steps.
+   * - `skirts`: the skirts beside the steps, the decks and the outer cladding.
+   * - `panels`: the panels under the handrails.
    * - `rails`: the handrails.
    */
-  export type Colored = "landings" | "steps" | "skirts" | "rails";
+  export type Colored = "landings" | "steps" | "skirts" | "panels" | "rails";
 
   /** The authored colours, as `#rrggbb`. */
   export const COLORS: Readonly<Record<Colored, string>> =

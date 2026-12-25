@@ -123,7 +123,7 @@ export function declareLavalierMicrophone(
         id: "mount",
         shape: {
           type: "strut",
-          radius: clipThickness,
+          radius: { operator: "*", left: build.mount / 2, right: clipThickness },
           from: { part: null, offset: { z: clipThickness } },
           to: { part: null, offset: { z: capsuleZ } },
         },

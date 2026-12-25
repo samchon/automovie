@@ -36,6 +36,11 @@ const OWN = {
     grip: 1.5,
     rod: 0.5,
     lever: { drop: 2.2, reach: 0.7, stop: 0.6 },
+    leverBehind: 1.2,
+    gripBehind: 2.4,
+    crownRise: 1.4,
+    seat: 0.8,
+    seatAhead: 1.3,
     rim: 0.7,
     trail: 0.2,
   },
@@ -146,7 +151,7 @@ export const rollatorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "walker-rollator-steered-round": {
     create: () => rollator(),
-    state: travelEndState({ frontLeftSwivel: "travel", frontRightSwivel: "travel" }),
+    state: { frontLeftSwivel: 180, frontRightSwivel: 180 },
     promises: [
       ...TYRES_DOWN,
       // Half a turn about the pin brings the axle as far before it as it trailed.
@@ -173,6 +178,9 @@ export const rollatorCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "width"),
       spanPromise("z", "depth", WHEELS),
       partReaches("leftGrip", "y", "max", OWN.height),
+      partReaches("leftGrip", "z", "max", (OWN.wheelDiameter - OWN.depth) / 2 - OWN.build.gripBehind * OWN.diameter),
+      partReaches("seat", "z", "min", (OWN.wheelDiameter - OWN.depth) / 2 + OWN.build.seatAhead * OWN.diameter),
+      partReaches("seat", "y", "max", OWN.seatHeight + (0.5 + OWN.build.seat) * OWN.diameter),
       liesOn("seat", "railLeft"),
       gap("the front wheel turns clear of its fork", "frontLeftWheel", "armLeft", 0.002),
       gap("fingers fit between the left grip and its lever", "leftGrip", "leverLeft", 0.02),

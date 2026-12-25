@@ -237,6 +237,9 @@ export namespace AutoMovieArchetypeMicrophone {
 
     /** How far the lever flares out, of the clip's height. */
     lever: number;
+
+    /** Diameter of the mount that holds the capsule, in thicknesses of the clip. */
+    mount: number;
   }
 
   /** How a desk stand is made. */

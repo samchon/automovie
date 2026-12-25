@@ -95,8 +95,8 @@ export namespace AutoMovieArchetypeWalker {
    *   hold the rear wheel on its side.
    * - `seatFold`: the hinge lifting the seat about its rear edge.
    * - `frontLeftWheelSpin` and the three like it: the wheels' cranks.
-   * - `frontLeftSwivel`, `frontRightSwivel`: the front forks, which turn half
-   *   round each way about their upright pins and steer it.
+   * - `frontLeftSwivel`, `frontRightSwivel`: the front forks, which turn without
+   *   end about their upright pins and steer it.
    */
   export type RollatorAffordance =
     | GripAffordance
@@ -238,11 +238,20 @@ export namespace AutoMovieArchetypeWalker {
     /** Diameter of the crown on a front fork's pin, of the tubes'. */
     crown: number;
 
+    /** Height of that crown, in tube diameters. */
+    crownRise: number;
+
     /** From a wheel's inner face in to the middle of the frame's tubes, in tube diameters. */
     inset: number;
 
     /** The brake levers. */
     lever: ILever;
+
+    /** How far a lever's bracket stands behind the rear post, in tube diameters. */
+    leverBehind: number;
+
+    /** How far a grip begins behind the rear post, in tube diameters. */
+    gripBehind: number;
 
     /** Diameter of a wheel's rim, of the wheel's; its tyre stands round it. */
     rim: number;
@@ -252,6 +261,12 @@ export namespace AutoMovieArchetypeWalker {
 
     /** How far an axle reaches into its wheel, of the wheel's width. */
     axle: number;
+
+    /** Thickness of the seat, in tube diameters. */
+    seat: number;
+
+    /** How far the seat's rear edge lies before the rear posts, in tube diameters. */
+    seatAhead: number;
 
     /** Bevel of the seat, in tube diameters. */
     seatBevel: number;
