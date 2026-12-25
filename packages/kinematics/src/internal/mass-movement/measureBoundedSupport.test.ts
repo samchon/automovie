@@ -6,8 +6,7 @@ import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
-import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
-import { AutoMovieKinematicsMassSupport as MassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { prepareBearingReader } from "./prepareBearingReader";
@@ -328,7 +327,7 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.equal(witnessCalls, 0, "prepareBearingReader must never extract unused corner witnesses");
 
       // 5. Full MassSupport.measure still computes exact binding witnesses and loads!
-      const fullSupport = MassSupport.measure({
+      const fullSupport = AutoMovieKinematicsMassSupport.measure({
         mass: 700 / 9.81,
         gravity,
         centre: { x: 0.275, y: 0.8, z: 0 },
