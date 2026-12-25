@@ -58,6 +58,8 @@ export function prepareHumanSkinOpening(input: {
     normals,
     (n: AutoMovieVector3Tuple): number => V.dot(n, n),
   );
+  // Reusable posed position scratch; open() writes only corners of its local triangles.
+  const posed: Float64Array = new Float64Array(positions.length);
   /**
    * What a pose leaves of a triangle's area, negative when it is turned over. A
    * second pose adds its shifts from the rest.
@@ -125,7 +127,7 @@ export function prepareHumanSkinOpening(input: {
         sum += Math.hypot(...normals[t]!) / 2;
       return sum;
     },
-    open: (mixed, parts, faces): Map<number, AutoMovieVector3Tuple> => {
+    open: (mixed, parts, faces, maxRounds = MAX_ROUNDS): Map<number, AutoMovieVector3Tuple> => {
       const seeds: Set<number> = new Set();
       for (const t of turned(mixed, parts, faces))
         for (let k: number = 0; k < 3; ++k) seeds.add(corners[3 * t + k]!);
@@ -160,18 +162,22 @@ export function prepareHumanSkinOpening(input: {
           const [v, next, third]: number[] = [0, 1, 2].map((
             n: number,
           ): number => table[3 * t + (k + n) % 3]!);
+          const vOff: number = 3 * v!;
+          posed[vOff] = mixed[vOff]!;
+          posed[vOff + 1] = mixed[vOff + 1]!;
+          posed[vOff + 2] = mixed[vOff + 2]!;
           springs.from[3 * i + k] = free.get(v!) ?? -1;
           springs.to[3 * i + k] = free.get(next!) ?? -1;
           weights[3 * i + k] = Math.max(SLIGHT,
             V.dot(edge(positions, third!, v!), edge(positions, third!, next!)) / Math.sqrt(sizes[t]!) / 2);
         }
       });
-      const posed: Float64Array = Float64Array.from(mixed);
       const shift: Float64Array = new Float64Array(3 * vertices.length);
       const opened: Uint8Array = new Uint8Array(triangles.length);
       let best: Float64Array = shift.slice();
       let lack: number = Infinity;
-      for (;;) {
+      const limit: number = Math.max(0, Math.floor(maxRounds));
+      for (let round: number = 0; round <= limit; ++round) {
         let [over, closed, lacking]: [boolean, boolean, number] = [false, false, 0];
         springs.weight.set(weights);
         springs.want.fill(0);
@@ -202,7 +208,7 @@ export function prepareHumanSkinOpening(input: {
           }
         });
         if (lacking < lack) best = shift.slice();
-        if (!closed || lacking > (over ? STAY : HELP) * lack) break;
+        if (!closed || round === limit || lacking > (over ? STAY : HELP) * lack) break;
         lack = lacking;
         relaxHumanSkinShift(springs, shift);
         vertices.forEach((v: number, i: number): void => {
@@ -239,6 +245,9 @@ const SLIGHT: number = 0.01;
 
 /** Twice the area under which a triangle has no direction, square metres. */
 const SLIVER: number = 1e-14;
+
+/** Greatest number of relaxation rounds before returning the best iterate. */
+const MAX_ROUNDS: number = 24;
 
 /** The edges of a triangle where its deformation is weaker by the share that leaves it a part of its area. */
 function weaken(

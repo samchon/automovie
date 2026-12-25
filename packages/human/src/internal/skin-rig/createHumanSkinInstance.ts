@@ -82,15 +82,37 @@ export function createHumanSkinInstance(
           // The globe rides its bone rigidly, carried from the bone's rest
           // frame to its posed frame about the rest origin.
           const { worldPosition: at, worldRotation }: IAutoMovieResolvedBone = cachedBones[index]!;
-          const turn: IAutoMovieQuaternion = Q.multiply(worldRotation, inverse);
+          const { x: qx, y: qy, z: qz, w: qw }: IAutoMovieQuaternion = Q.normalize(
+            Q.multiply(worldRotation, inverse),
+          );
+          const xx: number = qx * qx;
+          const yy: number = qy * qy;
+          const zz: number = qz * qz;
+          const xy: number = qx * qy;
+          const xz: number = qx * qz;
+          const yz: number = qy * qz;
+          const wx: number = qw * qx;
+          const wy: number = qw * qy;
+          const wz: number = qw * qz;
+          const r0: number = 1 - 2 * (yy + zz);
+          const r1: number = 2 * (xy - wz);
+          const r2: number = 2 * (xz + wy);
+          const r3: number = 2 * (xy + wz);
+          const r4: number = 1 - 2 * (xx + zz);
+          const r5: number = 2 * (yz - wx);
+          const r6: number = 2 * (xz - wy);
+          const r7: number = 2 * (yz + wx);
+          const r8: number = 1 - 2 * (xx + yy);
+          const ax: number = at.x;
+          const ay: number = at.y;
+          const az: number = at.z;
           for (let v: number = 0; v < local.length; v += 3) {
-            const point: IAutoMovieVector3 = Q.rotateVector(
-              turn,
-              { x: local[v]!, y: local[v + 1]!, z: local[v + 2]! },
-            );
-            out[v] = at.x + point.x;
-            out[v + 1] = at.y + point.y;
-            out[v + 2] = at.z + point.z;
+            const lx: number = local[v]!;
+            const ly: number = local[v + 1]!;
+            const lz: number = local[v + 2]!;
+            out[v] = ax + r0 * lx + r1 * ly + r2 * lz;
+            out[v + 1] = ay + r3 * lx + r4 * ly + r5 * lz;
+            out[v + 2] = az + r6 * lx + r7 * ly + r8 * lz;
           }
         },
       };

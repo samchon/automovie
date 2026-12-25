@@ -495,15 +495,12 @@ export function prepareHumanLidTargets(
             back.z -= directShift[2];
           }
         }
-        // Keep both sides of the projected margin to a nanometre. The
-        // carried face outside the band uses the sparse shift cutoff (`leastHumanShift`).
+        // Keep globe-conforming lid vertices to a nanometre so cornea clearance
+        // holds; orbital skin beyond that band uses the sparse shift cutoff
+        // (`leastHumanShift`).
         const far: number = Math.hypot(back.x, back.y, back.z);
         greatest = Math.max(greatest, far);
-        if (
-          far <=
-          (sample.conform === 1 || inSurfaceMask[v] === 1 ? 1e-9 : leastShift)
-        )
-          continue;
+        if (far <= (sample.conform === 1 ? 1e-9 : leastShift)) continue;
         const vOff: number = 3 * v;
         shift[vOff] = back.x;
         shift[vOff + 1] = back.y;

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryQuaternion as Q,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
@@ -341,6 +344,30 @@ test("positions() is one buffer within a pose and returns with the pose", (): vo
     assert.equal(p7, p6);
     for (let i: number = 0; i < p6.length; ++i)
       assert.ok(Math.abs(p6[i]! - snap1[i]!) <= 1e-12);
+  } finally {
+    instance.dispose();
+  }
+});
+
+test("inlined eye globe rotation matches quaternion rotateVector under combined flexion and twist", (): void => {
+  const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
+  const eye = prepared.eyeMeshes.find((item) => item.name === "eye.globe")!;
+  const restBone: IAutoMovieResolvedBone = prepared.restBones.find(({ bone }) => bone === eye.bone)!;
+  const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+  try {
+    assert.ok(instance.patch({
+      values: stateHumanValues({ rightEye: { flexion: 20, twist: -15 } }),
+    }).success);
+    const actual: Float64Array = instance.partPositions("eye.globe");
+    const posedBone: IAutoMovieResolvedBone = instance.resolvedBones().find(({ bone }) => bone === eye.bone)!;
+    const turn = Q.multiply(posedBone.worldRotation, Q.inverse(restBone.worldRotation));
+    const local: ArrayLike<number> = eye.mesh.positions;
+    for (let v: number = 0; v < local.length; v += 3) {
+      const expected = Q.rotateVector(turn, { x: local[v]!, y: local[v + 1]!, z: local[v + 2]! });
+      assert.ok(Math.abs(actual[v]! - (posedBone.worldPosition.x + expected.x)) < 1e-12);
+      assert.ok(Math.abs(actual[v + 1]! - (posedBone.worldPosition.y + expected.y)) < 1e-12);
+      assert.ok(Math.abs(actual[v + 2]! - (posedBone.worldPosition.z + expected.z)) < 1e-12);
+    }
   } finally {
     instance.dispose();
   }

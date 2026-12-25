@@ -23,6 +23,7 @@ export interface IHumanSkinOpening {
     mixed: ArrayLike<number>,
     parts: IHumanSkinOpening.IPair,
     faces: ArrayLike<number>,
+    maxRounds?: number,
   ): Map<number, AutoMovieVector3Tuple>;
 }
 export namespace IHumanSkinOpening {

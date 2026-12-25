@@ -81,4 +81,22 @@ describe("prepareHumanSkinOpening", (): void => {
     assert.equal(prepare({ seen: NONE }).faces(EVERY).length, 0);
     assert.equal(opening.faces(NONE).length, 0);
   });
+
+  test("honors the explicit iteration budget and returns the best iterate cleanly", (): void => {
+    const opening: IHumanSkinOpening = prepare();
+    const faces: Int32Array = opening.faces(EVERY);
+    const zeroRounds: Map<number, AutoMovieVector3Tuple> = opening.open(mixed, parts, faces, 0);
+    for (const shift of zeroRounds.values())
+      assert.deepEqual(shift, [0, 0, 0]);
+    const oneRound: Map<number, AutoMovieVector3Tuple> = opening.open(mixed, parts, faces, 1);
+    const afterOne: number[] = [...mixed];
+    for (const [v, shift] of oneRound)
+      for (let axis: number = 0; axis < 3; ++axis) afterOne[3 * v + axis]! += shift[axis]!;
+    assert.ok(least(afterOne) > least(mixed), "a single bounded round should improve the worst triangle");
+    // Locking every vertex except one forces remaining defect, yet still exits within budget.
+    const almostAllHeld: Uint8Array = Uint8Array.from(EVERY, (_: number, v: number): number => v === 15 ? 0 : 1);
+    const bounded: Map<number, AutoMovieVector3Tuple> = prepare({ held: almostAllHeld }).open(mixed, parts, faces);
+    assert.equal(bounded.size, 1);
+    assert.ok(bounded.has(15));
+  });
 });
