@@ -3,6 +3,8 @@ import type { AutoMovieVector3Tuple, IAutoMovieMesh, IAutoMovieMeshMorphTarget }
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { measureHumanLidTurn } from "../eye-rig/measureHumanLidTurn";
+import { turnHumanLidRay } from "../eye-rig/turnHumanLidRay";
 import type { IHumanLashRoot } from "../eyelashes/IHumanLashRoot";
 import type { IHumanLashRow } from "../eyelashes/IHumanLashRow";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
@@ -54,7 +56,7 @@ function rigid(): (readonly [number, number])[][] {
 function lashes(): IHumanLashSet {
   const roots: IHumanLashRoot[] = [0.25, 0.75].map((weight: number, order: number): IHumanLashRoot => ({
     side: "left", row: "upper", order, corners: [1, 2, 5], weights: [1 - weight, weight, 0],
-    seat: [0.1, 1, 0.004 * (1 + weight)], fan: 0,
+    seat: [0.1, 1, 0.004 * (1 + weight)],
     // The shaft bends upwards as it runs ahead.
     path: Float64Array.of(0, 0, 0, 0.004, 0.001, 0, 0.007, 0.005, 0.001),
     length: 0.01, radius: 0.00005,
@@ -163,32 +165,22 @@ test("every point of a lash moves with its root, and only a still shape is left 
   const [lateral, blink]: readonly IAutoMovieMeshMorphTarget[] = targets;
   const vertices: number = part.mesh.positions.length / 3;
 
-  // Only Z moves, so X and Y keep their bits and Z the whole shift.
-  const shifted: number[] = posed(part, lateral!);
-  for (let vertex: number = 0; vertex < vertices; ++vertex) {
-    const move: AutoMovieVector3Tuple = Vector.sub(at(shifted, vertex), at(part.mesh.positions, vertex));
-    assert.ok(Vector.distance(move, [0, 0, 0.00025]) < SINGLE, `vertex ${vertex}: ${move}`);
+  // Every vertex of a lash goes with its root and turns as the root goes about the eye.
+  const { eye, roots }: IHumanLashRow = lashes().rows[0];
+  function follow(move: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, target: IAutoMovieMeshMorphTarget): void {
+    const moved: number[] = posed(part, target);
+    for (let vertex: number = 0; vertex < vertices; ++vertex) {
+      const { seat }: IHumanLashRoot = roots[Math.floor((vertex * roots.length) / vertices)]!;
+      const now: AutoMovieVector3Tuple = move(seat);
+      const [x, y, z]: AutoMovieVector3Tuple = measureHumanLidTurn(Vector.sub(seat, eye), Vector.sub(now, eye));
+      const arm: AutoMovieVector3Tuple = turnHumanLidRay(Vector.sub(at(part.mesh.positions, vertex), seat), x, y, z);
+      assert.ok(Vector.distance(at(moved, vertex), Vector.add(now, arm)) < 2 * SINGLE, `${target.name} vertex ${vertex}`);
+    }
   }
-
-  // A rolled lid turns its lashes by a share of the way: 0.34 of the root's own turn, and
-  // 0.28 of the angle it falls by. Every vertex of a lash turns alike about its root.
-  const root: AutoMovieVector3Tuple = [0.1, 1, 0];
-  const share: number = 0.34 * turn + 0.28 * Math.atan2(roll(root)[1] - 1, 0.012);
-  function carry([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    const [ox, oy]: AutoMovieVector3Tuple = roll(root);
-    return [
-      ox + (x - 0.1) * Math.cos(share) - (y - 1) * Math.sin(share),
-      oy + (x - 0.1) * Math.sin(share) + (y - 1) * Math.cos(share),
-      z,
-    ];
-  }
+  follow(([x, y, z]) => [x, y, z + 0.00025], lateral!);
+  follow(roll, blink!);
   assert.equal(blink!.weight, weight);
   assert.equal("weight" in lateral!, false);
-  const rolled: number[] = posed(part, blink!);
-  for (let vertex: number = 0; vertex < vertices; ++vertex)
-    assert.ok(
-      Vector.distance(at(rolled, vertex), carry(at(part.mesh.positions, vertex))) < 2 * SINGLE, `vertex ${vertex}`,
-    );
 });
 
 test("a body without a skin is refused", (): void => {

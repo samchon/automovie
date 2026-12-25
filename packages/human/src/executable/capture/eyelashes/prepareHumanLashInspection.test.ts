@@ -70,7 +70,7 @@ function set(): IHumanLashSet {
     return {
       side: "right", row, order: 0,
       corners: [first, first + 1, 5 + first + 1], weights: [0.5, 0.5, 0],
-      seat: [0.012, 0, 0.027 + 0.002 * first], fan: 0,
+      seat: [0.012, 0, 0.027 + 0.002 * first],
       length: 0.01, path: new Float64Array(9),
       radius: HUMAN_LASH_LAW[row].diameter / 2,
     };
