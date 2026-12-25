@@ -12,6 +12,10 @@ import { refuse } from "../diagnostics/refuse";
 
 // three.js 7817146e973c Matrix4.js:1142–1184 and COLMAP f2b7f77805e3
 // sensor/models/jacobian.h:161–182. Convert from right/up/back to right/down/forward.
+/**
+ * @reference [three.js](https://github.com/mrdoob/three.js): the projection of a camera
+ * @reference [COLMAP](https://github.com/colmap/colmap): the pinhole and its derivative
+ */
 export function pinhole(
   input: IAutoMovieInspectionCamera.IProjectionIdentity,
 ): ReturnType<IAutoMovieCompilerFilm["pinhole"]> {

@@ -231,6 +231,9 @@ function bipedBone(name: string): string | undefined {
  *
  * The first entry is AutoMovie's own table, which also reads names that mix
  * conventions. The order decides nothing.
+ *
+ * @reference [VRM Add-on for Blender](https://github.com/saturday06/VRM-Addon-for-Blender):
+ * the bone names of its mappers
  */
 export const HUMANOID_NAME_TABLES: readonly IAutoMovieJointNaming[] = [
   { name: "AutoMovie", jointOf: humanoidBoneOfName },

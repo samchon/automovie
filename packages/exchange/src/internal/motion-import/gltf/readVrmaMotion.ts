@@ -28,6 +28,9 @@ import { readGltfMotion } from "./readGltfMotion";
  * 94e82dd346. The known versions are those of `VRMAnimationLoaderPlugin.ts` in
  * pixiv's three-vrm at 52e006029a, which also reads a draft and an unversioned
  * file as 1.0. MIT License, Copyright (c) 2019-2026 pixiv Inc.
+ *
+ * @reference [three-vrm](https://github.com/pixiv/three-vrm): the versions that it
+ * knows
  */
 export function readVrmaMotion(
   bytes: Uint8Array,

@@ -11,6 +11,9 @@ import type { IDogSkeletonSites } from "./IDogSkeletonSites";
  * height from the stop to the nose. One anatomically built dog, not a breed survey: the
  * cohort supplies external sizes (`DOG_BODY_MEASURES`), and these fractions locate its
  * control joints.
+ *
+ * @reference [dm_control](https://github.com/google-deepmind/dm_control): the joint
+ * centres and the landmarks of its dog
  */
 export const DOG_SKELETON_SITES: Readonly<IDogSkeletonSites> = {
   hipDrop: 0.1304,

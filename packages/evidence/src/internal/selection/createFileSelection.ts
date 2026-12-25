@@ -9,6 +9,9 @@ import type { IFileSelection } from "./IFileSelection";
  * (`@wrtnlabs/evidence` 0.12.1, `lib/internal/EvidenceFileGlob.js`, MIT),
  * which is not imported because its package has one entry that loads every
  * parser.
+ *
+ * @reference [evidence](https://github.com/wrtnlabs/evidence): the rules of a file
+ * pattern
  */
 export function createFileSelection(
   patterns: readonly string[],

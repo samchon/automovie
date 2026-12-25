@@ -13,6 +13,9 @@ import { SPORT_COLORS } from "./SPORT_COLORS";
  * of a curve halves a segment while it is longer than this
  * ([Godot](https://github.com/godotengine/godot), MIT, "Copyright (c) 2014-present Godot
  * Engine contributors").
+ *
+ * @reference [Godot](https://github.com/godotengine/godot): the even division of a
+ * curve
  */
 const VAULTING_POLE_TOLERANCE: number = 0.2;
 

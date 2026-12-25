@@ -10,6 +10,10 @@ import { boundedRate } from "./boundedRate";
 
 // FFmpeg libavutil/parseutils.c av_parse_video_rate and rational.c av_d2q.
 // Keep the encoder's fixed-point conversion before bounded reduction.
+/**
+ * @reference [FFmpeg](https://github.com/FFmpeg/FFmpeg): how a rate becomes a bounded
+ * fraction, its principle alone
+ */
 export function numericRate(
   fps: number,
 ): ReturnType<IAutoMovieFilmFrameClock["rate"]> {

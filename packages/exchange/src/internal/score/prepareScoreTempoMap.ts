@@ -10,6 +10,8 @@ import type { IScoreTempoMap } from "./IScoreTempoMap";
  * 40e95ae567fe8b8e35317447dc74d5cdbb2fb83d): seconds per quarter times quarter
  * notes, the quarters being `tick / division`, accumulated tempo by tempo.
  *
+ * @reference [music21](https://github.com/cuthbertLab/music21): the seconds of a
+ * duration
  * @param division Ticks per quarter note.
  * @param changes The tempo changes in tick order; a later change at the same
  *   tick replaces an earlier one.

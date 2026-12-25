@@ -9,6 +9,9 @@ import type { IKWeighting } from "./IKWeighting";
  * quality and gain of the analog filters behind that table are those of
  * libebur128, `ebur128/ebur128.c`, `ebur128_init_filter`, MIT. At 48 kHz they
  * give the table to 1e−15.
+ *
+ * @reference [libebur128](https://github.com/jiixyj/libebur128): the analog figures of
+ * the two filters
  */
 export function prepareKWeighting(sampleRate: number): IKWeighting {
   function stage(

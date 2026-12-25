@@ -9,6 +9,11 @@ import type {
 // Gaffer 1ed7cca1bb0f FramingConstraint.cpp:265–332,513–562 and Blender
 // a9adc6870907 camera.cc:942–1018. Each point bounds the camera on four
 // planes. Meet the tighter pair and center between the other two planes.
+/**
+ * @reference [Gaffer](https://github.com/GafferHQ/gaffer): the framing of a bound
+ * @reference [Blender](https://github.com/blender/blender): the camera fitted to points
+ * by four planes, its principle alone
+ */
 export function fitGroup(
   rotation: IAutoMovieQuaternion,
   p: IAutoMovieFilmView.IProjection,

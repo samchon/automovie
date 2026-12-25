@@ -1,6 +1,10 @@
 import type { IAutoMovieFilmView } from "@automovie/interface";
 
 // Filament 4955d40315e8 Exposure.cpp:26–47,81–93 and details/Camera.cpp:312–315.
+/**
+ * @reference [Filament](https://github.com/google/filament): the exposure of a lens and
+ * a shutter
+ */
 export function exposure(input: {
   readonly settings: IAutoMovieFilmView["settings"];
   readonly focalLength: number;

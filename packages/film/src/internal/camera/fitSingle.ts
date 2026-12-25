@@ -20,6 +20,9 @@ import type { ISinglePlacement } from "./ISinglePlacement";
  * points in the picture then depend on the sideways place, so that place is the
  * root of a function which falls strictly and is linear while the same two
  * points stay outermost.
+ *
+ * @reference [Gaffer](https://github.com/GafferHQ/gaffer): the planes of a frame moved
+ * to their limiting points
  */
 export function fitSingle(
   input: Pick<ISinglePlacement, "points" | "projection">,

@@ -44,6 +44,12 @@ import { subtractTime } from "./subtractTime";
  */
 // OpenTimelineIO 363d71e8a986 track.cpp:221–271 and item.cpp:60–85.
 // GES 46ac40e2df22 ges-auto-transition.c:62–89 and ges-timeline-tree.c:856–907.
+/**
+ * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
+ * the ranges of a track and its transitions
+ * @reference [GStreamer](https://github.com/GStreamer/gstreamer): the automatic
+ * transition of its editing services, its principle alone
+ */
 export function layoutEdit(
   sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence>,
   sources: ReadonlyMap<string, ISourceRange | null>,

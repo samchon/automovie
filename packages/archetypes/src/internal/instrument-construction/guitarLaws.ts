@@ -14,6 +14,8 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
  * fingertip stops use octave spacing, as librosa spaces the frequencies of its constant-Q
  * transform.
  *
+ * @reference [librosa](https://github.com/librosa/librosa): the octave spacing of its
+ * constant-Q transform
  * @param build The frets and the strings' span at the nut.
  * @returns The laws of the guitar's option.
  */

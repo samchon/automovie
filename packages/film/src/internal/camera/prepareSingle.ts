@@ -15,6 +15,10 @@ import { aimRotation } from "./aimRotation";
 
 // Godot 7c97c297793c scene/3d/camera_3d.cpp:410–431 and
 // tests/scene/test_camera_3d.cpp:345–367 give the ray through the target.
+/**
+ * @reference [Godot](https://github.com/godotengine/godot): the ray through a place of
+ * the picture
+ */
 export function prepareSingle(
   p: IAutoMovieFilmView.IProjection,
   goal: Pick<IAutoMovieShotSingle, "point" | "bearing" | "top" | "bottom" | "up">,

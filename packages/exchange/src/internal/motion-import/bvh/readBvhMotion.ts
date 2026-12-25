@@ -33,6 +33,8 @@ const FRAME_TIME: number = 1 / 30;
  *
  * Channels are sampled as in `TransformDataSampleFrame` of orangeduck's BVHView,
  * `bvhview.c` at cd7ba3330d. MIT License, Copyright (c) 2021 Daniel Holden.
+ *
+ * @reference [BVHView](https://github.com/orangeduck/BVHView): the sampling of channels
  */
 export function readBvhMotion(
   bytes: Uint8Array,

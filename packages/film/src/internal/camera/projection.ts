@@ -1,6 +1,10 @@
 import type { IAutoMovieFilmView } from "@automovie/interface";
 
 // OpenUSD ab07024aeea8 pxr/base/gf/camera.cpp:309–337.
+/**
+ * @reference [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD): the window of
+ * a lens and its film
+ */
 export function projection(
   lens: IAutoMovieFilmView["lens"],
 ): IAutoMovieFilmView.IProjection | null {

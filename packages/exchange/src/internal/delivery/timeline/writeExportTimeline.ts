@@ -29,6 +29,9 @@ import { settleOtioSchemas } from "./settleOtioSchemas";
  *
  * What does not agree is told in the warnings and written as `settleExportTimeline` and
  * `settleOtioSchemas` settle it. It fails when the cut has no row or no frame rate.
+ *
+ * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
+ * the schema names, versions and fields of a timeline
  */
 export function writeExportTimeline(
   props: IAutoMovieExportTimeline,

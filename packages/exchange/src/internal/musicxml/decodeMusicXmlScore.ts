@@ -61,6 +61,8 @@ import { xmlText } from "./xmlText";
  * and without one before it a duration counts quarter notes. A duration off the grid
  * goes to the nearest tick, and a note without a height or a kind leaves its time empty.
  *
+ * @reference [music21](https://github.com/cuthbertLab/music21): the timing of parts and
+ * measures
  * @throws {Error} On malformed XML or a root that is no score.
  */
 export function decodeMusicXmlScore(

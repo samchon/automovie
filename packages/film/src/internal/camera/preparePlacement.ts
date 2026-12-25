@@ -37,6 +37,11 @@ import { regionPoints } from "./regionPoints";
  * Keys that make no way hold the camera at the first of them, and a key without a
  * place takes that of the nearest key before it, or else after it. Null remains
  * where no key has a place.
+ *
+ * @reference [OpenSceneGraph](https://github.com/openscenegraph/OpenSceneGraph): the
+ * timing of a path's segments, its principle alone
+ * @reference [Blender](https://github.com/blender/blender): world poses blended at one
+ * instant, its principle alone
  */
 export function preparePlacement(
   placement: IBinding["shot"]["placement"],

@@ -34,6 +34,8 @@ const TURN: IAutoMovieTransform = {
  * (toward +Z). `rotateVRM0.ts` in pixiv's three-vrm at 52e006029a turns the scene
  * by the same angle. MIT License, Copyright (c) 2019-2026 pixiv Inc.
  *
+ * @reference [three-vrm](https://github.com/pixiv/three-vrm): the half turn of an old
+ * model
  * @returns The given parts themselves where no turn is due, otherwise new ones.
  */
 export function turnVrm0Model(

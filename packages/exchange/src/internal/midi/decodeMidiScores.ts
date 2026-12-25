@@ -49,6 +49,8 @@ import { readMidiTrack } from "./readMidiTrack";
  *
  * What the file as a whole states wrongly is told with its first piece.
  *
+ * @reference [music21](https://github.com/cuthbertLab/music21): the reading of chunks
+ * and events
  * @throws {Error} On a file that does not start with an `MThd` chunk of six bytes or
  *   more, or a division without ticks.
  */

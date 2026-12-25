@@ -17,6 +17,10 @@ import { renderPath } from "./renderPath";
 
 // MLIR 7d9aa87dfaff mlir/include/mlir/IR/BuiltinLocationAttributes.td:31–48,
 // 162–180. Apply each call chain at publication, including nested causes.
+/**
+ * @reference [MLIR](https://github.com/llvm/llvm-project): the locations of a call
+ * chain
+ */
 export function report<Value, Kind extends string, Fallback>(
   forest: IDeclared,
   site: IAutoMovieCompilerRequest.ISite,

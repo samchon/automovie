@@ -10,6 +10,7 @@ import { deliveryNodes } from "./deliveryNodes";
 // ACL rigid_shell_utils.h and the exchange reportGltfDisplacement corpus.
 // Propagate the longest descendant path through the sampled node origins.
 // This does not bound a skin or the regions between observations.
+/** @reference [ACL](https://github.com/nfrechette/acl): the error of a rigid shell */
 export function reportDeliveryDisplacement(
   resources: readonly IAutoMovieFilmDeliveryPlan.IResource[], document: string, capture: IDeliveryCapture,
   rotations: ReadonlyMap<number, number>, outcomes: IAutoMovieExportOutcome[],

@@ -11,6 +11,10 @@ import type {
 
 // three.js 7817146e973c Matrix4.js:485–522 and Quaternion.js:463–504.
 // No arbitrary substitute for a collinear up guide or an antipodal shortest arc.
+/**
+ * @reference [three.js](https://github.com/mrdoob/three.js): the matrix of a look and
+ * its rotation
+ */
 export function aimRotation(
   origin: IAutoMovieResolvedCamera,
   target: IAutoMovieVector3,

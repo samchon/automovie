@@ -18,6 +18,8 @@ import type { IAutoMovieJointRig } from "../../motion/IAutoMovieJointRig";
  * Copyright (c) 2022 saturday06. Its fallback that guesses bones from the shape of
  * the hierarchy is left out.
  *
+ * @reference [VRM Add-on for Blender](https://github.com/saturday06/VRM-Addon-for-Blender):
+ * the count of matching names
  * @param names Each node's name, or null for a node that cannot be a joint.
  * @param parents Each node's parent index, an acyclic forest.
  */
