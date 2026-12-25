@@ -334,36 +334,69 @@ describe("isRigidPairSeparatedOverSpan", (): void => {
   });
 
   test("areLocalRigidSurfacesSeparated returns a sound lower bound <= true distance on overlapping-AABB tilted meshes with default targetMargin", (): void => {
-    // Two thin slabs tilted 45 degrees in XY, offset along their shared normal
-    // by true surface gap `d = 0.08 m`. Their AABBs overlap completely, so
-    // leaf triangle pairs reach `triangleDistance` with default `targetMargin === margin`.
-    const slab: THREE.BoxGeometry = new THREE.BoxGeometry(2.0, 0.04, 1.0);
+    const margin: number = 0.001;
+    const trueGap: number = 0.08;
+    const identity: THREE.Matrix4 = new THREE.Matrix4();
+
+    // 1. Two differently sized slabs with 45-degree tilt baked into local geometry
+    //    so `invA * worldB` is a pure diagonal translation and local AABBs overlap,
+    //    forcing leaf descent into `triangleDistance` while distant leaf pairs have
+    //    `leafLb >> trueGap`.
+    const slabA: THREE.BoxGeometry = new THREE.BoxGeometry(2.0, 0.04, 1.0);
+    slabA.rotateZ(Math.PI / 4);
+    const slabB: THREE.BoxGeometry = new THREE.BoxGeometry(1.0, 0.04, 0.5);
+    slabB.rotateZ(Math.PI / 4);
+
+    // 2. Two 2-triangle tilted plates whose triangle AABBs overlap for every pair
+    //    (`leafLb === 0`), which previously returned `Number.MAX_VALUE` when
+    //    `triangleDistance` culled against `margin`.
+    const plate: THREE.PlaneGeometry = new THREE.PlaneGeometry(2.0, 1.0);
+    plate.rotateX(-Math.PI / 2);
+    plate.rotateZ(Math.PI / 4);
+
     try {
-      const topo = readCollisionTopology(slab)!;
-      const rot: THREE.Matrix4 = new THREE.Matrix4().makeRotationZ(Math.PI / 4);
-      // Center-to-center distance along normal (-sin45, cos45, 0) is 0.04 + 0.08 = 0.12 m.
-      const normalShift: number = (0.04 + 0.08) * Math.SQRT1_2;
-      const worldA: THREE.Matrix4 = rot.clone();
-      const worldB: THREE.Matrix4 = new THREE.Matrix4()
-        .makeTranslation(-normalShift, normalShift, 0)
-        .multiply(rot);
-      const margin: number = 0.001;
-      const trueDistance: number = 0.08;
-      const proven: number | null = areLocalRigidSurfacesSeparated(
-        topo,
-        worldA,
-        topo,
-        worldB,
+      const slabShift: number = (0.04 + trueGap) * Math.SQRT1_2;
+      const slabWorldB: THREE.Matrix4 = new THREE.Matrix4().makeTranslation(
+        -slabShift,
+        slabShift,
+        0,
+      );
+      const slabProven: number | null = areLocalRigidSurfacesSeparated(
+        readCollisionTopology(slabA)!,
+        identity,
+        readCollisionTopology(slabB)!,
+        slabWorldB,
         margin,
       );
-      assert.ok(proven !== null);
-      assert.ok(proven > margin, `expected proven > ${margin}, got ${proven}`);
+      assert.ok(slabProven !== null);
       assert.ok(
-        proven <= trueDistance + 1e-6,
-        `proven gap ${proven} must never overstate true surface distance ${trueDistance}`,
+        slabProven > margin && slabProven <= trueGap + 1e-6,
+        `expected slab proven gap in (${margin}, ${trueGap}], got ${slabProven}`,
+      );
+
+      const plateShift: number = trueGap * Math.SQRT1_2;
+      const plateWorldB: THREE.Matrix4 = new THREE.Matrix4().makeTranslation(
+        -plateShift,
+        plateShift,
+        0,
+      );
+      const plateTopo = readCollisionTopology(plate)!;
+      const plateProven: number | null = areLocalRigidSurfacesSeparated(
+        plateTopo,
+        identity,
+        plateTopo,
+        plateWorldB,
+        margin,
+      );
+      assert.ok(plateProven !== null);
+      assert.ok(
+        plateProven > margin && plateProven <= trueGap + 1e-6,
+        `expected plate proven gap in (${margin}, ${trueGap}], got ${plateProven}`,
       );
     } finally {
-      slab.dispose();
+      slabA.dispose();
+      slabB.dispose();
+      plate.dispose();
     }
   });
 });
