@@ -9,8 +9,7 @@ import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDispla
  * @param limit Largest side the graphics device draws, pixels.
  * @returns The size, or null when the area holds no pixel.
  * @throws {Error} When the pixel ratio is not above 0 and below infinity.
- * @reference three.js 0.187.0, `src/renderers/WebGLRenderer.js`, `setSize` and
- *   `setDrawingBufferSize`: `Math.floor(width * pixelRatio)`.
+ * @reference [three.js](https://github.com/mrdoob/three.js): flooring CSS size times pixel ratio for the drawing buffer
  */
 export function planDrawingSize(
   area: AutoMovieViewerDisplay.IDrawingArea,

@@ -14,7 +14,7 @@ Describe the voice's lasting sound, and keep the scene's intonation in its perfo
 
 ### Performance and dialogue
 
-<!-- @reference [ElevenLabs speech prompting](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices), [Gemini speech generation](https://aistudio.google.com/docs/speech-generation#prompting-guide), and the [Scenario audio skill](https://github.com/scenario-labs/skills/blob/0a105d211a153584e697583b1f33d3562bcd6ab9/skills/scenario-audio/SKILL.md#speech-and-dialogue) use different delivery and turn syntax. -->
+<!-- @reference [ElevenLabs speech prompting](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices), [Gemini speech generation](https://aistudio.google.com/docs/speech-generation#prompting-guide), and [scenario-labs/skills](https://github.com/scenario-labs/skills): audio prompting uses different delivery and turn syntax. -->
 
 Give the delivery in audible terms, in the documented delivery field or inline notation, apart from the transcript. A plain transcript field may read a stage direction or speaker name aloud.
 

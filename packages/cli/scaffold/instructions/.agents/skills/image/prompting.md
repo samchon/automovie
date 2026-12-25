@@ -4,7 +4,7 @@ Use the [endpoint's](models.md) syntax for input roles and exclusions, and its f
 
 ## Input images
 
-<!-- @reference [FLUX image editing](https://docs.bfl.ml/flux_3/flux3_image_layout.md) distinguishes the base, ordered references and box constraints. The [Scenario image editing skill](https://github.com/scenario-labs/skills/blob/0a105d211a153584e697583b1f33d3562bcd6ab9/skills/scenario-image-editing/SKILL.md) separates prompt-driven edits from tools that read settings. -->
+<!-- @reference [FLUX image editing](https://docs.bfl.ml/flux_3/flux3_image_layout.md) distinguishes the base, ordered references and box constraints. [scenario-labs/skills](https://github.com/scenario-labs/skills): image editing separates prompt-driven edits from tools that read settings. -->
 
 Label each input as the endpoint expects, in its documented order, with its subject and role, such as identity, wardrobe, palette or geometry. The first image may select the edit base, mask target or output aspect. If a reference competes with the shot, choose a better view or narrow what it supplies.
 

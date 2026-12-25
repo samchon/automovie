@@ -2,7 +2,7 @@
 
 ## Preview the cut
 
-<!-- @reference [Cinematic 3D Production's viewport-first guide](https://github.com/Kian-hdr/cinematic-3d-production/blob/7e378347d4f22bdb0e1bab725c377ee8ade388f8/references/viewport-first-production.md) distinguishes full timed playback from a short native-quality proof. [Blender Studio animation](https://studio.blender.org/tools/artist-guide/shot-production/animation) reviews blocked action in the edit. -->
+<!-- @reference [Cinematic 3D Production](https://github.com/Kian-hdr/cinematic-3d-production): viewport-first guide distinguishes full timed playback from a short native-quality proof. -->
 
 Judge pace, action and framing in inexpensive playback of the timed cut, exported if playback drops frames. Preview an interval with `pnpm run render --draft --subject <name> --from <s> --to <s>`, and give each variant you keep its own `--out`. When a draft draws too slowly, lower its `--size` in the same proportions or its `--fps`. A slow-motion draft leaves normal-speed review open.
 
@@ -25,7 +25,7 @@ The exact camera occlusion audit cannot always judge transmissive glass, cutout 
 
 ## Decoded picture
 
-<!-- @reference [Cinematic 3D Production's quality and delivery guide](https://github.com/Kian-hdr/cinematic-3d-production/blob/7e378347d4f22bdb0e1bab725c377ee8ade388f8/references/quality-and-delivery.md) verifies the decoded output. [three.js color management](https://threejs.org/manual/pages/color-management.html) distinguishes output encoding from scene lighting. -->
+<!-- @reference [Cinematic 3D Production](https://github.com/Kian-hdr/cinematic-3d-production): quality and delivery guide verifies the decoded output. [three.js color management](https://threejs.org/manual/pages/color-management.html) distinguishes output encoding from scene lighting. -->
 
 Compare drawn and decoded frames at matched times and delivery size on the same display path. Interpret each color encoding before comparing tone. Check thin saturated edges, dark areas and small lettering. Repair the export for defects first visible after decoding.
 

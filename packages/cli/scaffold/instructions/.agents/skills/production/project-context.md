@@ -10,7 +10,7 @@ Read the request, instructions and existing work. Reuse settled decisions, and c
 
 Cover only commissioned topics, and link to creative instructions, canon and reviews instead of repeating them.
 
-<!-- @reference Pro 3D Animator's [Style Lab](https://github.com/matinsizen/ai-3d-animator-skill/blob/48ab533d73dd52b87483abdfb843f6d270313970/README.md) compares different art directions on the same character. -->
+<!-- @reference [ai-3d-animator-skill](https://github.com/matinsizen/ai-3d-animator-skill): Style Lab compares different art directions on the same character. -->
 
 - Overview and look: the audience, the intended experience and, for a generated or direct 3D film, the look. Choose between looks on the same subject and action, with the camera fixed when judging light and color.
 - Representation: polygon men, coarse forms and any detail option selected for delivery.

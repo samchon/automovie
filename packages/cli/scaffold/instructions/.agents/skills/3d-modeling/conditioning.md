@@ -23,7 +23,7 @@ Before you adopt a rigged body, prove that its skin follows a staged action. [Ri
 
 ## Cleanup
 
-<!-- @reference [matty/agent-skills local 3D intake](https://github.com/matty/agent-skills/blob/41d0dac43697b27236e24f9ac735c1c4c34dab92/skills/local-3d-generation/SKILL.md#5-intake-in-blender) distinguishes seam splits and unwanted shells. -->
+<!-- @reference [matty/agent-skills](https://github.com/matty/agent-skills): local 3D intake distinguishes seam splits and unwanted shells. -->
 
 | Repair | Where |
 | --- | --- |
