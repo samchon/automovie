@@ -54,7 +54,6 @@ import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
-import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
 import { HUMAN_SKIN_DIFFUSION } from "./HUMAN_SKIN_DIFFUSION";
 import type { IHumanCanalLight } from "./IHumanCanalLight";
 import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
@@ -91,6 +90,7 @@ import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { prepareHumanSkinTexelRow } from "./prepareHumanSkinTexelRow";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { resolveHumanEye } from "./resolveHumanEye";
+import { sampleHumanSclera } from "./sampleHumanSclera";
 import { settleHumanSkinFinish } from "./settleHumanSkinFinish";
 import { shadeHumanCanals } from "./shadeHumanCanals";
 import { tintHumanSclera } from "./tintHumanSclera";
@@ -181,10 +181,21 @@ export function prepareHumanTexturedSkin(
   const ownTone: IHumanSkinTone | null = pigmentation === undefined
     ? null
     : prepareHumanSkinTone(pigmentation.eumelaninShare)(pigmentation);
-  const conjunctiva: number[] | null = finish === undefined || wall === null
-    ? null
-    : rgb(material(model, EYE)).map((eye: number, c: number): number =>
-        eye * HUMAN_SCLERA_WHITE[c]! * wall[c]!);
+  let conjunctiva: [number, number, number] | null = null;
+  if (finish !== undefined && wall !== null) {
+    const meanEquator: number =
+      looks.reduce((sum: number, { globe }: IDrawnEye): number => sum + globe.radial / globe.limbusRadius, 0) /
+      looks.length;
+    conjunctiva = [0, 0, 0];
+    sampleHumanSclera(
+      CONJUNCTIVA_CORNER_RADIUS,
+      0,
+      meanEquator,
+      rgb(material(model, EYE)),
+      wall,
+      conjunctiva,
+    );
+  }
   const tone: ITone = layTone(
     bodyMesh,
     material(model, "human.skin"),
@@ -324,7 +335,8 @@ export function prepareHumanTexturedSkin(
             id,
             name: id,
             baseColor: { r: 1, g: 1, b: 1, a: entry.baseColor.a, hex: null },
-            ior: AQUEOUS,
+            ior: CORNEA_IOR,
+            specularIntensity: 1,
             baseColorTexture: image,
             roughness: HUMAN_GLOSS_ROUGHNESS.sclera,
             metallicRoughnessTexture: film,
@@ -423,11 +435,42 @@ const PACKED: number = 0.6;
 const PORE: number = Math.sqrt(HUMAN_PORE.areaMm2 / Math.PI) / 500;
 
 /**
- * Index of refraction of the tear film and the aqueous humour.
+ * Index of refraction of the corneal epithelium and tear-film interface.
  *
- * @reference Atchison and Smith 2000, "Optics of the Human Eye".
+ * @reference Patel, Marshall and Fitzke 1995, "Refractive index of the human corneal epithelium and stroma".
  */
-const AQUEOUS: number = 1.336;
+const CORNEA_IOR: number = 1.376;
+
+/** ESTIMATE: scleral corner radius in iris radii where the globe meets the conjunctival wall behind the lids. */
+const CONJUNCTIVA_CORNER_RADIUS: number = 1.95;
+
+/**
+ * ESTIMATE: vascular tarsal mucosa tint on the visible eyelid margin relative to the wearer's skin.
+ * When `lipRatio` is available, each channel blends `MUCOSA_BASE` with `MUCOSA_LIP_WEIGHT` times
+ * the wearer's own vermilion-to-skin ratio so dark skin never gets a chalky-pale waterline; when
+ * absent, fallback warm rose ratios are used.
+ */
+const MUCOSA_FALLBACK_RED: number = 0.96;
+const MUCOSA_FALLBACK_GREEN_BLUE: number = 0.72;
+const MUCOSA_BASE: number = 0.45;
+const MUCOSA_LIP_WEIGHT: number = 0.55;
+
+/** ESTIMATE: eyelid ring turn shares (multiples of `HUMAN_LID_RING.front`) for inner conjunctiva, waterline margin, and lash line. */
+const LID_INNER_FADE_SHARE: number = 0.25;
+const LID_MARGIN_START_SHARE: number = 0.45;
+const LID_MARGIN_END_SHARE: number = 1.15;
+const LID_LASH_INNER_WIDTH_SHARE: number = 0.45;
+const LID_LASH_OUTER_WIDTH_SHARE: number = 1.15;
+const LID_LASH_RAMP_END_SHARE: number = 0.75;
+
+/** ESTIMATE: ciliary lash-line melanin/depth darkening along the upper and lower lid margins. */
+const UPPER_LASH_DEPTH: number = 0.34;
+const LOWER_LASH_DEPTH: number = 0.14;
+
+/** ESTIMATE: subtle upper-eyelid supratarsal crease fold shadow (turn share along the ring, width, and peak depth). */
+const SUPRATARSAL_CREASE_TURN: number = 0.145;
+const SUPRATARSAL_CREASE_WIDTH: number = 0.045;
+const SUPRATARSAL_CREASE_DEPTH: number = 0.14;
 
 /** Widest texel of the eye's image, millimetres: a fine vessel of the white. ESTIMATE. */
 const IRIS_TEXEL_MM: number = 0.03;
@@ -535,9 +578,15 @@ function layTone(
     const conjRatio1: number = color[1]! / base[1];
     const conjRatio2: number = color[2]! / base[2];
     // Vascular tarsal mucosa tint relative to the wearer's own skin (never chalky pale on dark skin).
-    const mucosa0: number = lipRatio === null ? 0.96 : 0.45 + 0.55 * Math.min(1, lipRatio[0]);
-    const mucosa1: number = lipRatio === null ? 0.72 : 0.45 + 0.55 * Math.min(1, lipRatio[1]);
-    const mucosa2: number = lipRatio === null ? 0.72 : 0.45 + 0.55 * Math.min(1, lipRatio[2]);
+    const mucosa0: number = lipRatio === null
+      ? MUCOSA_FALLBACK_RED
+      : MUCOSA_BASE + MUCOSA_LIP_WEIGHT * Math.min(1, lipRatio[0]);
+    const mucosa1: number = lipRatio === null
+      ? MUCOSA_FALLBACK_GREEN_BLUE
+      : MUCOSA_BASE + MUCOSA_LIP_WEIGHT * Math.min(1, lipRatio[1]);
+    const mucosa2: number = lipRatio === null
+      ? MUCOSA_FALLBACK_GREEN_BLUE
+      : MUCOSA_BASE + MUCOSA_LIP_WEIGHT * Math.min(1, lipRatio[2]);
     const vertexCount: number = coordinates.length / 3;
     for (let v: number = 0; v < vertexCount; ++v) {
       if (!isLid[coordinates[3 * v]!]) continue;
@@ -545,7 +594,7 @@ function layTone(
       const turn: number = coordinates[3 * v + 2]! / (2 * Math.PI);
       const dst: number = 3 * v;
       // Inner posterior palpebral conjunctiva (touching the eyeball behind the lid).
-      const inner: number = turn > 0.5 ? 1 : 1 - U.smoothstepBetween(0, 0.25 * front, turn);
+      const inner: number = turn > 0.5 ? 1 : 1 - U.smoothstepBetween(0, LID_INNER_FADE_SHARE * front, turn);
       if (inner > 0) {
         factors[dst] = factors[dst]! + inner * (conjRatio0 - factors[dst]!);
         factors[dst + 1] = factors[dst + 1]! + inner * (conjRatio1 - factors[dst + 1]!);
@@ -553,13 +602,14 @@ function layTone(
       }
       if (turn > 0 && turn <= 0.5) {
         // Visible lid margin / waterline: warm vascular mucosa matched to the wearer's melanin.
-        const margin: number = (1 - inner) * (1 - U.smoothstepBetween(0.45 * front, 1.15 * front, turn));
+        const margin: number =
+          (1 - inner) * (1 - U.smoothstepBetween(LID_MARGIN_START_SHARE * front, LID_MARGIN_END_SHARE * front, turn));
         if (margin > 0) {
           factors[dst] = factors[dst]! * (1 + margin * (mucosa0 - 1));
           factors[dst + 1] = factors[dst + 1]! * (1 + margin * (mucosa1 - 1));
           factors[dst + 2] = factors[dst + 2]! * (1 + margin * (mucosa2 - 1));
         }
-        // Subtle ciliary lash-line melanin/depth framing along the front edge of the lids.
+        // Subtle ciliary lash-line and upper supratarsal crease framing along the lids.
         const isUpper: boolean = station > halfStations - 0.5 && station < HUMAN_LID_RING.stations - 0.5;
         const along: number = isUpper
           ? (station - (halfStations - 0.5)) / halfStations
@@ -567,15 +617,22 @@ function layTone(
         const cornerFade: number = AutoMovieGeometryMath.sin(
           Math.PI * AutoMovieGeometryMath.clamp(along, 0, 1),
         );
-        const u: number = (turn - front) / (turn < front ? 0.45 * front : 1.15 * front);
+        const u: number = (turn - front) / ((turn < front ? LID_LASH_INNER_WIDTH_SHARE : LID_LASH_OUTER_WIDTH_SHARE) * front);
         const lashBand: number =
-          U.smoothstepBetween(0.25 * front, 0.75 * front, turn) *
+          U.smoothstepBetween(LID_INNER_FADE_SHARE * front, LID_LASH_RAMP_END_SHARE * front, turn) *
           AutoMovieGeometryMath.exp(-(u * u));
-        const lashShade: number = 1 - (isUpper ? 0.30 : 0.14) * cornerFade * lashBand;
-        if (lashShade < 1) {
-          factors[dst] = factors[dst]! * lashShade;
-          factors[dst + 1] = factors[dst + 1]! * lashShade;
-          factors[dst + 2] = factors[dst + 2]! * lashShade;
+        const lashShade: number = 1 - (isUpper ? UPPER_LASH_DEPTH : LOWER_LASH_DEPTH) * cornerFade * lashBand;
+        let creaseShade: number = 1;
+        if (isUpper && turn > front) {
+          const c: number = (turn - SUPRATARSAL_CREASE_TURN) / SUPRATARSAL_CREASE_WIDTH;
+          const creaseGate: number = U.smoothstepBetween(front, SUPRATARSAL_CREASE_TURN, turn);
+          creaseShade = 1 - SUPRATARSAL_CREASE_DEPTH * cornerFade * creaseGate * AutoMovieGeometryMath.exp(-(c * c));
+        }
+        const lidShade: number = lashShade * creaseShade;
+        if (lidShade < 1) {
+          factors[dst] = factors[dst]! * lidShade;
+          factors[dst + 1] = factors[dst + 1]! * lidShade;
+          factors[dst + 2] = factors[dst + 2]! * lidShade;
         }
       }
     }
