@@ -366,7 +366,7 @@ function revolveInto(
     const aboveZ: number = rz[i + 1]!;
     const aboveR: number = rr[i + 1]!;
     const rise: number = aboveY - belowY;
-    const rise2: number = rise * rise;
+    const aRise: number = Math.abs(rise);
     const dr: number = aboveR - belowR;
     const dx: number = aboveX - belowX;
     const dz: number = aboveZ - belowZ;
@@ -377,13 +377,21 @@ function revolveInto(
       positions[cursor + 1] = ringY;
       positions[cursor + 2] = ringZ + ringR * sin;
       // The cross product of the tangents up the outline and round the ring.
-      // Well-scaled metre quantities: exact IEEE-754 Math.sqrt avoids hypot overhead.
+      // Scale-guarded norm avoids underflow/overflow at extreme sizes while
+      // preserving exact division order.
       const out: number = dr + dx * cos + dz * sin;
-      const invLen: number = 1 / Math.sqrt(rise2 + out * out);
-      const scaleRise: number = rise * invLen;
-      normals[cursor] = scaleRise * cos;
-      normals[cursor + 1] = -out * invLen;
-      normals[cursor + 2] = scaleRise * sin;
+      const aOut: number = Math.abs(out);
+      let length: number;
+      if (aRise >= aOut) {
+        const r: number = aOut / aRise;
+        length = aRise * Math.sqrt(1 + r * r);
+      } else {
+        const r: number = aRise / aOut;
+        length = aOut * Math.sqrt(1 + r * r);
+      }
+      normals[cursor] = (rise * cos) / length;
+      normals[cursor + 1] = -out / length;
+      normals[cursor + 2] = (rise * sin) / length;
       cursor += 3;
     }
   }
@@ -393,13 +401,13 @@ function revolveInto(
   const tx: number = tipX - rx[innerRings - 1]!;
   const ty: number = tipY - ry[innerRings - 1]!;
   const tz: number = tipZ - rz[innerRings - 1]!;
-  const invEnd: number = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz);
+  const end: number = AutoMovieGeometryMath.hypot(tx, ty, tz);
   positions[cursor] = tipX;
   positions[cursor + 1] = tipY;
   positions[cursor + 2] = tipZ;
-  normals[cursor] = tx * invEnd;
-  normals[cursor + 1] = ty * invEnd;
-  normals[cursor + 2] = tz * invEnd;
+  normals[cursor] = tx / end;
+  normals[cursor + 1] = ty / end;
+  normals[cursor + 2] = tz / end;
 }
 
 function disc(radius: number): IAutoMovieMesh {
