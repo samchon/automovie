@@ -69,6 +69,53 @@ describe("AutoMovieArchetypeWindowCovering", (): void => {
     assert.ok(built.success, JSON.stringify(built));
   });
 
+  test("honours custom blinds build geometry and reports fittings too small for the tassel", (): void => {
+    const custom = AutoMovieArchetypeWindowCovering.create({
+      kind: "blinds",
+      ...REFERENCE.blinds,
+      build: {
+        ladder: 0.3,
+        ladderCord: 0.6,
+        fitting: 0.7,
+        inset: 1.5,
+        tassel: [
+          { at: 0, width: 0.7 },
+          { at: 0.5, width: 1 },
+          { at: 1, width: 0.5 },
+        ],
+      },
+    });
+    const built = requireArchetypeFixture(compiler.model.compile(custom));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(built, { tables: ["extent"], sites: [] }),
+    );
+    const extent = (part: string, along: IAutoMovieVector3) =>
+      requireArchetypeFixture(reader.read({ type: "extent", parts: [part], state: {}, along }));
+    const tilterX = extent("tilter", { x: 1, y: 0, z: 0 });
+    const expectedFitting: number = 0.7 * REFERENCE.blinds.headHeight;
+    assert.ok(
+      Math.abs((tilterX.max - tilterX.min) - expectedFitting) <= 1e-9,
+      `tilter width ${tilterX.max - tilterX.min}`,
+    );
+    const expectedCenter: number = REFERENCE.blinds.width / 2 - 1.5 * REFERENCE.blinds.headHeight;
+    assert.ok(
+      Math.abs((tilterX.min + tilterX.max) / 2 - expectedCenter) <= 1e-9,
+      `tilter inset ${(tilterX.min + tilterX.max) / 2}`,
+    );
+    const tasselPart = custom.parts.find(({ id }) => id === "tassel");
+    assert.ok(tasselPart?.shape.type === "tube" && tasselPart.shape.stations.length === 3);
+
+    const tight = compiler.model.compile(
+      AutoMovieArchetypeWindowCovering.create({
+        kind: "blinds",
+        ...REFERENCE.blinds,
+        build: { fitting: 0.05 },
+      }),
+    );
+    const faults = requireDrawnFaults(tight);
+    assert.ok(faults.some(({ reason }) => reason.includes("hangs in front of the slats")));
+  });
+
   test("reports a blind without slats, naming their count", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeWindowCovering.create({

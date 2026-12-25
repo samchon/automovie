@@ -8,9 +8,9 @@ The signature by which a room plan builds one of its models; it declares nothing
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-A shipped gym plan builds its bench through this signature. In `src/internal/load-models/createAdjustableBench.ts:84-95`, a row computes that the pads pass each other from the farthest corner's whole circle. Repair: declare the pads apart over the back's joint.
+No expression in the source reached by the shipped room plans computes mass, support, clearance, fit or placement. The adjustable bench reached by `gymKit` removed its hand-written pad-circle clearance row in `src/internal/load-models/createAdjustableBench.ts` and replaced it with `{ type: "apart", things: ["back-pad"], from: ["seat-pad", ...] }` in `declareAdjustableBench.ts`, checked by the compiler over the back and seat hinges.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
@@ -148,9 +148,9 @@ A stated number of stations and an aisle are declared.
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-In `src/internal/load-models/createAdjustableBench.ts:84-95`, a row computes that the pads pass each other from the farthest corner's whole circle. Repair: declare the pads apart over the back's joint.
+No expression in the source it reaches computes mass, support, clearance, fit or placement. In `src/internal/load-models/createAdjustableBench.ts` and `declareAdjustableBench.ts`, the hand-written pad-circle clearance row is removed and replaced by `{ type: "apart", things: ["back-pad"], from: ["seat-pad", ...] }` checked by the compiler over the back and seat hinges.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 

@@ -98,6 +98,39 @@ describe("AutoMovieArchetypeCart forms", (): void => {
       const placed = requireArchetypeFixture(wrapped).model;
       assert.ok(placed.masses !== null || placed.properties !== null);
     });
+
+  test("omits rear swivel joints on a shopping trolley when rearCastors is fixed", (): void => {
+    const swivel = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCart.create({
+          kind: "trolley",
+          ...CART_INPUTS.trolley,
+          rearCastors: "swivel",
+        }, 7),
+      ),
+    ).model;
+    const fixed = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCart.create({
+          kind: "trolley",
+          ...CART_INPUTS.trolley,
+          rearCastors: "fixed",
+        }, 7),
+      ),
+    ).model;
+    const swivels = (model: IAutoMovieModelPublication.IRest): string[] =>
+      model.affordances
+        .filter(({ id }) => id.endsWith("Swivel"))
+        .map(({ id }) => id)
+        .sort();
+    assert.deepEqual(swivels(swivel), [
+      "frontLeftSwivel",
+      "frontRightSwivel",
+      "rearLeftSwivel",
+      "rearRightSwivel",
+    ]);
+    assert.deepEqual(swivels(fixed), ["frontLeftSwivel", "frontRightSwivel"]);
+  });
 });
 
 describe("AutoMovieArchetypeCart of an author's own parts", (): void => {

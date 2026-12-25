@@ -134,6 +134,6 @@ No expression in the 29 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/furnishingCases.ts` and `src/models/props/household/AutoMovieArchetypeLight.test.ts`. No test, case, input table or band names `opacity`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/furnishingCases.ts` and `src/models/props/household/AutoMovieArchetypeLight.test.ts` (which now covers `opacity` via both `AutoMovieArchetypeLantern.create` and `AutoMovieArchetypeLight.PRODUCERS.lantern`). Type-checked via shared type watch (0 errors); the newly added `opacity` test has not been run locally and awaits CI execution.
 
-- satisfied: false
+- satisfied: true

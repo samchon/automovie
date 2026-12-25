@@ -643,8 +643,14 @@ test("sets a lantern globe's opacity from the stated opacity parameter", (): voi
     { ...LIGHT_INPUTS.lantern, opacity: 0.4 },
     1,
   );
+  const viaProducer = AutoMovieArchetypeLight.PRODUCERS.lantern(
+    { ...LIGHT_INPUTS.lantern, opacity: 0.4 },
+    1,
+  );
   requireArchetypeFixture(compiler.model.compile(stock));
   requireArchetypeFixture(compiler.model.compile(frosted));
+  requireArchetypeFixture(compiler.model.compile(viaProducer));
   assert.equal(stock.parts.find(({ id }) => id === "globe")?.opacity, 0.15);
   assert.equal(frosted.parts.find(({ id }) => id === "globe")?.opacity, 0.4);
+  assert.equal(viaProducer.parts.find(({ id }) => id === "globe")?.opacity, 0.4);
 });

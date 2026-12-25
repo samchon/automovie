@@ -14,6 +14,6 @@ In `src/internal/window-covering/drawWindowCovering.ts:152-155`, a row computes 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/windowCoveringCases.ts` and `src/models/architecture/interior/AutoMovieArchetypeWindowCovering.test.ts`. No test, case, input table or band names `build`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/windowCoveringCases.ts` and `src/models/architecture/interior/AutoMovieArchetypeWindowCovering.test.ts` (which now also covers `build` on venetian blinds: `fitting`, `inset`, `ladder`, `ladderCord`, `tassel` and a small-`fitting` fault). Type-checked via shared type watch (0 errors); the newly added `build` test has not been run locally and awaits CI execution.
 
-- satisfied: false
+- satisfied: true

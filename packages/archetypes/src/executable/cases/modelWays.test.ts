@@ -85,7 +85,18 @@ const climbed = (runs: "up" | "down") => {
 
 describe("a way over a model", () => {
   test("joins both sides of a drawbridge at any size, and its leaf opens it", () => {
-    for (const size of [{}, { length: 6, width: 3.4, pin: 0.2 }]) {
+    for (const size of [
+      {},
+      { length: 6, width: 3.4, pin: 0.2 },
+      {
+        build: {
+          planks: 8,
+          joint: 0.01,
+          sill: { height: 0.3, depth: 0.35 },
+          rest: { height: 0.25, depth: 0.3 },
+        },
+      },
+    ]) {
       const { length, width } = { ...AutoMovieArchetypeDrawbridge.REFERENCE, ...size };
       const { links, portals } = graph(bridged(size));
       assert.deepEqual(portals.map(({ spaceId }) => spaceId), ["yard/near", "yard/far"]);

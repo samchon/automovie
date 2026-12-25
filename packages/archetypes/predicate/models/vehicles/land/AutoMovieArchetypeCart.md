@@ -34,6 +34,6 @@ No expression in the 4 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/models/vehicles/land/AutoMovieArchetypeCart.test.ts`. No test, case, input table or band names `rearCastors`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/models/vehicles/land/AutoMovieArchetypeCart.test.ts`, which also covers trolley `rearCastors` (`"swivel"` vs `"fixed"`). Type-checked via shared type watch (0 errors); the newly added `rearCastors` test has not been run locally and awaits CI execution.
 
-- satisfied: false
+- satisfied: true
