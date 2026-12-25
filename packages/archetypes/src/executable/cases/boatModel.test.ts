@@ -7,6 +7,7 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
+import { listArchetypeFaults } from "./internal/listArchetypeFaults";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 import { requireStatedFaults } from "./internal/requireStatedFaults";
 
@@ -103,6 +104,7 @@ describe("a boat's catalogue hulls", (): void => {
       assert.equal(loaded.value.model.dimensions.draft, 0.2);
       if (kind === "rowboat")
         assert.ok(requireDrawnFaults(loaded).every(({ segments }) => segments.includes("draft")));
+      else assert.deepEqual(listArchetypeFaults(loaded), []);
     });
 
   test("builds the author's own hull and reports one with a size left out", (): void => {
