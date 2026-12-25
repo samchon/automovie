@@ -6,6 +6,8 @@
  * ESTIMATE: read on one woman.
  */
 export const HUMAN_HEAD_SITES = {
+  neck: { up: -0.7396, ahead: -0.5808 },
+  neckMiddle: { up: -0.5284, ahead: -0.5172 },
   sella: { up: -0.0727, ahead: -0.3372 },
   crown: { up: 0.4736, ahead: -0.5329 },
   eye: 0.1642,

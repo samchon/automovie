@@ -10,8 +10,9 @@ import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 
-/** Finest cell in millimetres. ESTIMATE: the ridge along the border of the red is about 2 mm wide, and four cells across it keep its line. */
-const DETAIL: number = 0.5;
+/** Finest cell as a share of mouth width (0.5 mm on a 50 mm mouth), bounded so thin child mouths and wide adult mouths stay manifold. */
+const DETAIL_SHARE: number = 0.5 / 50;
+const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.35, 0.65];
 /** Sketches as shares of the way from the midline to a corner. */
 const SIDES: readonly number[] = [0, 0.1, 0.2, 0.3, 0.41, 0.52, 0.63, 0.73, 0.82, 0.89, 0.94, 0.98];
 /** Points of the red between the border and the line where the lips meet, as shares of the way. */
@@ -32,18 +33,23 @@ const ROLL: number = 0.00276;
 /** The red stands out less and less towards the corners: 1 - side ^ this. The lips press on each other less even before that. ESTIMATE: read on one woman. */
 const FLAT: number = 4.958;
 const PRESS: number = 2;
-/** Past the corners the lips go on as skin alone, at these shares of its breadth. The red keeps this height there and near them. Own: a lower one is thinner than the cells of the lips and breaks into a star at the corner. */
+/** Past the corners the lips go on as skin alone, at these shares of its breadth. The red keeps this multiple of the cell size near them so corners stay clear of star folds. */
 const PAST: readonly number[] = [0.15, 0.4, 0.65, 0.88];
-const LOW: number = 1.6 * DETAIL;
+const LOW_CELLS: number = 1.6;
+/** Minimum squared radial clearance outside the corner circle, as a share of mouth breadth squared. */
+const CORNER_FLOOR: number = 0.0002;
 /** The body of the lips lies this far behind their border, as a share of the mouth's width. Past the corners it closes round with the skin. */
 const BEHIND: number = 0.2471;
 
 /** Draw both lips from one corner of the mouth to the other. */
 export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGeometryLoftAssembly.ISketch {
+  const width: number = 2 * mouth.half;
+  const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], Math.min(DETAIL_SHARE * width, mouth.slit.cut / 1.8)));
+  const low: number = LOW_CELLS * detail;
   const reach: readonly number[] = [...SIDES.map((side) => side * mouth.half), ...PAST.map((share) => mouth.half + share * mouth.breadth)];
   const left: AutoMovieVector3Tuple[][] = reach.map((x) => {
-    const upper: AutoMovieVector2Tuple[] = lip(head, mouth, x, "upper");
-    const lower: AutoMovieVector2Tuple[] = lip(head, mouth, x, "lower");
+    const upper: AutoMovieVector2Tuple[] = lip(head, mouth, x, "upper", low);
+    const lower: AutoMovieVector2Tuple[] = lip(head, mouth, x, "lower", low);
     const [[top, over], [bottom, under]]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] = [upper[0]!, lower[0]!];
     const deep: number = behind(mouth, x);
     const body: AutoMovieVector2Tuple[] = [
@@ -54,7 +60,7 @@ export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGe
   const far: number = mouth.half + mouth.breadth;
   const [corner] = mouth.contact(1);
   const end: AutoMovieVector3Tuple = [far, corner, skinAt(head, mouth, far, corner) - behind(mouth, reach.at(-1)!) / 2];
-  return { detail: DETAIL, start: reflectHumanPoint(end), end, rows: [...left.slice(1).reverse().map((row) => row.map(reflectHumanPoint)), ...left] };
+  return { detail, start: reflectHumanPoint(end), end, rows: [...left.slice(1).reverse().map((row) => row.map(reflectHumanPoint)), ...left] };
 }
 
 /** Depth of the body behind the border. */
@@ -73,19 +79,19 @@ function contactAt(head: IHumanHead, mouth: IHumanMouth, x: number): readonly [n
 function skinAt(head: IHumanHead, { beside, breadth, lap, half, contact }: IHumanMouth, x: number, up: number): number {
   const under: number = lapHumanSkin((beside(x, up) - lap) / (breadth - lap));
   const [corner, ahead] = contact(1);
-  const dimple: number = (head.front(half, corner) - ahead) * (1 - U.smoothstepBetween(0, 1, Math.hypot(x - half, up - corner) / lap));
+  const dimple: number = (head.front(half, corner) - ahead) * (1 - U.smoothstepBetween(0, 1, AutoMovieGeometryMath.hypot(x - half, up - corner) / lap));
   return head.front(x, up) - dimple - (under > 0 ? under * head.steep(x, up) : 0);
 }
 
 /** Skin of one lip from outside the red to the line where the lips meet, up and forward. */
-function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "lower"): AutoMovieVector2Tuple[] {
+function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "lower", low: number): AutoMovieVector2Tuple[] {
   const { over, stand } = name === "upper" ? UPPER : LOWER;
   const away: number = name === "upper" ? 1 : -1;
   const contact: readonly [number, number] = contactAt(head, mouth, x);
   const [height] = mouth.border(Math.min(1, x / mouth.half), name);
-  const top: number = away * Math.max(away * height, away * contact[0] + LOW);
+  const top: number = away * Math.max(away * height, away * contact[0] + low);
   const flat: number = 1 - AutoMovieGeometryMath.pow(Math.min(1, x / mouth.half), FLAT);
-  const roll: number = flat * ROLL * 2 * mouth.half * Math.min(1, Math.max(0, Math.abs(top - contact[0]) / LOW - 1) / 3);
+  const roll: number = flat * ROLL * 2 * mouth.half * Math.min(1, Math.max(0, Math.abs(top - contact[0]) / low - 1) / 3);
   const border: readonly [number, number] = [top, skinAt(head, mouth, x, top)];
   const high: number = Math.abs(top - contact[0]);
   const past: number = Math.max(0, x - mouth.half);
@@ -97,10 +103,11 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
     border, [border[0] - away * over[0] * high, border[1] + over[0] * fall + stand[0] * full],
     [border[0] - away * over[1] * high, contact[1] - (1 - over[1]) * fall + stand[1] * press], contact,
   ];
+  const floorSq: number = CORNER_FLOOR * mouth.breadth * mouth.breadth;
   return [
     ...BESIDE.map((share): AutoMovieVector2Tuple => {
       // Past the corner the breadth lies on a circle round it.
-      const up: number = top + away * share * Math.sqrt(Math.max(0.01, mouth.breadth ** 2 - past ** 2));
+      const up: number = top + away * share * Math.sqrt(Math.max(floorSq, mouth.breadth ** 2 - past ** 2));
       return [up, skinAt(head, mouth, x, up)];
     }),
     [border[0], border[1] + roll],

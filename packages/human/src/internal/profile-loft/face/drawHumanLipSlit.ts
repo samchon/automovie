@@ -4,7 +4,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanMouth } from "./IHumanMouth";
 
-const DETAIL: number = 0.7;
+/** Finest cell as a share of mouth width (0.7 mm on a 50 mm mouth), capped below 0.78 * cut so at least two cells span the closed slit height. */
+const DETAIL_SHARE: number = 0.7 / 50;
+const DETAIL_CUT_CAP: number = 0.7 / 0.9;
+const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.45, 0.85];
 const SIDES: readonly number[] = [0, 0.15, 0.3, 0.45, 0.58, 0.7, 0.8, 0.88];
 /**
  * Draw the slit between the closed lips, which opens the mouth behind them. It
@@ -15,6 +18,10 @@ export function drawHumanLipSlit(
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { cut, open } = mouth.slit;
   const width: number = 2 * mouth.half;
+  const detail: number = Math.max(
+    DETAIL_BOUNDS[0],
+    Math.min(DETAIL_BOUNDS[1], Math.min(DETAIL_SHARE * width, DETAIL_CUT_CAP * cut)),
+  );
   const parted: number = Math.max(cut, PARTED * width);
   const left: AutoMovieVector3Tuple[][] = SIDES.map((side) => {
     const [up, ahead] = mouth.contact(side);
@@ -33,7 +40,7 @@ export function drawHumanLipSlit(
   const [up, ahead] = mouth.contact(TIP);
   const end: AutoMovieVector3Tuple = [TIP * mouth.half, up, ahead - POINT * width];
   return {
-    detail: DETAIL,
+    detail,
     start: reflectHumanPoint(end),
     end,
     rows: [...left.slice(1).reverse().map((row) => row.map(reflectHumanPoint)), ...left],

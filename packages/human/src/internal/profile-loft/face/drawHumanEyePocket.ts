@@ -5,8 +5,9 @@ import type { IHumanLidOpening } from "./IHumanLidOpening";
 
 /** Tear film between the eyeball and its hollow, in millimetres. */
 const FILM: number = 0.2;
-/** Finest cell, in millimetres. The edge that the hollow cuts into the lids and their corner follows its facets, and one of this size lies a hundredth off the ball. */
-const DETAIL: number = 1;
+/** Finest cell as a share of globe radius (1.0 mm on a 12 mm globe), bounded so the lid-margin cut follows the globe closely across all eye sizes. */
+const DETAIL_SHARE: number = 1 / 12;
+const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.8, 1.2];
 /** Sketches from the back to the front, in degrees over the middle, and the points of each. */
 const LEVELS: readonly number[] = [-60, -30, 0, 20, 32, 42, 51, 60, 69, 79];
 const POINTS: number = 32;
@@ -22,8 +23,9 @@ export function drawHumanEyePocket({ eye: [left, up, ahead], radius: globe, axia
   const radius: number = globe + FILM;
   const axialRadius: number = axial + FILM;
   const outside: number = Math.max(radius, middle[0] + half[0]);
+  const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * globe));
   return {
-    detail: DETAIL,
+    detail,
     start: [left, up, ahead - axialRadius],
     end: [left, up, ahead + Math.max(axialRadius, cornea(radius, 0, 0))],
     rows: LEVELS.map((level) => Array.from({ length: POINTS }, (_, i): AutoMovieVector3Tuple => {

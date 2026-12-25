@@ -1,11 +1,18 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryLoftAssembly,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanNose } from "@automovie/interface";
 
 import { limitHumanOffset } from "../limitHumanOffset";
 import type { IHumanHead } from "./IHumanHead";
 import { betweenHumanPoints } from "./betweenHumanPoints";
 
-const DETAIL: number = 0.5;
+/** Finest cell and skin-slope span as shares of the narrower nostril opening axis (0.5 mm at 6 mm breadth). */
+const DETAIL_SHARE: number = 0.5 / 6;
+const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.35, 0.65];
+const SPAN_BOUNDS: readonly [min: number, max: number] = [0.3, 0.7];
 const POINTS: number = 40;
 /**
  * The opening where the person states none: its middle as a share of the wing's
@@ -29,8 +36,6 @@ const DOME: number = 0.66;
 const BEFORE: readonly [out: number, size: number] = [0.16, 0.8];
 /** Halvings of the way on which the skin is looked for. */
 const ROUNDS: number = 24;
-/** Way over which the slope of the skin is read, in millimetres. */
-const SPAN: number = 0.5;
 
 /**
  * Draw the passage of the left nostril. Its opening is an ellipse laid on the
@@ -43,6 +48,9 @@ export function drawHumanNostril(
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const wing: number = alare[0];
   const { nostrilLength: length = LONG * nose.width, nostrilBreadth: breadth = WIDE * nose.width }: IAutoMovieHumanNose = nose;
+  const opening: number = Math.min(length, breadth);
+  const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * opening));
+  const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], DETAIL_SHARE * opening));
   const turned: number = (nose.nostrilAngle ?? TURN) * Math.PI / 180;
   const columella: AutoMovieVector3Tuple = V.unit([0, pronasale[1] - subnasale[1], pronasale[2] - subnasale[2]]) ?? [0, 0, 1];
   /** Way out of the nose, square to the columella. */
@@ -58,15 +66,16 @@ export function drawHumanNostril(
     return V.add(point, V.scale(out, (low + high) / 2));
   };
   const middle: AutoMovieVector3Tuple = lay([MIDDLE * wing, subnasale[1], alare[2] + AHEAD * (pronasale[2] - alare[2])]);
-  const along: AutoMovieVector3Tuple = V.add([-Math.sin(turned), 0, 0], V.scale(columella, Math.cos(turned)));
-  const across: AutoMovieVector3Tuple = V.add([Math.cos(turned), 0, 0], V.scale(columella, Math.sin(turned)));
+  const [sinTurned, cosTurned]: [number, number] = [AutoMovieGeometryMath.sin(turned), AutoMovieGeometryMath.cos(turned)];
+  const along: AutoMovieVector3Tuple = V.add([-sinTurned, 0, 0], V.scale(columella, cosTurned));
+  const across: AutoMovieVector3Tuple = V.add([cosTurned, 0, 0], V.scale(columella, sinTurned));
   const rim: readonly AutoMovieVector3Tuple[] = Array.from({ length: POINTS }, (_, i) => {
     const turn: number = 2 * Math.PI * i / POINTS;
-    return lay(V.combine([[1, middle], [length / 2 * Math.cos(turn), along], [breadth / 2 * Math.sin(turn), across]]));
+    return lay(V.combine([[1, middle], [length / 2 * AutoMovieGeometryMath.cos(turn), along], [breadth / 2 * AutoMovieGeometryMath.sin(turn), across]]));
   });
   const inward: readonly AutoMovieVector3Tuple[] = rim.map(([x, y, z]) => {
     const skin: AutoMovieVector3Tuple = V.unit([
-      (front(x - SPAN, y) - front(x + SPAN, y)) / (2 * SPAN), (front(x, y - SPAN) - front(x, y + SPAN)) / (2 * SPAN), 1,
+      (front(x - span, y) - front(x + span, y)) / (2 * span), (front(x, y - span) - front(x, y + span)) / (2 * span), 1,
     ])!;
     const away: AutoMovieVector3Tuple = V.unit(V.sub([x, y, z], middle)) ?? along;
     const lean: number = Math.max(0, V.dot(skin, away));
@@ -84,7 +93,7 @@ export function drawHumanNostril(
     });
   };
   return {
-    detail: DETAIL, start: V.add(middle, V.scale(out, 1.5 * BEFORE[0] * wing)), end: V.sub(middle, V.scale(out, DOME * wing)),
+    detail, start: V.add(middle, V.scale(out, 1.5 * BEFORE[0] * wing)), end: V.sub(middle, V.scale(out, DOME * wing)),
     rows: [row(-BEFORE[0], BEFORE[1]), [...rim], ...PASSAGE.map(([deep, size]) => row(deep, size))],
   };
 }

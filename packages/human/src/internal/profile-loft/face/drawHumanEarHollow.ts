@@ -6,11 +6,13 @@ import {
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanEar } from "./IHumanEar";
-import { rootHumanEar } from "./rootHumanEar";
+import { traceHumanEar } from "./traceHumanEar";
 
-const DETAIL: number = 1.9;
-/** Points of a sketch round the ear. */
-const POINTS: number = 48;
+/** Finest cell as a share of the plate breadth (1.9 mm on the reference ear), bounded for small and large ears. */
+const DETAIL_SHARE: number = 1.9 / 34.6;
+const DETAIL_BOUNDS: readonly [min: number, max: number] = [1.2, 2.0];
+/** Matches `drawHumanEar` so every hollow column sits on the exact same radial ray as the traced ear section. */
+const POINTS: number = 72;
 /**
  * The hollow lies this far under the floor of the concha and outside its wall, so
  * the two skins do not pass into each other. Where the head's skin runs over this
@@ -20,55 +22,78 @@ const POINTS: number = 48;
 const UNDER: number = 0.1734;
 const CLEAR: number = 0.0867;
 const ASIDE: number = 0.159;
-/** Share of the way from the rim to the edge that the auricle covers on the head. */
-const COVER: number = 0.3;
+/** Minimum clearance inside the ear's traced back shell as a share of the plate breadth. */
+const MARGIN_SHARE: number = 0.045;
 /** It is open this far over the rim of the concha, as a share of that breadth. */
 const OPEN: number = 0.3468;
 
 /**
  * Draw the hollow that the left ear leaves in the head, for the concha lies
- * deeper than the skin of the head would run there. The hollow stays inside the
- * shell of the auricle, so the ear covers all of its walls.
+ * deeper than the skin of the head would run there. Its outer wall is derived
+ * directly from the exact back-shell polyline traced by `traceHumanEar`
+ * (including `limitHumanOffset`, `rootHumanEar`, `grown` under-skin dive and
+ * corner rounding) so containment inside the ear's solid volume is invariant.
  */
 export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembly.ISketch {
-  const { middle, narrow, wide } = ear;
+  const { middle, wide } = ear;
+  const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * wide));
   const aside: number = ASIDE * wide;
+  const margin: number = Math.max(0.5 * detail, MARGIN_SHARE * wide);
   const open: number = OPEN * wide;
   const columns: readonly (readonly AutoMovieVector3Tuple[])[] = Array.from({ length: POINTS }, (_, i) => {
     const turn: number = i / POINTS;
-    const [foot, rim, behind, edge] = [ear.foot(turn), ear.rim(turn), ear.behind(turn), ear.edge(turn)];
-    const way: AutoMovieVector3Tuple = V.sub(rim, middle);
-    const outward: AutoMovieVector3Tuple = V.unit([way[0], way[1], 0]) ?? [1, 0, 0];
+    const { section, outward, low: earLow } = traceHumanEar(ear, turn, POINTS);
+    const [foot, rim] = [ear.foot(turn), ear.rim(turn)];
     const far = (point: AutoMovieVector3Tuple): number => V.dot(outward, V.sub(point, middle));
-    // At the back the shell is thinner than the hollow keeps away, so it runs halfway in it.
-    // Where the auricle grows out of the head it widens, but never before the auricle itself does.
-    const root: number = Math.min(ear.rooted(turn), rootHumanEar(turn, ear.rooted(turn), "head"));
-    // On the head the auricle reaches under the skin before its edge, and the hollow stays inside that.
-    const cover: number = far(rim) + COVER * Math.max(0, far(edge) - far(rim));
-    const wall = (point: AutoMovieVector3Tuple, z: number = point[2]): number => {
-      const shell: number = far(behind) - narrow * (behind[2] - z);
-      const half: number = Math.min(far(point) + aside, (far(point) + shell) / 2);
-      // Under an overhanging wall it runs a third of the way to the edge, never along the wall itself.
-      const kept: number = Math.max((2 * far(point) + far(edge)) / 3, cover);
-      // Stay strictly inside the auricle's tapered back shell at height `z` so the ear covers every wall of its hollow.
-      const bound: number = shell + root * (Math.max(shell, kept) - shell);
-      const ceiling: number = Math.max(0, bound - 0.1 * aside);
-      const raw: number = half + root * (Math.min(far(point) + aside, kept) - half);
-      return Math.min(ceiling, Math.max(Math.min(0.05 * aside, ceiling), raw));
+
+    // Exact back-shell polyline of the traced ear section from outermost radial extent down to the buried bottom.
+    const rz: readonly (readonly [r: number, z: number])[] = section.map((point) => [far(point), point[2]] as const);
+    let maxRi: number = 0;
+    for (let k: number = 1; k < rz.length; ++k) if (rz[k]![0] > rz[maxRi]![0]) maxRi = k;
+    const back: readonly (readonly [r: number, z: number])[] = rz.slice(maxRi);
+    const backRadiusAt = (z: number): number => {
+      if (z >= back[0]![1]) return back[0]![0];
+      if (z <= earLow) return back.at(-1)![0];
+      let least: number = Infinity;
+      for (let s: number = 0; s < back.length - 1; ++s) {
+        const [r0, z0] = back[s]!;
+        const [r1, z1] = back[s + 1]!;
+        if ((z0 >= z && z >= z1) || (z1 >= z && z >= z0)) {
+          const t: number = Math.abs(z1 - z0) < 1e-9 ? 0.5 : (z - z0) / (z1 - z0);
+          least = Math.min(least, r0 + t * (r1 - r0));
+        }
+      }
+      return least === Infinity ? back.at(-1)![0] : least;
     };
-    const at = (reach: number, out: number): AutoMovieVector3Tuple => [middle[0] + reach * outward[0], middle[1] + reach * outward[1], out];
+
     const over: number = U.smoothstepBetween(0, 1, (ear.head(foot[0], foot[1]) - foot[2]) / (CLEAR * wide) + 1);
-    const low: number = Math.min(middle[2], foot[2]) - over * UNDER * wide;
+    const low: number = Math.max(earLow + margin, Math.min(middle[2], foot[2]) - over * UNDER * wide);
+    const wall = (point: AutoMovieVector3Tuple, z: number): number => {
+      const cap: number = Math.max(0, backRadiusAt(z) - margin);
+      const want: number = Math.min(far(point) + aside, (far(point) + cap) / 2 + ear.rooted(turn) * Math.max(0, cap - (far(point) + cap) / 2));
+      return Math.min(cap, Math.max(Math.min(0.05 * aside, cap), want));
+    };
+    const rLow: number = wall(foot, low);
+    const rFoot: number = wall(foot, foot[2]);
+    const rRim: number = wall(rim, rim[2]);
+    // Above the concha rim stay inside the rim and the traced back shell so the hollow never breaches head skin outside the auricle.
+    const rTop: number = Math.min(rRim, Math.max(0.05 * aside, far(rim) + 0.25 * aside));
+    const at = (reach: number, out: number): AutoMovieVector3Tuple => [middle[0] + reach * outward[0], middle[1] + reach * outward[1], out];
     return [
-      at(0.5 * wall(foot, low), low), at(0.85 * wall(foot, low), low), at(wall(foot, foot[2]), foot[2]), at(wall(rim, rim[2]), rim[2]),
-      at(wall(rim, rim[2]), rim[2] + open), at(0.5 * wall(rim, rim[2]), rim[2] + open),
+      at(0.5 * rLow, low),
+      at(0.85 * rLow, low),
+      at(rFoot, foot[2]),
+      at(rRim, rim[2]),
+      at(rTop, rim[2] + open),
+      at(0.5 * rTop, rim[2] + open),
     ];
   });
   const mean = (k: number): AutoMovieVector3Tuple =>
     ear.place([middle[0], middle[1], columns.reduce((sum, column) => sum + column[k]![2], 0) / columns.length]);
   return {
-    detail: DETAIL,
+    detail,
     rows: columns[0]!.map((_, k) => columns.map((column) => ear.place(column[k]!))),
-    start: mean(0), end: mean(5),
+    start: mean(0),
+    end: mean(5),
   };
 }

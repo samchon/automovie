@@ -25,8 +25,13 @@ const NARROW: number = 3.563;
 /** The tubercle of the upper lip pushes the line down at the midline: a share of the mouth's width where the person states no height, and its width as a share of half the mouth. */
 const TUBERCLE = { low: 0.012, wide: 0.237 } as const;
 
-/** Half the height at which the slit between the closed lips is cut, in millimetres: two cells of the lips hold it, whatever the mouth's size. */
-const CUT: number = 0.9;
+/**
+ * Half the height at which the slit between the closed lips is cut, as a share
+ * of mouth width (0.9 mm on a 50 mm mouth), bounded to hold at least two cells
+ * of the lips across every admitted mouth size.
+ */
+const CUT_SHARE: number = 0.9 / 50;
+const CUT_BOUNDS: readonly [min: number, max: number] = [0.65, 1.15];
 /** Depth of the slit behind the contact, as a share of the mouth's width. */
 const BEHIND: number = 0.1673;
 /** Share of that depth in the corners, where the cheeks lie behind the lips. */
@@ -54,10 +59,11 @@ export function closeHumanLips(head: Pick<IHumanHead, "front" | "stomion" | "lan
   const below: number = head.landmarks.labraleInferius[1] - stomion;
   const { commissureDrop = FALL * mouth.width, tubercleHeight = TUBERCLE.low * mouth.width }: IAutoMovieHumanMouth = mouth;
   const middle = (side: number): number => stomion - (commissureDrop + tubercleHeight) * side * side
-    + tubercleHeight * (1 - Math.exp(-((side / TUBERCLE.wide) ** 2)));
+    + tubercleHeight * (1 - AutoMovieGeometryMath.exp(-((side / TUBERCLE.wide) ** 2)));
   const course = (side: number, { power, fullness }: { readonly power: number; readonly fullness: number }): number =>
     AutoMovieGeometryMath.pow(Math.max(0, 1 - AutoMovieGeometryMath.pow(Math.min(1, side), power)), fullness);
-  const peak = (side: number): number => Math.exp(-(((side - BOW.side) / BOW.wide) ** 2)) - Math.exp(-((BOW.side / BOW.wide) ** 2));
+  const peak = (side: number): number =>
+    AutoMovieGeometryMath.exp(-(((side - BOW.side) / BOW.wide) ** 2)) - AutoMovieGeometryMath.exp(-((BOW.side / BOW.wide) ** 2));
   // The line between the lips and the course of the border fall towards the peak, so the bow makes up for both.
   const bend: number = mouth.cupidsBowHeight === undefined ? BOW.rise
     : ((above + mouth.cupidsBowHeight + stomion - middle(BOW.side)) / (above * course(BOW.side, UPPER)) - 1) / peak(BOW.side);
@@ -68,14 +74,15 @@ export function closeHumanLips(head: Pick<IHumanHead, "front" | "stomion" | "lan
     return [height, head.front(side * half, height)];
   };
   const rim = (lip: "upper" | "lower"): readonly (readonly [left: number, up: number])[] => Array.from({ length: POINTS + 1 }, (_, i) => {
-    const side: number = Math.sin(Math.PI / 2 * i / POINTS);
+    const side: number = AutoMovieGeometryMath.sin(Math.PI / 2 * i / POINTS);
     return [side * half, border(side, lip)[0]];
   });
   const [upper, lower] = [rim("upper"), rim("lower")];
+  const cut: number = Math.max(CUT_BOUNDS[0], Math.min(CUT_BOUNDS[1], CUT_SHARE * mouth.width));
   return {
     half, border, breadth: BREADTH * mouth.width, lap: LAP * mouth.width,
     slit: {
-      cut: CUT, open: OPEN,
+      cut, open: OPEN,
       front: (side) => Math.max(border(side, "upper")[1], border(side, "lower")[1]),
       behind: (side) => BEHIND * mouth.width * (1 - (1 - CHEEK) * AutoMovieGeometryMath.pow(Math.min(1, side), 4)),
     },
@@ -91,7 +98,7 @@ export function closeHumanLips(head: Pick<IHumanHead, "front" | "stomion" | "lan
         // Between the border and the line lies the red.
         const rise: number = y + up * (left - x) / (across || 1);
         if (left >= x && left < to && Math.abs(height - line) <= Math.abs(rise - line)) return 0;
-        least = Math.min(least, Math.hypot(off, over));
+        least = Math.min(least, AutoMovieGeometryMath.hypot(off, over));
       }
       return least;
     },
