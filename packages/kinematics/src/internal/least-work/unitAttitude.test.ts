@@ -165,7 +165,10 @@ describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => 
     const att = folded.value[0]!.attitude!;
     const out: Float64Array = new Float64Array(4);
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(att, 0.5, "right", out);
-    assert.ok(Math.abs(Math.hypot(out[0]!, out[1]!, out[2]!, out[3]!) - 1) <= 1e-12);
+    const norm: number = Math.sqrt(
+      out[0]! * out[0]! + out[1]! * out[1]! + out[2]! * out[2]! + out[3]! * out[3]!,
+    );
+    assert.ok(Math.abs(norm - 1) <= 1e-12);
   });
 
   test("foldMotion leaves untouched non-unit base attitude curves unaltered when no attitude correction applies", (): void => {

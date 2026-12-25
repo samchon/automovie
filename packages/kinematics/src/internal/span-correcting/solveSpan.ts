@@ -192,6 +192,7 @@ export function solveSpan(
     span,
     below.pieces,
     all,
+    below,
   );
 
   const grow = (

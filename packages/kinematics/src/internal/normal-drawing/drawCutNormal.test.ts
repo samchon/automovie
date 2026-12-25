@@ -32,7 +32,7 @@ describe("Cut normal draw", (): void => {
       values.reduce((sum, one) => sum + (one - mean) ** 2, 0) / count,
     );
     const expected: number = Math.sqrt(
-      1 - (4 * Math.exp(-2)) / Math.sqrt(2 * Math.PI) / 0.9544997361036416,
+      1 - (4 * AutoMovieGeometryMath.exp(-2)) / Math.sqrt(2 * Math.PI) / 0.9544997361036416,
     );
     assert.ok(Math.abs(mean) < (4 * expected) / Math.sqrt(count));
     assert.ok(Math.abs(spread - expected) < (4 * expected) / Math.sqrt(2 * count));

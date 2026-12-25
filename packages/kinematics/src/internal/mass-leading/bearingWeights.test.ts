@@ -46,7 +46,8 @@ function blockRig(id: string, mass: number): IAutoMovieRig {
 
 describe("bearingWeights", (): void => {
   test("equal-step touching peers and stacked bodies terminate without recursing into peers or bearers", (): void => {
-    const g: number = Math.hypot(TRIAL_SETTING.gravity.x, TRIAL_SETTING.gravity.y, TRIAL_SETTING.gravity.z);
+    const { x: gx, y: gy, z: gz } = TRIAL_SETTING.gravity;
+    const g: number = Math.sqrt(gx * gx + gy * gy + gz * gz);
     const staging: IAutoMovieStaging = {
       ...TRIAL_SETTING,
       id: "peers-and-stack",

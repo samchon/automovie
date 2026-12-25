@@ -151,7 +151,13 @@ describe("The layer of the additions", (): void => {
     // A 0.4 * angle jump is still below full staging tolerance, so no jump warning is emitted.
     assert.deepEqual(layer.findings, []);
     const played = overlayAdded(stated, layer);
-    for (const second of [0.125, 0.375, 0.625, 0.875, 1.75])
-      near(readAt(played[0]!.coordinates[0], second), 5 * Math.sin(2 * Math.PI * second), 0.1 * angle, `tight wave at ${second} s`);
+    for (const [second, expected] of [
+      [0.125, 5 * Math.SQRT1_2],
+      [0.375, 5 * Math.SQRT1_2],
+      [0.625, -5 * Math.SQRT1_2],
+      [0.875, -5 * Math.SQRT1_2],
+      [1.75, -5],
+    ] as const)
+      near(readAt(played[0]!.coordinates[0], second), expected, 0.1 * angle, `tight wave at ${second} s`);
   });
 });

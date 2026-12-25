@@ -78,15 +78,27 @@ export function orderSolve(
   const moving: readonly IStatementRow[] = read.filter(
     ({ own }): boolean => own.length > 0,
   );
+  const rowTies: readonly (readonly number[])[] = Array.from(rows).flatMap(
+    (statement: number): readonly (readonly number[])[] => {
+      const row: IStatementRow | undefined = moving.find(
+        (one) => one.statement === statement,
+      );
+      if (row === undefined || row.uses.length === 0) return [];
+      return [[...row.own, ...row.uses]];
+    },
+  );
   return {
     parts: findParts(
       roots,
       moving,
-      ties.map(({ unknowns }): readonly number[] => unknowns.filter((
-        one: number,
-      ): boolean => open.has(one))).filter(
-        ({ length }): boolean => length > 1,
-      ),
+      [
+        ...ties
+          .map(({ unknowns }): readonly number[] =>
+            unknowns.filter((one: number): boolean => open.has(one)),
+          )
+          .filter(({ length }): boolean => length > 1),
+        ...rowTies,
+      ],
     ),
     carried,
     shared: findShared(staging, roots, shares, open),

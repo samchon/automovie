@@ -12,7 +12,11 @@ import type {
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
+import { rigidFrame } from "../frame-moving/rigidFrame";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { movesLink } from "../frame-owners/movesLink";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { lengthOf } from "../least-work/lengthOf";
 import { addressKey } from "../staging-reading/addressKey";
 import type { ISeam } from "./ISeam";
@@ -43,27 +47,75 @@ export function checkSeams(
 ): void {
   const abruptAdditions: Map<
     string,
-    { readonly all: boolean; readonly coordinates: Map<number, Set<number>> }
+    { readonly roots: Set<number>; readonly coordinates: Map<number, Set<number>> }
   > = new Map();
   for (const resolved of statements) {
     if (resolved.statement.type !== "addition" || resolved.statement.ramp !== 0)
       continue;
     const key: string = addressKey(resolved.address);
-    const all: boolean = resolved.statement.on.some(
-      (one) => one.type === "frame",
-    );
+    const roots: Set<number> = new Set();
     const coordinates: Map<number, Set<number>> = new Map();
-    if (!all) {
-      for (const use of resolved.coordinates) {
-        let set: Set<number> | undefined = coordinates.get(use.body);
-        if (set === undefined) {
-          set = new Set();
-          coordinates.set(use.body, set);
+    const addCoord = (bodyNumber: number, index: number): void => {
+      let set: Set<number> | undefined = coordinates.get(bodyNumber);
+      if (set === undefined) {
+        set = new Set();
+        coordinates.set(bodyNumber, set);
+      }
+      set.add(index);
+    };
+    let coordIndex: number = 0;
+    let frameIndex: number = 0;
+    for (const on of resolved.statement.on) {
+      if (on.type === "coordinate") {
+        const use = resolved.coordinates[coordIndex++];
+        if (use !== undefined)
+          for (const index of use.coordinates) addCoord(use.body, index);
+        continue;
+      }
+      const target = resolved.frames[2 * frameIndex];
+      ++frameIndex;
+      if (target === undefined) continue;
+      const rigid = rigidFrame(target);
+      if (rigid !== null && rigid.body >= 0) {
+        const bodyEntry = bodies[rigid.body];
+        if (bodyEntry === undefined) continue;
+        if (!bodyEntry.fixed) roots.add(rigid.body);
+        const moved: Set<number> = new Set();
+        for (let c: number = 0; c < bodyEntry.rig.coordinates.length; ++c) {
+          if (!movesLink(bodyEntry.rig, c, rigid.link)) continue;
+          moved.add(c);
+          addCoord(rigid.body, c);
         }
-        for (const index of use.coordinates) set.add(index);
+        // Include coordinates coupled to any moved coordinate on the target chain.
+        let grew: boolean = moved.size > 0;
+        while (grew) {
+          grew = false;
+          for (const coupling of bodyEntry.rig.couplings) {
+            const tied: readonly number[] = couplingCoordinates(
+              bodyEntry.rig,
+              coupling,
+            );
+            if (!tied.some((c) => moved.has(c))) continue;
+            for (const c of tied) {
+              if (!moved.has(c)) {
+                moved.add(c);
+                addCoord(rigid.body, c);
+                grew = true;
+              }
+            }
+          }
+        }
+      } else {
+        for (const b of bodiesOfFrame(target)) {
+          const bodyEntry = bodies[b];
+          if (bodyEntry === undefined) continue;
+          if (!bodyEntry.fixed) roots.add(b);
+          for (let c: number = 0; c < bodyEntry.rig.coordinates.length; ++c)
+            addCoord(b, c);
+        }
       }
     }
-    abruptAdditions.set(key, { all, coordinates });
+    abruptAdditions.set(key, { roots, coordinates });
   }
   const abruptAllows = (
     event: IAutoMovieStagedEvent,
@@ -73,11 +125,9 @@ export function checkSeams(
     if (event.kind !== "begin" && event.kind !== "end") return false;
     const entry = abruptAdditions.get(addressKey(event.statement));
     if (entry === undefined) return false;
-    if (entry.all) return true;
-    return (
-      channel.kind === "coordinate" &&
-      entry.coordinates.get(bodyNumber)?.has(channel.index) === true
-    );
+    return channel.kind === "root"
+      ? entry.roots.has(bodyNumber)
+      : entry.coordinates.get(bodyNumber)?.has(channel.index) === true;
   };
   const curveHasRateJump = (
     written: IAutoMovieStagedCurve,

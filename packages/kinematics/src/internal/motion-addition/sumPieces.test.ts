@@ -34,8 +34,14 @@ describe("sumPieces with repeated curves", (): void => {
     const onOffset: IAutoMovieStagedCurve = sumPieces([constantPieces(3.5, 0, end), wave], [0, end]);
     assert.ok(onOffset.repeats !== undefined && onOffset.repeats.count === 160);
 
-    for (const second of [0.015625, 0.078125, 5.015625, 9.953125, 9.984375]) {
-      const expected: number = amplitude * Math.sin((2 * Math.PI * (second % period)) / period);
+    for (const [second, sign] of [
+      [0.015625, 1],
+      [0.078125, 1],
+      [5.015625, 1],
+      [9.953125, 1],
+      [9.984375, -1],
+    ] as const) {
+      const expected: number = amplitude * sign;
       assert.ok(Math.abs(readAt(onZero, second) - expected) <= 2e-4, `zero track at ${second} s`);
       assert.ok(Math.abs(readAt(onOffset, second) - (3.5 + expected)) <= 2e-4, `offset track at ${second} s`);
     }
@@ -65,7 +71,7 @@ describe("sumPieces with repeated curves", (): void => {
     const wider: IAutoMovieStagedCurve = sumPieces([constantPieces(0, 0, fullEnd), wave], [0, subEnd, fullEnd]);
     assert.equal(wider.repeats, undefined);
     for (const second of [0.015625, 4.953125, 9.953125]) {
-      const expected: number = 4 * Math.sin((2 * Math.PI * (second % period)) / period);
+      const expected: number = 4;
       assert.ok(Math.abs(readAt(wider, second) - expected) <= 2e-4, `wider at ${second} s`);
     }
     assert.equal(readAt(wider, 11), 0);
@@ -98,7 +104,7 @@ describe("sumPieces with repeated curves", (): void => {
     const frameMove: IAutoMovieStagedCurve = answer.value!.frames[0]!.move;
     assert.ok(frameMove.repeats !== undefined && frameMove.repeats.count === 640);
     for (const second of [0.0078125, 10.0078125, 19.9765625]) {
-      const expected: number = amplitude * Math.sin((2 * Math.PI * (second % period)) / period);
+      const expected: number = amplitude;
       assert.ok(Math.abs(evaluateStagedCurve(coordCurve, second)[0]! - expected) <= 2e-3, `coord at ${second} s`);
       assert.ok(Math.abs(evaluateStagedCurve(frameMove, second)[1]! - 0.01 * expected) <= 2e-4, `frame at ${second} s`);
     }

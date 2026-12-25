@@ -400,8 +400,7 @@ function carriedRows(
       }
       return -1;
     };
-    for (const { pair, statement } of solids.solids.pairs) {
-      if (statement === null) continue;
+    for (const { pair } of solids.solids.pairs) {
       const a: number = bodyOfLink(pair.a);
       const b: number = bodyOfLink(pair.b);
       if (carried.has(a)) coupled.add(a);

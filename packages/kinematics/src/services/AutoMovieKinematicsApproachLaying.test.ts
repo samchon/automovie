@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedPose,
@@ -470,7 +471,7 @@ describe("Ways through many targets", (): void => {
         velocity: { linear: { x: 3, y: 0, z: 0 }, angular: { x: 0, y: 0, z: degreesPerSecond } },
       }],
     });
-    const targets = [target(1, root({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: Math.sin(0.1), w: Math.cos(0.1) }), 0)];
+    const targets = [target(1, root({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: AutoMovieGeometryMath.sin(0.1), w: AutoMovieGeometryMath.cos(0.1) }), 0)];
     // The target is 0.2 rad away. Only the faster spin of 2 rad/s carries it past that angle.
     const slow = lay(moving(2), targets, free);
     assert.deepEqual(slow.beyond.map((one) => [one.coordinate, one.target]), [["place", 0]]);
