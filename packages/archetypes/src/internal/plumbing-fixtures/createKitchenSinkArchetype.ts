@@ -114,6 +114,7 @@ export function createKitchenSinkArchetype(
       },
       ...mixer.connections,
     ],
+    fits: mixer.fits,
     ...mixer.pours,
     joints: mixer.joints,
     sites: touching([

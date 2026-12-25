@@ -267,6 +267,16 @@ export function createRangeArchetype(
         ],
       ),
     ],
+    // Each handle mount ends in the oven handle's axis.
+    fits: [
+      {
+        parts: [
+          "oven-handle",
+          ...ENDS.map(({ end }) => `oven-handle-mount-${end}`),
+        ],
+        depth: Math.max(handle.radius, handle.mount),
+      },
+    ],
     joints: [
       {
         id: "ovenDoor",

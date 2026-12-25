@@ -176,6 +176,15 @@ export function createToiletArchetype(
         child: { part: "tank", align: { y: "min", z: "min" } },
       },
     ],
+    fits: [
+      // The rear block runs into the bowl's wall and foot to close the gap.
+      {
+        parts: ["rear", "bowl", "foot"],
+        depth: scaled(0.5, difference(seatDepth, openingDepth)),
+      },
+      // The flush stem ends in the flush lever's axis.
+      { parts: ["flush-stem", "flush-lever"], depth: flush.thick / 2 },
+    ],
     joints: [
       {
         id: "lid",

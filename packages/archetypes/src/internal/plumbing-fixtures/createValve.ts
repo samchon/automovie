@@ -325,6 +325,22 @@ export function createValve(
       },
       { parent: hub, child: { part: "rim" } },
     ],
+    fits: [
+      // The bonnet stands inside the body's upper wall from the pipe's top.
+      {
+        parts: ["bonnet", "body", "bodyFar", "chamber"],
+        depth: scaled(0.5, {
+          operator: "max",
+          left: difference(body, outer),
+          right: wall,
+        }),
+      },
+      // The spokes' flat ends meet the round stem and torus rim.
+      {
+        parts: ["rim", "stem", ...spokes.map((spoke) => spoke.id)],
+        depth: scaled(0.5, quantity<Dimension>("spokeDiameter")),
+      },
+    ],
     joints: touching([
       {
         id: "wheel",

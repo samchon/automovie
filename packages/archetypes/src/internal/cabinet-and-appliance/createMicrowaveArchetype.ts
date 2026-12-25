@@ -175,6 +175,13 @@ export function createMicrowaveArchetype(
         child: { part: `${id}-cap`, align: { z: "min" as const } },
       })),
     ],
+    // Each handle post ends in the handle bar's axis.
+    fits: [
+      {
+        parts: ["handle", ...posts.map(({ id }) => id)],
+        depth: handle.radius,
+      },
+    ],
     joints: [
       {
         id: "door",

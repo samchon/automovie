@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -34,6 +35,7 @@ export function declareBasinMixer(
 ): {
   parts: readonly Node<IAutoMovieModelElement>[];
   connections: readonly Node<IAutoMovieModelConnection>[];
+  fits: readonly Node<IAutoMovieModelFit>[];
   joints: readonly Node<IAutoMovieModelJoint<"tap" | "lift">>[];
   sites: readonly Node<IAutoMovieModelSite<"mouth">>[];
   pours: Pick<IAutoMovieModelDeclaration<never, Dimension>, "outputs" | "rig">;
@@ -106,6 +108,8 @@ export function declareBasinMixer(
       },
       ...(water?.connections ?? []),
     ],
+    // The spout starts on the round body's axis.
+    fits: [{ parts: ["tap-body", "tap-spout"], depth: mixerRadius }],
     joints: [
       {
         id: "tap",

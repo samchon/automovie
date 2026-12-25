@@ -193,6 +193,8 @@ export function declareSafe(
         child: { part: "door", align: { y: "min" } },
       },
     ],
+    // The spindle ends in the lever's axis.
+    fits: [{ parts: ["spindle", "lever"], depth: handleRadius }],
     joints: [
       {
         id: "door",

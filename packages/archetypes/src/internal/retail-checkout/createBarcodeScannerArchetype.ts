@@ -164,6 +164,13 @@ export function createBarcodeScannerArchetype(
         },
       },
     ],
+    // The leaning handle's flat foot end dips into the vertical foot.
+    fits: [
+      {
+        parts: ["foot", "handle"],
+        depth: { operator: "/", left: handleDepth, right: 2 },
+      },
+    ],
     relations: [
       { type: "on", things: ["window"], of: "head" },
       // The scanner stands on its foot, and the trigger hangs free beside it.

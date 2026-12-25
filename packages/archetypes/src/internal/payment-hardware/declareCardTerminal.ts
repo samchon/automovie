@@ -220,6 +220,24 @@ export function declareCardTerminal(
         ),
       ),
     ],
+    fits: [
+      // The screen is half sunk into the deck's top face.
+      { parts: ["deck", "screen"], depth: scaled(0.5 * screenRise, height) },
+      // The tear bar is seated in the paper cover's upper edge.
+      ...(tearBar.height > tearBar.rise
+        ? [
+            {
+              parts: ["paperCover", "tearBar"],
+              depth: scaled(tearBar.height - tearBar.rise, height),
+            },
+          ]
+        : []),
+      // Each key cap rises through the solid keypad plate.
+      {
+        parts: ["keypad", ...KEYS.map(({ id }) => `${id}Cap`)],
+        depth: scaled(0.5, travel),
+      },
+    ],
     joints: KEYS.map(({ id }) => ({
       id,
       kind: "slider" as const,

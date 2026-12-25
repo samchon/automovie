@@ -443,6 +443,24 @@ export function createEspressoMachine(
       ...(tamped ? tamper.connections : []),
       ...(coffee?.connections ?? []),
     ],
+    fits: [
+      // Each spout meets the round spout bar on its axis.
+      { parts: ["spoutBar", "spoutLeft", "spoutRight"], depth: pipe },
+      // The portafilter neck is seated inside the basket wall.
+      ...(made.cupOuter > neck.from
+        ? [
+            {
+              parts: ["basketWall", "portafilterNeck"],
+              depth: scaled(made.cupOuter - neck.from, group),
+            },
+          ]
+        : []),
+      // The wand mount and steam wand meet inside the ball joint.
+      {
+        parts: ["wandMount", "wandBall", "wand"],
+        depth: scaled(Math.max(1, made.wandBall), wandRadius),
+      },
+    ],
     ...(coffee && { outputs: coffee.outputs }),
     ...(coffee || tamped
       ? {

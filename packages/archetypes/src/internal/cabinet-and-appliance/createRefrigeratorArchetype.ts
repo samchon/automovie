@@ -236,6 +236,14 @@ export function createRefrigeratorArchetype(
         }),
       ),
     ],
+    // Each handle mount starts on its handle bar's axis.
+    fits: doors.map((leaf) => ({
+      parts: [
+        `${leaf.handle}-bar`,
+        ...ENDS.map(({ end }) => `${leaf.handle}-mount-${end}`),
+      ],
+      depth: Math.max(bar, mount),
+    })),
     joints: doors.map(
       (
         leaf,
