@@ -238,7 +238,7 @@ export const HUMANOID_NAME_TABLES: readonly IAutoMovieJointNaming[] = [
   ),
   table("Microsoft Rocketbox (Bip01)", prefixed("Bip01 ", ROCKETBOX)),
   table("Microsoft Rocketbox (Bip02)", prefixed("Bip02 ", ROCKETBOX)),
-  table("MPFB2 (Default)", {
+  table("HM08 (Default)", {
     center: [
       ["jaw", "jaw"],
       ["head", "head"],
