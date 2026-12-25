@@ -353,12 +353,26 @@ describe("Staged harness performance and count guards", (): void => {
     assert.equal(standardSweepResult.plays, UNLIKE_PEOPLE.length);
     assert.deepEqual(standardSweepResult.representatives, [[...UNLIKE_PEOPLE]]);
 
-    // Default unit bucket selection takes one representative per family plus any cross-proportion cases; playAll takes every case.
+    // Default unit bucket selection takes one representative per family plus cross-proportion and outcome witnesses independent of family order; playAll takes every case.
     const unitPicked = runStagedCasesBucket.selectBucketCases([["exchange", all]], false);
     assert.ok(unitPicked.includes(all[0]!));
     assert.ok(unitPicked.some(({ name }) => name === "exchange-handshake-alike"));
+    assert.ok(unitPicked.some(({ name }) => name === "exchange-handshake-offer-refused"));
     assert.ok(unitPicked.length < all.length);
+    const reversedPicked = runStagedCasesBucket.selectBucketCases([["exchange", [...all].reverse()]], false);
+    assert.ok(reversedPicked.some(({ name }) => name === "exchange-handshake-alike"));
+    assert.ok(reversedPicked.some(({ name }) => name === "exchange-handshake-offer-refused"));
     assert.equal(runStagedCasesBucket.selectBucketCases([["exchange", all]], true).length, all.length);
+
+    // Full case selection implies full variable people sweep unless MOTION_CASE_PEOPLE=one overrides it.
+    assert.equal(runStagedCasesBucket.playAllCases({}), false);
+    assert.equal(runStagedCasesBucket.sweepAllPeople({}), false);
+    assert.equal(runStagedCasesBucket.playAllCases({ MOTION_CASE_PLAY: "all" }), true);
+    assert.equal(runStagedCasesBucket.sweepAllPeople({ MOTION_CASE_PLAY: "all" }), true);
+    assert.equal(runStagedCasesBucket.playAllCases({ MOTION_CASE_SHARD: "1/16" }), true);
+    assert.equal(runStagedCasesBucket.sweepAllPeople({ MOTION_CASE_SHARD: "1/16" }), true);
+    assert.equal(runStagedCasesBucket.sweepAllPeople({ MOTION_CASE_PLAY: "all", MOTION_CASE_PEOPLE: "one" }), false);
+    assert.equal(runStagedCasesBucket.sweepAllPeople({ MOTION_CASE_PEOPLE: "all" }), true);
   });
 
   test("placeSitter reads the human rig product once per seated person", (): void => {

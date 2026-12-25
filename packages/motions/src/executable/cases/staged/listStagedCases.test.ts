@@ -35,5 +35,14 @@ describe("Uses of the acts", async (): Promise<void> => {
     assert.equal(new Set(bucketedFamilies).size, allFamilies.length);
     assert.deepEqual([...bucketedNames].sort(), cases.map(({ name }) => name).sort());
     assert.equal(bucketedNames.length, cases.length);
+
+    // Every named cross-proportion and outcome witness exists in the discovered staged cases.
+    const discovered: ReadonlySet<string> = new Set(bucketedNames);
+    for (const witness of [
+      ...runStagedCasesBucket.CROSS_PROPORTION_CASES,
+      ...runStagedCasesBucket.OUTCOME_WITNESS_CASES,
+    ]) {
+      assert.ok(discovered.has(witness), `missing witness staged case ${witness}`);
+    }
   });
 });
