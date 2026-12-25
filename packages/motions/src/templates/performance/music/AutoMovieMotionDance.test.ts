@@ -85,7 +85,7 @@ test("lowered sway cycle compiles and plays with zero missed statements", (): vo
 test("steps plays through the SDK covering by: scene, rises, hips, ball, closes: null, lift, order, and continuity", (): void => {
   const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
   const played = playActs({
-    bodies: [body], declarations: [declaration],
+    seconds: 1.8, bodies: [body], declarations: [declaration],
     statements: [AutoMovieMotionDance.steps({
       id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, air: 0.3, closes: null,
       steps: [
