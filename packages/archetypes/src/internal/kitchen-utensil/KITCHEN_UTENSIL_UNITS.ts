@@ -39,6 +39,8 @@ export const KITCHEN_UTENSIL_UNITS: Readonly<
   neckDiameter: "m",
   tipLength: "m",
   tipThickness: "m",
+  tipHeight: "m",
+  bendWidth: "m",
   bendPlace: "m",
   endLength: "m",
   swivel: "degrees",

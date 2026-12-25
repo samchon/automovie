@@ -215,9 +215,16 @@ export namespace AutoMovieArchetypeKitchenUtensil {
 
   /**
    * What an author may state of tongs, in metres: `tipLength` (0.06 of
-   * `armLength`) and `tipThickness` (three times `armThickness`).
+   * `armLength`), `tipThickness` (three times `armThickness`), `tipHeight`
+   * (`armWidth`) and `bendWidth`, the width across the bend that joins the arms
+   * (`armWidth`).
    */
-  export type TongsOpenDimension = "tipLength" | "tipThickness";
+  export type TongsOpenDimension =
+    | "tipLength"
+    | "tipThickness"
+    | "tipHeight"
+    | "bendWidth";
+
   /**
    * Every measurement of any kind:
    *
@@ -235,8 +242,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * - `armDiameter`, `slotWidth`, `slotLength`, `bendPlace`, `endLength`, `swivel`,
    *   `toothRise`,
    *   `toothWidth`, `gripRoom`, `rodDiameter`, `neckDiameter`, `bladeRoot`,
-   *   `shoulderLength`, `rootWidth`, `tipLength`, `tipThickness`: the open sizes,
-   *   which follow the others unless the author states them.
+   *   `shoulderLength`, `rootWidth`, `tipLength`, `tipThickness`, `tipHeight`, `bendWidth`:
+   *   the open sizes, which follow the others unless the author states them.
    */
   export type Dimension =
     | PeelerDimension
@@ -341,14 +348,18 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     /** Selects the grater. */
     kind: "grater";
     /**
-     * Columns of openings across the face.
+     * Columns of openings across the face, `tooth0` and on from `-X`.
      *
+     * @type uint32
+     * @minimum 1
      * @default 3
      */
     columns?: number;
     /**
      * Openings in each column.
      *
+     * @type uint32
+     * @minimum 1
      * @default 5
      */
     rows?: number;

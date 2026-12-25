@@ -32,8 +32,9 @@ export function createTongs(
   const thickness = quantity<Dimension>("armThickness");
   const openWidth = quantity<Dimension>("openWidth");
   const half = scaled(0.5, openWidth);
-  const bend = scaled(0.5, armWidth);
+  const bend = scaled(0.5, quantity<Dimension>("bendWidth"));
   const y = scaled(0.5, armWidth);
+  const tipHeight = quantity<Dimension>("tipHeight");
   const tipHalf = scaled(0.5, quantity<Dimension>("tipLength"));
   const tipRadius = scaled(0.5, quantity<Dimension>("tipThickness"));
   const arm = (side: 1 | -1): Node<IAutoMovieModelElement> => ({
@@ -54,7 +55,7 @@ export function createTongs(
     id: side > 0 ? "tipLeft" : "tipRight",
     shape: {
       type: "ellipsoid",
-      radii: { x: tipRadius, y, z: tipHalf },
+      radii: { x: tipRadius, y: scaled(0.5, tipHeight), z: tipHalf },
     },
     color: painted.steel,
     surface: "steel",
@@ -67,7 +68,7 @@ export function createTongs(
       axes: "model",
       facing: { out: { x: -side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
     },
-    width: scaled(0.5, armWidth),
+    width: scaled(0.5, tipHeight),
     depth: tipHalf,
   });
   return {
@@ -89,6 +90,8 @@ export function createTongs(
       open: {
         tipLength: [scaled(0.06, length), "Each tip has a positive length."],
         tipThickness: [scaled(3, thickness), "Each tip has a thickness."],
+        tipHeight: [scaled(1, armWidth), "Each tip has a height."],
+        bendWidth: [scaled(1, armWidth), "The strip bends to a positive width."],
       },
       // Every row orders the lengths and widths of the one bent strip.
       constraints: [
@@ -103,7 +106,12 @@ export function createTongs(
           reason: "The open tips leave room for food.",
         },
         {
-          terms: { openWidth: 1, armWidth: -2 },
+          terms: { armWidth: 1, tipHeight: -1 },
+          minimum: 0,
+          reason: "The tongs lie on the strip's edge and not on their tips.",
+        },
+        {
+          terms: { openWidth: 1, bendWidth: -1 },
           minimum: 0,
           reason: "The arms spread from the bend to the open tips.",
         },
@@ -113,7 +121,7 @@ export function createTongs(
           reason: "The arms are longer than their opening.",
         },
         {
-          terms: { armWidth: 0.5, armThickness: -1 },
+          terms: { bendWidth: 0.5, armThickness: -1 },
           minimum: 0,
           reason: "The strip bends round an open eye.",
         },

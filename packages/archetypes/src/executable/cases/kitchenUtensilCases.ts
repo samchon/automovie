@@ -39,7 +39,7 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "grater", ...R.grater }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("topGrip", "y", 0), facingPromise("grateFace", "z", 0), facingPromise("rest", "y", 180), spanPromise("x", "width", ["grateFace"]),
-      { name: "the teeth stand out of the face", read: { type: "distance", from: { site: "grateFace" }, to: { parts: ["toothMiddle-0"], align: { z: "max" } }, along: "z" }, least: 0.002 },
+      { name: "the teeth stand out of the face", read: { type: "distance", from: { site: "grateFace" }, to: { parts: ["tooth1-0"], align: { z: "max" } }, along: "z" }, least: 0.002 },
       { name: "the box is open at its foot", read: { type: "crossings", from: { at: { y: -0.01 } }, to: { at: { y: 0.1 } } }, equals: 0 },
     ],
   },
@@ -124,7 +124,7 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "The loops are wider than the handle.",
   },
   "kitchen-utensil-tongs-tips-inside-bend": {
-    create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "tongs", ...R.tongs, openWidth: 0.03 }, 1),
+    create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "tongs", ...R.tongs, openWidth: 0.015 }, 1),
     faults: "The arms spread from the bend to the open tips.",
   },
   "kitchen-utensil-tongs-strip-fills-bend": {
@@ -218,8 +218,10 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases((change: Readonly<{ rootWidth?: number }>) => create({ kind: "whisk", ...R.whisk, ...change }, 1), {
     "kitchen-utensil-whisk-wires-outside-the-handle": [{ rootWidth: 0.03 }, "The wires end within the handle."],
   }),
-  ...faultyCases((change: Readonly<{ tipLength?: number; tipThickness?: number }>) => create({ kind: "tongs", ...R.tongs, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ tipLength?: number; tipThickness?: number; tipHeight?: number; bendWidth?: number }>) => create({ kind: "tongs", ...R.tongs, ...change }, 1), {
     "kitchen-utensil-tongs-tips-longer-than-arms": [{ tipLength: 0.3 }, "Each tip ends an arm that is longer than itself."],
     "kitchen-utensil-tongs-tips-fill-the-opening": [{ tipThickness: 0.09 }, "The open tips leave room for food."],
+    "kitchen-utensil-tongs-tips-higher-than-the-strip": [{ tipHeight: 0.03 }, "The tongs lie on the strip's edge and not on their tips."],
+    "kitchen-utensil-tongs-bend-wider-than-the-opening": [{ bendWidth: 0.09 }, "The arms spread from the bend to the open tips."],
   }),
 };

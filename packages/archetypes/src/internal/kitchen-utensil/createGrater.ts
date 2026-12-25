@@ -16,9 +16,6 @@ type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
 type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** The three columns' own names, from `-X`. Other counts number theirs. */
-const THREE: readonly string[] = ["toothRight", "toothMiddle", "toothLeft"];
-
 /**
  * A box grater standing on its open base, its cutting face toward `+Z`: a
  * raised tooth stands out over the lower edge of each opening. The openings
@@ -55,7 +52,7 @@ export function createGrater(
   const stepX: number = 1 / (columns + 1);
   const stepY: number = 1 / (rows + 1);
   const teeth = Array.from({ length: columns }, (_, index) => ({
-    id: columns === THREE.length ? THREE[index]! : `tooth${index}`,
+    id: `tooth${index}`,
     share: (index + 1) * stepX - 0.5,
   }));
   const openings = teeth.flatMap((column) =>
@@ -132,6 +129,11 @@ export function createGrater(
           },
           minimum: 0,
           reason: "The fingers pass under the top handle.",
+        },
+        {
+          terms: { width: 1, handleDiameter: -4 },
+          minimum: 0,
+          reason: "The top handle runs straight between its two bends.",
         },
       ],
     }),
