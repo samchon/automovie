@@ -178,4 +178,36 @@ describe("Signs by their names", (): void => {
     assertNear(played.value("a", "head", 0.2, "flexion"), 9, "nod near", 0.6);
     assertNear(played.value("a", "head", 0.4, "flexion"), 0, "nod far", 0.6);
   });
+
+  test("anchors holds after fingers/end on custom finger-only periodic signs without hand places", (): void => {
+    const fingerOnly: AutoMovieMotionSign.ISign = {
+      near: { lead: { fingers: { Index: [10, 10, 10] } } },
+      far: { lead: { fingers: { Index: [70, 70, 40] } } },
+      times: { arrives: 0.3, count: 2, cycle: 0.4, lasts: 0.2, back: 0.3 },
+    };
+    const group = AutoMovieMotionSign.give({ id: "taps", from: STAGE_START, body: "a", side: "right", sign: fingerOnly });
+    const way = findStatement(group, "way");
+    assert.ok(way.type === "group");
+    assert.equal(way.statements.some((statement) => statement.id === "sways"), false);
+    const fingersCycle = findStatement(group, "way", "fingers", "way", "pass");
+    assert.ok(fingersCycle.type === "cycle");
+    const holdsBegin = findStatement(group, "way", "holds", "begin");
+    assert.ok(holdsBegin.type === "instant");
+    assert.ok(holdsBegin.bounds?.some((bound) => bound.after.type === "instant" && bound.after.id === "../fingers/end"));
+  });
+
+  test("keeps custom periodic signs on the flat strokes path when far sets fingers that near omits", (): void => {
+    const farOnlyFingers: AutoMovieMotionSign.ISign = {
+      near: { lead: {} },
+      far: { lead: { fingers: { Index: [70, 70, 40] } } },
+      times: { arrives: 0.3, count: 2, cycle: 0.4, lasts: 0, back: 0.3 },
+    };
+    const group = AutoMovieMotionSign.give({ id: "curls", from: STAGE_START, body: "a", side: "right", sign: farOnlyFingers });
+    const way = findStatement(group, "way");
+    assert.ok(way.type === "group");
+    assert.equal(way.statements.some((statement) => statement.id === "sways" || statement.id === "fingers"), false);
+    const strokes = findStatement(group, "way", "strokes", "way");
+    assert.ok(strokes.type === "group");
+    assert.ok(strokes.statements.some((statement) => statement.id === "shape1"));
+  });
 });

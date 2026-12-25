@@ -242,7 +242,8 @@ function shown(props: IShow): IAutoMovieStagingGroup {
             ...roles.flatMap((role) => placed(body, side, role, pose[role]?.at)),
             ...(touches ? [] : (pose.meets ?? []).map(({ end, hold = TURNED, ...meet }) => ({ end: onPart(body, Sign.named(end, side)), target: facing(skin(body, side, meet)), hold, stance: UNSTATED }))),
           ];
-          const cyclic: boolean = roles.length > 0 && far !== null && one.times.count > 1 && wholeCycles >= 1;
+          const cyclic: boolean = roles.length > 0 && far !== null && one.times.count > 1 && wholeCycles >= 1
+            && !roles.some((role) => near[role]?.fingers === undefined && far[role]?.fingers !== undefined);
           const motion: readonly StatementDraft[] = roles.length === 0 ? [] : cyclic
             ? periodicHand({ location, body, side, suffix, roles, from: from(index), shows: shows(index), left: left(index), cycle, lasts, wholeCycles, hasHalf, near, far: far!, placesOf, homeReturns })
             : (() => {
@@ -301,7 +302,12 @@ function periodicHand({
   ];
   const [firstPlace, ...otherPlaces] = repeatPlaces;
   const [firstNearBend, ...otherNearBends] = nearBends;
-  const cycleEnd: IAutoMovieInstantNamed = firstPlace === undefined ? shows : at(`sways${suffix}/end`);
+  const hasFingers: boolean = fingersVary && nearBends.length > 0 && farBends.length > 0;
+  const cycleEnd: IAutoMovieInstantNamed = firstPlace !== undefined
+    ? at(`sways${suffix}/end`)
+    : hasFingers
+      ? at(`fingers${suffix}/end`)
+      : at(shows.id, wholeCycles * cycle);
   const tail: readonly StatementDraft[] = hasHalf
     ? [AutoMovieMotionGesture.gesture({
       id: `tail${suffix}`, location, from: cycleEnd,
@@ -329,7 +335,7 @@ function periodicHand({
     ...(firstPlace === undefined ? [] : [AutoMovieMotionReach.repeat({
       id: `sways${suffix}`, location, from: shows, period: { least: cycle, most: cycle }, count: wholeCycles, touches: [], places: [firstPlace, ...otherPlaces],
     })]),
-    ...(fingersVary && nearBends.length > 0 && farBends.length > 0 ? [AutoMovieMotionPassage.repeat({
+    ...(hasFingers ? [AutoMovieMotionPassage.repeat({
       id: `fingers${suffix}`, location, from: shows, period: { least: cycle, most: cycle }, count: wholeCycles,
       parts: [{
         id: "fingers", phase: 0, contacts: [], joints: [],
