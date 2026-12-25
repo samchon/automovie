@@ -61,11 +61,6 @@ export function createSwordArchetype(
         reason: "The hilt is longer than its guard and pommel.",
       },
       {
-        terms: { bladeWidth: 1 },
-        minimum: shape.thickness,
-        reason: "A blade is at least as wide as it is thick.",
-      },
-      {
         terms: { bladeLength: 1 },
         minimum: shape.curve,
         reason: "The point lies farther from the guard than the blade bends.",

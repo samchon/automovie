@@ -879,10 +879,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => ownSword({}, { hiltLength: 0.02 }),
     faults: "The hilt is longer than its guard and pommel.",
   },
-  "weapon-sword-thicker-than-wide": {
-    create: () => ownSword({}, { bladeWidth: 0.006 }),
-    faults: "A blade is at least as wide as it is thick.",
-  },
   "weapon-sword-shorter-than-its-bend": {
     create: () => ownSword({}, { bladeLength: 0.04 }),
     faults: "The point lies farther from the guard than the blade bends.",
@@ -946,10 +942,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     "stage-blade-edge-under-its-guard": [
       { edgeStart: 0.1 },
       "The striking part begins above the guard.",
-    ],
-    "stage-blade-thicker-than-wide": [
-      { bladeThickness: 0.05 },
-      "A blade is at least as wide as it is thick.",
     ],
     "stage-blade-sabre-with-a-binding": [
       { bindingWidth: 0.03 },

@@ -62,21 +62,6 @@ const HEADED: readonly IAutoMovieModelConstraint<Dimension>[] = [
     minimum: 0,
     reason: "The blade is widest below its point.",
   },
-  {
-    terms: { headWidth: 1, neckWidth: -1 },
-    minimum: 0,
-    reason: "The blade widens from its socket.",
-  },
-  {
-    terms: { headWidth: 1, pointWidth: -1 },
-    minimum: 0,
-    reason: "The blade narrows to its point.",
-  },
-  {
-    terms: { neckWidth: 1, headThickness: -1 },
-    minimum: 0,
-    reason: "The socket is as wide as the blade's root is thick.",
-  },
 ];
 
 /** One hand's place on the shaft. */

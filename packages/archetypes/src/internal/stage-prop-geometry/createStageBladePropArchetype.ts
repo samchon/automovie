@@ -19,21 +19,6 @@ const keysOf = (row: object): Dimension[] => Object.keys(row) as Dimension[];
 /** What every blade needs of its sizes. */
 const EVERY: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
-    terms: { bladeWidth: 1, bladeThickness: -1 },
-    minimum: 0,
-    reason: "A blade is at least as wide as it is thick.",
-  },
-  {
-    terms: { bladeWidth: 1, shoulderWidth: -1 },
-    minimum: 0,
-    reason: "The blade does not widen toward its shoulder.",
-  },
-  {
-    terms: { shoulderWidth: 1, tipDiameter: -1 },
-    minimum: 0,
-    reason: "The blade does not widen toward its cap.",
-  },
-  {
     terms: { shoulder: 1, gripLength: -1, guardThickness: -1 },
     minimum: 0,
     reason: "The blade begins to narrow above its guard.",

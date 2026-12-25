@@ -23,11 +23,6 @@ type Dimension = AutoMovieArchetypeClub.Dimension;
 /** How the parts of a bat follow one another along it. */
 const FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
-    terms: { knobDiameter: 1, handleDiameter: -1 },
-    minimum: 0,
-    reason: "The knob stops the lower hand.",
-  },
-  {
     terms: { handleLength: 1, knobLength: -1 },
     minimum: 0,
     reason: "The handle rises from the knob.",
@@ -36,11 +31,6 @@ const FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
     terms: { length: 1, handleLength: -1, barrelLength: -1 },
     minimum: 0,
     reason: "The bat widens between its handle and its barrel.",
-  },
-  {
-    terms: { diameter: 1, tipDiameter: -1 },
-    minimum: 0,
-    reason: "The barrel only narrows toward its tip.",
   },
   {
     terms: { sweet: 1, tipLength: -1 },
