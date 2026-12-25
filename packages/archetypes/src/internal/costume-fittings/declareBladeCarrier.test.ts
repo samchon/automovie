@@ -124,10 +124,10 @@ describe("a blade carrier", (): void => {
 
   test("takes the length its blade's source gives, or its author's", (): void => {
     const dimensions = (
-      params: Omit<AutoMovieArchetypeHolster.IParams, "location">,
-    ) =>
-      build(AutoMovieArchetypeHolster.create({ ...params }, 1))
-        .model.dimensions;
+      params:
+        | AutoMovieArchetypeHolster.IScabbardParams
+        | AutoMovieArchetypeHolster.ISheathParams,
+    ) => build(AutoMovieArchetypeHolster.create(params, 1)).model.dimensions;
     const { width, length: own, ...sheath } = COSTUME_INPUTS.sheath;
     const dagger = dimensions({ kind: "sheath", blade: "dagger", width, ...sheath });
     const knife = dimensions({ kind: "sheath", blade: "knife", width, ...sheath });
