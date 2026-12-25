@@ -18,7 +18,7 @@ export async function inspectNativeCard(
   verifyImages(surface);
   for (const image of surface.images) {
     assert.deepEqual(image.size, [2, 2]);
-    // Blender exposes pixels from the bottom row. The 8-bit alpha
+    // The authoring reader exposes pixels from the bottom row. The 8-bit alpha
     // channel is linear even when the RGB channels use sRGB.
     assert.deepEqual(
       image.alpha.map((a: number): number => Math.round(a * 255)),

@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { SDK_STAGE_TOLERANCE } from "./SDK_STAGE_TOLERANCE";
 import { sdkFrames } from "./sdkFrames";
 
 /**
@@ -36,7 +37,7 @@ export function sdkStage(
     type: "staging",
     id,
     end,
-    tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+    tolerance: SDK_STAGE_TOLERANCE,
     gravity: { x: 0, y: -9.81, z: 0 },
     clearance: null,
     bodies: [

@@ -43,7 +43,7 @@ export async function inspectNativeVehicle(
       { name, samples }: IPart,
     ): [string, number[][]] => [
       plain(name),
-      // Blender turns the file's +Y up into its own +Z up.
+      // The authoring reader turns the file's +Y up into its own +Z up.
       reader === "Blender" ? samples.map((sample: number[]): number[] => [0, 3, 6].flatMap((
         i: number,
       ): number[] =>

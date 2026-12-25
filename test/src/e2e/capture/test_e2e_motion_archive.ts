@@ -6,6 +6,7 @@ import { chromium, type Browser, type Page, type Route } from "playwright";
 
 import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
+import { THROWN } from "./THROWN";
 import { listDifferences } from "./listDifferences";
 import { loadPlainVite } from "./loadPlainVite";
 import moving from "./motion-tracks/moving";
@@ -18,7 +19,7 @@ import { recordMotion } from "./recordMotion";
  * Chromium and in Node.
  */
 export async function test_e2e_motion_archive(): Promise<void> {
-  await readArchive("staging.ts", "readMotionStaging", (read) => assert.deepEqual(read, [0, 2, 3, 3, 3]));
+  await readArchive("staging.ts", "readMotionStaging", (read) => assert.deepEqual(read, [0, THROWN.end, 3, 3, 3]));
 
   const here: readonly unknown[] = recordHere();
   await readArchive("moving.ts", "readMotionRecord", (read) => {

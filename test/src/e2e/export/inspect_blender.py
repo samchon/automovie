@@ -1,4 +1,4 @@
-"""Read the imported scene in Blender's background Python interpreter."""
+"""Read the imported scene in the authoring reader's background Python interpreter."""
 
 import json
 import sys
@@ -17,7 +17,7 @@ rest = len(args) > 1 and args[1] == "rest"
 optical = len(args) > 1 and args[1] == "optics"
 scene.render.fps_base = float(args[1]) if len(args) == 2 and not (timeline or parts or rest or optical) else 1.0
 actions = set(bpy.data.actions)
-# Blender otherwise adds a hidden display icosphere for bones. Keep every file mesh in the probe.
+# The importer otherwise adds a hidden display icosphere for bones. Keep every file mesh in the probe.
 bpy.ops.import_scene.gltf(filepath=args[0], disable_bone_shape=True)
 objects = [obj for obj in bpy.data.objects if obj not in before and obj.type == "MESH"]
 readings = []

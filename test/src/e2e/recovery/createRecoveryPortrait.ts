@@ -7,9 +7,7 @@ import type { AutoMovieRecoveryPhoto as Photo } from "@automovie/recovery";
  * average face. The synthetic cheek chord is 140 mm and the jaw is occluded on
  * the right.
  *
- * @reference [MediaPipe](https://github.com/google-ai-edge/mediapipe) at
- *   c2dfc22bda174386a193cb22a4db8145df602454: the vertices of its canonical face,
- *   `geometry_pipeline_metadata_landmarks.pbtxt`
+ * @reference [MediaPipe](https://github.com/google-ai-edge/mediapipe): the vertices of its canonical face
  */
 export function createRecoveryPortrait(): Photo.IPhotoFace {
   const points: Photo.IPhotoFacePoint[] = Array.from(

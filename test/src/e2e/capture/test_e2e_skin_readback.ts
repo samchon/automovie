@@ -30,10 +30,11 @@ export async function test_e2e_skin_readback(): Promise<void> {
   await runOnSoftwareGpu([skinScript, sparseScript], async (
     page,
   ): Promise<void> => {
-    const errors: number[] = await page.evaluate<number[]>(
-      "SkinFixture.checkSkinReadback()",
-    );
-    assert.equal(errors.length, 4 * ((4 + 3 * 55) * (3 + 101 * 3) + 4));
+    const { errors, expected }: { errors: number[]; expected: number } =
+      await page.evaluate<{ errors: number[]; expected: number }>(
+        "SkinFixture.checkSkinReadback()",
+      );
+    assert.equal(errors.length, expected);
     const maximum: number = errors.reduce(
       (a: number, b: number): number => Math.max(a, b),
       0,

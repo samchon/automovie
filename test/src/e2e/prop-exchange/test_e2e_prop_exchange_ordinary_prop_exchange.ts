@@ -8,6 +8,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { SDK_MISS } from "../../fixtures/e2e-template-sdk/internal/SDK_MISS";
+import { SDK_STAGE_TOLERANCE } from "../../fixtures/e2e-template-sdk/internal/SDK_STAGE_TOLERANCE";
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { gripMiss } from "../../internal/export/gripMiss";
 import { checkPropDeliveries } from "../export/checkPropDeliveries";
@@ -192,6 +193,6 @@ interface ITimes {
 /** Seconds of agreement between film clocks that read the same authored times. */
 const SECOND_ERROR: number = 1e-9;
 
-/** Metres and degrees by which the staging lets a declared place be missed, the degrees as a quaternion component. */
-const PLACE_ERROR: number = 0.001;
-const TURN_ERROR: number = Math.sin((0.5 * Math.PI) / 360);
+/** Metres and radians by which the staging lets a declared place or rotation be missed. */
+const PLACE_ERROR: number = SDK_STAGE_TOLERANCE.distance;
+const TURN_ERROR: number = (SDK_STAGE_TOLERANCE.angle * Math.PI) / 180;

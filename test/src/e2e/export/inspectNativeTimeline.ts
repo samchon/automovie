@@ -86,13 +86,13 @@ export async function inspectNativeTimeline(
         }
         assert.equal(Math.fround(sample.clip[0]), Math.fround(0.1));
         assert.equal(sample.clip[1], 100);
-        // Blender maps Y-up to Z-up. Godot keeps the source axes.
+        // The authoring reader maps Y-up to Z-up. Godot keeps the source axes.
         assert.deepEqual(
           sample.light,
           reader === author ? [first ? 3 : 7, -1, 3] : [first ? 3 : 7, 3, 1],
         );
-        // Blender's calc_energy_pointlike uses 683 lm/W and the sphere's
-        // solid angle. Godot's GLTFLight::to_node caps unbounded range.
+        // The authoring reader converts point-light candela to watts at
+        // 683 lm/W over 4π sr. Godot's GLTFLight::to_node caps unbounded range.
         assert.equal(
           Math.fround(sample.energy),
           reader === author ? Math.fround(30 * 4 * Math.PI / 683) : 30,

@@ -1,9 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type {
-  IAutoMovieCompilerFinding,
-  IAutoMovieModelProducts,
-  IAutoMovieResult,
-} from "@automovie/interface";
 import * as contract from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -37,10 +32,10 @@ export function test_sdk_module_identity(): void {
   assert.equal(load("@automovie/interface"), contract);
   const compiler: AutoMovieCompiler = new engine.AutoMovieCompiler();
   try {
-    const bounds: IAutoMovieResult<
-      IAutoMovieModelProducts.IExtent,
-      IAutoMovieCompilerFinding,
-      IAutoMovieModelProducts.IExtent | null
+    const bounds: contract.IAutoMovieResult<
+      contract.IAutoMovieModelProducts.IExtent,
+      contract.IAutoMovieCompilerFinding,
+      contract.IAutoMovieModelProducts.IExtent | null
     > = compiler.model.product(
       {
         type: "supplied-model",

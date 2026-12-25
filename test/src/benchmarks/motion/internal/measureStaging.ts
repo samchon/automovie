@@ -1,4 +1,3 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
 import type {
   IAutoMovieStagedMotion,
@@ -36,10 +35,10 @@ export function measureStaging(
   { source, seed, observe, stage }: measureStaging.IProps,
 ): IMotionWorkload.IReport {
   return withCompiler(source.compiler, (
-    compiler: AutoMovieCompiler,
+    compiler: Compiler.AutoMovieCompiler,
   ): IMotionWorkload.IReport => {
     // An older version has no stagings.
-    if ((compiler as Partial<AutoMovieCompiler>).staging === undefined)
+    if ((compiler as Partial<Compiler.AutoMovieCompiler>).staging === undefined)
       return { outcome: "unsupported", reason: "the compiler compiles no staging" };
     const staged: IMotionStage = stage(compiler);
     const inputHash: string = digest(staged);
@@ -121,7 +120,7 @@ export declare namespace measureStaging {
     readonly observe: IMotionWorkload.ITrial["observe"];
 
     /** Submit everything that the staging names to the session, and declare it. */
-    readonly stage: (compiler: AutoMovieCompiler) => IMotionStage;
+    readonly stage: (compiler: Compiler.AutoMovieCompiler) => IMotionStage;
   }
 }
 

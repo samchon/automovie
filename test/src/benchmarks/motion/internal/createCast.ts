@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
+import { SDK_MISS } from "../../../fixtures/e2e-template-sdk/internal/SDK_MISS.ts";
 import type { sdkCruise } from "../../../fixtures/e2e-template-sdk/internal/sdkCruise.ts";
 import type { sdkDrive } from "../../../fixtures/e2e-template-sdk/internal/sdkDrive.ts";
 import type { sdkFrames } from "../../../fixtures/e2e-template-sdk/internal/sdkFrames.ts";
@@ -51,7 +52,7 @@ const KINDS = {
   person: {
     spacing: { x: 1.5, z: 4 },
     acts: ({ modules: { sdkWalk, sdkFrames }, id, at }: IActs) => [sdkWalk({
-      id: `${id}Walks`, person: id, from: sdkFrames.moment("start"), at, metres: 1.25, steps: 4, seconds: 0.55, within: 0.02,
+      id: `${id}Walks`, person: id, from: sdkFrames.moment("start"), at, metres: 1.25, steps: 4, seconds: 0.55, within: SDK_MISS,
     })],
   },
   /** A dog that trots through its place at one speed. */

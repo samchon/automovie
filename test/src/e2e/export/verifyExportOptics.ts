@@ -99,7 +99,7 @@ export function verifyExportOptics(
     [`${reader} ${channel}`, loss]));
 }
 
-/** Blender 5.2.6 io_scene_gltf2 PBR_WATTS_TO_LUMENS. */
+/** Luminous efficacy (lm/W) converting candela and lux to radiant power in watts. */
 const LUMENS_PER_WATT: number = 683;
 
 /** Writer keys at 0 and 1 s in binary32, interpolated linearly as glTF LINEAR requires. */
@@ -120,24 +120,24 @@ function source(t: number): Record<"yfov" | "lamp" | "outer" | "inner" | "range"
 }
 
 /**
- * Blender 5.2.6 imports yfov as angle_y, punctual intensity at 683 lm/W
- * with 4π sr for spot and point lights, spot_size as twice the outer angle
- * and spot_blend as 1 − inner/outer. It imports no range, even statically.
+ * The authoring reader imports yfov as vertical field of view in radians,
+ * punctual intensity at 683 lm/W with 4π sr for spot and point lights,
+ * full spot cone angle as twice the outer angle, and blend as 1 − inner/outer.
+ * It imports no light range, even statically.
  */
 function expectBlender(t: number): Record<Channel, IExpectation> {
   const s: ReturnType<typeof source> = source(t);
   const start: number = source(0).yfov;
   const end: number = source(1).yfov;
   return {
-    // animation_pointer.py keys `lens` = (sensor / 2) / tan(yfov / 2) and
-    // interpolates it linearly, so only interior instants leave the arc.
+    // Keying focal length linearly over time leaves interior instants off the
+    // linear yfov arc.
     fov: { spec: [s.yfov], defect: [2 * Math.atan(1 / lerp(1 / Math.tan(start / 2), 1 / Math.tan(end / 2), t))] },
-    // Its pointer path compares the lowercase glTF type with "SPOT" and
-    // "POINT", so animated spot and point lights take the directional rule.
+    // Animated spot and point intensities omit the 4π sr factor and use the
+    // directional scaling rule instead.
     "spot energy": { spec: [s.lamp * 4 * Math.PI / LUMENS_PER_WATT], defect: [s.lamp / LUMENS_PER_WATT] },
     "spot color": { spec: s.color },
-    // blender_gltf.py dispatches only "spot.outerConeAngle", never the
-    // standard /spot/outerConeAngle, so the static 30° cone stays.
+    // Animated outer cone angle pointer is not applied, so the static 30° cone stays.
     "spot angle": { spec: [2 * s.outer], defect: [2 * 30 * Math.PI / 180] },
     "spot blend": { spec: [1 - s.inner / s.outer] },
     "spot range": { spec: [s.range], defect: null },

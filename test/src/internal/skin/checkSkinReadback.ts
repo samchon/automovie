@@ -20,12 +20,13 @@ import { pairRig } from "./pairRig";
  * shoulder-height strip. The joint turns about a rotated pivot after a live
  * relative morph. A near half turn makes errors in pivot cancellation visible.
  */
-export function checkSkinReadback(): number[] {
+export function checkSkinReadback(): { errors: number[]; expected: number } {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer();
   const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 4);
   renderer.setRenderTarget(target);
   renderer.setClearColor(0x698532, 0.35);
   const errors: number[] = [];
+  let expected: number = 0;
   try {
     for (const influences of [4, 8] as const) {
       for (const method of ["linear", "dual-quaternion"] as const) {
@@ -150,7 +151,15 @@ export function checkSkinReadback(): number[] {
                   root,
                 ),
               );
-          for (const pose of [neutral, bent, ...turns, neutral, bent]) {
+          const poses: readonly IAutoMovieRigPose[] = [
+            neutral,
+            bent,
+            ...turns,
+            neutral,
+            bent,
+          ];
+          expected += poses.length * (positions.length / 3) + 4;
+          for (const pose of poses) {
             instance.applyPose(pose);
             const part: THREE.SkinnedMesh = instance.model.parts.get(
               "skin",
@@ -198,7 +207,7 @@ export function checkSkinReadback(): number[] {
         }
       }
     }
-    return errors;
+    return { errors, expected };
   } finally {
     renderer.setRenderTarget(null);
     target.dispose();

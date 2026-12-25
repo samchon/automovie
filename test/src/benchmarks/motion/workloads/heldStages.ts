@@ -1,4 +1,3 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
 import type * as Kinematics from "@automovie/kinematics";
 
@@ -7,7 +6,7 @@ import { PERFORMANCE_FIELDS } from "../internal/PERFORMANCE_FIELDS.ts";
 import { measureStaging } from "../internal/measureStaging.ts";
 import type { IMotionStage } from "../stages/IMotionStage.ts";
 
-type Stage = (compiler: AutoMovieCompiler) => IMotionStage;
+type Stage = (compiler: Compiler.AutoMovieCompiler) => IMotionStage;
 
 interface ISource extends measureStaging.ISource {
   read(stage: string): Stage;
