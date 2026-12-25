@@ -1,4 +1,3 @@
-import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoverySlabConnectivityGroup,
@@ -8,10 +7,6 @@ import type {
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-
-const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
-const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
-const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 
 /**
  * Prepares millimetre heights for repeated open-slab queries.
@@ -48,6 +43,35 @@ export function prepareRecoverySlabGraph(
           "Use a reference to an existing source vertex.");
     }
   }
+
+  // Reusable flat typed scratch buffers scoped strictly to this prepared graph
+  // instance; each query advances `stamp` so no stale state survives errors.
+  const parent: Int32Array = new Int32Array(count);
+  const faceStamp: Int32Array = new Int32Array(count);
+  const faceSlot: Int32Array = new Int32Array(count);
+  const vertexStamp: Int32Array = new Int32Array(size);
+  const vertexOwner: Int32Array = new Int32Array(size);
+  const activeSlots: Int32Array = new Int32Array(count);
+  const invalidList: Int32Array = new Int32Array(count);
+  const edgeOwner: Map<number, number> = new Map();
+  let stamp: number = 0;
+
+  function findRoot(x: number): number {
+    let cur: number = x;
+    while (parent[cur] !== cur) {
+      const next: number = parent[cur]!;
+      parent[cur] = parent[next]!;
+      cur = next;
+    }
+    return cur;
+  }
+
+  function joinRoots(a: number, b: number): void {
+    const ra: number = findRoot(a);
+    const rb: number = findRoot(b);
+    if (ra !== rb) parent[rb] = ra;
+  }
+
   function query(
     input: Omit<
       IAutoMovieRecoverySlabGraph.IObserveInput,
@@ -58,59 +82,111 @@ export function prepareRecoverySlabGraph(
       return refuseRecoveryAdmission("$input.afterMm", { beforeMm: input.beforeMm, afterMm: input.afterMm },
         "An upper slab plane strictly above its lower plane.", "Increasing slab bounds are required",
         "Order the physical slab bounds in millimetres.");
-    const capacity: number = input.candidates?.length ?? count;
-    const parent: number[] = createDisjointSet(capacity);
-    // Where each face that enters the slab stands among the candidates.
-    const slots: Map<number, number> = new Map();
-    const edgeOwner: Map<number, IPrepareEdgeOwnerEntry> = new Map();
-    const vertexOwner: Map<number, number> = new Map();
-    const invalid: Set<number> = new Set();
+    if (++stamp === 0x7fffffff) {
+      faceStamp.fill(0);
+      vertexStamp.fill(0);
+      stamp = 1;
+    }
+    const currentStamp: number = stamp;
+    const beforeMm: number = input.beforeMm;
+    const afterMm: number = input.afterMm;
+    const candidates: readonly number[] | undefined = input.candidates;
+    const capacity: number = candidates?.length ?? count;
+    edgeOwner.clear();
+    let activeCount: number = 0;
+    let invalidCount: number = 0;
     let previous: number = -1;
+    const triangles = source.triangles;
+    const heights = source.heights;
+    const canon = source.canon;
+
     for (let ti: number = 0; ti < capacity; ti++) {
-      const face: number =
-        input.candidates === undefined ? ti : input.candidates[ti]!;
+      parent[ti] = ti;
+      const face: number = candidates === undefined ? ti : candidates[ti]!;
       if (!Number.isInteger(face) || face <= previous || face >= count)
         return refuseRecoveryAdmission(`$input.candidates[${ti}]`, face,
           `An original face address greater than ${previous} and below ${count}.`,
           "Slab candidates must be increasing original face addresses",
           "Use unique source face addresses in increasing order.");
       previous = face;
-      const triangle: [number, number, number] = source.triangles[face]!;
-      const h: number[] = triangle.map(
-        (i: number): number => source.heights[i]!,
-      );
-      if (Math.max(...h) <= input.beforeMm || Math.min(...h) >= input.afterMm)
-        continue;
-      slots.set(face, ti);
-      if (
-        new Set(triangle.map((i: number): number => source.canon[i]!))
-          .size !== 3
-      )
-        invalid.add(ti);
-      for (let k: number = 0; k < 3; k++) {
-        const vertex: number = source.canon[triangle[k]!]!;
-        if (h[k]! > input.beforeMm && h[k]! < input.afterMm) {
-          const priorVertex: number | undefined = vertexOwner.get(vertex);
-          if (priorVertex === undefined) vertexOwner.set(vertex, ti);
-          else joinDisjointSet(parent, ti, priorVertex);
-        }
-        if (
-          Math.max(h[k]!, h[(k + 1) % 3]!) <= input.beforeMm ||
-          Math.min(h[k]!, h[(k + 1) % 3]!) >= input.afterMm
-        )
-          continue;
-        const a: number = source.canon[triangle[k]!]!,
-          b: number = source.canon[triangle[(k + 1) % 3]!]!;
-        const key: number = keyRecoveryMeshEdge(a, b);
-        const prior: IPreparePrior | undefined = edgeOwner.get(key);
-        if (prior === undefined) edgeOwner.set(key, { triangle: ti, count: 1 });
+      const triangle: [number, number, number] = triangles[face]!;
+      const t0: number = triangle[0];
+      const t1: number = triangle[1];
+      const t2: number = triangle[2];
+      const h0: number = heights[t0]!;
+      const h1: number = heights[t1]!;
+      const h2: number = heights[t2]!;
+      const hMax: number = h0 >= h1 ? (h0 >= h2 ? h0 : h2) : (h1 >= h2 ? h1 : h2);
+      const hMin: number = h0 <= h1 ? (h0 <= h2 ? h0 : h2) : (h1 <= h2 ? h1 : h2);
+      if (hMax <= beforeMm || hMin >= afterMm) continue;
+      faceStamp[face] = currentStamp;
+      faceSlot[face] = ti;
+      activeSlots[activeCount++] = ti;
+      const c0: number = canon[t0]!;
+      const c1: number = canon[t1]!;
+      const c2: number = canon[t2]!;
+      if (c0 === c1 || c1 === c2 || c2 === c0) invalidList[invalidCount++] = ti;
+
+      // Join interior vertices.
+      if (h0 > beforeMm && h0 < afterMm) {
+        if (vertexStamp[c0] !== currentStamp) {
+          vertexStamp[c0] = currentStamp;
+          vertexOwner[c0] = ti;
+        } else joinRoots(ti, vertexOwner[c0]!);
+      }
+      if (h1 > beforeMm && h1 < afterMm) {
+        if (vertexStamp[c1] !== currentStamp) {
+          vertexStamp[c1] = currentStamp;
+          vertexOwner[c1] = ti;
+        } else joinRoots(ti, vertexOwner[c1]!);
+      }
+      if (h2 > beforeMm && h2 < afterMm) {
+        if (vertexStamp[c2] !== currentStamp) {
+          vertexStamp[c2] = currentStamp;
+          vertexOwner[c2] = ti;
+        } else joinRoots(ti, vertexOwner[c2]!);
+      }
+
+      // Join clipped edges; pack `(ownerTriangle * 4 + clampedCount)` to avoid
+      // per-edge wrapper object allocation.
+      if (!(Math.max(h0, h1) <= beforeMm || Math.min(h0, h1) >= afterMm)) {
+        const key: number = keyRecoveryMeshEdge(c0, c1);
+        const packed: number | undefined = edgeOwner.get(key);
+        if (packed === undefined) edgeOwner.set(key, ti * 4 + 1);
         else {
-          joinDisjointSet(parent, ti, prior.triangle);
-          prior.count++;
-          if (prior.count > 2) invalid.add(ti);
+          const ownerTri: number = Math.floor(packed / 4);
+          const nextCount: number = Math.min(3, (packed % 4) + 1);
+          joinRoots(ti, ownerTri);
+          edgeOwner.set(key, ownerTri * 4 + nextCount);
+          if (nextCount > 2) invalidList[invalidCount++] = ti;
+        }
+      }
+      if (!(Math.max(h1, h2) <= beforeMm || Math.min(h1, h2) >= afterMm)) {
+        const key: number = keyRecoveryMeshEdge(c1, c2);
+        const packed: number | undefined = edgeOwner.get(key);
+        if (packed === undefined) edgeOwner.set(key, ti * 4 + 1);
+        else {
+          const ownerTri: number = Math.floor(packed / 4);
+          const nextCount: number = Math.min(3, (packed % 4) + 1);
+          joinRoots(ti, ownerTri);
+          edgeOwner.set(key, ownerTri * 4 + nextCount);
+          if (nextCount > 2) invalidList[invalidCount++] = ti;
+        }
+      }
+      if (!(Math.max(h2, h0) <= beforeMm || Math.min(h2, h0) >= afterMm)) {
+        const key: number = keyRecoveryMeshEdge(c2, c0);
+        const packed: number | undefined = edgeOwner.get(key);
+        if (packed === undefined) edgeOwner.set(key, ti * 4 + 1);
+        else {
+          const ownerTri: number = Math.floor(packed / 4);
+          const nextCount: number = Math.min(3, (packed % 4) + 1);
+          joinRoots(ti, ownerTri);
+          edgeOwner.set(key, ownerTri * 4 + nextCount);
+          if (nextCount > 2) invalidList[invalidCount++] = ti;
         }
       }
     }
+
     const groups: Map<number, IAutoMovieRecoverySlabConnectivityGroup> =
       new Map();
     function roots(
@@ -123,20 +199,24 @@ export function prepareRecoverySlabGraph(
           return refuseRecoveryAdmission(path, triangle, `A source face address in [0, ${count}).`,
             "Slab boundary support contains an invalid source face",
             "Reference a face from the registered source chart.");
-        const slot: number | undefined = slots.get(triangle);
-        if (slot !== undefined) result.add(findDisjointSet(parent, slot));
+        if (faceStamp[triangle] === currentStamp)
+          result.add(findRoot(faceSlot[triangle]!));
       }
       return { success: true, value: result };
     }
     function ensure(id: number): IAutoMovieRecoverySlabConnectivityGroup {
-      if (!groups.has(id))
-        groups.set(id, {
+      let group: IAutoMovieRecoverySlabConnectivityGroup | undefined =
+        groups.get(id);
+      if (group === undefined) {
+        group = {
           before: [],
           after: [],
           supported: true,
           reason: null,
-        });
-      return groups.get(id)!;
+        };
+        groups.set(id, group);
+      }
+      return group;
     }
     let orphan: number = -1;
     for (const side of ["before", "after"] as const) {
@@ -202,9 +282,9 @@ export function prepareRecoverySlabGraph(
           "Open, isolated or unrepresented source contour in this slab component";
       }
     }
-    for (const triangle of invalid) {
+    for (let i: number = 0; i < invalidCount; i++) {
       const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(
-        findDisjointSet(parent, triangle),
+        findRoot(invalidList[i]!),
       );
       group.supported = false;
       group.reason =
@@ -212,9 +292,9 @@ export function prepareRecoverySlabGraph(
     }
     // A component born and lost inside this slab has no saved boundary loops.
     // Retain its omission instead of silently deleting it from the observation.
-    for (const slot of slots.values()) {
+    for (let i: number = 0; i < activeCount; i++) {
       const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(
-        findDisjointSet(parent, slot),
+        findRoot(activeSlots[i]!),
       );
       if (group.before.length === 0 && group.after.length === 0) {
         group.supported = false;
@@ -225,14 +305,4 @@ export function prepareRecoverySlabGraph(
     return { success: true, value: [...groups.values()] };
   }
   return { success: true, value: query };
-}
-
-interface IPrepareEdgeOwnerEntry {
-  triangle: number;
-  count: number;
-}
-
-interface IPreparePrior {
-  triangle: number;
-  count: number;
 }

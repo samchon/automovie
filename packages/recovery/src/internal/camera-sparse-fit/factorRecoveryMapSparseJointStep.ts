@@ -58,9 +58,9 @@ export function factorRecoveryMapSparseJointStep(
     const pRows: Float64Array = block.pointRows;
     for (let r: number = 0; r < rowCount; r++) {
       const off: number = r * 3;
-      s0 = Math.hypot(s0, pRows[off]!);
-      s1 = Math.hypot(s1, pRows[off + 1]!);
-      s2 = Math.hypot(s2, pRows[off + 2]!);
+      s0 = hypotFast(s0, pRows[off]!);
+      s1 = hypotFast(s1, pRows[off + 1]!);
+      s2 = hypotFast(s2, pRows[off + 2]!);
     }
     if (s0 <= 0 || s1 <= 0 || s2 <= 0)
       throw new RecoverySolverRefusal(
@@ -136,8 +136,8 @@ export function factorRecoveryMapSparseJointStep(
         const col: number = camOffset + c;
         const v0: number = camVals[valStart + c]!;
         const v1: number = camVals[valStart + camSize + c]!;
-        cameraScales[col] = Math.hypot(
-          Math.hypot(cameraScales[col]!, v0),
+        cameraScales[col] = hypotFast(
+          hypotFast(cameraScales[col]!, v0),
           v1,
         );
         cameraGradient[col] = cameraGradient[col]! + v0 * rhs0 + v1 * rhs1;
@@ -169,6 +169,27 @@ export function factorRecoveryMapSparseJointStep(
     readonly reducedRight: number[] | null;
   }
 
+  // Reusable scratch buffers for damped LM trials (strictly closure-local;
+  // `original` owns its own buffers so damping === 0 is never overwritten).
+  const dampedSchurBuf: Float64Array = new Float64Array(
+    cameraWidth * cameraWidth,
+  );
+  const dampedSchurRhsBuf: Float64Array = new Float64Array(cameraWidth);
+  const dampedScalesBuf: Float64Array = new Float64Array(cameraWidth);
+  const scaledDampedBuf: Float64Array = new Float64Array(
+    cameraWidth * cameraWidth,
+  );
+  const scaledRhsBuf: Float64Array = new Float64Array(cameraWidth);
+  const cholLowerBuf: Float64Array = new Float64Array(
+    cameraWidth * cameraWidth,
+  );
+  const cholYBuf: Float64Array = new Float64Array(cameraWidth);
+  const dampedTriangularBuf: Float64Array[] = blocks.map(
+    (_: IRecoveryMapSparseBlock, bIdx: number): Float64Array =>
+      new Float64Array(3 * (3 + blockActiveCols[bIdx]!.length + 1)),
+  );
+  let elimWork: Float64Array = new Float64Array(0);
+
   /**
    * Eliminate all landmark point unknowns over ONLY each landmark's active
    * camera columns (`O(O * k^2)`), accumulating the compact Schur complement.
@@ -178,14 +199,18 @@ export function factorRecoveryMapSparseJointStep(
     collectDenseRows: boolean,
   ): IEliminatedSparse {
     const sqrtAmount: number = amount > 0 ? Math.sqrt(amount) : 0;
-    const triangular: Float64Array[] = new Array<Float64Array>(blocks.length);
-    const schur: Float64Array = new Float64Array(cameraWidth * cameraWidth);
-    const schurRhs: Float64Array = new Float64Array(cameraWidth);
+    const reuseDamped: boolean = amount > 0 && !collectDenseRows;
+    const triangular: Float64Array[] = reuseDamped
+      ? dampedTriangularBuf
+      : new Array<Float64Array>(blocks.length);
+    const schur: Float64Array = reuseDamped
+      ? dampedSchurBuf.fill(0)
+      : new Float64Array(cameraWidth * cameraWidth);
+    const schurRhs: Float64Array = reuseDamped
+      ? dampedSchurRhsBuf.fill(0)
+      : new Float64Array(cameraWidth);
     const reducedRows: number[][] | null = collectDenseRows ? [] : null;
     const reducedRight: number[] | null = collectDenseRows ? [] : null;
-
-    // Reusable per-call scratch for each landmark's local elimination table.
-    let work: Float64Array = new Float64Array(0);
 
     for (let bIdx: number = 0; bIdx < blocks.length; bIdx++) {
       const block: IRecoveryMapSparseBlock = blocks[bIdx]!;
@@ -197,7 +222,8 @@ export function factorRecoveryMapSparseJointStep(
       const rLen: number = obsCount * 2;
       const totalRows: number = amount > 0 ? rLen + 3 : rLen;
       const needed: number = totalRows * localWidth;
-      if (work.length < needed) work = new Float64Array(needed);
+      if (elimWork.length < needed) elimWork = new Float64Array(needed);
+      const work: Float64Array = elimWork;
       work.fill(0, 0, needed);
 
       const pScales: Float64Array = pointScales[bIdx]!;
@@ -243,7 +269,8 @@ export function factorRecoveryMapSparseJointStep(
         work[(rLen + 2) * localWidth + 2] = sqrtAmount;
       }
 
-      // Givens QR to eliminate the 3 point columns across ONLY the 3 + m + 1 active columns.
+      // Overflow-safe Givens QR to eliminate the 3 point columns across ONLY
+      // the 3 + m + 1 active columns using exact IEEE-754 Math.sqrt.
       for (let col: number = 0; col < 3; col++) {
         const pivotOff: number = col * localWidth;
         for (let row: number = totalRows - 1; row > col; row--) {
@@ -251,9 +278,23 @@ export function factorRecoveryMapSparseJointStep(
           const b: number = work[curOff + col]!;
           if (b === 0) continue;
           const a: number = work[pivotOff + col]!;
-          const norm: number = Math.hypot(a, b);
-          const cosine: number = a / norm;
-          const sine: number = b / norm;
+          const aa: number = Math.abs(a);
+          const ab: number = Math.abs(b);
+          let cosine: number;
+          let sine: number;
+          if (aa >= ab) {
+            const t: number = b / a;
+            const u: number = Math.sqrt(1 + t * t);
+            const sign: number = a < 0 ? -1 : 1;
+            cosine = sign / u;
+            sine = (sign * t) / u;
+          } else {
+            const t: number = a / b;
+            const u: number = Math.sqrt(1 + t * t);
+            const sign: number = b < 0 ? -1 : 1;
+            sine = sign / u;
+            cosine = (sign * t) / u;
+          }
           for (let j: number = col; j < localWidth; j++) {
             const first: number = work[pivotOff + j]!;
             const second: number = work[curOff + j]!;
@@ -264,7 +305,9 @@ export function factorRecoveryMapSparseJointStep(
       }
 
       // Copy the 3 upper-triangular rows for back-substitution.
-      triangular[bIdx] = work.slice(0, 3 * localWidth);
+      if (reuseDamped)
+        triangular[bIdx]!.set(work.subarray(0, 3 * localWidth));
+      else triangular[bIdx] = work.slice(0, 3 * localWidth);
 
       // Accumulate the reduced camera rows directly into the compact Schur complement.
       for (let row: number = 3; row < totalRows; row++) {
@@ -408,12 +451,12 @@ export function factorRecoveryMapSparseJointStep(
       cameras = [];
     } else if (damping === 0) {
       if (originalScaledLower !== null && originalReducedScales !== null) {
-        const scaledRhs: Float64Array = new Float64Array(cameraWidth);
         for (let c: number = 0; c < cameraWidth; c++)
-          scaledRhs[c] = original.schurRhs[c]! / originalReducedScales[c]!;
+          scaledRhsBuf[c] = original.schurRhs[c]! / originalReducedScales[c]!;
         const scaledSol: number[] = solveCholesky(
           originalScaledLower,
-          scaledRhs,
+          scaledRhsBuf,
+          cholYBuf,
           cameraWidth,
         );
         for (let c: number = 0; c < cameraWidth; c++)
@@ -426,12 +469,11 @@ export function factorRecoveryMapSparseJointStep(
       // Equilibrate the damped Schur complement before Cholesky and require
       // diagonal conditioning >= 1e-4 so normal-equation squaring stays well
       // within binary64 accuracy; otherwise fall back to orthogonal QR+SVD.
-      const dampedScales: Float64Array = new Float64Array(cameraWidth);
       let positiveDiag: boolean = true;
       for (let c: number = 0; c < cameraWidth; c++) {
         const diag: number = eliminated.schur[c * cameraWidth + c]!;
         if (diag > 0) {
-          dampedScales[c] = Math.sqrt(diag);
+          dampedScalesBuf[c] = Math.sqrt(diag);
         } else {
           positiveDiag = false;
           break;
@@ -439,26 +481,32 @@ export function factorRecoveryMapSparseJointStep(
       }
       let solvedDamped: number[] | null = null;
       if (positiveDiag) {
-        const scaledDamped: Float64Array = new Float64Array(
-          cameraWidth * cameraWidth,
-        );
         for (let i: number = 0; i < cameraWidth; i++) {
-          const invI: number = 1 / dampedScales[i]!;
+          const invI: number = 1 / dampedScalesBuf[i]!;
           for (let j: number = i; j < cameraWidth; j++) {
             const v: number =
-              (eliminated.schur[i * cameraWidth + j]! * invI) / dampedScales[j]!;
-            scaledDamped[i * cameraWidth + j] = v;
-            scaledDamped[j * cameraWidth + i] = v;
+              (eliminated.schur[i * cameraWidth + j]! * invI) /
+              dampedScalesBuf[j]!;
+            scaledDampedBuf[i * cameraWidth + j] = v;
+            scaledDampedBuf[j * cameraWidth + i] = v;
           }
         }
-        const chol = choleskyLower(scaledDamped, cameraWidth);
-        if (chol !== null && chol.ratio >= 1e-4) {
-          const scaledRhs: Float64Array = new Float64Array(cameraWidth);
+        const ratio: number | null = choleskyLowerInto(
+          scaledDampedBuf,
+          cholLowerBuf,
+          cameraWidth,
+        );
+        if (ratio !== null && ratio >= 1e-4) {
           for (let c: number = 0; c < cameraWidth; c++)
-            scaledRhs[c] = eliminated.schurRhs[c]! / dampedScales[c]!;
-          const sol: number[] = solveCholesky(chol.lower, scaledRhs, cameraWidth);
+            scaledRhsBuf[c] = eliminated.schurRhs[c]! / dampedScalesBuf[c]!;
+          const sol: number[] = solveCholesky(
+            cholLowerBuf,
+            scaledRhsBuf,
+            cholYBuf,
+            cameraWidth,
+          );
           for (let c: number = 0; c < cameraWidth; c++)
-            sol[c] = sol[c]! / dampedScales[c]!;
+            sol[c] = sol[c]! / dampedScalesBuf[c]!;
           solvedDamped = sol;
         }
       }
@@ -474,7 +522,9 @@ export function factorRecoveryMapSparseJointStep(
       }
     }
 
-    let length: number = Math.hypot(...cameras);
+    let length: number = 0;
+    for (let c: number = 0; c < cameraWidth; c++)
+      length = hypotFast(length, cameras[c]!);
     let predicted: number = 0;
     const cameraStep: number[] = new Array<number>(cameraWidth);
     for (let c: number = 0; c < cameraWidth; c++)
@@ -503,7 +553,7 @@ export function factorRecoveryMapSparseJointStep(
         if (axis === 2) p2 = val;
         else if (axis === 1) p1 = val;
         else p0 = val;
-        length = Math.hypot(length, val);
+        length = hypotFast(length, val);
       }
       const pScales: Float64Array = pointScales[bIdx]!;
       const s0: number = p0 / pScales[0]!;
@@ -559,12 +609,25 @@ export function factorRecoveryMapSparseJointStep(
   };
 }
 
-/** Lower-triangular Cholesky factor `L` with `L L^T = A`, or `null` if non-SPD. */
-function choleskyLower(
+/** Overflow-safe Euclidean norm of two scalars using exact IEEE-754 Math.sqrt. */
+function hypotFast(a: number, b: number): number {
+  const aa: number = Math.abs(a);
+  const bb: number = Math.abs(b);
+  if (aa >= bb) {
+    if (aa === 0) return 0;
+    const r: number = bb / aa;
+    return aa * Math.sqrt(1 + r * r);
+  }
+  const r: number = aa / bb;
+  return bb * Math.sqrt(1 + r * r);
+}
+
+/** Lower-triangular Cholesky factor `L` into `lower` with `L L^T = A`, returning `minDiag / maxDiag` or `null`. */
+function choleskyLowerInto(
   matrix: Float64Array,
+  lower: Float64Array,
   n: number,
-): { readonly lower: Float64Array; readonly ratio: number } | null {
-  const lower: Float64Array = new Float64Array(n * n);
+): number | null {
   let minDiag: number = Infinity;
   let maxDiag: number = 0;
   for (let i: number = 0; i < n; i++) {
@@ -572,7 +635,8 @@ function choleskyLower(
     for (let j: number = 0; j <= i; j++) {
       const jOff: number = j * n;
       let sum: number = matrix[iOff + j]!;
-      for (let k: number = 0; k < j; k++) sum -= lower[iOff + k]! * lower[jOff + k]!;
+      for (let k: number = 0; k < j; k++)
+        sum -= lower[iOff + k]! * lower[jOff + k]!;
       if (i === j) {
         // Detect overflow of Cholesky diagonal accumulation before sqrt.
         if (sum > 0 && sum !== Infinity) {
@@ -588,16 +652,26 @@ function choleskyLower(
       }
     }
   }
-  return maxDiag > 0 ? { lower, ratio: minDiag / maxDiag } : null;
+  return maxDiag > 0 ? minDiag / maxDiag : null;
 }
 
-/** Solve `L L^T x = b` by forward and backward substitution. */
+/** Lower-triangular Cholesky factor `L` with `L L^T = A`, or `null` if non-SPD. */
+function choleskyLower(
+  matrix: Float64Array,
+  n: number,
+): { readonly lower: Float64Array; readonly ratio: number } | null {
+  const lower: Float64Array = new Float64Array(n * n);
+  const ratio: number | null = choleskyLowerInto(matrix, lower, n);
+  return ratio !== null ? { lower, ratio } : null;
+}
+
+/** Solve `L L^T x = b` by forward and backward substitution using scratch `y`. */
 function solveCholesky(
   lower: Float64Array,
   rhs: Float64Array,
+  y: Float64Array,
   n: number,
 ): number[] {
-  const y: Float64Array = new Float64Array(n);
   for (let i: number = 0; i < n; i++) {
     const iOff: number = i * n;
     let sum: number = rhs[i]!;
