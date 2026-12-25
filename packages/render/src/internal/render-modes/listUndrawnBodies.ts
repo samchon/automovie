@@ -1,6 +1,7 @@
 import type { IAutoMovieLandmarkSet } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { FORMATION_CLIP_BONES } from "../formation-instancing/FORMATION_CLIP_BONES";
 import { readBoundFormationClip } from "../formation-instancing/readBoundFormationClip";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import type { IRiggedObject } from "../skeletal-pose/IRiggedObject";
@@ -31,7 +32,11 @@ export function listUndrawnBodies(
   const crowds: Set<THREE.Object3D> = new Set();
   function visit(object: IRiggedObject): void {
     if (!object.visible || drawn.has(object)) return;
-    if (readBoundFormationClip(object) !== null) {
+    const clip = readBoundFormationClip(object);
+    if (clip !== null) {
+      // Bone-segments draws crowds whose baked clip carries bone segments.
+      if (bodies === null && (FORMATION_CLIP_BONES.get(clip)?.length ?? 0) > 0)
+        return;
       // Each batch of the crowd is a mesh of its own.
       const crowd: THREE.Object3D = object.parent ?? object;
       if (!crowds.has(crowd))

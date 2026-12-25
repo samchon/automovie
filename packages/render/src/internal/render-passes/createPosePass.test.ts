@@ -10,8 +10,14 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderLandmarkSupply } from "../../scene/viewer/IAutoMovieRenderLandmarkSupply";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
+import { bakeFormationClip } from "../formation-instancing/bakeFormationClip";
 import { bindFormationClip } from "../formation-instancing/bindFormationClip";
 import { createFormationClipLiteral } from "../test/render/createFormationClipLiteral";
+import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { foldStagedTube } from "../test/render/foldStagedTube";
+import { buildSceneModel } from "../scene-assembly/buildSceneModel";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import { POSE_OVERLAY_NAME } from "../render-modes/POSE_OVERLAY_NAME";
 import { readRequestSettings } from "../inspection-identity/readRequestSettings";
 import { writeRequestSettings } from "../inspection-identity/writeRequestSettings";
 import type { ILandmarkFigure } from "../render-modes/ILandmarkFigure";
@@ -252,6 +258,54 @@ describe("createPosePass", (): void => {
     const pass: IAutoMovieRenderPass = createPosePass();
     for (const keypoints of ["bone-segments", "neck-9"])
       assert.deepEqual(pass.report!(scene, { keypoints }), { undrawn: ["population:march"] });
+  });
+
+  test("draws bone segments for every visible member of a GPU-posed skinned crowd", (): void => {
+    const built = buildSceneModel(createSkinnedTubeModel());
+    built.object.updateMatrixWorld(true);
+    const { staged, motion } = foldStagedTube();
+    const baked = bakeFormationClip({
+      built,
+      parts: collectSceneMeshes(built.object),
+      samples: 4,
+      motions: [{ ...motion, name: "fold", shown: staged }],
+    });
+    assert.ok(baked.success && baked.value !== null);
+    const clip = baked.value;
+    try {
+      const crowd: THREE.Group = new THREE.Group();
+      crowd.name = "population:tubes";
+      const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1);
+      geometry.setAttribute("automoviePhase", new THREE.InstancedBufferAttribute(Float32Array.of(0, 0.5), 1));
+      const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial(), 2);
+      mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, 0));
+      mesh.setMatrixAt(1, new THREE.Matrix4().makeTranslation(4, 0, 0));
+      mesh.instanceMatrix.needsUpdate = true;
+      bindFormationClip(mesh, clip);
+      crowd.add(mesh);
+
+      const { scene }: ILandmarkFrame = frame(crowd);
+      const pass: IAutoMovieRenderPass = createPosePass();
+      assert.deepEqual(pass.report!(scene, { keypoints: "bone-segments" }), {});
+      assert.deepEqual(pass.report!(scene, { keypoints: "neck-9" }), { undrawn: ["population:tubes"] });
+
+      const handle: IAutoMovieRenderModeHandle = pass.apply(scene, { keypoints: "bone-segments" });
+      try {
+        const overlay: THREE.Object3D | undefined = scene.getObjectByName(POSE_OVERLAY_NAME);
+        assert.ok(overlay !== undefined);
+        const segments = overlay.children.find((child): child is THREE.LineSegments => child instanceof THREE.LineSegments);
+        assert.ok(segments !== undefined && segments.visible);
+        // Two members, one bone edge each -> 4 segment vertices.
+        assert.equal(segments.geometry.drawRange.count, 4);
+        const pos = segments.geometry.getAttribute("position");
+        assert.ok(Math.abs(pos.getX(0) - 0) < 1e-5 && Math.abs(pos.getX(2) - 4) < 1e-5);
+      } finally {
+        handle.restore();
+      }
+      geometry.dispose();
+    } finally {
+      for (const { texture } of clip.takes.values()) texture.dispose();
+    }
   });
 
   test("draws the set that a rig states, where its links and sites stand in the motion", (): void => {

@@ -12,6 +12,7 @@ import { POSE_OVERLAY_NAME } from "./POSE_OVERLAY_NAME";
 import type { RenderModeMesh } from "./RenderModeMesh";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { listBoneEnds } from "./listBoneEnds";
+import { listCrowdBoneBatches } from "./listCrowdBoneBatches";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
@@ -19,12 +20,11 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  * Hide meshes over black; with `segments` draw a line from every joint to the
  * next, without them leave the skeleton to what draws the applied scene.
  *
- * Segments are written in world metres from the rigs and bones of the scene at
- * application, and again by the handle's `update()`, so an override kept across
- * frames follows the pose. The links are the ones the scene holds at
- * application: a bone attached or detached afterwards is not followed.
- * Members of a crowd that the GPU poses have no lines, and the report of the pass names
- * the crowd.
+ * Segments are written in world metres from the rigs, bones and baked crowd
+ * clips of the scene at application, and again by the handle's `update()`, so
+ * an override kept across frames follows the pose. The links are the ones the
+ * scene holds at application: a bone attached or detached afterwards is not
+ * followed. A crowd clip with no bone hierarchy is named in the pass report.
  * Returned restore retires line geometry/material and restores exact prior mesh
  * visibility. Active or failed scene retirement refuses before setup; failed
  * restore keeps its overlay resources, prior visibility and original cause
@@ -98,6 +98,16 @@ export function applyPoseMode(
     return { ends, line, position };
   });
 
+  const priorVisibility: Map<THREE.Object3D, boolean> = new Map(
+    hidden.map(({ mesh, visible }: IHiddenMesh): [THREE.Object3D, boolean] => [
+      mesh,
+      visible,
+    ]),
+  );
+  const crowdBatches: ReturnType<typeof listCrowdBoneBatches> =
+    listCrowdBoneBatches(scene, material, priorVisibility);
+  for (const { lines } of crowdBatches) overlay.add(lines);
+
   // Write every segment from where its joints stand now.
   function place(): void {
     updateWorldPlacement(scene, true);
@@ -110,6 +120,7 @@ export function applyPoseMode(
       // The renderer culls a line by this sphere, so it moves with the segment.
       line.geometry.computeBoundingSphere();
     }
+    for (const { update } of crowdBatches) update();
   }
   place();
   scene.add(overlay);
