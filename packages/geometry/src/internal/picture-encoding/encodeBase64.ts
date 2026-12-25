@@ -6,8 +6,8 @@ const CODES: Uint8Array = Uint8Array.from(
   (_: unknown, index: number): number => ALPHABET.charCodeAt(index),
 );
 const EQUALS: number = 61;
-/** Groups of 3 input bytes (4 output chars) encoded per String.fromCharCode chunk (24 KB). */
-const CHUNK_GROUPS: number = 6144;
+/** Groups of 3 input bytes (4 output chars) encoded per String.fromCharCode chunk (8 KB). */
+const CHUNK_GROUPS: number = 2048;
 const CHUNK_BYTES: number = CHUNK_GROUPS * 3;
 const CHUNK_CHARS: number = CHUNK_GROUPS * 4;
 
@@ -40,16 +40,11 @@ export function encodeBase64(bytes: Uint8Array): string {
       i = length;
     }
     const slice: Uint8Array = out === buf.length ? buf : buf.subarray(0, out);
-    chunks.push(String.fromCharCode.apply(null, slice as unknown as number[]));
+    chunks.push(String.fromCharCode(...slice));
   }
   if (i < length) {
     const out: number = appendTail(bytes, i, length, buf, 0);
-    chunks.push(
-      String.fromCharCode.apply(
-        null,
-        buf.subarray(0, out) as unknown as number[],
-      ),
-    );
+    chunks.push(String.fromCharCode(...buf.subarray(0, out)));
   }
   return chunks.length === 1 ? chunks[0]! : chunks.join("");
 }
