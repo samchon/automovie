@@ -21,6 +21,7 @@ import type { IKeySegment } from "./IKeySegment";
 import type { IPairGate } from "./IPairGate";
 import type { IPlacement } from "./IPlacement";
 import type { ISingleGate } from "./ISingleGate";
+import { blendAround } from "./blendAround";
 import type { frameInputs } from "./frameInputs";
 import type { placeCamera } from "./placeCamera";
 import { placementInput } from "./placementInput";
@@ -29,6 +30,7 @@ import type { placementStations } from "./placementStations";
 import { prepareKeyTrack } from "./prepareKeyTrack";
 import { preparePair } from "./preparePair";
 import { prepareSingle } from "./prepareSingle";
+import { regionCentre } from "./regionCentre";
 import { regionPoints } from "./regionPoints";
 
 /**
@@ -181,6 +183,24 @@ export function preparePlacement(
     ) => other !== null) ?? null));
   if (own.every((read): boolean => read === null))
     return conclude<IPlacementReader | null>(null, found);
+  const arounds: readonly (string | null)[] = keys.map(({ around, aroundPath }, i): string | null => {
+    if (around === undefined || i === keys.length - 1) return null;
+    if (!(interval[0] < keys[i + 1]!.seconds && interval[1] > keys[i]!.seconds))
+      return null;
+    if (!inputs.regions.has(around)) {
+      found.errors.push(filmFinding(
+        "film.frame",
+        "framing",
+        aroundPath!,
+        around,
+        "A declared subject region",
+        "The selected region is absent. The camera blends directly between the two placements.",
+        "Select a region declared on this shot.",
+      ));
+      return null;
+    }
+    return around;
+  });
   // OpenSceneGraph 8cead3e3340e src/osg/AnimationPath.cpp:27–84 and
   // include/osg/AnimationPath:84–90 give non-looping segment timing.
   // Blender a9adc6870907 source/blender/blenkernel/intern/constraint.cc:6796–6838
@@ -193,6 +213,12 @@ export function preparePlacement(
     if (from === to || !left) return left;
     const right: IAutoMovieResolvedCamera | null = reads[to]?.(sample, parents, place, regions) ?? null;
     if (!right) return null;
+    const around: string | null = arounds[from] ?? null;
+    if (around !== null) {
+      const points: IAutoMovieVector3[] | null = regions(around);
+      const centre: IAutoMovieVector3 | null = points && regionCentre(points);
+      return centre && blendAround(left, right, centre, share);
+    }
     const position: IAutoMovieVector3 = AutoMovieGeometryVector3.prepareLerp(left.position, right.position)(share);
     // Own-arithmetic overflow check on interpolated camera position.
     if (

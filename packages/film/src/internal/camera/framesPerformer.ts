@@ -5,6 +5,12 @@ import { placementStations } from "./placementStations";
 export function framesPerformer(
   placement: IBinding["shot"]["placement"],
 ): boolean {
+  if (placement.type === "move" && placement.around !== undefined) return true;
+  if (
+    placement.type === "keys" &&
+    placement.keys.slice(0, -1).some((key): boolean => key.around !== undefined)
+  )
+    return true;
   return placementStations(placement).some((station): boolean => {
     if (station.type === "fixed" || station.type === "path") return false;
     return station.type !== "aim" || (station.target.type !== "point" && station.target.type !== "path");

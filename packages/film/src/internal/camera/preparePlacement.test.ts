@@ -9,6 +9,7 @@ import { test } from "vitest";
 import type { ICameraSample } from "./ICameraSample";
 import { frameInputs } from "./frameInputs";
 import { framesPerformer } from "./framesPerformer";
+import { picturePoint } from "./picturePoint";
 import { placeCamera } from "./placeCamera";
 import { preparePlacement } from "./preparePlacement";
 
@@ -207,4 +208,67 @@ test("a single composition turns with its up guide", (): void => {
   assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(camera.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, 1e-12));
   assert.ok(vclose(camera.position, { x: 1, y: 0, z: 4 }, 1e-12));
   assert.ok(!preparePlacement({ ...from, up: from.bearing }, inputs, gate, 10, [10, 14]).success);
+});
+
+test("around blends direction, log distance and picture place about a region", (): void => {
+  const startPose: Extract<Placement, { type: "single" }> = {
+    type: "single", region: "body", bearing: { x: 0, y: 0, z: 1 },
+    point: { x: 0.3, y: 0.5 }, top: 0.25, bottom: 0.75,
+  };
+  const endPose: Extract<Placement, { type: "single" }> = {
+    type: "single", region: "body", bearing: { x: 1, y: 0, z: 0 },
+    point: { x: 0.7, y: 0.5 }, top: 0.375, bottom: 0.625,
+  };
+  const orbit: Move = { type: "move", start: 1, end: 3, from: startPose, to: endPose, around: "body" };
+  const plan: ReturnType<typeof preparePlacement> = preparePlacement(orbit, inputs, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+  const at11 = plan.value(sample(11, 0), NO_PARENT, placeCamera)!;
+  const at12 = plan.value(sample(12, 0), NO_PARENT, placeCamera)!;
+  const at13 = plan.value(sample(13, 0), NO_PARENT, placeCamera)!;
+  const centre: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const d0: number = Math.hypot(at11.position.x - centre.x, at11.position.y - centre.y, at11.position.z - centre.z);
+  const dHalf: number = Math.hypot(at12.position.x - centre.x, at12.position.y - centre.y, at12.position.z - centre.z);
+  const d1: number = Math.hypot(at13.position.x - centre.x, at13.position.y - centre.y, at13.position.z - centre.z);
+  assert.ok(Math.abs(dHalf - Math.sqrt(d0 * d1)) < 1e-12);
+  // Halfway between (0,0,1) and (1,0,0) lies at 45 degrees in XZ.
+  assert.ok(Math.abs((at12.position.x - centre.x) / dHalf - Math.SQRT1_2) < 1e-12);
+  assert.ok(Math.abs((at12.position.z - centre.z) / dHalf - Math.SQRT1_2) < 1e-12);
+  const pic = picturePoint({ camera: at12, projection: gate }, centre);
+  assert.ok(pic && Math.abs(pic.x - 0.5) < 1e-12 && Math.abs(pic.y - 0.5) < 1e-12);
+
+  // Opposite directions leave the way open and return null during the move.
+  const opposite: Move = {
+    type: "move", start: 1, end: 3, around: "body",
+    from, to: { ...from, bearing: { x: 0, y: 0, z: -1 } },
+  };
+  const oppPlan = preparePlacement(opposite, inputs, gate, 10, [10, 14]);
+  assert.ok(oppPlan.success);
+  assert.equal(oppPlan.value(sample(12, 0), NO_PARENT, placeCamera), null);
+
+  // An absent region is reported and falls back to the direct blend.
+  const missing: Move = { ...move, around: "unknown" };
+  const missPlan = preparePlacement(missing, inputs, gate, 10, [10, 14]);
+  assert.ok(!missPlan.success && missPlan.value);
+  assert.deepEqual(missPlan.errors.map((error) => error.segments), [["placement", "around"]]);
+  assert.ok(vclose(missPlan.value(sample(12, 3), NO_PARENT, placeCamera)!.position, { x: 5, y: 1, z: 2 }, 1e-12));
+
+  // Keys support per-segment around; fixed keys with around still frame a performer.
+  const fixedA: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed", frame: { position: { x: 0, y: 1, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const fixedB: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed", frame: { position: { x: 4, y: 1, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+  };
+  const keyAround: Extract<Placement, { type: "keys" }> = {
+    type: "keys", keys: [
+      { seconds: 1, placement: fixedA, around: "body" },
+      { seconds: 3, placement: fixedB, around: "unknown" },
+    ],
+  };
+  assert.equal(framesPerformer(keyAround), true);
+  // Last key's around has no effect.
+  const keyPlan = preparePlacement(keyAround, inputs, gate, 10, [10, 14]);
+  assert.ok(keyPlan.success);
+  const keyMid = keyPlan.value(sample(12, 0), NO_PARENT, placeCamera)!;
+  assert.ok(vclose(keyMid.position, { x: 4 * Math.SQRT1_2, y: 1, z: 4 * Math.SQRT1_2 }, 1e-12));
 });
