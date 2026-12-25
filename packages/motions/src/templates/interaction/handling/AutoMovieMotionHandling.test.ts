@@ -97,6 +97,7 @@ describe("Things that are taken, used and put down", (): void => {
     const played = playActs({
       seconds: 3.5, bodies: [arm(0.5), table, cube(LIES)],
       statements: [
+        AutoMovieMotionContact.rest({ id: "inCarrier", from: STAGE_START, a: onTable(LIES.x, LIES.z - 0.65), b: onPart("cube", "bottom"), lasts: { type: "instant", id: "draws/begin" }, stance: UNSTATED }),
         AutoMovieMotionHandling.takeFromCarrier({ id: "takes", from: STAGE_START, grip, arrives: 1, loads: { ...STAGE_START, offset: 1.2 }, closes: null, holds: null, stance: UNSTATED }),
         // The carrier leaves the way along its normal open from the begin on, and the thing lies on its ground until it is drawn.
         AutoMovieMotionHandling.drawFromCarrier({
@@ -248,8 +249,9 @@ describe("Things that are taken, used and put down", (): void => {
   test("takeFromCarrier covers closes and finite holds; drawFromCarrier covers carry: null", (): void => {
     const free: IAutoMovieVector3 = { x: LIES.x, y: 0.88, z: LIES.z };
     const played = playActs({
-      seconds: 3, bodies: [arm(0.5), table, cube(LIES)],
+      seconds: 3, gravity: 0, bodies: [arm(0.5), table, cube(LIES)],
       statements: [
+        AutoMovieMotionContact.rest({ id: "inCarrier", from: STAGE_START, a: onTable(LIES.x, LIES.z - 0.65), b: onPart("cube", "bottom"), lasts: { type: "instant", id: "draws/begin" }, stance: UNSTATED }),
         AutoMovieMotionHandling.takeFromCarrier({
           id: "takes", from: STAGE_START, grip, arrives: 0.8, loads: 0.2, holds: 1.5, stance: UNSTATED,
           closes: {

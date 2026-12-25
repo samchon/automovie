@@ -69,12 +69,18 @@ export namespace AutoMovieMotionJuggling {
             index: number,
           ): StatementDraft =>
             AutoMovieMotionContact.rest({ ...join, id: `before${index}`, location, from: at("begin"), lasts: at("thrown"), stance: UNSTATED })),
-          AutoMovieMotionReach.repeat({ ...pattern, id: "pattern", location, from: at("thrown") }),
+          AutoMovieMotionReach.repeat({
+            ...pattern,
+            id: "pattern",
+            location,
+            from: at("thrown"),
+            touches: pattern.touches.map((touch) => ({ ...touch, begin: touch.begin ?? { over: 0 } })),
+          }),
           ...held.map((
             join: IAutoMovieMotionJoin,
             index: number,
           ): StatementDraft =>
-            AutoMovieMotionContact.rest({ ...join, id: `after${index}`, location, from: at("caught"), lasts: end, stance: UNSTATED })),
+            AutoMovieMotionContact.rest({ ...join, begin: join.begin ?? { over: 0 }, id: `after${index}`, location, from: at("caught"), lasts: end, stance: UNSTATED })),
           ...stood(leading("thrown", prepares, at("caught")), at("thrown"), stance),
         ],
       };

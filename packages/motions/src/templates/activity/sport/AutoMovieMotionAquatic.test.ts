@@ -69,7 +69,7 @@ describe("A body that swims", (): void => {
         id: "swims", from: STAGE_START,
         strokes: { period: { least: 1, most: 1 }, count: 2, parts: [{ id: "arm", phase: 0, positions: [], contacts: [], joints: [{ body: "arm", pace: { type: "keyed" }, keys: [turn(0, 0), turn(0.5, 40), turn(1, 0)] }] }] },
         carrier: {
-          pace: { type: "even", ramp: 0 },
+          pace: { type: "even", ramp: 0.2 },
           course: { type: "points", frame: onPart("trunk"), in: { type: "world" }, points: [{ place: { x: 0, y: 1, z: 2 } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
         },
       })],
@@ -110,7 +110,7 @@ describe("A body that swims", (): void => {
           ],
         },
         carrier: {
-          pace: { type: "even", ramp: 0 },
+          pace: { type: "even", ramp: 0.2 },
           course: { type: "points", frame: onPart("trunk"), in: { type: "world" }, points: [{ place: { x: -2, y: 1, z: 1.5 } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
         },
       })],

@@ -426,6 +426,12 @@ export namespace AutoMovieMotionContact {
           ],
           lasting: borne(stance, end),
           way: [
+            ...(arrives === undefined ? [] : [{
+              type: "lock" as const,
+              id: "waits",
+              during: during(at("begin"), at("contact")),
+              coordinates: [coordinate],
+            }]),
             joined("holds", during(at("contact"), end), a, b, {
               ...join,
               begin: arrives === undefined

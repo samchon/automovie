@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { bounded } from "../../internal/statement/bounded";
 import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -12,6 +13,8 @@ import { drawActs } from "../../internal/test/staging/drawActs";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+import { worldAt } from "../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionTravel } from "./AutoMovieMotionTravel";
 
 useStageCompiler();
@@ -95,11 +98,16 @@ describe("Bodies that travel, follow and are towed", (): void => {
     const impossible = drawActs({
       seconds: 1.5,
       gravity: 0,
-      bodies: [{ id: "fixedCraft", rig: CRAFT, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } }],
-      statements: [AutoMovieMotionTravel.go({
-        id: "stuck", from: STAGE_START, body: "fixedCraft", frame: onPart("fixedCraft"),
-        marks: [{ at: 0 }, { at: 1, z: 1 }], faces: "keyed", lasts: null,
-      })],
+      bodies: [{ id: "pinnedCraft", rig: CRAFT, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } }],
+      statements: [
+        AutoMovieMotionContact.hold({
+          id: "pinned", from: STAGE_START, a: worldAt(ORIGIN), b: onPart("pinnedCraft"), lasts: null, stance: UNSTATED,
+        }),
+        AutoMovieMotionTravel.go({
+          id: "stuck", from: STAGE_START, body: "pinnedCraft", frame: onPart("pinnedCraft"),
+          marks: [{ at: 0 }, { at: 1, z: 1 }], faces: "keyed", lasts: null,
+        }),
+      ],
     });
     assert.ok(impossible.errors.length > 0 || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible travel way must report a finding");
   });
