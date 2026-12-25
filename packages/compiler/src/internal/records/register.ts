@@ -148,16 +148,16 @@ function findAside(
   return { record, answer };
 }
 
-/** Make a record and own its input once. `runRecord` measures what stands in it. */
+/** Make a record and own its input once, carrying its measured bytes and owners. */
 function begin(
   query: IQuery,
   frame: IFrame,
   asked: IAsked,
 ): { readonly record: IRecord; readonly input: IAsked } {
-  const key: IRecord["key"] = asked.own();
+  const owned = asked.own();
   return {
-    record: createRecord(query, frame.entry, asked.version, key),
-    input: { ...asked, own: () => key },
+    record: createRecord(query, frame.entry, asked.version, owned.key),
+    input: { ...asked, own: () => owned },
   };
 }
 

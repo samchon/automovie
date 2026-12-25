@@ -18,7 +18,7 @@ export function readInput(
   return {
     version,
     identity: query.identity ? query.identity(key.input) : version,
-    own: () => ({ input: ownInput(store, canonical) }),
+    own: () => ownInput(store, canonical),
     ...(query.key ? { live: key } : {}),
   };
 }

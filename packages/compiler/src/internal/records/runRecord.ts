@@ -44,9 +44,10 @@ export function runRecord(
   );
   if (saved) {
     store.observe?.(workOf(record, "reuse", place.forest.revision));
+    const owned = asked?.own();
     return keepAnswer(request, record, place, {
       ...saved,
-      ...(asked && { input: { version, key: asked.own() } }),
+      ...(owned && { input: { version, ...owned } }),
     });
   }
   if (
@@ -61,11 +62,12 @@ export function runRecord(
     );
     if (shared !== undefined) {
       store.observe?.(workOf(record, "reuse", place.forest.revision));
+      const owned = asked?.own();
       return keepAnswer(request, record, place, {
         answer: shared,
         edges: [],
         fromShared: true,
-        ...(asked && { input: { version, key: asked.own() } }),
+        ...(owned && { input: { version, ...owned } }),
       });
     }
   }
@@ -74,7 +76,8 @@ export function runRecord(
   record.busy = true;
   request.running.set(running, record.query.name);
   try {
-    const key: IRecord["key"] = asked?.own() ?? record.key;
+    const owned = asked?.own();
+    const key: IRecord["key"] = owned?.key ?? record.key;
     const liveKey: IRecord["key"] = asked?.live ?? key;
     const edges: IEdge[] = [];
     const answer: IAnswer = observeWork(
@@ -102,7 +105,7 @@ export function runRecord(
     return keepAnswer(request, record, place, {
       answer,
       edges,
-      ...(asked && { input: { version, key } }),
+      ...(owned && { input: { version, ...owned } }),
     });
   } catch (error) {
     if (record.serial === 0 && record.address !== null) {

@@ -15,17 +15,20 @@ import { placeOf } from "./placeOf";
 export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, props: {
   readonly answer: IAnswer;
   readonly edges: readonly IEdge[];
-  readonly input?: Pick<IRecord, "version" | "key">;
+  readonly input?: Pick<IRecord, "version" | "key"> & {
+    readonly bytes?: number;
+    readonly owners?: ReadonlyMap<object, number>;
+  };
   readonly fromShared?: boolean;
 }): IAnswer {
   const { store }: IRequest = request;
   const { answer, edges, input, fromShared }: typeof props = props;
   const accepted: IAnswer = acceptAnswer(store, record, answer);
   if (input) {
-    const measured: ReturnType<typeof measureValue> = measureValue(
-      store,
-      input.key.input,
-    );
+    const measured =
+      input.bytes !== undefined && input.owners !== undefined
+        ? { bytes: input.bytes, owners: input.owners }
+        : measureValue(store, input.key.input);
     record.version = input.version;
     record.key = input.key;
     // An input of plain data belongs to its record alone. The parts that are kept

@@ -51,10 +51,11 @@ import { registerSurfaces } from "./registerSurfaces";
 /**
  * Give each costly service a record in the session, once for all stagings.
  *
- * Ephemeral intra-compilation round helpers (`checkBase`, `measureClearances`) run
- * unrecorded so per-round incremental diffs never thrash binary encoding, SHA-256,
- * input cloning or `store.beside`. Canonical declaration rigs, per-rig solid BVHs
- * and reach bounds are shared across all bodies, stagings and shared stores.
+ * Ephemeral intra-compilation round and per-second sub-passes (`checkBase`,
+ * `measureClearances`, `solvePose`, `layApproach`) run unrecorded so per-round
+ * narrowed inputs never thrash binary encoding, SHA-256, input cloning or
+ * `store.beside`. Canonical declaration rigs, per-rig solid BVHs and reach
+ * bounds are shared across all bodies, stagings and shared stores.
  *
  * What the passes tell goes nowhere until a compilation says where it wants it.
  */
@@ -77,6 +78,7 @@ export function registerPasses(
       Fallback
     >({
       name: `stagingCompilation.${name}`,
+      frozen: true,
       identity: (input) => input.unit,
       compute: (context, input) => service(stand(context, input.props)),
     });
@@ -96,6 +98,7 @@ export function registerPasses(
     IAutoMovieResolvedRig | null
   >({
     name: "stagingCompilation.canonicalRig",
+    frozen: true,
     compute: (_context, rig) => AutoMovieKinematicsRigAdmission.admit({ rig }),
   });
   // Tier 2: Lightweight staging `keep` mask over a canonical rig with follower couplings.
@@ -110,6 +113,7 @@ export function registerPasses(
     IAutoMovieResolvedRig | null
   >({
     name: "stagingCompilation.rig",
+    frozen: true,
     key: ({ rig, digest, keep }) => (digest ? [digest, keep] : { rig, keep }),
     compute: (_context, { rig, keep }) =>
       AutoMovieKinematicsRigAdmission.admit({ rig, keep }),
@@ -123,6 +127,7 @@ export function registerPasses(
     AutoMovieKinematicsClearanceMeasuring.IPrepared
   >({
     name: "stagingCompilation.rigClearance",
+    frozen: true,
     key: (rig) => rig.digest || rig,
     compute: (_context, rig) =>
       AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rig] }),
@@ -135,6 +140,7 @@ export function registerPasses(
     AutoMovieStagingFindingKind
   >({
     name: "stagingCompilation.reach",
+    frozen: true,
     key: (props) => [
       props.rig.digest || props.rig,
       props.from,
@@ -153,8 +159,6 @@ export function registerPasses(
   const solveTimes = keep("times", AutoMovieKinematicsMomentTimes.solve);
   const layBase = keep("base", AutoMovieKinematicsBaseLaying.lay, staged);
   const placeContacts = keep("places", AutoMovieKinematicsContactPlacing.place, staged);
-  const solvePose = keep("pose", AutoMovieKinematicsPoseSolve.solve, staged);
-  const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
   const fly = keep("flight", AutoMoviePhysicsFlight.fly);
   const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
@@ -195,8 +199,10 @@ export function registerPasses(
     solveTimes: solveTimes(context),
     layBase: layBase(context),
     placeContacts: placeContacts(context),
-    solvePose: solvePose(context),
-    layApproach: layApproach(context),
+    // Ephemeral per-second/per-span sub-passes run unrecorded to avoid record thrashing.
+    solvePose: (_unit, props) =>
+      AutoMovieKinematicsPoseSolve.solve(staged(context, props)),
+    layApproach: (_unit, props) => AutoMovieKinematicsApproachLaying.lay(props),
     moveMass: moveMass(context),
     fly: fly(context),
     simulateLoose: simulateLoose(context),
