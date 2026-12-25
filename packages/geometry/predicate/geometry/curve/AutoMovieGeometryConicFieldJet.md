@@ -14,6 +14,6 @@ The call closure (`fromStation`, `fromStation`) was read in full. Method: the je
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `fromStation` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewSectionField/prepare.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicFieldJet.ts:27 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public namespace in `src/geometry/curve/AutoMovieGeometryConicFieldJet.test.ts` across zero, negative, micro-scale (`1e-4`), and macro-scale (`1e5`) station jets verifying zero phase partials and IEEE nonfinite propagation.
 
-- satisfied: false
+- satisfied: true

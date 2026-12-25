@@ -9,7 +9,7 @@ export function jet(
   bound: number,
 ): IAutoMovieLoftContract.IJet {
   for (let i: number = 0; i < values.length; i++)
-    if (Math.abs(values[i]!) > bound)
+    if (!Number.isFinite(values[i]!) || !(Math.abs(values[i]!) <= bound))
       throw new Error(
         `${producer}: entry ${i} is ${values[i]}, outside the bound ${bound}`,
       );

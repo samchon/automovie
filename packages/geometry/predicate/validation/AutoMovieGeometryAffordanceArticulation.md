@@ -14,9 +14,9 @@ The call closure (`kinds`, `ARTICULATION_KINDS`) was read in full. Method: a loo
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `kinds` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/validation/AutoMovieGeometryAffordanceArticulation.ts:22 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public namespace in `src/validation/AutoMovieGeometryAffordanceArticulation.test.ts`, verifying articulation joint kinds and fresh-array non-aliasing.
 
-- satisfied: false
+- satisfied: true
 
 # src/validation/AutoMovieGeometryAffordanceArticulation.ts#AutoMovieGeometryAffordanceArticulation.surfaceCarrier
 
@@ -34,6 +34,6 @@ The call closure (`surfaceCarrier`, `surfaceCarrier`) was read in full. Method: 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `surfaceCarrier` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/affordance-admission/surfaceCarrier.test.ts). Repair: add a test of src/validation/AutoMovieGeometryAffordanceArticulation.ts:39 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public namespace in `src/validation/AutoMovieGeometryAffordanceArticulation.test.ts` across hinge and slider rigs, single and disambiguated multi-part carriers, and showing `undefined` when unmounted, ambiguous, missing affordances, or bone-skinned.
 
-- satisfied: false
+- satisfied: true

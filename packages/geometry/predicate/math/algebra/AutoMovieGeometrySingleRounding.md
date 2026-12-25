@@ -14,6 +14,6 @@ The call closure (`reach`, `singleRoundingReach`, `SHARE`, `ROUNDINGS`, `ROUNDIN
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `reach` (packages/physics/src/internal/inspection/measureScene.test.ts, packages/render/src/internal/collision-inspection/prepareLazyCollisionSurface.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometrySingleRounding.ts:20 and name it here.
+Tested through the public namespace in `src/math/algebra/AutoMovieGeometrySingleRounding.test.ts` across scales (`2^-20`, `2^20`), signs, origin (`0`), and 16-step single-precision rotations across 4 unrelated angles; the reach always exists.
 
-- satisfied: false
+- satisfied: true

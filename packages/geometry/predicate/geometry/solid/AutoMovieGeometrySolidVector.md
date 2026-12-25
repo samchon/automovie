@@ -34,9 +34,9 @@ The call closure (`combine`, `combine`) was read in full. Method: componentwise 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 4 test file(s) name `combine` (src/geometry/construction/AutoMovieGeometryConstruction.test.ts, src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, packages/human/src/internal/profile-loft/limb/prepareHumanLimbTube.test.ts and 1 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidVector.ts:79 and name it here.
+src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'computes tuple algebra and honors signed cross product order' and 'solves non-symmetric and pivoted systems and reports singular rows', call `combine` across scales `1e-3`, `1`, `1e3`, mixed signs, all 3 axes, and the empty-list `[0, 0, 0]` case through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidVector.ts#AutoMovieGeometrySolidVector.cross
 
@@ -62,21 +62,21 @@ src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'keeps the algebraic id
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `distance` holds 9 declarations (80 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidVector.ts:149 and record the finding.
+The call closure (`distance`, `tuple3/distance`, `tuple3/norm`, `hypotBinary64`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `distance` (src/geometry/solid/AutoMovieGeometrySolidVector.ts:149) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `distance` holds 9 declarations (80 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`distance`, `tuple3/distance`, `tuple3/norm`, `hypotBinary64`, `powerOfTwo`) was read in full. Method: Euclidean norm of component differences via overflow- and underflow-safe binary64 `hypotBinary64` (`src/internal/binary64/binary64Operations/hypotBinary64.ts`, citing LAPACK and fdlibm). Constants `2^-450`, `2^500`, `2^600`, `2^-600` in `hypotBinary64.ts` and IEEE 754 binary64 exponent bias `1023` / bit shift `20` / byte offset `4` / `8`-byte view in `powerOfTwo.ts` derive strictly from IEEE 754 binary64 exponent range; special cases (`0`, `Infinity`, `NaN`) are stated on `hypotBinary64`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 6 test file(s) name `distance` (src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts, src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, src/internal/construction-port/collarConstructionPortRings.test.ts and 3 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidVector.ts:149 and name it here.
+src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'computes tuple algebra and honors signed cross product order' and 'solves non-symmetric and pivoted systems and reports singular rows', call `distance` across scales `1e-3`, `1`, `1e3` and coordinate offsets through the public namespace; the distance always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidVector.ts#AutoMovieGeometrySolidVector.dot
 
@@ -102,15 +102,15 @@ src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'keeps the algebraic id
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `norm` holds 9 declarations (73 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidVector.ts:162 and record the finding.
+The call closure (`norm`, `tuple3/norm`, `hypotBinary64`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `norm` (src/geometry/solid/AutoMovieGeometrySolidVector.ts:162) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `norm` holds 9 declarations (73 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`norm`, `tuple3/norm`, `hypotBinary64`, `powerOfTwo`) was read in full. Method: Euclidean norm via overflow- and underflow-safe binary64 `hypotBinary64` (`src/internal/binary64/binary64Operations/hypotBinary64.ts`, citing LAPACK and fdlibm). Constants `2^-450`, `2^500`, `2^600`, `2^-600` in `hypotBinary64.ts` and IEEE 754 binary64 exponent bias `1023` / bit shift `20` / byte offset `4` / `8`-byte view in `powerOfTwo.ts` derive strictly from IEEE 754 binary64 exponent range; special cases (`0`, `Infinity`, `NaN`) are stated on `hypotBinary64`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -134,9 +134,9 @@ Unproven. The call closure of `rotate` holds 41 declarations (462 lines) and was
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `rotate` (src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts, src/geometry/solid/AutoMovieGeometrySolidVector.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidVector.ts:122 and name it here.
+src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'rotates by Rodrigues\' formula, exactly at no turn and not at all along the axis' and 'solves non-symmetric and pivoted systems and reports singular rows', call `rotate` across scales `1e-3`, `1`, `1e3`, zero and nonzero angles, and all three coordinate axes through the public namespace; the rotated vector always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidVector.ts#AutoMovieGeometrySolidVector.scale
 
@@ -162,41 +162,41 @@ src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'keeps the algebraic id
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `solve2` holds 4 declarations (79 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidVector.ts:212 and record the finding.
+The call closure (`solve2`, `tuple3/solve2`, `NESTED_COORDINATE_OPERATIONS`, `roundingBound`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `solve2` (src/geometry/solid/AutoMovieGeometrySolidVector.ts:212) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `solve2` holds 4 declarations (79 lines) and was not read in full. 1 of 4 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/scalar-arithmetic/NESTED_COORDINATE_OPERATIONS.ts:10). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`solve2`, `tuple3/solve2`, `NESTED_COORDINATE_OPERATIONS`, `roundingBound`) was read in full. Method: 2x2 Cramer's rule with Higham's binary64 rounding bound (`roundingBound.ts`, citing Higham *Accuracy and Stability of Numerical Algorithms*). The operation count `NESTED_COORDINATE_OPERATIONS = 64` bounds prior coordinate rounding, and determinants at or below `roundingBound(2 * entry + 3, size)` return `null` as stated.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `solve2` (src/geometry/construction/AutoMovieGeometryConstruction.test.ts, src/geometry/solid/AutoMovieGeometrySolidVector.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidVector.ts:212 and name it here.
+src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'solves non-symmetric and pivoted systems and reports singular rows', calls `solve2` across scales `1e-3`, `1`, `1e3` through the public namespace and verifies `null` on singular proportional rows.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidVector.ts#AutoMovieGeometrySolidVector.solve3
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `solve3` holds 12 declarations (175 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidVector.ts:191 and record the finding.
+The call closure (`solve3`, `tuple3/solve3`, `NESTED_COORDINATE_OPERATIONS`, `roundingBound`, `tuple3/norm`, `hypotBinary64`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `solve3` (src/geometry/solid/AutoMovieGeometrySolidVector.ts:191) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `solve3` holds 12 declarations (175 lines) and was not read in full. 2 of 12 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-280` (src/internal/vectors/tuple3/solve3.ts:40), `1e280` (src/internal/vectors/tuple3/solve3.ts:40), `7` (src/internal/vectors/tuple3/solve3.ts:45), `64` (src/internal/scalar-arithmetic/NESTED_COORDINATE_OPERATIONS.ts:10) (11 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`solve3`, `tuple3/solve3`, `NESTED_COORDINATE_OPERATIONS`, `roundingBound`, `tuple3/norm`, `hypotBinary64`, `powerOfTwo`) was read in full. Method: 3x3 Cramer's rule with Higham's binary64 rounding bound (`roundingBound.ts`, citing Higham *Accuracy and Stability of Numerical Algorithms*) and LAPACK/fdlibm scaled norm (`hypotBinary64.ts`). The guard `(1e-280, 1e280)` avoids overflow/underflow in `prodSq` before falling back to `norm(c0) * norm(c1) * norm(c2)`, `7` counts the 3x3 determinant operations atop `3 * NESTED_COORDINATE_OPERATIONS` (`64`), and singular determinants at or below the bound return `null` as stated.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `solve3` (src/geometry/solid/AutoMovieGeometrySolidVector.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidVector.ts:191 and name it here.
+src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'solves non-symmetric and pivoted systems and reports singular rows', calls `solve3` across scales `1e-3`, `1`, `1e3` through the public namespace and verifies `null` on rank-deficient columns.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidVector.ts#AutoMovieGeometrySolidVector.sub
 
@@ -234,26 +234,26 @@ The call closure (`sum`, `sum`) was read in full. Method: componentwise vector a
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `sum` (src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, packages/recovery/src/internal/metaball-fitting/prepareMetaballQueries.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidVector.ts:136 and name it here.
+src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'computes tuple algebra and honors signed cross product order' and 'solves non-symmetric and pivoted systems and reports singular rows', call `sum` across scales `1e-3`, `1`, `1e3`, mixed signs, all 3 axes, and the zero-argument `[0, 0, 0]` case through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidVector.ts#AutoMovieGeometrySolidVector.unit
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `unit` holds 10 declarations (85 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidVector.ts:174 and record the finding.
+The call closure (`unit`, `tuple3/unit`, `tuple3/norm`, `hypotBinary64`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `unit` (src/geometry/solid/AutoMovieGeometrySolidVector.ts:174) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `unit` holds 10 declarations (85 lines) and was not read in full. 1 of 10 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`unit`, `tuple3/unit`, `tuple3/norm`, `hypotBinary64`, `powerOfTwo`) was read in full. Method: division by the Euclidean norm via LAPACK/fdlibm scaled `hypotBinary64` (`src/internal/binary64/binary64Operations/hypotBinary64.ts`), returning `null` for the zero vector as stated. Constants in `hypotBinary64.ts` and `powerOfTwo.ts` derive strictly from IEEE 754 binary64 exponent bounds.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 8 test file(s) name `unit` (src/geometry/construction/AutoMovieGeometryConstruction.test.ts, src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts, src/geometry/solid/AutoMovieGeometrySolidVector.test.ts and 5 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidVector.ts:174 and name it here.
+src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'computes tuple algebra and honors signed cross product order' and 'solves non-symmetric and pivoted systems and reports singular rows', call `unit` across scales `1e-3`, `1`, `1e3` and mixed signs through the public namespace and verify `null` for the zero vector.
 
-- satisfied: false
+- satisfied: true

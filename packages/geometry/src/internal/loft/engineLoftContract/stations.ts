@@ -11,7 +11,7 @@ export function stations(
   values: readonly number[],
   least: number,
 ): IAutoMovieLoftContract.IStations {
-  if (least <= 0)
+  if (!Number.isFinite(least) || least <= 0)
     throw new Error(
       `${producer}: a station list needs a positive least step, not ${least}`,
     );
@@ -21,7 +21,11 @@ export function stations(
     );
   for (let k: number = 0; k < values.length; k++) {
     const v: number = values[k]!;
-    if (k > 0 && v - values[k - 1]! < least)
+    if (!Number.isFinite(v))
+      throw new Error(
+        `${producer}: layer ${k} station is not finite (${v})`,
+      );
+    if (k > 0 && !(v - values[k - 1]! >= least))
       throw new Error(
         `${producer}: layer ${k} stands ${v - values[k - 1]!} mm over layer ${k - 1}; stations must rise by at least ${least} mm`,
       );

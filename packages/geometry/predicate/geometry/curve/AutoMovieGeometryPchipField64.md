@@ -14,6 +14,6 @@ The call closure (`at`, `readPchipFieldAt`, `evaluatePchipPowers`, `overflowsBin
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `at` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve-interpolation/readPchipFieldAt.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryPchipField64.ts:53 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public class in `src/geometry/curve/AutoMovieGeometryPchipField64.test.ts` across multi-component curves, first/second derivatives, monotonicity, endpoint extrapolation, caller-mutation isolation, and constructor refusal of degenerate supports and mismatched rows.
 
-- satisfied: false
+- satisfied: true

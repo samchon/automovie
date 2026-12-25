@@ -14,9 +14,9 @@ The call closure (`jet`, `jet`) was read in full. Method: admission by the state
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `jet` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftContract/jet.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftContract.ts:56 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts`, admitting bounded finite jets and refusing out-of-bound, `NaN`, and infinite entries.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftContract.ts#AutoMovieGeometryLoftContract.ring
 
@@ -34,9 +34,9 @@ The call closure (`ring`, `ring`) was read in full. Method: the shoelace sum in 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `ring` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftContract/ring.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftContract.ts:74 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts` across scales (`0.01`, `1`, `500`), admitting positive-area rings and refusing collinear or fewer-than-3-point rings.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftContract.ts#AutoMovieGeometryLoftContract.splineGap
 
@@ -54,9 +54,9 @@ The call closure (`splineGap`, `splineGap`, `SPLINE_GAP_SHARE`) was read in full
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `splineGap` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftContract.ts:106 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts` across scales (`1e-3`, `1`, `1e3`) verifying `SPLINE_GAP_SHARE * |s_last - s_0|`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftContract.ts#AutoMovieGeometryLoftContract.stations
 
@@ -74,6 +74,6 @@ The call closure (`stations`, `stations`) was read in full. Method: a comparison
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `stations` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftContract/stations.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftContract.ts:38 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts` across scales (`1e-3`, `1`, `1e3`), admitting strictly increasing spans and refusing short, closely spaced, and `NaN` station lists.
 
-- satisfied: false
+- satisfied: true

@@ -14,9 +14,9 @@ Unproven. The call closure of `axis` holds 7 declarations (159 lines) and was no
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 8 test file(s) name `axis` (packages/archetypes/src/executable/cases/atmModels.test.ts, packages/archetypes/src/executable/cases/passengerVehicleModels.test.ts, packages/archetypes/src/executable/cases/roadVehicleModels.test.ts and 5 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryTransform.ts:64 and name it here.
+src/math/algebra/AutoMovieGeometryTransform.test.ts, 'facing builds orthonormal frames across axes and scales and refuses zero or parallel directions', calls `axis` for `"x"`, `"y"`, and `"z"` across unrelated orientations and verifies unit length, mutual orthogonality, and right-handedness through the public namespace; the basis vector always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryTransform.ts#AutoMovieGeometryTransform.compose
 
@@ -34,9 +34,9 @@ Unproven. The call closure of `compose` holds 58 declarations (757 lines) and wa
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `compose` (packages/archetypes/src/executable/cases/equidBones.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryTransform.ts:77 and name it here.
+src/math/algebra/AutoMovieGeometryTransform.test.ts, 'compose chains parent translation and rotation while preserving child scale', calls `compose` through the public namespace on non-unit scales, translations, and a 90-degree rotation and verifies rotated child translation and preserved child scale; the composed transform always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryTransform.ts#AutoMovieGeometryTransform.facing
 
@@ -54,9 +54,9 @@ Unproven. The call closure of `facing` holds 67 declarations (837 lines) and was
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `facing` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/rigid-transforms/transform/facing.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryTransform.ts:55 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/math/algebra/AutoMovieGeometryTransform.test.ts, 'facing builds orthonormal frames across axes and scales and refuses zero or parallel directions', calls `facing` across unrelated origins, axes, and optional `along` hints through the public namespace and verifies right-handed orthonormal frames plus throws on zero or parallel directions.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryTransform.ts#AutoMovieGeometryTransform.identity
 
@@ -74,9 +74,9 @@ The call closure (`identity`, `identity`, `of`) was read in full. Method: record
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `identity` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/family/placedExtent.test.ts, src/internal/model-form/exposedFaces.test.ts, src/internal/model-lines/prepareLines.test.ts and 9 more). Repair: add a test of src/math/algebra/AutoMovieGeometryTransform.ts:27 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/math/algebra/AutoMovieGeometryTransform.test.ts, 'identity and of build fresh non-aliasing transform records with default unit scale', calls `identity` through the public namespace and verifies identity translation, rotation, unit scale, and fresh non-aliasing records; the result always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryTransform.ts#AutoMovieGeometryTransform.of
 
@@ -94,6 +94,6 @@ The call closure (`of`, `of`) was read in full. Method: record assembly with ide
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `of` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/model-runtime/floorContact.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryTransform.ts:38 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/math/algebra/AutoMovieGeometryTransform.test.ts, 'identity and of build fresh non-aliasing transform records with default unit scale', calls `of` with default and explicit scales through the public namespace; the record always exists.
 
-- satisfied: false
+- satisfied: true

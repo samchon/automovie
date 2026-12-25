@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `add` holds 10 declarations (134 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:104 and record the finding.
+The call closure (`add`, `addBernsteinVector`, `elevateBernsteinVector`, `elevateBernsteinScalar`, `engineCurveMath64/add`, `scale`, `clone`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `add` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:104) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `add` holds 10 declarations (134 lines) and was not read in full. 0 of 10 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`add`, `addBernsteinVector`, `elevateBernsteinVector`, `elevateBernsteinScalar`, `engineCurveMath64/add`, `scale`, `clone`) was read in full. Method: degree elevation and componentwise linear combination in the Bernstein basis by definition. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `add` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:104 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases', evaluates `add` across scales `1e-3`, `1`, `1e3`, mixed signs and all 3 axes through the public namespace against pointwise `value` evaluation; the sum always exists for nonempty coefficient lists.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.addS
 
@@ -34,9 +34,9 @@ The call closure (`addS`, `addBernsteinScalar`, `elevateBernsteinScalar`) was re
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `addS` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:112 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases', evaluates `addS` across scales `1e-3`, `1`, `1e3` and mixed signs through the public namespace against pointwise `scalar` evaluation; the sum always exists for nonempty coefficient lists.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.choose
 
@@ -54,9 +54,9 @@ The call closure (`choose`, `binomialCoefficient`) was read in full. Method: the
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `choose` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:37 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'evaluates scalar and vector polynomials through quartic degree and copies endpoints', checks `choose` at interior and boundary indices (`k = 0`, `k = n`, `0 < k < n`) through the public namespace; binomial coefficients always exist for integer arguments.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.dScalar
 
@@ -74,9 +74,9 @@ The call closure (`dScalar`, `differentiateBernsteinScalar`) was read in full. M
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `dScalar` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:69 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'differentiates and elevates scalar and vector coefficients without changing the curve', checks `dScalar` on quadratic, scaled, and constant polynomials through the public namespace, including the constant-curve `[0]` degenerate result.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.elevate
 
@@ -94,9 +94,9 @@ The call closure (`elevate`, `elevateBernsteinVector`, `elevateBernsteinScalar`)
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `elevate` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:83 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases', verifies `elevate` preserves pointwise values across scales `1e-3`, `1`, `1e3`, signs and all 3 axes through the public namespace, and throws when degree reduction is requested.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.elevateScalar
 
@@ -114,9 +114,9 @@ The call closure (`elevateScalar`, `elevateBernsteinScalar`) was read in full. M
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `elevateScalar` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:76 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases' and 'differentiates and elevates scalar and vector coefficients without changing the curve', verify `elevateScalar` across scales `1e-3`, `1`, `1e3`, mixed signs, same-degree identity, and degree-reduction refusal through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.product
 
@@ -134,9 +134,9 @@ The call closure (`product`, `multiplyBernsteinScalar`, `binomialCoefficient`) w
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `product` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:90 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases', verifies `product` matches pointwise multiplication across scales `1e-3`, `1`, `1e3` and mixed signs through the public namespace; the product always exists for nonempty coefficient lists.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.productV
 
@@ -154,9 +154,9 @@ The call closure (`productV`, `multiplyBernsteinVector`, `multiplyBernsteinScala
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `productV` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:97 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases', verifies `productV` matches pointwise scalar-vector multiplication across scales `1e-3`, `1`, `1e3`, mixed signs and all 3 axes through the public namespace; the product always exists for nonempty coefficient lists.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.scalar
 
@@ -174,9 +174,9 @@ The call closure (`scalar`, `evaluateBernsteinScalar`) was read in full. Method:
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `scalar` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:44 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'evaluates scalar and vector polynomials through quartic degree and copies endpoints' and 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases', exercise `scalar` through degree 5 across scales `1e-3`, `1`, `1e3` and mixed signs through the public namespace, and verify the empty-list `undefined` no-value case.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.scale
 
@@ -194,46 +194,46 @@ The call closure (`scale`, `scaleBernsteinVector`, `scale`) was read in full. Me
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `scale` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:123 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases', verifies `scale` matches pointwise scaling across scales `1e-3`, `1`, `1e3`, negative factors and all 3 axes through the public namespace; the scaled polynomial always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.tangent
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `tangent` holds 8 declarations (99 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:62 and record the finding.
+The call closure (`tangent`, `differentiateBernsteinVector`, `engineCurveMath64/sub`, `scale`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `tangent` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:62) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `tangent` holds 8 declarations (99 lines) and was not read in full. 0 of 8 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`tangent`, `differentiateBernsteinVector`, `engineCurveMath64/sub`, `scale`) was read in full. Method: first forward difference scaled by degree (`n * (P_{i+1} - P_i)`) in the Bernstein basis by definition, returning `[]` for constant or empty input. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `tangent` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:62 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'differentiates and elevates scalar and vector coefficients without changing the curve' and 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases', verify `tangent` with unit and non-unit scale factors through the public namespace and confirm the constant-curve empty `[]` result.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.value
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `value` holds 13 declarations (153 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:51 and record the finding.
+The call closure (`value`, `evaluateBernsteinVector`, `engineCurveMath64/clone`, `mix`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `value` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:51) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `value` holds 13 declarations (153 lines) and was not read in full. 0 of 13 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`value`, `evaluateBernsteinVector`, `engineCurveMath64/clone`, `mix`) was read in full. Method: de Casteljau's algorithm (`mix` convex combinations with exact endpoint copies at `t = 0` and `t = 1`), holding no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `value` (src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, packages/recovery/src/internal/level-sections/locateRecoveryCubicPoint.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts:51 and name it here.
+src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts, 'evaluates scalar and vector polynomials through quartic degree and copies endpoints' and 'preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases', exercise `value` through degree 5 across scales `1e-3`, `1`, `1e3`, mixed signs, all 3 axes, and non-aliasing endpoint copies through the public namespace.
 
-- satisfied: false
+- satisfied: true

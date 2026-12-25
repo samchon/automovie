@@ -14,6 +14,6 @@ The call closure (`inverse`, `inverse`) was read in full. Method: inversion by a
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `inverse` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/matrix/matrix2/inverse.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMatrix2.ts:31 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public namespace in `src/math/algebra/AutoMovieGeometryMatrix2.test.ts` across varied scales (`1e-4` to `1e4`), signs, and off-diagonal orientations verifying `A * A^-1 = I` without input mutation, and showing nonfinite entries for singular matrices as contracted.
 
-- satisfied: false
+- satisfied: true

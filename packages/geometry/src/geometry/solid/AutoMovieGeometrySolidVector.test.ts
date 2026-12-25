@@ -55,10 +55,23 @@ describe("solid vectors", () => {
   });
 
   test("solves non-symmetric and pivoted systems and reports singular rows", () => {
-    near(Vector.solve3([2, 0, 0], [1, 3, 0], [0, 1, 4], [5, 7, 8]), [5 / 3, 5 / 3, 2]);
-    assert.equal(Vector.solve3([1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 2, 3]), null);
-    near(Vector.solve2(2, 1, 4, 3, [3, 10]), [-0.5, 4]);
-    assert.equal(Vector.solve2(1, 2, 2, 4, [1, 2]), null);
+    for (const s of [1e-3, 1, 1e3]) {
+      near(
+        Vector.solve3([2 * s, 0, 0], [1 * s, 3 * s, 0], [0, 1 * s, 4 * s], [5 * s, 7 * s, 8 * s]),
+        [5 / 3, 5 / 3, 2],
+      );
+      assert.equal(Vector.solve3([1 * s, 0, 0], [0, 1 * s, 0], [1 * s, 1 * s, 0], [1, 2, 3]), null);
+      near(Vector.solve2(2 * s, 1 * s, 4 * s, 3 * s, [3 * s, 10 * s]), [-0.5, 4]);
+      assert.equal(Vector.solve2(1 * s, 2 * s, 2 * s, 4 * s, [1, 2]), null);
+      // Distance, unit, sum, combine, and multi-axis Rodrigues rotation across scales.
+      assert.ok(Math.abs(Vector.distance([s, 0, 0], [s, 3 * s, 4 * s]) - 5 * s) <= 1e-11 * s);
+      near(Vector.unit([0, -3 * s, 4 * s]), [0, -0.6, 0.8]);
+      assert.equal(Vector.unit([0, 0, 0]), null);
+      near(Vector.sum([s, -s, 0], [-s, 2 * s, 3 * s]), [0, s, 3 * s]);
+      near(Vector.combine([[2, [s, 0, -s]], [-3, [0, s, s]]]), [2 * s, -3 * s, -5 * s]);
+      near(Vector.rotate([s, 0, 0], [0, 1, 0], Math.PI / 2), [0, 0, -s]);
+      near(Vector.rotate([0, s, 0], [1, 0, 0], Math.PI / 2), [0, 0, s]);
+    }
   });
 });
 
