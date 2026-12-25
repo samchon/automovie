@@ -41,15 +41,17 @@ export function nearestLoftTriangle(
   let s1: number = 0;
   let s2: number = 0;
 
-  // Seed the upper bound from the parent cell's nearest triangle (exact, bit-identical tie order).
-  if (hint !== undefined && hint >= 0) {
+  // Seed the upper bound from the parent cell's nearest triangle (exact, bit-identical tie order),
+  // and record it so the leaf scan never re-evaluates it a second time.
+  const evaluatedHint: number = hint !== undefined && hint >= 0 ? hint : -1;
+  if (evaluatedHint >= 0) {
     const d: number =
       triangleCoeffs !== undefined
-        ? measurePrecomputed(triangleCoeffs, hint, x, y, z, limit2)
-        : measure(solid, hint, x, y, z);
+        ? measurePrecomputed(triangleCoeffs, evaluatedHint, x, y, z, limit2)
+        : measure(solid, evaluatedHint, x, y, z);
     if (d < limit2) {
       best = d;
-      nearest = hint;
+      nearest = evaluatedHint;
       s1 = shared[1]!;
       s2 = shared[2]!;
     }
@@ -75,13 +77,17 @@ export function nearestLoftTriangle(
       let leafDist: number = boxDistSq(bounds, leaf, x, y, z);
       if (leafDist >= limit2 || leafDist > best) continue;
       if (slabs !== undefined) {
-        leafDist = refineSlabBound(slabs, leaf, x, y, z, leafDist);
-        if (leafDist >= limit2 || leafDist > best) continue;
+        const s: number = 5 * leaf;
+        if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+          leafDist = refineSlabBound(slabs, s, x, y, z, leafDist);
+          if (leafDist >= limit2 || leafDist > best) continue;
+        }
       }
       const first: number = nodes[2 * leaf]!;
       const end: number = first - nodes[2 * leaf + 1]!;
       if (triangleCoeffs !== undefined) {
         for (let k: number = first; k < end; ++k) {
+          if (k === evaluatedHint) continue;
           const d: number = measurePrecomputed(triangleCoeffs, k, x, y, z, best);
           if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
             continue;
@@ -92,6 +98,7 @@ export function nearestLoftTriangle(
         }
       } else {
         for (let k: number = first; k < end; ++k) {
+          if (k === evaluatedHint) continue;
           const d: number = measure(solid, k, x, y, z);
           if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
             continue;
@@ -104,8 +111,11 @@ export function nearestLoftTriangle(
     }
   } else {
     let nodeDist: number = boxDistSq(bounds, root, x, y, z);
-    if (nodeDist < limit2 && nodeDist <= best && slabs !== undefined)
-      nodeDist = refineSlabBound(slabs, root, x, y, z, nodeDist);
+    if (nodeDist < limit2 && nodeDist <= best && slabs !== undefined) {
+      const s: number = 5 * root;
+      if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0)
+        nodeDist = refineSlabBound(slabs, s, x, y, z, nodeDist);
+    }
     if (nodeDist < limit2 && nodeDist <= best) {
       let node: number = root;
       let top: number = 0;
@@ -116,14 +126,20 @@ export function nearestLoftTriangle(
           let one: number = boxDistSq(bounds, first, x, y, z);
           let hitOne: boolean = one < limit2 && one <= best;
           if (hitOne && slabs !== undefined) {
-            one = refineSlabBound(slabs, first, x, y, z, one);
-            hitOne = one < limit2 && one <= best;
+            const s: number = 5 * first;
+            if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+              one = refineSlabBound(slabs, s, x, y, z, one);
+              hitOne = one < limit2 && one <= best;
+            }
           }
           let two: number = boxDistSq(bounds, second, x, y, z);
           let hitTwo: boolean = two < limit2 && two <= best;
           if (hitTwo && slabs !== undefined) {
-            two = refineSlabBound(slabs, second, x, y, z, two);
-            hitTwo = two < limit2 && two <= best;
+            const s: number = 5 * second;
+            if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
+              two = refineSlabBound(slabs, s, x, y, z, two);
+              hitTwo = two < limit2 && two <= best;
+            }
           }
           if (hitOne && hitTwo) {
             // Descend directly into the closer child and defer only the farther one.
@@ -150,6 +166,7 @@ export function nearestLoftTriangle(
           const end: number = first - second;
           if (triangleCoeffs !== undefined) {
             for (let k: number = first; k < end; ++k) {
+              if (k === evaluatedHint) continue;
               const d: number = measurePrecomputed(triangleCoeffs, k, x, y, z, best);
               if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
                 continue;
@@ -160,6 +177,7 @@ export function nearestLoftTriangle(
             }
           } else {
             for (let k: number = first; k < end; ++k) {
+              if (k === evaluatedHint) continue;
               const d: number = measure(solid, k, x, y, z);
               if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
                 continue;
@@ -212,21 +230,19 @@ function boxDistSq(
 
 /**
  * Refine an AABB lower bound with a conservative oriented slab bound when
- * `node` has a coherent thin sloped slab.
+ * `node` has a coherent thin sloped slab (`slabs[s..s+2]` already non-zero).
  */
 function refineSlabBound(
   slabs: Float64Array,
-  node: number,
+  s: number,
   x: number,
   y: number,
   z: number,
   aabbDist: number,
 ): number {
-  const s: number = 5 * node;
   const ux: number = slabs[s]!;
   const uy: number = slabs[s + 1]!;
   const uz: number = slabs[s + 2]!;
-  if (ux === 0 && uy === 0 && uz === 0) return aabbDist;
   const qx: number = ux * x;
   const qy: number = uy * y;
   const qz: number = uz * z;

@@ -333,6 +333,29 @@ export function contourLoftComposition(
       if (Math.abs(weight) > LIGHT) finest = Math.min(finest, part.solid.detail);
     let split: boolean = size * unit > COARSE.flat * finest || x < from0;
     if (!split && size > 1) {
+      // Ephemeral cell-scoped candidate leaf packet for single-part cells whose
+      // wider pruned tree exceeded LEAF_LIST_CAP (never retained in leavesByOct).
+      let cellNear: ILoftComposition = near;
+      if (
+        near.type === "part" &&
+        near.root !== null &&
+        near.leaves === undefined &&
+        near.middle !== undefined
+      ) {
+        const cellReach: number =
+          (Math.sqrt(3) / 2 * size * unit + 2 * size * unit + near.solid.rise) * (1 + 1e-9);
+        const cellLeaves: Int32Array | undefined = gatherCellLeaves(
+          near.solid.bounds,
+          near.solid.nodes,
+          near.root,
+          near.middle.x,
+          near.middle.y,
+          near.middle.z,
+          cellReach,
+        );
+        if (cellLeaves !== undefined)
+          cellNear = { ...near, leaves: cellLeaves, reach: cellReach };
+      }
       slopeInto(centre, slopeScratch);
       const fx: number = slopeScratch[0]!;
       const fy: number = slopeScratch[1]!;
@@ -346,7 +369,7 @@ export function contourLoftComposition(
         const dz: number = k & 4 ? size : 0;
         const level: number = centre.distance
           + unit * (fx * (dx - halfSize) + fy * (dy - halfSize) + fz * (dz - halfSize));
-        const actual: number = height(near, x + dx, y + dy, z + dz, size);
+        const actual: number = height(cellNear, x + dx, y + dy, z + dz, size);
         split = Math.abs(actual - level) > PLANE * size * unit
           && Math.min(Math.abs(actual), Math.abs(centre.distance)) < PLANE * size * unit;
       }
@@ -357,7 +380,7 @@ export function contourLoftComposition(
           const ex: number = axis === 0 ? x : axis === 1 ? x + d2 : x + d1;
           const ey: number = axis === 1 ? y : axis === 2 ? y + d2 : y + d1;
           const ez: number = axis === 2 ? z : axis === 0 ? z + d2 : z + d1;
-          const mark: number[] | null = crossing(near, ex, ey, ez, axis, size, oct);
+          const mark: number[] | null = crossing(cellNear, ex, ey, ez, axis, size, oct);
           if (!mark) continue;
           const turn: number = fx * mark[3]! + fy * mark[4]! + fz * mark[5]!;
           // Where two sheets meet, cells shrink two octaves further to keep
@@ -1048,4 +1071,50 @@ function slopeInto(reading: ILoftComposition.IReading, out: Float64Array): void 
   out[0] = nx / size;
   out[1] = ny / size;
   out[2] = nz / size;
+}
+
+const CELL_LEAF_CAP: number = 48;
+const CELL_GATHER_STEPS: number = 192;
+const cellGatherStack: Int32Array = new Int32Array(128);
+const cellGatherKept: Int32Array = new Int32Array(CELL_LEAF_CAP);
+
+function gatherCellLeaves(
+  bounds: Float64Array,
+  nodes: Int32Array,
+  root: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  reach: number,
+): Int32Array | undefined {
+  const reach2: number = reach * reach;
+  let stackTop: number = 1;
+  cellGatherStack[0] = root;
+  let kept: number = 0;
+  let steps: number = 0;
+  while (stackTop > 0) {
+    if (++steps > CELL_GATHER_STEPS) return undefined;
+    const node: number = cellGatherStack[--stackTop]!;
+    const k: number = 6 * node;
+    const lx: number = bounds[k]!;
+    const hx: number = bounds[k + 3]!;
+    const dx: number = cx < lx ? lx - cx : cx > hx ? cx - hx : 0;
+    const ly: number = bounds[k + 1]!;
+    const hy: number = bounds[k + 4]!;
+    const dy: number = cy < ly ? ly - cy : cy > hy ? cy - hy : 0;
+    const lz: number = bounds[k + 2]!;
+    const hz: number = bounds[k + 5]!;
+    const dz: number = cz < lz ? lz - cz : cz > hz ? cz - hz : 0;
+    if (dx * dx + dy * dy + dz * dz >= reach2) continue;
+    const first: number = nodes[2 * node]!;
+    const second: number = nodes[2 * node + 1]!;
+    if (second < 0) {
+      if (kept === CELL_LEAF_CAP) return undefined;
+      cellGatherKept[kept++] = node;
+    } else {
+      cellGatherStack[stackTop++] = second;
+      cellGatherStack[stackTop++] = first;
+    }
+  }
+  return cellGatherKept.slice(0, kept);
 }

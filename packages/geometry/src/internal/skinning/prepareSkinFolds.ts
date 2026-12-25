@@ -11,8 +11,16 @@ import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { smoothstep } from "../unit-step/smoothstep";
+import type { ISkinFoldTopology } from "./ISkinFoldTopology";
 import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
 import { restoreSkinOffset } from "./restoreSkinOffset";
+
+interface IIndexedSwing {
+  readonly swing: IAutoMovieMeshSkinCorrectives.ISwing;
+  readonly boneIndex: number;
+  readonly parentIndex: number;
+  readonly restDirection: IAutoMovieVector3;
+}
 
 /**
  * Prepare the fairing of a skin's folds as rest displacements.
@@ -26,6 +34,8 @@ import { restoreSkinOffset } from "./restoreSkinOffset";
  * The skin is blended by its joints after its rest displacements, so the
  * change of a posed vertex goes back through its own blend into them.
  *
+ * @param topology Optional precomputed immutable rest seam groups and directed
+ *   neighbors for a compatible mesh/patch, reused without rescanning indices.
  * @returns The evaluator. It adds the fairing at one pose to displacements that
  *   are zero.
  * @reference [Humanoit](https://github.com/azakhary/humanoit): crease fairing bells,
@@ -36,170 +46,383 @@ export function prepareSkinFolds(
   mesh: IAutoMovieMesh,
   { folds, moved }: IAutoMovieMeshSkinCorrectives,
   rest: readonly IAutoMovieResolvedBone[],
+  topology?: ISkinFoldTopology,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   offsets: Float64Array,
 ) => void {
-  const directions: IAutoMovieVector3[][] = folds.map(
-    ({ swings }: IAutoMovieMeshSkinCorrectives.IFold): IAutoMovieVector3[] =>
-      swings.map((swing) => directionOf(rest, swing)),
+  const restIndexByName: ReadonlyMap<string, number> = new Map(
+    rest.map((entry, index): readonly [string, number] => [entry.bone, index]),
+  );
+  const indexedSwings: readonly (readonly IIndexedSwing[])[] = folds.map(
+    ({ swings }: IAutoMovieMeshSkinCorrectives.IFold): readonly IIndexedSwing[] =>
+      swings.map((swing): IIndexedSwing => {
+        const boneIndex: number | undefined = restIndexByName.get(swing.bone);
+        if (boneIndex === undefined)
+          throw new Error(`A skin's folds read "${swing.bone}", which the pose lacks.`);
+        const parentIndex: number | undefined = restIndexByName.get(swing.parent);
+        if (parentIndex === undefined)
+          throw new Error(`A skin's folds read "${swing.parent}", which the pose lacks.`);
+        const restDirection: IAutoMovieVector3 = rotateVector(
+          multiply(inverse(rest[parentIndex]!.worldRotation), rest[boneIndex]!.worldRotation),
+          swing.axis,
+        );
+        return { swing, boneIndex, parentIndex, restDirection };
+      }),
   );
   const positions: ArrayLike<number> = mesh.positions;
   const skin: IAutoMovieMeshSkin = mesh.skin!;
+  const vertexCount: number = positions.length / 3;
+  const indices: ArrayLike<number> = mesh.indices ?? [];
 
   // Each vertex's folds with its share in them, and its largest share.
-  const share: Float64Array = new Float64Array(positions.length / 3);
+  const share: Float64Array = new Float64Array(vertexCount);
   const within: Map<number, [fold: number, share: number][]> = new Map();
+  const foldCount: number = folds.length;
   for (let i: number = 0; i < moved.length; ++i) {
     const v: number = moved[i]!;
-    const own: [number, number][] = [];
-    folds.forEach(
-      (
-        { center, radius, plateau, share: whole }: IAutoMovieMeshSkinCorrectives.IFold,
-        k,
-      ) => {
-        const s: number =
-          whole *
-          bell((positions[3 * v]! - center.x) / radius.x, plateau) *
-          bell((positions[3 * v + 1]! - center.y) / radius.y, plateau) *
-          bell((positions[3 * v + 2]! - center.z) / radius.z, plateau);
-        if (s <= 0) return;
-        own.push([k, s]);
-        share[v] = Math.max(share[v]!, s);
-      },
-    );
-    if (own.length > 0) within.set(v, own);
+    const px: number = positions[3 * v]!;
+    const py: number = positions[3 * v + 1]!;
+    const pz: number = positions[3 * v + 2]!;
+    let own: [number, number][] | null = null;
+    let bestShare: number = share[v]!;
+    for (let k: number = 0; k < foldCount; ++k) {
+      const { center, radius, plateau, share: whole } = folds[k]!;
+      const s: number =
+        whole *
+        bell((px - center.x) / radius.x, plateau) *
+        bell((py - center.y) / radius.y, plateau) *
+        bell((pz - center.z) / radius.z, plateau);
+      if (s <= 0) continue;
+      if (own === null) own = [];
+      own.push([k, s]);
+      if (s > bestShare) bestShare = s;
+    }
+    if (own !== null) {
+      share[v] = bestShare;
+      within.set(v, own);
+    }
   }
 
-  // One node per position of a fold or next to one, the folds' first. Every
-  // vertex at a node's position is one of its copies.
-  const indices: ArrayLike<number> = mesh.indices ?? [];
-  const near: Uint8Array = new Uint8Array(share.length);
-  for (let t: number = 0; t < indices.length; t += 3) {
-    const [a, b, c]: readonly [number, number, number] = [
-      indices[t]!,
-      indices[t + 1]!,
-      indices[t + 2]!,
-    ];
-    if (share[a] !== 0 || share[b] !== 0 || share[c] !== 0)
-      for (const v of [a, b, c]) near[v] = 1;
+  let nodes: number[][];
+  let count: number;
+  let starts: Int32Array;
+  let columns: Int32Array;
+
+  if (
+    topology !== undefined &&
+    topology.vertexCount === vertexCount &&
+    topology.indexCount === indices.length
+  ) {
+    const {
+      groupOf,
+      groupOffsets,
+      groupVertices,
+      neighborOffsets,
+      neighbors,
+    } = topology;
+    const groupCount: number = groupOffsets.length - 1;
+    const nodeOfGroup: Int32Array = new Int32Array(groupCount).fill(-1);
+    const foldGroups: number[] = [];
+    nodes = [];
+
+    // Identify fold-active groups in exact input group order (all copies have share !== 0).
+    for (let g: number = 0; g < groupCount; ++g) {
+      const gStart: number = groupOffsets[g]!;
+      const gEnd: number = groupOffsets[g + 1]!;
+      let allActive: boolean = gStart < gEnd;
+      for (let p: number = gStart; p < gEnd; ++p) {
+        if (share[groupVertices[p]!] === 0) {
+          allActive = false;
+          break;
+        }
+      }
+      if (!allActive) continue;
+      // Only include groups that belong to at least one triangle (matching near scan).
+      if (neighborOffsets[g] === neighborOffsets[g + 1]) continue;
+      nodeOfGroup[g] = nodes.length;
+      const copies: number[] = new Array<number>(gEnd - gStart);
+      for (let p: number = gStart; p < gEnd; ++p) copies[p - gStart] = groupVertices[p]!;
+      nodes.push(copies);
+      foldGroups.push(g);
+    }
+    count = nodes.length;
+
+    // Collect directed neighbors of each active fold node, appending boundary neighbor groups after fold nodes.
+    starts = new Int32Array(count + 1);
+    let totalEdges: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const g: number = foldGroups[i]!;
+      totalEdges += neighborOffsets[g + 1]! - neighborOffsets[g]!;
+      starts[i + 1] = totalEdges;
+    }
+    columns = new Int32Array(totalEdges);
+    let edgeWrite: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const g: number = foldGroups[i]!;
+      const nEnd: number = neighborOffsets[g + 1]!;
+      for (let k: number = neighborOffsets[g]!; k < nEnd; ++k) {
+        const nbGroup: number = neighbors[k]!;
+        let nbNode: number = nodeOfGroup[nbGroup]!;
+        if (nbNode === -1) {
+          const gStart: number = groupOffsets[nbGroup]!;
+          const gEnd: number = groupOffsets[nbGroup + 1]!;
+          const copies: number[] = new Array<number>(gEnd - gStart);
+          for (let p: number = gStart; p < gEnd; ++p) copies[p - gStart] = groupVertices[p]!;
+          nbNode = nodes.length;
+          nodeOfGroup[nbGroup] = nbNode;
+          nodes.push(copies);
+        }
+        columns[edgeWrite++] = nbNode;
+      }
+    }
+    void groupOf;
+  } else {
+    // One node per position of a fold or next to one, the folds' first. Every
+    // vertex at a node's position is one of its copies.
+    const near: Uint8Array = new Uint8Array(vertexCount);
+    for (let t: number = 0; t < indices.length; t += 3) {
+      const a: number = indices[t]!;
+      const b: number = indices[t + 1]!;
+      const c: number = indices[t + 2]!;
+      if (share[a] !== 0 || share[b] !== 0 || share[c] !== 0) {
+        near[a] = 1;
+        near[b] = 1;
+        near[c] = 1;
+      }
+    }
+    /** One near vertex at each position of a near one. */
+    const spots: number[] = [];
+    /** The last position with a sum of coordinates, and the one before it with the same. */
+    const last: Map<number, number> = new Map();
+    const before: number[] = [];
+    const find = (v: number): number | undefined => {
+      const px: number = positions[3 * v]!;
+      const py: number = positions[3 * v + 1]!;
+      const pz: number = positions[3 * v + 2]!;
+      const sum: number = px + Math.E * py + Math.PI * pz;
+      for (
+        let at: number | undefined = last.get(sum);
+        at !== undefined && at !== -1;
+        at = before[at]
+      ) {
+        const one: number = spots[at]!;
+        if (
+          positions[3 * one] === px &&
+          positions[3 * one + 1] === py &&
+          positions[3 * one + 2] === pz
+        )
+          return at;
+      }
+      return undefined;
+    };
+    for (let v: number = 0; v < vertexCount; ++v) {
+      if (near[v] === 0 || find(v) !== undefined) continue;
+      const sum: number =
+        positions[3 * v]! + Math.E * positions[3 * v + 1]! + Math.PI * positions[3 * v + 2]!;
+      before.push(last.get(sum) ?? -1);
+      last.set(sum, spots.push(v) - 1);
+    }
+    /** Every vertex at each position. */
+    const found: number[][] = Array.from({ length: spots.length }, (): number[] => []);
+    const spotOf: Int32Array = new Int32Array(vertexCount).fill(-1);
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const at: number | undefined = find(v);
+      if (at !== undefined) {
+        spotOf[v] = at;
+        found[at]!.push(v);
+      }
+    }
+    nodes = [];
+    /** The node of each position, or -1. */
+    const node: Int32Array = new Int32Array(found.length).fill(-1);
+    for (let at: number = 0; at < found.length; ++at) {
+      const copies: number[] = found[at]!;
+      if (copies.every((v) => share[v] !== 0)) node[at] = nodes.push(copies) - 1;
+    }
+    count = nodes.length;
+    const rings: Set<number>[] = Array.from({ length: count }, (): Set<number> => new Set());
+    for (let t: number = 0; t < indices.length; t += 3) {
+      const a: number = indices[t]!;
+      const b: number = indices[t + 1]!;
+      const c: number = indices[t + 2]!;
+      if (share[a] === 0 && share[b] === 0 && share[c] === 0) continue;
+      const atA: number = spotOf[a]!;
+      if (node[atA] === -1) node[atA] = nodes.push(found[atA]!) - 1;
+      const nA: number = node[atA]!;
+      const atB: number = spotOf[b]!;
+      if (node[atB] === -1) node[atB] = nodes.push(found[atB]!) - 1;
+      const nB: number = node[atB]!;
+      const atC: number = spotOf[c]!;
+      if (node[atC] === -1) node[atC] = nodes.push(found[atC]!) - 1;
+      const nC: number = node[atC]!;
+      if (nA < count) {
+        rings[nA]!.add(nB);
+        rings[nA]!.add(nC);
+      }
+      if (nB < count) {
+        rings[nB]!.add(nC);
+        rings[nB]!.add(nA);
+      }
+      if (nC < count) {
+        rings[nC]!.add(nA);
+        rings[nC]!.add(nB);
+      }
+    }
+    starts = new Int32Array(count + 1);
+    for (let i: number = 0; i < count; ++i)
+      starts[i + 1] = starts[i]! + rings[i]!.size;
+    columns = new Int32Array(starts[count]!);
+    let colWrite: number = 0;
+    for (let i: number = 0; i < count; ++i)
+      for (const nb of rings[i]!) columns[colWrite++] = nb;
   }
-  /** One near vertex at each position of a near one. */
-  const spots: number[] = [];
-  /** The last position with a sum of coordinates, and the one before it with the same. */
-  const last: Map<number, number> = new Map();
-  const before: number[] = [];
-  near.forEach((listed: number, v: number): void => {
-    if (listed === 0 || find(v) !== undefined) return;
-    const sum: number = sumOf(v);
-    before.push(last.get(sum) ?? -1);
-    last.set(sum, spots.push(v) - 1);
-  });
-  /** Every vertex at each position. */
-  const found: number[][] = spots.map((): number[] => []);
-  for (let v: number = 0; v < near.length; ++v) {
-    const at: number | undefined = find(v);
-    if (at !== undefined) found[at]!.push(v);
+
+  // Flatten per-node fold shares into compact typed CSR arrays.
+  const workStarts: Int32Array = new Int32Array(count + 1);
+  for (let i: number = 0; i < count; ++i) {
+    const own: [number, number][] = within.get(nodes[i]![0]!)!;
+    workStarts[i + 1] = workStarts[i]! + own.length;
   }
-  const nodes: number[][] = [];
-  /** The node of each position, or -1. */
-  const node: Int32Array = new Int32Array(found.length).fill(-1);
-  found.forEach((copies: number[], at: number): void => {
-    if (copies.every((v) => share[v] !== 0)) node[at] = nodes.push(copies) - 1;
-  });
-  const count: number = nodes.length;
-  const rings: Set<number>[] = nodes.map(() => new Set());
-  for (let t: number = 0; t < indices.length; t += 3) {
-    if (
-      share[indices[t]!] === 0 &&
-      share[indices[t + 1]!] === 0 &&
-      share[indices[t + 2]!] === 0
-    )
-      continue;
-    const corners: number[] = [0, 1, 2].map((k): number => {
-      const at: number = find(indices[t + k]!)!;
-      // One next to the folds is listed after theirs.
-      if (node[at] === -1) node[at] = nodes.push(found[at]!) - 1;
-      return node[at]!;
-    });
-    corners.forEach((i, k) => {
-      if (i >= count) return;
-      rings[i]!.add(corners[(k + 1) % 3]!);
-      rings[i]!.add(corners[(k + 2) % 3]!);
-    });
+  const workFold: Int32Array = new Int32Array(workStarts[count]!);
+  const workShare: Float64Array = new Float64Array(workStarts[count]!);
+  const foldPasses: Uint32Array = Uint32Array.from(folds, (fold) => fold.passes);
+  let workWrite: number = 0;
+  for (let i: number = 0; i < count; ++i) {
+    const own: [number, number][] = within.get(nodes[i]![0]!)!;
+    for (let j: number = 0; j < own.length; ++j) {
+      workFold[workWrite] = own[j]![0];
+      workShare[workWrite] = own[j]![1];
+      ++workWrite;
+    }
   }
-  const starts: Int32Array = new Int32Array(count + 1);
-  rings.forEach((ring, i) => {
-    starts[i + 1] = starts[i]! + ring.size;
-  });
-  const columns: Int32Array = Int32Array.from(
-    rings.flatMap((ring): number[] => [...ring]),
-  );
-  /** The folds of each node, with its share in them. */
-  const works: [number, number][][] = nodes
-    .slice(0, count)
-    .map(([first]) => within.get(first!)!);
 
   const stride: number = skin.influences ?? 4;
-  const sources: number[] = nodes.map((copies) => copies[0]!);
+  const sourceCount: number = nodes.length;
+  const subPositions: number[] = new Array<number>(3 * sourceCount);
+  const subBoneIndices: Uint16Array = new Uint16Array(stride * sourceCount);
+  const subWeights: number[] = new Array<number>(stride * sourceCount);
+  for (let i: number = 0; i < sourceCount; ++i) {
+    const v: number = nodes[i]![0]!;
+    subPositions[3 * i] = positions[3 * v]!;
+    subPositions[3 * i + 1] = positions[3 * v + 1]!;
+    subPositions[3 * i + 2] = positions[3 * v + 2]!;
+    const fromOff: number = stride * v;
+    const toOff: number = stride * i;
+    for (let k: number = 0; k < stride; ++k) {
+      subBoneIndices[toOff + k] = skin.boneIndices[fromOff + k]!;
+      subWeights[toOff + k] = skin.weights[fromOff + k]!;
+    }
+  }
   const evaluate: ReturnType<typeof prepareSkinEvaluation> = prepareSkinEvaluation(
     {
-      positions: sources.flatMap((v) =>
-        [0, 1, 2].map((k) => positions[3 * v + k]!),
-      ),
+      positions: subPositions,
       normals: null,
       uvs: null,
       indices: null,
       skin: {
         ...skin,
         correctives: undefined,
-        boneIndices: sources.flatMap((v) => row(skin.boneIndices, v)),
-        weights: sources.flatMap((v) => row(skin.weights, v)),
+        boneIndices: subBoneIndices,
+        weights: subWeights,
       },
     },
     rest,
   );
-  const blended: Float64Array = new Float64Array(3 * sources.length);
+  const blended: Float64Array = new Float64Array(3 * sourceCount);
   const points: Float64Array = new Float64Array(blended.length);
   const next: Float64Array = new Float64Array(3 * count);
   const matrices: Float64Array = new Float64Array(9 * count);
   /** What each node takes of the way in the pose, and for how many passes. */
   const shares: Float64Array = new Float64Array(count);
   const turns: Uint32Array = new Uint32Array(count);
+  const activeNodes: Int32Array = new Int32Array(count);
+  const gains: Float64Array = new Float64Array(foldCount);
 
   return (posed, offsets): void => {
-    const gains: number[] = folds.map(
-      ({ swings, from, to }: IAutoMovieMeshSkinCorrectives.IFold, k): number =>
-        smoothstep(
-          Math.min(1, Math.max(0, (Math.max(
-            ...swings.map((swing, i): number =>
-              bendOf(directionOf(posed, swing), directions[k]![i]!, swing.toward)),
-          ) - from) / (to - from))),
-        ),
-    );
-    if (gains.every((gain) => gain === 0)) return;
-    let most: number = 0;
-    works.forEach((own, i): void => {
-      shares[i] = 0;
-      turns[i] = 0;
-      for (const [k, s] of own) {
-        if (gains[k]! * s <= shares[i]!) continue;
-        shares[i] = gains[k]! * s;
-        turns[i] = folds[k]!.passes;
+    let posedByName: Map<string, IAutoMovieResolvedBone> | null = null;
+    const resolveRotation = (name: string, hintIndex: number): IAutoMovieQuaternion => {
+      const direct: IAutoMovieResolvedBone | undefined = posed[hintIndex];
+      if (direct !== undefined && direct.bone === name) return direct.worldRotation;
+      if (posedByName === null) {
+        posedByName = new Map();
+        for (let b: number = 0; b < posed.length; ++b) {
+          const entry: IAutoMovieResolvedBone = posed[b]!;
+          if (!posedByName.has(entry.bone)) posedByName.set(entry.bone, entry);
+        }
       }
-      most = Math.max(most, turns[i]!);
-    });
+      const found: IAutoMovieResolvedBone | undefined = posedByName.get(name);
+      if (found === undefined)
+        throw new Error(`A skin's folds read "${name}", which the pose lacks.`);
+      return found.worldRotation;
+    };
+
+    let anyGain: boolean = false;
+    for (let k: number = 0; k < foldCount; ++k) {
+      const fold: IAutoMovieMeshSkinCorrectives.IFold = folds[k]!;
+      const swings: readonly IIndexedSwing[] = indexedSwings[k]!;
+      let maxBend: number = -Infinity;
+      for (let s: number = 0; s < swings.length; ++s) {
+        const entry: IIndexedSwing = swings[s]!;
+        const now: IAutoMovieVector3 = rotateVector(
+          multiply(
+            inverse(resolveRotation(entry.swing.parent, entry.parentIndex)),
+            resolveRotation(entry.swing.bone, entry.boneIndex),
+          ),
+          entry.swing.axis,
+        );
+        const bend: number = bendOf(now, entry.restDirection, entry.swing.toward);
+        if (bend > maxBend) maxBend = bend;
+      }
+      const gain: number = smoothstep(
+        Math.min(1, Math.max(0, (maxBend - fold.from) / (fold.to - fold.from))),
+      );
+      gains[k] = gain;
+      if (gain !== 0) anyGain = true;
+    }
+    if (!anyGain) return;
+
+    let most: number = 0;
+    let activeCount: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      let best: number = 0;
+      let passCount: number = 0;
+      const wEnd: number = workStarts[i + 1]!;
+      for (let w: number = workStarts[i]!; w < wEnd; ++w) {
+        const k: number = workFold[w]!;
+        const weighted: number = gains[k]! * workShare[w]!;
+        if (weighted <= best) continue;
+        best = weighted;
+        passCount = foldPasses[k]!;
+      }
+      shares[i] = best;
+      turns[i] = passCount;
+      if (passCount > 0) {
+        activeNodes[activeCount++] = i;
+        if (passCount > most) most = passCount;
+      }
+    }
+    if (activeCount === 0) return;
+
     // The folds' nodes come first, so the matrices end with them.
     evaluate(posed)(undefined, matrices, blended);
     points.set(blended);
     for (let pass: number = 0; pass < most; ++pass) {
-      for (let i: number = 0; i < count; ++i) if (turns[i]! > pass) relax(i);
-      for (let i: number = 0; i < count; ++i)
-        if (turns[i]! > pass)
-          for (let o: number = 3 * i; o < 3 * i + 3; ++o) points[o] = next[o]!;
+      for (let a: number = 0; a < activeCount; ++a) {
+        const i: number = activeNodes[a]!;
+        if (turns[i]! > pass) relax(i);
+      }
+      for (let a: number = 0; a < activeCount; ++a) {
+        const i: number = activeNodes[a]!;
+        if (turns[i]! > pass) {
+          const o: number = 3 * i;
+          points[o] = next[o]!;
+          points[o + 1] = next[o + 1]!;
+          points[o + 2] = next[o + 2]!;
+        }
+      }
     }
-    for (let i: number = 0; i < count; ++i)
-      if (turns[i] !== 0) restore(i, offsets);
+    for (let a: number = 0; a < activeCount; ++a) restore(activeNodes[a]!, offsets);
   };
 
   /** One pass over a node, into `next`. */
@@ -207,15 +430,16 @@ export function prepareSkinFolds(
     let x: number = 0;
     let y: number = 0;
     let z: number = 0;
+    const start: number = starts[i]!;
     const end: number = starts[i + 1]!;
-    for (let k: number = starts[i]!; k < end; ++k) {
+    for (let k: number = start; k < end; ++k) {
       const at: number = 3 * columns[k]!;
       x += points[at]!;
       y += points[at + 1]!;
       z += points[at + 2]!;
     }
     const s: number = shares[i]!;
-    const each: number = s / (end - starts[i]!);
+    const each: number = s / (end - start);
     const o: number = 3 * i;
     next[o] = (1 - s) * points[o]! + each * x;
     next[o + 1] = (1 - s) * points[o + 1]! + each * y;
@@ -228,43 +452,9 @@ export function prepareSkinFolds(
     const x: number = points[o]! - blended[o]!;
     const y: number = points[o + 1]! - blended[o + 1]!;
     const z: number = points[o + 2]! - blended[o + 2]!;
-    for (const copy of nodes[i]!)
-      restoreSkinOffset(matrices, 9 * i, x, y, z, offsets, 3 * copy);
-  }
-
-  /** The place in `spots` of a vertex's position. */
-  function find(v: number): number | undefined {
-    for (
-      let at: number | undefined = last.get(sumOf(v));
-      at !== undefined && at !== -1;
-      at = before[at]
-    ) {
-      const one: number = spots[at]!;
-      if (
-        positions[3 * one] === positions[3 * v] &&
-        positions[3 * one + 1] === positions[3 * v + 1] &&
-        positions[3 * one + 2] === positions[3 * v + 2]
-      )
-        return at;
-    }
-    return undefined;
-  }
-
-  /** A number that equal positions share and few others do. */
-  function sumOf(v: number): number {
-    return positions[3 *
-      v]! +
-      Math.E * positions[3 * v +
-      1]! +
-      Math.PI * positions[3 * v +
-      2]!;
-  }
-
-  function row(values: ArrayLike<number>, v: number): number[] {
-    return Array.from(
-      { length: stride },
-      (_, k): number => values[stride * v + k]!,
-    );
+    const copies: number[] = nodes[i]!;
+    for (let c: number = 0; c < copies.length; ++c)
+      restoreSkinOffset(matrices, 9 * i, x, y, z, offsets, 3 * copies[c]!);
   }
 }
 
@@ -273,22 +463,6 @@ function bell(distance: number, plateau: number): number {
   return smoothstep(
     Math.min(1, Math.max(0, (1 - Math.abs(distance)) / (1 - plateau))),
   );
-}
-
-/** A bone's axis in its parent's frame. */
-function directionOf(
-  bones: readonly IAutoMovieResolvedBone[],
-  { bone, parent, axis }: IAutoMovieMeshSkinCorrectives.ISwing,
-): IAutoMovieVector3 {
-  const [turn, frame]: IAutoMovieQuaternion[] = [bone, parent].map((name) => {
-    const found: IAutoMovieResolvedBone | undefined = bones.find(
-      (entry): boolean => entry.bone === name,
-    );
-    if (found === undefined)
-      throw new Error(`A skin's folds read "${name}", which the pose lacks.`);
-    return found.worldRotation;
-  });
-  return rotateVector(multiply(inverse(frame!), turn!), axis);
 }
 
 /** How far a direction has bent from its rest towards one side, radians. */
@@ -304,11 +478,9 @@ function bendOf(
       hypotBinary64(now.x + rest.x, now.y + rest.y, now.z + rest.z),
     );
   const along: number = now.x * rest.x + now.y * rest.y + now.z * rest.z;
-  const [x, y, z]: readonly [number, number, number] = [
-    now.x - along * rest.x,
-    now.y - along * rest.y,
-    now.z - along * rest.z,
-  ];
+  const x: number = now.x - along * rest.x;
+  const y: number = now.y - along * rest.y;
+  const z: number = now.z - along * rest.z;
   const across: number = hypotBinary64(x, y, z);
   return across === 0
     ? 0

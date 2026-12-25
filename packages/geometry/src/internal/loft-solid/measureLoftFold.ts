@@ -11,7 +11,51 @@ import { windLoftSolid } from "./windLoftSolid";
  */
 const APART = { flat: cosBinary64(32 * DEG2RAD), same: cosBinary64(20 * DEG2RAD) } as const;
 const STEPS: number = 30;
+const FOLD_LEAF_CAP: number = 32;
+const FOLD_GATHER_STEPS: number = 128;
 const foldHitScratch: Float64Array = new Float64Array(3);
+const foldGatherStack: Int32Array = new Int32Array(128);
+const foldGatherKept: Int32Array = new Int32Array(FOLD_LEAF_CAP);
+
+function gatherSphereLeaves(
+  solid: ILoftSolid,
+  cx: number,
+  cy: number,
+  cz: number,
+  reach: number,
+): Int32Array | undefined {
+  const { bounds, nodes } = solid;
+  const reach2: number = reach * reach;
+  let stackTop: number = 1;
+  foldGatherStack[0] = 0;
+  let kept: number = 0;
+  let steps: number = 0;
+  while (stackTop > 0) {
+    if (++steps > FOLD_GATHER_STEPS) return undefined;
+    const node: number = foldGatherStack[--stackTop]!;
+    const k: number = 6 * node;
+    const lx: number = bounds[k]!;
+    const hx: number = bounds[k + 3]!;
+    const dx: number = cx < lx ? lx - cx : cx > hx ? cx - hx : 0;
+    const ly: number = bounds[k + 1]!;
+    const hy: number = bounds[k + 4]!;
+    const dy: number = cy < ly ? ly - cy : cy > hy ? cy - hy : 0;
+    const lz: number = bounds[k + 2]!;
+    const hz: number = bounds[k + 5]!;
+    const dz: number = cz < lz ? lz - cz : cz > hz ? cz - hz : 0;
+    if (dx * dx + dy * dy + dz * dz >= reach2) continue;
+    const first: number = nodes[2 * node]!;
+    const second: number = nodes[2 * node + 1]!;
+    if (second < 0) {
+      if (kept === FOLD_LEAF_CAP) return undefined;
+      foldGatherKept[kept++] = node;
+    } else {
+      foldGatherStack[stackTop++] = second;
+      foldGatherStack[stackTop++] = first;
+    }
+  }
+  return foldGatherKept.slice(0, kept);
+}
 
 /**
  * Radius of the largest ball outside of a solid that touches its skin at one
@@ -32,6 +76,7 @@ export function measureLoftFold(
   vertex: number,
   limit: number,
   hintSlot?: Int32Array,
+  step0?: { readonly nearest: number; readonly best: number; readonly s1: number; readonly s2: number },
 ): number {
   const { positions, normals, triangles, rise, bounds } = solid;
   const o: number = 3 * vertex;
@@ -57,33 +102,72 @@ export function measureLoftFold(
     readonly middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
     hint?: number;
   } = { solid, root: 0, middle, ...(initialHint !== undefined ? { hint: initialHint } : {}) };
+  let leafQuery:
+    | {
+        readonly solid: ILoftSolid;
+        readonly root: number;
+        readonly middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
+        readonly leaves: Int32Array;
+        readonly reach: number;
+        hint?: number;
+      }
+    | undefined;
   let radius: number = limit;
   for (let step = 0; step < STEPS; ++step) {
     const cx: number = px + radius * nx;
     const cy: number = py + radius * ny;
     const cz: number = pz + radius * nz;
-    let nearest: number = nearestLoftTriangle(query, cx, cy, cz, radius, foldHitScratch);
+    let nearest: number;
+    let best: number;
+    let s1: number;
+    let s2: number;
+    if (step === 0 && step0 !== undefined) {
+      nearest = step0.nearest;
+      best = step0.best;
+      s1 = step0.s1;
+      s2 = step0.s2;
+    } else {
+      if (step === 1 && leafQuery === undefined) {
+        const nScale: number = Math.max(1, Math.sqrt(nx * nx + ny * ny + nz * nz));
+        const foldReach: number = (radius * nScale + rise) * (1 + 1e-9);
+        const shrunkLeaves: Int32Array | undefined = gatherSphereLeaves(solid, cx, cy, cz, foldReach);
+        if (shrunkLeaves !== undefined) {
+          leafQuery = {
+            solid,
+            root: 0,
+            middle: { x: cx, y: cy, z: cz, turns: 0 },
+            leaves: shrunkLeaves,
+            reach: foldReach,
+            ...(query.hint !== undefined ? { hint: query.hint } : {}),
+          };
+        }
+      }
+      if (leafQuery !== undefined && query.hint !== undefined) leafQuery.hint = query.hint;
+      nearest = nearestLoftTriangle(leafQuery ?? query, cx, cy, cz, radius, foldHitScratch);
+      best = foldHitScratch[0]!;
+      s1 = foldHitScratch[1]!;
+      s2 = foldHitScratch[2]!;
+    }
     if (nearest === -2) break;
     let knownTurns: number | undefined;
     if (nearest < 0) {
       const mx: number = middle.x - cx;
       const my: number = middle.y - cy;
       const mz: number = middle.z - cz;
-      const bestMiss: number = foldHitScratch[0]!;
       const turns: number =
-        mx * mx + my * my + mz * mz < bestMiss * (1 - 1e-12)
+        mx * mx + my * my + mz * mz < best * (1 - 1e-12)
           ? middle.turns
           : windLoftSolid(query, cx, cy, cz);
       if (turns <= 0) break;
       knownTurns = turns;
       nearest = nearestLoftTriangle(query, cx, cy, cz, Infinity, foldHitScratch);
       if (nearest < 0) break;
+      best = foldHitScratch[0]!;
+      s1 = foldHitScratch[1]!;
+      s2 = foldHitScratch[2]!;
     }
     query.hint = nearest;
     if (step === 0 && hintSlot !== undefined) hintSlot[0] = nearest;
-    const best: number = foldHitScratch[0]!;
-    const s1: number = foldHitScratch[1]!;
-    const s2: number = foldHitScratch[2]!;
     const w0: number = 1 - s1 - s2;
     const v0: number = triangles[3 * nearest]!;
     const v1: number = triangles[3 * nearest + 1]!;

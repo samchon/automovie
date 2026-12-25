@@ -4,11 +4,12 @@ import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { enterLoftFrame } from "./enterLoftFrame";
+import { finishLoftSolidReading } from "./finishLoftSolidReading";
 import { isSameLoftFrame } from "./isSameLoftFrame";
 import { leaveLoftFrame } from "./leaveLoftFrame";
 import { measureLoftFold } from "./measureLoftFold";
+import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
 import { readLoftComposition } from "./readLoftComposition";
-import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
 import { turnLoftFrame } from "./turnLoftFrame";
 
@@ -203,46 +204,133 @@ function settleSkin(
       folds: new Float64Array(count),
     };
   }
-  const joinWindSlot: Float64Array = new Float64Array(2);
-  const others: readonly IBeside[] = Array.from({ length: count }, (_, v): IBeside => {
-    const [x, y, z] = leaveLoftFrame(frame, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
-    const [nx, ny, nz] = turnLoftFrame(frame, normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
-    const isCut = (by: readonly ILoftComposition[]): boolean => by.some((cut) => (readLoftComposition(cut, x, y, z, 1e-6)?.distance ?? 1) < 0);
-    const bare: boolean = cutters.length > 0 && isCut(cutters);
-    let best: IBeside | null = null;
-    let fold: number = 0;
+  const JOIN_PACKET: number = 16;
+  const chunkX: Float64Array = new Float64Array(JOIN_PACKET);
+  const chunkY: Float64Array = new Float64Array(JOIN_PACKET);
+  const chunkZ: Float64Array = new Float64Array(JOIN_PACKET);
+  const chunkNX: Float64Array = new Float64Array(JOIN_PACKET);
+  const chunkNY: Float64Array = new Float64Array(JOIN_PACKET);
+  const chunkNZ: Float64Array = new Float64Array(JOIN_PACKET);
+  const chunkBare: Uint8Array = new Uint8Array(JOIN_PACKET);
+  const chunkBest: (IBeside | null)[] = new Array<IBeside | null>(JOIN_PACKET);
+  const chunkFold: Float64Array = new Float64Array(JOIN_PACKET);
+  const pktSlot: Int32Array = new Int32Array(JOIN_PACKET);
+  const pktX: Float64Array = new Float64Array(JOIN_PACKET);
+  const pktY: Float64Array = new Float64Array(JOIN_PACKET);
+  const pktZ: Float64Array = new Float64Array(JOIN_PACKET);
+  const pktLimit: Float64Array = new Float64Array(JOIN_PACKET);
+  const pktNearest: Int32Array = new Int32Array(JOIN_PACKET);
+  const pktBest: Float64Array = new Float64Array(JOIN_PACKET);
+  const pktS1: Float64Array = new Float64Array(JOIN_PACKET);
+  const pktS2: Float64Array = new Float64Array(JOIN_PACKET);
+
+  const others: IBeside[] = new Array<IBeside>(count);
+  for (let vBase: number = 0; vBase < count; vBase += JOIN_PACKET) {
+    const chunkLen: number = Math.min(JOIN_PACKET, count - vBase);
+    for (let k: number = 0; k < chunkLen; ++k) {
+      const v: number = vBase + k;
+      const [x, y, z] = leaveLoftFrame(frame, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
+      const [nx, ny, nz] = turnLoftFrame(frame, normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
+      chunkX[k] = x;
+      chunkY[k] = y;
+      chunkZ[k] = z;
+      chunkNX[k] = nx;
+      chunkNY[k] = ny;
+      chunkNZ[k] = nz;
+      chunkBare[k] =
+        cutters.length > 0 &&
+        cutters.some((cut) => (readLoftComposition(cut, x, y, z, 1e-6)?.distance ?? 1) < 0)
+          ? 1
+          : 0;
+      chunkBest[k] = null;
+      chunkFold[k] = 0;
+    }
     for (let j: number = 0; j < nearJoins.length; ++j) {
       const { other, query, box, cell, width, cuts } = nearJoins[j]!;
-      // Beyond the round of the join and one cell nothing depends on the distance.
-      const limit: number = best ? best.far / best.cell * cell : Math.max(cell, width);
-      const reach: number = Math.max(0, limit) + other.solid.rise;
-      if (
-        x < box[0] - reach ||
-        x > box[3] + reach ||
-        y < box[1] - reach ||
-        y > box[4] + reach ||
-        z < box[2] - reach ||
-        z > box[5] + reach
-      )
-        continue;
-      joinWindSlot[1] = -1;
-      const reading: ILoftSolidReading | null = readLoftSolid(
-        query, ...enterLoftFrame(other.frame, x, y, z), limit, joinWindSlot,
+      let pktCount: number = 0;
+      for (let k: number = 0; k < chunkLen; ++k) {
+        const best: IBeside | null = chunkBest[k]!;
+        const limit: number = best ? best.far / best.cell * cell : Math.max(cell, width);
+        const reach: number = Math.max(0, limit) + other.solid.rise;
+        const x: number = chunkX[k]!;
+        const y: number = chunkY[k]!;
+        const z: number = chunkZ[k]!;
+        if (
+          x < box[0] - reach ||
+          x > box[3] + reach ||
+          y < box[1] - reach ||
+          y > box[4] + reach ||
+          z < box[2] - reach ||
+          z > box[5] + reach
+        )
+          continue;
+        const [lx, ly, lz] = enterLoftFrame(other.frame, x, y, z);
+        pktSlot[pktCount] = k;
+        pktX[pktCount] = lx;
+        pktY[pktCount] = ly;
+        pktZ[pktCount] = lz;
+        pktLimit[pktCount] = limit;
+        ++pktCount;
+      }
+      if (pktCount === 0) continue;
+      nearestLoftTrianglePacket(
+        query,
+        pktX,
+        pktY,
+        pktZ,
+        pktLimit,
+        pktCount,
+        pktNearest,
+        pktBest,
+        pktS1,
+        pktS2,
       );
-      if (joinWindSlot[1]! >= 0) query.hint = joinWindSlot[1]!;
-      // A solid taken away here cannot bury or join this skin; a cut on this part still drops its join width.
-      if (reading && reading.distance < limit) {
-        if (cuts.length > 0 && isCut(cuts)) continue;
-        const joinWidth: number = bare ? 0 : width;
-        if (Math.abs(reading.distance) < joinWidth) fold = Math.max(fold, joinWidth);
-        const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
-        // Skins facing each other outside or at tangency do not trace one skin.
-        if (reading.distance < -1e-6 * cell || nx * ox + ny * oy + nz * oz > 0)
-          best = { far: reading.distance, cell, width: joinWidth, fold };
+      for (let p: number = 0; p < pktCount; ++p) {
+        const k: number = pktSlot[p]!;
+        const nearest: number = pktNearest[p]!;
+        if (nearest >= 0) query.hint = nearest;
+        const reading: ILoftSolidReading | null = finishLoftSolidReading(
+          query,
+          pktX[p]!,
+          pktY[p]!,
+          pktZ[p]!,
+          nearest,
+          pktBest[p]!,
+          pktS1[p]!,
+          pktS2[p]!,
+        );
+        const limit: number = pktLimit[p]!;
+        if (reading && reading.distance < limit) {
+          const x: number = chunkX[k]!;
+          const y: number = chunkY[k]!;
+          const z: number = chunkZ[k]!;
+          if (
+            cuts.length > 0 &&
+            cuts.some((cut) => (readLoftComposition(cut, x, y, z, 1e-6)?.distance ?? 1) < 0)
+          )
+            continue;
+          const joinWidth: number = chunkBare[k] === 1 ? 0 : width;
+          if (Math.abs(reading.distance) < joinWidth && joinWidth > chunkFold[k]!)
+            chunkFold[k] = joinWidth;
+          const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
+          if (
+            reading.distance < -1e-6 * cell ||
+            chunkNX[k]! * ox + chunkNY[k]! * oy + chunkNZ[k]! * oz > 0
+          )
+            chunkBest[k] = { far: reading.distance, cell, width: joinWidth, fold: chunkFold[k]! };
+        }
       }
     }
-    return best ? { ...best, fold } : fold > 0 ? { ...baseOpen, fold } : baseOpen;
-  });
+    for (let k: number = 0; k < chunkLen; ++k) {
+      const best: IBeside | null = chunkBest[k]!;
+      const fold: number = chunkFold[k]!;
+      others[vBase + k] = best
+        ? { ...best, fold }
+        : fold > 0
+          ? { ...baseOpen, fold }
+          : baseOpen;
+    }
+  }
   // The points that close the ends are the first and the last vertex.
   const last: number = charts[2 * (count - 1)]! - 1;
   const [start, end] = [!period && others[0]!.far < 0, !period && others[count - 1]!.far < 0];
@@ -269,12 +357,65 @@ function settleSkin(
   const ends: IWays = from((v) => closing[v]!);
   // The radius of a fold grows along the skin no faster than the way, so the width of a join has no step.
   const foldHint: Int32Array = new Int32Array(1).fill(-1);
-  const rooms: Float64Array = measureWays(links, (v) => {
+  const foldRadii: Float64Array = new Float64Array(count).fill(Infinity);
+  const FOLD_PACKET: number = 8;
+  const fVerts: Int32Array = new Int32Array(FOLD_PACKET);
+  const fX: Float64Array = new Float64Array(FOLD_PACKET);
+  const fY: Float64Array = new Float64Array(FOLD_PACKET);
+  const fZ: Float64Array = new Float64Array(FOLD_PACKET);
+  const fLimit: Float64Array = new Float64Array(FOLD_PACKET);
+  const fNearest: Int32Array = new Int32Array(FOLD_PACKET);
+  const fBest: Float64Array = new Float64Array(FOLD_PACKET);
+  const fS1: Float64Array = new Float64Array(FOLD_PACKET);
+  const fS2: Float64Array = new Float64Array(FOLD_PACKET);
+  const foldPart: { readonly solid: ILoftSolid; readonly root: number; hint?: number } = {
+    solid,
+    root: 0,
+  };
+  let fCount: number = 0;
+  const flushFoldPacket = (): void => {
+    if (fCount === 0) return;
+    if (foldHint[0]! >= 0) foldPart.hint = foldHint[0]!;
+    nearestLoftTrianglePacket(
+      foldPart,
+      fX,
+      fY,
+      fZ,
+      fLimit,
+      fCount,
+      fNearest,
+      fBest,
+      fS1,
+      fS2,
+    );
+    for (let i: number = 0; i < fCount; ++i) {
+      const v: number = fVerts[i]!;
+      const lim: number = fLimit[i]!;
+      const r: number = measureLoftFold(solid, v, lim, foldHint, {
+        nearest: fNearest[i]!,
+        best: fBest[i]!,
+        s1: fS1[i]!,
+        s2: fS2[i]!,
+      });
+      if (r < lim) foldRadii[v] = r;
+    }
+    fCount = 0;
+  };
+  for (let v: number = 0; v < count; ++v) {
     const { fold } = others[v]!;
-    if (closing[v] || !(fold > 0)) return Infinity;
-    const radius: number = measureLoftFold(solid, v, 2 * fold, foldHint);
-    return radius < 2 * fold ? radius : Infinity;
-  }).ways;
+    if (closing[v] || !(fold > 0)) continue;
+    const lim: number = 2 * fold;
+    const o: number = 3 * v;
+    fVerts[fCount] = v;
+    fX[fCount] = positions[o]! + lim * normals[o]!;
+    fY[fCount] = positions[o + 1]! + lim * normals[o + 1]!;
+    fZ[fCount] = positions[o + 2]! + lim * normals[o + 2]!;
+    fLimit[fCount] = lim;
+    ++fCount;
+    if (fCount === FOLD_PACKET) flushFoldPacket();
+  }
+  flushFoldPacket();
+  const rooms: Float64Array = measureWays(links, (v) => foldRadii[v]!).ways;
   // A round narrower than one cell is an edge to the mesh.
   const folds: Float64Array = rooms.map((room, v) => 1 / Math.max(others[v]!.cell, room / 2));
   const ease = (t: number): number => (t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t));
