@@ -36,16 +36,12 @@ export function prepareHolds(
       ({ points, rigid }) => points.length === 0 && rigid === leaves[0].rigid,
     );
   }
-  /** Whether something that is moved here turns an end. That of a common mass keeps the axes of the world. */
+  /** Whether something that is moved here turns an end. That of a common mass or aligned frame keeps no turned carrier. */
   function isTurned(end: ILooseEnd): boolean {
     const { made, mover } = end;
     if (!made) return mover < 0;
-    if (made.rule.axes === "all")
+    if (made.rule.axes === "all" || made.rule.axes === "always")
       return made.members.some(({ end, weight }) => weight > 0 && isTurned(end));
-    if (made.rule.axes === "always")
-      return made.members.some(({ end }) => isTurned(end));
-    if (made.rule.axes === "second")
-      return made.members[1] !== undefined && isTurned(made.members[1].end);
     return made.rule.axes === "first" &&
       leavesOf(end, true).some(({ mover }) => mover < 0);
   }
