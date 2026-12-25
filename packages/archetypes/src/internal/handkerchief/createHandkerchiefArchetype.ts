@@ -11,6 +11,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { HANDKERCHIEF_COLOR } from "./HANDKERCHIEF_COLOR";
 import { HANDKERCHIEF_UNITS } from "./HANDKERCHIEF_UNITS";
@@ -128,7 +129,7 @@ export function createHandkerchiefArchetype(
       family: "handkerchief",
       units: HANDKERCHIEF_UNITS,
       seed,
-      // The square's one side is both sizes the law that drapes a panel reads.
+      // The square's one side fixes both width and length of the flat panel.
       fixed: { ...fixed, width: sideLength, length: sideLength },
       bands: {},
       limits: authoredLimits(HANDKERCHIEF_UNITS, {
@@ -168,23 +169,22 @@ interface ICloth {
 /** The whole square as one limp part, which is held where it is gathered. */
 function declarePanel(
   color: string,
-  sheet: NonNullable<AutoMovieArchetypeHandkerchief.IParams["sheet"]>,
+  sheet: ITextilePanel.Sheet,
 ): ICloth {
+  const panel: ITextilePanel<Dimension>["part"] = {
+    id: "panel",
+    shape: {
+      type: "box",
+      width: quantity<Dimension>("width"),
+      height: quantity<Dimension>("thickness"),
+      depth: quantity<Dimension>("length"),
+    },
+    color,
+    surface: "fabric",
+    ...sheetOf(sheet, "z", ["middlePinch"]),
+  };
   return {
-    parts: [
-      {
-        id: "panel",
-        shape: {
-          type: "box",
-          width: quantity<Dimension>("width"),
-          height: quantity<Dimension>("thickness"),
-          depth: quantity<Dimension>("length"),
-        },
-        color,
-        surface: "fabric",
-        ...sheetOf(sheet, "z", ["middlePinch"]),
-      },
-    ],
+    parts: [panel],
     connections: [
       { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],

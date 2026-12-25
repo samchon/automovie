@@ -19,10 +19,9 @@ export namespace AutoMovieArchetypeBlanket {
    * Declare a blanket lying flat on the floor, its width along `X` and length
    * along `Z`, its top edge toward `-Z` and its left side toward `+X`.
    *
-   * The declaration holds the flat rest form. The textile law of a performance
-   * folds and drapes it: it reads the part `panel` and the dimensions `width`,
-   * `length`, `thickness` and `arealMass`, and the performance states the
-   * stiffness, the particles and what holds them.
+   * With a measured `sheet`, `panel` declares `yields` (`IAutoMovieModelYieldSheet`),
+   * and the compiler reads the limp sheet from that declaration, its solid and
+   * its areal mass. Without `sheet`, the panel is stiff.
    *
    * @param params Source location, required `kind`, optional scene ID and the
    *   authored measurements.

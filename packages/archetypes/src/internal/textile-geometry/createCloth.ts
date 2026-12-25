@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { touching } from "../contact-surfaces/touching";
+import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { CLOTH_COLORS } from "./CLOTH_COLORS";
 import { CLOTH_UNITS } from "./CLOTH_UNITS";
@@ -64,44 +65,52 @@ export function createCloth(
     },
     choices: { model: { value: model, options: { towel: {}, sheet: {}, flag: {} } } },
   };
-  if (params.model !== "flag") return {
-    type: "model",
-    location,
-    id,
-    name,
-    draw,
-    parts: [
-      {
-        id: "panel",
-        shape: { type: "box", width, height: thickness, depth: length },
-        color: params.color ?? CLOTH_COLORS[params.model],
-        ...sheetOf(params.sheet, "z", [CORNERS[0].id]),
+  if (params.model !== "flag") {
+    const panel: ITextilePanel<AutoMovieArchetypeCloth.Dimension>["part"] = {
+      id: "panel",
+      shape: { type: "box", width, height: thickness, depth: length },
+      color: params.color ?? CLOTH_COLORS[params.model],
+      ...sheetOf(params.sheet, "z", [CORNERS[0].id]),
+    };
+    return {
+      type: "model",
+      location,
+      id,
+      name,
+      draw,
+      parts: [panel],
+      connections: [
+        { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
+      ],
+      sites: touching(CORNERS.map(({ id: corner, x, z, out }) => ({
+        id: corner,
+        symmetry: "none" as const,
+        at: {
+          part: "panel",
+          align: { x, y: "max" as const, z },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: out, y: 0, z: 0 } },
+        },
+        aperture: thickness,
+      }))),
+      physics: {
+        massPer: { squareMetre: arealMass, part: "panel", across: "y" },
+        material: "fabric",
       },
-    ],
-    connections: [
-      { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
-    ],
-    sites: touching(CORNERS.map(({ id: corner, x, z, out }) => ({
-      id: corner,
-      symmetry: "none" as const,
-      at: {
-        part: "panel",
-        align: { x, y: "max" as const, z },
-        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: out, y: 0, z: 0 } },
-      },
-      aperture: thickness,
-    }))),
-    physics: {
-      massPer: { squareMetre: arealMass, part: "panel", across: "y" },
-      material: "fabric",
-    },
-  };
+    };
+  }
 
   const colors = { ...FLAG_COLORS, ...params.colors };
   const staffLength = { dimension: "staffLength" } as const;
   const staffDiameter = { dimension: "staffDiameter" } as const;
   const clear = { operator: "-", left: staffLength, right: width } as const;
   const radius = { operator: "*", left: 0.5, right: staffDiameter } as const;
+  const flagPanel: ITextilePanel<AutoMovieArchetypeCloth.Dimension>["part"] = {
+    id: "panel",
+    shape: { type: "box", width, height: thickness, depth: length },
+    color: colors.cloth,
+    massPer: { squareMetre: arealMass, across: "y" },
+    ...sheetOf(params.sheet, "z", ["hoist"]),
+  };
   return {
     type: "model",
     location,
@@ -120,13 +129,7 @@ export function createCloth(
         },
         color: colors.staff,
       },
-      {
-        id: "panel",
-        shape: { type: "box", width, height: thickness, depth: length },
-        color: colors.cloth,
-        massPer: { squareMetre: arealMass, across: "y" },
-        ...sheetOf(params.sheet, "z", ["hoist"]),
-      },
+      flagPanel,
     ],
     connections: [
       {

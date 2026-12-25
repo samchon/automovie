@@ -8,6 +8,7 @@ import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BLANKET_BUILD } from "./BLANKET_BUILD";
 import { BLANKET_COLORS } from "./BLANKET_COLORS";
@@ -67,42 +68,39 @@ export function createBlanketArchetype(
     },
     aperture: mul(build.edge, thickness),
   });
+  const panel: ITextilePanel<Dimension>["part"] = {
+    id: "panel",
+    shape: {
+      type: "convex",
+      points: rims.flatMap((rim) =>
+        SIDES.flatMap((x) =>
+          SIDES.flatMap((y) =>
+            SIDES.map((z) => ({
+              x: mul(
+                x,
+                sub(mul<Dimension>(0.5, width), mul(rim.inset, thickness)),
+              ),
+              y: mul<Dimension>(y * rim.up, thickness),
+              z: mul(
+                z,
+                sub(mul<Dimension>(0.5, length), mul(rim.inset, thickness)),
+              ),
+            })),
+          ),
+        ),
+      ),
+    },
+    massPer: { squareMetre: { dimension: "arealMass" }, across: "y" },
+    color: params.color ?? BLANKET_COLORS[params.kind],
+    ...sheetOf(params.sheet, "z", ["topEdge"]),
+  };
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "blanket",
     name: params.kind,
     draw: drawBlanket(params, build, seed),
-    parts: [
-      {
-        // One solid of the stated size and weight, which every kind shares. The
-        // law that drapes a textile reads the frame of this part.
-        id: "panel",
-        shape: {
-          type: "convex",
-          points: rims.flatMap((rim) =>
-            SIDES.flatMap((x) =>
-              SIDES.flatMap((y) =>
-                SIDES.map((z) => ({
-                  x: mul(
-                    x,
-                    sub(mul<Dimension>(0.5, width), mul(rim.inset, thickness)),
-                  ),
-                  y: mul<Dimension>(y * rim.up, thickness),
-                  z: mul(
-                    z,
-                    sub(mul<Dimension>(0.5, length), mul(rim.inset, thickness)),
-                  ),
-                })),
-              ),
-            ),
-          ),
-        },
-        massPer: { squareMetre: { dimension: "arealMass" }, across: "y" },
-        color: params.color ?? BLANKET_COLORS[params.kind],
-        ...sheetOf(params.sheet, "z", ["topEdge"]),
-      },
-    ],
+    parts: [panel],
     connections: [
       { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],
