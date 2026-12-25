@@ -19,7 +19,7 @@ import { walkUp } from "./walkUp";
  *
  * @param roots The numbering, by `numberUnknowns`.
  * @param holders What each body is fixed to, or `null`.
- * @reference humanoid-path-planner/hpp-constraints 04a7055d `src/explicit/input-configurations.hh` lines 49-75, `relPoseConfVariables` (BSD-2-Clause), method. That function leaves out the joint of the second frame, which it computes. Here both ends count with their own joints.
+ * @reference [hpp-constraints](https://github.com/humanoid-path-planner/hpp-constraints): relative-pose configuration variable grouping.
  */
 export function findWays(
   staging: IAutoMovieResolvedStaging,

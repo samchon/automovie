@@ -12,7 +12,7 @@ import { trackTurns } from "./trackTurns";
  * length, the cells are halved until its slope hardly changes in them. Slopes of 0 were
  * refused before, so the halving ends.
  *
- * @reference TOPP-RA 8a2a9252, python/toppra/interpolator.py, `propose_gridpoints`: at least 100 places, and more where the way asks for them. Departure: even cells between the knots and turning places of the curves, halved by the change of a slope.
+ * @reference [TOPP-RA](https://github.com/hungpham2511/toppra): adaptive timing grid refined where path slopes turn.
  */
 export function timingGrid(
   tracks: readonly ITimingTrack[],

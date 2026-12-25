@@ -16,7 +16,7 @@ import { settleRows } from "./settleRows";
  * The first rank is tried as if it could be kept. That is the answer of least
  * squares when it can, and it costs no round for the softness.
  *
- * @reference darnstrom/daqp 23adf78c95d9 `src/hierarchical.c` `daqp_hiqp` (MIT).
+ * @reference [DAQP](https://github.com/darnstrom/daqp): hierarchical quadratic programming driver.
  */
 export function solveRanks(
   props: AutoMovieKinematicsRankedProgram.IProps,

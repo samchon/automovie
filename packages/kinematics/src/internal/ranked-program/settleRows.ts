@@ -11,9 +11,7 @@ import { enterRow } from "./enterRow";
  * against the length with which the row came, because a row that repeats a
  * stronger one leaves rounding alone.
  *
- * @reference darnstrom/daqp 23adf78c95d9 `src/hierarchical.c`
- * `daqp_hq_eliminate` and `daqp_hq_reflect` (MIT). There the rest is measured
- * against its own length.
+ * @reference [DAQP](https://github.com/darnstrom/daqp): Householder elimination and reflection across hierarchical ranks.
  */
 export function settleRows(state: IRankedState): void {
   const { rows, least, most, given, status, held, vector, size, columns, reflections } = state;

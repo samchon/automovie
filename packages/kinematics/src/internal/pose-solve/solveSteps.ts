@@ -22,14 +22,11 @@ import { stepRanks } from "./stepRanks";
  * stronger one, a second one brings that back before the pose is judged. Where the program has
  * no answer, the best pose so far is given and the problem tells why.
  *
- * It follows the trust region of MuJoCo and of Momentum in the way the box changes. The step
- * that restores is the correction of second order of R. Fletcher, "Second order corrections
- * for non-differentiable optimization", 1982, which is known by its rule and was not opened.
+ * The trust-region box adapts with step progress, and a second-order restoring step brings
+ * higher-rank constraints back before a trial pose is judged.
  *
- * @reference google-deepmind/mujoco da8449a12f4ced1b41fbb8418b863ef437037957 (Apache-2.0),
- * `python/mujoco/minimize.py`, `least_squares`: the method.
- * @reference facebookresearch/momentum fbe46119a0150c419b0bc2ec9f1769049b00a0a5 (MIT),
- * `momentum/solver/trust_region_qr.cpp`: the method.
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): trust-region least-squares step control.
+ * @reference [Momentum](https://github.com/facebookresearch/momentum): trust-region QR solver step acceptance.
  */
 export function solveSteps(
   problem: IPoseProblem,

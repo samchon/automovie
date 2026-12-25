@@ -10,7 +10,7 @@ import { squareAt } from "./squareAt";
  * Every limit is a linear bound on squared rates, so each mix of two profiles that keep
  * it keeps it too. The seconds fall as the share of the fast one grows.
  *
- * @reference TOPP-RA 8a2a9252, python/toppra/algorithm/reachabilitybased/desired_duration_algorithm.py: a longer duration by mixing the fast and the slow profile. Departure: the share by bisection.
+ * @reference [TOPP-RA](https://github.com/hungpham2511/toppra): blending fast and slow path profiles to reach a target duration.
  */
 export function mixProfiles(
   fast: ITimingProfile,

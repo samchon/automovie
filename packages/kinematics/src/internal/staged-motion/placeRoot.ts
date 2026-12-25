@@ -23,9 +23,7 @@ import type { IRootState } from "./IRootState";
  *
  * @param place Where the first of the three numbers of the place lies in the values.
  * @param attitude Where the first of the four numbers of the attitude lies.
- * @reference Drake `a09e1934` (BSD-3-Clause), `common/trajectories/piecewise_quaternion.cc`,
- *   `ComputeAngularVelocity`: turning speed from a quaternion and its rate, as a method.
- *   The formula here also holds for a quaternion that is not of length 1.
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): angular velocity from a quaternion and its time derivative.
  */
 export function placeRoot(
   values: Float64Array,

@@ -10,9 +10,7 @@ const RADIAN: number = Math.PI / 180;
  *
  * What carries a link that came off moves it no more, so its columns are 0.
  *
- * @reference Pinocchio b4a22836a550cc3f76d9706bcc15d42ee7c9835e (BSD-2-Clause),
- * `include/pinocchio/src/algorithm/jacobian.hxx`, `translateJointJacobian`: the shared
- * columns are moved to the origin of the asked link.
+ * @reference [Pinocchio](https://github.com/stack-of-tasks/pinocchio): translating joint Jacobian columns to a link origin.
  */
 export function writeDerivative(
   rig: IAutoMovieResolvedRig,

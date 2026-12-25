@@ -11,9 +11,7 @@ import { leastDistance } from "./leastDistance";
  *
  * @returns Whether a miss was found to its last digit (`"exact"`), none needed
  * that (`"met"`), or the rounds were used up.
- * @reference darnstrom/daqp 23adf78c95d9 `src/hierarchical.c`
- * `daqp_hq_proximal` (MIT). All rows with one value enter at once, and the
- * softness is taken out however small the miss is.
+ * @reference [DAQP](https://github.com/darnstrom/daqp): proximal hierarchical rank solve.
  */
 export function serveRank(
   state: IRankedState,

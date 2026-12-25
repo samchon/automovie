@@ -12,9 +12,7 @@ import { massBodies } from "./massBodies";
  * motion: the links on which they stand, those that hold these bodies, and whole bodies
  * where a common mass or a surface is asked.
  *
- * @reference ozz-animation `744eb9d9` (MIT), `src/animation/runtime/local_to_model_job.cc`,
- *   `LocalToModelJob::Run` 61-105: a part of a tree is brought up to date alone. Only the
- *   method is taken, from the asked links towards the root.
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): partial-tree evaluation limited to requested link chains.
  */
 export function markChains(
   motion: IAutoMovieStagedMotion,

@@ -66,15 +66,8 @@ import { writeClipStatements } from "./writeClipStatements";
  * What cannot be read of the request is left out first, so the steps meet only names that
  * exist. Each finding is told at the place that the entry had in the request.
  *
- * @reference vrm-c/UniVRM@0c9d3359e661
- *   Packages/VRM10/Runtime/ControlRig/Vrm10Retarget.cs lines 15 to 19, MIT. One factor on
- *   the displacement of the root. No code is taken.
- * @reference amazon-far/holosoma@e71feb771f4c
- *   src/holosoma_retargeting/holosoma_retargeting/src/interaction_mesh_retargeter.py,
- *   Apache-2.0. Touches are conditions above the carried pose. No code is taken.
- * @reference Alexander and Jayes, Journal of Zoology 201 (1983), pages 135 to 152. Equal
- *   Froude numbers, by which the time of a movement grows with the root of its size.
- *   Known from the abstract.
+ * @reference [UniVRM](https://github.com/vrm-c/UniVRM): uniform scale factor on root displacement.
+ * @reference [Holosoma](https://github.com/amazon-far/holosoma): contact conditions layered above the transferred pose.
  */
 export function fitClip(
   stated: AutoMovieKinematicsClipFitting.IProps,

@@ -15,9 +15,7 @@ const DEGREE: number = 180 / Math.PI;
  * `Ra^T (pb - pa)` and changes by `Ra^T (vb - va - wa x (pb - pa))`. The turn is the
  * rotation vector `r` of `Ra^T Rb` and changes by `J^-1(r) Ra^T (wb - wa)`.
  *
- * @reference mink b47eee4e5b30c3d0c692553b99bc1b2b8417f3ed (Apache-2.0),
- * `src/mink/tasks/relative_frame_task.py`: the method, two frames as six rows with the
- * inverse left Jacobian of the turn between them.
+ * @reference [mink](https://github.com/kevinzakka/mink): six-row relative frame residual with inverse left Jacobian.
  *
  * @param asked What is asked of the three components of the turn, degrees, or `null`.
  */

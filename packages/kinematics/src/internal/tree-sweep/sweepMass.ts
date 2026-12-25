@@ -24,10 +24,7 @@ const POINT: IAutoMovieRigMass = {
  * on it, about the root's origin. One freedom then moves that mass as one rigid part, so
  * its momentum is one product.
  *
- * @reference Pinocchio b4a22836a550cc3f76d9706bcc15d42ee7c9835e (BSD-2-Clause),
- * `include/pinocchio/src/algorithm/center-of-mass.hxx`,
- * `JacobianCenterOfMassBackwardStep`, and `centroidal.hxx`, `CcrbaBackwardStep`: the
- * inward sums and one column of momentum for each freedom.
+ * @reference [Pinocchio](https://github.com/stack-of-tasks/pinocchio): backward center-of-mass and centroidal momentum sweeps.
  *
  * Where nothing weighs anything the links count alike, as points at their origins, so that the
  * centre has a place. The mass and the momentum are 0 then.

@@ -20,8 +20,7 @@ import { stagedFinding } from "./stagedFinding";
  * The findings stand in the order of the motion. A rule that needs a member that
  * another rule has refused is left out, so one fault gives one finding.
  *
- * @reference animgraph `f2f8fb5a` (MIT or Apache-2.0): a stored form is tested as a
- *   whole before anything plays it. Only the method is taken.
+ * @reference [animgraph](https://github.com/animgraph/animgraph): whole-graph validation of stored motion before playback.
  */
 export function checkStagedMotion(
   motion: IAutoMovieStagedMotion,

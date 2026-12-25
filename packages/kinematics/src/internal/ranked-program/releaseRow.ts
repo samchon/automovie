@@ -8,8 +8,7 @@ import { RANKED_LIMITS } from "./RANKED_LIMITS";
  * @param toward The multipliers to go to, or a direction without an end.
  * @param endless Whether `toward` is such a direction.
  * @returns Whether a row stood in the way.
- * @reference darnstrom/daqp 23adf78c95d9 `src/auxiliary.c`
- * `daqp_remove_blocking` (MIT). Rows that are held are passed over.
+ * @reference [DAQP](https://github.com/darnstrom/daqp): removing a blocking constraint from the active set.
  */
 export function releaseRow(
   state: IRankedState,

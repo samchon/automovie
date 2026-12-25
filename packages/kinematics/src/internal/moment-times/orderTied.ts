@@ -11,9 +11,10 @@ import type {
  * that is listed first stays first.
  *
  * @param props.listed Numbers of moments, each as often as it is named.
- * @returns Places in the list, in the order of time.
+ * Disjoint sets of tied moments are maintained as rooted parent trees whose edges carry
+ * exact time offsets to each set's root.
  *
- * @reference R. E. Tarjan, "Efficiency of a Good But Not Linear Set Union Algorithm", J. ACM 22, 1975, 215-225, https://doi.org/10.1145/321879.321884, cited from general knowledge, not opened: sets as trees with one root. Departure: each step to the root holds seconds, and trees are not balanced.
+ * @returns Places in the list, in the order of time.
  */
 export function orderTied(props: {
   readonly moments: readonly IAutoMovieResolvedMoment[];

@@ -11,9 +11,7 @@ import { releaseRow } from "./releaseRow";
  *
  * @returns `"met"`, `"none"` when the rows contradict each other, or `"rounds"`
  * when the changes are used up or bring no progress.
- * @reference darnstrom/daqp 23adf78c95d9 `src/daqp.c` `daqp_ldp` and
- * `src/auxiliary.c` `daqp_compute_CSP`, `daqp_compute_primal_and_fval`,
- * `daqp_add_infeasible` (MIT).
+ * @reference [DAQP](https://github.com/darnstrom/daqp): dual active-set least-distance programming step.
  */
 export function leastDistance(
   state: IRankedState,

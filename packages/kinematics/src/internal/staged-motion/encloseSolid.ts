@@ -30,13 +30,8 @@ const CUBIC_CHANGE: number = 1 / 12;
  *
  * @param rates Bounds of the derivatives of the link's frame over the section, or `null`
  *   when it has no length.
- * @reference Drake `a09e1934` (BSD-3-Clause), `common/trajectories/bezier_curve.cc`,
- *   `CalcDerivativePoints` 183-195: a polynomial and its derivatives lie in the hull of
- *   their control values. Only the method is taken.
- * @reference HPP, hpp-core `bc815168` (BSD-2-Clause),
- *   `src/continuous-validation/solid-solid-collision.cc`: the greatest speed of a point
- *   from the rates of the joints and the lengths behind them. Only the method is taken,
- *   with derivatives up to the fourth.
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): bounding polynomial derivatives by their Bezier control hull.
+ * @reference [hpp-core](https://github.com/humanoid-path-planner/hpp-core): upper speed bound on solid points from joint rates and lever arms.
  */
 export function encloseSolid(
   size: ISolidSize,

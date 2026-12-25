@@ -15,7 +15,6 @@ import { easedThirds } from "./easedThirds";
  * differ by a rounding of the search.
  *
  * @param peak Share at which it is fastest, above 0 and below 1.
- * @reference T. Flash, N. Hogan, "The coordination of arm movements: an experimentally confirmed mathematical model", Journal of Neuroscience 5(7), 1985, 1688-1703, https://doi.org/10.1523/JNEUROSCI.05-07-01688.1985, read in its abstract alone: the cost, the square of the change of acceleration integrated over the entire movement. Departure: three pieces of constant third derivative and a stated peak in place of one polynomial of degree 5.
  */
 export function easedStep(peak: number): IEasedStep {
   const early: number = Math.min(peak, 1 - peak);

@@ -33,8 +33,7 @@ import { wholeBody } from "./wholeBody";
  * The balance of a body that something bears reads its whole mass, with all that it
  * carries. So it needs every joint but those whose turning could not be told in the centre.
  *
- * @reference LLVM 18.1.8 `llvm/lib/Transforms/Scalar/ADCE.cpp`, `initialize` and
- *   `markLiveInstructions`: dead until a root reaches it.
+ * @reference [LLVM](https://github.com/llvm/llvm-project): root-driven liveness marking for dead-work elimination.
  */
 export function traceMotionDemand(
   { staging, reads, outputs }: AutoMovieKinematicsMotionDemand.IProps,

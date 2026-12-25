@@ -24,10 +24,7 @@ import { carrySpin } from "./carrySpin";
  * With unit numbers `q` of an attitude its turning velocity changes by twice the vector part
  * of `q'' q*`, and `turn` bounds twice the length of `q''` and of `q'` squared.
  *
- * @reference Pinocchio `b4a22836` (BSD-2-Clause),
- *   `include/pinocchio/src/algorithm/kinematics.hxx`, `ForwardKinematicSecondStep`
- *   190-242: one pass that carries derivatives of higher order. Only the order of the pass
- *   is taken, with bounds in the place of vectors.
+ * @reference [Pinocchio](https://github.com/stack-of-tasks/pinocchio): forward kinematic pass propagating higher-order derivative bounds.
  */
 export function boundLinks(
   chain: readonly IBoundChain[],

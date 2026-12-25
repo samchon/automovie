@@ -1,8 +1,8 @@
 import type { IAutoMovieTolerance } from "@automovie/interface";
 
 /**
- * What is taken where a staging or a request states no tolerance above 0: a millimetre, the angle
- * by which a point at 0.6 m from its joint moves as far, and a millisecond.
+ * What is taken where a staging or a request states no tolerance above 0: a millimetre, a tenth of
+ * a degree, and a millisecond.
  */
 export const ASSUMED_TOLERANCE: Readonly<Pick<IAutoMovieTolerance, "distance" | "angle" | "time">> = {
   distance: 0.001,

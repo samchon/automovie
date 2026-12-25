@@ -21,7 +21,7 @@ import { straightProfile } from "./straightProfile";
  * end meet, or that of the limit when it is lower.
  *
  * @param unit Slope of the curve that is named when a way is too short.
- * @reference Ruckig 14c9814f, src/ruckig/position_second_step1.cpp, `time_acc0` and `time_none`: the profile with and without a stretch at full speed. Departure: written over the way in place of the time, with unequal gain and braking.
+ * @reference [Ruckig](https://github.com/pantor/ruckig): trapezoidal and triangular acceleration-limited speed profiles.
  */
 export function fastStraight(
   along: readonly AutoMovieKinematicsPathTiming.ITrack[],

@@ -20,9 +20,7 @@ import { placeRoot } from "./placeRoot";
  * The begin of the motion is read from the right and its end from the left, whatever was
  * asked, because nothing lies on the other side.
  *
- * @reference ozz-animation `744eb9d9` (MIT), `src/animation/runtime/sampling_job.cc`,
- *   `UpdateCache`: a sample is a function of its time. The memory of the last sample that
- *   saves its search is not taken, so nothing is kept between two readings.
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): stateless time-indexed pose sampling.
  */
 export function playMoment(
   playback: IPlayback,

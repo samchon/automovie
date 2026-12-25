@@ -29,11 +29,7 @@ const RADIAN: number = Math.PI / 180;
  * A link that came off is placed as the root is, by its own frame. What hangs on it
  * follows it by the same joints.
  *
- * @reference Pinocchio b4a22836a550cc3f76d9706bcc15d42ee7c9835e (BSD-2-Clause),
- * `include/pinocchio/src/algorithm/kinematics.hxx`, `ForwardKinematicFirstStep`, and
- * `jacobian.hxx`, `JointJacobiansForwardStep`: one pass from parent to child, and one
- * column for each freedom that all links share. Its classes for each kind of joint are
- * replaced by axes in order and a ball in its own swing and twist.
+ * @reference [Pinocchio](https://github.com/stack-of-tasks/pinocchio): forward kinematic sweep and joint Jacobian assembly.
  *
  * @param skip Links that nobody reads, 1 for each, or `null` when all are read. Every
  *   parent of a link that is read has to be read too.

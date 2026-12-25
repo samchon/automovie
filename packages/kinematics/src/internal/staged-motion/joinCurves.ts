@@ -16,11 +16,8 @@ import { unrollCurve } from "./unrollCurve";
  * written out, because one curve has one number of passes.
  *
  * @param parts The parts by their begin, without a gap. None reaches into a neighbour.
- * @reference Drake `a09e1934` (BSD-3-Clause), `common/trajectories/piecewise_quaternion.cc`,
- *   `Initialize` 58-81: the sign of each quaternion follows from the one before it. Only
- *   the method is taken.
- * @reference ozz-animation `744eb9d9` (MIT), `src/animation/offline/decimate.h`,
- *   `Decimate`: a run of equal values is stored once, here without a tolerance.
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): quaternion sign continuity across consecutive pieces.
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): collapsing constant runs of curve pieces.
  */
 export function joinCurves(
   parts: readonly ICurvePart[],

@@ -33,8 +33,8 @@ import { turnAbout } from "./turnAbout";
  *
  * A base that moves the chain and brings the end near its ground gives the place instead.
  *
- * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `ContinuousStepGenerator.calculateNextFootstepPose2D`: the next place of a foot is the frame of the body composed with the rest place of the foot. The method alone, no code. Departure: any carrier and any number of ends, and the middle of the contact in place of its begin.
- * @reference unicycle-footstep-planner dbfb496c (BSD-3-Clause), `src/UnicycleFoot.cpp`, `getFootPositionFromUnicycle`: the same along a curved way.
+ * @reference [IHMC open robotics software](https://github.com/ihmcrobotics/ihmc-open-robotics-software): next contact placement composed from carrier frame and rest offset.
+ * @reference [unicycle-footstep-planner](https://github.com/robotology/unicycle-footstep-planner): contact placement along a curved path.
  *
  * @param at The stated second, or `null` for the middle.
  * @param near Metres from the ground within which a base decides.

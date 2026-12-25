@@ -8,7 +8,7 @@ import type { IMomentGroups } from "./IMomentGroups";
  * does not grow without end. Its second is that of the first member, and the last group has
  * the second of the end. The order of the moments' numbers changes nothing.
  *
- * @reference IHMC open-robotics-software 4d2cfccb, BipedContactSequenceTools.java, `collapseTransitionEvents`: transitions within an epsilon become one, and one phase lies between two neighbours. The method alone, no code. Departure: measured from the first member of a group.
+ * @reference [IHMC open robotics software](https://github.com/ihmcrobotics/ihmc-open-robotics-software): collapsing nearby transition moments into one cut.
  *
  * @param seconds The second of each moment. Not a number for one that never comes. One that lies outside of the staging is in no group.
  * @param nearest Seconds from which on two moments are two cuts.

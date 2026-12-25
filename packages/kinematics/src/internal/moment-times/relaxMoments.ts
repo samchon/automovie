@@ -14,7 +14,7 @@ import { closedRing } from "./closedRing";
  * @param giving What every edge gives way for each unit of its share.
  * @param times Seconds, raised in place.
  * @param slack Seconds by which an edge may be short.
- * @reference SciPy e29dcb65, scipy/sparse/csgraph/_shortest_path.pyx, `_bellman_ford_directed` and `johnson`: repeated relaxation from a start of zero for every vertex, and predecessors that show a ring. Departure: longest ways, edges in two orders of their vertices, and a search for a ring after each double sweep.
+ * @reference [SciPy](https://github.com/scipy/scipy): Bellman-Ford relaxation and predecessor cycle detection.
  */
 export function relaxMoments(
   leaving: readonly (readonly IMomentEdge[])[],

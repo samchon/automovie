@@ -2,9 +2,7 @@
  * Thresholds of the ranked program. They compare scaled rows and hold no length
  * and no angle.
  *
- * @reference darnstrom/daqp 23adf78c95d9 `include/constants.h` and
- * `src/hierarchical.c` (MIT). `exact`, `missed` and the measure of `implied` are
- * not from there: an answer is wanted to 1e-9.
+ * @reference [DAQP](https://github.com/darnstrom/daqp): active-set solver tolerances and hierarchical rank thresholds.
  */
 export const RANKED_LIMITS = {
   /** Violation of a scaled row that lets it enter. */

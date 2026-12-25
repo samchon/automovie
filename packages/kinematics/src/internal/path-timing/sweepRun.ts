@@ -22,7 +22,7 @@ import { timingGrid } from "./timingGrid";
  * reached within all limits. The sweep forward takes the greatest of them at each step,
  * and for the slowest pace the least.
  *
- * @reference TOPP-RA 8a2a9252, cpp/src/toppra/algorithm/toppra.cpp, and H. Pham, Q.-C. Pham, IEEE Transactions on Robotics 34(3), 2018, arXiv:1707.07239: controllable ranges backward and greedy steps forward. Departure: each range by clipping a polygon of the two squared rates of a cell.
+ * @reference [TOPP-RA](https://github.com/hungpham2511/toppra): backward controllable rate intervals and forward greedy pass.
  */
 export function sweepRun(
   tracks: readonly ITimingTrack[],

@@ -17,7 +17,7 @@ import { jerkRamp } from "./jerkRamp";
  * the stretch. A ramp that gains `d` goes further than `d` to 3/2 over the root of the
  * limit of its change, which bounds the search.
  *
- * @reference Ruckig 14c9814f, src/ruckig/position_third_step1.cpp, `time_all_vel`, `time_acc0_acc1`, `time_all_single_step`: gain to one speed, that speed, and loss of it. Departure: the speed between the ramps by bisection of the way they go, with unequal gain and braking, and without a way back.
+ * @reference [Ruckig](https://github.com/pantor/ruckig): jerk-limited acceleration, cruise, and braking timing profile.
  */
 export function fastJerkCourse(
   limits: IStraightLimits,
