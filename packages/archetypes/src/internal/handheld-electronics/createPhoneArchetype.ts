@@ -19,7 +19,7 @@ export function createPhoneArchetype(
   return declarePhone(
     {
       type: "model",
-      location: params.location,
+      ...(params.location === undefined ? {} : { location: params.location }),
       id: params.id ?? "device",
       draw: drawHandheldDevice<AutoMovieArchetypePhone.Dimension>("phone", HANDHELD_DEVICE_UNITS, PHONE_MODELS, params, seed),
     },

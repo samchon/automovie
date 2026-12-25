@@ -55,7 +55,7 @@ export function declareTable(
   const support: ISupport = declareSupport(form.support, colors);
   return {
     type: "model",
-    location,
+    ...(location === undefined ? {} : { location }),
     id,
     name: form.name,
     draw,

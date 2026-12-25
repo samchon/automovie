@@ -114,7 +114,7 @@ export function declareDrinkware(
   return {
     type: "model",
     id: params.id ?? "drinkware",
-    location: params.location,
+    ...(params.location === undefined ? {} : { location: params.location }),
     name: form.name,
     draw,
     parts: [
