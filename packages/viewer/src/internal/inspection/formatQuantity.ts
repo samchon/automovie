@@ -67,20 +67,12 @@ function readPageLanguage(): string {
     : document.documentElement.lang || "en";
 }
 
-const FORMATS: Map<string, Intl.NumberFormat> = new Map();
-
-/** The number format of a language, opened once. */
+/** The number format of a language, without a sign between the thousands. */
 function open(
   locale: string,
   options: Intl.NumberFormatOptions,
 ): Intl.NumberFormat {
-  const key: string = `${locale} ${JSON.stringify(options)}`;
-  let format: Intl.NumberFormat | undefined = FORMATS.get(key);
-  if (format === undefined) {
-    format = new Intl.NumberFormat(locale, { ...options, useGrouping: false });
-    FORMATS.set(key, format);
-  }
-  return format;
+  return new Intl.NumberFormat(locale, { ...options, useGrouping: false });
 }
 
 function join(text: string, unit: string | undefined): string {
