@@ -80,3 +80,19 @@ test("a side has its own crowns and a lost tooth keeps the places of the others"
   assert.equal(tooth(own, "lower.left.canine").crown.missing, true);
   assert.deepEqual(tooth(own, "lower.left.firstPremolar").neck, tooth(usual, "lower.left.firstPremolar").neck);
 });
+
+test("a deciduous dentition builds 20 primary teeth without premolars", (): void => {
+  const primary: IAutoMovieHumanOralAnatomy = mouth({ set: "deciduous" });
+  assert.equal(primary.teeth.length, 20);
+  assert.equal(primary.teeth.some(({ crown }) => crown.kind === "premolar"), false);
+  assert.ok(tooth(primary, "upper.left.firstMolar").neck[2] < tooth(mouth(), "upper.left.firstMolar").neck[2]);
+});
+
+test("a stated upper lip thickness sets the upper incisors that far behind the labrale", (): void => {
+  const thin: IAutoMovieHumanOralAnatomy = mouth({ upperLipThickness: 8 });
+  const thick: IAutoMovieHumanOralAnatomy = mouth({ upperLipThickness: 16 });
+  const shift: number =
+    tooth(thin, "upper.right.centralIncisor").neck[0] -
+    tooth(thick, "upper.right.centralIncisor").neck[0];
+  assert.ok(Math.abs(shift - 8) < 0.05, String(shift));
+});
