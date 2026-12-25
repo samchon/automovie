@@ -1,5 +1,6 @@
 import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
 import type {
+  AutoMovieHumanJointName,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
@@ -32,7 +33,7 @@ export function registeredSkinJoints(
     bindings.set(bone, {
       joint: bone,
       pivot: (row?.part === "UpperLid" || row?.part === "LowerLid") && row.parent !== null
-        ? row.parent
+        ? (row.parent as AutoMovieHumanJointName)
         : ancestor.pivot,
       inverseBind: R.inverse(R.bone(entry)),
     });
