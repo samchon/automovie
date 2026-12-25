@@ -55,6 +55,33 @@ export function writeWave(
       (sum, { amplitude }, index) => sum + Math.abs(amplitude) * bend((whole * (index + 1)) / least.least, first / least.least, second / least.least, third / least.least),
       0,
     );
+    // When a single constant-period span covers an exact whole number of periods (>= 2),
+    // emit one period and encode the rest via `repeats`.
+    if (periods.times.length === 2 && first === 0) {
+      const period: number = periods.coefficients[0]!;
+      const cycles: number = seconds / period;
+      const wholeCycles: number = Math.round(cycles);
+      if (wholeCycles >= 2 && Math.abs(cycles - wholeCycles) <= 1e-9) {
+        const countOne: number = countPieces(period, fourth, tolerance);
+        if (times.length + countOne > MOST_PIECES) return times.length + countOne;
+        let [value, rate]: readonly [number, number] = read(0, period);
+        for (let step: number = 1; step <= countOne; ++step) {
+          const [u, before]: readonly [number, number] = [
+            (period * step) / countOne,
+            (period * (step - 1)) / countOne,
+          ];
+          const next: readonly [number, number] = read(u / period, period);
+          writeCubicPiece(cubic, 0, u - before, value, rate, next[0], next[1]);
+          coefficients.push(...cubic);
+          times.push(step === countOne ? begin + period : begin + u);
+          [value, rate] = next;
+        }
+        return {
+          ...scalarPieces(times, coefficients),
+          repeats: { count: wholeCycles, rise: Float64Array.of(0) },
+        };
+      }
+    }
     const count: number = Math.max(
       countPieces(seconds, fourth, tolerance),
       Math.ceil((seconds * first) / least.least),

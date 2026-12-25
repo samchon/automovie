@@ -5,6 +5,7 @@ import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 import { countPieces } from "./countPieces";
 import { joinKnots } from "./joinKnots";
 import { scalarPieces } from "./scalarPieces";
+import { unrollPieces } from "./unrollPieces";
 
 /**
  * Multiply two curves of one number that cover the same seconds.
@@ -16,10 +17,40 @@ import { scalarPieces } from "./scalarPieces";
  * @returns The product, or the number of pieces where it takes more than a curve may have.
  */
 export function multiplyPieces(
-  a: IAutoMovieStagedCurve,
-  b: IAutoMovieStagedCurve,
+  rawA: IAutoMovieStagedCurve,
+  rawB: IAutoMovieStagedCurve,
   tolerance: number,
 ): IAutoMovieStagedCurve | number {
+  const isConstant = (curve: IAutoMovieStagedCurve): boolean =>
+    curve.repeats === undefined &&
+    curve.times.length === 2 &&
+    curve.coefficients[1] === 0 &&
+    curve.coefficients[2] === 0 &&
+    curve.coefficients[3] === 0;
+  if (rawA.repeats !== undefined && isConstant(rawB)) {
+    const scale: number = rawB.coefficients[0]!;
+    return {
+      ...rawA,
+      coefficients: rawA.coefficients.map((v) => v * scale),
+      repeats: {
+        count: rawA.repeats.count,
+        rise: rawA.repeats.rise.map((v) => v * scale),
+      },
+    };
+  }
+  if (rawB.repeats !== undefined && isConstant(rawA)) {
+    const scale: number = rawA.coefficients[0]!;
+    return {
+      ...rawB,
+      coefficients: rawB.coefficients.map((v) => v * scale),
+      repeats: {
+        count: rawB.repeats.count,
+        rise: rawB.repeats.rise.map((v) => v * scale),
+      },
+    };
+  }
+  const a: IAutoMovieStagedCurve = unrollPieces(rawA);
+  const b: IAutoMovieStagedCurve = unrollPieces(rawB);
   const { cubicRange, cubicRate, cubicValue, restartCubicPiece, writeCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const knots: readonly number[] = joinKnots(
     [a.times, b.times],

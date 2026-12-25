@@ -1,7 +1,7 @@
 /**
  * Width at which the search for a share or a lead ends, as a share of its whole.
  *
- * It is some 500 roundings of a number near 1, so the search ends before both of its ends
- * round to one, and what is left is far below anything that a movement shows.
+ * Tight enough to stay orders of magnitude below visible motion tolerances while
+ * converging in a handful of safeguarded secant steps.
  */
-export const FINEST = 1e-13;
+export const FINEST = 1e-8;

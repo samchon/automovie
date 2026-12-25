@@ -68,6 +68,7 @@ export function solveSpan(
     before: readonly ISolvedKnot[] = [],
   ): IAutoMovieStagingResult<readonly ISolvedKnot[]> => {
     const { pieces } = movement;
+    const movementLocks: readonly ILocked[] = movement.locks ?? holdLocks(timed, pieces);
     const solids: ReturnType<typeof solidsAt> = solidsAt(
       timed,
       pieces,
@@ -158,6 +159,7 @@ export function solveSpan(
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,
         solids,
+        locks: movementLocks,
         ...(target === undefined || near === null ? {} : { guess: target.knot.pose, near }),
       });
       if (!knot.success) return knot;
@@ -204,7 +206,7 @@ export function solveSpan(
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */
   function solveFirst(): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
-    const locked: readonly ILocked[] = holdLocks(timed, below.pieces).filter(
+    const locked: readonly ILocked[] = (below.locks ?? holdLocks(timed, below.pieces)).filter(
       (one) =>
         span.unknowns.some(
           ({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate),

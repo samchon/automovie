@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
+import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IContactSpan } from "./IContactSpan";
@@ -66,6 +67,7 @@ export function placeContacts(
     if (place) settle(row, { place, heading: Number.NaN });
     return place === null;
   });
+  const reachCache: Map<string, AutoMovieKinematicsReach.IReach | null> = new Map();
   for (const row of open) {
     const findings: StagedFinding[] = [];
     const span: IContactSpan = row.spans[0]!;
@@ -73,7 +75,7 @@ export function placeContacts(
     const beside: readonly IStandingContact[] = held
       .filter((one) => (one.span.from < row.to && row.from < one.span.to) || (one.span.from === row.from && one.span.to === row.to))
       .map(({ standing }) => standing);
-    settle(row, placeContact(props, span, beside, findings));
+    settle(row, placeContact(props, span, beside, findings, reachCache));
     told.push(...findings.map((one) => [span.statement, one] as const));
   }
   return answerWith(

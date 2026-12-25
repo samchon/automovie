@@ -64,7 +64,7 @@ export function correctSpans(
       timed,
       step,
       checked,
-      holdLocks(timed, movement.pieces),
+      movement.locks ?? holdLocks(timed, movement.pieces),
     );
     const plan: ReturnType<typeof planSpans> = planSpans(
       works,
@@ -119,13 +119,15 @@ export function correctSpans(
         next[index] = taken;
         continue;
       }
-      const below: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-        ...from,
-        corrections: [
-          ...start.corrections,
-          ...correctionsOf(next.filter((one) => one !== work)),
-        ],
-      });
+      const otherCorrections: readonly IAutoMovieResolvedPieces[] = correctionsOf(
+        next.filter((one) => one !== work),
+      );
+      const below: IAutoMovieStagingResult<IMovement> = otherCorrections.length === 0
+        ? { success: true, value: start }
+        : playMovement(timed, {
+            ...from,
+            corrections: [...start.corrections, ...otherCorrections],
+          });
       if (!below.success) return stop(below, work);
       const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(
         timed,

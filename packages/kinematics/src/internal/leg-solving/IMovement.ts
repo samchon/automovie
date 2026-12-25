@@ -7,6 +7,7 @@ import type {
 import type { IKeptGap } from "../edge-passing/IKeptGap";
 import type { IAddedLayer } from "../frame-adding/IAddedLayer";
 import type { IMovedFrame } from "../frame-adding/IMovedFrame";
+import type { ILocked } from "../joint-keeping/ILocked";
 import type { IOutside } from "../outside-influence/IOutside";
 import type { ILaidRun } from "../piece-joining/ILaidRun";
 import type { IMadeMovement } from "./IMadeMovement";
@@ -98,6 +99,9 @@ export interface IMovement {
    * laid.
    */
   readonly made?: IMadeMovement;
+
+  /** Cached locked-joint values read from `pieces`. */
+  readonly locks?: readonly ILocked[];
 }
 export namespace IMovement {
   /** A time in which the root of one body follows its own curves. */

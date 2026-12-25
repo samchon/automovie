@@ -8,6 +8,7 @@ import { layRolling } from "../contact-resting/layRolling";
 import type { IAddedLayer } from "../frame-adding/IAddedLayer";
 import { layAdded } from "../frame-adding/layAdded";
 import { endReleases } from "../joint-keeping/endReleases";
+import { holdLocks } from "../joint-keeping/holdLocks";
 import { keepLocks } from "../joint-keeping/keepLocks";
 import { keepRanges } from "../joint-keeping/keepRanges";
 import { layJoints } from "../loose-running/layJoints";
@@ -164,6 +165,7 @@ export function playMovement(
       ...movement,
       added,
       pieces: rolled.value.pieces,
+      locks: holdLocks(timed, rolled.value.pieces),
       slips: rolled.value.findings,
       made: {
         of,

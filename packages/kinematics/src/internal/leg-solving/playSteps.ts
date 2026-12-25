@@ -173,21 +173,81 @@ export function playSteps(
   if (first.type === "again") return first;
   if (first.loaded === null) return first.close();
   const { loads } = first.played.movement.outside;
-  const second: IPassed | IRetimed = playAll({
-    ...begin,
-    movement: {
-      ...begin.movement,
-      outside: { ...begin.movement.outside, loads },
-    },
-  });
+  // Scope the second load-replay pass strictly to steps transitively coupled to `first.loaded.bodies`.
+  const coupledBodies: Set<number> = new Set(first.loaded.bodies);
+  const coupledSteps: Set<number> = new Set();
+  const stepBodies = (step: number): readonly number[] => [
+    ...timed.steps[step]!.stretches.map(({ body }) => body),
+    ...timed.steps[step]!.runs.flatMap(({ request }) =>
+      Array.from(bodiesOfRequest(timed.requests[request]!)),
+    ),
+  ];
+  let grew: boolean = true;
+  while (grew) {
+    grew = false;
+    for (let step: number = 0; step < timed.steps.length; ++step) {
+      if (coupledSteps.has(step)) continue;
+      const own: readonly number[] = stepBodies(step);
+      if (own.some((body) => coupledBodies.has(body))) {
+        coupledSteps.add(step);
+        for (const body of own) coupledBodies.add(body);
+        grew = true;
+      }
+    }
+  }
+  const secondMovement: IMovement = coupledSteps.size === timed.steps.length
+    ? { ...begin.movement, outside: { ...begin.movement.outside, loads } }
+    : valueOrBefore(
+        timed.passes,
+        [],
+        playMovement(timed, {
+          ...begin.movement,
+          stated: begin.movement.stated.map((piece) =>
+            coupledBodies.has(piece.body)
+              ? piece
+              : first.played.movement.stated.find((one) => one.body === piece.body) ?? piece,
+          ),
+          led: [
+            ...begin.movement.led.filter(({ body }) => coupledBodies.has(body)),
+            ...first.played.movement.led.filter(({ body }) => !coupledBodies.has(body)),
+          ],
+          taken: [
+            ...begin.movement.taken.filter(({ body }) => coupledBodies.has(body)),
+            ...first.played.movement.taken.filter(({ body }) => !coupledBodies.has(body)),
+          ],
+          corrections: [
+            ...begin.movement.corrections.filter(({ body }) => coupledBodies.has(body)),
+            ...first.played.movement.corrections.filter(({ body }) => !coupledBodies.has(body)),
+          ],
+          raised: [
+            ...begin.movement.raised.filter(({ body }) => coupledBodies.has(body)),
+            ...first.played.movement.raised.filter(({ body }) => !coupledBodies.has(body)),
+          ],
+          masses: first.played.movement.masses.filter(({ bodies }) =>
+            bodies.every((body) => !coupledBodies.has(body)),
+          ),
+          runs: first.played.movement.runs.filter(({ run }) =>
+            run.pieces.every(({ body }) => !coupledBodies.has(body)),
+          ),
+          outside: { ...begin.movement.outside, loads },
+        }),
+        { ...begin.movement, outside: { ...begin.movement.outside, loads } },
+      );
+  const second: IPassed | IRetimed = playAll(
+    { ...begin, movement: secondMovement },
+    coupledSteps.size === timed.steps.length ? null : coupledSteps,
+  );
   if (second.type === "again") return second;
   const [one, other] = [first, second].map(({ played }) =>
     scoreMovement(timed.staging, played.checked),
   );
   return (compareScores(one!, other!) < 0 ? first : second).close();
 
-  /** Play all steps from their begin. */
-  function playAll(from: IBegin): IPassed | IRetimed {
+  /** Play all steps from their begin, optionally skipping steps outside `onlySteps`. */
+  function playAll(
+    from: IBegin,
+    onlySteps: ReadonlySet<number> | null = null,
+  ): IPassed | IRetimed {
     let { timed, begun, movement } = from;
     let look: ILook | null = null;
     // What was found is told only of the movement that stays.
@@ -200,11 +260,12 @@ export function playSteps(
     const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
     const done: Set<number> = new Set(
       timed.steps.flatMap(({ stretches, runs }, step) =>
-        leg !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
+        (onlySteps !== null && !onlySteps.has(step)) ||
+        (leg !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
           { request },
         ) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((
           body,
-        ) => leg.bodies.has(body))
+        ) => leg.bodies.has(body)))
           ? [step]
           : [],
       ),
@@ -278,6 +339,24 @@ export function playSteps(
         boundApproaches(timed, led.movement, targets, plans),
         [],
       );
+      // Time flights immediately once target poses exist, before liftOverEdges/leadAround, so retiming never wastes edge passes.
+      const flights: ReturnType<typeof timeFlights> = solve === null
+        ? { success: true, value: [] }
+        : timeFlights(timed, led.movement.pieces, step);
+      findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
+      const settled: IRetiming = madeOr(
+        step,
+        settleSeconds(
+          timed,
+          state,
+          step,
+          led.movement.pieces,
+          [...bounds, ...flights.value],
+          solve,
+        ),
+        { next: null, rounds: [] },
+      );
+      if (settled.next !== null) return settled.next;
       const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(
         timed,
         led.movement,
@@ -300,24 +379,6 @@ export function playSteps(
         leadAround(timed, lifted, step, []),
         lifted,
       );
-      // At seconds that stand no flight can ask for others.
-      const flights: ReturnType<typeof timeFlights> = solve === null
-        ? { success: true, value: [] }
-        : timeFlights(timed, around.pieces, step);
-      findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
-      const settled: IRetiming = madeOr(
-        step,
-        settleSeconds(
-          timed,
-          state,
-          step,
-          around.pieces,
-          [...bounds, ...flights.value],
-          solve,
-        ),
-        { next: null, rounds: [] },
-      );
-      if (settled.next !== null) return settled.next;
       // Without its corrections a step plays the ways through its targets.
       const corrected: IStepEnd | IRetimed = madeOr<IStepEnd | IRetimed>(
         step,

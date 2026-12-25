@@ -1,11 +1,9 @@
-import {
-  AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
+import { solveBracket } from "./solveBracket";
 
 /**
  * Write the step of a peak as three cubics over the share of its time.
@@ -30,9 +28,11 @@ export function prepareUnitStep(peak: number): IUnitStep {
   const piece: number = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4, times[2]! - times[1]!) < LEAST_DONE
     ? 2
     : 1;
-  const low: number = times[piece]! + AutoMovieGeometryMath.bracketedBisection(
-    (u) => AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * piece, u) < LEAST_DONE,
-    0, times[piece + 1]! - times[piece]!, FINEST,
+  const low: number = times[piece]! + solveBracket(
+    (u) => AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * piece, u) - LEAST_DONE,
+    0,
+    times[piece + 1]! - times[piece]!,
+    FINEST,
   );
   return { peak, times, coefficients, low };
 }

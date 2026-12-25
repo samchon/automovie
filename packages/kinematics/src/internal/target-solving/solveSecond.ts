@@ -65,6 +65,8 @@ export function solveSecond(
     readonly rates?: IRateBound;
     /** Tells which solids are kept apart in the movement. Absent, it is asked for this second alone. */
     readonly solids?: ReturnType<typeof solidsAt>;
+    /** Cached locked-joint values for `pieces`. Absent, computed from `pieces`. */
+    readonly locks?: readonly ILocked[];
     /** The side whose rates alone are asked, for what counts on it. Absent, the pose of the second is solved. */
     readonly rated?: AutoMovieCompilerSide;
   },
@@ -139,7 +141,7 @@ export function solveSecond(
       ? read(second, side)
       : { success: true, value: props.near };
   if (!there.success) return there;
-  const locked: readonly ILocked[] = holdLocks(timed, pieces).filter(
+  const locked: readonly ILocked[] = (props.locks ?? holdLocks(timed, pieces)).filter(
     ({ interval: { start, end } }) => (rated === "right"
       ? start <= second && second < end
       : start < second && second <= end),

@@ -18,6 +18,9 @@ const HALVINGS: number = 3;
 /** Least distance of a new second from both sides, as a share of the time between them. */
 const ROOM: number = 1 / 4;
 
+/** Least relative worst-miss drop required to justify another halving round. */
+const PROGRESS: number = 0.05;
+
 /**
  * Divide the times between solved seconds in which something is still missed.
  *
@@ -48,6 +51,15 @@ export function halveSpan(
       work.span.interval.end,
     ]),
   ];
+  let worstMiss: number = 0;
+  for (const violation of violations) {
+    if (violation.remains.value > worstMiss) worstMiss = violation.remains.value;
+  }
+  const stalled: boolean =
+    work.worstMiss !== undefined &&
+    work.halved.length > 0 &&
+    worstMiss > 0 &&
+    worstMiss >= (1 - PROGRESS) * work.worstMiss;
   const halved: IAutoMovieMotionInterval[] = [];
   const seconds: number[] = [];
   const ended: IAutoMovieStagingReportRound[] = [];
@@ -59,12 +71,12 @@ export function halveSpan(
     const divided: number = work.halved.filter(
       (one) => one.start <= start && end <= one.end,
     ).length;
-    if (divided >= HALVINGS) {
+    if (divided >= HALVINGS || stalled) {
       ended.push({
         work: "refinement",
         bodies: Array.from(violation.bodies, (body) => ids[body]!),
         interval: gap,
-        rounds: HALVINGS,
+        rounds: stalled ? Math.max(1, divided) : HALVINGS,
         remains: violation.remains,
       });
       continue;
@@ -83,6 +95,7 @@ export function halveSpan(
           ...work,
           halved: [...work.halved, ...halved],
           between: [...work.between, ...seconds].sort((a, b) => a - b),
+          worstMiss,
         },
     ended,
   };
