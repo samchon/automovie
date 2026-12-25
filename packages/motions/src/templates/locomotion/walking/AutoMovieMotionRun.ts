@@ -15,7 +15,7 @@ import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import type { sized } from "../../../internal/whole-body/sized";
-import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";

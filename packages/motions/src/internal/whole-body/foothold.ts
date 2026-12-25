@@ -3,7 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference,
 import { ZERO } from "../statement/ZERO";
 import { OPEN } from "../statement/OPEN";
 import { bounded } from "../statement/bounded";
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { facing } from "../statement/facing";
 import { held } from "../statement/held";
