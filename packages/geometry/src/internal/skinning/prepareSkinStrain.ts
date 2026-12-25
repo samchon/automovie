@@ -14,17 +14,13 @@ import { transportSkinFrame } from "./transportSkinFrame";
  * solve.
  *
  * References: O. Sorkine and M. Alexa, "As-Rigid-As-Possible Surface
- * Modeling", 2007, sections 2 and 3; libigl at fef4d6da, `arap.cpp` and
- * `cotmatrix.cpp`. The local rotations are replaced by the skin's own
+ * Modeling", 2007, sections 2 and 3. The local rotations are replaced by the skin's own
  * Jacobians, and an area term over the squared radius holds the result near
  * the driven surface.
  *
  * Offsets that a pose adds to the rest shape belong to the shape the surface is
  * fitted to, so the fit does not take them back. The stretch is still limited
  * against the rest shape itself.
- *
- * @reference [libigl](https://github.com/libigl/libigl): the rigid energy and its
- * cotangent weights
  */
 export function prepareSkinStrain(
   mesh: IAutoMovieMesh,

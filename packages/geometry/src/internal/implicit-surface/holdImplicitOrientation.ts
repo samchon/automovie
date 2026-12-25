@@ -7,8 +7,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  * Project each moving triangle onto its original posed plane. With edges
  * u, v, edge displacements p, q and n = u × v, the signed area is
  * proportional to n · ((u + t p) × (v + t q)) = c + b t + a t². Hold the
- * triangle at 80% of the first singularity, the step of libigl v2.5.0
- * flip_avoiding_line_search. Own: an area that would grow back, a > 0, does
+ * triangle at 80% of the first singularity. Own: an area that would grow back, a > 0, does
  * not count. The singularity would vanish at once where the area only just
  * misses zero, and the hold with it.
  *
@@ -28,8 +27,6 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  * turns is scaled down with its surroundings like the neighbours above, and a
  * common step ends the rare case that is left.
  *
- * @reference [libigl](https://github.com/libigl/libigl): the greatest step that turns
- * no triangle over
  * @param rest Rest positions, whose distances a pose does not change.
  * @param positions Posed positions before the push.
  * @param triangles The region's triangles.

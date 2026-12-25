@@ -13,10 +13,8 @@ import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
 import { installCut } from "../internal/garment-cut/installCut";
 import { nameGarmentPart } from "../internal/garment-cut/nameGarmentPart";
 import { placeGarmentSolids } from "../internal/garment-cut/placeGarmentSolids";
-import {
-  readGarmentSite,
-  resolveGarmentSite,
-} from "../internal/garment-cut/readGarmentSite";
+import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
+import { resolveGarmentSite } from "../internal/garment-cut/resolveGarmentSite";
 import { finishGarments } from "../internal/garment-finish/finishGarments";
 
 /** Flat garment construction shared with the dressing compiler. */

@@ -17,8 +17,6 @@ import { hypotBinary64 } from "../binary64/binary64Operations";
  * place evenly.
  *
  * Both meshes are one flat cloth, so a place has no distance from its triangle.
- *
- * @reference [Blender](https://github.com/blender/blender): a surface deformed by the weights of a cage triangle, the method alone
  */
 export function placeGarmentParticles(
   from: IAutoMovieGarmentTopology,

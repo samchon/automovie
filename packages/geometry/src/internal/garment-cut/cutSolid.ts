@@ -22,12 +22,18 @@ import { turnXYZ } from "../rotation/quaternion/turnXYZ";
  * @param tell Takes what of the shape could not be followed. The rest of it is built.
  */
 export function cutSolid(
-  { id, site, shape, offset, turn, mass, material }: IAutoMovieGarmentSolid,
+  { id, site, shape, offset, turn, mass, density, material }: IAutoMovieGarmentSolid,
   tell: (finding: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>) => void,
 ): IAutoMovieGarmentCut.ISolid {
   const built: ReturnType<typeof modelForms> = modelForms({ shape, physical: true });
   if (!built.success) built.errors.forEach(tell);
   if (!built.value?.length) throw new RangeError(`Solid ${id} has no shape`);
+  const volume: number = built.value.reduce((sum: number, form): number => sum + form.volume, 0);
+  const resolvedMass: number = mass !== undefined
+    ? (mass > 0 && mass < Infinity ? mass : 0)
+    : density !== undefined && density > 0 && density < Infinity
+      ? volume * density
+      : 0;
   const placed: IAutoMovieTransform = of({ x: 0, y: 0, z: 0, ...offset }, turnXYZ(turn ?? {}));
   const forms: IAutoMovieGarmentCut.ISolidForm[] = built.value.map(({ geometry, frame }) => ({
     geometry,
@@ -50,7 +56,7 @@ export function cutSolid(
   return {
     id,
     site,
-    mass,
+    mass: resolvedMass,
     ...(material && { material }),
     forms,
     line: [end(-1), end(1)],

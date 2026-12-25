@@ -463,3 +463,18 @@ test("an oval retains both terminal poles in one convex cell and the frame betwe
   assert.equal(Math.max(...heights), 2);
   assert.ok(Math.abs(Math.max(...form.cell.points.map((p) => p.x)) - 1) < 1e-12);
 });
+
+test("a walled extrusion with an empty holes array builds cleanly without a warning", (): void => {
+  const result = modelForms({
+    physical: true,
+    shape: {
+      type: "extrusion",
+      outer: [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }, { x: 0, y: 2 }],
+      holes: [],
+      wall: { thickness: 0.2 },
+      depth: 1,
+    },
+  });
+  assert.ok(result.success, JSON.stringify(result));
+  assert.ok(result.value.length > 0);
+});

@@ -358,6 +358,31 @@ test("a solid that cannot be had is told and left out, and the rest is cut", ():
   assert.deepEqual(result.value!.solids!.map(({ id, mass }) => [id, mass]), [["light", 0]]);
 });
 
+test("a solid derives its mass from bulk density and built shape volume, and reports missing or dual weight inputs", (): void => {
+  const cube = { type: "box", width: 0.02, height: 0.01, depth: 0.05 } as const;
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base,
+    sites: [{ type: "ledge", id: "edge", at: { type: "run", piece: "front", run: "right" } }],
+    solids: [
+      { id: "brass", site: "edge", shape: cube, density: 8500 },
+      { id: "neither", site: "edge", shape: cube },
+      { id: "both", site: "edge", shape: cube, mass: 0.05, density: 8500 },
+      { id: "zeroDensity", site: "edge", shape: cube, density: 0 },
+    ],
+  } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [
+    ["range", ["solids", 1, "mass"]],
+    ["range", ["solids", 2, "density"]],
+    ["range", ["solids", 3, "density"]],
+  ]);
+  const byId = new Map(result.value!.solids!.map((solid) => [solid.id, solid.mass]));
+  assert.ok(Math.abs(byId.get("brass")! - 0.02 * 0.01 * 0.05 * 8500) < 1e-12);
+  assert.equal(byId.get("neither"), 0);
+  assert.equal(byId.get("both"), 0.05);
+  assert.equal(byId.get("zeroDensity"), 0);
+});
+
 test("a site with stops moves with its solid to the last shut closure, and unknown stop closures are left out", (): void => {
   const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
     ...base,

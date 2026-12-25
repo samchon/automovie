@@ -37,9 +37,7 @@ import { readQuadric } from "./readQuadric";
  * @param indices Vertex triples of the faces.
  * @param error Largest distance of a source vertex from the surface, in the unit of the positions.
  * @returns Kept faces, in the source's vertices.
- * @reference meshoptimizer 67a14bf (MIT), `src/simplifier.cpp`, `meshopt_simplify`.
- * @reference libigl fef4d6da, `include/igl/edge_collapse_is_valid.cpp`: the link
- *   condition, read for its method alone.
+ * @reference [meshoptimizer](https://github.com/zeux/meshoptimizer): quadric error simplification
  */
 export function reduceMesh(
   positions: ArrayLike<number>,

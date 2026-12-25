@@ -74,7 +74,7 @@ export namespace IAutoMovieGeometryRealization {
   /**
    * Per-face display-grid tessellation budget, decoupling display
    * triangulation density from the analytic loft surface's knot and relief
-   * definition (after OpenCascade `BRepMesh_IncrementalMesh`).
+   * definition.
    */
   export interface IFaceGrid {
     /**

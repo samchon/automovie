@@ -435,8 +435,16 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           return;
         }
         if (!named("solid", at, solid.id, solids)) return;
-        if (solid.mass <= 0)
-          tell("range", [...at, "mass"], solid.mass, "A solid weighs something. It is drawn and weighs nothing.", "State its mass in kilograms.");
+        const hasMass: boolean = solid.mass !== undefined;
+        const hasDensity: boolean = solid.density !== undefined;
+        if (!hasMass && !hasDensity)
+          tell("range", [...at, "mass"], null, "A solid weighs something; state either its mass or its density. It is drawn and weighs nothing.", "State either mass in kilograms or density in kilograms per cubic metre.");
+        else if (hasMass && hasDensity)
+          tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid states either its mass or its density, not both. Its mass is used.", "Remove either mass or density.");
+        if (hasMass && !(solid.mass! > 0 && solid.mass! < Infinity))
+          tell("range", [...at, "mass"], solid.mass! > -Infinity && solid.mass! < Infinity ? solid.mass! : null, "A solid weighs something. It is drawn and weighs nothing.", "State its mass in kilograms.");
+        if (hasDensity && !(solid.density! > 0 && solid.density! < Infinity))
+          tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid's density is positive. It is drawn and weighs nothing.", "State its bulk density in kilograms per cubic metre.");
         solids.set(solid.id, cutSolid(solid, ({ segments, reason, fix }) =>
           tell("range", [...at, "shape", ...segments], null, reason, fix)));
       });

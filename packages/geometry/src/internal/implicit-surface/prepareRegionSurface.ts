@@ -12,19 +12,18 @@ import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
  * Derived from:
  * - Barill, Dickson, Schmidt, Levin & Jacobson (SIGGRAPH 2018), "Fast Winding
  *   Numbers for Soups and Clouds", ACM TOG 37(4); SideFX `UT_SolidAngle`
- *   (MIT License, `libigl/include/igl/FastWindingNumberForSoups.h` L6085-6119,
- *   L6487-7298), using Van Oosterom & Strackee (1983) exact leaf solid angles
+ *   (MIT License), using Van Oosterom & Strackee (1983) exact leaf solid angles
  *   and order-2 dipole/quadrupole/octupole Taylor expansions (`beta = 2.5`).
  * - Jacobson, Kavan & Sorkine-Hornung (SIGGRAPH 2013), "Robust Inside-Outside
  *   Segmentation using Generalized Winding Numbers" (`w = 0.5` harmonic
  *   minimal-surface closure across open cut rims without synthetic cap faces).
- * - Bullet GImpact `btGImpactBvh.cpp` (zlib) / FCL `BVH_model-inl.h`
- *   (BSD 3-Clause) bottom-up refitted static AABB hierarchy.
+ * - Bullet GImpact (zlib) / FCL (BSD 3-Clause) bottom-up refitted static AABB
+ *   hierarchy.
  *
- * @reference [libigl](https://github.com/libigl/libigl): the fast winding numbers of
- * its `UT_SolidAngle`
  * @reference [Bullet](https://github.com/bulletphysics/bullet3): the partial refit of a
  * box hierarchy
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the refitted box
+ * hierarchy
  */
 export function prepareRegionSurface(
   restPositions: ArrayLike<number>,
@@ -231,9 +230,6 @@ function pointBoxDist2(
 /**
  * Signed solid angle of outward-CCW triangle `(a, b, c)` seen from `q`
  * (Van Oosterom & Strackee 1983; SideFX `UTsignedSolidAngleTri`, MIT).
- *
- * @reference [libigl](https://github.com/libigl/libigl): the solid angle of a triangle,
- * `UTsignedSolidAngleTri`
  */
 function signedSolidAngleTriangle(
   vectors: Float64Array,
@@ -806,7 +802,7 @@ function prepareTriangleSurface(
           let m2zzx: number = fwn[lf + 24]! + fwn[rf + 24]!;
           let m2zzy: number = fwn[lf + 25]! + fwn[rf + 25]!;
           // Parallel-axis shift of child multipole moments to parent avgP
-          // (SideFX UT_SolidAngle L7061-7114).
+          // (SideFX UT_SolidAngle).
           for (let ci: number = 0; ci < 2; ++ci) {
             const cf: number = ci === 0 ? lf : rf;
             const dx: number = fwn[cf + 1]! - avgPx;

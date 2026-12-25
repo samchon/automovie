@@ -65,7 +65,7 @@ export function sectionLayout(
       corners: (scale) => sized(merged, scale),
     };
   }
-  if (holes)
+  if (holes?.length)
     tell?.("holes", "An extrusion has either a wall or holes; the holes are ignored");
   if (wall.thickness <= 0) throw new RangeError("A wall needs a positive thickness");
   const open: boolean = wall.open ?? false;

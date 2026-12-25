@@ -27,8 +27,6 @@ import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 /**
  * Lay the surface of a tube through its sections. The section of a joint lies in the plane that
  * halves the turn, which the sum of both unit directions gives for bars of any length.
- *
- * @reference [Blender](https://github.com/blender/blender): a joint's frame halfway through the turn, the method alone
  */
 export function skinTube(
   target: ISkinSurface,
