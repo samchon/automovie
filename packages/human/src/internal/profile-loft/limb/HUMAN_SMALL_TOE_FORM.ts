@@ -19,5 +19,5 @@ export const HUMAN_SMALL_TOE_FORM: IHumanLimbForm = {
     jointBack: { place: 2.36, direction: 90, height: 0.12, above: 0.46, below: 0.578, width: 67.2 },
     tipPad: { place: 2.718, direction: 270, height: 0.35, above: 0.285, below: 0.34, width: 67.2 },
   },
-  reach: { from: 0.78, root: 0.9, to: 3, depth: 0.1, band: { from: 0.8, to: 1.04 }, round: [{ from: 0.9, to: 0.78, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
+  reach: { from: 0.78, root: 0.9, to: 3, depth: 0.1, band: { from: 0.8, to: 1.25 }, round: [{ from: 0.9, to: 0.78, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
 };
