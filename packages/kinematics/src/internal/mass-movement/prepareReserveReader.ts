@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMovementPart } from "../least-work/IMovementPart";
 import type { IBearingReader } from "./IBearingReader";
 import type { IMassPart } from "./IMassPart";
@@ -25,6 +26,7 @@ import { listMovementParts } from "./listMovementParts";
 import { placeContactAt } from "./placeContactAt";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
+import { prepareBoundedFeasibility } from "./prepareBoundedFeasibility";
 import { readMassLoad } from "./readMassLoad";
 import { readBodyValues } from "./readBodyValues";
 import { readMassParts } from "./readMassParts";
@@ -66,11 +68,16 @@ export function prepareReserveReader(
     more.filter((curve) => !!curve),
     schedule.phases[phase]!.interval,
   );
+  const testFeasible = prepareBoundedFeasibility();
   const resting: IBearingReader | null = contacts.every(
     ({ moves, load, slides, passes }) => !moves && !load && !slides?.length && !passes,
   )
-    ? prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance)
+    ? prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance, testFeasible)
     : null;
+  let lastPlaced: {
+    readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];
+    readonly reader: IBearingReader;
+  } | null = null;
 
   let part: IMovementPart = parts[0]!;
   const weighAt = (
@@ -107,6 +114,7 @@ export function prepareReserveReader(
   const read = (
     second: number,
     side: AutoMovieCompilerSide,
+    exact: boolean = true,
   ): IAutoMovieStagingResult<number> => {
     const holds = ({ start, end }: IAutoMovieMotionInterval): boolean =>
       side === "right"
@@ -164,15 +172,81 @@ export function prepareReserveReader(
           V.subtract(moment, V.cross(V.subtract(vectorOf(at), centre), pushes));
       if (twist) moment = V.subtract(moment, vectorOf(twist));
     }
-    const bearing: IBearingReader = resting ??
-      prepareBearingReader(
-        contacts.map((contact) => placeContactAt(contact, part, second, from)),
-        gravity,
-        tolerance,
+    let bearing: IBearingReader;
+    if (resting !== null) {
+      bearing = resting;
+    } else {
+      const placed: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
+        (contact) => placeContactAt(contact, part, second, from),
       );
-    return bearing.read({ force, moment }, centre);
+      if (lastPlaced !== null && sameSupportContacts(lastPlaced.contacts, placed)) {
+        bearing = lastPlaced.reader;
+      } else {
+        bearing = prepareBearingReader(placed, gravity, tolerance, testFeasible);
+        lastPlaced = { contacts: placed, reader: bearing };
+      }
+    }
+    return bearing.read({ force, moment }, centre, exact);
   };
   return { success: true, value: { parts, read } };
+}
+
+function sameVector(a: Vector | null, b: Vector | null): boolean {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  return Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.z, b.z);
+}
+
+function sameVectors(
+  a: readonly Vector[] | null,
+  b: readonly Vector[] | null,
+): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i)
+    if (!sameVector(a[i]!, b[i]!)) return false;
+  return true;
+}
+
+function sameSupportContacts(
+  a: readonly AutoMovieKinematicsMassSupport.IContact[],
+  b: readonly AutoMovieKinematicsMassSupport.IContact[],
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    const ca = a[i]!;
+    const cb = b[i]!;
+    if (
+      ca.relation !== cb.relation ||
+      !Object.is(ca.friction, cb.friction) ||
+      !Object.is(ca.most, cb.most) ||
+      !Object.is(ca.pull, cb.pull) ||
+      !Object.is(ca.share, cb.share) ||
+      !Object.is(ca.force, cb.force) ||
+      !sameVector(ca.normal, cb.normal) ||
+      !sameVectors(ca.corners, cb.corners) ||
+      !sameVectors(ca.habit, cb.habit)
+    )
+      return false;
+    if ((ca.slides === undefined) !== (cb.slides === undefined)) return false;
+    if (
+      ca.slides !== undefined &&
+      cb.slides !== undefined &&
+      (!Object.is(ca.slides.friction, cb.slides.friction) ||
+        !sameVector(ca.slides.against, cb.slides.against))
+    )
+      return false;
+    if ((ca.passes === undefined) !== (cb.passes === undefined)) return false;
+    if (
+      ca.passes !== undefined &&
+      cb.passes !== undefined &&
+      (!Object.is(ca.passes.least, cb.passes.least) ||
+        !Object.is(ca.passes.most, cb.passes.most) ||
+        !sameVector(ca.passes.along, cb.passes.along))
+    )
+      return false;
+  }
+  return true;
 }
 
 /** What is asked, within one phase. */

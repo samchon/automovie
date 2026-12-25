@@ -240,6 +240,7 @@ function testGroup(
                 const reserve: IAutoMovieStagingResult<number> = read(
                   second,
                   side,
+                  false,
                 );
                 return reserve.success
                   ? weighRows(second, [

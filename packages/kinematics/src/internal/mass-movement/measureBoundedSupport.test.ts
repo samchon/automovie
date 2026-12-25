@@ -7,6 +7,8 @@ import { describe, test, vi } from "vitest";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import { measureBoundedSupport } from "./measureBoundedSupport";
+import { prepareBearingReader } from "./prepareBearingReader";
+import { prepareBoundedFeasibility } from "./prepareBoundedFeasibility";
 
 describe("measureBoundedSupport optimization and certification guards", (): void => {
   test("prepares Quadratic once per search and certifies rotated hexagon support sides", (): void => {
@@ -116,6 +118,86 @@ describe("measureBoundedSupport optimization and certification guards", (): void
     try {
       const stalled = measureBoundedSupport({ ...baseQuestion, force: { x: 0, y: 100, z: 0 } }, 1e-3);
       assert.equal(stalled, undefined);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("prepareBearingReader uses 0-LP plain-subset certificate, 1-LP reused feasibility, and exact negative fallback", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const weight = { force: { x: 0, y: 200, z: 0 }, moment: { x: 0, y: 0, z: 0 } };
+    const standContact = {
+      relation: 0,
+      corners: [
+        { x: -0.1, y: 0, z: -0.1 },
+        { x: 0.1, y: 0, z: -0.1 },
+        { x: 0.1, y: 0, z: 0.1 },
+        { x: -0.1, y: 0, z: 0.1 },
+      ],
+      habit: null,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0.8,
+      most: null,
+      pull: 0,
+      share: null,
+      force: null,
+    };
+    const slideAt = (x: number) => ({
+      relation: 1,
+      corners: [{ x, y: 0, z: 0 }],
+      habit: null,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0.9,
+      most: null,
+      pull: 0,
+      share: null,
+      force: null,
+      slides: { against: { x: -1, y: 0, z: 0 }, friction: 0.9 },
+    });
+
+    let prepareCalls: number = 0;
+    let solveCalls: number = 0;
+    const origPrepare = Quadratic.prepare.bind(Quadratic);
+    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
+      ++prepareCalls;
+      const prepared = origPrepare(args);
+      return {
+        solve: (req) => {
+          ++solveCalls;
+          return prepared.solve(req);
+        },
+      };
+    });
+
+    try {
+      const testFeasible = prepareBoundedFeasibility();
+      // 1. Inside plain subset [-0.1, 0.1]^2: 0 LP solves!
+      const readerInside = prepareBearingReader([standContact, slideAt(0.4)], gravity, 5e-4, testFeasible);
+      const inside = readerInside.read(weight, { x: 0.05, y: 0.5, z: 0 }, false);
+      assert.equal(inside.success, true);
+      assert.ok(inside.value >= 0);
+      assert.equal(prepareCalls, 0);
+      assert.equal(solveCalls, 0);
+
+      // 2. Outside plain subset but borne with sliding contact across 8 moving positions:
+      // 1 Quadratic.prepare total and exactly 1 LP solve per position.
+      for (let i: number = 0; i < 8; ++i) {
+        const reader = prepareBearingReader([standContact, slideAt(0.4 + 0.03 * i)], gravity, 5e-4, testFeasible);
+        const ok = reader.read(weight, { x: 0.2 + 0.01 * i, y: 0.5, z: 0 }, false);
+        assert.equal(ok.success, true);
+        assert.ok(ok.value >= 0);
+      }
+      assert.equal(prepareCalls, 1, "moving sliding contact must reuse Quadratic.prepare pattern");
+      assert.equal(solveCalls, 8, "each feasible point must require only 1 feasibility LP solve");
+
+      // 3. Clearly outside full support: falls back to exact negative reserve matching exact=true.
+      const readerOut = prepareBearingReader([standContact, slideAt(0.5)], gravity, 5e-4, testFeasible);
+      const nonExactOut = readerOut.read(weight, { x: 1.0, y: 0.5, z: 0 }, false);
+      const exactOut = readerOut.read(weight, { x: 1.0, y: 0.5, z: 0 }, true);
+      assert.equal(nonExactOut.success, true);
+      assert.equal(exactOut.success, true);
+      assert.ok(nonExactOut.value < -0.5);
+      assert.ok(Math.abs(nonExactOut.value - exactOut.value) <= 1e-12);
     } finally {
       spy.mockRestore();
     }

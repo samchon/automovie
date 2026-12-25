@@ -167,4 +167,48 @@ describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => 
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(att, 0.5, "right", out);
     assert.ok(Math.abs(Math.hypot(out[0]!, out[1]!, out[2]!, out[3]!) - 1) <= 1e-12);
   });
+
+  test("foldMotion leaves untouched non-unit base attitude curves unaltered when no attitude correction applies", (): void => {
+    // Synthetic base attitude `(0, t/4, 0, 1)` on `[0, 2]` (exact curved-way rolling test shape).
+    const baseAttitude: IAutoMovieStagedCurve = {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.of(0, 2),
+      coefficients: Float64Array.of(
+        0, 0, 0, 0,
+        0, 0.25, 0, 0,
+        0, 0, 0, 0,
+        1, 0, 0, 0,
+      ),
+    };
+    const basePiece: IAutoMovieResolvedPieces = {
+      body: 0,
+      interval: { start: 0, end: 2 },
+      holder: -1,
+      place: { kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: new Float64Array(12) },
+      attitude: baseAttitude,
+      coordinates: [],
+      still: new Float64Array(0),
+    };
+    // Correction only alters `place` (leaves `attitude: null`).
+    const placeOnlyCorrection: IAutoMovieResolvedPieces = {
+      ...basePiece,
+      place: {
+        kind: "place",
+        width: 3,
+        times: Float64Array.of(0, 2),
+        coefficients: Float64Array.of(0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+      },
+      attitude: null,
+    };
+    const folded = foldMotion({
+      pieces: [basePiece],
+      corrections: [placeOnlyCorrection],
+      demand: null,
+      tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+    });
+    assert.equal(folded.success, true);
+    assert.deepEqual([...folded.value[0]!.attitude!.coefficients], [...baseAttitude.coefficients]);
+    assert.deepEqual([...folded.value[0]!.attitude!.times], [...baseAttitude.times]);
+  });
 });

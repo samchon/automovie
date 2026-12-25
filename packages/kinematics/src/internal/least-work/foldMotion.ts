@@ -121,12 +121,15 @@ function foldBody(
   const root = (name: "place" | "attitude"): IAutoMovieStagedCurve | null => {
     const curve: IAutoMovieStagedCurve | null = piece[name];
     if (curve === null || !read.root) return null;
+    const hasCorrection: boolean = own.some(
+      ({ correction }) => correction[name] !== null,
+    );
     const folded: IAutoMovieStagedCurve | Float64Array = fold(
       curve,
       (one: IAutoMovieResolvedPieces) => one[name],
     );
     if (folded instanceof Float64Array) {
-      if (name === "attitude") {
+      if (name === "attitude" && hasCorrection) {
         const norm: number = Math.hypot(
           folded[0]!,
           folded[1]!,
@@ -147,7 +150,7 @@ function foldBody(
       }
       return standCurve(name, folded, interval);
     }
-    return once(name === "attitude" ? unitAttitude(folded) : folded);
+    return once(name === "attitude" && hasCorrection ? unitAttitude(folded) : folded);
   };
   const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots(
     [root("place"), root("attitude"), ...coordinates],
