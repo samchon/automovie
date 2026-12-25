@@ -46,6 +46,7 @@ import { constructionPortRealize } from "../construction-port/constructionPortRe
 import { constructionProfileRealize } from "../construction-profile/constructionProfileRealize";
 import { constructionProfileSkin } from "../construction-profile/constructionProfileSkin";
 import { createConstructionLoft } from "../construction-profile/createConstructionLoft";
+import { extendProfilePole } from "../construction-profile/extendProfilePole";
 import { realizeProfileSource } from "../construction-profile/realizeProfileSource";
 import { closeConstructionSkin } from "../construction-skin/closeConstructionSkin";
 import { meshConstructionSkin } from "../construction-skin/meshConstructionSkin";
@@ -1053,6 +1054,8 @@ export function realizeConstruction(
     }
 
     walk(construction.root);
+    // Every trim is known now, and the grid bounds are published below.
+    for (const end of state.profileEnds ?? []) extendProfilePole(body, end, report);
     function publish(): IAutoMovieSolidBody.IPublished {
       return profiler === undefined
         ? solidBodyPublish(body, trace?.boundary)

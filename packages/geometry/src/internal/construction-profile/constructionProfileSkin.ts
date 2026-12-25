@@ -63,7 +63,7 @@ export function constructionProfileSkin(
       report(
         end.surface.name,
         "profile pole",
-        "An actual cutting loop meets the original collapsed-cap strip; a trimmed cap patch is not supported.",
+        "A cut runs through the tip, where the profile closes to a point and has no direction round it. Move the cut or the tip, so that the cut passes beside it.",
       );
       continue;
     }

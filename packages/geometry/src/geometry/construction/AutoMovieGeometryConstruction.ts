@@ -470,8 +470,9 @@ export namespace AutoMovieGeometryConstruction {
    *
    * Every ring arc must still occur in its own face's actual open mesh record,
    * and every tip address must remain in the analytic kept region. A complete
-   * removed tip stays absent; a cutting loop meeting the original cap strip or
-   * a partial or missing original ring is diagnosed without a replacement fan.
+   * removed tip stays absent. A cut between the ring and the tip, or a partial
+   * or missing ring, is reported without a fan: `realizeConstruction` moves the
+   * ring beyond every cut first, so there only a cut through the tip remains.
    * The actual tip Point0 requires no physical2.
    */
   export function constructionProfileSkin(
