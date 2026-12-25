@@ -54,10 +54,12 @@ export namespace AutoMovieArchetypeSled {
    * - `length`, `width`: the base's.
    * - `base`: the base's height.
    * - `pole`, `hand`: a pole's thickness and the part of it each hand takes.
+   * - `poleInset`: from the base's back edge to the poles' axes; a pole's thickness when
+   *   absent, an authored place.
    * - `poleMass`: one pole's, kilograms, a part of `mass`.
    * - `mass`: kilograms, unloaded.
    */
-  export type Dimension = "height" | "spacing" | "length" | "width" | "base" | "pole" | "hand" | "poleMass" | "mass";
+  export type Dimension = "height" | "spacing" | "length" | "width" | "base" | "pole" | "poleInset" | "hand" | "poleMass" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -101,7 +103,7 @@ export namespace AutoMovieArchetypeSled {
   export interface IParams
     extends
       Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number>,
-      Partial<Record<"length" | "width" | "height" | "mass", number>> {
+      Partial<Record<"length" | "width" | "height" | "mass" | "poleInset", number>> {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

@@ -15,16 +15,16 @@ type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = IAutoMovieModelDeclaration.INode<IAutoMovieModelPoint, Dimension>;
 
-/** Corners of a section, half its width and half its height out: an octagon. */
+/** The corners of a section in order: which way each lies, and the side it is cut back along. */
 const CORNERS = [
-  [1, 0.5],
-  [0.5, 1],
-  [-0.5, 1],
-  [-1, 0.5],
-  [-1, -0.5],
-  [-0.5, -1],
-  [0.5, -1],
-  [1, -0.5],
+  { x: 1, y: 1, cut: "y" },
+  { x: 1, y: 1, cut: "x" },
+  { x: -1, y: 1, cut: "x" },
+  { x: -1, y: 1, cut: "y" },
+  { x: -1, y: -1, cut: "y" },
+  { x: -1, y: -1, cut: "x" },
+  { x: 1, y: -1, cut: "x" },
+  { x: 1, y: -1, cut: "y" },
 ] as const;
 
 /**
@@ -60,12 +60,16 @@ export function declareBoxingGlove(
     : { yields: params.squeeze };
   // Seen from behind with the palm down, a left hand's thumb lies toward -X.
   const inner = params.hand === "right" ? 1 : -1;
-  const section = (z: Length, size: Length): Corner[] =>
-    CORNERS.map(([across, up]) => ({
-      x: { operator: "*", left: scaled(across * 0.5, width), right: size },
-      y: { operator: "*", left: scaled(up * 0.5, height), right: size },
+  /** What a cut corner leaves of half a section's size. */
+  const left: Length = difference(1, quantity<Dimension>("bevel"));
+  const section = (z: Length, size: Length): Corner[] => {
+    const cut: Length = { operator: "*", left: size, right: left };
+    return CORNERS.map((corner) => ({
+      x: { operator: "*", left: scaled(corner.x * 0.5, width), right: corner.cut === "x" ? cut : size },
+      y: { operator: "*", left: scaled(corner.y * 0.5, height), right: corner.cut === "y" ? cut : size },
       z,
     }));
+  };
   return {
     type: "model", location: params.location, id: params.id ?? "boxingGlove",
     name: "boxing glove",

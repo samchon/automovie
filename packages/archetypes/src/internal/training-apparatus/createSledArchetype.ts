@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { SLED_MODELS } from "./SLED_MODELS";
 import { SLED_UNITS } from "./SLED_UNITS";
 import { declareSled } from "./declareSled";
@@ -24,9 +26,12 @@ export function createSledArchetype(
       spacing: "The poles stand apart.",
       base: "The base has a height.",
       pole: "A pole is a round bar.",
+      poleInset: "A pole stands on the base, in from its back edge.",
       hand: "A hand takes a length of each pole.",
       poleMass: "A pole is weighed.",
     }),
+    // Where the author does not say, half a pole's thickness of the base shows behind it.
+    laws: { poleInset: scaled(1, quantity<Dimension>("pole")) },
     constraints: [
       { terms: { mass: 1, poleMass: -2 }, minimum: 0, reason: "The poles are a part of the sled's weight." },
     ],

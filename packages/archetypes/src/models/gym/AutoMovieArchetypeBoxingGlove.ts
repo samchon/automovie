@@ -58,11 +58,13 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * - `thumb`, `thumbLength`: the thumb's thickness and its length along `Z`.
    * - `swell`: the share of the fist's length over which it swells from the cuff,
    *   and over which it rounds off again.
+   * - `bevel`: how much of half the width and the height each corner of a section is cut
+   *   by, a share.
    * - `knuckles`: the face's width and height as a share of the fist's.
    */
   export type Dimension =
     | "length" | "height" | "width" | "cuff" | "mass"
-    | "cuffShare" | "thumb" | "thumbLength" | "swell" | "knuckles";
+    | "cuffShare" | "thumb" | "thumbLength" | "swell" | "bevel" | "knuckles";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

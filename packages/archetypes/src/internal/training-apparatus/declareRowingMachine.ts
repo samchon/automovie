@@ -73,18 +73,11 @@ export function declareRowingMachine(
   const { fan } = params;
   const fanThickness = quantity<Dimension>("fanThickness");
   const fanRadius = scaled(0.5, quantity<Dimension>("fanDiameter"));
-  // The opening's rim lies midway between the fan's and the housing's nearest side.
-  const opening = scaled(
-    0.25,
-    sum(quantity<Dimension>("fanDiameter"), {
-      operator: "min",
-      left: caseDepth,
-      right: caseHeight,
-    }),
-  );
+  const opening = scaled(0.5, quantity<Dimension>("fanOpening"));
   const beside = scaled(0.5, difference(caseWidth, fanThickness));
+  // A stay stands in the middle of the room beside the fan.
   const stayAt = sum(scaled(0.5, fanThickness), scaled(0.5, beside));
-  const stayRadius = scaled(0.25, beside);
+  const stayRadius = quantity<Dimension>("fanStay");
   const axle = {
     part: "rail",
     align: { y: "max", z: "max" },

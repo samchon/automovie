@@ -59,10 +59,15 @@ export namespace AutoMovieArchetypeHeavyBag {
    * - `chain`: from the hook down to the bag's top.
    * - `chainDiameter`: one strand's.
    * - `chainMass`: all strands together, kilograms.
+   * - `swingTravel`: how far the bag swings to any side, degrees; 90 when absent, where
+   *   it lies level with its hook.
+   * - `twistTravel`: how far it turns round itself either way, degrees; half a turn when
+   *   absent.
    */
   export type Dimension =
     | "height" | "diameter" | "mass"
-    | "chain" | "chainDiameter" | "chainMass";
+    | "chain" | "chainDiameter" | "chainMass"
+    | "swingTravel" | "twistTravel";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -83,7 +88,7 @@ export namespace AutoMovieArchetypeHeavyBag {
   export interface IParams extends Record<
     "height" | "diameter" | "mass",
     number
-  > {
+  >, Partial<Record<"swingTravel" | "twistTravel", number>> {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

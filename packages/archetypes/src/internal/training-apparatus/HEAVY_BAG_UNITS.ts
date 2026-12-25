@@ -12,4 +12,6 @@ export const HEAVY_BAG_UNITS: Readonly<
   chain: "m",
   chainDiameter: "m",
   chainMass: "kg",
+  swingTravel: "degrees",
+  twistTravel: "degrees",
 };

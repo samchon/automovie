@@ -64,7 +64,8 @@ export namespace AutoMovieArchetypeRowingMachine {
    * - `handleRise`, `handleInset`: the handle at rest above the rail and behind the front.
    * - `plateInset`, `plateGap`: the foot plates behind the front and apart.
    * - `chain`: the chain's diameter.
-   * - `fanDiameter`, `fanThickness`: the fan's.
+   * - `fanDiameter`, `fanThickness`, `fanOpening`, `fanStay`: the fan's, as `IFan` names
+   *   them.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -95,7 +96,9 @@ export namespace AutoMovieArchetypeRowingMachine {
     | "mass"
     | "chain"
     | "fanDiameter"
-    | "fanThickness";
+    | "fanThickness"
+    | "fanOpening"
+    | "fanStay";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -135,7 +138,7 @@ export namespace AutoMovieArchetypeRowingMachine {
    */
   export interface IParams
     extends Record<
-        Exclude<Dimension, "length" | "width" | "seatHeight" | "mass" | "chain" | "fanDiameter" | "fanThickness">, number
+        Exclude<Dimension, "length" | "width" | "seatHeight" | "mass" | "chain" | "fanDiameter" | "fanThickness" | "fanOpening" | "fanStay">, number
       >,
       Partial<Record<"length" | "width" | "seatHeight" | "mass" | "chain", number>> {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
@@ -149,10 +152,31 @@ export namespace AutoMovieArchetypeRowingMachine {
     legs?: Legs | "specimen";
 
     /** The fan that turns in the housing, metres; the housing is closed when absent. */
-    fan?: { diameter: number; thickness: number };
+    fan?: IFan;
 
     /** The model's id, unique in a scene; `rowingMachine` when absent. */
     id?: string;
+  }
+
+  /** A fan on an axle between two stays in the housing's opening, metres. */
+  export interface IFan {
+    /** Across the fan. */
+    diameter: number;
+
+    /** Along its axle. */
+    thickness: number;
+
+    /**
+     * Diameter of the housing's opening round it; midway between the fan and the
+     * housing's nearest side when absent, an authored share.
+     */
+    opening?: number;
+
+    /**
+     * Radius of the axle and of either stay; a quarter of the room on each side of the fan when
+     * absent, an authored share.
+     */
+    stay?: number;
   }
 
   /** Every size is stated or the reference machine's, so no dimension has a band. */

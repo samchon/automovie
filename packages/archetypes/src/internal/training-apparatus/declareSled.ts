@@ -25,6 +25,7 @@ export function declareSled(
   const spacing = { dimension: "spacing" } as const;
   const base = { dimension: "base" } as const;
   const pole = { dimension: "pole" } as const;
+  const inset = { dimension: "poleInset" } as const;
   const hand = { dimension: "hand" } as const;
   const poleMass = { dimension: "poleMass" } as const;
   const sides = [
@@ -54,9 +55,9 @@ export function declareSled(
             from: {
               part: "base",
               align: { y: "max", z: "min" },
-              offset: { x, z: pole },
+              offset: { x, z: inset },
             },
-            to: { part: null, offset: { x, y: height, z: pole } },
+            to: { part: null, offset: { x, y: height, z: inset } },
           },
         }),
       ),
