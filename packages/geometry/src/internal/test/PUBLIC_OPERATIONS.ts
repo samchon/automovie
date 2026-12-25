@@ -298,17 +298,11 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "refitRayHierarchyBoxes",
   ],
   AutoMovieGeometryMeshSeparationOperations: [
-    "boundConvexSeparation",
-    "boundProjectionSeparation",
-    "boundTriangleAttachmentContact",
-    "createMeshSeparationQuery",
     "locateMeshGap",
     "markMeshClearance",
     "measureMeshClearance",
-    "measureProjectionIntervals",
     "minimizeMeshClearance",
     "prepareMeshGapSurface",
-    "prepareMeshSeparationQuery",
     "triangleDistance2",
   ],
   AutoMovieGeometryMeshSweepOperations: [
