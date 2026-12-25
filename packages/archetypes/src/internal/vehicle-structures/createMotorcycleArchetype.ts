@@ -77,6 +77,22 @@ const SPECIMEN = {
   rake: TURN,
 } as const;
 
+/** The sizes that a machine has with pegs alone, and with a floorboard alone. */
+const FOOTED = {
+  pegs: {
+    limits: { pegRadius: LENGTH, pegAhead: LENGTH, pegLength: LENGTH, headTube: LENGTH },
+  },
+  board: {
+    limits: {
+      boardWidth: LENGTH,
+      boardThickness: LENGTH,
+      shieldThickness: LENGTH,
+      shieldGap: LENGTH,
+      pedestal: LENGTH,
+    },
+  },
+} as const;
+
 /** The parts that turn with the handlebar beside the front wheel. */
 const STEERED = [
   "front-axle",
@@ -97,8 +113,16 @@ export function createMotorcycleArchetype(
   AutoMovieArchetypeMotorcycle.Affordance,
   AutoMovieArchetypeMotorcycle.Dimension
 > {
-  const { kind, id, location, model, name = kind, ...stated } = params;
-  const board: boolean = MOTORCYCLE_FEET[kind] === "board";
+  const {
+    kind,
+    id,
+    location,
+    model,
+    name = kind,
+    feet = MOTORCYCLE_FEET[kind],
+    ...stated
+  } = params;
+  const board: boolean = feet === "board";
   const colors = { ...MOTORCYCLE_COLORS, ...params.colors };
   const build = { ...MOTORCYCLE_BUILD, ...params.build };
   const steel = { color: colors.steel, density: MATERIAL_DENSITIES.steel };
@@ -121,9 +145,6 @@ export function createMotorcycleArchetype(
       gripDiameter: LENGTH, footrestHeight: LENGTH,
       seatWidth: LENGTH, seatDepth: LENGTH, forkRise: LENGTH, forkBack: LENGTH,
       bodyWidth: LENGTH, tyreGap: LENGTH, seatBack: LENGTH, steeringLock: TURN, lean: TURN,
-      ...(board
-        ? { boardWidth: LENGTH, shieldThickness: LENGTH, pedestal: LENGTH }
-        : { pegRadius: LENGTH, pegAhead: LENGTH, pegLength: LENGTH }),
     },
     constraints: [
       {
@@ -207,6 +228,7 @@ export function createMotorcycleArchetype(
           ]),
     ],
     choices: {
+      feet: { value: feet, options: FOOTED },
       kind: {
         value: kind,
         options: {
@@ -226,7 +248,7 @@ export function createMotorcycleArchetype(
         },
       },
     },
-  }, { ...MOTORCYCLE_REFERENCE.both, ...MOTORCYCLE_REFERENCE[kind] });
+  }, { ...MOTORCYCLE_REFERENCE.both, ...MOTORCYCLE_REFERENCE[feet] });
   const seatThickness = quantity<Dimension>("seatThickness");
   const boardThickness = quantity<Dimension>("boardThickness");
   const stay = scaled(0.5, quantity<Dimension>("forkTube"));

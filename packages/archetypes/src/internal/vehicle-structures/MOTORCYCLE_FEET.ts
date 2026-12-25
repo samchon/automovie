@@ -1,9 +1,6 @@
 import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 
-/**
- * Where the feet of a machine's rider rest: on a peg at either side, astride the body, or
- * on a floorboard behind a front shield, which the machine then has.
- */
+/** Where the feet of a machine's rider rest if its author does not say. */
 export const MOTORCYCLE_FEET: Readonly<
-  Record<AutoMovieArchetypeMotorcycle.Kind, "pegs" | "board">
+  Record<AutoMovieArchetypeMotorcycle.Kind, AutoMovieArchetypeMotorcycle.Feet>
 > = { motorcycle: "pegs", scooter: "board" };

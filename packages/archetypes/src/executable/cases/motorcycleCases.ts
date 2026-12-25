@@ -147,6 +147,32 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     ),
   ),
+  "motorcycle-on-a-floorboard": {
+    create: () => {
+      const { pegRadius: _pegRadius, ...frame } = MOTORCYCLE_INPUTS.motorcycle;
+      return AutoMovieArchetypeMotorcycle.create({ ...frame, model: "mt07", feet: "board" }, 31);
+    },
+    promises: [
+      ...TYRES,
+      {
+        name: "the floorboard is as wide as its size",
+        read: { type: "extent", along: "x", parts: ["floorboard"] },
+        equals: { read: { type: "dimension", id: "boardWidth" } },
+      },
+    ],
+  },
+  "motorcycle-scooter-on-pegs": {
+    create: () =>
+      AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.scooter, feet: "pegs", pegRadius: 0.012 }, 31),
+    promises: [
+      ...TYRES,
+      {
+        name: "the left peg stands out to the model's left",
+        read: { type: "distance", from: { at: {} }, to: { site: "leftFootrest" }, along: "x" },
+        least: 0.1,
+      },
+    ],
+  },
   ...faultyCases(motorcycle, {
     "motorcycle-pegs-below-its-body": [
       { footrestHeight: 0.15 },

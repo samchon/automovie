@@ -21,8 +21,8 @@ export namespace AutoMovieArchetypeMotorcycle {
    *
    * The machine stands upright with the middle of its wheelbase over the origin
    * and its front toward `+Z`. The rider sits on the `seat` and holds the two
-   * grips; the feet rest on a motorcycle's two footrests or on a scooter's
-   * floorboard. Both wheels spin, and the fork turns with the handlebar about
+   * grips; the feet rest on two footrests or on a floorboard, as `feet` says.
+   * Both wheels spin, and the fork turns with the handlebar about
    * an axis leaning back by the rake. Its lamps are dark until the channels
    * `headlamps`, `tailLamps`, `brakeLamps`, `indicatorLeft` and `indicatorRight` light
    * them, from 0 for off to 1 for on.
@@ -44,10 +44,18 @@ export namespace AutoMovieArchetypeMotorcycle {
   /**
    * The kinds of machine:
    *
-   * - `motorcycle`: a motorcycle.
-   * - `scooter`: a scooter.
+   * - `motorcycle`: a motorcycle, with pegs unless its author states a floorboard.
+   * - `scooter`: a scooter, with a floorboard unless its author states pegs.
    */
   export type Kind = "motorcycle" | "scooter";
+
+  /**
+   * Where the rider's feet rest:
+   *
+   * - `pegs`: on a peg at either side, astride the body.
+   * - `board`: on a floorboard behind a front shield, which the machine then has.
+   */
+  export type Feet = "pegs" | "board";
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
@@ -60,11 +68,11 @@ export namespace AutoMovieArchetypeMotorcycle {
    *
    * - `seat`: the rider's seat, facing forward.
    * - `leftGrip`, `rightGrip`: the handlebar's grips on `+X` and `-X`.
-   * - `leftFlank`, `rightFlank`: outward centres of the motorcycle saddle sides.
-   * - `leftFootrest`, `rightFootrest`: a motorcycle's foot pegs.
+   * - `leftFlank`, `rightFlank`: outward centres of the saddle's sides, with pegs.
+   * - `leftFootrest`, `rightFootrest`: the foot pegs.
    * - `leftFloorboard`, `rightFloorboard`: two named sole contact points on the
-   *   scooter's board.
-   * - `floorboard`: a scooter's floor, where both feet rest, open above between
+   *   floorboard.
+   * - `floorboard`: the floor where both feet rest, open above between
    *   the front shield and the body under the seat.
    * - `steering`: the handlebar, fork and front wheel together, `+Y` up along
    *   the steering axis, a positive travel turning left.
@@ -107,7 +115,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    * - `seatWidth`, `seatDepth`: the seat across and along the machine.
    * - `forkRise`: the handlebar above the seat.
    * - `forkBack`: the handlebar behind the front axle.
-   * - `pegRadius`: a motorcycle's foot pegs.
+   * - `pegRadius`: the foot pegs.
    *
    * The rest have an estimated value when absent:
    *
@@ -116,22 +124,22 @@ export namespace AutoMovieArchetypeMotorcycle {
    * - `seatBack`: the seat's middle behind the machine's, 0.245.
    * - `steeringLock`: the handlebar's turn to either side, 35 degrees.
    * - `lean`: the greatest lean into a turn, {@link LEAN} degrees.
-   * - `pegAhead`, `pegLength`: a motorcycle's pegs ahead of the seat's middle,
-   *   0.05, and out of the body, 0.15.
-   * - `boardWidth`, `shieldThickness`: a scooter's floorboard and shield across,
-   *   0.4, and the shield along the machine, 0.04.
-   * - `pedestal`: a scooter's body ahead of the seat's middle, 0.25.
+   * - `pegAhead`, `pegLength`: the pegs ahead of the seat's middle, 0.05, and out
+   *   of the body, 0.15.
+   * - `boardWidth`, `shieldThickness`: the floorboard and its shield across, 0.4,
+   *   and the shield along the machine, 0.04.
+   * - `pedestal`: the body ahead of the seat's middle, behind a floorboard, 0.25.
    * - `rimDiameter`, `frontRimDiameter`: where either tyre seats on its rim, which a
    *   read machine's tyre marking gives. Of a specimen, 17 in on a motorcycle and
    *   10 in on a scooter.
    * - `rimDepth`, `hubDiameter`, `spokeDiameter`, `axleDiameter`: how either wheel
    *   and its axle is built.
-   * - `seatThickness`, `boardThickness`: of the seat and a scooter's floorboard.
+   * - `seatThickness`, `boardThickness`: of the seat and the floorboard.
    * - `forkTube`: the fork's legs and the swingarm's, across.
    * - `frameTube`: the head tube and the neck to it, across.
-   * - `headTube`: a motorcycle's head tube along the steering axis, and
+   * - `headTube`: with pegs, the head tube along the steering axis, and
    *   `stemShown`, the stem that shows at either of its ends.
-   * - `shieldGap`: from a scooter's shield to its steering axis.
+   * - `shieldGap`: from the shield to the steering axis.
    * - `gripLength`: each grip along the handlebar.
    */
   export type Dimension =
@@ -183,16 +191,43 @@ export namespace AutoMovieArchetypeMotorcycle {
     MOTORCYCLE_UNITS;
 
   /**
-   * The parameters: the kind, its read model, and any free dimension fixed to a
-   * value inside its band.
+   * The parameters: the kind, its read model, where the feet rest, and any free
+   * dimension fixed to a value inside its band.
    */
-  export type IParams = IMotorcycleParams | IScooterParams;
+  export type IParams =
+    | IMotorcycleParams
+    | IBoardMotorcycleParams
+    | IScooterParams
+    | IPegScooterParams;
+
+  /** A motorcycle with pegs. */
+  export interface IMotorcycleParams extends IMotorcycle {
+    /** `pegs`, which a motorcycle has when it is absent. */
+    feet?: "pegs";
+    pegRadius: number;
+  }
+
+  /** A motorcycle with a floorboard. */
+  export interface IBoardMotorcycleParams extends IMotorcycle {
+    feet: "board";
+  }
+
+  /** A scooter with a floorboard. */
+  export interface IScooterParams extends IScooter {
+    /** `board`, which a scooter has when it is absent. */
+    feet?: "board";
+  }
+
+  /** A scooter with pegs. */
+  export interface IPegScooterParams extends IScooter {
+    feet: "pegs";
+    pegRadius: number;
+  }
 
   /** A motorcycle with one of its read machines' figures or its author's own. */
-  export interface IMotorcycleParams extends ISharedParams {
+  export interface IMotorcycle extends ISharedParams {
     /** Selects the motorcycle. */
     kind: "motorcycle";
-    pegRadius: number;
 
     /**
      * The CB500 Hornet or MT-07, drawn from the seed when absent, or a
@@ -202,7 +237,7 @@ export namespace AutoMovieArchetypeMotorcycle {
   }
 
   /** A scooter with the PCX125's figures or its author's own. */
-  export interface IScooterParams extends ISharedParams {
+  export interface IScooter extends ISharedParams {
     /** Selects the scooter. */
     kind: "scooter";
 
@@ -258,12 +293,12 @@ export namespace AutoMovieArchetypeMotorcycle {
   /**
    * The parts that have a color of their own:
    *
-   * - `paint`: the body, the frame's head and a scooter's shield.
+   * - `paint`: the body, the frame's head and the shield.
    * - `steel`: the handlebar with its stem, and the pegs.
    * - `alloy`: the fork, the swingarm, the axles and the wheels.
    * - `tyres`: both tyres.
    * - `seat`: the seat's cover.
-   * - `floorboard`: a scooter's board.
+   * - `floorboard`: the floorboard.
    * - `lampShell`: the shell about the head lamp.
    */
   export type Colored =
@@ -288,7 +323,7 @@ export namespace AutoMovieArchetypeMotorcycle {
     bodyDensity: number;
 
     /**
-     * Where a sole stands on a motorcycle's peg: how much of the peg stays free at
+     * Where a sole stands on a peg: how much of the peg stays free at
      * either end, and how far the place reaches along the machine, metres.
      */
     footrest: { clear: number; depth: number };
@@ -311,10 +346,10 @@ export namespace AutoMovieArchetypeMotorcycle {
     /** One indicator. */
     indicator: readonly [number, number, number];
 
-    /** The shell's middle under the top of a scooter's shield, metres. */
+    /** The shell's middle under the top of the shield, metres. */
     underShield: number;
 
-    /** The shell's middle under a motorcycle's handlebar, metres. */
+    /** Without a shield, the shell's middle under the handlebar, metres. */
     underBar: number;
 
     /** The head lamp's beam. */
@@ -360,5 +395,8 @@ export namespace AutoMovieArchetypeMotorcycle {
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = { kind: KINDS } as const;
+  export const CHOICES = {
+    kind: KINDS,
+    feet: kindsOf<Feet>({ pegs: true, board: true }),
+  } as const;
 }
