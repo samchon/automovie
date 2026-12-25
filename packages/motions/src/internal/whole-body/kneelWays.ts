@@ -7,7 +7,7 @@ import { facing } from "../statement/facing";
 import { onPart } from "../statement/onPart";
 import { at } from "../statement/at";
 import { ZERO } from "../statement/ZERO";
-import { spreadsOf } from "./SPREADS";
+import { spreadsOf } from "./spreadsOf";
 import type { floorWays } from "./floorWays";
 import { foothold } from "./foothold";
 import { limbsBent } from "./limbsBent";

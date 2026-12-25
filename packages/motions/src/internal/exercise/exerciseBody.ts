@@ -8,7 +8,7 @@ import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import type { IArm } from "../whole-body/IArm";
 import { SIDES } from "../whole-body/SIDES";
-import { spreadsOf } from "../whole-body/SPREADS";
+import { spreadsOf } from "../whole-body/spreadsOf";
 import { floorWays } from "../whole-body/floorWays";
 import { limbsOf } from "../whole-body/limbsOf";
 import { otherOf } from "../whole-body/otherOf";

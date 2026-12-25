@@ -7,7 +7,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
-import { spreadsOf } from "../../../internal/whole-body/SPREADS";
+import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";

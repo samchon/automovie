@@ -15,7 +15,7 @@ import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
 import { turnedBy } from "../statement/turnedBy";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
-import { spreadsOf } from "../whole-body/SPREADS";
+import { spreadsOf } from "../whole-body/spreadsOf";
 import { beat } from "../whole-body/beat";
 import { limbsOf } from "../whole-body/limbsOf";
 import { otherOf } from "../whole-body/otherOf";
@@ -49,7 +49,7 @@ export function fightCourse({ body, stood, ground, lead, blow = null }: fightCou
   /** Whole turns that keep the stated sense when a beat turns by more than half a circle from the one before. */
   const turns = (from: string, before: number, degrees: number): Pick<AutoMovieMotionPassage.ICourse.IBeat, "turns"> => {
     const delta: number = degrees - before;
-    const count: number = Math.trunc((delta + (delta >= 0 ? 180 : -180)) / 360);
+    const count: number = Math.abs(delta) <= 180 ? 0 : Math.sign(delta) * Math.ceil((Math.abs(delta) - 180) / 360);
     return count === 0 ? { turns: null } : {
       turns: { from, frame: onPart(body), in: shifted(base, undefined, turnedBy("y", degrees)), axis: UP, count, hold: { turnY: ZERO } },
     };

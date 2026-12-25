@@ -6,7 +6,7 @@ import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { FEET } from "../../../internal/whole-body/FEET";
-import { spreadsOf } from "../../../internal/whole-body/SPREADS";
+import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { beat } from "../../../internal/whole-body/beat";
 import { bendsOf } from "../../../internal/whole-body/bendsOf";
 import { limbsBent } from "../../../internal/whole-body/limbsBent";

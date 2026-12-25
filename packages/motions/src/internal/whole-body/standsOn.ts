@@ -8,7 +8,7 @@ import { facing } from "../statement/facing";
 import { held } from "../statement/held";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
-import { spreadsOf } from "./SPREADS";
+import { spreadsOf } from "./spreadsOf";
 import { foothold } from "./foothold";
 import type { sized } from "./sized";
 
@@ -34,9 +34,9 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
     },
 
     /** The common centre of mass over what bears the body, such as one sole, or both by their shares. Its height is open. */
-    massOver: (parts: standsOn.IBears): IAutoMovieMotionPlacing => {
+    massOver: (parts: standsOn.IBears, carries?: readonly string[]): IAutoMovieMotionPlacing => {
       const members = Object.entries(parts).map(([part, weight]) => ({ frame: facing(onPart(body, part)), weight }));
-      const weight: IAutoMovieFrameMass = { type: "mass", bodies: [bodyOf.id(body)] };
+      const weight: IAutoMovieFrameMass = { type: "mass", bodies: carries === undefined || carries.length === 0 ? [bodyOf.id(body)] : [bodyOf.id(body), ...carries] };
       return { frame: weight, in: members.length === 1 ? members[0]!.frame : { type: "between", members }, place: { x: 0, z: 0 }, spread: spreads.hips };
     },
 

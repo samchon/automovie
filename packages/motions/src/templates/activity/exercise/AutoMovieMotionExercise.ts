@@ -126,7 +126,7 @@ export namespace AutoMovieMotionExercise {
         moments: [...["still", ...positions.map(({ name }) => name)].map((name) => after(name, at(`way/goes/${name}`), 0)), after("end", at("way/goes/end"), 0)],
         way: [
           AutoMovieMotionPassage.course({
-            id: "goes", location, from: at("begin"), beats: [beat("still", STILL), ...beatsOf({ body, stood }, positions)],
+            id: "goes", location, from: at("begin"), beats: [beat("still", STILL), ...beatsOf({ body, stood }, positions, "still", weights)],
             // What ends where it begins is none, as where no way lies between two repetitions.
             contacts: contacts.filter(({ from, to }) => from !== to), balanced: balanced.map((span) => ({ ...span, bodies: [bodyOf.id(body), ...weights] })),
           }),

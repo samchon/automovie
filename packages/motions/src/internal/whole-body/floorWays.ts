@@ -10,7 +10,7 @@ import { bodyOf } from "../statement/bodyOf";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
 import type { IArm } from "./IArm";
-import { spreadsOf } from "./SPREADS";
+import { spreadsOf } from "./spreadsOf";
 import { limbsBent } from "./limbsBent";
 import { limbsOf } from "./limbsOf";
 import { foothold } from "./foothold";

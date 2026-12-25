@@ -6,8 +6,8 @@
  * its metacarpal and has no intermediate segment. The other digits are the reverse.
  */
 export const PERSON_PARTS = {
-  middle: ["chest", "neck", "head", "seat", "lowerBack", "upperBack", "headBack", "abdomen", "sternum", "forehead", "noseBridge", "chin"],
-  sided: ["Eye", "Shoulder", "UpperArm", "Palm", "ThighFront", "Knee", "Sole", "Heel", "ToePads", "LowerArm", "Elbow", "HandBack", "Jaw", "Ribs", "Shin", "Foot", "FootTop"],
+  middle: ["spine", "chest", "neck", "head", "seat", "lowerBack", "upperBack", "headBack", "abdomen", "sternum", "forehead", "noseBridge", "mouth", "chin", "nape"],
+  sided: ["Eye", "Cheek", "Temple", "Ear", "Neck", "Chest", "Shoulder", "UpperArm", "UpperArmOuter", "LowerArm", "Forearm", "Elbow", "Wrist", "Palm", "HandBack", "Jaw", "Ribs", "UpperLeg", "LowerLeg", "ThighFront", "Knee", "Shin", "Foot", "FootTop", "Sole", "Heel", "ToePads", "Toes"],
   thumb: ["Metacarpal", "Proximal", "Distal", "Pad", "Tip"],
   digits: ["Index", "Middle", "Ring", "Little"],
   segments: ["Proximal", "Intermediate", "Distal", "Pad", "Tip"],

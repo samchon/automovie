@@ -150,7 +150,7 @@ export namespace AutoMovieMotionSign {
       aims: [
         { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: 3, arrives },
         // An open palm is turned up, as far as the arm allows.
-        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: HIGH, within: 45, arrives }] : []),
+        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, { y: 1 }), within: 45, arrives }] : []),
       ],
       returns: back === null ? [] : [AutoMovieMotionGrip.home({ body, side, stood: stood ?? start.from, arrives: back })],
     });
@@ -334,9 +334,6 @@ function bends(shows: IShown, side: AutoMovieBodySide, share: number): IShown {
     return [Sign.named(key, side), degrees * share * (sided ? 1 : outOf(side))];
   }));
 }
-
-/** So far over everything that a palm which looks there looks up. */
-const HIGH: IAutoMovieFrameReference = shifted({ type: "world" }, { y: 1000 });
 
 /** The hand that points. */
 const POINTED = { index: "one", palm: "five", gun: "gun", thumb: "thumbUp" } as const;

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCoordinateReference,
   IAutoMovieDirections,
+  IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
   IAutoMovieStagingGroup,
   IAutoMovieStagingValue,
@@ -19,7 +20,6 @@ import { lasts } from "../../internal/statement/lasts";
 import { leaning } from "../../internal/statement/leaning";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
-import type { sized } from "../../internal/whole-body/sized";
 import { AHEAD } from "../../internal/statement/AHEAD";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UP } from "../../internal/statement/UP";
@@ -79,7 +79,7 @@ export namespace AutoMovieMotionTravel {
   }
 
   /** A place on the way, and degrees: nose up, to the left, and over to the right side. */
-  export interface IMark extends leaning.IAngles, sized.IShift {
+  export interface IMark extends leaning.IAngles, IAutoMovieFrameOffset.IShift {
     /** Seconds since the begin. */
     readonly at: number;
 
@@ -214,7 +214,7 @@ export namespace AutoMovieMotionTravel {
     readonly later: number;
 
     /** Its place in the axes of the leader as this one then was. */
-    readonly aside: sized.IShift;
+    readonly aside: IAutoMovieFrameOffset.IShift;
 
     /**
      * What it keeps of that place and attitude. Absent, all of it. With bounds in place of 0 it
