@@ -66,7 +66,7 @@ export function createBowArchetype(
               ...(braced ? { brace: measure } : {}),
             },
             choices: {
-              sizes: specimenChoice(
+              sizes: specimenChoice<AutoMovieArchetypeBow.Dimension>(
                 params.sizes,
                 BOW_BANDS.longbow,
                 BOW_UNITS,
@@ -98,7 +98,7 @@ export function createBowArchetype(
               ),
             },
             choices: {
-              sizes: specimenChoice(
+              sizes: specimenChoice<AutoMovieArchetypeBow.Dimension>(
                 params.sizes,
                 BOW_BANDS.recurve,
                 BOW_UNITS,
@@ -124,7 +124,7 @@ export function createBowArchetype(
           horseBow: {
             limits: { depth: measure, nockHeight: measure, ...rigid },
             choices: {
-              sizes: specimenChoice(
+              sizes: specimenChoice<AutoMovieArchetypeBow.Dimension>(
                 params.sizes,
                 BOW_BANDS.horseBow,
                 BOW_UNITS,

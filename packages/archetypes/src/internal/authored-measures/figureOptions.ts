@@ -9,12 +9,12 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
  */
 export function figureOptions<D extends string, Name extends string = string>(
   models: Readonly<Record<Name, Readonly<Partial<Record<D, number>>>>>,
-  beside: Readonly<
+  beside?: Readonly<
     Partial<Record<Name, Omit<IAutoMovieModelOption<D>, "figures">>>
-  > = {},
+  >,
 ): Record<Name, IAutoMovieModelOption<D>> {
   const options: Partial<Record<Name, IAutoMovieModelOption<D>>> = {};
   for (const name of Object.keys(models) as Name[])
-    options[name] = { ...beside[name], figures: models[name] };
+    options[name] = { ...beside?.[name], figures: models[name] };
   return options as Record<Name, IAutoMovieModelOption<D>>;
 }

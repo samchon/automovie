@@ -73,7 +73,7 @@ export function createWeaponLoopArchetype(
           belt: {
 
             choices: {
-              sizes: specimenChoice(
+              sizes: specimenChoice<Dimension>(
                 params.sizes,
                 {},
                 WEAPON_LOOP_UNITS,
