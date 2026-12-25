@@ -82,15 +82,15 @@ src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts, 'create, evaluate, de
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `periodic` holds 59 declarations (896 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryNaturalSpline.ts:98 and record the finding.
+The call closure (`periodic`, `createPeriodicCubic`, `enclosePeriodicCubicSpan`, `periodicCubicAllowance`, `periodicCubicCell`, `encloseOutwardInterval` and outward-interval helpers, `adjacentFloat64`, `positiveModulo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `periodic` (src/geometry/curve/AutoMovieGeometryNaturalSpline.ts:98) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `periodic` holds 59 declarations (896 lines) and was not read in full. 3 of 59 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/periodic-cubic/createPeriodicCubic.ts:25), `64` (src/internal/periodic-cubic/createPeriodicCubic.ts:28), `4` (src/internal/periodic-cubic/createPeriodicCubic.ts:31), `7` (src/internal/periodic-cubic/periodicCubicAllowance.ts:26) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`periodic`, `createPeriodicCubic`, `enclosePeriodicCubicSpan`, `periodicCubicAllowance`, `periodicCubicCell`, `encloseOutwardInterval` and outward-interval helpers, `adjacentFloat64`, `positiveModulo`) was read in full. Method: uniform-knot C2 periodic cubic spline solving `M_{i-1} + 4 M_i + M_{i+1} = 6 (y_{i-1} - 2 y_i + y_{i+1})` (Burden & Faires *Numerical Analysis*) via `64` diagonally dominant Jacobi sweeps (`2^-64 < 2^-53`), with outward Bernstein-basis range enclosure padded by Higham `gamma_7` (`periodicCubicAllowance.ts:26`, Higham *Accuracy and Stability of Numerical Algorithms*). Refusal: `range()` throws on `< 3` or non-finite samples.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `create` holds 58 declarations (877 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryPeriodicCubic.ts:17 and record the finding.
+The call closure (`create`, `createPeriodicCubic`, `enclosePeriodicCubicSpan`, `periodicCubicAllowance`, `periodicCubicCell`, `encloseOutwardInterval`, `pointOutwardInterval`, `addOutwardIntervals`, `subtractOutwardIntervals`, `multiplyOutwardIntervals`, `divideOutwardIntervals`, `adjacentFloat64`, `positiveModulo`, and `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `create` (src/geometry/curve/AutoMovieGeometryPeriodicCubic.ts:17) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `create` holds 58 declarations (877 lines) and was not read in full. 3 of 58 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/periodic-cubic/createPeriodicCubic.ts:25), `64` (src/internal/periodic-cubic/createPeriodicCubic.ts:28), `4` (src/internal/periodic-cubic/createPeriodicCubic.ts:31), `7` (src/internal/periodic-cubic/periodicCubicAllowance.ts:26) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`create`, `createPeriodicCubic`, `enclosePeriodicCubicSpan`, `periodicCubicAllowance`, `periodicCubicCell`, `encloseOutwardInterval` and outward-interval helpers, `adjacentFloat64`, `positiveModulo`) was read in full. Method: uniform-knot C2 periodic cubic spline solving the strictly diagonally dominant cyclic system `M_{i-1} + 4 M_i + M_{i+1} = 6 (y_{i-1} - 2 y_i + y_{i+1})` (Burden & Faires *Numerical Analysis*; spectral radius `<= 0.5`) by `64` Jacobi sweeps (`2^-64 < 2^-53` binary64 machine epsilon), combined with outward-rounded Bernstein-basis span range enclosure (`enclosePeriodicCubicSpan`) padded by the Higham `gamma_7` (`7 * eps / (1 - 7 * eps)`) 7-operation rounding allowance (`periodicCubicAllowance.ts:26`, Higham *Accuracy and Stability of Numerical Algorithms*). Refusal: `range()` throws on fewer than 3 samples or non-finite control values.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `create` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/periodic-cubic/createPeriodicCubic.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryPeriodicCubic.ts:17 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts, 'interpolates periodic samples across scales, wraps modulo 2pi and encloses its range outward', calls `create` through the public namespace across scales `1e-2`, `1`, `1e2`, verifies interpolation, `+/-2pi` wrapping, outward range enclosure over 64 samples, and thrown refusals for `< 3` and `NaN` controls.
 
-- satisfied: false
+- satisfied: true

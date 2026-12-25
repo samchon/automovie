@@ -14,9 +14,9 @@ The call closure (`combine`, `interpolateStationHermite`, `interpolateStationHer
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `combine` (src/geometry/curve/AutoMovieGeometryStationHermite.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryStationHermite.ts:79 and name it here.
+src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, 'reproduces independent cubic and quintic values, slopes and curvatures' and 'prepares reusable weights across widths and extracts framed loft layer ends', call `combine` through the public namespace across widths `0.25`, `2`, `10`, orders `0`, `1`, `2`, and cubic/quintic modes; `combine` always returns the weighted tuple.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryStationHermite.ts#AutoMovieGeometryStationHermite.component
 
@@ -34,9 +34,9 @@ The call closure (`component`, `interpolateStationHermiteComponent`) was read in
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `component` (src/geometry/curve/AutoMovieGeometryStationHermite.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryStationHermite.ts:96 and name it here.
+src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, 'preserves frame numbers and evaluates a single component without cross-talk' and 'prepares reusable weights across widths and extracts framed loft layer ends', call `component` through the public namespace across widths `0.25`, `2`, `10`, orders `0`, `1`, `2`, and cubic/quintic modes, verifying exact agreement with `combine` without channel cross-talk.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryStationHermite.ts#AutoMovieGeometryStationHermite.flat
 
@@ -54,9 +54,9 @@ The call closure (`flat`, `flattenSectionFrame`) was read in full. Method: a wei
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `flat` (src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, src/geometry/surface/AutoMovieGeometrySeamStation.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryStationHermite.ts:129 and name it here.
+src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, 'preserves frame numbers and evaluates a single component without cross-talk' and 'prepares reusable weights across widths and extracts framed loft layer ends', call `flat` through the public namespace across scales `1e-2`, `1`, `1e2` and rotated frame axes and verify exact round-trip with `unflat`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryStationHermite.ts#AutoMovieGeometryStationHermite.frameEnd
 
@@ -74,9 +74,9 @@ The call closure (`frameEnd`, `prepareLoftFrameEnd`, `flattenSectionFrame`) was 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `frameEnd` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/curve/AutoMovieGeometryStationHermite.ts:117 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, 'prepares reusable weights across widths and extracts framed loft layer ends', calls `frameEnd` through the public namespace across scales `1e-2`, `1`, `1e2` and rotated axes, verifying flattened `value`, `slope`, and `curvature`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryStationHermite.ts#AutoMovieGeometryStationHermite.framed
 
@@ -94,29 +94,29 @@ The call closure (`framed`, `isFramedLoftLayer`) was read in full. Method: a wei
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `framed` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/curve/AutoMovieGeometryStationHermite.ts:109 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, 'prepares reusable weights across widths and extracts framed loft layer ends', calls `framed` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying both `false` (no `dFrame`) and `true` (with `dFrame`) results.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryStationHermite.ts#AutoMovieGeometryStationHermite.prepareWeights
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareWeights` holds 41 declarations (473 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryStationHermite.ts:64 and record the finding.
+The call closure (`prepareWeights`, `prepareStationHermiteWeights`, `cubicHermiteBasis`, `quinticHermiteBasis`, `powBinary64` and its bit-exact `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareWeights` (src/geometry/curve/AutoMovieGeometryStationHermite.ts:64) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareWeights` holds 41 declarations (473 lines) and was not read in full. 2 of 41 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/station-hermite/prepareStationHermiteWeights.ts:28), `5` (src/internal/station-hermite/prepareStationHermiteWeights.ts:29), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (77 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareWeights`, `prepareStationHermiteWeights`, `cubicHermiteBasis`, `quinticHermiteBasis`, `powBinary64` and its `binary64Operations` helpers) was read in full. Method: cubic (C1) and quintic (C2) Hermite polynomial basis functions and their 1st/2nd derivatives (Burden & Faires *Numerical Analysis*; Farin *Curves and Surfaces for CAGD*) scaled by `width^k` via V8/fdlibm `powBinary64` (`src/internal/binary64/binary64Operations/powBinary64.ts`). Numerals `4`, `5`, `6`, `10`, `12`, `15`, `20`, `30`, `60`, `120` in `cubicHermiteBasis`/`quinticHermiteBasis`/`prepareStationHermiteWeights` are exact integer polynomial coefficients and tuple indices; IEEE-754 hex masks/polynomial constants in `powBinary64` come verbatim from fdlibm/V8 `e_pow.c`. There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareWeights` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/station-hermite/prepareStationHermiteWeights.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryStationHermite.ts:64 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, 'prepares reusable weights across widths and extracts framed loft layer ends', calls `prepareWeights` through the public namespace across widths `0.25`, `2`, `10`, orders `0`, `1`, `2`, and cubic/quintic modes, verifying exact parity with `weights`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryStationHermite.ts#AutoMovieGeometryStationHermite.unflat
 
@@ -134,26 +134,26 @@ The call closure (`unflat`, `unflattenSectionFrame`) was read in full. Method: a
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `unflat` (src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, src/geometry/surface/AutoMovieGeometrySeamStation.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryStationHermite.ts:137 and name it here.
+src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, 'preserves frame numbers and evaluates a single component without cross-talk' and 'prepares reusable weights across widths and extracts framed loft layer ends', call `unflat` through the public namespace across scales `1e-2`, `1`, `1e2` and rotated frame axes.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryStationHermite.ts#AutoMovieGeometryStationHermite.weights
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `weights` holds 41 declarations (479 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryStationHermite.ts:47 and record the finding.
+The call closure (`weights`, `stationHermiteWeights`, `prepareStationHermiteWeights`, `cubicHermiteBasis`, `quinticHermiteBasis`, `powBinary64` and its `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `weights` (src/geometry/curve/AutoMovieGeometryStationHermite.ts:47) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `weights` holds 41 declarations (479 lines) and was not read in full. 2 of 41 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/station-hermite/prepareStationHermiteWeights.ts:28), `5` (src/internal/station-hermite/prepareStationHermiteWeights.ts:29), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (77 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`weights`, `stationHermiteWeights`, `prepareStationHermiteWeights`, `cubicHermiteBasis`, `quinticHermiteBasis`, `powBinary64` and its `binary64Operations` helpers) was read in full. Method: cubic (C1) and quintic (C2) Hermite polynomial basis functions and their 1st/2nd derivatives (Burden & Faires *Numerical Analysis*; Farin *Curves and Surfaces for CAGD*) scaled by `width^k` via V8/fdlibm `powBinary64`. All polynomial coefficients are exact integers of the Hermite basis; all binary64 masks/coefficients in `powBinary64` are verbatim fdlibm/V8 constants. There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `weights` (src/geometry/curve/AutoMovieGeometryStationHermite.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryStationHermite.ts:47 and name it here.
+src/geometry/curve/AutoMovieGeometryStationHermite.test.ts, 'selects exact endpoint values or slope and omits curvature in cubic mode', 'reproduces independent cubic and quintic values, slopes and curvatures', and 'prepares reusable weights across widths and extracts framed loft layer ends', call `weights` through the public namespace across widths `0.25`, `2`, `10`, orders `0`, `1`, `2`, and cubic/quintic modes.
 
-- satisfied: false
+- satisfied: true

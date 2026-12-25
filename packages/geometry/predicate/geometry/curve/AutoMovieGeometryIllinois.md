@@ -2,38 +2,38 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `root` holds 6 declarations (222 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryIllinois.ts:28 and record the finding.
+The call closure (`root`, `findIllinoisRoot`, `searchIllinoisRoot`, `foldRootSearch`, `refuseRootSearch`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `root` (src/geometry/curve/AutoMovieGeometryIllinois.ts:28) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `root` holds 6 declarations (222 lines) and was not read in full. 0 of 6 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`root`, `findIllinoisRoot`, `searchIllinoisRoot`, `foldRootSearch`, `refuseRootSearch`) was read in full. Method: Illinois modified regula falsi (Dowell and Jarratt, *A modified regula falsi method for computing the root of an equation*, BIT 11, 1971), halving the retained endpoint value by `0.5` whenever the same side stays across consecutive steps and falling back to midpoint `(lo + hi) * 0.5` when secant interpolation loses denominator precision. Returns `null` on same-sign brackets or non-finite inputs, or the last estimate when `iterations` steps finish without reaching `|f(x)| <= tolerance`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `root` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/curve/AutoMovieGeometryIllinois.ts:28 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryIllinois.test.ts, 'finds roots across scales and reports bracket, evaluation and limit refusals', calls `root` through the public namespace across scales `1e-2`, `1`, `1e2`, reversed brackets, exact endpoint roots, same-sign `null` refusal, and iteration-limit last-estimate return.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryIllinois.ts#AutoMovieGeometryIllinois.search
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `search` holds 5 declarations (203 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryIllinois.ts:52 and record the finding.
+The call closure (`search`, `searchIllinoisRoot`, `foldRootSearch`, `refuseRootSearch`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `search` (src/geometry/curve/AutoMovieGeometryIllinois.ts:52) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `search` holds 5 declarations (203 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`search`, `searchIllinoisRoot`, `foldRootSearch`, `refuseRootSearch`) was read in full. Method: Illinois modified regula falsi (Dowell and Jarratt, BIT 11, 1971) over partial functions `f(x): number | null`, halving retained endpoint residuals by `0.5` and using midpoint fallback on degenerate secants. Explicit limit/failure results: `bracket` refusal when endpoint values do not bracket a sign change, `evaluation` refusal naming the first argument where `f` returns `null` or non-finite, and `limit` refusal carrying the last estimate and remaining bracket after `iterations` steps.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `search` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/numeric-search/searchIllinoisRoot.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryIllinois.ts:52 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryIllinois.test.ts, 'finds roots across scales and reports bracket, evaluation and limit refusals', calls `search` through the public namespace across scales `1e-2`, `1`, `1e2` and exercises `found`, `bracket`, `evaluation`, and `limit` outcomes.
 
-- satisfied: false
+- satisfied: true

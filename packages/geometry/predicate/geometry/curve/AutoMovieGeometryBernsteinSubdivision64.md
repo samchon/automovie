@@ -2,118 +2,118 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `restrict` holds 14 declarations (184 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:44 and record the finding.
+The call closure (`restrict`, `restrictBernsteinVector`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `restrict` (src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:44) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `restrict` holds 14 declarations (184 lines) and was not read in full. 0 of 14 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`restrict`, `restrictBernsteinVector`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Method: two-step de Casteljau subdivision (`splitBernsteinVector` at `a`, then at `(b - a) / (1 - a)` on the right half; Farin *Curves and Surfaces for CAGD*) restricting a vector Bernstein polynomial from `[0, 1]` to `[a, b]` with domain guard `!(0 <= a && a < b && b <= 1)` rejecting out-of-range, reversed, and `NaN` bounds. It holds no constant beyond `0` and `1`, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `restrict` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/bernstein-polynomials/restrictBernsteinVector.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:44 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts, 'splits, restricts and trisects vector and scalar Bernstein polynomials across scales', calls `restrict` through the public namespace across scales `1e-2`, `1`, `1e2`, checks reparameterized evaluation parity, and verifies thrown refusal on out-of-range, equal, reversed, and `NaN` bounds.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.restrictS
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `restrictS` holds 15 declarations (201 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:55 and record the finding.
+The call closure (`restrictS`, `restrictBernsteinScalar`, `restrictBernsteinVector`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `restrictS` (src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:55) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `restrictS` holds 15 declarations (201 lines) and was not read in full. 0 of 15 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`restrictS`, `restrictBernsteinScalar`, `restrictBernsteinVector`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Method: embeds scalar Bernstein coefficients into the x-channel of 3D vectors and applies `restrictBernsteinVector` (two-step de Casteljau subdivision; Farin *Curves and Surfaces for CAGD*), rejecting bounds outside `0 <= a < b <= 1` including `NaN`. It holds no constant beyond `0` and `1`, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `restrictS` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:55 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts, 'splits, restricts and trisects vector and scalar Bernstein polynomials across scales', calls `restrictS` through the public namespace across scales `1e-2`, `1`, `1e2`, verifies reparameterized scalar parity, and verifies thrown refusal on invalid and `NaN` bounds.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.split
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `split` holds 13 declarations (166 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:27 and record the finding.
+The call closure (`split`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `split` (src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:27) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `split` holds 13 declarations (166 lines) and was not read in full. 0 of 13 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`split`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Method: de Casteljau subdivision of a 3D Bernstein polynomial at `t` (Farin *Curves and Surfaces for CAGD*), with exact `t === 0` and `t === 1` endpoint short-circuits returning degenerate constant left/right halves. It holds no constant beyond `0` and `1`, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `split` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/bernstein-polynomials/splitBernsteinVector.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:27 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts, 'splits, restricts and trisects vector and scalar Bernstein polynomials across scales', calls `split` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies exact shared split point and reparameterized evaluation agreement; `split` always returns a left/right pair.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.splitS
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `splitS` holds 14 declarations (179 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:34 and record the finding.
+The call closure (`splitS`, `splitBernsteinScalar`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `splitS` (src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:34) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `splitS` holds 14 declarations (179 lines) and was not read in full. 0 of 14 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`splitS`, `splitBernsteinScalar`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Method: embeds scalar Bernstein coefficients into the x-channel of 3D vectors and applies de Casteljau subdivision `splitBernsteinVector` (Farin *Curves and Surfaces for CAGD*). It holds no constant beyond `0` and `1`, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `splitS` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/bernstein-polynomials/splitBernsteinScalar.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:34 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts, 'splits, restricts and trisects vector and scalar Bernstein polynomials across scales', calls `splitS` through the public namespace across scales `1e-2`, `1`, `1e2` at interior `0.35` and exact endpoints `0` and `1`, verifying exact endpoint identities and reparameterized scalar parity.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.thirds
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `thirds` holds 14 declarations (174 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:63 and record the finding.
+The call closure (`thirds`, `thirdBernsteinVector`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `thirds` (src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:63) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `thirds` holds 14 declarations (174 lines) and was not read in full. 0 of 14 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/bernstein-polynomials/thirdBernsteinVector.ts:15). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`thirds`, `thirdBernsteinVector`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Method: uniform trisection by two de Casteljau splits (Farin *Curves and Surfaces for CAGD*) — first at `1 / 3`, then splitting the remaining `[1/3, 1]` piece at its midpoint `0.5` (`src/internal/bernstein-polynomials/thirdBernsteinVector.ts:15`). The numerals `1 / 3` and `0.5` are exact uniform-trisection parameters; there is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `thirds` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/bernstein-polynomials/thirdBernsteinVector.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:63 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts, 'splits, restricts and trisects vector and scalar Bernstein polynomials across scales', calls `thirds` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies three contiguous pieces sharing exact join control points.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.thirdsS
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `thirdsS` holds 15 declarations (182 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:69 and record the finding.
+The call closure (`thirdsS`, `thirdBernsteinScalar`, `thirdBernsteinVector`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `thirdsS` (src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:69) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `thirdsS` holds 15 declarations (182 lines) and was not read in full. 0 of 15 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/bernstein-polynomials/thirdBernsteinVector.ts:15). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`thirdsS`, `thirdBernsteinScalar`, `thirdBernsteinVector`, `splitBernsteinVector`, `clone`, `mix`) was read in full. Method: embeds scalar Bernstein coefficients into the x-channel of 3D vectors and applies `thirdBernsteinVector` (de Casteljau splits at `1 / 3` and midpoint `0.5`; Farin *Curves and Surfaces for CAGD*). There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `thirdsS` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/bernstein-polynomials/thirdBernsteinScalar.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts:69 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts, 'splits, restricts and trisects vector and scalar Bernstein polynomials across scales', calls `thirdsS` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies three scalar pieces matching the original polynomial at midpoint `0.5`.
 
-- satisfied: false
+- satisfied: true
