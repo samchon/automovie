@@ -22,7 +22,11 @@ export function readTie(coupling: IAutoMovieModelCoupling): ITie | null {
     case "loop":
     case "latch":
       return null;
-    default:
+    case "line":
+    case "linkage":
+    case "passing":
+    case "pickup":
+    case "stroke":
       return { follower: coupling.follower.of, leaders: [coupling.leader.of], spec: coupling };
   }
 }
