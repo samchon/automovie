@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
 
 import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
@@ -22,10 +23,10 @@ export function stepRecoveryPhotoBoards(
     );
     for (const [column, parameters] of columns.entries())
       for (const parameter of parameters) change[parameter] = step[column]!;
-    const m0: number = src[0]! * Math.exp(change[0]!);
+    const m0: number = src[0]! * AutoMovieGeometryMath.exp(change[0]!);
     const m1: number = src[1]! + change[2]!;
     const m2: number = src[2]! + change[3]!;
-    const m4: number = src[4]! * Math.exp(change[1]!);
+    const m4: number = src[4]! * AutoMovieGeometryMath.exp(change[1]!);
     const m5: number = src[5]! + change[4]!;
     const matrix: number[] = [
       m0,

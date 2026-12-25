@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryError,
@@ -41,7 +42,7 @@ export function refineRecoveryLimitedState<State>(
         let barrier: number = 0;
         for (const value of limits) {
           if (!(value < 0)) return null;
-          barrier -= Math.log(-value);
+          barrier -= AutoMovieGeometryMath.log(-value);
         }
         const objective: number = residuals.reduce((
           sum: number,

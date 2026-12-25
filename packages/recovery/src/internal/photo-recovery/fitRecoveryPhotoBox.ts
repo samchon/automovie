@@ -48,7 +48,9 @@ export function fitRecoveryPhotoBox(
     if (AutoMovieGeometryMath.overflowsBinary64(norm))
       throw new RecoverySolverRefusal("nonfinite", "photo-face: residual norm overflow");
     if (norm > 0) {
-      const exponent: number = Math.ceil(Math.log2(norm));
+      const exponent: number = Math.ceil(
+        AutoMovieGeometryMath.log(norm) / Math.LN2,
+      );
       const direction: number[] = vector.map((value: number): number =>
         exponent > 0 ? value * 2 ** -exponent : value / 2 ** exponent,
       );

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoPart } from "../../photo/IPhotoPart";
 import type { IPhotoFacePoint } from "../../photo/runtime/structures/IPhotoFacePoint";
 import type { IPhotoPartSpan } from "./IPhotoPartSpan";
@@ -9,19 +11,31 @@ export function projectPhotoPartSpan(
   rotation: IPhotoPartTurn["rotation"] | null,
   places: ReadonlyMap<string, IPhotoFacePoint>,
 ): IPhotoPartSpan {
-  const length: number = Math.hypot(...span.direction);
+  const length: number = AutoMovieGeometryMath.hypot(
+    span.direction[0],
+    span.direction[1],
+    span.direction[2],
+  );
   const [x, y, z]: number[] = span.direction.map(
     (value: number): number => value / length,
   );
   const degrees: number = 180 / Math.PI;
-  const lean: number = Math.atan2(Math.abs(z!), Math.hypot(x!, y!)) * degrees;
+  const lean: number =
+    AutoMovieGeometryMath.atan2(
+      Math.abs(z!),
+      AutoMovieGeometryMath.hypot(x!, y!),
+    ) * degrees;
   if (rotation === null)
     return { pixels: null, foreshortening: 0, tilt: NaN, lean };
   const [u, v, w]: number[] = rotation.map(
     (row: readonly number[]): number => row[0]! * x! + row[1]! * y! + row[2]! * z!,
   );
-  const foreshortening: number = Math.min(1, Math.hypot(u!, v!));
-  const tilt: number = Math.atan2(Math.abs(w!), foreshortening) * degrees;
+  const foreshortening: number = Math.min(
+    1,
+    AutoMovieGeometryMath.hypot(u!, v!),
+  );
+  const tilt: number =
+    AutoMovieGeometryMath.atan2(Math.abs(w!), foreshortening) * degrees;
   function farthest(
     names: readonly string[],
     side: number,
@@ -43,7 +57,7 @@ export function projectPhotoPartSpan(
   const from: IPhotoFacePoint | null = farthest(span.from, -1);
   const to: IPhotoFacePoint | null = farthest(span.to, 1);
   const pixels: number = from && to
-    ? Math.hypot(to.x - from.x, to.y - from.y) / foreshortening
+    ? AutoMovieGeometryMath.hypot(to.x - from.x, to.y - from.y) / foreshortening
     : NaN;
   // Plain positive acceptance rejects a missing end, a direction toward the camera and overflow.
   return {

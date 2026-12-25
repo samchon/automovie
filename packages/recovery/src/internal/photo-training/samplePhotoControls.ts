@@ -27,9 +27,9 @@ export function samplePhotoControls({ axes, training, validation, pairs }: IPhot
     pairs < 0
   )
     throw new Error("Expected aligned training and validation blocks and a whole number of pairs.");
-  const bits: number = Math.ceil(
-    Math.log2(training + validation + axes * pairs),
-  );
+  const total: number = training + validation + axes * pairs;
+  let bits: number = 0;
+  while (2 ** bits < total) ++bits;
   const scale: number = 2 ** bits;
   const directions: number[][] = [
     Array.from(
@@ -87,7 +87,8 @@ export function samplePhotoControls({ axes, training, validation, pairs }: IPhot
 }
 
 function power(count: number): boolean {
-  return Number.isInteger(count) &&
-    count > 0 &&
-    Number.isInteger(Math.log2(count));
+  if (!Number.isInteger(count) || count <= 0) return false;
+  let remaining: number = count;
+  while (remaining > 1 && remaining % 2 === 0) remaining /= 2;
+  return remaining === 1;
 }

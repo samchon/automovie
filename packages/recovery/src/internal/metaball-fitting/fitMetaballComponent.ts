@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieMetaball,
@@ -28,6 +29,12 @@ import { sampleMetaballSurface } from "./sampleMetaballSurface";
  * little, try the place that protrudes most, whose balls then shrink around the
  * new one.
  *
+ * While balls are still being added, hold hardness fixed so an incomplete ball
+ * set cannot spike hardness to compensate for a missing lobe and collapse its
+ * support radius. Once two or more balls exist under free hardness, test a
+ * joint refinement before growing another ball so blended shapes stop as soon
+ * as their current ball count suffices.
+ *
  * A new ball must lower the cost by more than its own description costs, half
  * the logarithm of the number of samples for each unknown. The cost is minus
  * the logarithm of the likelihood for deviations of one tolerance.
@@ -57,9 +64,13 @@ export function fitMetaballComponent(
     bound: surface.diameter,
     hardness,
   };
+  const geometryObjective: IMetaballObjective = {
+    ...objective,
+    hardness: hardness ?? METABALL_START_HARDNESS,
+  };
   const price: number = ((hardness === null ? 5 : 4) /
     2) *
-    Math.log(probes.length);
+    AutoMovieGeometryMath.log(probes.length);
   const worthless: number = 0.5;
   let iterations: number = 0;
   function create(
@@ -78,12 +89,13 @@ export function fitMetaballComponent(
     evaluation: IMetaballEvaluation,
     free: readonly number[],
     indifference: number,
+    target: IMetaballObjective = objective,
   ): Fit {
     const fit: Fit = refineMetaballField(
       balls,
       evaluation,
       free,
-      objective,
+      target,
       surface,
       policy.maxIterations - iterations,
       indifference,
@@ -114,18 +126,18 @@ export function fitMetaballComponent(
     const next: Balls = [...balls, added];
     const evaluation: IMetaballEvaluation | null = measureMetaballField(
       next,
-      objective,
+      geometryObjective,
     );
     if (evaluation === null) return null;
     const free: number[] = [...next.keys()].filter((index: number): boolean => {
       const { center, radius }: IAutoMovieMetaball.IBall = next[index]!;
-      return Math.hypot(
+      return AutoMovieGeometryMath.hypot(
         center[0] - added.center[0],
         center[1] - added.center[1],
         center[2] - added.center[2],
       ) < radius + added.radius;
     });
-    return refine(next, evaluation, free, worthless);
+    return refine(next, evaluation, free, worthless, geometryObjective);
   }
   let largest: IMetaballSphere | null = null;
   for (const probe of probes) {
@@ -138,11 +150,11 @@ export function fitMetaballComponent(
   const start: Balls = [create(0, largest)];
   const measured: IMetaballEvaluation | null = measureMetaballField(
     start,
-    objective,
+    geometryObjective,
   );
   if (measured === null)
     throw new RangeError("The surface exceeds the range of the field.");
-  let fit: Fit = refine(start, measured, [0], worthless);
+  let fit: Fit = refine(start, measured, [0], worthless, geometryObjective);
   let quality: IMetaballCoverage = measureMetaballCoverage(fit.state, probes);
   function finish(termination: Artifact.Termination): Artifact.IPart {
     return {
@@ -179,9 +191,44 @@ export function fitMetaballComponent(
     }
     if (!grown) break;
     quality = measureMetaballCoverage(fit.state, probes);
+    if (
+      !interrupted &&
+      !quality.complete &&
+      hardness === null &&
+      fit.state.length >= 2 &&
+      fit.state.length < policy.maxElements &&
+      iterations < policy.maxIterations
+    ) {
+      const joint: Fit = refine(
+        fit.state,
+        fit.evaluation,
+        [...fit.state.keys()],
+        worthless,
+        objective,
+      );
+      if (joint.interruption !== null) {
+        interrupted = true;
+        break;
+      }
+      const jointQuality: IMetaballCoverage = measureMetaballCoverage(
+        joint.state,
+        probes,
+      );
+      if (jointQuality.complete) {
+        fit = joint;
+        quality = jointQuality;
+        break;
+      }
+    }
   }
   if (interrupted) return finish("cancelled");
-  const last: Fit = refine(fit.state, fit.evaluation, [...fit.state.keys()], 0);
+  const last: Fit = refine(
+    fit.state,
+    fit.evaluation,
+    [...fit.state.keys()],
+    0,
+    objective,
+  );
   const settled: IMetaballCoverage = measureMetaballCoverage(
     last.state,
     probes,

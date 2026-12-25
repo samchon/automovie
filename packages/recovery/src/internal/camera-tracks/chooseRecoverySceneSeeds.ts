@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
@@ -122,6 +123,7 @@ function listPairs(
 /** Information of a pair on the distances of its points; below zero if refused. */
 function weigh(estimate: IAutoMovieRecoveryCameraPairEstimate): number {
   return estimate.success
-    ? estimate.consensus.inliers * Math.sin(estimate.consensus.medianParallaxRadians!) ** 2
+    ? estimate.consensus.inliers *
+      AutoMovieGeometryMath.sin(estimate.consensus.medianParallaxRadians!) ** 2
     : -1;
 }

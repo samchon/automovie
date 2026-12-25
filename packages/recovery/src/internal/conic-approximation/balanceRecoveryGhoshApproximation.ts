@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCurveDomain,
   IAutoMovieGhoshConicApproximationBalance,
@@ -59,7 +60,9 @@ export function balanceRecoveryGhoshApproximation(
   const ratio: number = (Math.sqrt(5) - 1) / 2;
   // Around a peak the height falls with the square of the distance, so
   // binary64 resolves it as soon as the place is known to half its 52 bits.
-  const goldenIterations: number = Math.ceil(26 / Math.log2(1 / ratio));
+  const goldenIterations: number = Math.ceil(
+    (26 * Math.LN2) / AutoMovieGeometryMath.log(1 / ratio),
+  );
   const parameterRoundoff: number =
     128 *
     Number.EPSILON *

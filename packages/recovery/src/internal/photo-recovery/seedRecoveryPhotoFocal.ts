@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import { log1pRecovery } from "../least-squares/log1pRecovery";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoard } from "./IRecoveryPhotoBoard";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
@@ -34,12 +35,19 @@ export function seedRecoveryPhotoFocal(
   const zeros: number[] = model.coefficients.map((): number => 0);
   const farthest: number = Math.max(
     ...boards.flatMap(({ anchors }: IRecoveryPhotoBoard): number[] =>
-      anchors.map(({ pixel }: IRecoveryPhotoCorner): number => Math.hypot(pixel[0] - cx, pixel[1] - cy)),
+      anchors.map(({ pixel }: IRecoveryPhotoCorner): number =>
+        AutoMovieGeometryMath.hypot(pixel[0] - cx, pixel[1] - cy),
+      ),
     ),
   );
   function lensAt(degrees: number): IRecoveryPhotoLens {
     const image: AutoMovieVector2Tuple = [0, 0];
-    model.distort(Math.tan((degrees * Math.PI) / 180), 0, zeros, image);
+    model.distort(
+      AutoMovieGeometryMath.tan((degrees * Math.PI) / 180),
+      0,
+      zeros,
+      image,
+    );
     const focal: number = farthest / Math.abs(image[0]);
     return {
       matrix: [focal, 0, cx, 0, focal, cy, 0, 0, 1],
@@ -63,8 +71,7 @@ export function seedRecoveryPhotoFocal(
       )?.errors;
       if (errors === undefined) return Infinity;
       for (const error of errors)
-        sum +=
-        Math.log1p((error / policy.supportPx) ** 2);
+        sum += log1pRecovery((error / policy.supportPx) ** 2);
     }
     return sum;
   }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryError,
@@ -103,7 +104,10 @@ export function carveRecoveryHull(
   let step: number = input.spacingMm;
   let cells: number[] = divide(step);
   while (count(cells) > input.maxSamples && cells.some((n: number): boolean => n > 1)) {
-    step *= Math.max(1.01, Math.cbrt(count(cells) / input.maxSamples));
+    step *= Math.max(
+      1.01,
+      AutoMovieGeometryMath.pow(count(cells) / input.maxSamples, 1 / 3),
+    );
     cells = divide(step);
   }
   if (step > input.spacingMm)
@@ -179,7 +183,11 @@ export function carveRecoveryHull(
       return [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
     }
     let point: AutoMovieVector3Tuple = halve();
-    let length: number = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    let length: number = AutoMovieGeometryMath.hypot(
+      to[0] - from[0],
+      to[1] - from[1],
+      to[2] - from[2],
+    );
     while (
       length > input.toleranceMm &&
       point.some((x: number, axis: number): boolean => x !== from[axis] && x !== to[axis])

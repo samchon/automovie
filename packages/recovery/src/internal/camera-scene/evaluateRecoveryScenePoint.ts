@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -75,7 +76,7 @@ export function evaluateRecoveryScenePoint(
       continue;
     }
     if (projected.depth < minimumDepth) minimumDepth = projected.depth;
-    const normPx: number = Math.hypot(
+    const normPx: number = AutoMovieGeometryMath.hypot(
       projected.pixel[0] - observation.pixel[0],
       projected.pixel[1] - observation.pixel[1],
     );
@@ -91,7 +92,7 @@ export function evaluateRecoveryScenePoint(
     const rx: number = px0 - cx;
     const ry: number = px1 - cy;
     const rz: number = px2 - cz;
-    const norm: number = Math.hypot(rx, ry, rz);
+    const norm: number = AutoMovieGeometryMath.hypot(rx, ry, rz);
     if (norm <= 0) {
       reasons.add("unresolved-ray");
       continue;
@@ -112,12 +113,12 @@ export function evaluateRecoveryScenePoint(
       const bx: number = dirX[second]!;
       const by: number = dirY[second]!;
       const bz: number = dirZ[second]!;
-      const cross: number = Math.hypot(
+      const cross: number = AutoMovieGeometryMath.hypot(
         ay * bz - az * by,
         az * bx - ax * bz,
         ax * by - ay * bx,
       );
-      const acute: number = Math.atan2(
+      const acute: number = AutoMovieGeometryMath.atan2(
         cross,
         Math.abs(ax * bx + ay * by + az * bz),
       );

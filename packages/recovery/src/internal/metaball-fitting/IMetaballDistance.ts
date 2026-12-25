@@ -7,7 +7,10 @@ export type IMetaballDistance =
   | IMetaballDistance.IBound;
 
 export namespace IMetaballDistance {
-  /** First-order distance `(1 - density) / |gradient|`. */
+  /**
+   * First-order distance `3 u² (1 - u) / |gradient|` on the cube-root field
+   * `u = density^(1/3)`.
+   */
   export interface IField {
     type: "field";
     /** In metres. */
@@ -19,6 +22,12 @@ export namespace IMetaballDistance {
      * @exclusiveMinimum 0
      */
     slope: number;
+    /**
+     * Cube root of `sample.density`.
+     *
+     * @exclusiveMinimum 0
+     */
+    cubeRoot: number;
   }
 
   /** Distance to the visible sphere of one ball. */

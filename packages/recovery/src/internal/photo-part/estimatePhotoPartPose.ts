@@ -99,14 +99,15 @@ export function estimatePhotoPartPose(
   if (![...x, ...y, ...z].every(Number.isFinite)) return null;
   const degrees: number = 180 / Math.PI;
   function tilt(axis: number): number {
-    return Math.asin(Math.min(1, Math.abs(axis))) * degrees;
+    return AutoMovieGeometryMath.asin(Math.min(1, Math.abs(axis))) * degrees;
   }
   return {
     // The rotation is Rz(roll) Rx(-pitch) Ry(yaw), so z[1] is -sin(pitch).
     pose: {
-      yaw: Math.atan2(-z[0], z[2]) * degrees,
-      pitch: -Math.asin(Math.min(1, Math.max(-1, z[1]))) * degrees,
-      roll: Math.atan2(-x[1], y[1]) * degrees,
+      yaw: AutoMovieGeometryMath.atan2(-z[0], z[2]) * degrees,
+      pitch:
+        -AutoMovieGeometryMath.asin(Math.min(1, Math.max(-1, z[1]))) * degrees,
+      roll: AutoMovieGeometryMath.atan2(-x[1], y[1]) * degrees,
     },
     rotation: [x, y, z],
     tilt: Math.max(tilt(z[0]), tilt(z[1])),

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBernsteinSubdivision64,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
@@ -18,8 +21,8 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
     c: readonly number[],
     out: AutoMovieVector2Tuple,
   ): void {
-    const radius: number = Math.hypot(x, y);
-    const angle: number = Math.atan(radius);
+    const radius: number = AutoMovieGeometryMath.hypot(x, y);
+    const angle: number = AutoMovieGeometryMath.atan2(radius, 1);
     const factor: number = radius === 0 ? 1 : (angle * polynomial(angle * angle, [1, ...c])) / radius;
     out[0] = x * factor;
     out[1] = y * factor;
@@ -29,12 +32,12 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
     y: number,
     c: readonly number[],
   ): IRecoveryPhotoLensModel.IDerivative {
-    const radius: number = Math.hypot(x, y);
+    const radius: number = AutoMovieGeometryMath.hypot(x, y);
     if (radius === 0)
       return { ray: [1, 0, 0, 1], coefficients: [[0, 0, 0, 0], [0, 0, 0, 0]] };
     const nx: number = x / radius;
     const ny: number = y / radius;
-    const angle: number = Math.atan(radius);
+    const angle: number = AutoMovieGeometryMath.atan2(radius, 1);
     const squared: number = angle * angle;
     // Across the radius the ray scales by the factor, along it by the derivative.
     const across: number = (angle * polynomial(squared, [1, ...c])) / radius;
@@ -62,7 +65,7 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
    */
   slope(radius: number, c: readonly number[]): number {
     if (!(radius >= 0) || radius === Infinity) return 0;
-    const end: number = Math.atan(radius) ** 2;
+    const end: number = AutoMovieGeometryMath.atan2(radius, 1) ** 2;
     const terms: number[] = slopes(c).map((value: number, k: number): number => value * end ** k);
     // Power to Bernstein coefficients on [0, 1].
     const start: number[] = terms.map((_: number, j: number): number =>
@@ -112,7 +115,7 @@ function polynomial(at: number, c: readonly number[]): number {
 }
 
 function shrink(squaredAngle: number): number {
-  return Math.cos(Math.sqrt(squaredAngle)) ** 2;
+  return AutoMovieGeometryMath.cos(Math.sqrt(squaredAngle)) ** 2;
 }
 
 function choose(n: number, k: number): number {

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
 import type { IPhotoFitEvaluation } from "./IPhotoFitEvaluation";
@@ -22,7 +24,7 @@ export function differentiatePhotoFit(
   evaluation: IPhotoFitEvaluation,
 ): number[][] {
   const { parameters } = problem.model;
-  const h: number = Math.cbrt(Number.EPSILON);
+  const h: number = AutoMovieGeometryMath.pow(Number.EPSILON, 1 / 3);
   const totalResiduals: number = evaluation.residuals.length;
   function slope(
     probe: (

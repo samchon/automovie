@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMetaball,
   AutoMovieVector3Tuple as Point,
@@ -30,10 +33,11 @@ export function moveMetaball(
   const hardness: number =
     growth === undefined
       ? ball.strength
-      : 1 + (ball.strength - 1) * Math.exp(growth);
-  const size: number = ball.radius *
+      : 1 + (ball.strength - 1) * AutoMovieGeometryMath.exp(growth);
+  const size: number =
+    ball.radius *
     metaballSizeRatio(ball.strength) *
-    Math.exp(step[3]!);
+    AutoMovieGeometryMath.exp(step[3]!);
   if (!(hardness > 1 &&
     hardness < Infinity &&
     size > 0 &&

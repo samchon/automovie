@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoSubjectFit } from "../../photo/IPhotoSubjectFit";
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoFitDesign } from "./IPhotoFitDesign";
@@ -17,7 +19,7 @@ export function describePhotoFit(
 ): IPhotoSubjectFit.IParameter[] {
   const { directions, scales, held, observed } = design;
   // Directions come from differences of this relative accuracy.
-  const noise: number = Math.cbrt(Number.EPSILON);
+  const noise: number = AutoMovieGeometryMath.pow(Number.EPSILON, 1 / 3);
   /** Product with the covariance, or `null` for a combination that has an undetermined part. */
   function spread(vector: readonly number[]): number[] | null {
     const size: number = Math.hypot(...vector);

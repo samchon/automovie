@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshCrossingQuery,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieRecoveryMeshIncidencePreparation,
@@ -97,7 +100,7 @@ export function prepareMetaballSurface(
     const crx: number = aby * acz - abz * acy;
     const cry: number = abz * acx - abx * acz;
     const crz: number = abx * acy - aby * acx;
-    const cNorm: number = Math.hypot(crx, cry, crz);
+    const cNorm: number = AutoMovieGeometryMath.hypot(crx, cry, crz);
     const weight: number = cNorm / 2;
     // A triangle without area still closes the edges around it.
     if (weight > 0) {

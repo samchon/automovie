@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * The angle between two directions, in degrees from 0 to 180.
  *
@@ -13,5 +15,8 @@ export function measureRecoveryTurnDegrees(
   const cosine: number =
     a.reduce((sum: number, x: number, k: number): number => sum + x * b[k]!, 0) /
       lengths;
-  return (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
+  return (
+    (AutoMovieGeometryMath.acos(Math.max(-1, Math.min(1, cosine))) * 180) /
+    Math.PI
+  );
 }

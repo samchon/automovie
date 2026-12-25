@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieResult,
@@ -114,11 +115,15 @@ export function normalizeRecoveryLandmarkWeights(
   );
   const low: number = sorted[Math.floor((validCount - 1) / 2)]!;
   const high: number = sorted[Math.floor(validCount / 2)]!;
-  const logMedian: number = Math.log(high) + Math.log(0.5 * (1 + low / high));
-  const logScale: number = -2 * Math.log(relativeError) - Math.log(diagSq);
+  const logMedian: number =
+    AutoMovieGeometryMath.log(high) +
+    AutoMovieGeometryMath.log(0.5 * (1 + low / high));
+  const logScale: number =
+    -2 * AutoMovieGeometryMath.log(relativeError) -
+    AutoMovieGeometryMath.log(diagSq);
   for (const i of valid) {
-    const weight: number = Math.exp(
-      logScale + power * (Math.log(weights[i]!) - logMedian),
+    const weight: number = AutoMovieGeometryMath.exp(
+      logScale + power * (AutoMovieGeometryMath.log(weights[i]!) - logMedian),
     );
     if (weight === Infinity)
       return undecided(

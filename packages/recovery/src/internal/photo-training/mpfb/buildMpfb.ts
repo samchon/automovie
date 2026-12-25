@@ -13,8 +13,6 @@ import { readMpfbGeometry } from "./readMpfbGeometry";
  * axes and fixed factors of the design contribute. Geometry is evaluated
  * directly as vertex arrays without constructing host-tool objects.
  *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the knots of its
- * macro targets and the rounding and the cutoff of weights
  * @reference [Anny](https://github.com/naver/anny): the product of the axes' weights
  */
 export async function buildMpfb(
@@ -75,8 +73,8 @@ export async function buildMpfb(
       for (const { factors, offsets, values } of blends) {
         let weight: number = 1;
         for (const factor of factors) weight *= weights[factor];
-        // MPFB2 uses four decimal component weights and retains products
-        // strictly above one percent in its default macro stack.
+        // Component weights are rounded to four decimals; products at or below
+        // one percent are omitted from the macro displacement stack.
         if (weight <= 0.01) continue;
         for (let j: number = 0; j < offsets.length; ++j) {
           const at: number = offsets[j];

@@ -34,8 +34,11 @@ describe("fitMetaballComponent", (): void => {
       createMetaball("medium", [0.062, 0, 0], 0.03, 8),
       createMetaball("hard", [0.08, 0.055, 0], 0.035, 30),
     ];
+    // Use 1.25 mm extraction spacing so flat triangles resolve the sharp
+    // strength-30 crease within the 0.2 mm tolerance (at 2.5 mm, even exact
+    // surface vertices incur 0.375 mm centroid chordal sag in the crease).
     const mesh: IAutoMovieMesh | null = AutoMovieGeometryMetaball
-      .prepare({ version: 1, balls: truth }).extract({ spacing: 0.0025 }).value;
+      .prepare({ version: 1, balls: truth }).extract({ spacing: 0.00125 }).value;
     assert.ok(mesh?.indices);
     const surface: IMetaballSurface = prepareMetaballSurface(
       metaballTriples(mesh.positions, 1), metaballTriples(mesh.indices, 1), false, 1, 1,

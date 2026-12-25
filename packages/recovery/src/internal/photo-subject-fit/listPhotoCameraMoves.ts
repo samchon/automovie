@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
 import { rotateRecoveryCameraFrame } from "../camera-calibration/rotateRecoveryCameraFrame";
 
@@ -31,7 +33,12 @@ export function listPhotoCameraMoves(
         put<IPhotoSubjectView.IPerspective>(1, (item, change) => ({
           ...item, pose: { ...item.pose, rotation: rotateRecoveryCameraFrame(item.pose.rotation, axis(k, change)) },
         }));
-      const distance: number = Math.hypot(...camera.pose.translation) || 1;
+      const distance: number =
+        AutoMovieGeometryMath.hypot(
+          camera.pose.translation[0],
+          camera.pose.translation[1],
+          camera.pose.translation[2],
+        ) || 1;
       for (let k: number = 0; k < 3; k++)
         put<IPhotoSubjectView.IPerspective>(distance, (item, change) => {
           const [x, y, z]: readonly number[] = item.pose.translation;
@@ -43,7 +50,9 @@ export function listPhotoCameraMoves(
       put<IPhotoSubjectView.IPerspective>(1, (item, change) => ({
         ...item,
         intrinsic: item.intrinsic.map((value: number, k: number): number =>
-          k === 0 || k === 1 || k === 4 ? value * Math.exp(change) : value),
+          k === 0 || k === 1 || k === 4
+            ? value * AutoMovieGeometryMath.exp(change)
+            : value),
       }));
     return moves;
   }
@@ -53,15 +62,25 @@ export function listPhotoCameraMoves(
         ...item, rotation: rotateRecoveryCameraFrame(item.rotation, axis(k, change)),
       }));
     for (let k: number = 0; k < 2; k++)
-      put<IPhotoSubjectView.IParallel>(Math.max(1, Math.hypot(...camera.offset)), (
-        item,
-        change,
-      ) => ({
-        ...item, offset: [item.offset[0] + (k === 0 ? change : 0), item.offset[1] + (k === 1 ? change : 0)],
-      }));
+      put<IPhotoSubjectView.IParallel>(
+        Math.max(
+          1,
+          AutoMovieGeometryMath.hypot(camera.offset[0], camera.offset[1]),
+        ),
+        (item, change) => ({
+          ...item,
+          offset: [
+            item.offset[0] + (k === 0 ? change : 0),
+            item.offset[1] + (k === 1 ? change : 0),
+          ],
+        }),
+      );
   }
   if (camera.free?.includes("scale"))
-    put<IPhotoSubjectView.IParallel>(1, (item, change) => ({ ...item, scale: item.scale * Math.exp(change) }));
+    put<IPhotoSubjectView.IParallel>(1, (item, change) => ({
+      ...item,
+      scale: item.scale * AutoMovieGeometryMath.exp(change),
+    }));
   return moves;
 }
 

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector as V,
   type AutoMovieGeometryMetaball,
 } from "@automovie/geometry";
@@ -12,6 +13,11 @@ import { metaballSizeRatio } from "./metaballSizeRatio";
 
 /**
  * Measure how far a sample lies from the surface of a field.
+ *
+ * Linearize the cube-root field `u = density^(1/3)` rather than the degree-6
+ * density itself: `(1 - u) / |grad u| = 3 u² (1 - u) / |grad D|`. On any single
+ * ball this equals `(r² - d²) / (2 r)` identically, independent of hardness, so
+ * interior samples cannot drive hardness to infinity to shrink the residual.
  *
  * The first-order distance diverges where the density fades out. Densities only
  * add, so the surface encloses the visible sphere of every ball, and the
@@ -30,11 +36,14 @@ export function readMetaballDistance(
 ): IMetaballDistance {
   const sample: AutoMovieGeometryMetaball.ISample = field.sample(point);
   const slope: number = V.norm(sample.gradient);
-  const offset: number = 1 - sample.density;
-  if (offset <= 0)
+  const density: number = sample.density;
+  if (density >= 1) {
+    const cubeRoot: number = AutoMovieGeometryMath.pow(density, 1 / 3);
+    const offset: number = 3 * cubeRoot * cubeRoot * (1 - cubeRoot);
     return -offset < bound * slope
-      ? { type: "field", value: offset / slope, sample, slope }
+      ? { type: "field", value: offset / slope, sample, slope, cubeRoot }
       : { type: "bound", value: -bound };
+  }
   let nearest: number = Infinity;
   let owner: number = 0;
   for (let i: number = 0; i < balls.length; ++i) {
@@ -46,7 +55,11 @@ export function readMetaballDistance(
       owner = i;
     }
   }
-  return offset < nearest * slope
-    ? { type: "field", value: offset / slope, sample, slope }
-    : { type: "ball", value: nearest, ball: owner };
+  if (density > 0) {
+    const cubeRoot: number = AutoMovieGeometryMath.pow(density, 1 / 3);
+    const offset: number = 3 * cubeRoot * cubeRoot * (1 - cubeRoot);
+    if (offset < nearest * slope)
+      return { type: "field", value: offset / slope, sample, slope, cubeRoot };
+  }
+  return { type: "ball", value: nearest, ball: owner };
 }

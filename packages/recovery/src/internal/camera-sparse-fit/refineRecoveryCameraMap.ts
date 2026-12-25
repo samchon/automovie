@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryMapCameraFreedom,
@@ -29,6 +30,7 @@ import type { IRecoveryLimitedOutcome } from "../least-squares/IRecoveryLimitedO
 import type { IRecoveryLimitedProblem } from "../least-squares/IRecoveryLimitedProblem";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { centerRecoveryBarrier } from "../least-squares/centerRecoveryBarrier";
+import { log1pRecovery } from "../least-squares/log1pRecovery";
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
 import { refineRecoveryWithinLimits } from "../least-squares/refineRecoveryWithinLimits";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
@@ -180,11 +182,11 @@ export function refineRecoveryCameraMap(
           return null;
         const rx: number = pixelScratch[0] - observation.pixel[0];
         const ry: number = pixelScratch[1] - observation.pixel[1];
-        const norm: number = Math.hypot(rx, ry);
+        const norm: number = AutoMovieGeometryMath.hypot(rx, ry);
         if (norm >= limitPx) return null;
         const soft = measureRecoverySoftLoss(norm, lossScalePx);
         const ratio: number = norm / limitPx;
-        cost += soft.cost - weight * Math.log1p(-ratio * ratio);
+        cost += soft.cost - weight * log1pRecovery(-ratio * ratio);
         objective += soft.cost;
         squared += norm * norm;
         if (norm > worst) worst = norm;

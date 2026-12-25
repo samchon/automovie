@@ -41,7 +41,7 @@ export function prepareRecoveryDiskBoundary(
       filled.set(
         triangle[k]!,
         before +
-          Math.atan2(
+          AutoMovieGeometryMath.atan2(
             AutoMovieGeometrySolidVector.norm(
               AutoMovieGeometrySolidVector.cross(a, b),
             ),

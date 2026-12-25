@@ -1,3 +1,5 @@
+import { log1pRecovery } from "../least-squares/log1pRecovery";
+
 /**
  * Return the conditional RANSAC trial count for a uniform unique-index
  * sample. No confidence needs one trial, and no count of trials gives certainty.
@@ -15,7 +17,7 @@ export function requiredRecoveryCameraTrials(
   if (success >= 1 || confidence <= 0) return 1;
   if (success <= 0) return Infinity;
   const required: number = Math.ceil(
-    Math.log1p(-confidence) / Math.log1p(-success),
+    log1pRecovery(-confidence) / log1pRecovery(-success),
   );
   return required > 0 && required <= Number.MAX_SAFE_INTEGER
     ? required

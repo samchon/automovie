@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageObservation,
@@ -102,8 +103,8 @@ export function measureRecoveryImageSupports(
         (
           { camera },
         ): IAutoMovieRecoveryImageSupportsPreparation.IResultDirection => ({
-          c: Math.cos(camera.azimuthRadians),
-          s: Math.sin(camera.azimuthRadians),
+          c: AutoMovieGeometryMath.cos(camera.azimuthRadians),
+          s: AutoMovieGeometryMath.sin(camera.azimuthRadians),
         }),
       ),
       stations,
