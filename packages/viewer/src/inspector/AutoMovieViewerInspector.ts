@@ -325,16 +325,20 @@ export namespace AutoMovieViewerInspector {
    * @param playhead The playhead the commands move.
    * @param fps The subject's frames per second, or null without a subject.
    * @param commands A host's commands, joined to the inspector's own.
+   * @param dispatch Receives every action a command dispatches; required when a
+   *   command dispatches an action other than `"time"`.
    * @returns Whether a command ran and the second it asked to show.
-   * @throws {Error} When two commands answer the same key.
+   * @throws {Error} When two commands answer the same key or a command
+   *   dispatches a non-time action without `dispatch`.
    */
   export function handleKey(
     event: AutoMovieViewerInspector.IHandleKeyEvent,
     playhead: AutoMovieViewerInspectorPlayhead,
     fps: number | null,
     commands?: readonly AutoMovieViewerInspector.ICommand[],
+    dispatch?: (action: IAutoMovieViewerInspectorAction) => void,
   ): AutoMovieViewerInspector.IHandleKeyResult {
-    return handleInspectorKey(event, playhead, fps, commands);
+    return handleInspectorKey(event, playhead, fps, commands, dispatch);
   }
   /** Format an inspection request as readable address query text. */
   export function formatAddress(

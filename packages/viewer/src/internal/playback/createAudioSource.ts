@@ -7,6 +7,13 @@ import { playAudioCues } from "./playAudioCues";
 import { renderAudioLoop } from "./renderAudioLoop";
 
 /**
+ * Finite upper bound for open-ended `"once"` playback, chosen as half of
+ * `Number.MAX_VALUE` so `end - start` stays finite in binary64 even when
+ * `start < 0`.
+ */
+const OPEN_ONCE_END: number = Number.MAX_VALUE / 2;
+
+/**
  * Make decoded cues the sound source of a transport.
  *
  * The context's own clock tells the elapsed time, less the output latency, so
@@ -21,6 +28,7 @@ export function createAudioSource(
   const { context, decoded, cues } = request;
   let generation: number = 0;
   let origin: number = 0;
+  let started: boolean = false;
   let stop: AutoMovieViewerAudio.Stop | null = null;
   let compiler: AutoMovieCompiler | undefined;
   let cachedLoop: ICachedLoop | null = null;
@@ -32,6 +40,7 @@ export function createAudioSource(
 
   function pause(): void {
     ++generation;
+    started = false;
     const active: AutoMovieViewerAudio.Stop | null = stop;
     stop = null;
     active?.();
@@ -90,6 +99,7 @@ export function createAudioSource(
       }
       origin = context.currentTime;
       source.start(origin, offset);
+      started = true;
       stop = cleanup;
     } catch (error) {
       cleanup();
@@ -114,6 +124,7 @@ export function createAudioSource(
         seconds,
         rate,
         loop,
+        request.clock,
       );
       if (direct !== null) {
         startLoopSource(
@@ -139,7 +150,7 @@ export function createAudioSource(
       } else {
         const findings: AutoMovieViewerAudio.IFinding[] = [];
         buffer = await renderAudioLoop({
-          ...{ decoded, cues, rate, loop },
+          ...{ decoded, cues, rate, loop, clock: request.clock },
           sampleRate: context.sampleRate,
           compiler: ownCompiler(),
           report: (items: readonly AutoMovieViewerAudio.IFinding[]): void =>
@@ -166,14 +177,17 @@ export function createAudioSource(
       return;
     }
     origin = context.currentTime;
-    if (cues.length === 0) return;
+    if (cues.length === 0) {
+      started = true;
+      return;
+    }
     const playing: ReturnType<typeof playAudioCues> = playAudioCues(
       {
         ...{ context, decoded, cues },
         at: origin,
         clock: {
-          clock: cues[0]!.clock,
-          interval: [Math.min(0, seconds), Number.MAX_VALUE / 2],
+          clock: request.clock ?? cues[0]!.clock,
+          interval: [Math.min(0, seconds), OPEN_ONCE_END],
           second: seconds,
           grid: null,
           rate,
@@ -184,9 +198,14 @@ export function createAudioSource(
       ownCompiler(),
     );
     stop = playing.value;
-    if (!playing.success) {
+    started = true;
+    const findings: readonly AutoMovieViewerAudio.IFinding[] = [
+      ...(playing.success ? [] : playing.errors),
+      ...(playing.warnings ?? []),
+    ];
+    if (findings.length > 0) {
       try {
-        request.report?.(playing.errors);
+        request.report?.(findings);
       } catch (error) {
         pause();
         throw error;
@@ -199,7 +218,9 @@ export function createAudioSource(
     pause,
     dispose,
     elapsed: (): number =>
-      context.currentTime - (readLatency(context) ?? 0) - origin,
+      !started
+        ? -1
+        : context.currentTime - (readLatency(context) ?? 0) - origin,
   };
 }
 
@@ -228,6 +249,7 @@ function nativeLoop(
   seconds: number,
   rate: number,
   loop: Readonly<AutoMovieViewerTransport.IRange>,
+  clock?: IAutoMovieViewerAudioCue["clock"],
 ): INativeLoop | null {
   if (cues.length !== 1 || rate !== 1) return null;
   if (
@@ -240,6 +262,7 @@ function nativeLoop(
   )
     return null;
   const cue: IAutoMovieViewerAudioCue = cues[0]!;
+  if (clock !== undefined && cue.clock !== clock) return null;
   if (cue.rate !== 1 || cue.gain !== 1 || cue.pan !== 0) return null;
   if (
     !Number.isFinite(cue.start) ||

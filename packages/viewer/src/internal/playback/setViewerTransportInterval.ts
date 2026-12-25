@@ -17,7 +17,12 @@ export function setViewerTransportInterval(
   start: number,
   end: number,
 ): void {
-  if (start < state.available.start || end > state.available.end)
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    start < state.available.start ||
+    end > state.available.end
+  )
     throw new Error(
       `Review interval must remain inside [${state.available.start},${state.available.end}]`,
     );

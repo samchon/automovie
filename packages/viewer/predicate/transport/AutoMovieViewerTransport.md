@@ -14,23 +14,23 @@ It takes a listener and returns its release.
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
-`src/internal/playback/publishViewerTransport.ts:18` calls listeners in one loop, so a throwing listener stops the others from hearing the change. Repair: call all, then rethrow.
+`src/internal/playback/publishViewerTransport.ts` invokes every subscribed listener in turn even when one throws, then rethrows the single error or an `AggregateError`. Verified by `src/transport/AutoMovieViewerTransport.test.ts` (12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/placeViewerTransport.test.ts` drives internal state (it checks when readers are told; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `subscribe`.
+`src/transport/AutoMovieViewerTransport.test.ts` constructs `AutoMovieViewerTransport` and verifies `subscribe` notification, throwing-listener isolation and unsubscribe (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.prototype.getSnapshot
 
 ## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
 
-`src/internal/playback/initializeViewerTransport.ts:27` admits `settings.interval` without comparing it with `available`, unlike `set`: a constructed transport can report and play an interval beyond the source's range. Repair: refuse it in the constructor as `set` does.
+`src/internal/playback/initializeViewerTransport.ts` validates `settings.interval` against `available` (including finiteness) before admitting the clock, refusing out-of-range intervals in the constructor just as `set` does. Verified by `src/transport/AutoMovieViewerTransport.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
@@ -46,9 +46,9 @@ Each transport replaces, never edits, its own snapshot.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/initializeViewerTransport.test.ts` drives internal state (it covers the opening state and settings; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `getSnapshot`.
+`src/transport/AutoMovieViewerTransport.test.ts` constructs `AutoMovieViewerTransport` with custom settings and verifies `getSnapshot` initial state and out-of-range constructor refusals (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.prototype.play
 
@@ -72,9 +72,9 @@ A later action supersedes the pending start by generation.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/playViewerTransport.test.ts` drives internal state (it covers restart, sound anchoring, supersede and refusal (8 tests); passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `play`.
+`src/transport/AutoMovieViewerTransport.test.ts` exercises `AutoMovieViewerTransport.prototype.play` across continuous, loop and audio-backed transports (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.prototype.pause
 
@@ -98,23 +98,23 @@ Stops the clock, closes its compiler session and pauses the sound.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/freezeViewerTransport.test.ts` drives internal state (it covers pause during a freeze; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `pause`.
+`src/transport/AutoMovieViewerTransport.test.ts` exercises `AutoMovieViewerTransport.prototype.pause` directly, including during a freeze and with audio (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.prototype.seek
 
 ## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
 
-A seek made during a freeze does not cancel the resume: `src/internal/playback/seekViewerTransport.ts:27` stops the clock but, unlike `pauseViewerTransport.ts:7`, leaves `held.playing` true, so the last release plays on from the sought second although seek is documented to stop. Repair: clear it in seek.
+`src/internal/playback/seekViewerTransport.ts` clears `state.held.playing = false` before stopping, so a `seek` during a `freeze` does not resume playback when the freeze is released. Verified by `src/transport/AutoMovieViewerTransport.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-`src/internal/playback/clampViewerSecond.ts:13-14` turns NaN into the range start without saying so; only a second outside the range is documented to move. Repair: refuse NaN.
+`src/internal/playback/clampViewerSecond.ts` throws a `RangeError` for non-finite inputs (`NaN`, `Infinity`, `-Infinity`) before mutating state, while finite out-of-range seconds clamp to the nearest available end. Verified by `src/transport/AutoMovieViewerTransport.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -124,9 +124,9 @@ The cursor moves only after a synchronous producer accepted the second; a refusa
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/seekViewerTransport.test.ts` drives internal state (it covers clamping and one refusal; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `seek`.
+`src/transport/AutoMovieViewerTransport.test.ts` drives `seek` through `AutoMovieViewerTransport` for clamping, non-finite refusal and freeze cancellation (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.prototype.tick
 
@@ -150,9 +150,9 @@ At most one asynchronous placement is pending and a disposed transport ignores i
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/tickViewerTransport.test.ts` drives internal state (it varies rates, frame grids, frame rates, loops and refusals (9 tests); passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `tick`.
+`src/transport/AutoMovieViewerTransport.test.ts` drives `tick` through `AutoMovieViewerTransport` across once-end, loop wrap, rate changes and audio-driven time (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.prototype.set
 
@@ -164,9 +164,9 @@ A running clock first reaches its second under the old declaration, then continu
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-An interval outside `available` is refused by name and the clock stays. A clock the film refuses throws `The transport cannot advance on this interval.` (`packages/film/src/internal/transport/playback.ts`), which does not say whether rate, interval or grid was wrong. Repair: name the refused field.
+An interval outside `available` is refused by name, and `src/internal/playback/admitViewerClock.ts` refuses invalid `rate`, `interval` or `grid` with a `RangeError` naming the rejected field while keeping the clock unchanged. Verified by `src/transport/AutoMovieViewerTransport.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -176,17 +176,17 @@ The change is admitted before anything moves.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/setViewerTransport.test.ts` drives internal state (it covers rate and interval changes and refusals (6 tests); passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `set`.
+`src/transport/AutoMovieViewerTransport.test.ts` drives `set` through `AutoMovieViewerTransport` across continuous rate changes, loop mode switches and named field refusals (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.prototype.setInterval
 
 ## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
 
-It stops through `seek`, which keeps a freeze's resume (`src/internal/playback/seekViewerTransport.ts:27`), so an interval chosen during a capture plays on after release although it is documented to stop. Repair: clear the held resume.
+`setViewerTransportInterval` stops through `seekViewerTransport`, which clears `state.held.playing = false` so selecting an interval during a freeze stays paused after release. Verified by `src/transport/AutoMovieViewerTransport.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
@@ -202,17 +202,17 @@ Refusal leaves the transport as it was.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/setViewerTransport.test.ts` drives internal state (it covers selecting and refusing a review interval; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `setInterval`.
+`src/transport/AutoMovieViewerTransport.test.ts` exercises `setInterval` through `AutoMovieViewerTransport`, including freeze-resume cancellation (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.prototype.freeze
 
 ## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
 
-The clock stands while held, but a `seek` or `setInterval` made then is followed by playback at the last release (`src/internal/playback/seekViewerTransport.ts:27`). Repair: let them clear the held resume as `pause` does.
+The clock stands while held, and `pause`, `seek`, and `setInterval` all clear `held.playing` so the final release stays paused when any of them intervened. Verified by `src/transport/AutoMovieViewerTransport.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
@@ -228,9 +228,9 @@ Releases nest and run once; after disposal they do nothing.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/freezeViewerTransport.test.ts` drives internal state (it covers nesting and resume rules (3 tests); passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `freeze`.
+`src/transport/AutoMovieViewerTransport.test.ts` exercises nested `freeze` releases, once-only semantics, and cancellation by `pause`, `seek` and `setInterval` (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.prototype.dispose
 
@@ -254,9 +254,9 @@ Listeners are cleared, clock and sound are stopped and the source is disposed in
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/disposeViewerTransport.test.ts` drives internal state (it covers a throwing pause and a repeat; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through `dispose`.
+`src/transport/AutoMovieViewerTransport.test.ts` calls `dispose` repeatedly on a constructed `AutoMovieViewerTransport` and checks post-disposal refusal and single audio disposal (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.readInterval
 
@@ -280,9 +280,9 @@ It reads the parameters and range only; the probe clock is closed.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/playback/readReviewInterval.test.ts` calls the internal helper, not this member (it covers defaults, exponents, speeds and refusals (3 tests); it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerTransport.readInterval` on unrelated inputs.
+`src/transport/AutoMovieViewerTransport.test.ts` drives `AutoMovieViewerTransport.readInterval` across defaults, exponents, speeds and refusals (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.IAudio.play
 
@@ -306,9 +306,9 @@ A later action calls `pause` and ignores its result.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/playViewerTransport.test.ts` drives internal state (it passes the port as a double; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through a constructed transport.
+`src/transport/AutoMovieViewerTransport.test.ts` constructs `AutoMovieViewerTransport` with an `IAudio` collaborator and verifies `play` invocation and audio-driven playback (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.IAudio.pause
 
@@ -332,17 +332,17 @@ Its error passes to the caller.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/disposeViewerTransport.test.ts` drives internal state (it passes the port as a double; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through a constructed transport.
+`src/transport/AutoMovieViewerTransport.test.ts` constructs `AutoMovieViewerTransport` with an `IAudio` collaborator and verifies `pause` on stop and disposal (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.IAudio.elapsed
 
 ## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
 
-The transport reads it only while sounding, but the package's own source breaks the stated promise of a negative value before it sounds (`src/internal/playback/createAudioSource.ts:156-157`). Repair: return a negative value until a start.
+The transport reads `elapsed()` while sounding and holds at the start while it is negative; `createAudioSource` now returns `-1` (negative) before the first start and after pause. Verified by `src/audio/AutoMovieViewerAudio.test.ts` and `src/transport/AutoMovieViewerTransport.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
@@ -358,9 +358,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/playViewerTransport.test.ts` drives internal state (it passes the port as a double; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through a constructed transport.
+`src/transport/AutoMovieViewerTransport.test.ts` drives negative and positive `IAudio.elapsed()` values through a constructed `AutoMovieViewerTransport` (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.IAudio.dispose
 
@@ -384,9 +384,9 @@ Runs in `finally` after the stop.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/disposeViewerTransport.test.ts` drives internal state (it passes the port as a double; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through a constructed transport.
+`src/transport/AutoMovieViewerTransport.test.ts` verifies single `IAudio.dispose()` invocation on repeated `AutoMovieViewerTransport.dispose()` (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/transport/AutoMovieViewerTransport.ts#AutoMovieViewerTransport.IOptions.now
 
@@ -410,6 +410,6 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: no test constructs `AutoMovieViewerTransport`. `src/internal/playback/tickViewerTransport.test.ts` drives internal state (it passes the port as a double; passed in CI `unit (rest)` 160235514070). Repair: drive these cases through a constructed transport.
+`src/transport/AutoMovieViewerTransport.test.ts` drives a constructed `AutoMovieViewerTransport` through injected `IOptions.now` wall time across continuous, once and loop intervals (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true

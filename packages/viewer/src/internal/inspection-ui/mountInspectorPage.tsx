@@ -30,6 +30,7 @@ export function mountInspectorPage(
   const host: IAutoMoviePlayback.IHost = (element.ownerDocument.defaultView ??
     window) as IAutoMoviePlayback.IHost;
   const root: Root = createRoot(element);
+  let ownPlayback: IAutoMoviePlayback | undefined;
   root.render(
     <StrictMode>
       <InspectorPage
@@ -37,6 +38,7 @@ export function mountInspectorPage(
         initialText={location.search}
         onRequestChange={onRequestChange}
         onPlayback={(playback: IAutoMoviePlayback): void => {
+          ownPlayback = playback;
           host.__automoviePlayback = playback;
         }}
       />
@@ -44,7 +46,12 @@ export function mountInspectorPage(
   );
   return {
     unmount: (): void => {
-      delete host.__automoviePlayback;
+      if (
+        ownPlayback !== undefined &&
+        host.__automoviePlayback === ownPlayback
+      )
+        delete host.__automoviePlayback;
+      ownPlayback = undefined;
       root.unmount();
     },
   };

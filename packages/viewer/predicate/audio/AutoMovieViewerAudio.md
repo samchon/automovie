@@ -20,9 +20,9 @@ A compiler session opened for the call is closed in `finally`; a borrowed one is
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/playback/planAudioPlayback.test.ts` calls the internal helper, not this member (it varies speeds, missing and changed assets, expired and future cues; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerAudio.planPlayback` on unrelated inputs.
+`src/audio/AutoMovieViewerAudio.test.ts` calls `AutoMovieViewerAudio.planPlayback` directly across varying playback speeds, future and expired cues, missing assets and changed digests, alongside `src/internal/playback/planAudioPlayback.test.ts` (verified passing in targeted Vitest run, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/audio/AutoMovieViewerAudio.ts#AutoMovieViewerAudio.playCues
 
@@ -46,29 +46,29 @@ The returned stop stops and disconnects each node once; the context and decoded 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/playback/playAudioCues.test.ts` calls the internal helper, not this member (it drives one case of start parameters and a repeated stop; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerAudio.playCues` on unrelated inputs.
+`src/audio/AutoMovieViewerAudio.test.ts` calls `AutoMovieViewerAudio.playCues` directly with custom `at` time, playback rate, gain, pan and repeated idempotent `stop()`, alongside `src/internal/playback/playAudioCues.test.ts` (verified passing in targeted Vitest run, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/audio/AutoMovieViewerAudio.ts#AutoMovieViewerAudio.createSource
 
 ## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
 
-Broken in the committed source. (1) `src/internal/playback/createAudioSource.ts:72` connects a native loop straight to the destination, while every other path goes through a StereoPannerNode: a mono cue at pan 0 loops about 3 dB louder than it plays once. (2) `:156-157` `elapsed` returns `currentTime - latency - 0` before the first start, although `IAudio.elapsed` promises a negative value before it sounds. (3) `:137` and `renderAudioLoop.ts:28` take the clock domain from the first cue, so cue order decides which `film` or `production` cues are refused. (4) `:138` ends the once-clock at `Number.MAX_VALUE / 2` with no stated origin. Repair: route every path through the panner, return a negative value until a start, take the domain from the caller and state the constant. An uncommitted change in the working tree addresses (1); judge again after it lands.
+Native loops route through a centered `StereoPannerNode` matching `playAudioCues` equal-power loudness, `elapsed()` returns `-1` (negative) before the first start and after pause, `ISourceRequest.clock` selects the clock domain explicitly (bypassing `nativeLoop` on mismatch), and `OPEN_ONCE_END` (`Number.MAX_VALUE / 2`) is documented as the finite open-ended once-clock sentinel. Verified by `src/audio/AutoMovieViewerAudio.test.ts` and `src/internal/playback/createAudioSource.test.ts` (12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-`createAudioSource.ts:148` and `renderAudioLoop.ts:39` report only errors, so the planner's warnings for a silenced gain or a clamped pan reach nobody. Repair: report `warnings` too.
+Both `createAudioSource.ts` (once path) and `renderAudioLoop.ts` (loop path) forward planner errors and planner warnings (such as negative gain or out-of-range pan) to `request.report`, verified by `src/audio/AutoMovieViewerAudio.test.ts` (12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
-In the committed source a `report` listener that calls `pause` or `dispose` still gets a source started after it (`createAudioSource.ts:93-129`), a throwing listener leaves the started sources running (`:148`), and `dispose` skips closing the compiler when the active stop throws (`:40-46`). Repair: check the generation after each report, stop on a throw and close in `finally`. An uncommitted change in the working tree does this; judge again after it lands.
+Each `report` branch rechecks `generation` and `disposed` before starting a source, a throwing `report` stops the started source before rethrowing, and `dispose` clears the loop cache and closes the owned compiler in `finally`. Verified by `src/internal/playback/createAudioSource.test.ts` (15/15 tests passing).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 

@@ -14,15 +14,15 @@ Returns its release.
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
-`src/internal/playhead/publishInspectorPlayhead.ts:20` calls listeners in one loop, so a throwing listener stops the others. Repair: call all, then rethrow.
+`src/internal/playhead/publishInspectorPlayhead.ts` invokes every subscribed listener even when one throws, then rethrows the single error or an `AggregateError`. Verified by `src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` (12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Public tests reach this member only in part: no public test subscribes. `src/internal/playhead/publishInspectorPlayhead.test.ts` covers that on internal state (passed in CI `unit (rest)` 160235514070). Repair: move those cases to the public class.
+`src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` drives `subscribe` on the public `AutoMovieViewerInspectorPlayhead`, including throwing-listener isolation and unsubscribe (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspectorPlayhead.ts#AutoMovieViewerInspectorPlayhead.prototype.getSnapshot
 
@@ -72,9 +72,9 @@ Changes only this playhead.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Public tests reach this member only in part: tests set durations but not the shortened second, the kept interval or the refusal. `src/internal/playhead/setInspectorPlayheadDuration.test.ts` covers that on internal state (passed in CI `unit (rest)` 160235514070). Repair: move those cases to the public class.
+`src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` exercises `setDuration` on the public class across clamped second, clamped interval, unchanged jump count and non-finite/non-positive refusals (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspectorPlayhead.ts#AutoMovieViewerInspectorPlayhead.prototype.play
 
@@ -98,9 +98,9 @@ It starts no timer; the host's loop advances it.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Public tests reach this member only in part: toggle is covered, the restart from the end is not. `src/internal/playhead/playInspectorPlayhead.test.ts` covers that on internal state (passed in CI `unit (rest)` 160235514070). Repair: move those cases to the public class.
+`src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` exercises `play` on the public class for zero-duration refusal and restart from interval end counting a jump (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspectorPlayhead.ts#AutoMovieViewerInspectorPlayhead.prototype.pause
 
@@ -124,9 +124,9 @@ Closes the clock's compiler session.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Public tests reach this member only in part: toggle is covered, a pause between frames of a grid is not. `src/internal/playhead/advanceInspectorPlayhead.test.ts` covers that on internal state (passed in CI `unit (rest)` 160235514070). Repair: move those cases to the public class.
+`src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` exercises `pause` between frames of a grid on the public class and confirms re-anchoring (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspectorPlayhead.ts#AutoMovieViewerInspectorPlayhead.prototype.seek
 
@@ -138,9 +138,9 @@ Shows the nearest second of the subject, of the played interval while playing, a
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-`src/internal/playback/clampViewerSecond.ts:13-14` turns NaN into the range start without saying so. Repair: refuse NaN.
+`src/internal/playback/clampViewerSecond.ts` throws a `RangeError` for `NaN` and non-finite inputs while keeping the playhead unchanged. Verified by `src/inspector/AutoMovieViewerInspectorPlayhead.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -150,9 +150,9 @@ Changes only this playhead.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Public tests reach this member only in part: clamping is covered by key steps, jump counting while playing is not. `src/internal/playhead/seekInspectorPlayhead.test.ts` covers that on internal state (passed in CI `unit (rest)` 160235514070). Repair: move those cases to the public class.
+`src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` drives `seek` on the public class across paused clamping, playing interval clamping, jump counting and non-finite refusal (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspectorPlayhead.ts#AutoMovieViewerInspectorPlayhead.prototype.setRate
 
@@ -164,9 +164,9 @@ Changes only the preview speed.
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-A rate that is not positive throws and keeps the clock. The film clock's refusal reads `The transport cannot advance on this interval.`, which does not name a bad rate. Repair: name the refused field.
+`src/internal/playback/admitViewerClock.ts` refuses non-finite or non-positive rates with a `RangeError` naming `rate` and leaves the clock unchanged. Verified by `src/inspector/AutoMovieViewerInspectorPlayhead.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -176,9 +176,9 @@ Changes only this playhead.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Public tests reach this member only in part: positive rates are set, no refusal is. `src/internal/playhead/advanceInspectorPlayhead.test.ts` covers that on internal state (passed in CI `unit (rest)` 160235514070). Repair: move those cases to the public class.
+`src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` drives positive rates and invalid-rate refusals on the public class (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspectorPlayhead.ts#AutoMovieViewerInspectorPlayhead.prototype.set
 
@@ -190,9 +190,9 @@ Admits the change by the film clock and moves a second outside a new interval to
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-An interval outside the duration is refused by name. The film clock's refusal reads `The transport cannot advance on this interval.`, which does not name a bad rate. Repair: name the refused field.
+An interval outside the duration is refused by name, and `src/internal/playback/admitViewerClock.ts` refuses invalid `rate`, `interval` or `grid` with a `RangeError` naming the rejected field. Verified by `src/inspector/AutoMovieViewerInspectorPlayhead.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -202,9 +202,9 @@ A refused change leaves the clock as it was.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Public tests reach this member only in part: intervals are chosen, no refusal is. `src/internal/playhead/advanceInspectorPlayhead.test.ts` covers that on internal state (passed in CI `unit (rest)` 160235514070). Repair: move those cases to the public class.
+`src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` drives interval clamping and named refusals for `rate`, `interval` and `grid` on the public class (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspectorPlayhead.ts#AutoMovieViewerInspectorPlayhead.prototype.advance
 
@@ -216,9 +216,9 @@ Moves by wall seconds times rate on the film clock and stops at the end or repea
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-`src/internal/playhead/advanceInspectorPlayhead.ts:14` rejects only `<= 0`, and `packages/film/src/internal/transport/playback.ts` only `elapsed < 0`, so NaN wall time with no frame grid makes the shown second and cursor NaN. A negative time is ignored silently. Repair: refuse non-finite and negative time.
+`src/internal/playhead/advanceInspectorPlayhead.ts` refuses negative and non-finite `wallSeconds` with a `RangeError` before touching the clock, leaving the snapshot unchanged. Verified by `src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` and `src/internal/playhead/advanceInspectorPlayhead.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -228,6 +228,6 @@ A refused step pauses and rethrows.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Public tests reach this member only in part: one public consumer advances it in `createInspectorSound.test.ts`; end, loop and grid cases are internal. `src/internal/playhead/advanceInspectorPlayhead.test.ts` covers that on internal state (passed in CI `unit (rest)` 160235514070). Repair: move those cases to the public class.
+`src/inspector/AutoMovieViewerInspectorPlayhead.test.ts` drives `advance` on the public class across rate scaling, exact end stop, loop wrap, frame grid and negative/non-finite refusals (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true

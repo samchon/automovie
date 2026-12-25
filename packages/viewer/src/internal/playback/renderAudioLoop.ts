@@ -25,7 +25,7 @@ export async function renderAudioLoop(
       {
         ...{ context, decoded, cues },
         clock: {
-          clock: cues[0]!.clock,
+          clock: props.clock ?? cues[0]!.clock,
           interval: [loop.start, loop.end],
           second: loop.start,
           grid: null,
@@ -36,14 +36,18 @@ export async function renderAudioLoop(
       },
       props.compiler,
     );
-    if (!playing.success) props.report?.(playing.errors);
+    const findings: readonly AutoMovieViewerAudio.IFinding[] = [
+      ...(playing.success ? [] : playing.errors),
+      ...(playing.warnings ?? []),
+    ];
+    if (findings.length > 0) props.report?.(findings);
   }
   return context.startRendering();
 }
 
 interface IRenderAudioLoopProps extends Pick<
   AutoMovieViewerAudio.ISourceRequest,
-  "decoded" | "cues" | "report"
+  "decoded" | "cues" | "clock" | "report"
 > {
   /** Film seconds per wall second. */
   readonly rate: number;

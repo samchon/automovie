@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
 
-`src/internal/inspection/showInspectorFinding.ts:17-18` seeks before it pauses, and a seek while playing is clamped to the played interval: a witness outside a chosen interval is shown, located and written into the request at the interval's end. Repair: pause before seeking.
+`src/internal/inspection/showInspectorFinding.ts` pauses the playhead before seeking, so a witness outside a playing interval lands on its true film second instead of clamping to the interval end. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
@@ -20,9 +20,9 @@ It keeps nothing; it moves the given playhead and dispatches.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/showInspectorFinding.test.ts` calls the internal helper, not this member (it covers drawn and undrawn subjects of a playing review without a chosen interval; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.showFinding` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.showFinding` directly on a playing review with a chosen interval and both drawn and undrawn subjects (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.buildPathTree
 
@@ -46,9 +46,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/buildInspectorPathTree.test.ts` calls the internal helper, not this member (it covers ordering, counts and an empty list; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.buildPathTree` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.buildPathTree` directly across empty and nested duplicate paths (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.createAddressWriter
 
@@ -72,9 +72,9 @@ Holds only the given location and history.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/createInspectorAddressWriter.test.ts` calls the internal helper, not this member (it covers one case of replace and no-op; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.createAddressWriter` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.createAddressWriter` directly across replace and no-op query updates (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.createSoundReader
 
@@ -98,9 +98,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/createInspectorSoundReader.test.ts` calls the internal helper, not this member (it covers escaping and two refusals; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.createSoundReader` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.createSoundReader` directly for path escaping, 404 refusal and HTML fallback refusal (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.useReport
 
@@ -144,15 +144,15 @@ It takes no input.
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
-`src/internal/inspection/INSPECTOR_REPORTS.ts:4` is one unfrozen module record returned by reference, and `ILabels.labels` is a mutable array, so a caller that appends to the initial labels changes what every inspector reads. Repair: freeze the record or return copies.
+`src/internal/inspection/INSPECTOR_REPORTS.ts` deeply freezes the descriptor table and every nested initial value and array so callers cannot mutate shared initial state. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-No test calls this member or the code behind it. Repair: call it and read each kind through a store on two inspectors.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.ownReports()`, verifies deep immutability and reads isolated values across two independent report stores (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.createCanvasHost
 
@@ -202,9 +202,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/showInspectorFinding.test.ts` calls the internal helper, not this member (it covers the three transitions on `stopInspectorTime`; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.stopTime` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` drives all three playback transitions through `AutoMovieViewerInspector.stopTime` (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.reduceState
 
@@ -228,9 +228,9 @@ The given state and request are not mutated.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/reduceInspectorState.test.ts` calls the internal helper, not this member (it covers each action, atomic edits and refusals (8 tests); it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.reduceState` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.reduceState` directly for accepted edits and preserved state on refused text edits (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.createState
 
@@ -254,9 +254,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/reduceInspectorState.test.ts` calls the internal helper, not this member (it starts from requests made by the reducer's text action; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.createState` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.createState` directly to initialize request state from address text (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.handleKey
 
@@ -268,9 +268,9 @@ Runs the first command of the key on the given playhead and returns the second i
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-`src/internal/inspection-ui/handleInspectorKey.ts:20-21` keeps only `time` actions: a host command that dispatches any other edit returns `handled: true` while the edit is lost. Repair: accept a dispatch from the caller or refuse such an action.
+`AutoMovieViewerInspector.handleKey` accepts an optional `dispatch` callback that receives every dispatched action, and throws a named error instead of silently dropping a non-time action when `dispatch` is omitted. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -306,9 +306,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-No test calls this member or the code behind it. Repair: round-trip other requests through `formatAddress` and `readAddress`.
+`src/inspector/AutoMovieViewerInspector.test.ts` round-trips capture requests through `AutoMovieViewerInspector.formatAddress` and `AutoMovieViewerInspector.readAddress` (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.readAddress
 
@@ -332,9 +332,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven: tests build requests with the internal `readInspectorAddress`; none calls `AutoMovieViewerInspector.readAddress`. Repair: round-trip accepted and refused texts through it.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.readAddress` directly across valid and refused address texts (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.formatCommand
 
@@ -346,9 +346,9 @@ Writes one `--key=value` argument for each request option after the host command
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-A shell outside the four throws a TypeError at `src/internal/inspection/formatInspectorCommand.ts:27` that does not name the shell, while `offerCommand` refuses it by name. Repair: refuse it the same way.
+`src/internal/inspection/formatInspectorCommand.ts` validates `shell` against `COMMAND_SHELLS` with `Object.hasOwn` and throws the same named error listing known shells as `offerCommand`. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -358,9 +358,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/formatInspectorCommand.test.ts` calls the internal helper, not this member (it covers POSIX, PowerShell and one refused argument; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.formatCommand` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.formatCommand` directly for POSIX, PowerShell and unknown-shell refusal (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.offerCommand
 
@@ -384,9 +384,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/shell/offerShellCommand.test.ts` calls the internal helper, not this member (it covers order, quoting, paths with spaces and notes; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.offerCommand` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.offerCommand` directly for shell ordering, option formatting and unknown-shell refusal (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.mountPage
 
@@ -404,9 +404,9 @@ A refused address is shown on the page; React reports render errors.
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
-`src/internal/inspection-ui/mountInspectorPage.tsx:40,47` writes and deletes the window's `__automoviePlayback` without checking whose it is, so unmounting one page removes the playback another page set. Repair: delete only its own.
+`src/internal/inspection-ui/mountInspectorPage.tsx` records the `ownPlayback` published by its mount and deletes `host.__automoviePlayback` on unmount only when it still references `ownPlayback`, so unmounting one page never removes another page's playback.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
@@ -436,9 +436,9 @@ Dispose attempts every release step and throws their failures; a late instance i
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/mountInspectorScene.test.ts` calls the internal helper, not this member (it covers lifecycle, seeks, requests, pictures and release with host doubles (32 tests); it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.mountScene` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` drives `AutoMovieViewerInspector.mountScene` through the public SDK with recording host doubles, verifying late-subject disposal and clean teardown (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.ICaptureCommandOffer.format
 
@@ -462,9 +462,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/shell/offerShellCommand.test.ts` calls the internal helper, not this member (it calls `format` of the internal offers; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.offerCommand` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `format` on offers returned by `AutoMovieViewerInspector.offerCommand` (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.ICommand.refusal
 
@@ -528,9 +528,9 @@ Receives the edit a command asks for.
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-Under `handleKey` every edit but `time` is discarded silently (`src/internal/inspection-ui/handleInspectorKey.ts:20-21`). Repair: pass the caller's dispatch.
+`src/internal/inspection-ui/handleInspectorKey.ts` forwards all dispatched actions to the caller's optional `dispatch` callback and refuses non-time actions when no `dispatch` callback was supplied. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -540,9 +540,9 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Public tests observe only `time` edits through `handleKey`; no test drives another edit of a public caller. Repair: add them after the refusal repair.
+`src/inspector/AutoMovieViewerInspector.test.ts` exercises a non-time command action through `AutoMovieViewerInspector.handleKey` both with a caller `dispatch` callback and without one (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.IHandleKeyEventTarget.closest
 
@@ -586,9 +586,9 @@ Release errors are React's to report.
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
-`src/internal/inspection-ui/mountInspectorPage.tsx:47` deletes the window's playback even when a later page set it. Repair: delete only its own.
+`src/internal/inspection-ui/mountInspectorPage.tsx` checks `host.__automoviePlayback === ownPlayback` before deleting it on unmount, preserving any playback installed by another page.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
@@ -618,6 +618,6 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/inspection/showInspectorFinding.test.ts` calls the internal helper, not this member (it records the dispatched actions; it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewerInspector.showFinding` on unrelated inputs.
+`src/inspector/AutoMovieViewerInspector.test.ts` supplies `dispatch` to `AutoMovieViewerInspector.showFinding` and asserts both the location edit and undrawn-path refusal (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true

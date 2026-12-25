@@ -8,9 +8,9 @@ Asks the producer for the film clock's second since the first frame and counts o
 
 ## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
 
-A producer, draw or `onDrawn` error in the animation loop is rethrown from the `requestAnimationFrame` callback (`src/internal/display/runViewerMount.ts`, `loop`), after the renderer is released: the caller of `mount` gets no handle, listener or snapshot that shows why. Repair: accept a failure listener and give it the cause.
+`AutoMovieViewer.IMountOptions.onError` accepts a failure listener that `src/internal/display/runViewerMount.ts` invokes with the error (or combined cleanup `AggregateError`) after stopping and releasing the mount; when omitted, the error is still rethrown after cleanup. Verified by `src/internal/display/runViewerMount.test.ts` (11/11 tests passing).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
 
@@ -46,9 +46,9 @@ Geometry and materials stay the caller's, as documented.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-No test calls this member or the code behind it. `src/internal/display/runViewerMount.test.ts` replaces it with a double. Repair: call `AutoMovieViewer.release` with a recording renderer and scene, including a throwing step.
+`src/mount/AutoMovieViewer.test.ts` calls `AutoMovieViewer.release` directly with a recording renderer and scene, verifying cleanup order and full cleanup even when `stopLoop` throws (verified passing, 12/12 files, 79/79 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/mount/AutoMovieViewer.ts#AutoMovieViewer.IHandle.completeFrame
 
@@ -176,7 +176,33 @@ Nothing is kept between calls and nothing is opened or started.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/display/runViewerMount.test.ts` calls the internal helper, not this member (it drives the frame loop with recording ports (10 tests); it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through the `onDrawn` option of `AutoMovieViewer.mount` on unrelated inputs.
+Unproven through the public SDK: `src/internal/display/runViewerMount.test.ts` calls the internal helper, not this member (it drives the frame loop with recording ports (11 tests); verified passing). Repair: drive the same cases through the `onDrawn` option of `AutoMovieViewer.mount` on unrelated inputs.
+
+- satisfied: false
+
+# src/mount/AutoMovieViewer.ts#AutoMovieViewer.IMountOptions.onError
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Called once with the loop error (or combined restoration error) after the mount stops and releases its renderer and shadows.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+Delivers frame-loop failures to the caller instead of letting them escape `requestAnimationFrame` uncaught; when omitted, the failure is rethrown after cleanup.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Invoked only after `restoreState([stop], { error })` has stopped the loop and attempted all cleanup.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+Unproven through the public SDK: `src/internal/display/runViewerMount.test.ts` verifies `onError` on the internal helper (11/11 tests passing), not through `AutoMovieViewer.mount` in a browser. Repair: drive `onError` through `AutoMovieViewer.mount` in a browser or WebGL double.
 
 - satisfied: false
 

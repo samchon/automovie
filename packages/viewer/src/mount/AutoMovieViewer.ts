@@ -97,6 +97,12 @@ export namespace AutoMovieViewer {
     onDrawn?: (drawing: IDrawing) => void;
 
     /**
+     * Hear an error thrown inside an animation frame after the mount stops and
+     * releases. Without this, the error is rethrown from the frame callback.
+     */
+    onError?: (error: unknown) => void;
+
+    /**
      * Creation-time buffer preservation for readback, false by default.
      */
     preserveDrawingBuffer?: boolean;
