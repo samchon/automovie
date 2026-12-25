@@ -8,10 +8,15 @@ import * as THREE from "three";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { EMPTY_LIGHT_PATTERN_UNIFORMS } from "./EMPTY_LIGHT_PATTERN_UNIFORMS";
+import type { ILightPatternOwner } from "./ILightPatternOwner";
+import type { ILightPatternSpec } from "./ILightPatternSpec";
 import type { ILightPatternStore } from "./ILightPatternStore";
 import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
+import { LIGHT_PATTERN_OWNER_KEY } from "./LIGHT_PATTERN_OWNER_KEY";
 import { LIGHT_PATTERN_SLOTS } from "./LIGHT_PATTERN_SLOTS";
 import { fillLightPattern } from "./fillLightPattern";
+import { readLightPatternOwner } from "./readLightPatternOwner";
+import { readLightPatternSpec } from "./readLightPatternSpec";
 
 const FAULT: string = "light-pattern";
 const LAYER_SIZE: number = LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE * 4;
@@ -42,9 +47,11 @@ interface IBound {
  * Create an explicitly owned light-pattern slot table and GPU `DataArrayTexture`
  * for a scene or session.
  *
- * The 256x256x8 half-float texel storage is allocated lazily on the first bound
- * pattern and freed deterministically by `dispose()`. No module-level mutable
- * cache or `WeakMap` is retained.
+ * The 256x256x8 half-float texel storage is allocated lazily on the first
+ * successful bind and freed deterministically by `dispose()`. Pattern fills
+ * stage into an off-layer buffer before acquiring a slot or publishing texels,
+ * and cross-store transfers release the prior owner via a non-enumerable symbol
+ * before re-encoding `decay` and `dispose`.
  */
 export function createLightPatternStore(): ILightPatternStore {
   const texture: THREE.DataArrayTexture = createPlaceholderTexture();
@@ -56,6 +63,7 @@ export function createLightPatternStore(): ILightPatternStore {
     LIGHT_PATTERN_SLOTS,
   ).fill(null);
   const boundByLight: Map<THREE.Light, IBound> = new Map();
+  let staging: Uint16Array | null = null;
 
   function layer(slot: number): Uint16Array {
     if (texture.image.width !== LIGHT_PATTERN_EDGE) {
@@ -75,18 +83,43 @@ export function createLightPatternStore(): ILightPatternStore {
     );
   }
 
+  function restoreUnownedDecay(light: THREE.PointLight | THREE.SpotLight): void {
+    const spec: ILightPatternSpec | undefined = readLightPatternSpec(light);
+    if (spec !== undefined) light.decay = spec.baseDecay;
+  }
+
+  function releaseForeignOrClone(
+    light: THREE.PointLight | THREE.SpotLight,
+  ): void {
+    const owner: ILightPatternOwner | undefined = readLightPatternOwner(light);
+    if (owner !== undefined) owner.release();
+    else restoreUnownedDecay(light);
+  }
+
   function hold(
     light: THREE.PointLight | THREE.SpotLight,
     slot: number,
   ): IBound {
     const origDispose: typeof light.dispose = light.dispose;
     const origDecay: number = light.decay;
+    const ownerHandle: ILightPatternOwner = {
+      baseDecay: origDecay,
+      release: (): void => {
+        bound.release();
+      },
+    };
     const bound: IBound = {
       slot,
       release: (): void => {
         if (boundByLight.get(light) !== bound) return;
         boundByLight.delete(light);
         holders[slot] = null;
+        const host: { [LIGHT_PATTERN_OWNER_KEY]?: ILightPatternOwner } =
+          light as (THREE.PointLight | THREE.SpotLight) & {
+            [LIGHT_PATTERN_OWNER_KEY]?: ILightPatternOwner;
+          };
+        if (host[LIGHT_PATTERN_OWNER_KEY] === ownerHandle)
+          delete host[LIGHT_PATTERN_OWNER_KEY];
         light.matrixWorld = light.matrixWorld.clone();
         light.decay = origDecay;
         light.dispose = origDispose;
@@ -94,6 +127,12 @@ export function createLightPatternStore(): ILightPatternStore {
     };
     boundByLight.set(light, bound);
     holders[slot] = light;
+    Object.defineProperty(light, LIGHT_PATTERN_OWNER_KEY, {
+      value: ownerHandle,
+      configurable: true,
+      writable: true,
+      enumerable: false,
+    });
     light.matrixWorld = places[slot]!.copy(light.matrixWorld);
     light.decay = origDecay + 4 * (slot + 1);
     light.dispose = (): void => {
@@ -112,31 +151,40 @@ export function createLightPatternStore(): ILightPatternStore {
     let bound: IBound | undefined = boundByLight.get(light);
     clearDrawFaults(light, FAULT);
     if (distribution === undefined && picture === undefined) {
-      bound?.release();
+      if (bound !== undefined) bound.release();
+      else releaseForeignOrClone(light);
       return;
     }
+    if (bound !== undefined && bound.filled !== undefined && matchesSnapshot(bound.filled, pattern, reach))
+      return;
+    if (bound === undefined && holders.indexOf(null) < 0) {
+      releaseForeignOrClone(light);
+      setDrawFault(light, {
+        code: FAULT,
+        message: `The light "${light.name}" is drawn without its distribution and picture, because ${holders.length} other lights have one: give fewer lights a pattern at a time.`,
+      });
+      return;
+    }
+    // Stage texels and snapshot off-layer before acquiring a slot, transferring
+    // ownership, or mutating the live GPU layer so a failed fill leaves zero
+    // partial texels, zero leaked slots, and prior state intact.
+    const buffer: Uint16Array =
+      staging ?? (staging = new Uint16Array(LAYER_SIZE));
+    fillLightPattern(buffer, pattern, reach);
+    const nextSnapshot: IFilledSnapshot = captureSnapshot(pattern, reach);
     if (bound === undefined) {
+      releaseForeignOrClone(light);
       const slot: number = holders.indexOf(null);
-      if (slot < 0) {
-        setDrawFault(light, {
-          code: FAULT,
-          message: `The light "${light.name}" is drawn without its distribution and picture, because ${holders.length} other lights have one: give fewer lights a pattern at a time.`,
-        });
-        return;
-      }
       bound = hold(light, slot);
     }
-    if (bound.filled !== undefined && matchesSnapshot(bound.filled, pattern, reach))
-      return;
     const target: Uint16Array = layer(bound.slot);
-    fillLightPattern(target, pattern, reach);
-    // Commit snapshot only after fill succeeds so a failed fill never suppresses retry,
-    // and copy values so in-place mutations on caller objects trigger recomputation.
-    bound.filled = captureSnapshot(pattern, reach);
+    target.set(buffer);
+    bound.filled = nextSnapshot;
   }
 
   function dispose(): void {
     for (const bound of [...boundByLight.values()]) bound.release();
+    staging = null;
     // Detach from ShaderLib live handles if this store was last installed.
     const uniforms: Record<string, THREE.IUniform> =
       THREE.ShaderLib.physical.uniforms;

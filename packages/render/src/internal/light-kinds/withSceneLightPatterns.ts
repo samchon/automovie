@@ -3,9 +3,9 @@ import type * as THREE from "three";
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
 import type { ILightPatternStore } from "./ILightPatternStore";
-import { LIGHT_PATTERN_SPEC_KEY } from "./LIGHT_PATTERN_SPEC_KEY";
 import { attachSceneLightPatterns } from "./attachSceneLightPatterns";
 import { createLightPatternStore } from "./createLightPatternStore";
+import { readLightPatternSpec } from "./readLightPatternSpec";
 import { readSceneLightPatterns } from "./readSceneLightPatterns";
 import { syncSceneLightPatterns } from "./syncSceneLightPatterns";
 import { withLightPatternStore } from "./withLightPatternStore";
@@ -34,12 +34,7 @@ export function withSceneLightPatterns<Result>(
   scene.traverse((object: THREE.Object3D): void => {
     if (hasPatterned) return;
     if (!isPointLight(object) && !isSpotLight(object)) return;
-    if (
-      (object as (THREE.PointLight | THREE.SpotLight) & {
-        [LIGHT_PATTERN_SPEC_KEY]?: unknown;
-      })[LIGHT_PATTERN_SPEC_KEY] !== undefined
-    )
-      hasPatterned = true;
+    if (readLightPatternSpec(object) !== undefined) hasPatterned = true;
   });
   if (!hasPatterned) return run(undefined);
   const scoped: ILightPatternStore = createLightPatternStore();

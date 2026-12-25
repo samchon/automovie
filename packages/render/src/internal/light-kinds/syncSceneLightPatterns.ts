@@ -4,7 +4,7 @@ import { isPointLight } from "../three-kinds/isPointLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
 import type { ILightPatternSpec } from "./ILightPatternSpec";
 import type { ILightPatternStore } from "./ILightPatternStore";
-import { LIGHT_PATTERN_SPEC_KEY } from "./LIGHT_PATTERN_SPEC_KEY";
+import { readLightPatternSpec } from "./readLightPatternSpec";
 
 /**
  * Synchronize every patterned point and spot light under `root` (both scene
@@ -23,11 +23,7 @@ export function syncSceneLightPatterns(
   }[] = [];
   root.traverse((object: THREE.Object3D): void => {
     if (!isPointLight(object) && !isSpotLight(object)) return;
-    const spec: ILightPatternSpec | undefined = (
-      object as (THREE.PointLight | THREE.SpotLight) & {
-        [LIGHT_PATTERN_SPEC_KEY]?: ILightPatternSpec;
-      }
-    )[LIGHT_PATTERN_SPEC_KEY];
+    const spec: ILightPatternSpec | undefined = readLightPatternSpec(object);
     if (spec === undefined) return;
     active.add(object);
     entries.push({ light: object, spec });

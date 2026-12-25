@@ -8,10 +8,12 @@ import { buildLight } from "../environment-lighting/buildLight";
 import { createSceneSubtreeRetirement } from "../scene-assembly/createSceneSubtreeRetirement";
 import { EMPTY_LIGHT_PATTERN_UNIFORMS } from "./EMPTY_LIGHT_PATTERN_UNIFORMS";
 import type { ILightPatternStore } from "./ILightPatternStore";
+import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
 import { attachSceneLightPatterns } from "./attachSceneLightPatterns";
 import { bindLightPattern } from "./bindLightPattern";
 import { createLightPatternStore } from "./createLightPatternStore";
 import { installLightPatterns } from "./installLightPatterns";
+import { readLightPatternSpec } from "./readLightPatternSpec";
 import { withLightPatternStore } from "./withLightPatternStore";
 import { withSceneLightPatterns } from "./withSceneLightPatterns";
 
@@ -119,8 +121,9 @@ describe("bindLightPattern", (): void => {
     }
   });
 
-  test("recomputes on in-place pattern mutations and retries after a failed fill", (): void => {
+  test("recomputes on in-place pattern mutations and stages atomically on failed fills", (): void => {
     const store: ILightPatternStore = createLightPatternStore();
+    const freshStore: ILightPatternStore = createLightPatternStore();
     try {
       const light: THREE.PointLight = new THREE.PointLight();
       const shares: number[][] = [[1, 0]];
@@ -136,34 +139,154 @@ describe("bindLightPattern", (): void => {
       bindLightPattern(store, light, mutable, Math.PI);
       assert.equal(store.texture.version, afterFirst + 1);
 
-      // A failed fill must not commit a cache snapshot suppressing a retry.
+      // Snapshot slot 0 live texels from pattern A before attempting a mid-fill failing update.
+      const layerSize: number = LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE * 4;
+      const liveData: Uint16Array = store.texture.image.data as Uint16Array;
+      const savedA: Uint16Array = new Uint16Array(liveData.subarray(0, layerSize));
+      const versionBeforeFail: number = store.texture.version;
+
       let shouldThrow: boolean = true;
-      const flaky: IAutoMovieLightPattern = {
+      let readCount: number = 0;
+      const flakyB: IAutoMovieLightPattern = {
         distribution: {
           polar: [0, 180],
           shares: [
-            new Proxy([1, 0], {
+            new Proxy([0.25, 0.75], {
               get(target: number[], prop: string | symbol): unknown {
-                if (shouldThrow && prop === "0") throw new Error("transient read failure");
+                if (shouldThrow && prop === "0") {
+                  ++readCount;
+                  if (readCount > 500) throw new Error("mid-fill failure");
+                }
                 return Reflect.get(target, prop);
               },
             }),
           ],
         },
       };
+
+      // Failed update must leave all live A texels intact and version unchanged.
+      assert.throws((): void => bindLightPattern(store, light, flakyB, Math.PI), /mid-fill failure/u);
+      assert.equal(store.texture.version, versionBeforeFail);
+      assert.equal(store.activeCount, 1);
+      for (let i: number = 0; i < layerSize; ++i)
+        if (liveData[i] !== savedA[i])
+          assert.fail(`live texel ${i} was mutated by failed update: ${liveData[i]} !== ${savedA[i]}`);
+
+      // Failed first bind must consume 0 slots, allocate no GPU buffer, and leave light untouched.
       const light2: THREE.PointLight = new THREE.PointLight();
-      assert.throws((): void => bindLightPattern(store, light2, flaky, Math.PI), /transient/u);
+      const origMatrix: THREE.Matrix4 = light2.matrixWorld;
+      readCount = 0;
+      assert.throws(
+        (): void => bindLightPattern(freshStore, light2, flakyB, Math.PI),
+        /mid-fill failure/u,
+      );
+      assert.equal(freshStore.activeCount, 0);
+      assert.equal(freshStore.texture.image.width, 1);
+      assert.equal(light2.decay, 2);
+      assert.ok(light2.matrixWorld === origMatrix, "failed first bind must not replace matrixWorld");
+
+      // Retrying after transient failure resolves must succeed cleanly on both stores.
       shouldThrow = false;
-      const beforeRetry: number = store.texture.version;
-      bindLightPattern(store, light2, flaky, Math.PI);
-      assert.equal(store.texture.version, beforeRetry + 1);
+      bindLightPattern(store, light, flakyB, Math.PI);
+      assert.equal(store.texture.version, versionBeforeFail + 1);
+      bindLightPattern(freshStore, light2, flakyB, Math.PI);
+      assert.equal(freshStore.activeCount, 1);
+      assert.equal(freshStore.texture.image.width, LIGHT_PATTERN_EDGE);
     } finally {
       store.dispose();
+      freshStore.dispose();
     }
   });
 
-  test("shares one slot table across model and scene lights, keeps Object3D.copy safe, and retires with subtree", (): void => {
+  test("transfers ownership cleanly across scenes when destination draws first and disposes in any order", (): void => {
     const declared: IAutoMovieLight = {
+      type: "point",
+      id: "roaming-lamp",
+      color: { r: 1, g: 1, b: 1, a: null, hex: null },
+      intensity: 4,
+      range: 8,
+      transform: {
+        translation: { x: 0, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      distribution: { polar: [0, 180], shares: [[1, 0]] },
+    };
+
+    // Order 1: draw destination B before A syncs, dispose A then B.
+    const sceneA1: THREE.Scene = new THREE.Scene();
+    const sceneB1: THREE.Scene = new THREE.Scene();
+    const storeA1: ILightPatternStore = createLightPatternStore();
+    const storeB1: ILightPatternStore = createLightPatternStore();
+    attachSceneLightPatterns(sceneA1, storeA1);
+    attachSceneLightPatterns(sceneB1, storeB1);
+    const roaming1: THREE.PointLight = buildLight(declared) as THREE.PointLight;
+    const anchorB1: THREE.PointLight = buildLight({ ...declared, id: "anchor-b1" }, storeB1) as THREE.PointLight;
+    sceneA1.add(roaming1);
+    sceneB1.add(anchorB1);
+    withSceneLightPatterns(sceneA1, (): void => {
+      assert.equal(storeA1.activeCount, 1);
+      assert.equal(roaming1.decay, 6);
+    });
+    sceneB1.add(roaming1);
+    withSceneLightPatterns(sceneB1, (): void => {
+      assert.equal(storeA1.activeCount, 0);
+      assert.equal(storeB1.activeCount, 2);
+      assert.equal(roaming1.decay, 10);
+      assert.ok(roaming1.matrixWorld === storeB1.places[1], "roaming light must alias B slot 1");
+    });
+    storeA1.dispose();
+    assert.equal(storeB1.activeCount, 2);
+    assert.equal(roaming1.decay, 10);
+    storeB1.dispose();
+    assert.equal(storeB1.activeCount, 0);
+    assert.equal(roaming1.decay, 2);
+
+    // Order 2: draw destination B before A syncs, dispose B then A.
+    const sceneA2: THREE.Scene = new THREE.Scene();
+    const sceneB2: THREE.Scene = new THREE.Scene();
+    const storeA2: ILightPatternStore = createLightPatternStore();
+    const storeB2: ILightPatternStore = createLightPatternStore();
+    attachSceneLightPatterns(sceneA2, storeA2);
+    attachSceneLightPatterns(sceneB2, storeB2);
+    const roaming2: THREE.PointLight = buildLight(declared) as THREE.PointLight;
+    sceneA2.add(roaming2);
+    withSceneLightPatterns(sceneA2, (): void => {
+      assert.equal(roaming2.decay, 6);
+    });
+    sceneB2.add(roaming2);
+    withSceneLightPatterns(sceneB2, (): void => {
+      assert.equal(storeA2.activeCount, 0);
+      assert.equal(storeB2.activeCount, 1);
+      assert.equal(roaming2.decay, 6);
+    });
+    storeB2.dispose();
+    assert.equal(roaming2.decay, 2);
+    storeA2.dispose();
+    assert.equal(roaming2.decay, 2);
+
+    // Order 3: direct light.dispose() after transfer must release cleanly without recursion.
+    const sceneA3: THREE.Scene = new THREE.Scene();
+    const sceneB3: THREE.Scene = new THREE.Scene();
+    const storeA3: ILightPatternStore = createLightPatternStore();
+    const storeB3: ILightPatternStore = createLightPatternStore();
+    attachSceneLightPatterns(sceneA3, storeA3);
+    attachSceneLightPatterns(sceneB3, storeB3);
+    const roaming3: THREE.PointLight = buildLight(declared) as THREE.PointLight;
+    sceneA3.add(roaming3);
+    withSceneLightPatterns(sceneA3, (): void => {});
+    sceneB3.add(roaming3);
+    withSceneLightPatterns(sceneB3, (): void => {});
+    roaming3.dispose();
+    assert.equal(storeA3.activeCount, 0);
+    assert.equal(storeB3.activeCount, 0);
+    assert.equal(roaming3.decay, 2);
+    storeA3.dispose();
+    storeB3.dispose();
+  });
+
+  test("shares one slot table across model and scene lights, preserves clone parity, and retires with subtree", (): void => {
+    const declaredPoint: IAutoMovieLight = {
       type: "point",
       id: "lamp",
       color: { r: 1, g: 1, b: 1, a: null, hex: null },
@@ -176,27 +299,37 @@ describe("bindLightPattern", (): void => {
       },
       distribution: { polar: [0, 180], shares: [[1, 0]] },
     };
+    const declaredSpot: IAutoMovieLight = {
+      type: "spot",
+      id: "spot-lamp",
+      color: { r: 1, g: 1, b: 1, a: null, hex: null },
+      intensity: 4,
+      range: 8,
+      coneAngle: 45,
+      transform: {
+        translation: { x: 1, y: 2, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      distribution: { polar: [0, 45], shares: [[1, 0]] },
+    };
     const scene: THREE.Scene = new THREE.Scene();
     const store: ILightPatternStore = createLightPatternStore();
     attachSceneLightPatterns(scene, store);
-    // Simulate a model light built before scene attachment alongside a scene light.
-    const modelLight: THREE.Light = buildLight(declared);
-    const sceneLight: THREE.Light = buildLight({ ...declared, id: "scene-lamp" }, store);
-    scene.add(modelLight, sceneLight);
+    // Simulate a model light built before scene attachment alongside bound scene lights.
+    const modelLight: THREE.PointLight = buildLight(declaredPoint) as THREE.PointLight;
+    const sceneLight: THREE.PointLight = buildLight({ ...declaredPoint, id: "scene-lamp" }, store) as THREE.PointLight;
+    const spotLight: THREE.SpotLight = buildLight(declaredSpot, store) as THREE.SpotLight;
+    scene.add(modelLight, sceneLight, spotLight);
 
-    // Object3D.copy serializes `userData`; non-enumerable symbol ownership must never throw.
-    const copiedLight: THREE.Light = modelLight.clone();
-    const copiedScene: THREE.Scene = scene.clone();
-    assert.ok(copiedLight instanceof THREE.PointLight);
-    assert.ok(copiedScene instanceof THREE.Scene);
-
-    // Drawing the scene binds both model and scene lights into distinct slots of the single store.
+    // Drawing the scene binds model and scene lights into distinct slots of the single store.
     withSceneLightPatterns(scene, (active): void => {
       assert.ok(active === store, "expected scene store to be active");
-      assert.equal(store.activeCount, 2);
-      const slotA: number = Math.floor((modelLight as THREE.PointLight).decay / 4) - 1;
-      const slotB: number = Math.floor((sceneLight as THREE.PointLight).decay / 4) - 1;
-      assert.ok(slotA >= 0 && slotB >= 0 && slotA !== slotB);
+      assert.equal(store.activeCount, 3);
+      const slots: number[] = [modelLight, sceneLight, spotLight].map(
+        (light): number => Math.floor(light.decay / 4) - 1,
+      );
+      assert.equal(new Set(slots).size, 3);
       assert.ok(
         THREE.ShaderLib.physical.uniforms.automovieLightMaps!.value[0] === store.texture,
         "expected ShaderLib map handle to point to shared scene store during draw",
@@ -209,12 +342,61 @@ describe("bindLightPattern", (): void => {
       "expected ShaderLib map handle restored after scoped draw",
     );
 
-    // Subtree retirement disposes the scene store and releases both lights.
+    // Cloning actively bound lights and scenes keeps JSON-cloneable declarations,
+    // never throws on userData serialization, and restores physical decay before binding.
+    const copiedLight: THREE.PointLight = sceneLight.clone();
+    const copiedSpot: THREE.SpotLight = spotLight.clone();
+    const copiedScene: THREE.Scene = scene.clone();
+    assert.ok(copiedLight instanceof THREE.PointLight);
+    assert.ok(copiedSpot instanceof THREE.SpotLight);
+    assert.ok(copiedScene instanceof THREE.Scene);
+    assert.equal(readLightPatternSpec(copiedLight)?.baseDecay, 2);
+    assert.equal(readLightPatternSpec(copiedSpot)?.baseDecay, 2);
+
+    const destScene: THREE.Scene = new THREE.Scene();
+    const destStore: ILightPatternStore = createLightPatternStore();
+    attachSceneLightPatterns(destScene, destStore);
+    destScene.add(copiedLight, copiedSpot);
+    try {
+      withSceneLightPatterns(destScene, (active): void => {
+        assert.ok(active === destStore, "expected destination store to be active");
+        assert.equal(destStore.activeCount, 2);
+        // Physical decay (2) must be restored before encoding slots 0 and 1 (6 and 10).
+        assert.equal(copiedLight.decay, 6);
+        assert.equal(copiedSpot.decay, 10);
+        assert.equal(store.activeCount, 3);
+      });
+    } finally {
+      destStore.dispose();
+    }
+    assert.equal(copiedLight.decay, 2);
+    assert.equal(copiedSpot.decay, 2);
+
+    // Drawing a cloned scene uses an independent scoped store and restores physical decay afterward.
+    const clonedLights: (THREE.PointLight | THREE.SpotLight)[] = [];
+    copiedScene.traverse((obj: THREE.Object3D): void => {
+      if (obj instanceof THREE.PointLight || obj instanceof THREE.SpotLight)
+        clonedLights.push(obj);
+    });
+    assert.equal(clonedLights.length, 3);
+    withSceneLightPatterns(copiedScene, (scoped): void => {
+      assert.ok(scoped !== undefined && scoped !== store, "cloned scene must use its own scoped store");
+      assert.equal(scoped.activeCount, 3);
+      for (const light of clonedLights) {
+        const slot: number = Math.floor(light.decay / 4) - 1;
+        assert.ok(slot >= 0 && slot < 3);
+        assert.equal(light.decay % 4, 2);
+      }
+    });
+    for (const light of clonedLights) assert.equal(light.decay, 2);
+
+    // Subtree retirement disposes the original scene store and releases its lights.
     const retire: () => void = createSceneSubtreeRetirement(scene);
     retire();
     assert.equal(store.activeCount, 0);
-    assert.equal((modelLight as THREE.PointLight).decay, 2);
-    assert.equal((sceneLight as THREE.PointLight).decay, 2);
+    assert.equal(modelLight.decay, 2);
+    assert.equal(sceneLight.decay, 2);
+    assert.equal(spotLight.decay, 2);
     assert.equal(store.texture.image.width, 1);
   });
 
