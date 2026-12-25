@@ -19,7 +19,7 @@ function build(projection?: IAutoMovieCamera["projection"]): THREE.Camera {
     fovY: 90,
     near: 0.1,
     far: 100,
-    depthPrecision: null,
+    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.1 },
     ...(projection === undefined ? {} : { projection }),
   });
   fitCameraAspect(camera, 2);
