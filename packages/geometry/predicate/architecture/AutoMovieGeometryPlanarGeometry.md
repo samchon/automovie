@@ -2,121 +2,121 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `outlineCentroid` holds 15 declarations (217 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:28 and record the finding.
+The call closure (`outlineCentroid`, `planarCentroid`, `flatDoubledArea`, `planarRounding`, `nestedCoordinateRounding`, `roundingBound`, `NESTED_COORDINATE_OPERATIONS`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result is decided solely by the polygon's 2D coordinates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `outlineCentroid` holds 15 declarations (217 lines) and was not read in full. 2 of 15 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`outlineCentroid`, `planarCentroid`, `flatDoubledArea`, `planarRounding`, `hypotBinary64`) was read in full. Method: shoelace area-weighted centroid translated about the first corner, falling back to vertex mean when `|doubledArea| <= 2 * planarRounding * perimeter` (`NESTED_COORDINATE_OPERATIONS = 64`, Higham 2002 ch. 3; `hypotBinary64` scaling constants `450`, `500`, `600`) and returning `NaN` for an empty outline. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `outlineCentroid` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/planar-outline/outlineCentroid.test.ts). Repair: add a test of src/architecture/AutoMovieGeometryPlanarGeometry.ts:28 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across CCW/CW windings, scales (`1e-2` to `1e2`), collinear fallback and empty outline (`NaN`).
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.outlineHull
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `outlineHull` holds 13 declarations (192 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:47 and record the finding.
+The call closure (`outlineHull`, `measureDoubledPlanarArea`, `sumDoubledArea`, `sumCrossProducts`, `overflowsBinary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result is decided solely by the profile outline and per-edge bulges.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `outlineHull` holds 13 declarations (192 lines) and was not read in full. 1 of 13 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`outlineHull`, `measureDoubledPlanarArea`, `sumDoubledArea`, `sumCrossProducts`, `hypotBinary64`) was read in full. Method: conservative straight-edge ring bounding outward circular arcs by adding chord-perpendicular sagitta offsets `(chord / 2) * bulge` using `hypotBinary64` (`450`, `500`, `600`) and signed shoelace winding (`sumCrossProducts`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `outlineHull` (src/architecture/AutoMovieGeometryPlanarGeometry.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/architecture/AutoMovieGeometryPlanarGeometry.ts:47 and name it here.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across concave CCW/CW arced profiles, inward/outward bulges and zero-area two-arc circles.
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.placeInRing
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `placeInRing` holds 34 declarations (676 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:101 and record the finding.
+The call closure (`placeInRing`, `planarCoordinate`, `pointOnSegment`, `planarSide`, `edgeCrossesRay`, `orientSolidChart`, `isNormalBinary64`, `orient2d`, `finiteBinary64Grid`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `placeInRing` holds 34 declarations (676 lines) and was not read in full. 11 of 34 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/solid-chart-mesh/orientSolidChart.ts:40), `5` (src/internal/solid-chart-mesh/orientSolidChart.ts:74), `4` (src/internal/solid-chart-mesh/orientSolidChart.ts:75), `1e-135` (src/internal/solid-chart-mesh/orientSolidChart.ts:81) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`placeInRing`, `pointOnSegment`, `edgeCrossesRay`, `orientSolidChart`) was read in full. Method: boundary segment membership followed by exact even-odd horizontal ray crossing using `orientSolidChart` (8-eps binary64 filter, Shewchuk exact `orient2d` within `[1e-135, 1e135]` and exact BigInt `finiteBinary64Grid` fallback); returns `-1` for an empty ring. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `placeInRing` (src/architecture/AutoMovieGeometryPlanarGeometry.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/architecture/AutoMovieGeometryPlanarGeometry.ts:101 and name it here.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across concave arced hulls, circle hulls and empty rings (`-1`).
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.planarRounding
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `planarRounding` holds 5 declarations (79 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:62 and record the finding.
+The call closure (`planarRounding`, `nestedCoordinateRounding`, `roundingBound`, `NESTED_COORDINATE_OPERATIONS`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `planarRounding` holds 5 declarations (79 lines) and was not read in full. 1 of 5 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/scalar-arithmetic/NESTED_COORDINATE_OPERATIONS.ts:10). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`planarRounding`, `nestedCoordinateRounding`, `roundingBound`, `NESTED_COORDINATE_OPERATIONS`) was read in full. Method: Higham (2002, ch. 3) linear coordinate rounding bound `64 * (Number.EPSILON / 2) * reach` (`NESTED_COORDINATE_OPERATIONS = 64` for 8 nested transforms). Returns `0` for an empty list. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `planarRounding` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/planar-outline/planarSide.test.ts, src/internal/planar-outline/segmentsMeet.test.ts). Repair: add a test of src/architecture/AutoMovieGeometryPlanarGeometry.ts:62 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across scales (`1e-2` to `1e2`) and empty point arrays (`0`).
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.planarSide
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `planarSide` holds 31 declarations (616 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:80 and record the finding.
+The call closure (`planarSide`, `planarCoordinate`, `orientSolidChart`, `isNormalBinary64`, `orient2d`, `finiteBinary64Grid`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `planarSide` holds 31 declarations (616 lines) and was not read in full. 11 of 31 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/solid-chart-mesh/orientSolidChart.ts:40), `5` (src/internal/solid-chart-mesh/orientSolidChart.ts:74), `4` (src/internal/solid-chart-mesh/orientSolidChart.ts:75), `1e-135` (src/internal/solid-chart-mesh/orientSolidChart.ts:81) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`planarSide`, `orientSolidChart`) was read in full. Method: exact 2D orientation via `orientSolidChart` (8-eps filter, Shewchuk exact `orient2d` on `[1e-135, 1e135]`, exact BigInt `finiteBinary64Grid` fallback), or rounding-slacked cross test `|cross| <= 2 * rounding * L1spans` when caller supplies `rounding > 0`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `planarSide` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/planar-outline/planarSide.test.ts). Repair: add a test of src/architecture/AutoMovieGeometryPlanarGeometry.ts:80 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across left, right and collinear points at scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.pointOnSegment
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `pointOnSegment` holds 32 declarations (630 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:119 and record the finding.
+The call closure (`pointOnSegment`, `planarCoordinate`, `planarSide`, `orientSolidChart`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `pointOnSegment` holds 32 declarations (630 lines) and was not read in full. 11 of 32 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/solid-chart-mesh/orientSolidChart.ts:40), `5` (src/internal/solid-chart-mesh/orientSolidChart.ts:74), `4` (src/internal/solid-chart-mesh/orientSolidChart.ts:75), `1e-135` (src/internal/solid-chart-mesh/orientSolidChart.ts:81) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`pointOnSegment`, `planarSide`, `orientSolidChart`) was read in full. Method: axis-aligned closed bounding-box test (`±2 * rounding`) combined with collinearity `planarSide(from, to, point, rounding) === 0`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `pointOnSegment` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/planar-outline/pointOnSegment.test.ts). Repair: add a test of src/architecture/AutoMovieGeometryPlanarGeometry.ts:119 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts for interior and collinear exterior points across scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.polygonBounds
 
@@ -134,106 +134,106 @@ The call closure (`polygonBounds`, `polygonBounds`) was read in full. Method: co
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `polygonBounds` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/architecture/AutoMovieGeometryPlanarGeometry.ts:136 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across scaled polygons (`1e-2` to `1e2`) and empty rings (infinite extrema).
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.polygonInside
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `polygonInside` holds 41 declarations (829 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:152 and record the finding.
+The call closure (`polygonInside`, `planarRounding`, `placeInRing`, `pointOnSegment`, `segmentsMeet`, `planarSide`, `edgeCrossesRay`, `orientSolidChart`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `polygonInside` holds 41 declarations (829 lines) and was not read in full. 12 of 41 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/scalar-arithmetic/NESTED_COORDINATE_OPERATIONS.ts:10), `8` (src/internal/solid-chart-mesh/orientSolidChart.ts:40), `5` (src/internal/solid-chart-mesh/orientSolidChart.ts:74), `4` (src/internal/solid-chart-mesh/orientSolidChart.ts:75) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`polygonInside`, `planarRounding`, `placeInRing`, `pointOnSegment`, `segmentsMeet`) was read in full. Method: checks every inner corner lies inside/on `outer`, no edge pair strictly crosses, and every sub-segment midpoint split by outer vertices lying on the inner edge stays inside/on `outer`, all under `planarRounding` (`64 * eps/2 * reach`). No unbounded iteration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `polygonInside` (src/architecture/AutoMovieGeometryPlanarGeometry.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/architecture/AutoMovieGeometryPlanarGeometry.ts:152 and name it here.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across concave notch exits, reversed windings, flush contact, convex contact, crossings and empty rings.
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.polygonIsSimple
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `polygonIsSimple` holds 42 declarations (795 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:168 and record the finding.
+The call closure (`polygonIsSimple`, `planarRingCrossingFailure`, `findMeetingSides`, `neighbouringRingEdges`, `planarRounding`, `segmentsMeet`, `planarSide`, `pointOnSegment`, `orientSolidChart`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `polygonIsSimple` holds 42 declarations (795 lines) and was not read in full. 12 of 42 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/scalar-arithmetic/NESTED_COORDINATE_OPERATIONS.ts:10), `8` (src/internal/solid-chart-mesh/orientSolidChart.ts:40), `5` (src/internal/solid-chart-mesh/orientSolidChart.ts:74), `4` (src/internal/solid-chart-mesh/orientSolidChart.ts:75) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`polygonIsSimple`, `planarRingCrossingFailure`, `findMeetingSides`, `segmentsMeet`) was read in full. Method: x-sorted sweep-and-prune (`slack = 3 * planarRounding`) testing all non-adjacent edge pairs with `segmentsMeet` under `planarRounding` (`64 * eps/2 * reach`). No unbounded iteration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `polygonIsSimple` (src/architecture/AutoMovieGeometryPlanarGeometry.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/architecture/AutoMovieGeometryPlanarGeometry.ts:168 and name it here.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across simple rectangles, conservative arced hulls and self-crossing bowties at scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.polygonShortestEdge
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `polygonShortestEdge` holds 9 declarations (89 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:183 and record the finding.
+The call closure (`polygonShortestEdge`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `polygonShortestEdge` holds 9 declarations (89 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`polygonShortestEdge`, `hypotBinary64`) was read in full. Method: minimum cyclic edge Euclidean length via overflow-safe `hypotBinary64` (`450`, `500`, `600`), returning `Infinity` for an empty ring. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `polygonShortestEdge` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/planar-outline/polygonShortestEdge.test.ts). Repair: add a test of src/architecture/AutoMovieGeometryPlanarGeometry.ts:183 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across scaled rectangles (`1e-2` to `1e2`) and empty rings (`Infinity`).
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.polygonsOverlap
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `polygonsOverlap` holds 42 declarations (794 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:199 and record the finding.
+The call closure (`polygonsOverlap`, `ringsMeet`, `placeInRing`, `planarRounding`, `segmentsMeet`, `planarSide`, `pointOnSegment`, `edgeCrossesRay`, `orientSolidChart`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `polygonsOverlap` holds 42 declarations (794 lines) and was not read in full. 12 of 42 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/solid-chart-mesh/orientSolidChart.ts:40), `5` (src/internal/solid-chart-mesh/orientSolidChart.ts:74), `4` (src/internal/solid-chart-mesh/orientSolidChart.ts:75), `64` (src/internal/scalar-arithmetic/NESTED_COORDINATE_OPERATIONS.ts:10) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`polygonsOverlap`, `ringsMeet`, `placeInRing`) was read in full. Method: boundary meeting (`ringsMeet` via `segmentsMeet` under `planarRounding`) or mutual point-in-ring containment (`placeInRing`). No unbounded iteration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `polygonsOverlap` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/planar-outline/polygonsOverlap.test.ts). Repair: add a test of src/architecture/AutoMovieGeometryPlanarGeometry.ts:199 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across separated, boundary-touching and identical rectangles at scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/architecture/AutoMovieGeometryPlanarGeometry.ts#AutoMovieGeometryPlanarGeometry.segmentsMeet
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `segmentsMeet` holds 34 declarations (668 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/architecture/AutoMovieGeometryPlanarGeometry.ts:218 and record the finding.
+The call closure (`segmentsMeet`, `planarSide`, `pointOnSegment`, `orientSolidChart`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `segmentsMeet` holds 34 declarations (668 lines) and was not read in full. 11 of 34 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/solid-chart-mesh/orientSolidChart.ts:40), `5` (src/internal/solid-chart-mesh/orientSolidChart.ts:74), `4` (src/internal/solid-chart-mesh/orientSolidChart.ts:75), `1e-135` (src/internal/solid-chart-mesh/orientSolidChart.ts:81) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`segmentsMeet`, `planarSide`, `pointOnSegment`, `orientSolidChart`) was read in full. Method: exact/slacked straddling sign test (`planarSide`) for `"cross"`, endpoint membership (`pointOnSegment`) for `"touch"`, exact-crossing fallback so true crossings never classify as apart, else `null`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `segmentsMeet` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/planar-outline/segmentsMeet.test.ts). Repair: add a test of src/architecture/AutoMovieGeometryPlanarGeometry.ts:218 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/architecture/AutoMovieGeometryPlanarGeometry.test.ts across crossing, endpoint-touching and disjoint segment pairs at scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true

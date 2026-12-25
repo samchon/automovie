@@ -15,11 +15,15 @@ import { swingAxis } from "./swingAxis";
  * The map from a swing to the direction of its axis makes no way longer. So the direction stays
  * in a cap around the one in the middle, as wide as the swings are away. Seen from the pole, a
  * cap that holds neither the pole nor the direction opposite to it spreads over
- * `asin(sin reach / sin angle)` of azimuth to each side. Any other one can have every azimuth.
+ * `asin(sin reach / sin angle)` of azimuth to each side (spherical law of sines for a right
+ * spherical triangle tangent to the cap). Any other one can have every azimuth (`180` degrees to
+ * each side, wrapped modulo `360` degrees per full turn).
  *
  * All swings lie within the border when `angle.most` is no more than `most.least`, and none does
  * when `angle.least` is more than `most.most`.
  *
+ * @reference Todhunter (1886), *Spherical Trigonometry*, Ch. IV (spherical law of sines for
+ *   the tangent azimuth half-width of a spherical cap; `180`° half-turn, `360`° full turn).
  * @param reach Length to which another swing differs, degrees.
  * @returns `null` for a ball without a measured border.
  */

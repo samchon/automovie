@@ -2,6 +2,7 @@ import type {
   IAutoMovieColor,
   IAutoMovieError,
   IAutoMovieJacobianCofactor,
+  IAutoMovieMesh,
   IAutoMovieResult,
   IAutoMovieRootSearch,
   IAutoMovieSubjectBox,
@@ -614,9 +615,12 @@ describe("AutoMovieGeometryMath", (): void => {
     assert.deepEqual(welded.vertices, [0, 1, 2, 0]);
     assert.throws(() => AutoMovieGeometryMath.weldMeshVertices([0, 1]));
 
-    const mesh = {
+    const mesh: IAutoMovieMesh = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
       indices: [0, 1, 2],
+      normals: null,
+      uvs: null,
+      skin: null,
       physicalVertices: {
         sources: [{ domain: "p", id: 1 }],
         vertices: [0, null, null],

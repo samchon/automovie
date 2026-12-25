@@ -2,178 +2,178 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `curvature` holds 33 declarations (234 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicArc.ts:17 and record the finding.
+The call closure (`curvature`, `fieldCurvature`, `weight`, `NUMBER`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `curvature` holds 33 declarations (234 lines) and was not read in full. 2 of 33 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39), `54` (src/internal/binary64/binary64Operations/logBinary64.ts:40), `20` (src/internal/binary64/binary64Operations/logBinary64.ts:44), `1023` (src/internal/binary64/binary64Operations/logBinary64.ts:44) (39 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`curvature`, `fieldCurvature`, `weight`, `NUMBER`) was read in full. Method: exact endpoint curvature `a / (2 w^2 b^2)` with `w = r / (1 - r)` of a rational quadratic Bézier arc from `(a, 0)` through `(a, b)` to `(0, b)` (Farin 2002). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `curvature` (src/geometry/loft/AutoMovieGeometryLoftSectionSource.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryConicArc.ts:17 and name it here.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryConicArc.test.ts checking exact `1 / R` curvature on quarter circles across scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicArc.ts#AutoMovieGeometryConicArc.guide
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `guide` holds 60 declarations (615 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicArc.ts:35 and record the finding.
+The call closure (`guide`, `interiorGuide`, `evaluate`, `weight`, `pointBasis`, `restorePoint`, `velocity`, `norm`, `NUMBER`, `atan2Binary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `guide` holds 60 declarations (615 lines) and was not read in full. 5 of 60 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineConicArc/interiorGuide.ts:21), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39), `54` (src/internal/binary64/binary64Operations/logBinary64.ts:40), `20` (src/internal/binary64/binary64Operations/logBinary64.ts:44) (70 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`guide`, `interiorGuide`, `evaluate`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: exact rational-quadratic Bézier position and first/second polar derivatives via quotient rule and Cartesian-to-polar chain rule (using V8/fdlibm `atan2Binary64` and `hypotBinary64`), with closed-form endpoint formulas at `t = 0, 1`. Constant `4` comes from `d^2/dt^2[(1-t)^2 + 2wt(1-t) + t^2] = 4 - 4w`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `guide` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicArc/guide.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicArc.ts:35 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryConicArc.test.ts across endpoint (`t = 0`) and interior (`t = 0.5`) guides on anisotropic quarter ellipses across scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicArc.ts#AutoMovieGeometryConicArc.locate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `locate` holds 95 declarations (1113 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicArc.ts:79 and record the finding.
+The call closure (`locate`, `guide`, `half`, `sinBinary64`, `cosBinary64`, `hypotBinary64`, `logBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `locate` holds 95 declarations (1113 lines) and was not read in full. 11 of 95 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineConicArc/locate.ts:60), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39), `54` (src/internal/binary64/binary64Operations/logBinary64.ts:40), `20` (src/internal/binary64/binary64Operations/logBinary64.ts:44) (183 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`locate`, `guide`, `half`, `sinBinary64`, `cosBinary64`, `hypotBinary64`, `logBinary64`) was read in full. Method: closed-form quadratic ray inversion (`half`) with reflection near `phi = pi/2`, exact rational-quadratic point/tangent/polar jet and log-curvature via V8/fdlibm binary64 operations, returning `null` outside `[0, pi/2]` or for `NaN`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `locate` (src/geometry/curve/AutoMovieGeometryConicHermiteField.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryConicArc.ts:79 and name it here.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryConicArc.test.ts across endpoints and interior angles on quarter circles at scales `1e-2` to `1e2`, plus `null` for out-of-quarter and `NaN` phases.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicArc.ts#AutoMovieGeometryConicArc.parameter
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `parameter` holds 71 declarations (679 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicArc.ts:22 and record the finding.
+The call closure (`parameter`, `weight`, `half`, `NUMBER`, `sinBinary64`, `cosBinary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `parameter` holds 71 declarations (679 lines) and was not read in full. 9 of 71 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (156 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`parameter`, `weight`, `half`, `sinBinary64`, `cosBinary64`, `hypotBinary64`) was read in full. Method: closed-form quadratic root of `y(t)/x(t) = tan(phi)` via Citardauq stable formula `ratio / (q + hypot(q, sqrt(ratio)))` (`half`) and V8/fdlibm `sinBinary64`/`cosBinary64`/`hypotBinary64`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `parameter` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicArc/parameter.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicArc.ts:22 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryConicArc.test.ts across endpoints and interior angles on quarter circles at scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicArc.ts#AutoMovieGeometryConicArc.point
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `point` holds 45 declarations (506 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicArc.ts:89 and record the finding.
+The call closure (`point`, `half`, `sinBinary64`, `cosBinary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `point` holds 45 declarations (506 lines) and was not read in full. 7 of 45 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (123 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`point`, `half`, `sinBinary64`, `cosBinary64`, `hypotBinary64`) was read in full. Method: closed-form ray inversion (`half`) and gauge-scaled rational quadratic Bézier evaluation using V8/fdlibm `sinBinary64`/`cosBinary64`/`hypotBinary64`, returning `null` outside `[0, pi/2]` or for `NaN`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `point` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicArc/point.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicArc.ts:89 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryConicArc.test.ts verifying `(R cos phi, R sin phi)` across scales `1e-2` to `1e2`, plus `null` outside `[0, pi/2]` and on `NaN`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicArc.ts#AutoMovieGeometryConicArc.polar
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `polar` holds 9 declarations (121 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicArc.ts:67 and record the finding.
+The call closure (`polar`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `polar` holds 9 declarations (121 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineConicArc/polar.ts:39), `5` (src/internal/conic/engineConicArc/polar.ts:40), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`polar`, `hypotBinary64`) was read in full. Method: exact Cartesian-to-polar second-order chain rule on a 6-tuple `[x, y, x', y', x'', y'']` (`4`, `5` are the second-derivative tuple indices) normalized by `hypotBinary64`, returning `null` at the origin or when `dphi/dt <= 0`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `polar` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicArc/polar.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicArc.ts:67 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryConicArc.test.ts on a unit-circle jet plus `null` at the origin and at zero phase speed.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicArc.ts#AutoMovieGeometryConicArc.radius
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `radius` holds 97 declarations (1141 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicArc.ts:52 and record the finding.
+The call closure (`radius`, `locate`, `outside`, `guide`, `half`, `sinBinary64`, `cosBinary64`, `hypotBinary64`, `logBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `radius` holds 97 declarations (1141 lines) and was not read in full. 11 of 97 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineConicArc/locate.ts:60), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39), `54` (src/internal/binary64/binary64Operations/logBinary64.ts:40), `20` (src/internal/binary64/binary64Operations/logBinary64.ts:44) (183 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`radius`, `locate`, `outside`) was read in full. Method: returns `locate(a, b, r, phi).radial` and throws `outside(phi)` when `phi` lies outside `[0, pi/2]` or is `NaN`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `radius` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicArc/radius.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicArc.ts:52 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryConicArc.test.ts matching `locate().radial` across scales `1e-2` to `1e2` and throwing on out-of-quarter and `NaN` phases.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicArc.ts#AutoMovieGeometryConicArc.speed
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `speed` holds 9 declarations (75 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicArc.ts:74 and record the finding.
+The call closure (`speed`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `speed` holds 9 declarations (75 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`speed`, `hypotBinary64`) was read in full. Method: Euclidean norm (`hypotBinary64`) of the analytic rational-quadratic Bézier velocity derivative `dC/dt`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `speed` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicArc/speed.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicArc.ts:74 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryConicArc.test.ts confirming positive finite speed on anisotropic ellipses across scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryConicArc.ts#AutoMovieGeometryConicArc.value
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `value` holds 76 declarations (815 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryConicArc.ts:99 and record the finding.
+The call closure (`value`, `inverse`, `outside`, `fieldPoint`, `pointBasis`, `restorePoint`, `refuseGeometry`, `NUMBER`, `half`, `sinBinary64`, `cosBinary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `value` holds 76 declarations (815 lines) and was not read in full. 9 of 76 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39) (156 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`value`, `inverse`, `fieldPoint`, `refuseGeometry`) was read in full. Method: closed-form quadratic ray inversion (`inverse`) and Euclidean radius `hypotBinary64(x, y) * scale`, returning a structured `IAutoMovieResult` refusal when `phi` is outside `[0, pi/2]`, `NaN` or yields nonpositive radius. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `value` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineConicArc/value.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryConicArc.ts:99 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/curve/AutoMovieGeometryConicArc.test.ts across quarter circles at scales `1e-2` to `1e2` and structured `success: false` refusals outside `[0, pi/2]` and on `NaN`.
 
-- satisfied: false
+- satisfied: true

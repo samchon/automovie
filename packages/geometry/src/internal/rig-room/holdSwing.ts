@@ -22,9 +22,15 @@ import { swingOf } from "./swingOf";
 /**
  * Bring a swing back onto the border of its ball when it lies beyond.
  *
- * It goes back on the arc to the pole, on which the azimuth stays. So a border of any shape is
- * met in one place. A swing within the border keeps every bit. The bounds of both values alone
- * are left to the caller, because a swing that is cut at them can lie beyond the border again.
+ * It goes back on the great-circle arc to the pole, along which the azimuth stays constant,
+ * reconstructing the boundary direction via `pole cos(theta) + outward sin(theta)` and mapping it
+ * back by the inverse shortest-arc swing (`atan2(out, along)`, with antipodal half-turn `180`°
+ * along the caller's swing direction). So a border of any shape is met in one place. A swing
+ * within the border keeps every bit. The bounds of both values alone are left to the caller,
+ * because a swing that is cut at them can lie beyond the border again.
+ *
+ * @reference Grassia (1998), "Practical Parameterization of Rotations Using the Exponential Map",
+ *   J. Graphics Tools 3(3):29-48 (shortest-arc exponential swing parameterization; `180`° antipode).
  */
 export function holdSwing(
   ball: IAutoMovieRigJointBall,

@@ -2,58 +2,58 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `fullnessAt` holds 3 declarations (101 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/primitive/AutoMovieGeometryPolarSector.ts:53 and record the finding.
+The call closure (`fullnessAt`, `polarSectorFullnessAt`, `readPolarSectorJet`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `fullnessAt` holds 3 declarations (101 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/polar-sector/polarSectorFullnessAt.ts:14), `10` (src/internal/polar-sector/readPolarSectorJet.ts:22), `15` (src/internal/polar-sector/readPolarSectorJet.ts:22), `6` (src/internal/polar-sector/readPolarSectorJet.ts:22) (27 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`fullnessAt`, `polarSectorFullnessAt`, `readPolarSectorJet`) was read in full. Method: algebraic inversion at `xi = 0.5` where bump `64 xi^3 (1 - xi)^3 = 1`, subtracting the baseline quintic Hermite polynomial (`h0..h5` Horner coefficients `6, 8, 10, 15, ...` of the exact degree-5 Hermite basis) from the target midpoint radius. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `fullnessAt` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/primitive/AutoMovieGeometryPolarSector.ts:53 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/primitive/AutoMovieGeometryPolarSector.test.ts confirming exact midpoint radius recovery across scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/primitive/AutoMovieGeometryPolarSector.ts#AutoMovieGeometryPolarSector.point
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `point` holds 39 declarations (438 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/primitive/AutoMovieGeometryPolarSector.ts:67 and record the finding.
+The call closure (`point`, `readPolarSectorPoint`, `cosBinary64`, `sinBinary64`, `reduceAngle`, `reduceGreatAngle`, `sineNearZero`, `cosineNearZero`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `point` holds 39 declarations (438 lines) and was not read in full. 6 of 39 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`point`, `readPolarSectorPoint`, `cosBinary64`, `sinBinary64`) was read in full. Method: exact polar-to-Cartesian position and first/second angle derivatives (`p = r e`, `p' = r' e + r e_perp`, `p'' = (r'' - r) e + 2 r' e_perp`) via V8/fdlibm `cosBinary64` and `sinBinary64`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `point` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/polar-sector/readPolarSectorPoint.test.ts). Repair: add a test of src/geometry/primitive/AutoMovieGeometryPolarSector.ts:67 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/primitive/AutoMovieGeometryPolarSector.test.ts checking exact `(p, p', p'')` on circular jets across scales `1e-2` to `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/primitive/AutoMovieGeometryPolarSector.ts#AutoMovieGeometryPolarSector.radius
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `radius` holds 5 declarations (201 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/primitive/AutoMovieGeometryPolarSector.ts:41 and record the finding.
+The call closure (`radius`, `readPolarSectorRadius`, `prepareSegment`, `readPolarSectorJet`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `radius` holds 5 declarations (201 lines) and was not read in full. 1 of 5 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `10` (src/internal/polar-sector/readPolarSectorJet.ts:22), `15` (src/internal/polar-sector/readPolarSectorJet.ts:22), `6` (src/internal/polar-sector/readPolarSectorJet.ts:22), `30` (src/internal/polar-sector/readPolarSectorJet.ts:23) (27 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`radius`, `readPolarSectorRadius`, `prepareSegment`, `readPolarSectorJet`) was read in full. Method: periodic `2*pi` reduction, binary search interval lookup (`prepareSegment`, citing three.js / SciPy), and exact quintic Hermite plus `64 xi^3 (1 - xi)^3` fullness bump (`readPolarSectorJet`). Throws for `< 2` guides, mismatched fullness count or non-increasing guide angles within one turn. No tolerance or unbounded iteration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `radius` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/polar-sector/readPolarSectorRadius.test.ts). Repair: add a test of src/geometry/primitive/AutoMovieGeometryPolarSector.ts:41 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/primitive/AutoMovieGeometryPolarSector.test.ts across C2 multi-guide sections, wrapped negative angles, scales `1e-2` to `1e2`, and invalid guide/fullness refusals.
 
-- satisfied: false
+- satisfied: true

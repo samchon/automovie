@@ -11,7 +11,7 @@ export function locate(
   r: number,
   phi: number,
 ): IAutoMovieConicArc.IRay | null {
-  if (phi < 0 || phi > Math.PI / 2) return null;
+  if (!(phi >= 0 && phi <= Math.PI / 2)) return null;
 
   const A: number = a * sinBinary64(phi);
   const B: number = b * cosBinary64(phi);
