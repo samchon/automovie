@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IDeclarationKey } from "../internal/rig-reading/IDeclarationKey";
+import type { IMadeRig } from "../internal/rig-reading/IMadeRig";
 import { distinctFindings } from "../internal/rig-reading/distinctFindings";
 import { errorsOf } from "../internal/rig-reading/errorsOf";
 import { layDrawn } from "../internal/rig-reading/layDrawn";
@@ -23,10 +24,21 @@ export namespace AutoMovieCompilerRigReading {
     readonly records: IAutoMovieCompilerRecords;
   }
 
+  /** Options controlling optional rig materialization. */
+  export interface IOptions {
+    /**
+     * Whether to measure how far each link is drawn outside its solids by
+     * reading the model scene. Absent or `true` measures drawn offsets; `false`
+     * skips scene tessellation when drawn clearance is not read.
+     */
+    readonly drawn?: boolean;
+  }
+
   /** The installed reading. */
   export type IRead = (
     context: IAutoMovieCompilerQueryContext,
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+    options?: IOptions,
   ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
 
   /**
@@ -48,8 +60,9 @@ export namespace AutoMovieCompilerRigReading {
    * sewn, and for one that its own family cannot make.
    *
    * One rig is made for each declaration, whatever the number of bodies that name
-   * it, and an edit that leaves the rig equal reaches no reader. The cost grows
-   * with the nodes and the solids.
+   * it, and an edit that leaves the rig equal reaches no reader. Drawn surface offsets
+   * are materialized lazily only when requested (`options.drawn !== false`). The cost
+   * grows with the nodes and the solids.
    */
   export function install(props: IProps): IRead {
     // The place that names the declaration is no part of the key, so all uses share one record.
@@ -70,24 +83,41 @@ export namespace AutoMovieCompilerRigReading {
       compute: (context, key: IDeclarationKey) =>
         readDrawn(context, key, read(context, key).value),
     });
-    return (context, { target, id, scope, location }) => {
+    // Keep the merged rig without `location` so downstream admission receives a kept handle.
+    const withDrawn = props.records.record({
+      name: "rigReading.withDrawn",
+      identity,
+      compute: (context, key: IDeclarationKey): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> => {
+        const made = read(context, key);
+        if (made.value === null)
+          return { success: false, value: null, errors: errorsOf(made), warnings: made.warnings ?? [] };
+        const far = drawn(context, key);
+        return rigAnswer(
+          {
+            ...made.value,
+            links: layDrawn(made.value.links, far.value),
+          },
+          distinctFindings([...errorsOf(made), ...errorsOf(far)]),
+          made.warnings ?? [],
+        );
+      },
+    });
+    return (context, { target, id, scope, location }, options) => {
       const key: IDeclarationKey = {
         target,
         id,
         ...(scope === undefined ? {} : { scope }),
       };
-      const made = read(context, key);
-      if (made.value === null)
-        return { success: false, value: null, errors: errorsOf(made), warnings: made.warnings ?? [] };
-      const far = drawn(context, key);
+      const base = options?.drawn === false
+        ? read(context, key)
+        : withDrawn(context, key);
+      if (base.value === null)
+        return { success: false, value: null, errors: errorsOf(base), warnings: base.warnings ?? [] };
+      if (location === undefined) return base;
       return rigAnswer(
-        {
-          ...made.value,
-          links: layDrawn(made.value.links, far.value),
-          location,
-        },
-        distinctFindings([...errorsOf(made), ...errorsOf(far)]),
-        made.warnings ?? [],
+        { ...base.value, location },
+        errorsOf(base),
+        base.warnings ?? [],
       );
     };
   }
