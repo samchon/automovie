@@ -9,6 +9,7 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIDDED_CASE_BANDS } from "../../../internal/container-geometry/LIDDED_CASE_BANDS";
 import { LIDDED_CASE_BUILD } from "../../../internal/container-geometry/LIDDED_CASE_BUILD";
 import { LIDDED_CASE_COLORS } from "../../../internal/container-geometry/LIDDED_CASE_COLORS";
+import { LIDDED_CASE_MODELS } from "../../../internal/container-geometry/LIDDED_CASE_MODELS";
 import { LIDDED_CASE_UNITS } from "../../../internal/container-geometry/LIDDED_CASE_UNITS";
 import { createLiddedCaseArchetype } from "../../../internal/container-geometry/createLiddedCaseArchetype";
 
@@ -133,7 +134,7 @@ export namespace AutoMovieArchetypeLiddedCase {
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** Select a complete maker row or a separately measured six-board case. */
-    readonly model: "thon60" | "flyht120" | "specimen";
+    readonly model: keyof typeof LIDDED_CASE_MODELS | "specimen";
     /** Scene model id. Uses `liddedCase` when omitted. */
     id?: string;
 
@@ -153,9 +154,6 @@ export namespace AutoMovieArchetypeLiddedCase {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Exclude<IParams["model"], "specimen">>({
-      thon60: true,
-      flyht120: true,
-    }),
+    model: kindsOf(LIDDED_CASE_MODELS),
   } as const;
 }

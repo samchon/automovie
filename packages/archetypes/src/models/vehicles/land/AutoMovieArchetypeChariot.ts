@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { createChariotArchetype } from "../../../internal/wheeled-carriages/createChariotArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -67,14 +68,7 @@ export namespace AutoMovieArchetypeChariot {
      * Which read chariot, by Carter's object number, whose own sizes stay, or a
      * `specimen`, whose author states them all; drawn from the seed when absent.
      */
-    model?:
-      | "carter120"
-      | "carter121"
-      | "carter122"
-      | "carter161"
-      | "carter332"
-      | "carter333"
-      | "specimen";
+    model?: keyof typeof CART_MODELS.figures.chariot | "specimen";
   }
 
   /**
@@ -82,13 +76,6 @@ export namespace AutoMovieArchetypeChariot {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Exclude<NonNullable<IParams["model"]>, "specimen">>({
-      carter120: true,
-      carter121: true,
-      carter122: true,
-      carter161: true,
-      carter332: true,
-      carter333: true,
-    }),
+    model: kindsOf(CART_MODELS.figures.chariot),
   } as const;
 }

@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeJumpRope {
   > = JUMP_ROPE_UNITS;
 
   /** Rogue's cable lengths. */
-  export type Cable = "10ft" | "11ft";
+  export type Cable = keyof typeof JUMP_ROPE_CABLES;
 
   /**
    * Each cable's length, metres, the nominal stock lengths are: Rogue's "cable of 120 in,
@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeJumpRope {
   > = JUMP_ROPE_CABLES;
 
   /** Rogue's SR-1 handles. */
-  export type Handle = "SR-1" | "SR-1S" | "SR-1L";
+  export type Handle = keyof typeof JUMP_ROPE_HANDLES;
 
   /**
    * Each handle's length, metres: Rogue's "handles of 5.25

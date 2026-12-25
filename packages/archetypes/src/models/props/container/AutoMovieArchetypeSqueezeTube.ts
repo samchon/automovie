@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
+import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
 import { SQUEEZE_TUBE_COLORS } from "../../../internal/handheld-accessories/SQUEEZE_TUBE_COLORS";
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
 import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
      * Which tube. Absent, the seed draws one of Alltub's, or the specimen where
      * the author states its length and diameter.
      */
-    model?: Exclude<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3"> | "specimen";
+    model?: keyof typeof GROOMING_PROP_DRAW_MODELS.tube | "specimen";
   }
 
   /**
@@ -78,17 +78,6 @@ export namespace AutoMovieArchetypeSqueezeTube {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Exclude<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">>({
-      alltub13_5: true,
-      alltub19: true,
-      alltub22: true,
-      alltub25: true,
-      alltub28: true,
-      alltub30: true,
-      alltub35: true,
-      alltub38: true,
-      alltub40: true,
-      alltub50: true,
-    }),
+    model: kindsOf(GROOMING_PROP_DRAW_MODELS.tube),
   } as const;
 }

@@ -197,7 +197,7 @@ export namespace AutoMovieArchetypeMotorcycle {
      * The CB500 Hornet or MT-07, drawn from the seed when absent, or a
      * `specimen` whose author states every published dimension.
      */
-    model?: Exclude<Model, "pcx125"> | "specimen";
+    model?: keyof typeof MOTORCYCLE_MODELS.motorcycle | "specimen";
   }
 
   /** A scooter with the PCX125's figures or its author's own. */
@@ -209,7 +209,7 @@ export namespace AutoMovieArchetypeMotorcycle {
      * The PCX125, the scooter's one read machine, or a `specimen` whose author
      * states every published dimension.
      */
-    model?: "pcx125" | "specimen";
+    model?: keyof typeof MOTORCYCLE_MODELS.scooter | "specimen";
   }
 
   /**

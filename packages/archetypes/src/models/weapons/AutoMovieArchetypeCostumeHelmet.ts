@@ -57,13 +57,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
     /** The profile with the required outline. */
     kind: Kind;
     /** A model from this form's catalogue. */
-    model?:
-      | "met26453"
-      | "met25388"
-      | "met23232"
-      | "met26508"
-      | "met26512"
-      | "met21972";
+    model?: AutoMovieArchetypeArmour.IKindModels[Kind];
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

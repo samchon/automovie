@@ -118,7 +118,7 @@ export namespace AutoMovieArchetypeVessel {
     vase: true,
   });
 
-  /** Authored thickness of the wall and floor where a build states none, metres. */
+  /** Estimated thickness of the wall and floor where a build states none, metres. */
   export const WALL: number = VESSEL_BUILDS.bowl.wall;
 
   /** Authored diameter of a cooking pot's rods where a build states none, metres. */

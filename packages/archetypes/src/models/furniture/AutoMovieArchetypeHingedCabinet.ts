@@ -102,7 +102,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
    * Blum CLIP top models with 95 or 110 degrees of wardrobe door travel, or
    * `specimen` with the author's own `swing`.
    */
-  export type Hinge = "CLIP top 95" | "CLIP top 110" | "specimen";
+  export type Hinge = keyof typeof STORAGE_MODELS.wardrobe | "specimen";
 
   /**
    * Paired width and depth of a Lyon single-tier locker body in inches, or

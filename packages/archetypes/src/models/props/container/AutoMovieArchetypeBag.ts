@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeBag {
     return createBagArchetype(params, seed);
   }
 
-  /** Authored thickness of an open tote's wall and bottom, metres. */
+  /** Estimated thickness of an open tote's wall and bottom, metres. */
   export const WALL: number = BAG_BUILDS.tote.wall;
 
   /**

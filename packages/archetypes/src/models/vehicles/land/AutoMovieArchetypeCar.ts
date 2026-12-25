@@ -417,7 +417,7 @@ export namespace AutoMovieArchetypeCar {
     kind: "hatchback";
 
     /** A Jazz or Civic grade, or the author's own `specimen`; drawn from the seed when absent. */
-    model?: Extract<Model, `jazz${string}` | `civic${string}`> | "specimen";
+    model?: keyof typeof CAR_MODELS.figures.hatchback | "specimen";
 
     /** Never present: a hatchback grade has a single tyre. */
     tyre?: never;
@@ -429,10 +429,10 @@ export namespace AutoMovieArchetypeCar {
     kind: "van";
 
     /** The Transit Custom L1 or L2, or the author's own `specimen`; drawn from the seed when absent. */
-    model?: "transitL1" | "transitL2" | "specimen";
+    model?: keyof typeof CAR_MODELS.figures.van | "specimen";
 
     /** Which of the read model's two tyres; drawn from the seed when absent. A specimen's author states its sizes. */
-    tyre?: "r16c" | "r17c";
+    tyre?: keyof typeof CAR_TRANSIT.tyres;
   }
 
   /** A pickup with one of its Ranger models and tyres. */
@@ -441,10 +441,10 @@ export namespace AutoMovieArchetypeCar {
     kind: "pickup";
 
     /** The Ranger 4x2 or 4x4, or the author's own `specimen`; drawn from the seed when absent. */
-    model?: "ranger4x2" | "ranger4x4" | "specimen";
+    model?: keyof typeof CAR_MODELS.figures.pickup | "specimen";
 
     /** Which of the read model's two tyres; drawn from the seed when absent. A specimen's author states its sizes. */
-    tyre?: "r17" | "r18";
+    tyre?: keyof typeof CAR_RANGER_TYRES;
   }
 
   /** A car of no class, whose author states its body and each size that no reference gives. */

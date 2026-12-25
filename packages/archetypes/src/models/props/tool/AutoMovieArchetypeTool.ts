@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeTool {
   export const KINDS: readonly Kind[] = HAND_TOOL_DRAW_KINDS;
 
   /**
-   * Authored thickness of a table knife's back as a share of its blade's width,
+   * Estimated thickness of a table knife's back as a share of its blade's width,
    * where the recipe states no `bladeThickness`.
    */
   export const KNIFE_THICKNESS: number = HAND_TOOL_SHARES.knife.bladeThickness;

@@ -292,7 +292,7 @@ export namespace AutoMovieArchetypeCart {
   export const RICKSHAW_FOOTBOARD: number = CART_READINGS.rickshawFootboard;
   /** Authored radius of a shaft, metres. */
   export const SHAFT_RADIUS: number = CART_PART_REFERENCE.shafts.shaftDiameter! / 2;
-  /** Authored thickness of a wagon body's boards, metres. */
+  /** Estimated thickness of a wagon body's boards, metres. */
   export const BOARD: number = CART_PART_REFERENCE.bodies.bed.board!;
 
   /**

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
+import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
 import { SHAVING_RAZOR_BUILD } from "../../../internal/handheld-accessories/SHAVING_RAZOR_BUILD";
 import { SHAVING_RAZOR_COLORS } from "../../../internal/handheld-accessories/SHAVING_RAZOR_COLORS";
 import { createShavingRazorArchetype } from "../../../internal/handheld-accessories/createShavingRazorArchetype";
@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeShavingRazor {
      * Which razor. Absent, the seed draws one of the read ones, or the specimen
      * where the author states its length and mass.
      */
-    model?: Extract<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3"> | "specimen";
+    model?: keyof typeof GROOMING_PROP_DRAW_MODELS.razor | "specimen";
   }
 
   /**
@@ -113,9 +113,6 @@ export namespace AutoMovieArchetypeShavingRazor {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Extract<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">>({
-      edwinJagger: true,
-      gilletteMach3: true,
-    }),
+    model: kindsOf(GROOMING_PROP_DRAW_MODELS.razor),
   } as const;
 }

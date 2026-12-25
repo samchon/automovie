@@ -167,7 +167,7 @@ export namespace AutoMovieArchetypeBin {
     colors?: Readonly<Partial<Record<"body" | "wheel", string>>>;
 
     /** The litre-rated model; drawn from the seed when absent. */
-    model?: "240L" | "360L";
+    model?: keyof typeof BIN_MODELS.wheelieBin;
   }
 
   /** A dumpster with one of its cubic-yard models. */
@@ -187,7 +187,7 @@ export namespace AutoMovieArchetypeBin {
     colors?: Readonly<Partial<Record<"body" | "lid", string>>>;
 
     /** The cubic-yard model; drawn from the seed when absent. */
-    model?: "2yd" | "3yd";
+    model?: keyof typeof BIN_MODELS.dumpster;
   }
 
   /** The parameters both kinds of container share. */

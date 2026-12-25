@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeQuadrupedEars {
     width: number;
 
     /**
-     * Authored thickness.
+     * Thickness.
      *
      * @exclusiveMinimum 0
      */

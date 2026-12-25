@@ -11,6 +11,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
 import { LIDDED_CASE_BUILD } from "./LIDDED_CASE_BUILD";
 import { LIDDED_CASE_COLORS } from "./LIDDED_CASE_COLORS";
+import { LIDDED_CASE_MODELS } from "./LIDDED_CASE_MODELS";
 import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
 import { declareCaseFittings } from "./declareCaseFittings";
 
@@ -63,16 +64,6 @@ export function createLiddedCaseArchetype(
     shape: { type: "box", ...size },
     color: colors.boards,
   });
-  // Keep board gauge, clear sizes and empty mass together on each stock case.
-  const row = (inside: number, gauge: number, kilograms: number) => ({
-    figures: {
-      width: inside + 2 * gauge,
-      height: 0.4 + 2 * gauge,
-      depth: 0.4 + 2 * gauge,
-      wall: gauge,
-      mass: kilograms,
-    },
-  });
   return {
     type: "model",
     location,
@@ -87,8 +78,8 @@ export function createLiddedCaseArchetype(
         model: {
           value: model,
           options: {
-            thon60: row(0.6, 0.007, 10.5),
-            flyht120: row(1.2, 0.01, 25.6),
+            thon60: { figures: LIDDED_CASE_MODELS.thon60 },
+            flyht120: { figures: LIDDED_CASE_MODELS.flyht120 },
             specimen: {
               limits: authoredLimits(LIDDED_CASE_UNITS, {
                 width: "The case has a width.",
