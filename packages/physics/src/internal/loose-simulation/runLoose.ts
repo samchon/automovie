@@ -91,27 +91,50 @@ export function runLoose(
 
     const frames: ILooseFrame[] = [];
     let kept: ILooseFrame | null = null;
+    const noReactionLoads: boolean =
+      one.holds.length === 0 &&
+      one.joints.length === 0 &&
+      one.ties.length === 0 &&
+      one.solids.length === 0;
     for (const [from, to] of listFrames(start, end)) {
       if (ended) {
-        frames.push(standFrame(one, span, state, from, to));
-        continue;
+        frames.push(standFrame(one, span, state, from, end));
+        break;
       }
       const rests: boolean = watchRest(one, state, from).rests &&
         span.shape === null &&
         isQuiet(one, from, to);
       if (rests && kept) {
         const [still] = kept.states;
+        if (isQuiet(one, from, end)) {
+          frames.push({
+            ...kept,
+            start: from,
+            end,
+            states: [
+              { ...still!, second: from },
+              { ...still!, second: end },
+            ],
+            fault: null,
+          });
+          break;
+        }
         frames.push({
           ...kept,
           start: from,
           end: to,
           states: [
-            { ...still, second: from },
-            { ...still, second: to },
+            { ...still!, second: from },
+            { ...still!, second: to },
           ],
           fault: null,
         });
         continue;
+      }
+      if (rests && !kept && noReactionLoads && isQuiet(one, from, end)) {
+        state = stopState(one, state, from);
+        frames.push(standFrame(one, span, state, from, end));
+        break;
       }
       const own: Float64Array = state.lengths;
       const wide: Float64Array = fitReach(one, span, state, [from, to]);

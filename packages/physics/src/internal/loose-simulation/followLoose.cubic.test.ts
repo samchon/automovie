@@ -1,0 +1,115 @@
+import type { IAutoMovieResolvedRig, IAutoMovieRigLooseCord, IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsLooseFollowing } from "../../services/AutoMoviePhysicsLooseFollowing";
+
+type IProps = AutoMoviePhysicsLooseFollowing.IProps;
+
+describe("Closed-form cubic followLoose and stationary span skipping", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+
+  function curve(kind: IAutoMovieStagedCurve["kind"], rows: readonly (readonly number[])[]): IAutoMovieStagedCurve {
+    return {
+      kind,
+      width: rows.length as 1 | 3 | 4,
+      times: Float64Array.of(0, 10),
+      coefficients: Float64Array.from(rows.flatMap((row) => [0, 1, 2, 3].map((k) => row[k] ?? 0))),
+    };
+  }
+
+  function makeProps(
+    place: readonly (readonly number[])[],
+    more: Partial<IAutoMovieRigLooseCord> = {},
+    gravity = { x: 0, y: -9.81, z: 0 },
+  ): IProps {
+    const cord: IAutoMovieRigLooseCord = {
+      type: "cord",
+      id: "cord",
+      closed: false,
+      radius: 0.004,
+      density: 0.1,
+      stretch: null,
+      bend: 0,
+      twist: 0,
+      material: "hemp",
+      rest: Float64Array.from([0, 1, 2, 3, 4].flatMap((k) => [0, -k / 4, 0])),
+      fixed: [{ link: "root", points: Uint32Array.of(0) }],
+      ...more,
+    };
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig",
+        id: "one",
+        links: [{ id: "root", mass: null, solids: [] }],
+        materials: [{ id: "hemp" }],
+        loose: [cord],
+      },
+      digest: "one",
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: null,
+    };
+    return {
+      bodies: [
+        {
+          body: 0,
+          rig,
+          loose: [0],
+          pieces: {
+            body: 0,
+            interval: { start: 0, end: 10 },
+            holder: -1,
+            place: curve("place", place),
+            attitude: curve("attitude", [[0], [0], [0], [1]]),
+            coordinates: [],
+            still: new Float64Array(0),
+          },
+        },
+      ],
+      led: [],
+      contacts: [],
+      laws: [],
+      changes: [],
+      gravity,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 5 },
+      start: "settled",
+    };
+  }
+
+  test("skips a stationary 5-second span in one step without 60 Hz polling", (): void => {
+    const result = AutoMoviePhysicsLooseFollowing.follow(makeProps([[0], [0], [0]]));
+    assert.ok(result.success);
+    // O(1) stationary skip spans [0, 5] in a single 5-second step instead of 1/60s frames.
+    assert.ok(result.value.step >= 4.9, `expected single 5 s stationary jump, got step=${result.value.step}`);
+    const tip = result.value.end[0]!.places.slice(-3);
+    assert.ok(Math.abs(tip[0]!) < 1e-9 && Math.abs(tip[1]! + 1) < 1e-9 && Math.abs(tip[2]!) < 1e-9);
+  });
+
+  test("matches exact closed-form cubic-input critically-damped steady lag", (): void => {
+    // u(t) = (j0 / 6) * t^3 with stated lag = 0.5 s (rate = 4 rad/s at tip), zero gravity.
+    // Steady lag x(t) - u(t) = -(a(t)) / r^2 + 2 * j0 / r^3 = -(j0 * t) / r^2 + 2 * j0 / r^3.
+    const j0: number = 0.24;
+    const lag: number = 0.5;
+    const rate: number = 2 / lag;
+    const result = AutoMoviePhysicsLooseFollowing.follow(
+      makeProps([[0, 0, 0, j0 / 6], [0], [0]], { lag }, zero),
+    );
+    assert.ok(result.success);
+    const tipX: number = result.value.end[0]!.places[12]!;
+    const u5: number = (j0 / 6) * 125;
+    const expectedOffset: number = -(j0 * 5) / (rate * rate) + (2 * j0) / (rate * rate * rate);
+    // KeepWays projects onto arc length, slightly shortening x when |offset| is small compared to 1 m.
+    assert.ok(
+      Math.abs((tipX - u5) - expectedOffset) < 0.015,
+      `cubic lag offset ${tipX - u5} vs ${expectedOffset}`,
+    );
+  });
+});

@@ -1,3 +1,4 @@
+import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFault } from "./ILooseFault";
 import type { ILooseFrame } from "./ILooseFrame";
@@ -14,9 +15,12 @@ import { blendPoints } from "./blendPoints";
 import { cutStep } from "./cutStep";
 import { dropJoints } from "./dropJoints";
 import { findStrike } from "./findStrike";
+import { flyIndependentRigids } from "./flyIndependentRigids";
 import { joinGrowth } from "./joinGrowth";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
+import { readMomenta } from "./readMomenta";
+import { readTies } from "./readTies";
 import { reboundCords } from "./reboundCords";
 import { sampleState } from "./sampleState";
 import { slimState } from "./slimState";
@@ -28,14 +32,81 @@ import { sweepMeshes } from "./sweepMeshes";
 import { tellGuesses } from "./tellGuesses";
 import { tellInside } from "./tellInside";
 
-/** Steps of a second: with cords and rigid bodies alone, and with sheets or volumes, whose conditions are met once in each. */
-const STEPS: readonly [strung: number, meshes: number] = [480, 960];
+/** Upper substep rates (Hz) for cords/rigids and for sheets/volumes. */
+const MAX_STEPS: readonly [strung: number, meshes: number] = [480, 960];
 
 /** Share of a step that rounding adds to a stretch. */
 const SAME: number = 1 / 1_024;
 
 /** Places of sheets and volumes that are kept of a stretch. Their small steps lie closer than anything that is seen. */
 const KEPT: number = 4;
+
+/** Derive substep count for `[start, end]` from physical CFL, stiffness, contact activity, and tolerance. */
+function chooseStepCount(
+  one: ILooseCase,
+  span: ILooseSpan,
+  from: ILooseState,
+  start: number,
+  end: number,
+  settles: boolean,
+): number {
+  const dt: number = end - start;
+  const { meshes, cords, rigids, holds, distance, props: { gravity } } = one;
+  const maxRate: number = MAX_STEPS[meshes ? 1 : 0];
+  let maxSpeed: number = 0;
+  for (let i: number = 0; i < from.speeds.length; i += 3) {
+    const vx: number = from.speeds[i]!;
+    const vy: number = from.speeds[i + 1]!;
+    const vz: number = from.speeds[i + 2]!;
+    const spd: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    if (spd > maxSpeed) maxSpeed = spd;
+  }
+  let minReach: number = Infinity;
+  for (let r: number = 0; r < rigids.length; ++r) {
+    const at: number = STATE * r;
+    const reach: number = rigids[r]!.reach;
+    if (reach > 0 && reach < minReach) minReach = reach;
+    const vx: number = from.rigids[at + 7]!;
+    const vy: number = from.rigids[at + 8]!;
+    const vz: number = from.rigids[at + 9]!;
+    const wx: number = from.rigids[at + 10]!;
+    const wy: number = from.rigids[at + 11]!;
+    const wz: number = from.rigids[at + 12]!;
+    const spd: number =
+      Math.sqrt(vx * vx + vy * vy + vz * vz) +
+      reach * Math.sqrt(wx * wx + wy * wy + wz * wz);
+    if (spd > maxSpeed) maxSpeed = spd;
+  }
+  const gMag: number = Math.sqrt(
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
+  );
+  const vBound: number = maxSpeed + gMag * dt;
+  const hasClosing: boolean = holds.some(
+    (hold) => hold.closes !== undefined && hold.closes > 0 && start < hold.during.start + hold.closes,
+  );
+  if (meshes) {
+    const charLen: number = Math.max(0.01, distance * 10);
+    const cflRate: number = Math.ceil(vBound / (0.25 * charLen));
+    const floorRate: number = settles && !hasClosing ? 240 : hasClosing ? 960 : 480;
+    const rate: number = Math.min(maxRate, Math.max(floorRate, cflRate));
+    return Math.max(1, Math.ceil(rate * dt - SAME));
+  }
+  const hasContactsOrHolds: boolean =
+    span.pairs.length > 0 ||
+    span.meets.length > 0 ||
+    hasClosing ||
+    one.joints.some(({ off }) => off === null) ||
+    cords.length > 0;
+  const charLen: number = Math.max(0.02, Number.isFinite(minReach) ? minReach : 0.1);
+  const cflRate: number = Math.ceil(vBound / (0.25 * charLen));
+  const floorRate: number = !hasContactsOrHolds && maxSpeed <= 0.1
+    ? 120
+    : hasContactsOrHolds
+      ? 480
+      : 240;
+  const rate: number = Math.min(maxRate, Math.max(floorRate, cflRate));
+  return Math.max(1, Math.ceil(rate * dt - SAME));
+}
 
 /**
  * Step a stretch of at most a sixtieth of a second with a fixed number of small steps.
@@ -71,10 +142,7 @@ export function stepFrame(
   known: ILooseKnown = { span: null, watch: null },
 ): ILooseFrame | null {
   const { distance, meshes } = whole;
-  const count: number = Math.max(
-    1,
-    Math.ceil(STEPS[meshes ? 1 : 0] * (end - start) - SAME),
-  );
+  const count: number = chooseStepCount(whole, given, from, start, end, settles);
   /** Steps from one stored state to the next. */
   const stride: number = meshes ? Math.max(1, Math.floor(count / KEPT)) : 1;
   const steps: ILooseStep[] = [];
@@ -93,30 +161,83 @@ export function stepFrame(
   let fault: ILooseFault | null = null;
   let passed: boolean = false;
   let begin: number = start;
+  const flownRigids =
+    one.cords.length === 0 && one.rigids.length > 0 && span.meshes !== null
+      ? flyIndependentRigids(one, span, state, start, end)
+      : null;
   for (let turn: number = 0; turn < count;) {
     const stop: number = turn + 1 === count
       ? end
       : start + ((end - start) * (turn + 1)) / count;
-    const long: ILooseStep | null = stepLoose(
-      one,
-      span,
-      state,
-      begin,
-      stop,
-      false,
-      budget,
-    );
-    const strikes: boolean = !settles &&
-      (long?.hits.some((hit) => hit.strikes) ?? false);
-    const read: ILooseStep | null = strikes
-      ? findStrike(one, span, state, begin, stop, budget) ?? long
-      : long;
-    if (budget.left < 0) return null;
-    let step: ILooseStep = read ?? standStep(one, state, begin, stop);
-    if (!read)
-      fault ??= { value: stop - begin, reason: "a step had no answer, so everything stood for it", passes: false };
-    else if (read.left > distance)
-      fault ??= { value: read.left, reason: `the places still changed by ${read.left} metres in the last round`, passes: false };
+    const skipStepLoose: boolean =
+      one.cords.length === 0 &&
+      (one.rigids.length === 0 || flownRigids !== null) &&
+      span.meshes !== null;
+    let strikes: boolean = false;
+    let step: ILooseStep;
+    if (skipStepLoose) {
+      const places: Float64Array = one.ties.length > 0 ? state.places.slice() : state.places;
+      const speeds: Float64Array = one.ties.length > 0 ? state.speeds.slice() : state.speeds;
+      if (one.ties.length > 0) readTies(one, stop, "left", places, speeds);
+      let rigids: Float64Array = state.rigids;
+      let momenta: Float64Array = state.momenta;
+      if (flownRigids !== null) {
+        rigids = new Float64Array(state.rigids.length);
+        flownRigids(stop, rigids);
+        momenta = readMomenta(one.rigids, rigids, stop);
+      }
+      step = {
+        second: stop,
+        length: stop - begin,
+        state: {
+          ...state,
+          places,
+          speeds,
+          rigids,
+          rigidsBefore: state.rigids,
+          momenta,
+          momentaBefore: state.momenta,
+          step: stop - begin,
+        },
+        touches: [],
+        laps: [],
+        unlapped: [],
+        hits: [],
+        strikes: [],
+        loads: [],
+        pushes: [],
+        left: 0,
+        way: 0,
+        missed: 0,
+        depth: 0,
+        parted: [],
+        dropped: [],
+        snapped: [],
+        loosened: [],
+        freed: [],
+      };
+    } else {
+      const long: ILooseStep | null = stepLoose(
+        one,
+        span,
+        state,
+        begin,
+        stop,
+        false,
+        budget,
+      );
+      strikes = !settles &&
+        (long?.hits.some((hit) => hit.strikes) ?? false);
+      const read: ILooseStep | null = strikes
+        ? findStrike(one, span, state, begin, stop, budget) ?? long
+        : long;
+      if (budget.left < 0) return null;
+      step = read ?? standStep(one, state, begin, stop);
+      if (!read)
+        fault ??= { value: stop - begin, reason: "a step had no answer, so everything stood for it", passes: false };
+      else if (read.left > distance)
+        fault ??= { value: read.left, reason: `the places still changed by ${read.left} metres in the last round`, passes: false };
+    }
     depth = Math.max(depth, step.depth);
     if (span.meshes) {
       const { depth: own } = step;

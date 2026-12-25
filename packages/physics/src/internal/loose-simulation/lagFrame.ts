@@ -40,25 +40,70 @@ export function lagFrame(
   const speeds: Float64Array = new Float64Array(places.length);
   readTies(one, end, "left", places, speeds);
   for (const [number, { point }] of lag.points.entries()) {
-    const rate: number = course.rates[number];
-    const fades: number = AutoMovieGeometryMath.exp(-rate * length);
-    /** Metres by which the point stays behind for each metre per second squared. */
-    const behind: number = rate > 0
-      ? (1 - (1 + rate * length) * fades) / (rate * rate)
-      : (length * length) / 2;
-    for (let at: number = 3 * point; at < 3 * point + 3; ++at) {
-      const [speed, gain]: [number, number] = [course.speeds[at], course.gains[at]];
-      const goes: number = speed + gain * length;
-      if (rate === Infinity) {
-        places[at] = course.to[at];
-        speeds[at] = goes;
-        continue;
+    const rate: number = course.rates[number]!;
+    if (rate === Infinity) {
+      for (let at: number = 3 * point; at < 3 * point + 3; ++at) {
+        const speed: number = course.speeds[at]!;
+        const gain: number = course.gains[at]!;
+        const jerk: number = course.jerks[at]!;
+        places[at] = course.to[at]!;
+        speeds[at] = speed + gain * length + 0.5 * jerk * length * length;
       }
-      const off: number = from.places[at] - course.from[at];
-      const slips: number = from.speeds[at] - speed;
-      const swing: number = slips + rate * off;
-      places[at] = course.to[at] + fades * (off + swing * length) - behind * gain;
-      speeds[at] = goes + fades * (slips - rate * swing * length) - gain * length * fades;
+      continue;
+    }
+    if (rate === 0) {
+      for (let at: number = 3 * point; at < 3 * point + 3; ++at) {
+        places[at] = from.places[at]! + from.speeds[at]! * length;
+        speeds[at] = from.speeds[at]!;
+      }
+      continue;
+    }
+    const rl: number = rate * length;
+    const fades: number = AutoMovieGeometryMath.exp(-rl);
+    const small: boolean = rl < 1e-4;
+    const invR: number = 1 / rate;
+    const invR2: number = invR * invR;
+    const invR3: number = invR2 * invR;
+    const behindA: number = small
+      ? 0.5 * length * length * (1 - (2 / 3) * rl + 0.25 * rl * rl)
+      : 0;
+    const behindJ: number = small
+      ? (length * length * length / 6) * (1 - 0.5 * rl + 0.15 * rl * rl)
+      : 0;
+    const velA: number = small ? length * fades : 0;
+    const velJ: number = small
+      ? 0.5 * length * length * (1 - (2 / 3) * rl + 0.25 * rl * rl)
+      : 0;
+    for (let at: number = 3 * point; at < 3 * point + 3; ++at) {
+      const speed: number = course.speeds[at]!;
+      const gain: number = course.gains[at]!;
+      const jerk: number = course.jerks[at]!;
+      const goes: number = speed + gain * length + 0.5 * jerk * length * length;
+      const off: number = from.places[at]! - course.from[at]!;
+      const slips: number = from.speeds[at]! - speed;
+      if (small) {
+        const swing: number = slips + rate * off;
+        places[at] =
+          course.to[at]! +
+          fades * (off + swing * length) -
+          behindA * gain -
+          behindJ * jerk;
+        speeds[at] =
+          goes +
+          fades * (slips - rate * swing * length) -
+          velA * gain -
+          velJ * jerk;
+      } else {
+        // Exact closed-form particular + homogeneous solution for critically-damped
+        // 2nd-order spring-damper driven by a cubic target u(t) = u0 + v0 t + (a0/2) t^2 + (j0/6) t^3.
+        const p1: number = -jerk * invR2;
+        const p0: number = -gain * invR2 + 2 * jerk * invR3;
+        const aCoeff: number = off - p0;
+        const bCoeff: number = slips - p1 + rate * aCoeff;
+        const hom: number = aCoeff + bCoeff * length;
+        places[at] = course.to[at]! + p0 + p1 * length + fades * hom;
+        speeds[at] = goes + p1 + fades * (bCoeff - rate * hom);
+      }
     }
   }
   const free: Float64Array = places.slice();

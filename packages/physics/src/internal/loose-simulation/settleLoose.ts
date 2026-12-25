@@ -16,6 +16,7 @@ import { prepareSpan } from "./prepareSpan";
 import { readBase } from "./readBase";
 import { readMomenta } from "./readMomenta";
 import { restoreLengths } from "./restoreLengths";
+import { solveCatenaryRest } from "./solveCatenaryRest";
 import { standStill } from "./standStill";
 import { tellFaults } from "./tellFaults";
 import { turnLaps } from "./turnLaps";
@@ -51,11 +52,11 @@ export function settleLoose(
   const { longest } = bound;
   const span: ILooseSpan = prepareSpan(one, start, start + longest, laid);
   const wide: Float64Array = fitReach(one, span, laid, [start]);
+  const warm: ILooseState = solveCatenaryRest(one, { ...laid, lengths: wide });
   const begin: ILooseState = {
-    ...laid,
-    lengths: wide,
-    ...turnMarks(one, span, laid, start, true),
-    laps: turnLaps(one, span, laid, start, true),
+    ...warm,
+    ...turnMarks(one, span, warm, start, true),
+    laps: turnLaps(one, span, warm, start, true),
   };
 
   const { state: found, moves, since, frames } = comeToRest(
