@@ -84,7 +84,13 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const pose: IClearancePose = placeClearancePose(walk, centre);
     measure(box, centre);
     /** What the travel of each closed distance may not reach if the box is to be dropped. */
-    const rawLoops: readonly number[] = closed.map((loop) => loop.read!(pose.places));
+    const rawLoops: readonly number[] = closed.map((loop, idx) => {
+      const cached: number | undefined = pose.loops?.[idx];
+      if (cached !== undefined && !Number.isNaN(cached)) return cached;
+      const raw: number = loop.read!(pose.places);
+      if (pose.loops !== undefined) pose.loops[idx] = Number.isFinite(raw) ? raw : -Infinity;
+      return raw;
+    });
     const misses: readonly number[] = rawLoops.map((v) => Math.abs(v) - open);
     if (
       closed.some(

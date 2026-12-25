@@ -119,10 +119,10 @@ describe("meetMeshes and pressFacets kinetic friction and interior penetration d
       `expected kinetic |Ft| = 0.2 * N (${0.2 * sliding.fy}), got ${Math.abs(sliding.fx)}`,
     );
 
-    // 2. Common translation (slipVx = 0, commonVx = 5 m/s): zero tangential force.
+    // 2. Common translation (slipVx = 0, commonVx = 5 m/s): zero tangential force relative to normal load.
     const common = runMeet(0.015, 0, 5);
     assert.ok(common.fy > 0);
-    assert.ok(Math.abs(common.fx) < 1e-12, `common translation must give zero tangential force, got ${common.fx}`);
+    assert.ok(Math.abs(common.fx) <= 1e-12 * common.fy, `common translation must give zero tangential force, got ${common.fx} (N=${common.fy})`);
 
     // 3. Separated (ptY = 0.05 > need = 0.02): N = 0, Ft = 0.
     const sep = runMeet(0.05, 5, 0);

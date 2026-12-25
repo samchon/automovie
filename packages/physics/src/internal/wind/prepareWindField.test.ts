@@ -3,6 +3,8 @@ import { describe, it } from "vitest";
 import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
 import { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
+import { prepareWindField } from "./prepareWindField";
+import { windSpectrum } from "./windSpectrum";
 
 describe("prepareWindField", () => {
   it("owns a steady mean and returns fresh velocities in any read order", () => {
@@ -77,17 +79,20 @@ describe("prepareWindField", () => {
       length: 5,
     });
     // Still wind or zero intensity: zero seed reads and zero waves.
-    const stillField = prepare({ mean: ZERO, gusts: makeGusts(0.5) });
+    const stillField = prepareWindField({ mean: ZERO, gusts: makeGusts(0.5) });
     assert.equal(seedReads, 0, "still wind must not draw gust waves");
+    assert.deepEqual(stillField[windSpectrum](POINT).harmonics, []);
     assert.deepEqual(stillField.at(POINT, 1), ZERO);
-    const zeroIntField = prepare({ mean: MEAN, gusts: makeGusts(0) });
+    const zeroIntField = prepareWindField({ mean: MEAN, gusts: makeGusts(0) });
     assert.equal(seedReads, 0, "zero-intensity gusts must not draw gust waves");
+    assert.deepEqual(zeroIntField[windSpectrum](POINT).harmonics, []);
     assert.deepEqual(zeroIntField.at(POINT, 1), MEAN);
 
     // Active gusts: reads seed only during preparation, never during repeated at() calls.
-    const activeField = prepare({ mean: MEAN, gusts: makeGusts(0.25) });
+    const activeField = prepareWindField({ mean: MEAN, gusts: makeGusts(0.25) });
     const afterPrepare: number = seedReads;
     assert.ok(afterPrepare >= 1);
+    assert.ok(activeField[windSpectrum](POINT).harmonics.length > 0);
     for (let t: number = 0; t < 10; ++t) activeField.at(POINT, t);
     assert.equal(seedReads, afterPrepare, "no further seed draws during wind reads");
   });

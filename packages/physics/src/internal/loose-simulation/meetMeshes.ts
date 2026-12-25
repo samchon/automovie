@@ -98,12 +98,12 @@ export function meetMeshes(
       lever,
       up.map((value) => push * value),
     );
-    const [slip, start]: readonly (readonly number[])[] = [
-      read(from.speeds),
-      read(before),
-    ];
-    const way: readonly number[] = read(places).map(
-      (value, axis) => value - start[axis],
+    const slip: readonly number[] = read(from.speeds);
+    const way: readonly number[] = [0, 1, 2].map((axis) =>
+      points.reduce(
+        (sum, point, k) => sum + shares[k]! * (places[3 * point + axis]! - before[3 * point + axis]!),
+        0,
+      ),
     );
     const rise: number = way[0] * up[0] + way[1] * up[1] + way[2] * up[2];
     const slides: boolean = countsSliding(rule, null, slip, up, slow);

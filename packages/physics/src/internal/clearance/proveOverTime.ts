@@ -306,7 +306,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     return reading;
   }
   function readLoopAt(pose: IClearancePose, loopIndex: number): number {
-    let cached: Float64Array | undefined = loopCache.get(pose);
+    let cached: Float64Array | undefined = pose.loops ?? loopCache.get(pose);
     if (cached === undefined) {
       cached = new Float64Array(closed.length).fill(NaN);
       loopCache.set(pose, cached);

@@ -121,8 +121,8 @@ describe("missMeshes pure-shear, all-held, inverted-tet, and scratch reuse guard
   });
 
   test("reports nonzero residual on an all-held inverted tetrahedron", (): void => {
-    // Unit right tetrahedron (0,0,0), (1,0,0), (0,1,0), (0,0,1); inverse rest edge matrix Dm^-1 = I.
-    const slopes: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    // Unit right tetrahedron (0,0,0), (1,0,0), (0,1,0), (0,0,1); 12 rest slopes [(-1,-1,-1), (1,0,0), (0,1,0), (0,0,1)].
+    const slopes: Float64Array = Float64Array.of(-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1);
     const meshes: Pick<ILooseMeshes, "sheets" | "volumes"> = {
       sheets: [],
       volumes: [{ matter: 0, wear: 0 } as unknown as ILooseMeshes["volumes"][number]],
@@ -155,14 +155,15 @@ describe("missMeshes pure-shear, all-held, inverted-tet, and scratch reuse guard
       [],
     );
     assert.equal(orderAllHeld.branches.length, 0);
-    // Reflect corner 3 to z = -1 -> det(F) = -1 (inverted!).
+    // Reflect corner 3 to z = -1 -> det(F) = -1 (inverted!); identity wear matrix for zero plastic deformation.
     const invertedPlaces: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1);
+    const identityWear: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
     const missTet: number = missMeshes(
       meshes,
       shape,
       [orderAllHeld],
       makeSweep(invertedPlaces),
-      new Float64Array(9),
+      identityWear,
       { strains: [], sizes: [Float64Array.of(0)] },
       true,
     );

@@ -263,7 +263,7 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
               statement: 3,
               type: "field",
               during: { start: 10, end: 20 },
-              parts: [{ body: 0, link: null, loose: 0 }],
+              on: [0],
               field: { kind: "constant", value: { x: 0, y: 5, z: 0 } },
               in: { type: "moves", move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } },
             }] as never
