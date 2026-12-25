@@ -104,6 +104,46 @@ describe("Frames of every kind", (): void => {
     assert.ok(1 - Math.abs(AutoMovieGeometryQuaternion.dot(aligned!.at.rotation, hoof!.at.rotation)) < 1e-12);
   });
 
+  test("carried with a held carrier and same-body duplicate sources keep exact velocities", (): void => {
+    const keptAt: IAutoMovieRigidTransform = {
+      position: { x: 1.2, y: -0.4, z: 0.7 },
+      rotation: normalize({ x: 0.2, y: -0.3, z: 0.1, w: 0.9 }),
+    };
+    const heldCarrier: IAutoMovieResolvedFrame = derive(
+      { type: "held", frame: NAME, at: { type: "edge", statement: "a", side: "end" } },
+      [HOOF],
+    );
+    const heldCarried: IAutoMovieResolvedFrame = derive(
+      { type: "carried", frame: NAME, from: NAME, to: NAME },
+      [HAND, heldCarrier, SHADE],
+    );
+    const sameBodyCarried: IAutoMovieResolvedFrame = derive(
+      { type: "carried", frame: NAME, from: NAME, to: NAME },
+      [HAND, HOOF, HAND],
+    );
+    const sameBodyAligned: IAutoMovieResolvedFrame = derive(
+      { type: "aligned", place: NAME, attitude: NAME },
+      [HAND, HAND],
+    );
+    const step: number = 1e-5;
+    for (const [label, frame, kept] of [
+      ["held-carrier", heldCarried, [{ frame: heldCarrier, at: keptAt }]],
+      ["same-body-carried", sameBodyCarried, []],
+      ["same-body-aligned", sameBodyAligned, []],
+    ] as const) {
+      const now = acceptStaged(place([frame], { kept }))[0]!;
+      const [before, after] = [-step, step].map(
+        (second) => acceptStaged(place([frame], { kept }, second))[0]!.at,
+      );
+      const moved: IAutoMovieVector3 = scale(subtract(after!.position, before!.position), 1 / (2 * step));
+      const { x, y, z, w } = before!.rotation;
+      const turn = multiply(after!.rotation, { x: -x, y: -y, z: -z, w });
+      const turned: IAutoMovieVector3 = scale(turn, ((turn.w < 0 ? -2 : 2) * 180) / Math.PI / (2 * step));
+      assert.ok(length(subtract(moved, now.velocity!.linear)) < 1e-6, `${label}: linear`);
+      assert.ok(length(subtract(turned, now.velocity!.angular)) < 1e-4, `${label}: angular`);
+    }
+  });
+
   test("an aimed axis meets its target, and the upright one stays as near to its direction as it can", (): void => {
     for (const [name, frame] of Object.entries({ least: KINDS.least!, upright: KINDS.upright!, back: KINDS.back! })) {
       assert.ok(frame.type === "derived" && frame.rule.type === "aimed");
