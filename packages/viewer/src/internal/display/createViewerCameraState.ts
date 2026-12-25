@@ -87,8 +87,8 @@ export function createViewerCameraState(
       .determinant();
     // A zero quaternion has no rotation, and a zero scale product leaves no
     // invertible world transform.
-    const turn: number = Math.hypot(...state.quaternion);
-    const upLength: number = Math.hypot(...state.up);
+    const turn: number = vectorNorm(state.quaternion);
+    const upLength: number = vectorNorm(state.up);
     const volume: number = state.scale[0] * state.scale[1] * state.scale[2];
     if (
       ![
@@ -250,4 +250,21 @@ export function createViewerCameraState(
     owned.updateMatrixWorld(true);
   }
   return { capture, restore };
+}
+
+/** Overflow-safe Euclidean norm using exact binary64 scaling and `Math.sqrt`. */
+function vectorNorm(values: readonly number[]): number {
+  let scale: number = 0;
+  for (const value of values) {
+    const abs: number = Math.abs(value);
+    if (Number.isNaN(abs)) return Number.NaN;
+    if (abs > scale) scale = abs;
+  }
+  if (scale === 0 || !Number.isFinite(scale)) return scale;
+  let sum: number = 0;
+  for (const value of values) {
+    const ratio: number = value / scale;
+    sum += ratio * ratio;
+  }
+  return scale * Math.sqrt(sum);
 }

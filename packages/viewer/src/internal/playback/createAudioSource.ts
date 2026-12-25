@@ -39,10 +39,62 @@ export function createAudioSource(
 
   function dispose(): void {
     disposed = true;
-    pause();
-    cachedLoop = null;
-    compiler?.close();
-    compiler = undefined;
+    try {
+      pause();
+    } finally {
+      cachedLoop = null;
+      const owned: AutoMovieCompiler | undefined = compiler;
+      compiler = undefined;
+      owned?.close();
+    }
+  }
+
+  /** Start one looping buffer source, routing through a centered panner when mono so equal-power gain matches `playAudioCues`. */
+  function startLoopSource(
+    buffer: AudioBuffer,
+    loopStart: number,
+    loopEnd: number,
+    offset: number,
+    centerPan: boolean,
+  ): void {
+    const source: AudioBufferSourceNode = context.createBufferSource();
+    const panner: StereoPannerNode | null = centerPan
+      ? context.createStereoPanner()
+      : null;
+    let stopped: boolean = false;
+    function cleanup(): void {
+      if (stopped) return;
+      stopped = true;
+      try {
+        source.stop();
+      } catch {
+        // A source that never started or already ended has nothing to stop.
+      } finally {
+        try {
+          source.disconnect();
+        } finally {
+          panner?.disconnect();
+        }
+      }
+    }
+    try {
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = loopStart;
+      source.loopEnd = loopEnd;
+      if (panner !== null) {
+        panner.pan.value = 0;
+        source.connect(panner).connect(context.destination);
+      } else {
+        source.connect(context.destination);
+      }
+      origin = context.currentTime;
+      source.start(origin, offset);
+      stop = cleanup;
+    } catch (error) {
+      cleanup();
+      throw error;
+    }
   }
 
   async function play(
@@ -64,21 +116,13 @@ export function createAudioSource(
         loop,
       );
       if (direct !== null) {
-        const source: AudioBufferSourceNode = context.createBufferSource();
-        source.buffer = direct.buffer;
-        source.loop = true;
-        source.loopStart = direct.loopStart;
-        source.loopEnd = direct.loopEnd;
-        source.connect(context.destination);
-        origin = context.currentTime;
-        source.start(origin, direct.offset);
-        stop = (): void => {
-          try {
-            source.stop();
-          } finally {
-            source.disconnect();
-          }
-        };
+        startLoopSource(
+          direct.buffer,
+          direct.loopStart,
+          direct.loopEnd,
+          direct.offset,
+          true,
+        );
         return;
       }
       let buffer: AudioBuffer;
@@ -91,6 +135,7 @@ export function createAudioSource(
         buffer = cachedLoop.buffer;
         if (cachedLoop.findings.length > 0)
           request.report?.(cachedLoop.findings);
+        if (own !== generation || disposed) return;
       } else {
         const findings: AutoMovieViewerAudio.IFinding[] = [];
         buffer = await renderAudioLoop({
@@ -109,22 +154,15 @@ export function createAudioSource(
           findings,
         };
         if (findings.length > 0) request.report?.(findings);
+        if (own !== generation || disposed) return;
       }
-      const source: AudioBufferSourceNode = context.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.loopStart = 0;
-      source.loopEnd = (loop.end - loop.start) / rate;
-      source.connect(context.destination);
-      origin = context.currentTime;
-      source.start(origin, (seconds - loop.start) / rate);
-      stop = (): void => {
-        try {
-          source.stop();
-        } finally {
-          source.disconnect();
-        }
-      };
+      startLoopSource(
+        buffer,
+        0,
+        (loop.end - loop.start) / rate,
+        (seconds - loop.start) / rate,
+        false,
+      );
       return;
     }
     origin = context.currentTime;
@@ -145,8 +183,15 @@ export function createAudioSource(
       },
       ownCompiler(),
     );
-    if (!playing.success) request.report?.(playing.errors);
     stop = playing.value;
+    if (!playing.success) {
+      try {
+        request.report?.(playing.errors);
+      } catch (error) {
+        pause();
+        throw error;
+      }
+    }
   }
 
   return {

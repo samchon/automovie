@@ -285,4 +285,98 @@ describe("createAudioSource", (): void => {
     assert.equal(passes.length, 2);
     audio.dispose();
   });
+
+  test("routes both mono and stereo native loops through a centered StereoPannerNode matching playAudioCues and disconnects on pause", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    for (const channels of [1, 2]) {
+      const device: AudioRecording.Context = new AudioRecording.Context();
+      const audio = AutoMovieViewerAudio.createSource({
+        context: device.context,
+        decoded: {
+          voice: { buffer: AudioRecording.buffer(4, channels), digest: "one" },
+        },
+        cues: [{ ...cue, start: 0 }],
+      });
+      await audio.play(1, 1, { start: 0.5, end: 3.5 });
+      assert.equal(passes.length, 0);
+      assert.equal(device.panners.length, 1);
+      assert.equal(device.panners[0]!.pan, 0);
+      audio.pause();
+      assert.equal(device.sources[0]!.stopped, 1);
+      assert.equal(device.sources[0]!.disconnected, 1);
+      assert.equal(device.panners[0]!.disconnected, 1);
+      audio.dispose();
+    }
+  });
+
+  test("stops and leaves no orphan source when report pauses, disposes, or throws", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+
+    // 1. Fresh loop render: report calls dispose() -> must not start a source.
+    const deviceFresh: AudioRecording.Context = new AudioRecording.Context();
+    let audioFresh!: Required<AutoMovieViewerTransport.IAudio>;
+    audioFresh = open(deviceFresh, [cue, { ...cue, id: "bad", offset: -1 }], (): void => {
+      audioFresh.dispose();
+    });
+    await audioFresh.play(1, 2, { start: 0.5, end: 3.5 });
+    assert.equal(deviceFresh.sources.length, 0);
+
+    // 2. Cached loop hit: report calls pause() -> must not start a new source.
+    const deviceCached: AudioRecording.Context = new AudioRecording.Context();
+    let pauseOnReport: boolean = false;
+    let audioCached!: Required<AutoMovieViewerTransport.IAudio>;
+    audioCached = open(deviceCached, [cue, { ...cue, id: "bad", offset: -1 }], (): void => {
+      if (pauseOnReport) audioCached.pause();
+    });
+    await audioCached.play(1, 2, { start: 0.5, end: 3.5 });
+    assert.equal(deviceCached.sources.length, 1);
+    pauseOnReport = true;
+    await audioCached.play(1.5, 2, { start: 0.5, end: 3.5 });
+    assert.equal(deviceCached.sources.length, 1);
+    audioCached.dispose();
+
+    // 3. Non-loop playAudioCues: report throws -> started source must be stopped and disconnected.
+    const deviceThrow: AudioRecording.Context = new AudioRecording.Context();
+    const audioThrow = open(deviceThrow, [cue, { ...cue, id: "lost", asset: "lost" }], (): void => {
+      throw new Error("reporter boom");
+    });
+    await assert.rejects(audioThrow.play(1, 1), /reporter boom/u);
+    assert.equal(deviceThrow.sources.length, 1);
+    assert.equal(deviceThrow.sources[0]!.stopped, 1);
+    assert.equal(deviceThrow.sources[0]!.disconnected, 1);
+    audioThrow.dispose();
+  });
+
+  test("dispose still clears cache and closes compiler when active stop throws", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const audio = open(device, [{ ...cue, start: 0 }]);
+    await audio.play(1, 1, { start: 0.5, end: 3.5 });
+    // Force active stop to throw on disconnect during dispose().
+    const badSource = device.sources[0] as AudioRecording.ISource & { disconnect: () => void };
+    badSource.disconnect = (): void => {
+      throw new Error("disconnect boom");
+    };
+    assert.throws((): void => audio.dispose(), /disconnect boom/u);
+    // Subsequent play must be a no-op because disposed = true was set before pause().
+    await audio.play(1, 1, { start: 0.5, end: 3.5 });
+    assert.equal(device.sources.length, 1);
+  });
 });
