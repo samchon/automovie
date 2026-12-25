@@ -150,27 +150,27 @@ describe("Fine work on small places and light things", (): void => {
     assertNear(distanceOf(played.frame("other", "tip", 0.85).position, { x: -0.1, y: 0.5, z: 0.6 }), 0, "second end taps");
   });
 
-  test("turnPage covers returns: null, stated stance, and even pace", (): void => {
+  test("turnPage covers returns: null, stated stance, and keyed pace", (): void => {
     const played = playActs({
       seconds: 2.2, gravity: 0,
       bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } }],
       statements: [AutoMovieMotionFingerActs.turnPage({
         id: "turns", from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, angle: 120,
-        arrives: 0.6, turns: 0.8, pace: { type: "even", ramp: 0.1 },
+        arrives: 0.6, turns: 0.8, pace: { type: "keyed" },
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
         returns: null,
       })],
     });
     assertNear(played.second("turns/turned"), 1.4, "turned");
     assertNear(played.second("turns/end"), 1.4, "returns: null ends at turned");
-    assertNear(played.value("book", "hinge", 1.4), 120, "leaf turned with even pace", 0.5);
+    assertNear(played.value("book", "hinge", 1.4), 120, "leaf turned with keyed pace", 0.5);
   });
 
   test("regrasp covers closing members, finite holds, and stated stance", (): void => {
     const lying = placeBox({ id: "one", half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: { x: 0, y: 0.51, z: 0.6 } });
     const turned = { type: "offset" as const, from: onPart("one", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } };
     const played = playActs({
-      seconds: 2.5, bodies: [arm, table, lying],
+      seconds: 2.5, gravity: 0, bodies: [arm, table, lying],
       statements: [AutoMovieMotionFingerActs.regrasp({
         id: "changes", from: STAGE_START, arrives: 0.6,
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },

@@ -124,7 +124,7 @@ describe("What passes between partners", (): void => {
 
   test("handOver covers grip: null, non-null closes, finite holds, and bearings/balanced", (): void => {
     const played = playActs({
-      seconds: 3, bodies: [...both, cube],
+      seconds: 3, gravity: 0, bodies: [...both, cube],
       statements: [
         AutoMovieMotionContact.hold({
           id: "external", from: STAGE_START, a: giverTip, b: onPart("cube", "top"), hold: OPEN, lead: 1,

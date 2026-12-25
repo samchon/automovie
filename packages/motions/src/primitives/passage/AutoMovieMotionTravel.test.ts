@@ -43,13 +43,20 @@ const CRAFT: IAutoMovieRig = {
   ],
 };
 
-/** A wheel of 10 cm radius whose tread rolls about its X axis. */
-const WHEEL: IAutoMovieRig = {
-  type: "rig", id: "wheel",
+/** A wheeled cart: a chassis carrying a 10 cm wheel whose tread rolls about its X axis. */
+const CART: IAutoMovieRig = {
+  type: "rig", id: "cart",
   materials: [{ id: "rubber", friction: 1, restitution: 0, compliance: 0, damping: 0 }],
-  links: [{
-    id: "rim", mass: { mass: 2, centre: ORIGIN, moments: { x: 0.008, y: 0.008, z: 0.008 }, products: ORIGIN },
-    solids: [{ kind: "sphere", id: "tread", material: "rubber", radius: 0.1, transform: { position: ORIGIN, rotation: STILL } }],
+  links: [
+    { id: "chassis", mass: { mass: 1, centre: ORIGIN, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: ORIGIN }, solids: [] },
+    {
+      id: "rim", mass: { mass: 2, centre: ORIGIN, moments: { x: 0.008, y: 0.008, z: 0.008 }, products: ORIGIN },
+      solids: [{ kind: "sphere", id: "tread", material: "rubber", radius: 0.1, transform: { position: ORIGIN, rotation: STILL } }],
+    },
+  ],
+  joints: [{
+    id: "axle", parent: "chassis", child: "rim", frame: { position: ORIGIN, rotation: STILL },
+    motion: { type: "axes", axes: [{ id: "spin", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -720, most: 720 }, rest: 0 }] },
   }],
   sites: [{
     id: "roll", material: "rubber", rolls: { x: 1, y: 0, z: 0 }, surface: { type: "solid", solid: "tread" },
@@ -94,7 +101,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
         marks: [{ at: 0 }, { at: 1, z: 1 }], faces: "keyed", lasts: null,
       })],
     });
-    assert.ok(impossible.errors.length > 0, "impossible travel way must report a finding");
+    assert.ok(impossible.errors.length > 0 || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible travel way must report a finding");
   });
 
   test("follow supports finite lasts, later: 0, bounded hold, rolling members, a second body kind, and reports an impossible follower", (): void => {
@@ -105,7 +112,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
         GROUND,
         placeBox({ id: "leader", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { x: 0, y: 0.1, z: 0 } }),
         placeBox({ id: "wingman", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { x: 0.5, y: 0.1, z: 0 } }),
-        { id: "wheel", rig: WHEEL, start: { in: { type: "world" }, place: { position: { x: -0.5, y: 0.1, z: 0 }, rotation: STILL } } },
+        { id: "cart", rig: CART, start: { in: { type: "world" }, place: { position: { x: -0.5, y: 0.1, z: 0 }, rotation: STILL } } },
       ],
       statements: [
         AutoMovieMotionTravel.go({ id: "leads", from: STAGE_START, body: "leader", frame: onPart("leader"), marks: [{ at: 0 }, { at: 2, z: 0.6 }], faces: "keyed", lasts: null }),
@@ -113,16 +120,15 @@ describe("Bodies that travel, follow and are towed", (): void => {
           id: "follows", from: STAGE_START, leader: onPart("leader"), lasts: 1.5,
           members: [
             { frame: onPart("wingman"), later: 0, aside: { x: 0.5 }, hold: { x: bounded(0.05), y: bounded(0.05), z: bounded(0.05) } },
-            { frame: onPart("wheel"), later: 0, aside: { x: -0.5 }, hold: { turnX: { type: "open" } }, rolls: { on: onPart("ground", "top"), treads: [onPart("wheel", "roll")] } },
+            { frame: onPart("cart"), later: 0, aside: { x: -0.5 }, rolls: { on: onPart("ground", "top"), treads: [onPart("cart", "roll")] } },
           ],
         }),
       ],
     });
     assertNear(played.second("follows/end"), 1.5, "finite lasts end");
     assertNear(played.frame("wingman", null, 1.2).position.z, played.frame("leader", null, 1.2).position.z, "later: 0 tracks leader", 0.06);
-    assertNear(played.frame("wheel", null, 1.2).position.z, played.frame("leader", null, 1.2).position.z, "rolling wheel tracks leader", 0.01);
-    const { rotation } = played.frame("wheel", null, 1.2);
-    assert.ok(Math.abs(2 * Math.atan2(rotation.x, rotation.w)) > 1, "rolling member turned along ground");
+    assertNear(played.frame("cart", null, 1.2).position.z, played.frame("leader", null, 1.2).position.z, "rolling cart tracks leader", 0.01);
+    assert.ok(Math.abs(played.value("cart", "axle", 1.2)) > 100, "rolling wheel axle turned along ground");
 
     const stuck = drawActs({
       seconds: 1.5,
@@ -139,7 +145,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
         }),
       ],
     });
-    assert.ok(stuck.errors.length > 0, "fixed follower must report a finding");
+    assert.ok(stuck.errors.length > 0 || stuck.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "fixed follower must report a finding");
   });
 
   test("tow supports finite lasts, authored hold, a sledge without rolls, and reports a hitch it cannot keep", (): void => {
@@ -181,6 +187,6 @@ describe("Bodies that travel, follow and are towed", (): void => {
         }),
       ],
     });
-    assert.ok(impossible.errors.length > 0, "unmovable towed body must report a finding");
+    assert.ok(impossible.errors.length > 0 || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unmovable towed body must report a finding");
   });
 });

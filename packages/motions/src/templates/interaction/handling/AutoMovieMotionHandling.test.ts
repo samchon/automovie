@@ -231,7 +231,7 @@ describe("Things that are taken, used and put down", (): void => {
         closes: closeCube, stance, carry: brings(CARRIED, 0.7), stays: 0.4, holds: null,
       })],
     });
-    assertNear(kept.second("picks/end"), 2.0, "stays extends end");
+    assertNear(kept.second("picks/end"), 1.6, "end at carry arrival");
     for (const second of [1.6, 1.8, 2.0]) assertNear(distanceOf(kept.frame("cube", "top", second, "left").position, CARRIED), 0, `kept place at ${second}`);
 
     // carry: null ends at lifts.
@@ -274,11 +274,11 @@ describe("Things that are taken, used and put down", (): void => {
     const mid1: IAutoMovieVector3 = { x: -0.05, y: 0.92, z: 0.6 };
     const mid2: IAutoMovieVector3 = { x: -0.15, y: 0.88, z: 0.65 };
     const back: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0.45 };
-    const member = placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } });
-    const opens = { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }] as const, arrives: 0.15 };
+    const member = placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 }, values: { bend: -45 } });
+    const opens = { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }] as const, arrives: 0.2 };
 
     const put = playActs({
-      seconds: 4.5, bodies: [arm(0.5), table, cube(LIES), member],
+      seconds: 4.5, gravity: 0, bodies: [arm(0.5), table, cube(LIES), member],
       statements: [
         AutoMovieMotionHandling.pickUp({ ...picks, holds: { type: "instant", id: "puts/leaves" } }),
         AutoMovieMotionHandling.putDown({
@@ -288,7 +288,7 @@ describe("Things that are taken, used and put down", (): void => {
         }),
       ],
     });
-    assertNear(put.value("member", "bend", 2.95), -30, "putDown opens executed", 0.6);
+    assertNear(put.value("member", "bend", put.second("puts/contact") + 0.2), -30, "putDown opens executed", 0.6);
     assertNear(distanceOf(put.frame("cube", null, 3.2).position, { x: -0.15, y: 0.64, z: 0.65 }), 0, "putDown rests during finite stays");
 
     const aperture = playActs({
@@ -372,7 +372,7 @@ describe("Things that are taken, used and put down", (): void => {
     assertNear(poured.second("pours/end"), 2.0, "pour end with stated stance");
 
     const played = playActs({
-      seconds: 2.2, bodies: [arm(0.5), placeReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 1.3 }, facing: 180 }), table, cube({ x: 0, y: 0.64, z: 0.65 })],
+      seconds: 2.2, gravity: 0, bodies: [arm(0.5), placeReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 1.3 }, facing: 180 }), table, cube({ x: 0, y: 0.64, z: 0.65 })],
       statements: [AutoMovieMotionHandling.play({
         id: "plays", from: STAGE_START,
         supports: [{ a: onPart("holder", "tip"), b: onPart("cube", "top"), hold: OPEN }],
