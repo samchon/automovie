@@ -18,6 +18,15 @@ interface IRing {
   readonly swellings?: Readonly<Record<string, { readonly at: number; readonly height: number; readonly wide: number }>>;
 }
 
+/** A closed line round the ear as its value at a turn. */
+type Line = (turn: number) => number;
+
+/** Where a line lies on the plate, and its height over it. */
+interface ILines {
+  readonly reach: Line;
+  readonly height: Line;
+}
+
 /** Turns at which a line's ends are looked for. */
 const PLACES: number = 120;
 /** Rounds in which the skin of the head is found along the way out of the plate. */
@@ -39,6 +48,15 @@ export function shapeHumanEar(
   { length, breadth, protrusion, plateThickness, helixWidth, lobuleLength, conchaLength, conchaBreadth, conchaDepth, scaphaWidth, antihelixWidth, attachmentDrop }: IAutoMovieHumanEar,
 ): IHumanEar {
   const form = HUMAN_EAR_FORM;
+  const lines = ({ reach, height }: Readonly<Record<keyof ILines, IRing>>): ILines =>
+    ({ reach: prepareRing(reach), height: prepareRing(height) });
+  const line = {
+    edge: lines(form.edge),
+    rim: lines(form.rim),
+    foot: lines(form.foot),
+    furrow: lines(form.furrow),
+    behind: { reach: prepareRing(form.behind.reach), depth: prepareRing(form.behind.depth) },
+  };
   const wide: number = Math.hypot(breadth, protrusion);
   const [sin, cos]: [number, number] = [protrusion / wide, breadth / wide];
   const lean: number = form.lean * Math.PI / 180;
@@ -50,42 +68,42 @@ export function shapeHumanEar(
     [wide / 2 * Math.sin(2 * Math.PI * turn), -length / 2 * Math.cos(2 * Math.PI * turn)];
 
   // The outline has the measured length and breadth, whatever its curve is.
-  const ends = (ring: IRing): readonly [low: number, high: number, far: number] => {
+  const ends = (ring: Line): readonly [low: number, high: number, far: number] => {
     const points: readonly (readonly [number, number])[] = Array.from({ length: PLACES }, (_, i) => {
       const [back, up] = ray(i / PLACES);
-      return [round(ring, i / PLACES) * back, round(ring, i / PLACES) * up];
+      return [ring(i / PLACES) * back, ring(i / PLACES) * up];
     });
     return [Math.min(...points.map(([, up]) => up)), Math.max(...points.map(([, up]) => up)), Math.max(...points.map(([back]) => back))];
   };
-  const [low, high, far] = ends(form.edge.reach);
+  const [low, high, far] = ends(line.edge.reach);
   const tall: number = length / (high - low);
   const middle: readonly [number, number] = [form.middle * wide, form.from * length - tall * low];
   const across: number = (form.breadth * wide - middle[0]) / far;
   const outer = (turn: number): readonly [number, number] => {
     const [back, up] = ray(turn);
-    const reach: number = round(form.edge.reach, turn);
+    const reach: number = line.edge.reach(turn);
     return [middle[0] + reach * back * across, middle[1] + reach * up * tall];
   };
 
   // The concha has its own measures where they were taken. The intertragic notch is its lowest place.
-  const [bottom, top, wall] = ends(form.rim.reach);
+  const [bottom, top, wall] = ends(line.rim.reach);
   const upright: number = conchaLength === undefined ? tall : conchaLength / (top - bottom);
   const broad: number = conchaBreadth === undefined ? across : (conchaBreadth - middle[0]) / wall;
   const notch: number = lobuleLength === undefined ? middle[1] + tall * bottom : form.from * length + lobuleLength;
   const inner = (turn: number): readonly [number, number] => {
     const [back, up] = ray(turn);
-    const reach: number = round(form.rim.reach, turn);
+    const reach: number = line.rim.reach(turn);
     return [middle[0] + reach * back * broad, notch + (reach * up - bottom) * upright];
   };
-  const deep: number = conchaDepth === undefined ? 1 : conchaDepth / (wide * (round(form.rim.height, BACK) - round(form.foot.height, BACK)));
+  const deep: number = conchaDepth === undefined ? 1 : conchaDepth / (wide * (line.rim.height(BACK) - line.foot.height(BACK)));
   const sunk = (turn: number, height: number): number => {
-    const above: number = round(form.rim.height, turn);
+    const above: number = line.rim.height(turn);
     return wide * (above + deep * (height - above));
   };
   // The furrow lies between the antihelix and the helix.
   const [[own], [end]] = [inner(BACK), outer(BACK)];
   const furrow: number = antihelixWidth === undefined || scaphaWidth === undefined ? 1
-    : (antihelixWidth + scaphaWidth / 2) / ((end - own) * round(form.furrow.reach, BACK));
+    : (antihelixWidth + scaphaWidth / 2) / ((end - own) * line.furrow.reach(BACK));
   const thickness: number = plateThickness ?? form.thickness * wide;
   const tube: number = helixWidth ?? form.helix * wide;
   const between = (turn: number, share: number): readonly [number, number] => {
@@ -95,7 +113,7 @@ export function shapeHumanEar(
 
   /** Height of the furrow. The tail of the helix runs out over the lobule, which has no furrow before its edge. */
   const lowest = (turn: number): number => {
-    const [edge, bottom]: readonly [number, number] = [round(form.edge.height, turn), round(form.furrow.height, turn)];
+    const [edge, bottom]: readonly [number, number] = [line.edge.height(turn), line.furrow.height(turn)];
     const share: number = U.smoothstepBetween(0, 1, (turn - form.tail.turn) / form.tail.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5);
     return wide * (edge + share * (Math.min(edge, bottom) - edge));
   };
@@ -126,18 +144,18 @@ export function shapeHumanEar(
     middle: [...middle, sunk(0, form.floor)],
     foot: (turn) => {
       const [back, up] = inner(turn);
-      const share: number = round(form.foot.reach, turn);
-      return [middle[0] + share * (back - middle[0]), middle[1] + share * (up - middle[1]), sunk(turn, round(form.foot.height, turn))];
+      const share: number = line.foot.reach(turn);
+      return [middle[0] + share * (back - middle[0]), middle[1] + share * (up - middle[1]), sunk(turn, line.foot.height(turn))];
     },
-    rim: (turn) => [...inner(turn), wide * round(form.rim.height, turn)],
+    rim: (turn) => [...inner(turn), wide * line.rim.height(turn)],
     furrow: (turn) => {
       // The furrow ends before the helix, which rises from it.
       const [[a, b], [c, d]] = [inner(turn), outer(turn)];
       const most: number = Math.max(0, 1 - BESIDE * tube / Math.hypot(c - a, d - b));
-      return [...between(turn, Math.min(most, furrow * round(form.furrow.reach, turn))), lowest(turn)];
+      return [...between(turn, Math.min(most, furrow * line.furrow.reach(turn))), lowest(turn)];
     },
-    edge: (turn) => [...outer(turn), wide * round(form.edge.height, turn)],
-    behind: (turn) => [...between(turn, round(form.behind.reach, turn)), wide * round(form.furrow.height, turn) - thickness * round(form.behind.depth, turn)],
+    edge: (turn) => [...outer(turn), wide * line.edge.height(turn)],
+    behind: (turn) => [...between(turn, line.behind.reach(turn)), wide * line.furrow.height(turn) - thickness * line.behind.depth(turn)],
     rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5),
     wide, helix: tube,
     narrow: form.narrow,
@@ -145,14 +163,10 @@ export function shapeHumanEar(
   };
 }
 
-/** Curves through the places of the form's lines. */
-const CURVES: WeakMap<IRing, IAutoMoviePeriodicCubic.IPrepared> = new WeakMap();
-
-/** Value of a closed line at a turn. */
-function round(ring: IRing, turn: number): number {
-  const curve: IAutoMoviePeriodicCubic.IPrepared = CURVES.get(ring) ?? AutoMovieGeometryPeriodicCubic.create(ring.places);
-  CURVES.set(ring, curve);
-  return Object.values(ring.swellings ?? {}).reduce((sum, { at, height, wide }) => {
+/** Take a closed line of the form as its value at a turn. */
+function prepareRing({ places, swellings }: IRing): Line {
+  const curve: IAutoMoviePeriodicCubic.IPrepared = AutoMovieGeometryPeriodicCubic.create(places);
+  return (turn) => Object.values(swellings ?? {}).reduce((sum, { at, height, wide }) => {
     const away: number = turn - at - Math.round(turn - at);
     return sum + height * Math.exp(-((away / wide) ** 2));
   }, curve.at(2 * Math.PI * turn));
