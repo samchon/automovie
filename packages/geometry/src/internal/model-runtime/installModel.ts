@@ -488,18 +488,23 @@ export function installModel(
             if (hasPhysics && demand.type === "provenance")
               return { success: true, value: { hit: false } };
             const drawn = draw(context, { input: { draw: member.field("draw")!.value } });
-            if (drawn.value === null) return unanswered(drawn);
+            if (!drawn.success)
+              return { success: true, value: { hit: false } };
             if (hasPhysics && drawn.value.dimensions["mass"] === undefined)
               return { success: true, value: { hit: false } };
             const picked = demand.type === "dimensions" ? drawn.value.dimensions : drawn.value.provenance;
-            return drawn.success
-              ? { success: true, value: { hit: true, value: picked }, ...(drawn.warnings && { warnings: drawn.warnings }) }
-              : { success: false, value: { hit: true, value: picked }, errors: drawn.errors, ...(drawn.warnings && { warnings: drawn.warnings }) };
+            return {
+              success: true,
+              value: { hit: true, value: picked },
+              ...(drawn.warnings && { warnings: drawn.warnings }),
+            };
           });
-          if (fast.value !== null && fast.value.hit)
-            return fast.success
-              ? { success: true, value: fast.value.value, ...(fast.warnings && { warnings: fast.warnings }) }
-              : { success: false, value: fast.value.value, errors: fast.errors, ...(fast.warnings && { warnings: fast.warnings }) };
+          if (fast.success && fast.value.hit)
+            return {
+              success: true,
+              value: fast.value.value,
+              ...(fast.warnings && { warnings: fast.warnings }),
+            };
         }
       }
       return read(source, (context, target) => {

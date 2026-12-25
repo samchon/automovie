@@ -6,12 +6,36 @@ import type {
 import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { FWN_BETA2 } from "../fast-winding/FWN_BETA2";
+import { FWN_STRIDE } from "../fast-winding/FWN_STRIDE";
+import { buildFastWindingBvh } from "../fast-winding/buildFastWindingBvh";
+import { evaluateFastWindingMultipole } from "../fast-winding/evaluateFastWindingMultipole";
+import { refitFastWindingNodes } from "../fast-winding/refitFastWindingNodes";
+import { signedSolidAngleTriangle } from "../fast-winding/signedSolidAngleTriangle";
+import { prepareSeamWeld } from "../mesh-topology/prepareSeamWeld";
 import { STRIDE } from "./STRIDE";
 import { meshSurfaceRounding } from "./meshSurfaceRounding";
 import { onTriangle } from "./onTriangle";
 
 const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
+const EXACT_TRIANGLE_LIMIT: number = 32;
+const INV_FOUR_PI: number = 1 / (4 * Math.PI);
+
+function hashEdgePair(u: number, v: number): number {
+  return Math.imul(u, 0x9e3779b1) ^ Math.imul(v, 0x85ebca6b);
+}
+
+/**
+ * Prepare a reusable generalized winding-number and surface-containment query
+ * over a triangle mesh.
+ *
+ * Small meshes (`<= 32` non-degenerate triangles) use direct Van Oosterom &
+ * Strackee (1983) summation; larger meshes use the shared order-2 Fast Winding
+ * Number BVH (Barill et al. SIGGRAPH 2018) with BVH-pruned surface tests, plus
+ * O(1) AABB exterior rejection whenever the welded mesh has zero open boundary
+ * half-edges.
+ */
 export function createMeshWindingQuery(
   mesh: IAutoMovieMesh,
 ): (point: readonly number[]) => IAutoMovieMeshWinding {
@@ -25,8 +49,10 @@ export function createMeshWindingQuery(
   // Each kept triangle stores its corners, normal and plane slack in one row.
   const p: ArrayLike<number> = mesh.positions;
   const rounding: number = meshSurfaceRounding(p);
-  const maxEntries: number = (indices.length / 3) * STRIDE;
+  const rawTriCount: number = indices.length / 3;
+  const maxEntries: number = rawTriCount * STRIDE;
   const buffer: Float64Array = new Float64Array(maxEntries);
+  const keptIndices: Int32Array = new Int32Array(indices.length);
   let minX: number = Infinity;
   let minY: number = Infinity;
   let minZ: number = Infinity;
@@ -34,10 +60,79 @@ export function createMeshWindingQuery(
   let maxY: number = -Infinity;
   let maxZ: number = -Infinity;
   let write: number = 0;
+  let keptTris: number = 0;
+
+  // Open-addressed half-edge balance table over welded physical vertices to
+  // detect closed shells for O(1) AABB exterior rejection.
+  const numberOf = prepareSeamWeld(rawTriCount);
+  let eCap: number = 16;
+  while (eCap < rawTriCount * 4) eCap <<= 1;
+  let eMask: number = eCap - 1;
+  let eSlots: Int32Array = new Int32Array(eCap).fill(-1);
+  let eCapArr: number = Math.max(16, rawTriCount * 2);
+  let edgeU: Int32Array = new Int32Array(eCapArr);
+  let edgeV: Int32Array = new Int32Array(eCapArr);
+  let edgeBalance: Int32Array = new Int32Array(eCapArr);
+  let edgeCount: number = 0;
+
+  function growEdgeArrays(need: number): void {
+    const next: number = Math.max(need, eCapArr * 2);
+    const nu: Int32Array = new Int32Array(next);
+    const nv: Int32Array = new Int32Array(next);
+    const nb: Int32Array = new Int32Array(next);
+    nu.set(edgeU);
+    nv.set(edgeV);
+    nb.set(edgeBalance);
+    edgeU = nu;
+    edgeV = nv;
+    edgeBalance = nb;
+    eCapArr = next;
+  }
+
+  function rehashEdges(): void {
+    eCap <<= 1;
+    eMask = eCap - 1;
+    eSlots = new Int32Array(eCap).fill(-1);
+    for (let id: number = 0; id < edgeCount; ++id) {
+      let slot: number = hashEdgePair(edgeU[id]!, edgeV[id]!) & eMask;
+      while (eSlots[slot] !== -1) slot = (slot + 1) & eMask;
+      eSlots[slot] = id;
+    }
+  }
+
+  function recordHalfEdge(u: number, v: number): void {
+    if (u === v) return;
+    const lo: number = u < v ? u : v;
+    const hi: number = u < v ? v : u;
+    const sign: number = u < v ? 1 : -1;
+    if (edgeCount * 2 >= eCap) rehashEdges();
+    let slot: number = hashEdgePair(lo, hi) & eMask;
+    for (;;) {
+      const id: number = eSlots[slot]!;
+      if (id === -1) {
+        const nid: number = edgeCount++;
+        if (nid >= eCapArr) growEdgeArrays(nid + 1);
+        edgeU[nid] = lo;
+        edgeV[nid] = hi;
+        edgeBalance[nid] = sign;
+        eSlots[slot] = nid;
+        return;
+      }
+      if (edgeU[id] === lo && edgeV[id] === hi) {
+        edgeBalance[id] = edgeBalance[id]! + sign;
+        return;
+      }
+      slot = (slot + 1) & eMask;
+    }
+  }
+
   for (let at: number = 0; at < indices.length; at += 3) {
-    const a: number = indices[at]! * 3;
-    const b: number = indices[at + 1]! * 3;
-    const c: number = indices[at + 2]! * 3;
+    const ia: number = indices[at]!;
+    const ib: number = indices[at + 1]!;
+    const ic: number = indices[at + 2]!;
+    const a: number = ia * 3;
+    const b: number = ib * 3;
+    const c: number = ic * 3;
     const ax: number = p[a]!;
     const ay: number = p[a + 1]!;
     const az: number = p[a + 2]!;
@@ -69,6 +164,12 @@ export function createMeshWindingQuery(
           : hypotBinary64(nx, ny, nz);
     // A triangle without area covers no solid angle from anywhere.
     if (nLen === 0) continue;
+    const pa: number = numberOf(ax, ay, az);
+    const pb: number = numberOf(bx, by, bz);
+    const pc: number = numberOf(cx, cy, cz);
+    recordHalfEdge(pa, pb);
+    recordHalfEdge(pb, pc);
+    recordHalfEdge(pc, pa);
     if (ax < minX) minX = ax;
     if (bx < minX) minX = bx;
     if (cx < minX) minX = cx;
@@ -101,7 +202,20 @@ export function createMeshWindingQuery(
     buffer[write + 11] = nz;
     buffer[write + 12] = rounding * nLen;
     write += STRIDE;
+    keptIndices[3 * keptTris] = ia;
+    keptIndices[3 * keptTris + 1] = ib;
+    keptIndices[3 * keptTris + 2] = ic;
+    ++keptTris;
   }
+
+  let isClosed: boolean = keptTris > 0;
+  for (let id: number = 0; id < edgeCount; ++id) {
+    if (edgeBalance[id] !== 0) {
+      isClosed = false;
+      break;
+    }
+  }
+
   const triangles: Float64Array =
     write === maxEntries ? buffer : buffer.slice(0, write);
   const boxMinX: number = minX - rounding;
@@ -111,13 +225,241 @@ export function createMeshWindingQuery(
   const boxMaxY: number = maxY + rounding;
   const boxMaxZ: number = maxZ + rounding;
 
+  if (keptTris <= EXACT_TRIANGLE_LIMIT) {
+    return (point: readonly number[]): IAutoMovieMeshWinding => {
+      if (point.length !== 3)
+        throw new Error("Mesh winding queries require XYZ coordinates.");
+      const px: number = point[0]!;
+      const py: number = point[1]!;
+      const pz: number = point[2]!;
+      const mayTouch: boolean =
+        px >= boxMinX &&
+        px <= boxMaxX &&
+        py >= boxMinY &&
+        py <= boxMaxY &&
+        pz >= boxMinZ &&
+        pz <= boxMaxZ;
+      if (isClosed && !mayTouch) {
+        return { winding: 0, surface: false, inside: false };
+      }
+      let surface: boolean = false;
+      let angles: number = 0;
+      const len: number = triangles.length;
+      for (let at: number = 0; at < len; at += STRIDE) {
+        const ux: number = triangles[at]! - px;
+        const uy: number = triangles[at + 1]! - py;
+        const uz: number = triangles[at + 2]! - pz;
+        const vx: number = triangles[at + 3]! - px;
+        const vy: number = triangles[at + 4]! - py;
+        const vz: number = triangles[at + 5]! - pz;
+        const wx: number = triangles[at + 6]! - px;
+        const wy: number = triangles[at + 7]! - py;
+        const wz: number = triangles[at + 8]! - pz;
+        if (mayTouch && !surface) {
+          const nx: number = triangles[at + 9]!;
+          const ny: number = triangles[at + 10]!;
+          const nz: number = triangles[at + 11]!;
+          const slack: number = triangles[at + 12]!;
+          const planeDot: number = ux * nx + uy * ny + uz * nz;
+          if (
+            (planeDot < 0 ? -planeDot : planeDot) <= slack &&
+            onTriangle(
+              ux,
+              uy,
+              uz,
+              vx,
+              vy,
+              vz,
+              wx,
+              wy,
+              wz,
+              nx,
+              ny,
+              nz,
+              rounding,
+            )
+          )
+            surface = true;
+        }
+
+        // Van Oosterom and Strackee: tan(omega / 2) = [u v w] / (|u||v||w| +
+        // (u.v)|w| + (u.w)|v| + (v.w)|u|), with u, v, w the corners seen from
+        // the point; atan2 keeps the half-angle's quadrant.
+        const triple: number =
+          ux * (vy * wz - vz * wy) +
+          uy * (vz * wx - vx * wz) +
+          uz * (vx * wy - vy * wx);
+        const lu: number = Math.sqrt(ux * ux + uy * uy + uz * uz);
+        const lv: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        const lw: number = Math.sqrt(wx * wx + wy * wy + wz * wz);
+        const denominator: number =
+          lu * lv * lw +
+          (ux * vx + uy * vy + uz * vz) * lw +
+          (ux * wx + uy * wy + uz * wz) * lv +
+          (vx * wx + vy * wy + vz * wz) * lu;
+        if (triple !== 0 || denominator <= 0)
+          angles += 2 * atan2Binary64(triple, denominator);
+      }
+      // Each half-angle lies in [-pi, pi], so the sum itself cannot overflow.
+      const winding: number = angles * INV_FOUR_PI;
+      return {
+        winding,
+        surface,
+        inside: !surface && Math.abs(winding) >= 0.5,
+      };
+    };
+  }
+
+  // Pack unique referenced vertices into a dense local buffer for the BVH.
+  const localSlots: Int32Array = new Int32Array(3 * keptTris);
+  const slotOf: Map<number, number> = new Map();
+  for (let i: number = 0; i < localSlots.length; ++i) {
+    const v: number = keptIndices[i]!;
+    let slot: number | undefined = slotOf.get(v);
+    if (slot === undefined) {
+      slot = slotOf.size;
+      slotOf.set(v, slot);
+    }
+    localSlots[i] = slot;
+  }
+  const localCount: number = slotOf.size;
+  const localPositions: Float64Array = new Float64Array(3 * localCount);
+  for (const [v, slot] of slotOf) {
+    localPositions[3 * slot] = p[3 * v]!;
+    localPositions[3 * slot + 1] = p[3 * v + 1]!;
+    localPositions[3 * slot + 2] = p[3 * v + 2]!;
+  }
+
+  const triBounds: Float64Array = new Float64Array(6 * keptTris);
+  for (let t: number = 0; t < keptTris; ++t) {
+    const row: number = t * STRIDE;
+    const ax: number = triangles[row]!;
+    const ay: number = triangles[row + 1]!;
+    const az: number = triangles[row + 2]!;
+    const bx: number = triangles[row + 3]!;
+    const by: number = triangles[row + 4]!;
+    const bz: number = triangles[row + 5]!;
+    const cx: number = triangles[row + 6]!;
+    const cy: number = triangles[row + 7]!;
+    const cz: number = triangles[row + 8]!;
+    const o: number = 6 * t;
+    triBounds[o] = Math.min(ax, bx, cx);
+    triBounds[o + 1] = Math.min(ay, by, cy);
+    triBounds[o + 2] = Math.min(az, bz, cz);
+    triBounds[o + 3] = Math.max(ax, bx, cx);
+    triBounds[o + 4] = Math.max(ay, by, cy);
+    triBounds[o + 5] = Math.max(az, bz, cz);
+  }
+
+  const bvh = buildFastWindingBvh(keptTris, triBounds);
+  const nodeBounds: Float64Array = new Float64Array(6 * bvh.nodeCount);
+  const fwn: Float64Array = new Float64Array(FWN_STRIDE * bvh.nodeCount);
+  const leafTri: Float64Array = new Float64Array(bvh.maxLeafCount * 12);
+  refitFastWindingNodes(bvh, localSlots, localPositions, nodeBounds, fwn, leafTri);
+
+  let stack: Int32Array = new Int32Array(64);
+  const directions: Float64Array = new Float64Array(3 * localCount);
+  const stamps: Uint32Array = new Uint32Array(localCount);
+  let queryStamp: number = 0;
+
+  function ensureStack(need: number): void {
+    if (need <= stack.length) return;
+    let nextLen: number = stack.length * 2;
+    while (nextLen < need) nextLen *= 2;
+    const next: Int32Array = new Int32Array(nextLen);
+    next.set(stack);
+    stack = next;
+  }
+
+  function unitDirection(
+    corner: number,
+    px: number,
+    py: number,
+    pz: number,
+  ): number {
+    const slot: number = localSlots[corner]!;
+    const offset: number = 3 * slot;
+    if (stamps[slot] === queryStamp) return offset;
+    const x: number = localPositions[offset]! - px;
+    const y: number = localPositions[offset + 1]! - py;
+    const z: number = localPositions[offset + 2]! - pz;
+    const d2: number = x * x + y * y + z * z;
+    const length: number =
+      d2 > 1e-200 && d2 < 1e200 ? Math.sqrt(d2) : hypotBinary64(x, y, z);
+    if (length === 0) return -1;
+    const inv: number = 1 / length;
+    directions[offset] = x * inv;
+    directions[offset + 1] = y * inv;
+    directions[offset + 2] = z * inv;
+    stamps[slot] = queryStamp;
+    return offset;
+  }
+
+  function onSurface(px: number, py: number, pz: number): boolean {
+    let sp: number = 0;
+    stack[sp++] = 0;
+    while (sp > 0) {
+      const node: number = stack[--sp]!;
+      const bo: number = 6 * node;
+      if (
+        px < nodeBounds[bo]! - rounding ||
+        px > nodeBounds[bo + 3]! + rounding ||
+        py < nodeBounds[bo + 1]! - rounding ||
+        py > nodeBounds[bo + 4]! + rounding ||
+        pz < nodeBounds[bo + 2]! - rounding ||
+        pz > nodeBounds[bo + 5]! + rounding
+      ) {
+        continue;
+      }
+      const c: number = bvh.count[node]!;
+      if (c > 0) {
+        const s: number = bvh.start[node]!;
+        for (let k: number = s; k < s + c; ++k) {
+          const at: number = bvh.order[k]! * STRIDE;
+          const ux: number = triangles[at]! - px;
+          const uy: number = triangles[at + 1]! - py;
+          const uz: number = triangles[at + 2]! - pz;
+          const nx: number = triangles[at + 9]!;
+          const ny: number = triangles[at + 10]!;
+          const nz: number = triangles[at + 11]!;
+          const slack: number = triangles[at + 12]!;
+          const planeDot: number = ux * nx + uy * ny + uz * nz;
+          if (
+            (planeDot < 0 ? -planeDot : planeDot) <= slack &&
+            onTriangle(
+              ux,
+              uy,
+              uz,
+              triangles[at + 3]! - px,
+              triangles[at + 4]! - py,
+              triangles[at + 5]! - pz,
+              triangles[at + 6]! - px,
+              triangles[at + 7]! - py,
+              triangles[at + 8]! - pz,
+              nx,
+              ny,
+              nz,
+              rounding,
+            )
+          ) {
+            return true;
+          }
+        }
+      } else {
+        ensureStack(sp + 2);
+        stack[sp++] = bvh.right[node]!;
+        stack[sp++] = bvh.left[node]!;
+      }
+    }
+    return false;
+  }
+
   return (point: readonly number[]): IAutoMovieMeshWinding => {
     if (point.length !== 3)
       throw new Error("Mesh winding queries require XYZ coordinates.");
     const px: number = point[0]!;
     const py: number = point[1]!;
     const pz: number = point[2]!;
-    let surface: boolean = false;
     const mayTouch: boolean =
       px >= boxMinX &&
       px <= boxMaxX &&
@@ -125,65 +467,57 @@ export function createMeshWindingQuery(
       py <= boxMaxY &&
       pz >= boxMinZ &&
       pz <= boxMaxZ;
-    let angles: number = 0;
-    const len: number = triangles.length;
-    for (let at: number = 0; at < len; at += STRIDE) {
-      const ux: number = triangles[at]! - px;
-      const uy: number = triangles[at + 1]! - py;
-      const uz: number = triangles[at + 2]! - pz;
-      const vx: number = triangles[at + 3]! - px;
-      const vy: number = triangles[at + 4]! - py;
-      const vz: number = triangles[at + 5]! - pz;
-      const wx: number = triangles[at + 6]! - px;
-      const wy: number = triangles[at + 7]! - py;
-      const wz: number = triangles[at + 8]! - pz;
-      if (mayTouch && !surface) {
-        const nx: number = triangles[at + 9]!;
-        const ny: number = triangles[at + 10]!;
-        const nz: number = triangles[at + 11]!;
-        const slack: number = triangles[at + 12]!;
-        const planeDot: number = ux * nx + uy * ny + uz * nz;
-        if (
-          (planeDot < 0 ? -planeDot : planeDot) <= slack &&
-          onTriangle(
-            ux,
-            uy,
-            uz,
-            vx,
-            vy,
-            vz,
-            wx,
-            wy,
-            wz,
-            nx,
-            ny,
-            nz,
-            rounding,
-          )
-        )
-          surface = true;
-      }
-
-      // Van Oosterom and Strackee: tan(omega / 2) = [u v w] / (|u||v||w| +
-      // (u.v)|w| + (u.w)|v| + (v.w)|u|), with u, v, w the corners seen from
-      // the point; atan2 keeps the half-angle's quadrant.
-      const triple: number =
-        ux * (vy * wz - vz * wy) +
-        uy * (vz * wx - vx * wz) +
-        uz * (vx * wy - vy * wx);
-      const lu: number = Math.sqrt(ux * ux + uy * uy + uz * uz);
-      const lv: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
-      const lw: number = Math.sqrt(wx * wx + wy * wy + wz * wz);
-      const denominator: number =
-        lu * lv * lw +
-        (ux * vx + uy * vy + uz * vz) * lw +
-        (ux * wx + uy * wy + uz * wz) * lv +
-        (vx * wx + vy * wy + vz * wz) * lu;
-      if (triple !== 0 || denominator <= 0)
-        angles += 2 * atan2Binary64(triple, denominator);
+    if (isClosed && !mayTouch) {
+      return { winding: 0, surface: false, inside: false };
     }
-    // Each half-angle lies in [-pi, pi], so the sum itself cannot overflow.
-    const winding: number = angles / (4 * Math.PI);
+    const surface: boolean = mayTouch ? onSurface(px, py, pz) : false;
+
+    if (++queryStamp > 0xffffffff) {
+      stamps.fill(0);
+      queryStamp = 1;
+    }
+    let omega: number = 0;
+    let sp: number = 0;
+    stack[sp++] = 0;
+    while (sp > 0) {
+      const node: number = stack[--sp]!;
+      const fo: number = FWN_STRIDE * node;
+      const qx: number = px - fwn[fo + 1]!;
+      const qy: number = py - fwn[fo + 2]!;
+      const qz: number = pz - fwn[fo + 3]!;
+      const q2: number = qx * qx + qy * qy + qz * qz;
+      if (q2 > FWN_BETA2 * fwn[fo + 26]!) {
+        const contrib: number = evaluateFastWindingMultipole(
+          fwn,
+          fo,
+          qx,
+          qy,
+          qz,
+          q2,
+        );
+        if (contrib === contrib) {
+          omega += contrib;
+          continue;
+        }
+      }
+      const c: number = bvh.count[node]!;
+      if (c > 0) {
+        const s: number = bvh.start[node]!;
+        for (let k: number = s; k < s + c; ++k) {
+          const t: number = bvh.order[k]!;
+          const a: number = unitDirection(3 * t, px, py, pz);
+          const b: number = unitDirection(3 * t + 1, px, py, pz);
+          const ci: number = unitDirection(3 * t + 2, px, py, pz);
+          if (a >= 0 && b >= 0 && ci >= 0)
+            omega += signedSolidAngleTriangle(directions, a, b, ci);
+        }
+      } else {
+        ensureStack(sp + 2);
+        stack[sp++] = bvh.right[node]!;
+        stack[sp++] = bvh.left[node]!;
+      }
+    }
+    const winding: number = omega * INV_FOUR_PI;
     return {
       winding,
       surface,

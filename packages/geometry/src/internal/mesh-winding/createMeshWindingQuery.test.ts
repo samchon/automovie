@@ -84,4 +84,69 @@ describe("createMeshWindingQuery", () => {
     assert.throws(() => createMeshWindingQuery(mesh(CUBE, [])), /at least one triangle/);
     assert.throws(() => createMeshWindingQuery(mesh(CUBE, CUBE_INDICES))([0, 0]), /XYZ coordinates/);
   });
+
+  test("matches brute-force winding on a high-triangle closed and open sphere via the shared FWN BVH", () => {
+    // Subdivide an octahedron twice -> 128 triangles (> EXACT_TRIANGLE_LIMIT).
+    const verts: number[] = [
+      1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1,
+    ];
+    let tris: number[] = [
+      0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4,
+      2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5,
+    ];
+    for (let level: number = 0; level < 2; ++level) {
+      const midCache: Map<string, number> = new Map();
+      const midpoint = (a: number, b: number): number => {
+        const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
+        const hit: number | undefined = midCache.get(key);
+        if (hit !== undefined) return hit;
+        const mx: number = 0.5 * (verts[3 * a]! + verts[3 * b]!);
+        const my: number = 0.5 * (verts[3 * a + 1]! + verts[3 * b + 1]!);
+        const mz: number = 0.5 * (verts[3 * a + 2]! + verts[3 * b + 2]!);
+        const len: number = Math.sqrt(mx * mx + my * my + mz * mz);
+        const id: number = verts.length / 3;
+        verts.push(mx / len, my / len, mz / len);
+        midCache.set(key, id);
+        return id;
+      };
+      const next: number[] = [];
+      for (let t: number = 0; t < tris.length; t += 3) {
+        const a: number = tris[t]!;
+        const b: number = tris[t + 1]!;
+        const c: number = tris[t + 2]!;
+        const ab: number = midpoint(a, b);
+        const bc: number = midpoint(b, c);
+        const ca: number = midpoint(c, a);
+        next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+      }
+      tris = next;
+    }
+
+    const closedQuery = createMeshWindingQuery(mesh(verts, tris));
+    const inside = closedQuery([0.1, -0.2, 0.15]);
+    assert.ok(Math.abs(inside.winding - 1) < 2e-3, `${inside.winding}`);
+    assert.deepEqual([inside.surface, inside.inside], [false, true]);
+    // Outside closed AABB short-circuits directly to exact 0.
+    assert.deepStrictEqual(closedQuery([5, 5, 5]), { winding: 0, surface: false, inside: false });
+    // Point on a vertex/face is detected as surface via BVH surface check.
+    const onVert = closedQuery([1, 0, 0]);
+    assert.deepEqual([onVert.surface, onVert.inside], [true, false]);
+
+    // Open upper hemisphere (64 triangles) has winding 0.5 at the origin.
+    const hemiTris: number[] = [];
+    for (let t: number = 0; t < tris.length; t += 3) {
+      const a: number = tris[t]!;
+      const b: number = tris[t + 1]!;
+      const c: number = tris[t + 2]!;
+      if (verts[3 * a + 2]! + verts[3 * b + 2]! + verts[3 * c + 2]! > 0) {
+        hemiTris.push(a, b, c);
+      }
+    }
+    const openQuery = createMeshWindingQuery(mesh(verts, hemiTris));
+    const origin = openQuery([0, 0, 0]);
+    assert.ok(Math.abs(origin.winding - 0.5) < 2e-3, `${origin.winding}`);
+    const farOutside = openQuery([0, 0, -5]);
+    assert.ok(farOutside.winding > 0 && farOutside.winding < 0.05, `${farOutside.winding}`);
+    assert.equal(farOutside.inside, false);
+  });
 });

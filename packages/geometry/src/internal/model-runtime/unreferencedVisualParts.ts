@@ -29,7 +29,8 @@ export function unreferencedVisualParts(
   }
   for (const joint of input.joints) {
     mark(modelPartName(joint.at.part));
-    for (const p of joint.parts) mark(p);
+    for (const p of joint.carries) mark(p);
+    collectAnchorRefs(joint, mark);
   }
   for (const site of input.sites) {
     mark(modelPartName(site.at.part));

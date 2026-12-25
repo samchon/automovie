@@ -45,4 +45,30 @@ describe("prepareImplicitGridLookup", (): void => {
     assert.equal(read(31, 31, 31), 992);
     assert.equal(calls, visits.length);
   });
+
+  test("sparse 8^3 bricks reproduce trilinear values and gradients across brick boundaries on a large lattice", (): void => {
+    let calls: number = 0;
+    const read = prepareImplicitGridLookup(
+      [0, 0, 0, 511, 511, 511],
+      [512, 512, 512],
+      (x: number, y: number, z: number, gradient: Float64Array): number => {
+        ++calls;
+        gradient[0] = 2;
+        gradient[1] = -3;
+        gradient[2] = 0.5;
+        return 2 * x - 3 * y + 0.5 * z;
+      },
+    );
+    const g: Float64Array = new Float64Array(3);
+    // Straddles brick boundary (7 -> 8) along all three axes.
+    const vBoundary: number = read(7.25, 7.5, 7.75, g);
+    assert.equal(vBoundary, 2 * 7.25 - 3 * 7.5 + 0.5 * 7.75);
+    assert.deepEqual(Array.from(g), [2, -3, 0.5]);
+    assert.equal(calls, 8);
+    // Interior of a single brick far away.
+    const vInterior: number = read(250.5, 130.25, 401.75, g);
+    assert.equal(vInterior, 2 * 250.5 - 3 * 130.25 + 0.5 * 401.75);
+    assert.deepEqual(Array.from(g), [2, -3, 0.5]);
+    assert.equal(calls, 16);
+  });
 });

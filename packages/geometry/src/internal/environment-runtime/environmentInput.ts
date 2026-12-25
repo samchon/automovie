@@ -7,6 +7,7 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentModelSource,
+  IAutoMovieModel,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -251,17 +252,17 @@ export function environmentInput(
         const solids = model.product(publication.value, { type: "solids" });
         for (const result of [scene, affordances, fixed, joints, rig, solids])
           if (result !== null && !result.success) hand(result.errors);
-        const resolvedScene = scene !== null
+        const resolvedScene: IAutoMovieModel | null = scene !== null
           ? scene.value
           : affordances?.value !== null && affordances?.value !== undefined
             ? {
                 id: publication.value.model.id,
                 name: publication.value.model.name,
-                origin: "generated" as const,
+                origin: "generated",
                 parts: [],
                 materials: [],
                 body: null,
-                affordances: affordances.value,
+                affordances: [...affordances.value],
                 asset: null,
               }
             : null;
@@ -277,6 +278,10 @@ export function environmentInput(
         base = { publication: publication.value, scene: resolvedScene, fixed: fixed.value,
           joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
         if (common) common.value = base;
+      }
+      if (!base) {
+        missing = true;
+        continue;
       }
       const poses = new Map<string, IEnvironmentInput.IModel>();
       const drives = new Map<string, Record<string, readonly number[]>>();
