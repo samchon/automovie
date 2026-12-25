@@ -9,6 +9,7 @@ import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureFinish } from "../IHumanCaptureFinish";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
 import { mountHumanCaptureFinish } from "../mountHumanCaptureFinish";
+import { mountHumanCaptureLayer } from "../mountHumanCaptureLayer";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { tellHumanSkinStage } from "../tellHumanSkinStage";
@@ -21,12 +22,11 @@ import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
  *
  * The layers mount in this order on the private single-instance template: skin
  * pigment and irises, scalp hair and brows, lashes, then the garment. After
- * every placement the garment inspection refits the garment, the brows and
- * lashes are reposed on the drawn skin, and the garment's pieces are looked
- * up before the figure shows. Where an update fails the figure shows without the
- * garment, or with the brows or lashes as they last lay, and standard error names the
- * reason. Disposal runs in reverse. A failure while dressing releases the layers
- * already mounted and leaves the figure hidden.
+ * every placement the garment inspection refits the garment and looks up its pieces,
+ * and the brows and lashes are reposed on the drawn skin before the figure shows. A
+ * layer that cannot be mounted is left out, a garment that cannot follow is not drawn,
+ * brows and lashes that cannot follow stay as they last lay, and standard error names
+ * each with its reason. Disposal runs in reverse.
  * The caller still disposes the instance.
  */
 export function buildHumanDressedMatrix(
@@ -39,9 +39,7 @@ export function buildHumanDressedMatrix(
   root.visible = false;
   const readSource = prepareHumanDrawSource(mounts.textured?.sources);
   const settled: ReturnType<typeof settleHumanSkinFinish> = settleHumanSkinFinish(pigmentation, appearance?.skin);
-  const paint: IHumanSkinPaint | undefined = mounts.textured === undefined
-    ? prepareHumanSkinAppearance(prepared)(settled.pigmentation, settled.finish)
-    : undefined;
+  let clipped: number = mounts.textured?.clipped ?? 0;
   const layers: { dispose(): void }[] = [];
 
   function release(): void {
@@ -56,9 +54,18 @@ export function buildHumanDressedMatrix(
 
   try {
     if (mounts.textured === undefined) {
-      const skin: IHumanSkinPainter = mounts.paint(instance, prepared);
-      layers.push(skin);
-      skin.apply(paint);
+      const skin: IHumanSkinPainter | undefined = mountHumanCaptureLayer(
+        "the paint of skin and eyes",
+        () => mounts.paint(instance, prepared),
+        (layer) => {
+          const paint: IHumanSkinPaint | undefined =
+            prepareHumanSkinAppearance(prepared)(settled.pigmentation, settled.finish);
+          layer.apply(paint);
+          clipped = paint?.clipped ?? 0;
+        },
+      );
+      if (skin !== undefined) layers.push(skin);
+      for (const { path, reason } of settled.findings) console.error(`${path}: ${reason}`);
     }
     const finish: IHumanCaptureFinish = mountHumanCaptureFinish(
       prepared,
@@ -68,35 +75,12 @@ export function buildHumanDressedMatrix(
       readSource,
     );
     layers.push(finish);
-    const clipped: number = mounts.textured?.clipped ?? paint?.clipped ?? 0;
     // The garment mounts last, with the action scene.
     tellHumanSkinStage(
       figure.person,
       clipped === 0 ? "dress" : `dress: ${clipped} colours clipped`,
       { done: layers.length, total: layers.length + 1 },
     );
-    const garment = (
-      ...args: Parameters<IHumanDressedMounts["garment"]>
-    ): { update(): void; dispose(): void } => {
-      const fitted: ReturnType<IHumanDressedMounts["garment"]> = mounts.garment(
-        args[0],
-        args[1],
-        args[2],
-        readSource,
-      );
-      return {
-        update(): void {
-          try {
-            fitted.update();
-          } finally {
-            finish.update();
-          }
-        },
-        dispose(): void {
-          fitted.dispose();
-        },
-      };
-    };
     return buildHumanUnderwearMatrix(
       {
         ...figure,
@@ -109,9 +93,9 @@ export function buildHumanDressedMatrix(
         },
       },
       shots,
-      garment,
+      (skin, drawn, choice) => mounts.garment(skin, drawn, choice, readSource),
       appearance?.underwear ?? AutoMovieArchetypeUnderwear.SPORTS,
-      { mannequin: false },
+      { mannequin: false, follow: finish.update },
     );
   } catch (error) {
     try {

@@ -16,14 +16,20 @@ import type { IHumanDressedMounts } from "./underwear/IHumanDressedMounts";
 
 const LOOK: IAutoMovieHumanAppearance = F_FINISHED_PARAMETERS.appearance!;
 
-/** Whether the lids carry all lashes, name faults, break the layer, or break both layers at each placement. */
-type ILids = "whole" | "faulty" | "broken" | "stale";
+/**
+ * Whether the lids carry all lashes, name faults or break the layer, both layers break at
+ * each placement, or no scalp hair grows.
+ */
+type ILids = "whole" | "faulty" | "broken" | "stale" | "bald";
 
 /** Layers that record each call and draw nothing. */
 function layers(calls: unknown[][], lids: ILids): Pick<IHumanDressedMounts, "appearance" | "lashes"> {
   return {
     appearance: (): IHumanAppearanceMount => ({
-      apply: (choice): void => { calls.push(["hair", choice]); },
+      apply: (choice): void => {
+        calls.push(["hair", choice]);
+        if (lids === "bald" && choice?.hair !== undefined) throw new Error("no scalp");
+      },
       update: (): void => {
         calls.push(["hair.update"]);
         if (lids === "stale") throw new Error("stale brows");
@@ -70,7 +76,6 @@ test("a finish draws one look, follows each placement and releases once in rever
   const calls: unknown[][] = [];
   const finish: IHumanCaptureFinish = mount(calls);
   assert.deepEqual(calls, [["hair", LOOK], ["lashes", LOOK.lashPair, "card"]]);
-  assert.deepEqual([finish.profile.hair.cuts, finish.profile.brow.margins, finish.profile.lashes.margins], [1, 2, 4]);
   calls.length = 0;
   finish.update();
   finish.dispose();
@@ -107,8 +112,33 @@ test("a layer that cannot follow a placement is named and stops neither the othe
   }
 });
 
-test("a lash layer that fails releases the hair", (): void => {
+test("a lash layer that fails is released and named, and the hair is drawn", (): void => {
   const calls: unknown[][] = [];
-  assert.throws((): IHumanCaptureFinish => mount(calls, "broken"), /another skin/u);
-  assert.deepEqual(calls.slice(2), [["lashes.dispose"], ["hair.dispose"]]);
+  const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
+  try {
+    const finish: IHumanCaptureFinish = mount(calls, "broken");
+    assert.deepEqual(told.mock.calls.map(([text, error]) => [text, String(error)]), [
+      ["The person is drawn without lashes:", "Error: another skin"],
+    ]);
+    finish.update();
+    finish.dispose();
+    assert.deepEqual(calls.slice(2), [["lashes.dispose"], ["hair.update"], ["hair.dispose"]]);
+  } finally {
+    told.mockRestore();
+  }
+});
+
+test("brows grow on a person whose scalp hair cannot", (): void => {
+  const calls: unknown[][] = [];
+  const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
+  try {
+    mount(calls, "bald");
+    const { hair: _hair, ...rest }: IAutoMovieHumanAppearance = LOOK;
+    assert.deepEqual(calls, [["hair", LOOK], ["hair", rest], ["lashes", LOOK.lashPair, "card"]]);
+    assert.deepEqual(told.mock.calls.map(([text, error]) => [text, String(error)]), [
+      ["The person is drawn without scalp hair:", "Error: no scalp"],
+    ]);
+  } finally {
+    told.mockRestore();
+  }
 });

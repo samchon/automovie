@@ -23,6 +23,9 @@ const ROUND: number = 5e-5;
 /**
  * Draw a person's neutral skin in one outfit that the compiler cut to it and hung on it.
  *
+ * Where the outfit cannot be measured, cut or hung the person is drawn without it, and
+ * standard error names the reason.
+ *
  * @param shots Pictures of the neutral pose, in which the cloth hangs.
  */
 export function buildHumanOutfitMatrix(
@@ -32,17 +35,6 @@ export function buildHumanOutfitMatrix(
   outfit: HumanOutfit,
 ): IHumanCaptureActionScene {
   const { person, prepared, instance }: IHumanCaptureFigure = figure;
-  const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(prepared);
-  if (!binding.success) throw new Error("Expected indexed wearer surface.", { cause: binding.errors });
-  const taken: ReturnType<typeof binding.value.measure> = binding.value.measure();
-  if (!taken.success)
-    throw new Error(`Cannot measure the wearer: ${taken.errors.map(({ reason }) => reason).join(" ")}`, { cause: taken.errors });
-  const { accepts, ...surface } = binding.value.neutral;
-  const vertices: number[] = [];
-  if (accepts)
-    for (let i: number = 0; i < surface.positions.length / 3; ++i) if (accepts(i)) vertices.push(i);
-  const wearer: IAutoMovieDressingSurface = { type: "surface", ...surface, ...(accepts ? { vertices } : {}) };
-
   const worn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
   function release(): void {
     for (const mesh of worn) {
@@ -53,6 +45,16 @@ export function buildHumanOutfitMatrix(
     worn.length = 0;
   }
   function wear(): void {
+    const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(prepared);
+    if (!binding.success) throw new Error("Expected indexed wearer surface.", { cause: binding.errors });
+    const taken: ReturnType<typeof binding.value.measure> = binding.value.measure();
+    if (!taken.success)
+      throw new Error(`Cannot measure the wearer: ${taken.errors.map(({ reason }) => reason).join(" ")}`, { cause: taken.errors });
+    const { accepts, ...surface } = binding.value.neutral;
+    const vertices: number[] = [];
+    if (accepts)
+      for (let i: number = 0; i < surface.positions.length / 3; ++i) if (accepts(i)) vertices.push(i);
+    const wearer: IAutoMovieDressingSurface = { type: "surface", ...surface, ...(accepts ? { vertices } : {}) };
     const dressing = declareHumanOutfit(wearer, taken.value!, anatomy, outfit);
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     tellHumanSkinStage(person, `wear the ${outfit}`);
@@ -87,6 +89,11 @@ export function buildHumanOutfitMatrix(
   }
   try {
     wear();
+  } catch (error) {
+    release();
+    console.error(`The person is drawn without the ${outfit}:`, error);
+  }
+  try {
     return {
       ...buildHumanCaptureSurvey(figure, shots),
       dispose: (): void => {

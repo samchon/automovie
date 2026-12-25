@@ -489,56 +489,52 @@ function failing(stage: "garment" | "appearance" | "lashes", record: IRecord, ro
 }
 
 test.each([
-  ["a garment without a surface", "garment", /Missing garment surface/u, ["lashes", "appearance", "paint"]],
-  ["a refused look", "appearance", /refused look/u, ["appearance", "paint"]],
-  ["a lash layer that fails", "lashes", /another skin/u, ["lashes", "appearance", "paint"]],
+  ["a garment without a surface", "garment", /Missing garment surface/u, ["appearance", "lashes"], ["lashes", "appearance", "paint"]],
+  ["a refused look", "appearance", /refused look/u, ["lashes"], ["appearance", "lashes", "paint"]],
+  ["a lash layer that fails", "lashes", /another skin/u, ["appearance"], ["lashes", "appearance", "paint"]],
 ] as const)(
-  "%s leaves the figure hidden and releases the dressing in reverse",
-  (_: string, stage: "garment" | "appearance" | "lashes", message: RegExp, disposed: readonly string[]): void => {
-    // Every stage here fails before a garment is measured.
+  "%s is left out and named, and the person is drawn with the rest",
+  async (
+    _: string, stage: "garment" | "appearance" | "lashes", message: RegExp,
+    followed: readonly string[], disposed: readonly string[],
+  ): Promise<void> => {
+    // The open pelvis of this tube cannot be measured, so no garment is worn at any stage.
     const subject: IFigure = figure(bindHumanTube(false).skin);
     const { instance, root }: IFigure = subject;
     const record: IRecord = blank();
     const before: ITemplateState = capture(instance);
+    const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
     let released: boolean = false;
+    let matrix: IHumanCaptureActionScene | undefined;
     try {
-      assert.throws((): IHumanCaptureActionScene => buildHumanDressedMatrix(
-        scene(subject, (): void => { released = true; }),
-        shots(subject),
-        failing(stage, record, root),
-        AUTHOR,
-      ), message);
+      matrix = buildHumanDressedMatrix(
+        scene(subject, (): void => { released = true; }), shots(subject), failing(stage, record, root), AUTHOR,
+      );
+      const reasons: string[] = told.mock.calls.map(([, error]): string => String(error));
+      assert.match(reasons[0]!, message);
+      assert.equal(reasons.length, stage === "garment" ? 1 : 2);
+      if (stage !== "garment") assert.match(reasons[1]!, /Cannot measure the wearer/u);
       assert.equal(root.visible, false);
+      await matrix.seek(0);
+      assert.equal(root.visible, true);
+      assert.deepEqual(record.updates, followed.map((layer) => [layer, true]));
+      for (const name of PIECES) assert.equal(instance.model.object.getObjectByName(name), undefined);
+      matrix.dispose();
+      matrix = undefined;
       assert.deepEqual(record.disposed, disposed);
-      assert.deepEqual(record.updates, []);
       restored(instance, before);
-      // The caller owns the instance after a failed build.
-      assert.equal(released, false);
+      assert.ok(released);
     } finally {
-      instance.dispose();
-      subject.template.dispose();
+      told.mockRestore();
+      try {
+        matrix?.dispose();
+      } finally {
+        instance.dispose();
+        subject.template.dispose();
+      }
     }
   },
 );
-
-test("an open pelvis refuses measurement and releases the previous layers", () => {
-  const subject = figure(bindHumanTube(false).skin);
-  const record = blank();
-  const before = capture(subject.instance);
-  try {
-    assert.throws(() => buildHumanDressedMatrix(
-      scene(subject, () => assert.fail("The caller owns the instance after failed measurement.")),
-      shots(subject), mounts(record, subject.root), AUTHOR,
-    ), /Cannot measure the wearer/u);
-    assert.equal(subject.root.visible, false);
-    assert.deepEqual(record.disposed, ["lashes", "appearance", "paint"]);
-    assert.deepEqual(record.updates, []);
-    restored(subject.instance, before);
-  } finally {
-    subject.instance.dispose();
-    subject.template.dispose();
-  }
-});
 
 test("a wearer the garment cannot cover is drawn as it is and releases the dressing", async (): Promise<void> => {
   // A plain open tube is already refused during measurement. Use a

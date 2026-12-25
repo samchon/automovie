@@ -113,6 +113,29 @@ test("fitted layers follow posed knees once per pose, and a person whose garment
   assert.ok(disposed);
 });
 
+test("a person whose garments cannot be mounted is drawn without them, and the rest follows each pose", async (): Promise<void> => {
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
+  const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
+  let followed: number = 0;
+  const matrix: IHumanCaptureActionScene = buildHumanUnderwearMatrix(
+    figure, garmentShots(figure, ["neutral", "seated"]), () => { throw new Error("no measures"); }, SET,
+    { mannequin: true, follow: (): void => { ++followed; } },
+  );
+  try {
+    for (const pose of ["neutral", "seated"]) {
+      await matrix.seek(timeOf(matrix, `${pose} | body | front`));
+      assert.equal(figure.root.visible, true);
+    }
+    assert.equal(followed, 2);
+    assert.deepEqual(told.mock.calls.map(([text, error]) => [text, String(error)]), [
+      ["The person is drawn without the garments:", "Error: no measures"],
+    ]);
+  } finally {
+    told.mockRestore();
+    matrix.dispose();
+  }
+});
+
 test("the sports set follows posed thighs and leaves the hands at waist level alone", async (): Promise<void> => {
   const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman));
   const { root, instance: { model: { object: model } } }: IHumanCaptureFigure = figure;
