@@ -22,7 +22,7 @@ export namespace walkWay {
   }
 
   export function foothold(
-    side: AutoMovieBodySide, place: IPlace, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, { person = "a", ...walk }: Pick<IWalk, "by" | "person" | "on">,
+    side: AutoMovieBodySide, place: IPlace, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, { person = "a", ...walk }: Pick<IWalk, "by" | "person">,
   ): AutoMovieMotionPassage.ICourse.IContact {
     return AutoMovieMotionWalk.foothold(side, place, span, { ...walk, body: person, stood: STAGE_START });
   }

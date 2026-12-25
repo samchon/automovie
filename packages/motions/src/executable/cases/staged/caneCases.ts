@@ -40,7 +40,7 @@ export function caneCases(): readonly IStagedCase[] {
     }),
     walked("cane-bend", { walk: { ...WALK, course: bend, paces: [0.75, 0.65, 0.55, 0.45] }, does: swept }),
     walked("cane-ramp", {
-      walk: { ...WALK, course: (metres) => ({ x: 0, y: SLOPE * Math.max(0, metres - FOOT), z: metres }) }, does: (walk) => touched(walk),
+      walk: { ...WALK, course: (metres) => ({ x: 0, y: SLOPE * Math.max(0, metres - FOOT), z: metres, slope: metres > FOOT ? (Math.atan(SLOPE) * 180) / Math.PI : 0 }) }, does: (walk) => touched(walk),
       things: () => [placeModel({ declaration: AutoMovieArchetypeRamp.create({ location: here(), id: "ramp", slope: SLOPE, rise: 0.3, width: 1.2, mass: 300, rail: "none" }, 1), at: { x: 0, y: 0, z: FOOT }, fixed: true })],
     }),
   ];
@@ -103,7 +103,7 @@ function side(step: number): number {
 }
 
 /** Where the way has led to when a step lands: the middle of both feet. */
-function middleOf({ course = (metres) => ({ x: 0, z: metres }), ...walk }: IWalk, step: number, ahead: number = 0): Required<goesAlong.IPlace> {
+function middleOf({ course = (metres) => ({ x: 0, z: metres }), ...walk }: IWalk, step: number, ahead: number = 0): Required<Omit<goesAlong.IPlace, "slope">> {
   const gone = (index: number): number => Math.min(index, walk.steps - 1) * walk.step;
   return { y: 0, turn: 0, ...course((gone(step - 1) + gone(step)) / 2 + ahead) };
 }

@@ -47,7 +47,7 @@ function handsOn(): readonly IStagedCase[] {
   return [
     walkCase("hands-in-pockets", { step: 0.6, seconds: 0.62, ...eased, meets: both("PocketFront"), wears: { ...FACES.content, "chest.flexion": 4 }, also: each("PocketFront") }),
     walkCase("hands-on-hips", { step: 0.62, seconds: 0.6, ...eased, meets: both("Hip"), wears: { ...FACES.stern, "chest.flexion": -3 }, also: each("Hip") }),
-    walkCase("holds-ribs", { step: 0.36, seconds: 0.62, shared: 0.4, lift: 0.025, ...eased, meets: [["rightPalm", facing(onPart("a", "leftRibs")), tilted(60)]], wears: { ...FACES.pained, "spine.flexion": 12, "neck.flexion": 4 }, also: [stays("rightPalm", "leftRibs")] }),
+    walkCase("holds-ribs", { step: 0.36, seconds: 0.62, shared: 0.4, lifts: 0.027, ...eased, meets: [["rightPalm", facing(onPart("a", "leftRibs")), tilted(60)]], wears: { ...FACES.pained, "spine.flexion": 12, "neck.flexion": 4 }, also: [stays("rightPalm", "leftRibs")] }),
     // One hand holds the other one behind the loins.
     walkCase("hands-behind-back", { step: 0.55, seconds: 0.68, ...eased, meets: [["leftHandBack", facing(onPart("a", "lowerBack")), tilted(50)], ["rightHandBack", facing(onPart("a", "leftPalm")), tilted(50)]], wears: { ...FACES.thoughtful, "neck.flexion": 6 }, also: [stays("leftHandBack", "lowerBack"), stays("rightHandBack", "leftPalm")] }),
     walkCase("toes-out", { step: 0.55, seconds: 0.6, wide: 0.03, toes: 25, hands: swings([10, 12, 4]) }),
@@ -62,7 +62,7 @@ function quiet(): readonly IStagedCase[] {
   const low: handAt.IPlace = { ...limbs.reach(0.397, -0.328, 0.362), fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } };
   return [
     walkCase("tiptoe", {
-      step: 0.46, seconds: 0.57, balls: true, rises: 0.04, hands: swings([5, 12, 3], { out: 0.414 }), wears: { ...FACES.alert, "neck.flexion": 4 }, also: heelsUp(),
+      step: 0.46, seconds: 0.57, balls: true, lowers: 0.002, hands: swings([5, 12, 3], { out: 0.414 }), wears: { ...FACES.alert, "neck.flexion": 4 }, also: heelsUp(),
     }),
     walkCase("stroll", {
       ...stroll, hands: swings([12, 15, 5]), wears: { ...FACES.content, "chest.flexion": -2 },
@@ -83,12 +83,12 @@ function quiet(): readonly IStagedCase[] {
     }),
     // Low, with the open hands ready before the body.
     walkCase("sneak-crouched", {
-      step: 0.41, seconds: 0.5, shared: 0.45, lift: 0.08, balls: true, rises: -0.09, bobs: 0, hands: () => ({ fingers: FINGERS.eased, at: low }),
+      step: 0.41, seconds: 0.5, shared: 0.45, lifts: 0.086, balls: true, lowers: -0.133, bobs: 0, hands: () => ({ fingers: FINGERS.eased, at: low }),
       wears: { ...FACES.alert, "spine.flexion": 14, "neck.flexion": -6, "head.flexion": -6 }, also: [...heelsUp(), glances(walkCase.BEGIN + 0.5, 0.45, [26, -26])],
     }),
     // Sideways along a wall behind the back, the palms turned to it.
     walkCase("sneak-along-wall", {
-      way: "left", step: 0.35, seconds: 0.42, steps: 6, shared: 0.45, balls: true, rises: -0.03, bobs: 0,
+      way: "left", step: 0.35, seconds: 0.42, steps: 6, shared: 0.45, balls: true, lowers: -0.063, bobs: 0,
       hands: () => ({ fingers: FINGERS.flat, at: { ...limbs.reach(0.534, -0.5, -0.086), fingers: { x: 0.5, y: -1, z: 0 }, palm: { x: 0, y: 0, z: -1 } } }),
       wears: { ...FACES.alert, "chest.flexion": -3 }, also: heelsUp(),
     }),
@@ -111,9 +111,9 @@ function brisk(): readonly IStagedCase[] {
     // Erect, with straight arms.
     walkCase("parade-march", { step: 0.75, seconds: 0.5, hands: swings([38, 4, 0], { fingers: FINGERS.flat }), wears: { ...FACES.stern, "chest.flexion": -3, "neck.flexion": -2 } }),
     // One foot before the other on a line. Each passes beside the other leg.
-    walkCase("runway", { step: 0.8, seconds: 0.53, wide: -0.07, passes: 0.05, hands: swings([16, 12, 5]), wears: { ...FACES.smirk, "chest.flexion": -4 } }),
+    walkCase("runway", { step: 0.8, seconds: 0.53, wide: -0.07, passes: 0.054, hands: swings([16, 12, 5]), wears: { ...FACES.smirk, "chest.flexion": -4 } }),
     walkCase("joyful-bounce", {
-      step: 0.76, seconds: 0.51, lift: 0.12, rises: 0.01, bobs: 0.054, hands: swings([22, 20, 10]), wears: { ...FACES.smile, "chest.flexion": -4 },
+      step: 0.76, seconds: 0.51, lifts: 0.129, lowers: -0.074, bobs: 0.058, hands: swings([22, 20, 10]), wears: { ...FACES.smile, "chest.flexion": -4 },
       also: [promised("the hips go up between the landings", here(), at("walk/mid3"), { type: "distance", from: held(onPart("a"), at("walk/land2")), to: onPart("a"), along: UP }, { least: limbs.leg(0.022) })],
     }),
   ];
@@ -127,13 +127,13 @@ function weary(): readonly IStagedCase[] {
   const exhausted = { step: 0.41, seconds: 0.5 };
   const stumbles: number = walkCase.landsAt(exhausted, 3);
   return [
-    walkCase("trudge", { step: 0.45, seconds: 0.55, shared: 0.45, lift: 0.02, hands: swings([4, 8, 0]), wears: { ...FACES.defeated, "chest.flexion": 14, "neck.flexion": 8, "head.flexion": 8 } }),
-    walkCase("elderly", { ...old, step: 0.42, seconds: 0.51, shared: 0.48, lift: 0.03, rises: -0.025, wears: bent }),
+    walkCase("trudge", { step: 0.45, seconds: 0.55, shared: 0.45, lifts: 0.022, hands: swings([4, 8, 0]), wears: { ...FACES.defeated, "chest.flexion": 14, "neck.flexion": 8, "head.flexion": 8 } }),
+    walkCase("elderly", { ...old, step: 0.42, seconds: 0.51, shared: 0.48, lifts: 0.032, lowers: -0.064, wears: bent }),
     // The feet hardly leave the ground.
-    walkCase("elderly-shuffle", { ...old, step: 0.35, seconds: 0.42, shared: 0.53, lift: 0.015, rises: -0.035, wears: { ...bent, ...FACES.worried } }),
+    walkCase("elderly-shuffle", { ...old, step: 0.35, seconds: 0.42, shared: 0.53, lifts: 0.016, lowers: -0.068, wears: { ...bent, ...FACES.worried } }),
     // Spent. The trunk pitches ahead once and is caught again.
     walkCase("exhausted", {
-      ...exhausted, steps: 7, shared: 0.49, lift: 0.02, rises: -0.03, strays: [[0.02, 0.02], [-0.02, -0.03], [0.01, 0.03], [0.02, -0.02], [-0.01, 0.02]],
+      ...exhausted, steps: 7, shared: 0.49, lifts: 0.022, lowers: -0.068, strays: [[0.02, 0.02], [-0.02, -0.03], [0.01, 0.03], [0.02, -0.02], [-0.01, 0.02]],
       hands: swings([4, 8, 0]), wears: { ...FACES.panting, "chest.flexion": 20, "neck.flexion": 12, "head.flexion": 10 },
       also: [
         playRows("pitches", stumbles, [[0, { "spine.flexion": 0 }], [0.2, { "spine.flexion": 14 }], [0.15, { "spine.flexion": 14 }], [0.5, { "spine.flexion": 0 }]]),

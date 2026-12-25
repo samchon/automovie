@@ -158,7 +158,7 @@ function toddles(): IStagedCase {
   const up: handAt.IPlace = { out: limbs.arm(0.56), up: limbs.arm(0.61), ahead: limbs.arm(0.21), fingers: { x: 0.2, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } };
   const rolls = (degrees: number): playRows.IShown => ({ "spine.abduction": degrees });
   return walkCase("toddler", {
-    step: 0.22, seconds: 0.55, steps: 8, wide: 0.05, lift: 0.06, bobs: 0.01, shared: 0.35, wears: FACES.alert, strays: [[0, 0], [0.03, -0.02], [0, 0.03], [-0.03, 0], [0.02, 0.02]],
+    step: 0.22, seconds: 0.55, steps: 8, wide: 0.05, lifts: 0.065, lowers: -0.022, bobs: 0.011, shared: 0.35, wears: FACES.alert, strays: [[0, 0], [0.03, -0.02], [0, 0.03], [-0.03, 0], [0.02, 0.02]],
     hands: () => ({ at: up, fingers: FINGERS.eased }),
     also: [
       playRows("rolls", 1.2, pulsed(rolls(0), [rolls(5), rolls(-5)], { count: 6, seconds: 0.55 })),

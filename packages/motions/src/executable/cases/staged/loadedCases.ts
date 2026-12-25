@@ -42,7 +42,7 @@ function farmersCarry(aside: number): IStagedCase {
   const [sin, cos] = [Math.sin((aside * Math.PI) / 180), Math.cos((aside * Math.PI) / 180)];
   const hangs: handAt.IPlace = { ...limbs.reach(0.345 + 0.983 * sin, 0.345 - 0.983 * cos, 0.034), fingers: { x: sin, y: -cos, z: 0 }, palm: { x: -cos, y: -sin, z: 0 } };
   const steps: number = 6;
-  const style: walkCase.IStyle = { step: 0.6, seconds: 0.6, steps, shared: 0.28, bobs: 0.015, hands: () => ({ fingers: FINGERS.gripped, at: hangs }) };
+  const style: walkCase.IStyle = { step: 0.6, seconds: 0.6, steps, shared: 0.28, lowers: -0.059, bobs: 0.016, hands: () => ({ fingers: FINGERS.gripped, at: hangs }) };
   const name: string = `loaded-farmers-carry-${aside}`;
   return withThings(name, walkCase(name, style), () => SIDES.map((side) => weight.dumbbell(side, 20)), () => [
     ...SIDES.map(weight.inHand), seen.moved("hips", "walk/still", "walk/settled", { least: (steps - 1) * style.step - 0.08, most: (steps - 1) * style.step + 0.08 }, seen.AHEAD),

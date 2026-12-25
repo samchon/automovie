@@ -21,13 +21,13 @@ import { sized } from "./sized";
  *
  * All parts of a foot go round one point, so its heel and its toes agree about where it stands.
  */
-export function foothold({ body, stood, part, goes: { x = 0, y = 0, z = 0, turn = 0 } = {}, about = "foot", rolls = false, span }: foothold.IFoothold): AutoMovieMotionPassage.ICourse.IContact {
+export function foothold({ body, stood, part, goes: { x = 0, y = 0, z = 0, turn = 0, toes = 0, slope = 0 } = {}, about = "foot", hold, span }: foothold.IFoothold): AutoMovieMotionPassage.ICourse.IContact {
   const site = onPart(body, part);
   const side: AutoMovieBodySide = sideOfPart(part);
   const end = part.slice(side.length) as foothold.End;
   // The outward normal of a sole looks down, so its axes run and turn the other way round.
   const gone: IAutoMovieFrameReference = shifted(held(site, stood), { x: sized.times(x, -1), y: sized.times(y, -1), z });
-  return { a: facing(turn === 0 ? gone : turned(gone, { body, side, end, turn, about })), b: site, hold: end === "Sole" && rolls ? foothold.WALKED : HOLDS[end], ...span };
+  return { a: facing(turn === 0 && toes === 0 && slope === 0 ? gone : turned(gone, { body, side, end, turn, toes, slope, about })), b: site, hold: hold ?? HOLDS[end], ...span };
 }
 export namespace foothold {
   /** What a sole holds that is walked over: the heel strikes first and leaves first. */
@@ -42,6 +42,12 @@ export namespace foothold {
   /** Lengths to the left, up and ahead, and degrees to the left. */
   export interface IGoes extends sized.IShift {
     readonly turn?: number;
+
+    /** Degrees by which the toes are turned to the left besides, about the middle of the own sole. */
+    readonly toes?: number;
+
+    /** Degrees by which the ground under the foot rises the way the toes look. Level when absent. */
+    readonly slope?: number;
   }
 
   /** Where a foot stands. */
@@ -60,24 +66,27 @@ export namespace foothold {
     /** What it turns about: the middle of its own sole, or the middle between both feet as a body turns that goes there. */
     readonly about?: "foot" | "body";
 
-    /** Whether the sole is walked over, so that it tips from the heel to the ball. */
-    readonly rolls?: boolean;
+    /** What it holds there. What the part gives under a foot that is down when absent. */
+    readonly hold?: IAutoMovieDirections;
 
     /** How long it stays. */
     readonly span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">;
   }
 }
 
-/** The frame gone round the point that the foot turns about. */
-function turned(gone: IAutoMovieFrameReference, { body, side, end, turn, about }: { readonly body: IAutoMovieMotionBody; readonly side: AutoMovieBodySide; readonly end: foothold.End; readonly turn: number; readonly about: "foot" | "body" }): IAutoMovieFrameReference {
-  const { x: sine, z: cosine } = roundOf({ z: 1 }, turn);
+/** The frame gone round the point that the foot turns about, and laid on the slope under the foot. */
+function turned(gone: IAutoMovieFrameReference, { body, side, end, turn, toes, slope, about }: { readonly body: IAutoMovieMotionBody; readonly side: AutoMovieBodySide; readonly end: foothold.End; readonly about: "foot" | "body" } & Readonly<Record<"turn" | "toes" | "slope", number>>): IAutoMovieFrameReference {
+  // The way ahead of a level foot, and the same way up the slope.
+  const { x: sine, z: cosine } = roundOf({ z: 1 }, turn + toes);
+  const { x: rises, z: level } = roundOf({ z: 1 }, slope);
   /** So many times the way ahead from the middle of the sole to the part. */
   const ahead = (share: number): sized.ILength => (end === "Sole" ? 0 : sized.of({ body, from: `${side}Sole`, to: `${side}${end}` }, end === "Heel" ? -share : share));
   const beside: number = outOf(side) / 2;
   const round = roundOf({ x: beside }, turn);
   const { stance } = limbsOf(body);
   const carried: IAutoMovieFrameReference = about === "foot" ? gone : shifted(gone, { x: stance(beside - round.x), z: stance(round.z) });
-  return shifted(carried, { x: ahead(-sine), z: ahead(cosine - 1) }, turnedBy("y", -turn));
+  const placed: IAutoMovieFrameReference = shifted(carried, { x: ahead(-sine * level), ...(slope === 0 ? {} : { y: ahead(-rises) }), z: ahead(cosine * level - 1) }, turnedBy("y", -turn - toes));
+  return slope === 0 ? placed : shifted(placed, undefined, turnedBy("x", slope));
 }
 
 /** What the flesh of a sole gives when the whole of it is down. */
