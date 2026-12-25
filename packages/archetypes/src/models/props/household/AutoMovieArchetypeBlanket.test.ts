@@ -32,7 +32,7 @@ describe("AutoMovieArchetypeBlanket", (): void => {
     );
     const faults = requireDrawnFaults(built);
     assert.ok(
-      faults.some(({ reason }) => /half width lies on the flat/.test(reason)),
+      faults.some(({ reason }) => /lies flat between its two sides/.test(reason)),
       JSON.stringify(built),
     );
   });

@@ -237,10 +237,10 @@ export const garmentStorageCases: Readonly<Record<string, IArchetypeCase>> = {
     "garment-storage-clothes-hanger-short-hook": [{ hookHeight: 0.045 }, "The hook's neck and bend fit below its curl."],
     "garment-storage-clothes-hanger-thick-wire": [{ hookWire: 0.03 }, "The curl leaves room for a rail inside it."],
     "garment-storage-clothes-hanger-hook-past-height": [{ height: 0.11 }, "The arms fall from their joint to the trouser bar."],
-    "garment-storage-clothes-hanger-stock-past-width": [{ width: 0.04 }, "The trouser bar has a free run between the arm tips."],
+    "garment-storage-clothes-hanger-stock-past-width": [{ width: 0.015 }, "The trouser bar has a free run between the arm tips."],
   }),
   ...faultyCases(rack, {
-    "garment-storage-garment-rack-narrow": [{ width: 0.1 }, "The rail has a free run between both posts."],
+    "garment-storage-garment-rack-narrow": [{ width: 0.05 }, "The rail has a free run between both posts."],
     "garment-storage-garment-rack-short-feet": [{ depth: 0.05 }, "The feet reach in front of and behind the posts."],
     "garment-storage-garment-rack-thick-rail": [{ railDiameter: 0.04 }, "The rail ends inside the heads of the posts."],
     "garment-storage-garment-rack-low-lower-rail": [{ lowerRailHeight: 0.04 }, "lower-rail enters"],

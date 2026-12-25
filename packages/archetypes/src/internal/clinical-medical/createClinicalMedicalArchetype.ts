@@ -77,7 +77,11 @@ export function createClinicalMedicalArchetype(
     ...CLINICAL_BUILDS.syringe,
     ...(params.kind === "syringe" ? params.build : undefined),
   }.hub;
-  const { cover, plate, window, key, nose } = {
+  const { yoke } = {
+    ...CLINICAL_BUILDS.stethoscope,
+    ...(params.kind === "stethoscope" ? params.build : undefined),
+  };
+  const { cover, plate, window, key, keyhole, nose } = {
     ...CLINICAL_BUILDS.medicalThermometer,
     ...(params.kind === "medicalThermometer" ? params.build : undefined),
   };
@@ -90,19 +94,14 @@ export function createClinicalMedicalArchetype(
     AutoMovieArchetypeClinicalMedical.Kind
   >("clinicalMedical", CLINICAL_UNITS, KINDS, params.kind, params, seed, [
     {
-      terms: { stemLength: 1, chestDiameter: -1.5, tubeDiameter: -1 },
+      terms: { stemLength: 1, chestDiameter: -1, tubeDiameter: -yoke.length / 2 },
       minimum: 0,
       reason: "The tube reaches from the yoke to the chestpiece.",
     },
     {
-      terms: { chestThickness: 1, tubeDiameter: -1 },
+      terms: { earSpread: 1, earDiameter: -1 },
       minimum: 0,
-      reason: "The chestpiece is no thinner than its tube.",
-    },
-    {
-      terms: { earSpread: 1, tubeDiameter: -3 },
-      minimum: 0,
-      reason: "The ear tubes spread from the yoke.",
+      reason: "The two ear tips stand apart.",
     },
     {
       terms: { capLength: 1, needleLength: -1, barrelDiameter: -0.5 },
@@ -110,9 +109,9 @@ export function createClinicalMedicalArchetype(
       reason: "The cap covers the needle and its hub.",
     },
     {
-      terms: { flangeDiameter: 1, barrelDiameter: -1.05 },
+      terms: { flangeDiameter: 1, barrelDiameter: -1 },
       minimum: 0,
-      reason: "The flange stands out from the barrel.",
+      reason: "The barrel lies on its flange and not in the floor.",
     },
     {
       terms: { barrelDiameter: hub.width, needleDiameter: -1 },
@@ -120,25 +119,25 @@ export function createClinicalMedicalArchetype(
       reason: "The needle is thinner than its hub.",
     },
     {
-      terms: { thickness: cover, travel: -1.2 },
+      terms: { thickness: cover, travel: -1 },
       minimum: 0,
-      reason: "The pressed key stays in the case.",
+      reason: "The risen key stays in the hole of the cover.",
     },
     {
-      terms: { width: plate.width, buttonSize: -1.2 },
+      terms: { width: plate.width, buttonSize: -keyhole },
       minimum: 0,
       reason: "The key fits the case's cover.",
     },
     {
       terms: {
         length: window.along - window.length / 2 - key,
-        buttonSize: -0.6,
+        buttonSize: -keyhole / 2,
       },
       minimum: 0,
       reason: "The key lies beside the display.",
     },
     {
-      terms: { probeLength: 1, length: -0.02 - nose.length },
+      terms: { probeLength: 1, length: -nose.length },
       minimum: 0,
       reason: "The probe reaches beyond the nose.",
     },
@@ -148,7 +147,7 @@ export function createClinicalMedicalArchetype(
       reason: "The nose narrows to the probe.",
     },
     {
-      terms: { diameter: 1, coreDiameter: -1.2 },
+      terms: { diameter: 1, coreDiameter: -1 },
       minimum: 0,
       reason: "The cloth winds round the core.",
     },
@@ -158,7 +157,8 @@ export function createClinicalMedicalArchetype(
       reason: "The tail reaches out from under the roll.",
     },
     {
-      terms: { width: 1, poleDiameter: -4 },
+      // The poles run along the canvas's two edges.
+      terms: { width: 1, poleDiameter: -1 },
       minimum: 0,
       reason: "The poles lie apart beside the canvas.",
     },

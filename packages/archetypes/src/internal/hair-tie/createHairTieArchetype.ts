@@ -100,7 +100,7 @@ export function createHairTieArchetype(
         }),
         constraints: [
           {
-            terms: { diameter: 1, thickness: -3 },
+            terms: { diameter: 1, thickness: -2 },
             minimum: 0,
             reason: "A loop has an opening inside its band.",
           },

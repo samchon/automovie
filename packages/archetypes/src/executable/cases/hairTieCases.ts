@@ -111,7 +111,7 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases((change: Partial<Record<AutoMovieArchetypeHairTie.Dimension, number>>) => tie("elasticBand", change), {
-    "hairTie-loop-all-band": [{ diameter: 0.01 }, "A loop has an opening inside its band."],
+    "hairTie-loop-all-band": [{ diameter: 0.007 }, "A loop has an opening inside its band."],
     "hairTie-stretched-too-wide": [{ stretch: 0.045 }, "A loop draws out no wider than its elastic gives."],
     "hairTie-stretched-past-its-elastic": [{ widest: 0.12 }, "A loop draws out no wider than its elastic gives."],
   }),

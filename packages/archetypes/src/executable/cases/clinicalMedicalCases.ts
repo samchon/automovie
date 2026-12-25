@@ -356,18 +356,13 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clinicalMedical-short-tube": fault(
     "stethoscope",
-    { stemLength: 0.07 },
+    { stemLength: 0.05 },
     "The tube reaches from the yoke to the chestpiece.",
-  ),
-  "clinicalMedical-thin-chestpiece": fault(
-    "stethoscope",
-    { chestThickness: 0.008 },
-    "The chestpiece is no thinner than its tube.",
   ),
   "clinicalMedical-narrow-ears": fault(
     "stethoscope",
-    { earSpread: 0.02 },
-    "The ear tubes spread from the yoke.",
+    { earSpread: 0.01 },
+    "The two ear tips stand apart.",
   ),
   "clinicalMedical-short-cap": fault(
     "needleCap",
@@ -380,8 +375,8 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clinicalMedical-narrow-flange": fault(
     "syringe",
-    { flangeDiameter: 0.016 },
-    "The flange stands out from the barrel.",
+    { flangeDiameter: 0.015 },
+    "The barrel lies on its flange and not in the floor.",
   ),
   "clinicalMedical-thick-needle": fault(
     "syringe",
@@ -390,13 +385,13 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "clinicalMedical-deep-key": fault(
     "medicalThermometer",
-    { travel: 0.002 },
-    "The pressed key stays in the case.",
+    { travel: 0.0025 },
+    "The risen key stays in the hole of the cover.",
   ),
   "clinicalMedical-wide-key": fault(
     "medicalThermometer",
-    { buttonSize: 0.013 },
-    "The key fits the case's width.",
+    { buttonSize: 0.014 },
+    "The key fits the case's cover.",
   ),
   "clinicalMedical-key-under-display": fault(
     "medicalThermometer",
@@ -405,7 +400,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "clinicalMedical-short-probe": fault(
     "medicalThermometer",
-    { probeLength: 0.01 },
+    { probeLength: 0.008 },
     "The probe reaches beyond the nose.",
   ),
   "clinicalMedical-thick-probe": fault(
@@ -415,7 +410,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "clinicalMedical-wide-core": fault(
     "bandageRoll",
-    { coreDiameter: 0.055 },
+    { coreDiameter: 0.065 },
     "The cloth winds round the core.",
   ),
   "clinicalMedical-short-tail": fault(
@@ -425,7 +420,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "clinicalMedical-narrow-stretcher": fault(
     "stretcher",
-    { width: 0.1 },
+    { width: 0.03 },
     "The poles lie apart beside the canvas.",
   ),
   "clinicalMedical-thick-canvas": fault(

@@ -186,6 +186,7 @@ export function createWalletArchetype(
           reason: "A bank card slides into the card pocket.",
         },
         {
+          // A leaf less its hide, its liner, its card pocket and the pocket's room.
           terms: { thickness: 0.5, leather: -3, cardGap: -1 },
           minimum: 0,
           reason: "A banknote lies between the hide and the liner.",

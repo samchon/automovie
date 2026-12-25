@@ -31,6 +31,9 @@ const SURFACES = {
   Record<AutoMovieArchetypeDressGlove.Kind, AutoMovieModelMaterial>
 >;
 
+/** Half of one finger, a share of the palm that four of them fill side by side. */
+const FINGER: number = 1 / 8;
+
 /** A finger bends toward the palm, about its own `X`. */
 const CURL = {
   out: { x: 1, y: 0, z: 0 },
@@ -62,8 +65,7 @@ export function createDressGloveArchetype(
   const thickness = quantity("thickness");
   const surface = SURFACES[kind];
   const lateral: 1 | -1 = side === "left" ? -1 : 1;
-  // Four fingers side by side fill the palm's width, so half of one is an eighth of it.
-  const finger = scaled(0.125, palmWidth);
+  const finger = scaled(FINGER, palmWidth);
   const palmHalf = scaled(0.5, palmWidth);
   // The hand's thickness, and the wrist's, go in front to back.
   const depthHalf = scaled(0.5, quantity("palmDepth"));
@@ -329,18 +331,13 @@ export function createDressGloveArchetype(
       }),
       constraints: [
         {
-          terms: { palmDepth: 1, palmWidth: -0.25 },
+          terms: { palmDepth: 1, palmWidth: -2 * FINGER },
           minimum: 0,
           reason: "The finger stalls stand within the palm's depth.",
         },
+        // A stall is half a finger less half a wall, and its wall comes off that.
         {
-          terms: { palmWidth: 1, palmDepth: -1 },
-          minimum: 0,
-          reason: "A palm is no deeper than it is wide.",
-        },
-        // A stall is an eighth of the palm less half a wall, and its wall comes off that.
-        {
-          terms: { palmWidth: 1, thickness: -12 },
+          terms: { palmWidth: FINGER, thickness: -1.5 },
           minimum: 0,
           reason: "A finger stall is wider than its wall.",
         },
@@ -348,8 +345,8 @@ export function createDressGloveArchetype(
           terms: {
             handLength: 0.5 * phalanges[2],
             palmWidth:
-              -0.125 -
-              0.125 *
+              -FINGER -
+              FINGER *
                 phalanges[2] *
                 Math.max(short.index, short.middle, short.ring, short.little),
             thickness: 0.5,

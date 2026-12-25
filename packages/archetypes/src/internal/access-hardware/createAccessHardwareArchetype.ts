@@ -55,11 +55,6 @@ export function createAccessHardwareArchetype(
     // be asked again with a key pressed in, where it no longer rests on the face.
     [
       {
-        terms: { bowSize: 0.7, bladeWidth: -1 },
-        minimum: 0,
-        reason: "The blade is narrower than the bow.",
-      },
-      {
         terms: { plateWidth: 1, keyPitch: -2, keySize: -1 },
         minimum: 0,
         reason: "Three columns of keys fit the plate.",

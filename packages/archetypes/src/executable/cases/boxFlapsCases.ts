@@ -44,11 +44,11 @@ export const boxFlapsCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "The inner flaps do not meet across the width.",
   },
   "box-flaps-taller-than-the-walls": {
-    create: () => AutoMovieArchetypeBox.create({ ...CARTON, height: 0.015, flaps: FLAPS }, 1),
+    create: () => AutoMovieArchetypeBox.create({ ...CARTON, height: 0.011, flaps: FLAPS }, 1),
     faults: "The walls stand taller than the boards over and under them.",
   },
   "box-flaps-over-no-hollow": {
-    create: () => AutoMovieArchetypeBox.create({ ...CARTON, depth: 0.015, flaps: FLAPS }, 1),
+    create: () => AutoMovieArchetypeBox.create({ ...CARTON, depth: 0.007, flaps: FLAPS }, 1),
     faults: "The walls stand apart around the hollow.",
   },
   "box-taped-is-hollow": {

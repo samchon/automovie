@@ -202,11 +202,6 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     { cardWidth: 0.09 },
     OTHER_KIND_REASON,
   ),
-  "accessHardware-blade-wider-than-bow": fault(
-    "key",
-    { bladeWidth: 0.02 },
-    "The blade is narrower than the bow.",
-  ),
   "accessHardware-keys-touching": fault(
     "accessKeypad",
     { keyPitch: 0.019 },

@@ -93,12 +93,13 @@ export function createBoxArchetype(
             ]
           : []),
         {
-          terms: { height: 1, board: -4 },
+          // A floor and the top, which is two flaps over each other or one board.
+          terms: { height: 1, board: flapped === undefined ? -2 : -3 },
           minimum: 0,
           reason: "The walls stand taller than the boards over and under them.",
         },
         ...(["width", "depth"] as const).map((side) => ({
-          terms: { [side]: 1, board: -4 },
+          terms: { [side]: 1, board: -2 },
           minimum: 0,
           reason: "The walls stand apart around the hollow.",
         })),

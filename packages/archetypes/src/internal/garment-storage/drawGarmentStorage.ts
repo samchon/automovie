@@ -48,7 +48,8 @@ const HANGER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
     reason: "The arms fall from their joint to the trouser bar.",
   },
   {
-    terms: { width: 1, stock: -4 },
+    // The bar ends one stock inside either tip.
+    terms: { width: 1, stock: -2 },
     minimum: 0,
     reason: "The trouser bar has a free run between the arm tips.",
   },
@@ -56,7 +57,7 @@ const HANGER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
 
 const RACK_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
-    terms: { width: 1, postDiameter: -4 },
+    terms: { width: 1, postDiameter: -2 },
     minimum: 0,
     reason: "The rail has a free run between both posts.",
   },
