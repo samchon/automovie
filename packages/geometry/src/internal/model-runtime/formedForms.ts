@@ -42,10 +42,13 @@ export function formedForms(
     if (made.length === forms.length)
       for (const [i, target] of made.entries()) targets[i]!.push(target);
   }
-  return forms.map((form, i) => ({
-    ...form,
-    geometry: { type: "mesh", mesh: { ...meshes[i]!, targets: targets[i]! } },
-  }));
+  return forms.map((form, i) => {
+    const { digests: _digests, ...rest } = form;
+    return {
+      ...rest,
+      geometry: { type: "mesh", mesh: { ...meshes[i]!, targets: targets[i]! } },
+    };
+  });
 }
 
 function way(

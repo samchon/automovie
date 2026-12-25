@@ -48,6 +48,7 @@ import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
 import { contentProduct } from "./contentProduct";
 import { detachModelData } from "./detachModelData";
+import { formDigests } from "./formDigests";
 import { indexProviders } from "./indexProviders";
 import { isContentDemand } from "./isContentDemand";
 import { modelAttempt } from "./modelAttempt";
@@ -172,8 +173,18 @@ export function installModel(
     Parameters<typeof modelForms>[0], readonly IModelForm[], Finding, readonly IModelForm[] | null
   >({
     name: "model.form",
-    execute: (context, key) =>
-      context.service("model.form", modelForms, key.input),
+    execute: (context, key) => {
+      const result = context.service("model.form", modelForms, key.input);
+      if (result.value === null) return result;
+      const hash = (value: unknown): string => context.digest(value);
+      const value: readonly IModelForm[] = result.value.map(
+        (item: IModelForm): IModelForm => ({
+          ...item,
+          digests: formDigests(item, hash),
+        }),
+      );
+      return result.success ? { ...result, value } : { ...result, value };
+    },
   });
   const tangents = registry.register<IAutoMovieCompilerModel.ITangents, Float32Array, Finding>(
     {
@@ -207,9 +218,18 @@ export function installModel(
           shape,
           physical,
           index,
-        ) =>
-          issues.take(form(context, { input: { shape, physical } }),
-            ["parts", index, "shape"]), (value: unknown): string => context.digest(value), issues);
+        ) => {
+          const usesPhysical: boolean =
+            physical &&
+            (shape.type === "mesh" ||
+              shape.type === "sheet" ||
+              shape.type === "revolution" ||
+              shape.type === "pattern");
+          return issues.take(
+            form(context, { input: { shape, physical: usesPhysical } }),
+            ["parts", index, "shape"],
+          );
+        }, (value: unknown): string => context.digest(value), issues);
         const hasRelations: boolean = (input.relations?.length ?? 0) > 0;
         if (record.joints.length > 0 || hasRelations) {
           // A relation is measured over the states of the joints, so the rest has to be one of them.

@@ -18,6 +18,8 @@ export function checkPartContacts(input: IModelInput, issues: ModelIssues): {
 } {
   const frictions: Map<string, readonly IAutoMovieModelFriction[]> = new Map();
   const yields: Map<string, IAutoMovieModelYield> = new Map();
+  let siteIds: ReadonlySet<string> | undefined;
+  let partIds: ReadonlySet<string> | undefined;
   for (const [index, part] of input.parts.entries()) {
     const path: Path = ["parts", input.partIndices?.[index] ?? index];
     const rigidOnly = part.shape.type === "assembly"
@@ -31,12 +33,14 @@ export function checkPartContacts(input: IModelInput, issues: ModelIssues): {
       else frictions.set(part.id, checkFriction(part.friction, [...path, "friction"], issues));
     }
     if (part.yields) {
-      const give = rigidOnly
-        ? undefined
-        : checkYield(part, part.yields, input, [...path, "yields"], issues);
       if (rigidOnly)
         issues.tell("model.yields", "unsupported", [...path, "yields"], rigidOnly, part.id);
-      else if (give) yields.set(part.id, give);
+      else {
+        siteIds ??= new Set(input.sites.map((site) => site.id));
+        partIds ??= new Set(input.parts.map((one) => one.id));
+        const give = checkYield(part, part.yields, siteIds, partIds, [...path, "yields"], issues);
+        if (give) yields.set(part.id, give);
+      }
     }
   }
   return { frictions, yields };
@@ -48,7 +52,11 @@ type Path = readonly (string | number)[];
 const LONG_SHAPES: ReadonlySet<string> = new Set(["strut", "path", "torus"]);
 
 function checkYield(
-  part: IModelInput["parts"][number], give: IAutoMovieModelYield, input: IModelInput, path: Path,
+  part: IModelInput["parts"][number],
+  give: IAutoMovieModelYield,
+  siteIds: ReadonlySet<string>,
+  partIds: ReadonlySet<string>,
+  path: Path,
   issues: ModelIssues,
 ): IAutoMovieModelYield | undefined {
   const tell = (
@@ -59,13 +67,13 @@ function checkYield(
   ): void =>
     issues.tell("model.yields", kind, [...path, ...at], reason, value);
   const sited = (held: readonly string[]): string[] => held.filter((id, index) => {
-    if (input.sites.some((site) => site.id === id)) return true;
+    if (siteIds.has(id)) return true;
     tell("reference", ["held", index], `The ${give.type} is held at an unknown site.`, id);
     return false;
   });
   const carried = (carries: readonly string[] | undefined): { readonly carries?: readonly string[] } => {
     const known: readonly string[] | undefined = carries?.filter((id, index) => {
-      if (id !== part.id && input.parts.some((one) => one.id === id)) return true;
+      if (id !== part.id && partIds.has(id)) return true;
       tell("reference", ["carries", index], `The ${give.type} carries no other part of this name.`, id);
       return false;
     });

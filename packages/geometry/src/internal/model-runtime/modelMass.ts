@@ -65,6 +65,8 @@ export function modelMass(
   const centers: Map<string, IAutoMovieVector3> = new Map();
   const matters: Map<IModelPiece, ReturnType<typeof shellMatter>> = new Map();
   const shells: Map<IModelPiece, ReturnType<typeof shellMatter>> = new Map();
+  /** Ordered non-member pieces grouped by `element.id`, built lazily on first hollow part. */
+  let ownByElement: Map<string, IModelPiece[]> | undefined;
   /** Parts that nothing weighs, which is told. */
   const open: Set<string> = new Set();
   for (const piece of pieces) {
@@ -73,9 +75,17 @@ export function modelMass(
       continue;
     const name: string = piece.element.id;
     if (hollow === true && !shells.has(piece)) {
-      const own: readonly IModelPiece[] = pieces.filter(
-        ({ element, member }) => element.id === name && member === undefined,
-      );
+      if (ownByElement === undefined) {
+        ownByElement = new Map();
+        for (const candidate of pieces) {
+          if (candidate.member !== undefined) continue;
+          const id: string = candidate.element.id;
+          let group: IModelPiece[] | undefined = ownByElement.get(id);
+          if (!group) ownByElement.set(id, (group = []));
+          group.push(candidate);
+        }
+      }
+      const own: readonly IModelPiece[] = ownByElement.get(name) ?? [];
       const laid = issues.attempt("model.mass", [...layout.partPath(name), "hollow"], () =>
         thinShells(own.map(({ form }) => form), name));
       for (const [i, each] of own.entries()) shells.set(each, laid?.[i] ?? each.form);
@@ -334,6 +344,13 @@ export function modelMass(
       } else if (bulk !== undefined) masses.set(id, weight * bulk);
       else if (share !== undefined) weights.set(id, share);
     }
+    const vanishingStruts: ReadonlySet<string> = physics.shares?.length
+      ? new Set(
+          input.parts
+            .filter((p) => p.shape.type === "strut" && p.shape.vanish)
+            .map((p) => p.id),
+        )
+      : new Set();
     for (const [i, group] of (physics.shares ?? []).entries()) {
       const path: Path = ["physics", "shares", i];
       const own: Set<string> = new Set(group.parts);
@@ -341,7 +358,7 @@ export function modelMass(
         id: string,
       ): boolean => !layout.placed.has(id) &&
           !issues.blocked.has(id) &&
-          !input.parts.some((p) => p.id === id && p.shape.type === "strut" && p.shape.vanish)) ||
+          !vanishingStruts.has(id)) ||
         (group.mass !== undefined && group.share !== undefined))
         tell("unsupported", path, "A mass group needs distinct declared parts and one mass basis");
       const amount: number | undefined = group.mass ?? (group.share !== undefined && total !== undefined
@@ -490,10 +507,11 @@ export function modelMass(
     origin: IAutoMovieVector3,
     normal: IAutoMovieVector3,
   ): number {
+    const idSet: ReadonlySet<string> = new Set(ids);
     let moment: number = 0;
     let sum: number = 0;
     for (const [{ element, part }, { volume }] of matters) {
-      if (!ids.includes(element.id)) continue;
+      if (!idSet.has(element.id)) continue;
       const weight: number = weights.get(element.id)! * volume /
         volumes.get(element.id)!;
       moment += weight * dot(subtract(centers.get(part.id)!, origin), normal);

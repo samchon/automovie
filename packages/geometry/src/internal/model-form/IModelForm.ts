@@ -24,6 +24,8 @@ export interface IModelForm {
   readonly frame: IAutoMovieTransform;
   readonly cell?: IAutoMovieCompiledModel.ICell;
   readonly solid?: IAutoMoviePhysicalShape;
+  /** Precomputed canonical digests of invariant `geometry`, `cell`, and `solid` content. */
+  readonly digests?: IModelForm.IDigests;
   readonly loose?: boolean;
   readonly volume: number;
   /**
@@ -47,4 +49,12 @@ export namespace IModelForm {
     { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
     { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
   ];
+
+  /** Canonical content digests of one form's invariant geometry, cell, and solid. */
+  export interface IDigests {
+    readonly geometry: string;
+    readonly hull?: string;
+    readonly cell?: string;
+    readonly solid?: string;
+  }
 }

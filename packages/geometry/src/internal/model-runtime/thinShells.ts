@@ -26,11 +26,30 @@ export function thinShells(forms: readonly IModelForm[], part: string): Matter[]
     return [{ ...first!, unit: { x: moment, y: moment, z: moment } }];
   }
   const faces: IFace[] = forms.flatMap(facesOf);
-  const outer: ReadonlySet<IFace> = new Set(
-    forms.length === 1 ? faces : faces.filter((face) => !faces.some((other) => meets(face, other))),
-  );
-  const shells = forms.map((_, i) =>
-    surfaceMoments(faces.filter((face) => face.form === i && outer.has(face)).map(({ loop }) => loop)));
+  const byForm: (readonly IAutoMovieVector3[])[][] = forms.map(() => []);
+  if (forms.length === 1) {
+    for (const face of faces) byForm[face.form]!.push(face.loop);
+  } else {
+    const byCount: Map<number, IFace[]> = new Map();
+    for (const face of faces) {
+      const count: number = face.placed.length;
+      let bucket: IFace[] | undefined = byCount.get(count);
+      if (!bucket) byCount.set(count, (bucket = []));
+      bucket.push(face);
+    }
+    for (const face of faces) {
+      const candidates: readonly IFace[] = byCount.get(face.placed.length)!;
+      let shared: boolean = false;
+      for (const other of candidates) {
+        if (meets(face, other)) {
+          shared = true;
+          break;
+        }
+      }
+      if (!shared) byForm[face.form]!.push(face.loop);
+    }
+  }
+  const shells = byForm.map((loops) => surfaceMoments(loops));
   const area: number = shells.reduce((sum, shell) => sum + shell.area, 0);
   if (!(area > 0)) throw new RangeError(`The hollow part ${part} has no surface`);
   const enclosed: number = forms.reduce((sum, { volume }) => sum + volume, 0);
@@ -48,11 +67,54 @@ interface IFace {
 
   /** Its corners in the part's frame. */
   readonly placed: readonly IAutoMovieVector3[];
+
+  readonly tol: number;
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly minZ: number;
+  readonly maxZ: number;
 }
 
 function facesOf(form: IModelForm, i: number): IFace[] {
   const place = preparePoint({ position: form.frame.translation, rotation: form.frame.rotation });
-  return loopsOf(form).map((loop): IFace => ({ form: i, loop, placed: loop.map(place) }));
+  return loopsOf(form).map((loop): IFace => {
+    const placed: IAutoMovieVector3[] = loop.map(place);
+    let reach: number = 0;
+    let minX: number = Infinity;
+    let maxX: number = -Infinity;
+    let minY: number = Infinity;
+    let maxY: number = -Infinity;
+    let minZ: number = Infinity;
+    let maxZ: number = -Infinity;
+    for (const { x, y, z } of placed) {
+      const ax: number = Math.abs(x);
+      const ay: number = Math.abs(y);
+      const az: number = Math.abs(z);
+      if (ax > reach) reach = ax;
+      if (ay > reach) reach = ay;
+      if (az > reach) reach = az;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    return {
+      form: i,
+      loop,
+      placed,
+      tol: weldDistance(reach),
+      minX,
+      maxX,
+      minY,
+      maxY,
+      minZ,
+      maxZ,
+    };
+  });
 }
 
 function loopsOf({ solid, geometry }: IModelForm): readonly (readonly IAutoMovieVector3[])[] {
@@ -72,7 +134,16 @@ function loopsOf({ solid, geometry }: IModelForm): readonly (readonly IAutoMovie
 /** Whether two forms share a whole face. */
 function meets(a: IFace, b: IFace): boolean {
   if (a.form === b.form || a.placed.length !== b.placed.length) return false;
-  const reach: number = a.placed.reduce((most, { x, y, z }) =>
-    Math.max(most, Math.abs(x), Math.abs(y), Math.abs(z)), 0);
-  return a.placed.every((p) => b.placed.some((q) => distance(p, q) <= weldDistance(reach)));
+  const tol: number = a.tol;
+  const pad: number = 2 * tol;
+  if (
+    a.minX < b.minX - pad ||
+    a.maxX > b.maxX + pad ||
+    a.minY < b.minY - pad ||
+    a.maxY > b.maxY + pad ||
+    a.minZ < b.minZ - pad ||
+    a.maxZ > b.maxZ + pad
+  )
+    return false;
+  return a.placed.every((p) => b.placed.some((q) => distance(p, q) <= tol));
 }
