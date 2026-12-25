@@ -207,28 +207,30 @@ export function createKeyRingArchetype(
         },
         radius: difference(ringRadius, scaled(0.5, wireDiameter)),
       },
-      {
-        // The solid of the bow between its hole and its shoulder.
-        id: "keyBow",
-        symmetry: "none",
-        at: {
-          part: "key0Bow",
-          offset: { x: scaled(0.5, sum(holeFar, bowEnd)) },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+      ...keys.flatMap((index) => [
+        {
+          // The solid of the bow between its hole and its shoulder.
+          id: `key${index}Bow` as const,
+          symmetry: "none" as const,
+          at: {
+            part: `key${index}Bow`,
+            offset: { x: scaled(0.5, sum(holeFar, bowEnd)) },
+            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          },
+          rides: `key${index}` as const,
+          aperture: keyThickness,
+          length: difference(bowEnd, holeFar),
         },
-        rides: "key0",
-        aperture: keyThickness,
-        length: difference(bowEnd, holeFar),
-      },
-      {
-        id: "keyBlade",
-        at: {
-          part: "key0Blade",
-          offset: { x: bladeLength },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        {
+          id: `key${index}Blade` as const,
+          at: {
+            part: `key${index}Blade`,
+            offset: { x: bladeLength },
+            facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          },
+          rides: `key${index}` as const,
         },
-        rides: "key0",
-      },
+      ]),
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };

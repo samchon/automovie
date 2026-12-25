@@ -28,11 +28,16 @@ export namespace AutoMovieArchetypeKeyRing {
 
   /**
    * - `ringLoop`: the opening a finger or a hook passes through.
-   * - `keyBow`: the pinch on the first key's head.
-   * - `keyBlade`: the first key's insertion tip, its `+Y` along the blade.
    * - `key0`, `key1`, …: each key's swing about the ring.
+   * - `key0Bow`, `key1Bow`, …: the pinch on each key's head.
+   * - `key0Blade`, `key1Blade`, …: each key's insertion tip, its `+Y` along
+   *   the blade.
    */
-  export type Affordance = "ringLoop" | "keyBow" | "keyBlade" | `key${number}`;
+  export type Affordance =
+    | "ringLoop"
+    | `key${number}`
+    | `key${number}Bow`
+    | `key${number}Blade`;
 
   /**
    * What the author measures, and sizes that follow by authored shares where they
@@ -93,6 +98,7 @@ export namespace AutoMovieArchetypeKeyRing {
     /**
      * Number of keys on the ring.
      *
+     * @type uint32
      * @minimum 1
      */
     keyCount: number;
