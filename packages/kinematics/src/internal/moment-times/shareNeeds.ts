@@ -81,6 +81,30 @@ export function shareNeeds(
   });
   if (times.length === 0) return [need(from, from, least, Infinity)];
   const side: number = times.some(({ weight }): boolean => weight > 0) ? 1 : -1;
+  // When every interval has negative weight and `least >= 0`, the positive-weight (`to`)
+  // moments currently lie before the negative-weight (`from`) moments. Shift the crossing
+  // intervals so `to` overtakes `from` instead of collapsing internal spans of `from` to `<= 0`.
+  if (side < 0 && least >= 0) {
+    const isCrossing = ({ from: begin, to: end }: (typeof times)[number]): boolean =>
+      (weights.get(begin) ?? 0) > EQUAL_WEIGHTS &&
+      (weights.get(end) ?? 0) < -EQUAL_WEIGHTS;
+    const crossWeight: number = times.reduce(
+      (total: number, time): number =>
+        isCrossing(time) ? total + Math.abs(time.weight) : total,
+      0,
+    );
+    if (crossWeight > EQUAL_WEIGHTS) {
+      const shift: number = (least + shorter) / crossWeight;
+      return times.map((time): IShareNeed =>
+        need(
+          time.from,
+          time.to,
+          -Infinity,
+          isCrossing(time) ? time.seconds - shift : time.seconds,
+        ),
+      );
+    }
+  }
   const whole: number = side > 0 ? longer : shorter;
   const asked: number = side > 0 ? least + shorter : -least;
   const each: number = asked / sum(side, (): number => 1);

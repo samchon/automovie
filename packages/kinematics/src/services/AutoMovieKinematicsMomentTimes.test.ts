@@ -534,6 +534,27 @@ describe("Seconds of all moments", (): void => {
     gone(acceptStaged(solve(nested, [], [{ moment: 2, second: null }])).seconds, [2, 3, 4]);
   });
 
+  test("an around-moment bound behind a share advances past the share without collapsing its pass", (): void => {
+    // Moment 4 is a 0.75 share of pass [2, 3] = [4, 6] (5.5 s); moment 5 is tied to moment 4
+    // and also anchors share moment 6 so it sits in `around` at 0 s in round 0.
+    const moments = [
+      moment(0),
+      moment(9),
+      moment(),
+      moment(),
+      share(2, 3, 0.75),
+      moment(),
+      share(0, 5, 0.5),
+    ];
+    const rows = [
+      bound(0, 2, 4, 4),
+      bound(2, 3, 2, 2),
+      bound(4, 5, 0, 0),
+      bound(5, 1, 0, Infinity),
+    ];
+    near(acceptStaged(solve(moments, rows)).seconds, [0, 9, 4, 6, 5.5, 5.5, 2.75]);
+  });
+
   /** A moment that a manner moves. */
   const moved = (shift: number, second: number | null = null): IAutoMovieResolvedMoment => ({ ...moment(second), shift });
 
