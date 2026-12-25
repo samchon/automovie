@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSex,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanExtremityDimensions,
@@ -35,14 +36,18 @@ import { humanBodyAnatomySexOf } from "./humanBodyAnatomySexOf";
  */
 export function humanBodyAnatomyPrepare(
   params: IAutoMovieHumanParameters,
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): IHumanBodyDefinition {
   const given: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
   const sex: AutoMovieHumanSex = humanBodyAnatomySexOf(params);
   const k: 0 | 1 = sex === "female" ? 0 : 1;
-  const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(params);
-  // A stated share of fat tells the mass of a person whose trunk was not taped.
+  // A stated share of fat tells the mass of a person whose trunk was not taped;
+  // include it in the conditioning set before inverting acrossBackShoulderWidth.
   const fat: ReturnType<typeof readHumanMassOfFat> = readHumanMassOfFat(params);
-  if (fat !== null && fat.mass > 0) known.mass = fat.mass;
+  const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(params, {
+    ...(fat !== null && fat.mass > 0 ? { extra: { mass: fat.mass } } : {}),
+    ...(notes ? { notes } : {}),
+  });
   const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex);
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;

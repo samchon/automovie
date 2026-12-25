@@ -16,12 +16,8 @@ import type {
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
-import { humanMouthArch } from "../head/mouth-arch/humanMouthArch";
-import { humanMouthArchPlace } from "../head/mouth-arch/humanMouthArchPlace";
-import { humanBiteClearance } from "../head/mouth-construction/humanBiteClearance";
-import { humanToothLabialProfile } from "../head/mouth-construction/humanToothLabialProfile";
-import { resolveHumanDentition } from "../head/mouth-prior/resolveHumanDentition";
 import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
+import { placeHumanMouthTeeth } from "../head/mouth/placeHumanMouthTeeth";
 import { measureHumanHead } from "../profile-loft/face/measureHumanHead";
 import { HUMAN_HEAD_FORM } from "../profile-loft/limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../profile-loft/limb/HUMAN_HEAD_SITES";
@@ -72,65 +68,28 @@ export function humanJawJoint(
       parameters,
       measures,
     );
-    // Locate stomion and labraleSuperius from the head landmarks and place only
+    // Locate carried stomion and labraleSuperius from the head landmarks and place only
     // the dental occlusion, skipping eyelid curves, lip-border Newton nets,
     // vestibule, oral cavity, and tongue crown slicing that the jaw hinge never reads.
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const { stomion, labraleSuperius } = locateJawLips(joints, measures, head, notes);
     const accuracy: number = humanMouthAccuracy(construction.accuracy);
     const sex: number = humanBodyAnatomySexOf(parameters) === "female" ? 1 : -1;
-    const dentition = resolveHumanDentition(head.face.mouth.dentition, sex);
-    const cant: number = Math.tan((dentition.occlusalCant * Math.PI) / 180);
-    const labial: number = labraleSuperius[2] - dentition.upperLipThickness;
-    const tip: number = stomion - dentition.incisorDisplay;
-    const usual = dentition.upper.right.map(({ name, kind, ...own }, i) => {
-      const other = dentition.upper.left[i]!;
-      return {
-        name,
-        kind,
-        width: (own.width + other.width) / 2,
-        depth: (own.depth + other.depth) / 2,
-        height: (own.height + other.height) / 2,
-        neck: (own.neck + other.neck) / 2,
-      };
-    });
-    const upperArch = humanMouthArch(usual, dentition.intermolarWidth, accuracy);
-    const central = (at: number) =>
-      humanMouthArchPlace(
-        { right: usual.slice(0, 1), left: [] },
-        upperArch,
-        0,
-        0,
-        [at, tip],
-        cant,
-        0,
-        "upper",
+    const { teeth } = placeHumanMouthTeeth(
+      {
+        ...(head.face.mouth.dentition ? { dentition: head.face.mouth.dentition } : {}),
+        sex,
         accuracy,
-      )[0]!;
-    const probe = central(0);
-    const offset: number = probe.neck[0] + probe.axis[0] * probe.crown.height;
-    const profile: [number, number][] = humanToothLabialProfile(central(offset));
-    const upperLipHeight: number = labraleSuperius[1] - stomion;
-    const height: number = Math.max(
-      profile.at(-1)![1],
-      Math.min(profile[0]![1], stomion + upperLipHeight),
+        stomion: stomion[1],
+        labrale: labraleSuperius[2],
+        upper: labraleSuperius[1] - stomion[1],
+      },
+      notes,
     );
-    let k: number = 0;
-    while (k + 2 < profile.length && profile[k + 1]![1] > height) ++k;
-    const [x0, y0]: [number, number] = profile[k]!;
-    const [x1, y1]: [number, number] = profile[k + 1]!;
-    const start: number = labial - (x0 + ((x1 - x0) * (height - y0)) / (y1 - y0));
-    const edge: [number, number] = [start + offset, tip];
-    const teeth = [
-      ...humanMouthArchPlace(dentition.upper, upperArch, 0, start, edge, cant, 0, "upper", accuracy),
-      ...humanMouthArchPlace(dentition.lower, upperArch, dentition.overjet, start, edge, cant, dentition.overbite, "lower", accuracy),
-    ];
-    const drop: number = humanBiteClearance(teeth);
-    for (const tooth of teeth) if (tooth.jaw === "lower") tooth.neck[1] -= drop;
     const jawJoint: AutoMovieVector3Tuple = joints.jaw!;
     const jawNotes: IAutoMovieConstructionDiagnostic[] = [];
     const jaw: IHumanJawRig = deriveHumanJawRig(
-      { teeth, jaw: [jawJoint[2], jawJoint[1]], front: labraleSuperius[2], stomion },
+      { teeth, jaw: [jawJoint[2], jawJoint[1]], front: stomion[2], stomion: stomion[1] },
       head,
       [z, y, -x],
       jawNotes,
@@ -170,17 +129,21 @@ function turn({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
 }
 
 const METRES: number = 0.001;
-const HELD: readonly number[] = [-0.1, 0.35, 0.8];
+const HELD: readonly number[] = [-0.1, 0.25, 0.55];
+const JAW_BUFFER_SHARE: number = 0.1;
 const ROUND: readonly number[] = [-90, -30, 30, 90];
 const MAX_FORWARD_PITCH_DELTA: number = 0.25;
 
-/** Locate stomion height and carried labraleSuperius without building face lookup nets. */
+/** Locate carried stomion and labraleSuperius without building face lookup nets. */
 function locateJawLips(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   measures: IAutoMovieHumanBodyMeasures,
   head: IAutoMovieHumanHeadIdentity,
   notes: IAutoMovieConstructionDiagnostic[],
-): { readonly stomion: number; readonly labraleSuperius: AutoMovieVector3Tuple } {
+): {
+  readonly stomion: AutoMovieVector3Tuple;
+  readonly labraleSuperius: AutoMovieVector3Tuple;
+} {
   const neck: AutoMovieVector3Tuple = readHumanJoint(joints, "neck");
   const neckMiddle: AutoMovieVector3Tuple = placeHumanNeckMiddle(
     neck,
@@ -203,7 +166,7 @@ function locateJawLips(
   const pairs: [AutoMovieVector3Tuple, AutoMovieVector3Tuple][] = Object.entries(goals)
     .map(([name, goal]) => [own[name as keyof typeof own], goal!]);
   pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);
-  // Match layHumanHead's cervical anchor rings so the TPS matches the prepared skin identically.
+  // Match layHumanHead's cervical anchor rings and jaw buffer so the TPS matches the prepared skin identically.
   const cervPitch: number = AutoMovieGeometryMath.atan2(
     neckMiddle[2] - neck[2],
     Math.max(1e-3, neckMiddle[1] - neck[1]),
@@ -220,9 +183,11 @@ function locateJawLips(
   const sinP: number = AutoMovieGeometryMath.sin(safePitch);
   const mentonY: number = goals.menton![1];
   const gonionY: number = goals.gonion![1];
+  const jawBuffer: number = JAW_BUFFER_SHARE * head.height;
   for (const place of HELD) {
     const cFrame = tube.frame(place);
     const oy: number = neck[1] + place * (neckMiddle[1] - neck[1]);
+    if (oy > mentonY - jawBuffer) continue;
     const oz: number = neck[2] + place * (neckMiddle[2] - neck[2]);
     const ring: [AutoMovieVector3Tuple, AutoMovieVector3Tuple][] = [];
     for (const turn of ROUND) {
@@ -251,7 +216,16 @@ function locateJawLips(
       target.push([side * METRES * to[0], METRES * to[1], METRES * to[2]]);
     }
   const { map } = prepareHumanThinPlateSpline(source, target, 3);
-  const ls: AutoMovieVector3Tuple = own.labraleSuperius;
-  const [lx, ly, lz] = map(V.scale(ls, METRES), [0, 0, 0]);
-  return { stomion, labraleSuperius: [lx! / METRES, ly! / METRES, lz! / METRES] };
+  const [lx, ly, lz] = map(V.scale(own.labraleSuperius, METRES), [0, 0, 0]);
+  const [ix, iy, iz] = map(V.scale(own.labraleInferius, METRES), [0, 0, 0]);
+  const labraleSuperius: AutoMovieVector3Tuple = [lx! / METRES, ly! / METRES, lz! / METRES];
+  const labraleInferius: AutoMovieVector3Tuple = [ix! / METRES, iy! / METRES, iz! / METRES];
+  // Match closeHumanLips.contact(0) on the midline: (upperZ + lowerZ) / 2 - 0.25 * (upperY - lowerY).
+  const stomionFront: number =
+    (labraleSuperius[2] + labraleInferius[2]) / 2
+    - 0.25 * (labraleSuperius[1] - labraleInferius[1]);
+  return {
+    stomion: [0, stomion, stomionFront],
+    labraleSuperius,
+  };
 }

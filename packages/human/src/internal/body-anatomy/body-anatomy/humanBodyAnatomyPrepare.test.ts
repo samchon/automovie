@@ -1,10 +1,12 @@
-import assert from "node:assert/strict";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieHumanSex, IAutoMovieHumanBodyAnatomy, IAutoMovieHumanParameters } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { expect, test } from "vitest";
 
+import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "./HUMAN_BODY_ANATOMY_MEAN_AGE";
+import { HUMAN_BODY_RELATIONS } from "./HUMAN_BODY_RELATIONS";
 import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
 import { humanBodyAnatomyPrepare } from "./humanBodyAnatomyPrepare";
 
@@ -45,6 +47,22 @@ test("three heavy people have three waists", (): void => {
     { sex: "male", stature: STATURE, bodyFatPercentage: fat(mass, 40, "male") }, 40,
   ).measures.waistCircumference);
   assert.ok(waists[0]! < waists[1]! && waists[1]! < waists[2]!, waists.join(", "));
+});
+
+test("closes acrossBackShoulderWidth against final fat-derived mass when waist and hip are omitted", (): void => {
+  const asked: number = 460;
+  const def: IHumanBodyDefinition = prepare(
+    { sex: "male", stature: STATURE, bodyFatPercentage: fat(110, 40, "male"), acrossBackShoulderWidth: asked },
+    40,
+  );
+  const { biacromialBreadth, cervicaleHeight, acromialHeight, stature } = def.measures;
+  const dz: number =
+    (HUMAN_SHOULDER_DATUM_FORWARD - HUMAN_BODY_RELATIONS.cervicaleForward.value[1]) * stature;
+  const chord: number = 2 * AutoMovieGeometryMath.hypot(
+    biacromialBreadth / 2,
+    AutoMovieGeometryMath.hypot(cervicaleHeight - acromialHeight, dz),
+  );
+  assert.ok(Math.abs(chord - asked) <= 1e-4, `asked ${asked}, got chord ${chord}`);
 });
 
 /** The person of a few measures and an age. */

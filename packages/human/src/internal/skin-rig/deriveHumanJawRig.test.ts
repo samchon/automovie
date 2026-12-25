@@ -72,4 +72,46 @@ describe("deriveHumanJawRig", (): void => {
     const bare: IHumanJawRig = deriveHumanJawRig({ ...mouth, teeth: [] }, LIMITS);
     assert.ok(Math.abs(bare.metric.maximum - 50) < 1e-9 && bare.metric.neutral === 0);
   });
+
+  test("excludes missing central incisors and ignores wear on absent crowns", (): void => {
+    const withOneMissing = mouth.teeth.map((tooth) =>
+      tooth.name === "lower.left.centralIncisor"
+        ? { ...tooth, crown: { ...tooth.crown, missing: true, wear: 0 } }
+        : tooth.name === "lower.right.centralIncisor"
+          ? { ...tooth, crown: { ...tooth.crown, wear: 0.4 } }
+          : tooth,
+    );
+    const withOneMissingWorn = withOneMissing.map((tooth) =>
+      tooth.name === "lower.left.centralIncisor"
+        ? { ...tooth, crown: { ...tooth.crown, wear: 0.9 } }
+        : tooth,
+    );
+    const withOnlyRightPresent = withOneMissing.filter(
+      (tooth) => tooth.name !== "lower.left.centralIncisor",
+    );
+    const oneMissingRig: IHumanJawRig = deriveHumanJawRig({ ...mouth, teeth: withOneMissing }, LIMITS);
+    const oneMissingWornRig: IHumanJawRig = deriveHumanJawRig({ ...mouth, teeth: withOneMissingWorn }, LIMITS);
+    const onlyRightRig: IHumanJawRig = deriveHumanJawRig({ ...mouth, teeth: withOnlyRightPresent }, LIMITS);
+    assert.deepEqual(oneMissingRig, onlyRightRig);
+    assert.deepEqual(oneMissingWornRig, oneMissingRig);
+
+    const withBothLowerMissing = mouth.teeth.map((tooth) =>
+      tooth.name === "lower.left.centralIncisor" || tooth.name === "lower.right.centralIncisor"
+        ? { ...tooth, crown: { ...tooth.crown, missing: true, wear: 0.2 } }
+        : tooth,
+    );
+    const withBothLowerMissingWorn = withBothLowerMissing.map((tooth) =>
+      tooth.name === "lower.left.centralIncisor"
+        ? { ...tooth, crown: { ...tooth.crown, wear: 0.95 } }
+        : tooth,
+    );
+    const withoutLowerCentrals = mouth.teeth.filter(
+      (tooth) => tooth.name !== "lower.left.centralIncisor" && tooth.name !== "lower.right.centralIncisor",
+    );
+    const bothMissingRig: IHumanJawRig = deriveHumanJawRig({ ...mouth, teeth: withBothLowerMissing }, LIMITS);
+    const bothMissingWornRig: IHumanJawRig = deriveHumanJawRig({ ...mouth, teeth: withBothLowerMissingWorn }, LIMITS);
+    const strippedLowerRig: IHumanJawRig = deriveHumanJawRig({ ...mouth, teeth: withoutLowerCentrals }, LIMITS);
+    assert.deepEqual(bothMissingRig, strippedLowerRig);
+    assert.deepEqual(bothMissingWornRig, bothMissingRig);
+  });
 });

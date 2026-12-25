@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanBoneEnds } from "../body-correctives/humanBoneEnds";
 import { readHumanFingerGirths } from "../digit/readHumanFingerGirths";
@@ -54,9 +54,11 @@ export function prepareHumanSkinSurface(
   const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = read.value;
 
   try {
-    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(
+    const anatomyNotes: IAutoMovieConstructionDiagnostic[] = [];
+    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyPrepare(
       input.parameters,
-    );
+      anatomyNotes,
+    ).measures;
     const sex: "female" | "male" = humanBodyAnatomySexOf(input.parameters);
     const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(
       input.parameters,
@@ -89,6 +91,7 @@ export function prepareHumanSkinSurface(
         surface: {
           ...surface,
           notes: [
+            ...anatomyNotes,
             ...notes,
             ...mouth,
             ...surface.notes,

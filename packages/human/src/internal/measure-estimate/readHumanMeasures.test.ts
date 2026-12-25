@@ -1,5 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -47,3 +48,32 @@ test.each(["averageWoman", "largeMan"] as const)(
     assert.equal(pinned.biacromialBreadth, 380);
   },
 );
+
+test("impossible acrossBackShoulderWidth records a measured finding and preserves the conditional estimate", (): void => {
+  const person = HUMAN_TEST_PEOPLE.averageWoman.params;
+  const { acrossBackShoulderWidth: _dropBack, biacromialBreadth: _dropBones, ...anatomy } = person.body.anatomy;
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  // With cervicaleHeight 1500 mm and acromialHeight 1350 mm, vertical delta is 150 mm,
+  // so every shoulder-to-cervicale-to-shoulder chord is at least 300 mm (> 250 mm asked).
+  const known = readHumanMeasures(
+    {
+      ...person,
+      body: {
+        ...person.body,
+        anatomy: {
+          ...anatomy,
+          cervicaleHeight: 1500,
+          acromialHeight: 1350,
+          acrossBackShoulderWidth: 250,
+        },
+      },
+    },
+    { notes },
+  );
+  assert.equal(known.biacromialBreadth, undefined);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0]!.contract, "acrossBackShoulderWidth");
+  assert.ok(notes[0]!.detail.includes("250.0"), notes[0]!.detail);
+  const est = estimateHumanMeasures(known, "female");
+  assert.ok(est.biacromialBreadth.value > 250 && est.biacromialBreadth.deviation > 0);
+});

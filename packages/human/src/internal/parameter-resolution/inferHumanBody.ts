@@ -26,12 +26,13 @@ export function inferHumanBody(
   const group: typeof HUMAN_PARAMETER_FIELDS.body.fields.anatomy =
     HUMAN_PARAMETER_FIELDS.body.fields.anatomy;
   const { sex }: IAutoMovieHumanBodyAnatomy = observed;
-  const known: Partial<Record<HumanMeasureName, number>> = readHumanMeasures({ body: { anatomy: observed } });
+  let known: Partial<Record<HumanMeasureName, number>> = readHumanMeasures({ body: { anatomy: observed } });
   if (covariates !== null && sex !== undefined) {
     const stature: number = estimateHumanMeasures(known, sex).stature.value;
-    known.mass = covariates.type === "mass"
+    const mass: number = covariates.type === "mass"
       ? covariates.massKg
       : (covariates.bmi * stature * stature) / 1e6;
+    known = readHumanMeasures({ body: { anatomy: observed } }, { extra: { mass } });
   }
   const estimates: ReturnType<typeof estimateHumanMeasures> | null =
     covariates === null || sex === undefined ? null : estimateHumanMeasures(known, sex);

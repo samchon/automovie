@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometrySolidQuaternion as Q,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
@@ -47,10 +48,12 @@ export function deriveHumanJawRig(
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanJawRig {
   const pivot: AutoMovieVector3Tuple = V.scale(joint, 1000);
-  /** Middle of the two central edges of one jaw. */
+  /** Middle of the present central edges of one jaw. */
   function edge(jaw: "upper" | "lower"): AutoMovieVector3Tuple {
     const edges: AutoMovieVector3Tuple[] = mouth.teeth
-      .filter(({ name }) => name === `${jaw}.left.centralIncisor` || name === `${jaw}.right.centralIncisor`)
+      .filter(({ name, crown }) =>
+        !crown.missing
+        && (name === `${jaw}.left.centralIncisor` || name === `${jaw}.right.centralIncisor`))
       .map(({ neck, axis, crown }) => V.add(neck, V.scale(axis, humanCrownReach(crown))));
     return edges.length === 0
       ? [mouth.front, mouth.stomion, 0]
@@ -76,7 +79,7 @@ export function deriveHumanJawRig(
   });
   const angle: number = reached > neutral
     ? humanJawFlexion(circle, reached)
-    : 2 * Math.asin(Math.min(Math.SQRT1_2, reached / (2 * circle.reach)));
+    : 2 * AutoMovieGeometryMath.asin(Math.min(Math.SQRT1_2, reached / (2 * circle.reach)));
 
   /** The incisors' way for a turn about the joint and a slide after it. */
   function channel(
@@ -92,9 +95,10 @@ export function deriveHumanJawRig(
   // From the near condyle the incisors lie `lever[0]` ahead and half a jaw aside. A yaw t
   // carries them `lever[0] sin t + half (1 - cos t)` over to that side.
   const half: number = limits.mandibularWidth / 2;
-  const radius: number = Math.hypot(lever[0], half);
+  const radius: number = AutoMovieGeometryMath.hypot(lever[0], half);
   const lateral: number = Math.min(limits.mandibularLaterotrusion, radius + half);
-  const yaw: number = Math.atan2(half, lever[0]) + Math.asin((lateral - half) / radius);
+  const yaw: number = AutoMovieGeometryMath.atan2(half, lever[0])
+    + AutoMovieGeometryMath.asin((lateral - half) / radius);
   function aside(name: "jawLeft" | "jawRight", side: 1 | -1): IHumanJawRig.IChannel {
     const rotation: AutoMovieQuaternionTuple = Q.fromAxisAngle([0, 1, 0], -side * yaw * DEGREES);
     const condyle: AutoMovieVector3Tuple = [0, 0, side * half];
@@ -108,7 +112,7 @@ export function deriveHumanJawRig(
     protrusion,
     neutral,
     maximum: humanJawCircleDistance(circle, angle),
-    travel: 2 * circle.reach * Math.sin(angle / 2),
+    travel: 2 * circle.reach * AutoMovieGeometryMath.sin(angle / 2),
     flexionLimit,
   };
   return {
@@ -120,7 +124,7 @@ export function deriveHumanJawRig(
       channel("jawOpen", Q.fromAxisAngle([0, 0, -1], OPEN * flexionLimit), [0, 0, 0]),
       aside("jawLeft", -1),
       aside("jawRight", 1),
-      channel("jawForward", [0, 0, 0, 1], [protrusion, -Math.tan(GUIDE / DEGREES) * protrusion, 0]),
+      channel("jawForward", [0, 0, 0, 1], [protrusion, -AutoMovieGeometryMath.tan(GUIDE / DEGREES) * protrusion, 0]),
     ],
   };
 }
