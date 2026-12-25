@@ -368,4 +368,119 @@ describe("readSurfaceDistance closed-surface face and edge cuts", (): void => {
       assert.ok(out.near <= out.far + 1e-12, `flip=${flip}: near=${out.near} > far=${out.far}`);
     }
   });
+
+  test("does not let a shallow corner (0.01 m) mask deeper interior facet penetration (>= 0.245 m) on a closed box", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [{ parent: -1, line: null, solids: [closedUnitBoxTopAtZero()] }],
+    });
+    assert.ok(prepared.success);
+    const solids = gatherClearanceSolids(prepared.value, 0, 1e-4);
+    const surface: IClearanceSurface = solids[0] as IClearanceSurface;
+    const work = createClearanceWorkspace(solids);
+    const places: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+
+    // Corner 0 is 0.01 m inside the box, other two corners and centroid are outside,
+    // edge midpoints are 0.245 m inside, and the triangle contains the box centre at depth 0.5 m.
+    const v0: readonly [number, number, number] = [0.49, 0, -0.5];
+    const v1: readonly [number, number, number] = [-1, -0.2, -0.5];
+    const v2: readonly [number, number, number] = [-1, 0.2, -0.5];
+    const cornerDepth: number = 0.01;
+    const bary: Float64Array = new Float64Array(3);
+
+    for (const flip of [false, true] as const) {
+      const vertices: Float64Array = flip
+        ? Float64Array.of(v0[0], v0[1], v0[2], v2[0], v2[1], v2[2], v1[0], v1[1], v1[2])
+        : Float64Array.of(v0[0], v0[1], v0[2], v1[0], v1[1], v1[2], v2[0], v2[1], v2[2]);
+      const tri: IClearanceConvex = {
+        type: "convex",
+        solid: TRIANGLE_SOLID,
+        corners: packTriangle(vertices, 0),
+        spread: 0,
+      };
+      const out = createClearanceReadout();
+      const hit: boolean = readSurfaceDistance("apart", tri, 0, surface, 7, places, 0.05, work, out);
+      assert.equal(hit, true, `flip=${flip}: must hit`);
+      assert.ok(out.far <= -0.245 + 1e-12, `flip=${flip}: expected depth >= 0.245 m, got ${-out.far}`);
+      const witnessed: number =
+        (out.pointB.x - out.pointA.x) * out.normal.x +
+        (out.pointB.y - out.pointA.y) * out.normal.y +
+        (out.pointB.z - out.pointA.z) * out.normal.z;
+      assert.ok(Math.abs(witnessed - out.far) < 1e-12, `flip=${flip}: witnessed=${witnessed} vs far=${out.far}`);
+      // With a stationary wall and the 0.01 m corner residual already in `left`, extra facet
+      // correction `radius - witnessed - cornerDepth` must remain strictly positive (>= 0.235 m).
+      assert.ok(-witnessed - cornerDepth >= 0.235 - 1e-12, `flip=${flip}: extra facet depth=${-witnessed - cornerDepth}`);
+
+      AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
+        out.pointA.x,
+        out.pointA.y,
+        out.pointA.z,
+        v0[0],
+        v0[1],
+        v0[2],
+        v1[0],
+        v1[1],
+        v1[2],
+        v2[0],
+        v2[1],
+        v2[2],
+        bary,
+      );
+      const px: number = bary[0]! * v0[0] + bary[1]! * v1[0] + bary[2]! * v2[0];
+      const py: number = bary[0]! * v0[1] + bary[1]! * v1[1] + bary[2]! * v2[1];
+      const pz: number = bary[0]! * v0[2] + bary[1]! * v1[2] + bary[2]! * v2[2];
+      assert.ok(
+        Math.hypot(out.pointA.x - px, out.pointA.y - py, out.pointA.z - pz) < 1e-12,
+        `flip=${flip}: pointA must lie on triangle A`,
+      );
+    }
+  });
+
+  test("detects an embedded triangle in a disconnected open mesh in both triangle orders and query directions", (): void => {
+    const buildDisconnected = (embeddedFirst: boolean): IAutoMovieRigSolidMesh => {
+      const outside = [2, 0, -0.5, 2, 0.1, -0.5, 2, 0, -0.4];
+      const inside = [0, 0, -0.5, 0, 0.1, -0.5, 0, 0, -0.4];
+      const positions: number[] = embeddedFirst ? [...inside, ...outside] : [...outside, ...inside];
+      return {
+        kind: "mesh",
+        id: embeddedFirst ? "inside-first" : "outside-first",
+        material: "cloth",
+        closed: false,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        positions: Float64Array.from(positions),
+        indices: Uint32Array.of(0, 1, 2, 3, 4, 5),
+      };
+    };
+
+    const places: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const depthsAtoB: number[] = [];
+    const depthsBtoA: number[] = [];
+    for (const embeddedFirst of [false, true] as const) {
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [
+          { parent: -1, line: null, solids: [buildDisconnected(embeddedFirst)] },
+          { parent: -1, line: null, solids: [closedUnitBoxTopAtZero()] },
+        ],
+      });
+      assert.ok(prepared.success);
+      const openSolids = gatherClearanceSolids(prepared.value, 0, 1e-4);
+      const boxSolids = gatherClearanceSolids(prepared.value, 1, 1e-4);
+      const openSurface: IClearanceSurface = openSolids[0] as IClearanceSurface;
+      const boxSurface: IClearanceSurface = boxSolids[0] as IClearanceSurface;
+      const work = createClearanceWorkspace([...openSolids, ...boxSolids]);
+
+      const outAB = createClearanceReadout();
+      const hitAB: boolean = readSurfaceDistance("apart", openSurface, 0, boxSurface, 7, places, 0.01, work, outAB);
+      assert.equal(hitAB, true, `embeddedFirst=${embeddedFirst} A->B must detect embedded triangle`);
+      assert.ok(outAB.far <= -0.4 + 1e-9, `embeddedFirst=${embeddedFirst} A->B far=${outAB.far}`);
+      depthsAtoB.push(outAB.far);
+
+      const outBA = createClearanceReadout();
+      const hitBA: boolean = readSurfaceDistance("apart", boxSurface, 7, openSurface, 0, places, 0.01, work, outBA);
+      assert.equal(hitBA, true, `embeddedFirst=${embeddedFirst} B->A must detect embedded triangle`);
+      assert.ok(outBA.far <= -0.4 + 1e-9, `embeddedFirst=${embeddedFirst} B->A far=${outBA.far}`);
+      depthsBtoA.push(outBA.far);
+    }
+    assert.ok(Math.abs(depthsAtoB[0]! - depthsAtoB[1]!) < 1e-12, `order mismatch A->B: ${depthsAtoB}`);
+    assert.ok(Math.abs(depthsBtoA[0]! - depthsBtoA[1]!) < 1e-12, `order mismatch B->A: ${depthsBtoA}`);
+  });
 });

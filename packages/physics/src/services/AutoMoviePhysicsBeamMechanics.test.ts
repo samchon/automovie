@@ -133,6 +133,28 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
       damping: 0.15,
     });
     assert.ok(nclose(scaledC / baseC, (sM * sL * sL) / sT, 1e-12));
+
+    // Extreme-scale overflow/underflow regression for criticalDamping and circularSecondMoment.
+    const hugeDamping: number = AutoMoviePhysicsBeamMechanics.criticalDamping({
+      stiffness: 1e200,
+      inertia: 1e200,
+      damping: 0.5,
+    });
+    assert.ok(Number.isFinite(hugeDamping), `expected 1e200, got ${hugeDamping}`);
+    assert.ok(Math.abs(hugeDamping - 1e200) <= 1e-12 * 1e200);
+
+    const tinyDamping: number = AutoMoviePhysicsBeamMechanics.criticalDamping({
+      stiffness: 1e-200,
+      inertia: 1e-200,
+      damping: 0.5,
+    });
+    assert.ok(tinyDamping > 0 && Number.isFinite(tinyDamping), `expected 1e-200, got ${tinyDamping}`);
+    assert.ok(Math.abs(tinyDamping - 1e-200) <= 1e-12 * 1e-200);
+
+    const hugeMoment: number = AutoMoviePhysicsBeamMechanics.circularSecondMoment(1e77);
+    const expectedMoment: number = (Math.PI / 4) * 1e154 * 1e154;
+    assert.ok(Number.isFinite(hugeMoment), `expected finite moment, got ${hugeMoment}`);
+    assert.ok(Math.abs(hugeMoment - expectedMoment) <= 1e-12 * expectedMoment);
   });
 
   test("projects rotated link inertia tensors with nonzero moments and off-diagonal products", (): void => {

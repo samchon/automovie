@@ -270,5 +270,31 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
       curvature: 1e-200,
     });
     assert.ok(nclose(tinyChord, 2 * Math.SQRT2, 1e-12));
+
+    // Extreme-scale catenaryCurvature invariance: span = s, length = 2*s must preserve
+    // dimensionless curvature * span at unit scale, 1e-200 m, and 1e200 m without underflow/overflow.
+    const unitCurvature: number = AutoMoviePhysicsCordMechanics.catenaryCurvature({
+      from: { x: 0, y: 0, z: 0 },
+      to: { x: 1, y: 0, z: 0 },
+      length: 2,
+    });
+    assert.ok(unitCurvature > 0 && Number.isFinite(unitCurvature));
+    for (const span of [1e-200, 1e200] as const) {
+      const k: number = AutoMoviePhysicsCordMechanics.catenaryCurvature({
+        from: { x: 0, y: 0, z: 0 },
+        to: { x: span, y: 0, z: 0 },
+        length: 2 * span,
+      });
+      assert.ok(k > 0 && Number.isFinite(k), `span=${span}: got curvature ${k}`);
+      assert.ok(
+        Math.abs(k * span - unitCurvature) <= 1e-12 * unitCurvature,
+        `span=${span}: dimensionless k*span=${k * span} vs ${unitCurvature}`,
+      );
+      const piece: number = AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+        curvature: k,
+        deviation: 0.05 * span,
+      });
+      assert.ok(piece > 0 && Number.isFinite(piece), `span=${span}: piece=${piece}`);
+    }
   });
 });

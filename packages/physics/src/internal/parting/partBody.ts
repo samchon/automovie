@@ -129,23 +129,87 @@ function isFiniteVec(v: IAutoMovieVector3): boolean {
   return Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
 }
 
-function isSymmetricPsd(
+function classifySymmetricPsdFast(
   a: number,
   b: number,
   c: number,
   d: number,
   e: number,
   f: number,
-  eps: number,
-): boolean {
-  if (a < -eps || b < -eps || c < -eps) return false;
+  err: number,
+): -1 | 0 | 1 {
+  if (a < -err || b < -err || c < -err) return -1;
+  if (a === 0 && (f !== 0 || e !== 0)) return -1;
+  if (b === 0 && (f !== 0 || d !== 0)) return -1;
+  if (c === 0 && (e !== 0 || d !== 0)) return -1;
   const mXy: number = a * b - f * f;
   const mYz: number = b * c - d * d;
   const mZx: number = c * a - e * e;
-  if (mXy < -eps || mYz < -eps || mZx < -eps) return false;
+  if (mXy < -err || mYz < -err || mZx < -err) return -1;
   const det: number =
     a * mYz - f * (f * c - d * e) + e * (f * d - b * e);
-  return det >= -eps;
+  if (det < -err) return -1;
+  if (a > err && b > err && c > err && mXy > err && mYz > err && mZx > err && det > err)
+    return 1;
+  return 0;
+}
+
+function isExactBigIntPsd(
+  a: bigint,
+  b: bigint,
+  c: bigint,
+  d: bigint,
+  e: bigint,
+  f: bigint,
+): boolean {
+  if (a < 0n || b < 0n || c < 0n) return false;
+  const mXy: bigint = a * b - f * f;
+  const mYz: bigint = b * c - d * d;
+  const mZx: bigint = c * a - e * e;
+  if (mXy < 0n || mYz < 0n || mZx < 0n) return false;
+  const det: bigint =
+    a * mYz - f * (f * c - d * e) + e * (f * d - b * e);
+  return det >= 0n;
+}
+
+function isExactInertiaPsdAndTriangle(
+  xx: number,
+  yy: number,
+  zz: number,
+  yz: number,
+  zx: number,
+  xy: number,
+): boolean {
+  const parts = [
+    Math3.decomposeFiniteBinary64(xx),
+    Math3.decomposeFiniteBinary64(yy),
+    Math3.decomposeFiniteBinary64(zz),
+    Math3.decomposeFiniteBinary64(yz),
+    Math3.decomposeFiniteBinary64(zx),
+    Math3.decomposeFiniteBinary64(xy),
+  ] as const;
+  let minExp: number = Infinity;
+  for (const part of parts)
+    if (part.significand !== 0n && part.exponent < minExp) minExp = part.exponent;
+  if (!Number.isFinite(minExp)) return true;
+  const toInt = (part: { readonly significand: bigint; readonly exponent: number }): bigint =>
+    part.significand === 0n ? 0n : part.significand << BigInt(part.exponent - minExp);
+  const A: bigint = toInt(parts[0]);
+  const B: bigint = toInt(parts[1]);
+  const C: bigint = toInt(parts[2]);
+  const D: bigint = toInt(parts[3]);
+  const E: bigint = toInt(parts[4]);
+  const F: bigint = toInt(parts[5]);
+  if (!isExactBigIntPsd(A, B, C, D, E, F)) return false;
+  // Rigid-body triangle inequality `I_a + I_b >= I_c` <=> `((A+B+C) E - 2 I)` PSD.
+  return isExactBigIntPsd(
+    B + C - A,
+    C + A - B,
+    A + B - C,
+    -2n * D,
+    -2n * E,
+    -2n * F,
+  );
 }
 
 function isValidInertia(inertia: Float64Array): boolean {
@@ -163,29 +227,32 @@ function isValidInertia(inertia: Float64Array): boolean {
   if (xx < 0 || yy < 0 || zz < 0) return false;
   const scale: number = Math.max(xx, yy, zz);
   if (scale === 0) return yz === 0 && zx === 0 && xy === 0;
-  const inv: number = 1 / scale;
-  const a: number = xx * inv;
-  const b: number = yy * inv;
-  const c: number = zz * inv;
-  const d: number = yz * inv;
-  const e: number = zx * inv;
-  const f: number = xy * inv;
+  // Divide directly by `scale` so subnormals (e.g. `Number.MIN_VALUE`) never
+  // overflow an intermediate reciprocal `1 / scale`.
+  const a: number = xx / scale;
+  const b: number = yy / scale;
+  const c: number = zz / scale;
+  const d: number = yz / scale;
+  const e: number = zx / scale;
+  const f: number = xy / scale;
   if (Math.abs(d) > 1 || Math.abs(e) > 1 || Math.abs(f) > 1) return false;
-  const eps: number = 16 * Number.EPSILON;
-  // Require both positive semidefiniteness (Sylvester's criterion on all 7
-  // principal minors) and the rigid-body principal-moment triangle inequality
-  // `I_a + I_b >= I_c` (equivalently `(tr(I)/2) E - I` PSD; Goldstein Ch. 5).
-  if (!isSymmetricPsd(a, b, c, d, e, f, eps)) return false;
+  const err: number = 16 * Number.EPSILON;
+  const psdFast: -1 | 0 | 1 = classifySymmetricPsdFast(a, b, c, d, e, f, err);
+  if (psdFast < 0) return false;
   const halfTrace: number = 0.5 * (a + b + c);
-  return isSymmetricPsd(
+  const triFast: -1 | 0 | 1 = classifySymmetricPsdFast(
     halfTrace - a,
     halfTrace - b,
     halfTrace - c,
     -d,
     -e,
     -f,
-    eps,
+    err,
   );
+  if (triFast < 0) return false;
+  if (psdFast > 0 && triFast > 0) return true;
+  // Ambiguous boundary or tiny minor: decide with exact binary64 dyadic arithmetic.
+  return isExactInertiaPsdAndTriangle(xx, yy, zz, yz, zx, xy);
 }
 
 function isValidWhole(whole: AutoMoviePhysicsBodyParting.IWhole): boolean {

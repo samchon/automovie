@@ -92,6 +92,10 @@ describe("A body that comes apart", (): void => {
       Float64Array.of(1, 1, 1, 0.8, 0.8, -0.8),
       // PSD diagonal but violates rigid-body triangle inequality I_x + I_y >= I_z.
       Float64Array.of(0, 0, 1, 0, 0, 0),
+      // Zero zz with nonzero yz = 1e-8 gives exact minor -1e-16 < 0 (must not pass fixed eps).
+      Float64Array.of(1, 1, 0, 1e-8, 0, 0),
+      // Ambiguous tiny negative yz minor (1e-17 - 1e-16 = -9e-17) caught by exact dyadic fallback.
+      Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0),
     ]) {
       const invalidWhole: AutoMoviePhysicsBodyParting.IWhole = {
         mass: 2,
@@ -113,5 +117,20 @@ describe("A body that comes apart", (): void => {
       assert.equal(result.success, false);
       assert.ok(result.errors.filter(({ kind }) => kind === "range").length >= 2);
     }
+
+    // Valid subnormal diagonal tensor (Number.MIN_VALUE) must pass direct-division scaling.
+    const minDiag: Float64Array = Float64Array.of(
+      Number.MIN_VALUE,
+      Number.MIN_VALUE,
+      Number.MIN_VALUE,
+      0,
+      0,
+      0,
+    );
+    const subnormal = AutoMoviePhysicsBodyParting.part({
+      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: minDiag, linear, angular },
+      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: minDiag }],
+    });
+    assert.equal(subnormal.success, true);
   });
 });

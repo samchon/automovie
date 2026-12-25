@@ -12,5 +12,6 @@
 export function circularSecondMoment(radius: number): number {
   if (!(radius > 0) || !Number.isFinite(radius)) return 0;
   const square: number = radius * radius;
-  return (Math.PI * square * square) / 4;
+  // Apply π/4 before the final multiplication so r = 1e77 stays finite (~7.854e307).
+  return (Math.PI / 4) * square * square;
 }

@@ -23,5 +23,15 @@ export function criticalHingeDamping(
     !Number.isFinite(damping)
   )
     return 0;
-  return 2 * damping * Math.sqrt(stiffness * inertia);
+  // Split √(k J) = √k · √J and multiply largest by smallest first so extreme
+  // exponents (e.g. k = J = 1e200 or 1e-200) neither overflow nor underflow.
+  const rootStiffness: number = Math.sqrt(stiffness);
+  const rootInertia: number = Math.sqrt(inertia);
+  let lo: number = damping;
+  let mid: number = rootStiffness;
+  let hi: number = rootInertia;
+  if (lo > mid) [lo, mid] = [mid, lo];
+  if (mid > hi) [mid, hi] = [hi, mid];
+  if (lo > mid) [lo, mid] = [mid, lo];
+  return 2 * (hi * lo * mid);
 }
