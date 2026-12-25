@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieExportFile,
   IAutoMovieModel,
@@ -136,7 +137,7 @@ function plantedFeet(
     { interval, b },
   ): readonly string[] =>
     b.type === "fixed" && b.body === number && b.site >= 0 && (second === undefined || (interval.start <= second && second <= interval.end))
-      ? [rig.rig.sites![b.site]!.id] : []))].sort();
+      ? [rig.rig.sites![b.site]!.id] : []))].sort(AutoMovieGeometryText.compareCodeUnits);
 }
 
 /** Draw the one skin of a posed model and place its vertices. */

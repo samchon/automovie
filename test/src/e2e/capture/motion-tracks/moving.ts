@@ -47,5 +47,6 @@ function move(): readonly [IAutoMovieStaging, IAutoMovieHumanInput, IAutoMovieMo
 }
 
 const [staging, ...declared] = move();
+/** The staging with everything that it needs, and its id. */
 const moving = { declarations: [staging, ...declared], staging: staging.id };
 export default moving;
