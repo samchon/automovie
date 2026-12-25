@@ -70,7 +70,7 @@ export function resolveGltfOptics(
       },
     };
   }
-  const index: number | undefined = node.extensions?.KHR_lights_punctual.light;
+  const index: number | undefined = node.extensions?.KHR_lights_punctual?.light;
   if (index === undefined) return undefined;
   const light: IGltfLight = asset.lights[index]!;
   const prefix: `/${string}/` = `/extensions/KHR_lights_punctual/lights/${index}/`;

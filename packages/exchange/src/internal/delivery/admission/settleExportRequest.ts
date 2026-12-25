@@ -79,9 +79,19 @@ export function settleExportRequest(
       end,
     );
     if (segments.length === 0) return null;
+    const lacking: string[] = request.files === "single"
+      ? ["KHR_animation_pointer", "KHR_node_visibility"].filter(
+          (name): boolean => !request.target.extensions.includes(name),
+        )
+      : [];
+    if (lacking.length)
+      tell("policy", "files", "single", `A recipient with ${lacking.join(" and ")}`,
+        "One file shows its shots one at a time by these extensions. Each shot is written to a file of its own.",
+        "Select a compatible recipient or a file for each shot.");
     return {
       request: {
         ...request,
+        files: lacking.length ? "shots" : request.files,
         production: production.id,
         target: settleTarget(
           new Set(segments.map(({ scene }): string => scene)),
@@ -91,7 +101,7 @@ export function settleExportRequest(
           : {
               type: "range",
               start: segments[0]!.start,
-              end: segments.at(-1)!.end,
+              end: Math.max(...segments.map((segment): number => segment.end)),
             },
       },
       clock: { ...production, frameRate },
@@ -129,43 +139,32 @@ export function settleExportRequest(
     segments: [],
   };
 
-  /** The segments inside the interval. A later cut ends the shot it overlaps. */
+  /** The segments inside the interval, by their starts. Each keeps what it shares with another. */
   function cover(
     sources: readonly IAutoMovieExportSource.ISegment[],
     start: number,
     end: number,
   ): IAutoMovieExportSource.ISegment[] {
     const segments: IAutoMovieExportSource.ISegment[] = [];
+    const usable: IAutoMovieExportSource.ISegment[] = sources.filter(
+      (segment): boolean => {
+        const sound: boolean = Number.isSafeInteger(segment.start) &&
+          Number.isSafeInteger(segment.end) &&
+          segment.end > segment.start;
+        if (!sound)
+          broken(segment.start, "A segment holds no frame. The delivery goes without it.");
+        return sound;
+      },
+    );
     let next: number = start;
-    for (const segment of sources) {
-      if (
-        !Number.isSafeInteger(segment.start) ||
-        !Number.isSafeInteger(segment.end) ||
-        segment.end <= segment.start
-      ) {
-        broken(
-          segment.start,
-          "A segment holds no frame. The delivery goes without it.",
-        );
-        continue;
-      }
+    for (const segment of usable.sort((a, b): number => a.start - b.start)) {
       const first: number = Math.max(start, segment.start);
       const last: number = Math.min(end, segment.end);
       if (last <= first) continue;
-      const prior: IAutoMovieExportSource.ISegment | undefined = segments.at(
-        -1,
-      );
-      if (prior && first < prior.end) {
-        const later: boolean = first > prior.start;
-        broken(first, later
-          ? "A segment overlaps the one before it, which ends where this one starts."
-          : "A segment starts before the one before it. The delivery goes without it.");
-        if (!later) continue;
-        segments[segments.length - 1] = { ...prior, end: first };
-      } else if (first > next)
+      if (first > next)
         broken(next, "No segment covers the frames from here to the next one.");
       segments.push({ ...segment, start: first, end: last });
-      next = last;
+      next = Math.max(next, last);
     }
     if (next < end)
       broken(next, "No segment covers the frames from here to the end.");
@@ -177,9 +176,9 @@ export function settleExportRequest(
       "interval",
       "production.segments",
       frame,
-      "Contiguous segments in output order",
+      "A segment for every frame",
       reason,
-      "Cover the entire requested interval exactly once.",
+      "Cover the entire requested interval.",
     );
   }
 

@@ -82,6 +82,8 @@ export function prepareDeliveryTrack(
         (item): boolean => item.id === source[3],
       );
       if (source[2] !== "camera" || cameras.length !== 1 || !span.aspect ||
+        // Only a perspective camera has an angle of view.
+        (cameras[0]!.projection?.type ?? "perspective") !== "perspective" ||
         !/^\/cameras\/(0|[1-9]\d*)\/perspective\/yfov$/u.test(binding.pointer)) return null;
       const near: number = Math.fround(cameras[0]!.near);
       const far: number = Math.fround(cameras[0]!.far);

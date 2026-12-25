@@ -21,6 +21,7 @@ import type { ISettledExport } from "../admission/ISettledExport";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
 import type { IDeliveryDocument } from "./IDeliveryDocument";
+import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfLayout } from "./IGltfLayout";
 import { deliveryContent } from "./deliveryContent";
@@ -54,6 +55,8 @@ export function createExportAdmission(
   let started: boolean = false;
   let transferred: boolean = false;
   let layout: IGltfBatch<IGltfLayout> | null = null;
+  /** One file of all shots, whose documents are then read back but not delivered. */
+  let film: IGltfLayout | undefined;
   let audit: IAutoMovieExportReport = report;
   return {
     report: structuredClone(report),
@@ -183,6 +186,21 @@ export function createExportAdmission(
         documents.push({ prefix, value: plan });
         total += plan.total;
       }
+      const joined: IGltfAsset | undefined = batch.film?.();
+      if (joined) {
+        const own: number = batch.manifest?.bytes.length ?? 0;
+        const plan: IGltfLayout | IAutoMovieExportError = planGltfLayout(
+          joined,
+          report.request.target.format,
+          report.request.limits.outputBytes - own,
+        );
+        if ("domain" in plan) {
+          errors.push(plan);
+          return failure(errors);
+        }
+        film = plan;
+        total = own + plan.total;
+      }
       if (interrupted()) return failure(errors);
       layout = { documents, manifest: batch.manifest };
       const value: IAutoMovieExportPrepared = {
@@ -243,6 +261,7 @@ export function createExportAdmission(
           );
           return failure(errors);
         }
+        if (film) continue;
         for (const file of emitted) {
           if (!prefix) files.push(file);
           else {
@@ -258,8 +277,15 @@ export function createExportAdmission(
           }
         }
       }
-      const film = catalog.compiler().film;
-      const receipt = film.assessDelivery(delivery, { channels, resources });
+      if (film) {
+        const emitted: ReturnType<typeof writeGltf> = writeGltf(film);
+        if (!Array.isArray(emitted)) {
+          errors.push(emitted);
+          return failure(errors);
+        }
+        files.push(...emitted);
+      }
+      const receipt = catalog.compiler().film.assessDelivery(delivery, { channels, resources });
       // The files are whole. What the comparison misses is told with them.
       errors.push(...(receipt.warnings ?? []));
       if (!receipt.success) {
@@ -385,6 +411,7 @@ export function createExportAdmission(
     generation = null;
     clearCatalog();
     layout = null;
+    film = undefined;
     try {
       delivery?.release();
       delivery = undefined;

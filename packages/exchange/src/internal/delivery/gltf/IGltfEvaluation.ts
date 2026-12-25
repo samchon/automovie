@@ -6,6 +6,7 @@ import type {
   IAutoMovieImage,
 } from "@automovie/interface";
 
+import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfClipTargets } from "./IGltfClipTargets";
 import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
 import type { IGltfLevers } from "./IGltfLevers";
@@ -20,6 +21,9 @@ export interface IGltfEvaluation {
 
   /** Whether entries carry the names of the source. */
   readonly names: "source" | "none";
+
+  /** The names of a file that several documents share, so that each stays distinct in it. */
+  readonly name?: IGltfAsset["name"];
   readonly influences: {
     readonly study: IAutoMovieFilmDeliveryGeneration.IInfluence;
     readonly evidence: IAutoMovieExportObservation[];

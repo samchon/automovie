@@ -31,14 +31,15 @@ export function deliverySpans(
       limit <= edit.frames)
     )
       return null;
-    let next: number = first;
+    let previous: number = first;
     for (const segment of edit.segments) {
       const a: number = Math.max(first, segment.start);
       const b: number = Math.min(limit, segment.end);
       if (b <= a) continue;
-      // A gap is what the provider left out, and it has told it. Two shots on one frame are no edit.
-      if (a < next) return null;
-      next = b;
+      // A gap is what the provider left out, and it has told it. Two shots of a dissolve
+      // share frames, and each keeps all of its own.
+      if (a < previous) return null;
+      previous = a;
       const shot: IAutoMovieExportSource.IShot | undefined = segment.binding;
       if (!shot || shot.topology !== "constant") return null;
       const clip: IAutoMovieExportSource.IClip | null = shot.clip === null

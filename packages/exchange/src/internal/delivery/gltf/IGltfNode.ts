@@ -20,6 +20,9 @@ export interface IGltfNode {
   matrix?: readonly number[];
   /** Perspective camera index. */
   readonly camera?: number;
-  /** A punctual light reference when this node carries one. */
-  readonly extensions?: Record<"KHR_lights_punctual", Record<"light", number>>;
+  /** The punctual light that this node carries, or whether what hangs from it is drawn. */
+  readonly extensions?: {
+    readonly KHR_lights_punctual?: Readonly<Record<"light", number>>;
+    readonly KHR_node_visibility?: Readonly<Record<"visible", boolean>>;
+  };
 }

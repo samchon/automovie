@@ -227,7 +227,7 @@ describe("capture portable delivery", (): void => {
     tell({ ...sceneRequest, evaluation: { type: "snapshot", clip: "absent", seconds: 0 } }, input, "binding evaluation");
   });
 
-  test("pins a rational output clock, tells gaps, overlap and a late end, and refuses frames outside it", (): void => {
+  test("pins a rational output clock, keeps an overlap, tells gaps and a late end, and refuses frames outside it", (): void => {
     const frameRate: { numerator: number; denominator: number } = { numerator: 24000, denominator: 1001 };
     const production: IAutoMovieExportSource.IProduction = {
       id: "movie", frames: 7, frameRate,
@@ -237,10 +237,11 @@ describe("capture portable delivery", (): void => {
     const report: IAutoMovieExportReport = accept(range, input);
     frameRate.numerator = 24;
     assert.equal(report.capture?.production?.frameRate.numerator, 24000);
-    for (const start of [4, 6])
-      tell(range, { ...input, production: { ...production, segments: [
-        production.segments[0]!, { scene: "stage", start, end: 7 },
-      ] } }, "interval production.segments");
+    const second = (start: number): IGeneration => ({ ...input, production: { ...production, segments: [
+      production.segments[0]!, { scene: "stage", start, end: 7 },
+    ] } });
+    accept(range, second(4));
+    tell(range, second(6), "interval production.segments");
     tell(range, { ...input, production: { ...production, frames: 6 } }, "interval evaluation");
     const single: IGeneration = { ...input, production: {
       ...production, segments: [{ scene: "stage", start: 6, end: 7 }],

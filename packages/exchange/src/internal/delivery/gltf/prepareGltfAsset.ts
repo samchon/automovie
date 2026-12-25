@@ -75,7 +75,7 @@ export function prepareGltfAsset(
   const { compose, multiply } = AutoMovieGeometryMatrix4;
   const { modelPartMatrices } = AutoMovieGeometryProductionModelOperations;
   const asset: IGltfAsset = {
-    name: createGltfNames(evaluation.names),
+    name: evaluation.name ?? createGltfNames(evaluation.names),
     buffer: {
       length: 0,
       limit: request.limits.outputBytes,

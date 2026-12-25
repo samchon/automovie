@@ -201,7 +201,10 @@ export namespace IAutoMovieExportSource {
      */
     readonly frames: number;
 
-    /** Ordered contiguous coverage, clipped to the requested output interval. */
+    /**
+     * Coverage of the requested output interval, each segment clipped to it. Two shots
+     * of a dissolve overlap, and each keeps its full interval.
+     */
     readonly segments: readonly ISegment[];
   }
 

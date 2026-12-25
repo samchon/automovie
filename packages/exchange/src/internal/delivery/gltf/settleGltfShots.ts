@@ -17,7 +17,7 @@ import { holdExportClip } from "./holdExportClip";
  * that cannot be used is told and replaced by the nearest one that can, and only a
  * segment without a stage, a binding or a clock is left out.
  *
- * @param segments Segments in output order without overlap.
+ * @param segments Segments in the order of their starts. Two of them can overlap.
  * @param catalog Its clips are prolonged where a shot reads past their end.
  */
 export function settleGltfShots(
@@ -44,15 +44,21 @@ export function settleGltfShots(
     }
     if (!binding.shot.length)
       tell(start, "The shot has no identity.", "Name the shot of this occurrence.", "identity");
-    // Only the first shot may open before the requested interval.
+    // Only a shot at the beginning of the requested interval may open before it.
     const opens: boolean = Number.isSafeInteger(binding.origin) && binding.origin >= 0 &&
       (binding.origin === start ||
-        (shots.length === 0 &&
+        (start === (shots[0]?.segment.start ?? start) &&
         binding.origin < start));
     if (!opens)
       tell(start, `The shot opens at frame ${binding.origin}, outside its own segment. It is written from frame ${start}.`,
         "Resolve the original stage before trimming.");
     const origin: number = opens ? binding.origin : start;
+    // The opening frame names the files of a shot and its records.
+    if (shots.some(({ segment: other }): boolean => other.binding.origin === origin)) {
+      tell(start, `Another shot opens at frame ${origin} as well. The delivery goes without this one.`,
+        "Give each shot an opening frame of its own.", "identity");
+      continue;
+    }
     const camera: string | null = scene.cameras.length === 0
       ? null
       : (binding.camera ?? scene.cameras[0]!.id);
@@ -160,7 +166,7 @@ export function settleGltfShots(
         kind,
         "production.segments",
         frame,
-        "A complete hard-cut occurrence",
+        "A complete occurrence of a shot",
         reason,
         fix,
       ),
