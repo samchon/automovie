@@ -1686,9 +1686,15 @@ describe("scene mount film collision", () => {
     await atClock((): number => (slow ? (time += 100) : time), async (): Promise<void> => {
       let first: number = 0;
       const film: ICollisionRecording = await record(true, async ({ clock, playhead, pictures }): Promise<void> => {
+        // The first rigid pair runs even on a slow frame. At exact contact its
+        // inspection spends the next frame's share without finding penetration.
+        await clock.run(8);
+        assert.equal(pictures.length, 1);
+        assert.equal(pictures[0]!.cubes.length, 0);
         playhead.seek(1 / FPS);
         await clock.run(16);
         first = pictures.length;
+        assert.equal(first, 2);
         assert.equal(pictures.at(-1)!.cubes.length, 0, "the checks of this picture got no time");
         slow = false;
         await clock.run(32);
@@ -1900,7 +1906,7 @@ describe("scene mount film collision", () => {
       mounted = mountInspectorScene({
         name: FILM,
         subject: { create: async () => instance },
-        request: readInspectorAddress("at=0"),
+        request: readInspectorAddress("at=0&collisions=motion"),
         playhead,
         host,
         report,
