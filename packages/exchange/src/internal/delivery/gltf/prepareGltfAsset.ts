@@ -307,6 +307,14 @@ export function prepareGltfAsset(
       errors,
       scope,
     );
+    for (const { light } of model.lights ?? [])
+      outcomes.push({
+        source: [...path, "light", light.id],
+        feature: "light",
+        status: "unsupported",
+        destination: null,
+        evidence: [{ type: "unknown", metric: null, reason: "Only the lights of a scene are written, not those that a model carries." }],
+      });
     const selected: Set<string> | null = parts && new Set(parts);
     let visible: IAutoMovieModelPart[] | undefined = levelled.get(model);
     if (visible === undefined) {

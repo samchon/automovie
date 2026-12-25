@@ -8,6 +8,7 @@ import type {
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportResource,
+  IAutoMovieExportScene,
   IAutoMovieExportSignal,
   IAutoMovieExportSource,
   IAutoMovieExportTimeline,
@@ -19,11 +20,13 @@ import type {
   IAutoMovieModel,
   IAutoMoviePlaybackEditorialMarker,
   IAutoMovieResult,
+  IAutoMovieSceneDisplay,
   IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 import { admitExport } from "../internal/delivery/admission/admitExport";
 import { exportModel } from "../internal/delivery/admission/exportModel";
+import { exportScene } from "../internal/delivery/admission/exportScene";
 import { garmentExport } from "../internal/delivery/admission/garmentExport";
 import { garmentSource as bindGarmentSource } from "../internal/delivery/admission/garmentSource";
 import { writeExport } from "../internal/delivery/admission/writeExport";
@@ -33,7 +36,12 @@ import { surfaceSource } from "../internal/delivery/surface/surfaceSource";
 import { writeExportTimeline } from "../internal/delivery/timeline/writeExportTimeline";
 import { listExportWriters } from "../internal/delivery/writer/listExportWriters";
 
-/** Portable delivery of admitted models and staged performances. */
+/**
+ * Portable delivery of admitted models, scenes and finished cuts.
+ *
+ * The bodies of a staged motion are drawn to be read, so `AutoMovieRenderExport.performance` of
+ * `@automovie/render` states the delivery of a staged performance.
+ */
 export namespace AutoMovieExport {
   /**
    * Bind recorded surfaces of any kind, such as a flag, water or cloth, to a model.
@@ -201,6 +209,29 @@ export namespace AutoMovieExport {
    */
   export function model(props: IModelProps): IProps {
     return exportModel(props);
+  }
+
+  /**
+   * State the request and the source of one scene at rest or with its clips.
+   *
+   * As {@link model} does for one model, it requires every feature that the models have, allows
+   * only what a file has to change and limits no size. A clip addresses a link or a part as
+   * `["scene", sceneId, "placement", placementId, "joint" | "part", id]`.
+   */
+  export function scene(props: ISceneProps): IProps {
+    return exportScene(props);
+  }
+
+  /** One scene, its models and the program that will read it. */
+  export interface ISceneProps extends Pick<IModelProps, "format" | "recipient" | "clips" | "generation"> {
+    /** The scene to write. Keep it unchanged until the export has captured it. */
+    readonly scene: IAutoMovieSceneDisplay;
+
+    /** The models that its nodes place, each once. */
+    readonly models: readonly IAutoMovieModel[];
+
+    /** Fields of the request that differ from what follows from the models. */
+    readonly request?: Partial<Omit<IAutoMovieExportScene, "type" | "scene">>;
   }
 
   /** One model and the program that will read it. */
