@@ -3,8 +3,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
-
-import type { ILegTies } from "./ILegTies";
+import type { AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
 
 /**
  * A staging whose rigs bind as their ties do while these keep some states, without the closed loops of
@@ -17,7 +16,7 @@ import type { ILegTies } from "./ILegTies";
  */
 export function engageBodies(
   staging: IAutoMovieResolvedStaging,
-  ties: Pick<ILegTies, "states"> | null,
+  ties: Pick<AutoMovieKinematicsStepPlaying.ILegTies, "states"> | null,
   opened: ReadonlyMap<string, readonly number[]> = new Map(),
 ): IAutoMovieResolvedStaging {
   if (ties === null && opened.size === 0) return staging;

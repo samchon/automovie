@@ -2,10 +2,10 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagedState,
 } from "@automovie/interface";
-
-import type { IDecision } from "./IDecision";
-import type { ILegTies } from "./ILegTies";
-import { carryBodyTies } from "./carryBodyTies";
+import {
+  type AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsTieCarrying,
+} from "@automovie/kinematics";
 
 /**
  * What the ties remember when the next leg begins: what a change there has set, and for every other body
@@ -15,13 +15,13 @@ import { carryBodyTies } from "./carryBodyTies";
  */
 export function passTies(props: {
   readonly staging: Pick<IAutoMovieResolvedStaging, "staging" | "bodies">;
-  readonly ties: ILegTies;
-  readonly decision: Pick<IDecision, "ties">;
+  readonly ties: AutoMovieKinematicsStepPlaying.ILegTies;
+  readonly decision: Pick<AutoMovieKinematicsStepPlaying.IDecision, "ties">;
   readonly state: IAutoMovieStagedState;
-}): ILegTies {
+}): AutoMovieKinematicsStepPlaying.ILegTies {
   const { staging: { staging, bodies }, ties, state } = props;
   const { ties: changed = [] } = props.decision;
-  const changes: ILegTies["changes"] = [...ties.changes, ...changed];
+  const changes: AutoMovieKinematicsStepPlaying.ILegTies["changes"] = [...ties.changes, ...changed];
   return {
     changes,
     isRead: false,
@@ -37,7 +37,7 @@ export function passTies(props: {
           [
             body.id,
             sample.type === "present"
-              ? carryBodyTies(body, known, sample.values, staging.tolerance)
+              ? AutoMovieKinematicsTieCarrying.carry(body, known, sample.values, staging.tolerance)
               : known,
           ] as const,
         ];

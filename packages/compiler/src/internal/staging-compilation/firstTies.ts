@@ -1,8 +1,9 @@
 import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
-
-import type { ILegTies } from "./ILegTies";
-import { carryBodyTies } from "./carryBodyTies";
+import {
+  type AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsTieCarrying,
+} from "@automovie/kinematics";
 
 /**
  * What the ties of all bodies remember in the poses in which these are declared, which is the state
@@ -12,11 +13,11 @@ import { carryBodyTies } from "./carryBodyTies";
  */
 export function firstTies(
   { staging, bodies }: Pick<IAutoMovieResolvedStaging, "staging" | "bodies">,
-): ILegTies | null {
-  const states: ILegTies["states"] = new Map(
+): AutoMovieKinematicsStepPlaying.ILegTies | null {
+  const states: AutoMovieKinematicsStepPlaying.ILegTies["states"] = new Map(
     bodies.flatMap((body) => {
       const { id, rig, start } = body;
-      const first = carryBodyTies(
+      const first = AutoMovieKinematicsTieCarrying.carry(
         body,
         null,
         start?.values ?? rig.coordinates.map(({ rest }) => rest),

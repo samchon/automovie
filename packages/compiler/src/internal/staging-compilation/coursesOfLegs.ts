@@ -1,17 +1,17 @@
-import type { ILooseCourse } from "./ILooseCourse";
-import type { ILooseLeg } from "./ILooseLeg";
-import type { ITimed } from "./ITimed";
-import { bodiesOfRequest } from "./bodiesOfRequest";
-import { looseKey } from "./looseKey";
+import {
+  type AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 /** Name the runs of a leg by what moves in them, before anybody has ended the leg at a second. */
 export function coursesOfLegs(
-  { staging }: Pick<ITimed, "staging">,
-  legs: readonly ILooseLeg[],
-): readonly ILooseCourse[] {
+  { staging }: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging">,
+  legs: readonly AutoMovieKinematicsLooseStopping.ILooseLeg[],
+): readonly AutoMovieKinematicsLooseStopping.ILooseCourse[] {
   return legs.map(({ request, before, runs }) => ({
-    bodies: bodiesOfRequest(request),
-    members: looseKey(staging, request),
+    bodies: AutoMovieKinematicsStagingNaming.bodiesOfRequest(request),
+    members: AutoMovieKinematicsStagingNaming.nameLoose(staging, request),
     before,
     runs,
     stopped: [],

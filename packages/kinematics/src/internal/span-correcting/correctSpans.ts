@@ -1,0 +1,162 @@
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedSpan,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import { tellAt } from "../finding-placing/tellAt";
+import { holdLocks } from "../joint-keeping/holdLocks";
+import type { ICorrected } from "../leg-solving/ICorrected";
+import type { ILook } from "../leg-solving/ILook";
+import type { IMovement } from "../leg-solving/IMovement";
+import type { ITimed } from "../leg-solving/ITimed";
+import { checkMovement } from "../leg-solving/checkMovement";
+import { playMovement } from "../leg-solving/playMovement";
+import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import type { ISpanWork } from "./ISpanWork";
+import { coversSpan } from "./coversSpan";
+import { cutSpans } from "./cutSpans";
+import { planSpans } from "./planSpans";
+import { sharedSolves } from "./sharedSolves";
+import { solveSpan } from "./solveSpan";
+
+/**
+ * Correct what one step may move until no further solve would mend anything.
+ *
+ * Each round tests the movement as it would be played, chooses what is solved and lays the
+ * difference on the movement. Within the step a correction never lies on another one of the
+ * same joints: the spans are united first and are solved again from what was there before
+ * the step. Spans that ask the same of the same movement are solved once.
+ *
+ * It ends by itself, because each time between two solved seconds is divided a counted number
+ * of times, and spans grow a counted number of times. Each movement is laid on from the last one, so a
+ * round lays only what its own spans change. What is then left is told. When a solve
+ * finds nothing at all, the movement stays as the round before has left it. Of what the joining of
+ * a span tells, only that of the corrections which stay is told.
+ *
+ * @param step Number of the step. What earlier ones have finished is read and not moved.
+ * @param targets The poses through which the movement was led.
+ */
+export function correctSpans(
+  timed: ITimed,
+  start: IMovement,
+  step: number,
+  targets: readonly IPosedTarget[],
+  { growths, known }: IFrom,
+): IAutoMovieStagingResult<ICorrected> {
+  const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
+  const larger: IAutoMovieResolvedSpan[] = [];
+  let works: readonly ISpanWork[] = [];
+  let movement: IMovement = start;
+  let last: ILook | null = null;
+  for (let grown: number = 0; ; ) {
+    const looked: ReturnType<typeof checkMovement> = checkMovement(
+      timed,
+      movement,
+      step,
+      last,
+    );
+    if (!looked.success) return looked;
+    const look: ILook = looked.value;
+    last = look;
+    const { checked } = look;
+    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(
+      timed,
+      step,
+      checked,
+      holdLocks(timed, movement.pieces),
+    );
+    const plan: ReturnType<typeof planSpans> = planSpans(
+      works,
+      spans,
+      checked,
+      grown < growths,
+      ids,
+      known,
+    );
+    const end = (): IAutoMovieStagingResult<ICorrected> => {
+      works.forEach(({ findings }) =>
+        findings.forEach((finding) => timed.passes.tell(finding)),
+      );
+      return {
+        success: true,
+        value: { movement, works, look, grown, larger, rounds: plan.ended },
+      };
+    };
+    if (plan.works === null) return end();
+    if (plan.grown) {
+      ++grown;
+      larger.push(
+        ...plan.works.map(({ span }) => span).filter((span) => works.some((
+          one,
+        ) => one.span !== span && coversSpan(span, one.span))),
+      );
+    }
+    const stop = (
+      failed: Extract<IAutoMovieStagingResult<unknown>, { readonly success: false }>,
+      { span }: ISpanWork,
+    ): IAutoMovieStagingResult<ICorrected> => {
+      failed.errors.forEach(
+        tellAt(timed.passes, ["bodies", span.unknowns[0]!.body]),
+      );
+      return end();
+    };
+
+    const next: ISpanWork[] = [...plan.works];
+    const from: IMovement = movement.made === undefined
+      ? start
+      : { ...start, made: movement.made };
+    const shared: ReturnType<typeof sharedSolves> = sharedSolves(
+      timed,
+      start,
+      plan.works,
+      checked,
+    );
+    for (const [index, work] of plan.works.entries()) {
+      if (works.includes(work)) continue;
+      const taken: ISpanWork | null = shared(index, next);
+      if (taken !== null) {
+        next[index] = taken;
+        continue;
+      }
+      const below: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+        ...from,
+        corrections: [
+          ...start.corrections,
+          ...correctionsOf(next.filter((one) => one !== work)),
+        ],
+      });
+      if (!below.success) return stop(below, work);
+      const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(
+        timed,
+        below.value,
+        { ...work, copied: false },
+        targets,
+      );
+      if (!solved.success) return stop(solved, work);
+      next[index] = solved.value;
+    }
+    const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+      ...from,
+      corrections: [...start.corrections, ...correctionsOf(next)],
+    });
+    if (!played.success) return stop(played, next[0]!);
+    works = next;
+    movement = played.value;
+  }
+}
+
+/** From where the work on the spans of a step sets off. */
+interface IFrom {
+  /** How often a span may still grow after it was chosen first. */
+  readonly growths: number;
+
+  /** Larger spans that earlier rounds of the step have found. */
+  readonly known: readonly IAutoMovieResolvedSpan[];
+}
+
+function correctionsOf(
+  works: readonly ISpanWork[],
+): readonly IAutoMovieResolvedPieces[] {
+  return works.flatMap(({ corrections }) => corrections);
+}

@@ -2,12 +2,12 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsMovementJoining,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 import type { IFinished } from "./IFinished";
-import type { IMovement } from "./IMovement";
-import type { ITimed } from "./ITimed";
-import { cutPieces } from "./cutPieces";
-import { followPieces } from "./followPieces";
 
 /**
  * Put the movement of a leg behind the one that was finished before it.
@@ -22,7 +22,7 @@ import { followPieces } from "./followPieces";
 export function joinFinished(props: {
   readonly front: IFinished;
   readonly behind: IFinished;
-  readonly timed: Pick<ITimed, "staging" | "reads">;
+  readonly timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "reads">;
   readonly bodies: ReadonlySet<number>;
   readonly second: number;
 }): IFinished {
@@ -47,13 +47,13 @@ export function joinFinished(props: {
     told: [...front.told, ...behind.told],
   };
 
-  function joinMovement(): IMovement {
-    const [before, after]: readonly [IMovement, IMovement] = [
+  function joinMovement(): AutoMovieKinematicsStepPlaying.IMovement {
+    const [before, after]: readonly [AutoMovieKinematicsStepPlaying.IMovement, AutoMovieKinematicsStepPlaying.IMovement] = [
       front.movement,
       behind.movement,
     ];
     const moves = (
-      one: { readonly targets: IMovement["moved"][number]["targets"] },
+      one: { readonly targets: AutoMovieKinematicsStepPlaying.IMovement["moved"][number]["targets"] },
     ): readonly string[] =>
       one.targets.map(({ statement, target }) => `${statement}/${target}`);
     const anew: ReadonlySet<string> = new Set(after.moved.flatMap(moves));
@@ -78,7 +78,7 @@ export function joinFinished(props: {
     pieces: readonly IAutoMovieResolvedPieces[],
   ): readonly IAutoMovieResolvedPieces[] {
     return pieces.flatMap((one) =>
-      shorten(one).map(({ interval }) => cutPieces(one, interval)),
+      shorten(one).map(({ interval }) => AutoMovieKinematicsMovementJoining.cut(one, interval)),
     );
   }
 
@@ -115,22 +115,22 @@ function joinEntries(
         last.body === one.body &&
         last.holder === one.holder &&
         last.interval.end === one.interval.start;
-    if (follows) joined[joined.length - 1] = followPieces(last!, one);
+    if (follows) joined[joined.length - 1] = AutoMovieKinematicsMovementJoining.follow(last!, one);
     else joined.push(one);
   }
   return joined;
 }
 
 /** Times of a root that follow each other are one, because nothing takes it over between them. */
-function joinLed(led: readonly IMovement.ILed[]): readonly IMovement.ILed[] {
-  const joined: IMovement.ILed[] = [];
+function joinLed(led: readonly AutoMovieKinematicsStepPlaying.ILed[]): readonly AutoMovieKinematicsStepPlaying.ILed[] {
+  const joined: AutoMovieKinematicsStepPlaying.ILed[] = [];
   for (
     const one of
     [...led].sort(
       (a, b) => a.body - b.body || a.interval.start - b.interval.start,
     )
   ) {
-    const last: IMovement.ILed | undefined = joined.at(-1);
+    const last: AutoMovieKinematicsStepPlaying.ILed | undefined = joined.at(-1);
     if (
       last !== undefined &&
       last.body === one.body &&

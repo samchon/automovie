@@ -4,9 +4,10 @@ import type {
   IAutoMovieCompilerRecords,
   IAutoMovieResolvedRig,
 } from "@automovie/interface";
-import { AutoMovieKinematicsSurfacePreparing } from "@automovie/kinematics";
-
-import type { IPasses } from "./IPasses";
+import {
+  type AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsSurfacePreparing,
+} from "@automovie/kinematics";
 
 /**
  * Keep the prepared solids of each rig in the session, and let bodies ask for them.
@@ -17,7 +18,7 @@ import type { IPasses } from "./IPasses";
  */
 export function registerSurfaces(
   records: IAutoMovieCompilerRecords,
-): (context: IAutoMovieCompilerQueryContext) => IPasses["prepareSurfaces"] {
+): (context: IAutoMovieCompilerQueryContext) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
   const keep = <Value>(
     name: string,
     prepare: (rig: IAutoMovieResolvedRig) => Value,

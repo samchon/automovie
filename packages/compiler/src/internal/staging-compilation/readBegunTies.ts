@@ -3,11 +3,10 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
-
-import type { ILegTies } from "./ILegTies";
-import { carryBodyTies } from "./carryBodyTies";
-import { coordinatesAt } from "./coordinatesAt";
-import { missesOf } from "./missesOf";
+import {
+  type AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsTieCarrying,
+} from "@automovie/kinematics";
 
 type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;
 
@@ -26,11 +25,11 @@ type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;
 export function readBegunTies(props: {
   readonly staging: Pick<IAutoMovieResolvedStaging, "staging" | "bodies">;
   readonly seconds: Float64Array;
-  readonly ties: ILegTies;
+  readonly ties: AutoMovieKinematicsStepPlaying.ILegTies;
   readonly motion: () => IAutoMovieStagedMotion | null;
   readonly from: number;
   readonly until: number;
-}): ILegTies | null {
+}): AutoMovieKinematicsStepPlaying.ILegTies | null {
   const { staging: { staging, bodies }, seconds, ties, from, until } = props;
   if (ties.isRead) return null;
   const states: Map<string, readonly ITieState[]> = new Map(ties.states);
@@ -45,14 +44,14 @@ export function readBegunTies(props: {
       continue;
     const motion: IAutoMovieStagedMotion | null = props.motion();
     if (motion === null) return null;
-    const read: readonly ITieState[] = carryBodyTies(
+    const read: readonly ITieState[] = AutoMovieKinematicsTieCarrying.carry(
       body,
       null,
-      coordinatesAt(motion, number, begin, "right"),
+      AutoMovieKinematicsTieCarrying.valuesAt(motion, number, begin, "right"),
       staging.tolerance,
     );
     states.set(body.id, read);
-    const miss: number = Math.min(...missesOf(body.rig, staging.tolerance));
+    const miss: number = Math.min(...AutoMovieKinematicsTieCarrying.missesOf(body.rig, staging.tolerance));
     const isNear = (one: number, other: number): boolean =>
       Math.abs(one - other) <= miss;
     isOther ||= read.some(({ engaged, at, caught }, index) => {

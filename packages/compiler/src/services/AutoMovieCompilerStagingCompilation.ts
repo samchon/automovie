@@ -11,11 +11,13 @@ import type {
   IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsLoadReading } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsLoadReading,
+  AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 import { compileStaging } from "../internal/staging-compilation/compileStaging";
 import { registerPasses } from "../internal/staging-compilation/registerPasses";
-import { tellWork } from "../internal/staging-compilation/tellWork";
 
 /** Join all parts of the engine to the compilation of a staging. */
 export namespace AutoMovieCompilerStagingCompilation {
@@ -147,7 +149,7 @@ export namespace AutoMovieCompilerStagingCompilation {
       context: IAutoMovieCompilerQueryContext,
       { staging, continues }: IRequest,
     ): ReturnType<typeof compileStaging> =>
-      tellWork(staging.id, "compile", null, () =>
+      AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () =>
         compileStaging({
           passes: passes(context),
           staging,

@@ -32,6 +32,7 @@ import {
   AutoMovieKinematicsStagingReading,
   AutoMovieKinematicsStagingReporting,
   AutoMovieKinematicsStatementReads,
+  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
@@ -42,7 +43,6 @@ import {
   AutoMoviePhysicsWaySearch,
 } from "@automovie/physics";
 
-import type { IPasses } from "./IPasses";
 import { registerSurfaces } from "./registerSurfaces";
 
 /**
@@ -55,7 +55,7 @@ import { registerSurfaces } from "./registerSurfaces";
  */
 export function registerPasses(
   records: IAutoMovieCompilerRecords,
-): (context: IAutoMovieCompilerQueryContext) => IPasses {
+): (context: IAutoMovieCompilerQueryContext) => AutoMovieKinematicsStepPlaying.IPasses {
   const surfaces: ReturnType<typeof registerSurfaces> = registerSurfaces(records);
   const keep = <Props, Value, Fallback>(
     name: string,

@@ -1,11 +1,11 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
-import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  AutoMovieKinematicsStagingReading,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 import type { ILegPlayed } from "./ILegPlayed";
-import type { IPasses } from "./IPasses";
-import type { ITimed } from "./ITimed";
-import type { ITold } from "./ITold";
-import { locateStatement } from "./locateStatement";
 
 /**
  * Tell of which second and of which bodies the findings of a leg speak, and lead each to its place in
@@ -19,15 +19,15 @@ import { locateStatement } from "./locateStatement";
  */
 export function placeTold(
   staging: IAutoMovieResolvedStaging,
-  { reads, schedule: { seconds }, staging: played }: Pick<ITimed, "reads" | "schedule" | "staging">,
+  { reads, schedule: { seconds }, staging: played }: Pick<AutoMovieKinematicsStepPlaying.ITimed, "reads" | "schedule" | "staging">,
   told: readonly ILegPlayed.IRemark[],
-): readonly ITold[] {
+): readonly AutoMovieKinematicsStepPlaying.ITold[] {
   const places: readonly (readonly (string | number)[])[] = staging.statements.map(
-    ({ address }) => locateStatement(staging.staging.statements, address),
+    ({ address }) => AutoMovieKinematicsFindingPlacing.locateStatement(staging.staging.statements, address),
   );
   return told.map(({ finding, second }) => {
     const { segments } = finding;
-    const placed: IPasses.IFinding = {
+    const placed: AutoMovieKinematicsStepPlaying.IFinding = {
       ...finding,
       segments: AutoMovieKinematicsStagingReading.locate({ staging, segments }),
     };

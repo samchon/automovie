@@ -1,18 +1,20 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
+import { AutoMovieKinematicsTouchFinding } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
-import type { IFoundTouch } from "./IFoundTouch";
 import { carryTouches } from "./carryTouches";
-import { keepTouches } from "./keepTouches";
 
 const on = (body: number): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link: 0, site: -1, transform: TRIAL_ORIGIN });
-const touch = (second: number, more: Partial<IFoundTouch> = {}): IFoundTouch =>
+const touch = (second: number, more: Partial<AutoMovieKinematicsTouchFinding.IFoundTouch> = {}): AutoMovieKinematicsTouchFinding.IFoundTouch =>
   ({ meeting: "meets", moment: null, second, until: null, a: on(0), b: on(1), ...more });
 /** What stays when the third moment goes from one second to another. */
-const kept = (touches: readonly IFoundTouch[], from: number, to: number): readonly IFoundTouch[] =>
-  keepTouches({ touches, before: Float64Array.of(0, 4, from, 9), after: Float64Array.of(0, 4, to), count: 3, tolerance: 0.001 });
+const kept = (touches: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[], from: number, to: number): readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] =>
+  AutoMovieKinematicsTouchFinding.keep({ touches, before: Float64Array.of(0, 4, from, 9), after: Float64Array.of(0, 4, to), count: 3, tolerance: 0.001 });
 
 describe("Touches from one plan to the next", (): void => {
   test("while the declared moments stand, all of them stay", (): void => {

@@ -3,12 +3,12 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
-
-import type { ITimed } from "./ITimed";
-import { addressKey } from "./addressKey";
-import { cutCurve } from "./cutCurve";
-import { isSameFrame } from "./isSameFrame";
+import {
+  type AutoMovieKinematicsFrameReading,
+  AutoMovieKinematicsMovementJoining,
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 /**
  * Find the statements that read a frame of another movement where that has changed behind a second.
@@ -26,10 +26,10 @@ export function movedTracks(
 ): readonly number[] {
   if (after.tracks.length === 0) return [];
   const old: ReadonlyMap<string, IAutoMovieResolvedStatement> = new Map(
-    before.staging.statements.map((one) => [addressKey(one.address), one]),
+    before.staging.statements.map((one) => [AutoMovieKinematicsStagingNaming.nameAddress(one.address), one]),
   );
   return after.staging.statements.flatMap(({ address, frames }, number) => {
-    const earlier: readonly (Track | null)[] = (old.get(addressKey(address))?.frames ?? []).flatMap(
+    const earlier: readonly (Track | null)[] = (old.get(AutoMovieKinematicsStagingNaming.nameAddress(address))?.frames ?? []).flatMap(
       (frame) => tracksOf(before.tracks, frame),
     );
     const later: readonly (Track | null)[] = frames.flatMap((frame) =>
@@ -43,7 +43,7 @@ export function movedTracks(
 }
 type Track = AutoMovieKinematicsFrameReading.ITrack;
 
-type Plan = Pick<ITimed, "staging" | "tracks">;
+type Plan = Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "tracks">;
 
 /** The track of every frame of another movement within a frame, in one order. */
 function tracksOf(
@@ -53,7 +53,7 @@ function tracksOf(
   if (frame.type !== "derived") return [];
   if (frame.rule.type !== "base")
     return frame.of.flatMap((one) => tracksOf(tracks, one));
-  return [tracks.find((one) => isSameFrame(one.frame, frame)) ?? null];
+  return [tracks.find((one) => AutoMovieKinematicsMovementJoining.isSameFrame(one.frame, frame)) ?? null];
 }
 
 function isSameBehind(
@@ -70,8 +70,8 @@ function isSameBehind(
     b: IAutoMovieStagedCurve,
   ): boolean => {
     const [one, other] = [
-      cutCurve(a, start, after.interval.end),
-      cutCurve(b, start, after.interval.end),
+      AutoMovieKinematicsMovementJoining.cutCurve(a, start, after.interval.end),
+      AutoMovieKinematicsMovementJoining.cutCurve(b, start, after.interval.end),
     ];
     return isEqual(one.times, other.times) &&
       isEqual(one.coefficients, other.coefficients);

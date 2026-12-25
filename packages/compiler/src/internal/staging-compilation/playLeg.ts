@@ -2,30 +2,19 @@ import type {
   IAutoMovieStagingReportRound,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  type AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsMovementWriting,
+  AutoMovieKinematicsStagingOpening,
+  AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsTimeSetting,
+  AutoMovieKinematicsTouchFinding,
+  AutoMovieKinematicsWayLaying,
+} from "@automovie/kinematics";
 
-import type { IFoundTouch } from "./IFoundTouch";
-import type { ILegAsked } from "./ILegAsked";
 import type { ILegPlayed } from "./ILegPlayed";
-import type { ILegRead } from "./ILegRead";
-import type { ILooseRun } from "./ILooseRun";
-import type { IPassState } from "./IPassState";
-import type { IPasses } from "./IPasses";
-import type { IRetimed } from "./IRetimed";
-import type { ITimed } from "./ITimed";
-import type { IWay } from "./IWay";
-import { TOUCHES_OF_BODY } from "./TOUCHES_OF_BODY";
-import { countTouches } from "./countTouches";
-import { findTouches } from "./findTouches";
-import { findingsOf } from "./findingsOf";
 import { finishedSeconds } from "./finishedSeconds";
-import { keepTouches } from "./keepTouches";
-import { layTouches } from "./layTouches";
-import { layWays } from "./layWays";
-import { playSteps } from "./playSteps";
-import { setTimes } from "./setTimes";
-import { silenceReading } from "./silenceReading";
-import { withoutTouches } from "./withoutTouches";
-import { writeMovement } from "./writeMovement";
 
 /**
  * Play a staging from the begin of a leg to its end, as if nothing undecided came.
@@ -39,21 +28,21 @@ import { writeMovement } from "./writeMovement";
  * the leg is played again with the touches that it has shown, one round for each. A touch that its round
  * has moved is told and not chased.
  */
-export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
+export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
   const { leg } = asked;
   let told: ILegPlayed.IRemark[] = [];
-  const tell: IPasses["tell"] = (finding, second) => {
+  const tell: AutoMovieKinematicsStepPlaying.IPasses["tell"] = (finding, second) => {
     told.push({ finding, second: second ?? null });
   };
-  const passes: IPasses = { ...asked.passes, tell };
-  const found: ReturnType<typeof layWays> = layWays({
+  const passes: AutoMovieKinematicsStepPlaying.IPasses = { ...asked.passes, tell };
+  const found: ReturnType<typeof AutoMovieKinematicsWayLaying.lay> = AutoMovieKinematicsWayLaying.lay({
     passes,
     staging: asked.staging,
     reads: asked.reads,
   });
-  findingsOf(found).forEach((finding) => passes.tell(finding));
-  const ways: readonly IWay[] = found.value;
-  const { staging, reads }: ILegRead = silenceReading(
+  AutoMovieKinematicsFindingPlacing.read(found).forEach((finding) => passes.tell(finding));
+  const ways: readonly AutoMovieKinematicsWayLaying.IWay[] = found.value;
+  const { staging, reads }: AutoMovieKinematicsStepPlaying.ILegRead = AutoMovieKinematicsStagingOpening.silence(
     passes,
     asked,
     new Set(
@@ -69,8 +58,8 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
   const laid: readonly ILegPlayed.IRemark[] = told;
 
   /** Set the times. What the steps tell afterwards is kept with its second, beside what the plan has told. */
-  const solve = (state: IPassState): IAutoMovieStagingResult<ITimed> => {
-    const touched: ReturnType<typeof layTouches> = layTouches({
+  const solve = (state: AutoMovieKinematicsStepPlaying.IPassState): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> => {
+    const touched: ReturnType<typeof AutoMovieKinematicsTouchFinding.lay> = AutoMovieKinematicsTouchFinding.lay({
       passes,
       staging,
       reads,
@@ -79,7 +68,7 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
     });
     if (!touched.success) return touched;
     const { touches, ...rest } = touched.value;
-    const timed: IAutoMovieStagingResult<ITimed> = setTimes({
+    const timed: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = AutoMovieKinematicsTimeSetting.set({
       passes,
       ...rest,
       ways,
@@ -100,16 +89,16 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
 
   /** Set the times of another state without the touches that these times lead elsewhere. */
   const renew = (
-    before: ITimed,
-    next: IPassState,
-  ): IAutoMovieStagingResult<Omit<IRetimed, "type">> => {
-    let state: IPassState = next;
+    before: AutoMovieKinematicsStepPlaying.ITimed,
+    next: AutoMovieKinematicsStepPlaying.IPassState,
+  ): IAutoMovieStagingResult<Omit<AutoMovieKinematicsStepPlaying.IRetimed, "type">> => {
+    let state: AutoMovieKinematicsStepPlaying.IPassState = next;
     // Each turn leaves out a touch or the end of one, so there are no more of them than of these.
     for (;;) {
-      const timed: IAutoMovieStagingResult<ITimed> = solve(state);
+      const timed: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(state);
       if (!timed.success) return timed;
-      const known: readonly IFoundTouch[] = state.touches ?? [];
-      const touches: readonly IFoundTouch[] = keepTouches({
+      const known: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = state.touches ?? [];
+      const touches: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = AutoMovieKinematicsTouchFinding.keep({
         touches: known,
         before: before.schedule.seconds,
         after: timed.value.schedule.seconds,
@@ -118,13 +107,13 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
       });
       if (touches === known)
         return { success: true, value: { timed: timed.value, state } };
-      const left: ReadonlySet<IFoundTouch["a"]> = new Set(
+      const left: ReadonlySet<AutoMovieKinematicsTouchFinding.IFoundTouch["a"]> = new Set(
         touches.map(({ a }) => a),
       );
       state = {
-        ...withoutTouches(state, staging),
+        ...AutoMovieKinematicsTouchFinding.drop(state, staging),
         touches,
-        counts: countTouches(
+        counts: AutoMovieKinematicsTouchFinding.count(
           state.counts,
           known.filter(({ a }) => !left.has(a)),
           -1,
@@ -133,20 +122,20 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
     }
   };
 
-  let state: IPassState = asked.state;
-  const first: IAutoMovieStagingResult<ITimed> = solve(state);
+  let state: AutoMovieKinematicsStepPlaying.IPassState = asked.state;
+  const first: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(state);
   if (!first.success) return first;
-  let timed: ITimed = first.value;
+  let timed: AutoMovieKinematicsStepPlaying.ITimed = first.value;
   for (;;) {
     told = [];
-    const one: ReturnType<typeof playSteps> = playSteps(
+    const one: ReturnType<typeof AutoMovieKinematicsStepPlaying.play> = AutoMovieKinematicsStepPlaying.play(
       timed,
       state,
       solve,
       asked,
     );
     if (one.type !== "played") {
-      const next: IPassState = one.state;
+      const next: AutoMovieKinematicsStepPlaying.IPassState = one.state;
       if ((next.touches ?? []).length === 0) ({ timed, state } = one);
       else {
         // Other seconds are another movement, whose touches count anew. Such rounds are counted themselves.
@@ -160,10 +149,10 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
       continue;
     }
     const { distances, ...played } = one;
-    const runs: readonly ILooseRun[] = played.loose.flatMap(
+    const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = played.loose.flatMap(
       (course) => course.runs,
     );
-    const met: ReturnType<typeof findTouches> = findTouches(played.timed, {
+    const met: ReturnType<typeof AutoMovieKinematicsTouchFinding.find> = AutoMovieKinematicsTouchFinding.find(played.timed, {
       pieces: played.movement.pieces,
       measured: distances.measured,
       touches: state.touches ?? [],
@@ -175,14 +164,14 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
           (second) => Math.min(second, end),
         );
       },
-      write: () => writeMovement(played.timed, played.movement, { name: null, loose: runs }).value,
+      write: () => AutoMovieKinematicsMovementWriting.write(played.timed, played.movement, { name: null, loose: runs }).value,
     });
     const rounds: number = state.counts.get(TOUCHES) ?? 0;
     const isEnded: boolean = rounds >=
-      TOUCHES_OF_BODY * staging.bodies.length;
+      AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY * staging.bodies.length;
     if (met.next !== null && !isEnded) {
       const next: ReturnType<typeof renew> = renew(timed, {
-        ...withoutTouches(state, staging),
+        ...AutoMovieKinematicsTouchFinding.drop(state, staging),
         touches: met.next.touches,
         counts: new Map([...met.next.counts, [TOUCHES, rounds + 1]]),
       });

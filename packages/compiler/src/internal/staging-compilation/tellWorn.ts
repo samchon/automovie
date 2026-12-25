@@ -7,11 +7,11 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
-
-import type { IDrawn } from "./IDrawn";
-import type { IPasses } from "./IPasses";
-import { moverOfLoose } from "./moverOfLoose";
-import { stagingFinding } from "./stagingFinding";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  AutoMovieKinematicsLooseStopping,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 /**
  * Tell which dressings stand as bodies of their own while their wearer moves.
@@ -26,9 +26,9 @@ import { stagingFinding } from "./stagingFinding";
  */
 export function tellWorn(
   bodies: readonly IAutoMovieStagingBody[],
-  { compilation: { motion }, timed }: Pick<IDrawn, "compilation" | "timed">,
+  { compilation: { motion }, timed }: Pick<AutoMovieKinematicsStepPlaying.IDrawn, "compilation" | "timed">,
   isWornBy: (dressing: IReference, body: IReference) => boolean,
-): readonly IPasses.IFinding[] {
+): readonly AutoMovieKinematicsStepPlaying.IFinding[] {
   // Without times every body only stands.
   if (timed === undefined) return [];
   const drawn: ReadonlyMap<string, IDrawnBody> = new Map(
@@ -38,15 +38,15 @@ export function tellWorn(
       return reference === null || body === -1 ? [] : [[id, { number, body, reference }] as const];
     }),
   );
-  return [...drawn].flatMap(([id, { number, body, reference }]): readonly IPasses.IFinding[] => {
+  return [...drawn].flatMap(([id, { number, body, reference }]): readonly AutoMovieKinematicsStepPlaying.IFinding[] => {
     const stiff: readonly IAutoMovieRigLoose[] = (timed.staging.bodies[number]!.rig.rig.loose ?? []).filter(
-      (part, loose) => part.type !== "joints" && moverOfLoose(timed, { body: number, link: null, loose }) === "lag",
+      (part, loose) => part.type !== "joints" && AutoMovieKinematicsLooseStopping.moverOf(timed, { body: number, link: null, loose }) === "lag",
     );
     if (stiff.length === 0) return [];
     const wearer = [...drawn].find(([, one]) => one.body !== body && isWornBy(reference, one.reference));
     if (wearer === undefined || !leaves(motion, wearer[1].body, motion.bodies[body]!)) return [];
     const names: string = stiff.map((part) => `"${part.id}"`).join(", ");
-    return [stagingFinding({
+    return [AutoMovieKinematicsFindingPlacing.write({
       kind: "uncalculated",
       severity: "warning",
       segments: ["bodies", number, "simulates"],

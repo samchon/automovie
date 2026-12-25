@@ -5,20 +5,18 @@ import type {
 } from "@automovie/interface";
 import type {
   AutoMovieKinematicsBaseChecking,
+  AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsStagingReporting,
+  AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
-
-import type { ILooseCourse } from "./ILooseCourse";
-import type { IMovement } from "./IMovement";
-import type { ITold } from "./ITold";
 
 /** A movement that legs of a staging have given, with what is to be said about how it came about. */
 export interface IFinished {
   /** The movement from the begin of the staging on. */
-  readonly movement: IMovement;
+  readonly movement: AutoMovieKinematicsStepPlaying.IMovement;
 
   /** What moved by itself. */
-  readonly loose: readonly ILooseCourse[];
+  readonly loose: readonly AutoMovieKinematicsLooseStopping.ILooseCourse[];
 
   /** What stood against a statement where a pose was solved or a mass was moved. */
   readonly held: readonly IAutoMovieStagingHeld[];
@@ -39,5 +37,5 @@ export interface IFinished {
   readonly violations: readonly IAutoMovieResolvedViolation[];
 
   /** What was told, at its places in the declaration. */
-  readonly told: readonly ITold[];
+  readonly told: readonly AutoMovieKinematicsStepPlaying.ITold[];
 }

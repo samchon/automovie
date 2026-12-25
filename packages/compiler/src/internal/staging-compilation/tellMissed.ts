@@ -8,9 +8,7 @@ import type {
   IAutoMovieStagingOutcome,
   IAutoMovieStagingReport,
 } from "@automovie/interface";
-
-import { locateStatement } from "./locateStatement";
-import { stagingFinding } from "./stagingFinding";
+import { AutoMovieKinematicsFindingPlacing } from "@automovie/kinematics";
 
 /**
  * Name everything that the played motion does not reach.
@@ -48,7 +46,7 @@ export function tellMissed(props: {
 
   staging.statements.forEach(({ statement, address }, number) => {
     const isDemand: boolean = (statement.type === "goal" || statement.type === "condition") && statement.required === true;
-    const at: readonly (string | number)[] = locateStatement(
+    const at: readonly (string | number)[] = AutoMovieKinematicsFindingPlacing.locateStatement(
       staging.staging.statements,
       address,
     );
@@ -104,7 +102,7 @@ function tellPlace(
   return Array.from(worst.values(), (
     { outcome, part, interval, worst: second },
   ) =>
-    stagingFinding({
+    AutoMovieKinematicsFindingPlacing.write({
       kind: kindOf(outcome),
       severity: isDemand ? "error" : "warning",
       segments,

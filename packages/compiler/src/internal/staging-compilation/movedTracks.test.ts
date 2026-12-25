@@ -2,7 +2,10 @@ import type {
   IAutoMovieResolvedFrameDerived,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsFrameReading,
+  AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,11 +13,10 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { createDrive } from "../test/trial/createDrive";
 import { momentAt } from "../test/trial/momentAt";
 import { timeStaging } from "../test/trial/timeStaging";
-import type { ITimed } from "./ITimed";
 import { movedTracks } from "./movedTracks";
 
 type Track = AutoMovieKinematicsFrameReading.ITrack;
-type Plan = Pick<ITimed, "staging" | "tracks">;
+type Plan = Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "tracks">;
 
 /** Where a body would be by its base alone. Each call makes another object, as each statement has. */
 const based = (body: number): IAutoMovieResolvedFrameDerived => ({

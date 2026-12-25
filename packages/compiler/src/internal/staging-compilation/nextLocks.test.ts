@@ -2,6 +2,10 @@ import type {
   IAutoMovieStaging,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -14,10 +18,7 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import type { ILeg } from "./ILeg";
-import { addressKey } from "./addressKey";
 import { markLocks } from "./markLocks";
-import { momentKeys } from "./momentKeys";
 import { nextLocks } from "./nextLocks";
 
 /** A hinge of an arm is locked while a cart, which drives 4 m in 4 s, is beyond the middle of its way. */
@@ -31,9 +32,9 @@ const LOCK: IAutoMovieStagingStatement = {
 };
 const drive: IAutoMovieStaging = createDrive([LOCK]);
 const played = playFirstLeg({ ...drive, bodies: [...drive.bodies, placeBody("arm", createReachRig("arm", ["y", "y"], 1, 0), {}, true)] });
-const lock: string = addressKey(played.staging.statements.at(-1)!.address);
-const change = (second: number, holds: boolean, stays: boolean = false): ILeg["locks"][number] => ({ lock, second, holds, stays });
-const ask = (second: number, finished: number, locks: ILeg["locks"]) =>
+const lock: string = AutoMovieKinematicsStagingNaming.nameAddress(played.staging.statements.at(-1)!.address);
+const change = (second: number, holds: boolean, stays: boolean = false): AutoMovieKinematicsStepPlaying.ILeg["locks"][number] => ({ lock, second, holds, stays });
+const ask = (second: number, finished: number, locks: AutoMovieKinematicsStepPlaying.ILeg["locks"]) =>
   nextLocks({ ...played, motion: () => played.motion, leg: { second, locks }, finished: Float64Array.from(played.staging.bodies, () => finished) });
 
 describe("A lock that holds only while something is true", (): void => {
@@ -51,7 +52,7 @@ describe("A lock that holds only while something is true", (): void => {
   });
 
   test("one that changes two times in a row at once holds from there on, and that is told", (): void => {
-    const before: ILeg["locks"] = [change(3, true), change(3, false)];
+    const before: AutoMovieKinematicsStepPlaying.ILeg["locks"] = [change(3, true), change(3, false)];
     const { changes, findings } = ask(3, 4, before);
     assert.deepEqual(changes, [change(3, true, true)]);
     assert.deepEqual(findings.map(({ finding: { kind, segments } }) => [kind, segments]), [["undecided", ["statements", 4, "while"]]]);
@@ -59,10 +60,10 @@ describe("A lock that holds only while something is true", (): void => {
   });
 
   test("each change is a moment that has passed, with a name of its own", (): void => {
-    const begin: string = momentKeys(played.staging)[0]!;
-    const leg: ILeg = { second: 2, by: null, decided: [], passed: new Map([[begin, 0]]), curved: new Map(), locks: [change(1, true), change(2, false)] };
+    const begin: string = AutoMovieKinematicsStagingNaming.nameMoments(played.staging)[0]!;
+    const leg: AutoMovieKinematicsStepPlaying.ILeg = { second: 2, by: null, decided: [], passed: new Map([[begin, 0]]), curved: new Map(), locks: [change(1, true), change(2, false)] };
     const marked = markLocks(played.staging, leg);
-    const keys = momentKeys(marked.staging);
+    const keys = AutoMovieKinematicsStagingNaming.nameMoments(marked.staging);
     assert.equal(marked.staging.moments.length, played.staging.moments.length + 2);
     assert.equal(new Set(keys).size, keys.length);
     assert.deepEqual(keys.slice(-2).map((key) => marked.leg.passed.get(key)), [1, 2]);

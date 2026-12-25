@@ -4,6 +4,10 @@ import type {
   IAutoMovieStagingGoal,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsMovementJoining,
+  AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -14,11 +18,7 @@ import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { timeStaging } from "../test/trial/timeStaging";
-import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
-import type { IMovement } from "./IMovement";
-import type { ITimed } from "./ITimed";
 import { changedBodies } from "./changedBodies";
-import { finishMovement } from "./finishMovement";
 
 /** The box goes to a place in a frame after two seconds. */
 const reaches = (x: number, within: IAutoMovieFrameReference = TRIAL_WORLD): IAutoMovieStagingGoal => {
@@ -27,7 +27,7 @@ const reaches = (x: number, within: IAutoMovieFrameReference = TRIAL_WORLD): IAu
 };
 
 /** The drive with some statements, where the cart ends as many metres along its way. */
-const play = (statements: readonly IAutoMovieStagingStatement[], metres: number = 4): ITimed => {
+const play = (statements: readonly IAutoMovieStagingStatement[], metres: number = 4): AutoMovieKinematicsStepPlaying.ITimed => {
   const drive = createDrive(statements);
   return timeStaging({
     ...drive,
@@ -38,7 +38,7 @@ const play = (statements: readonly IAutoMovieStagingStatement[], metres: number 
     ),
   });
 };
-const changed = (before: ITimed, after: ITimed, second: number, tracked: readonly number[] = []): readonly string[] =>
+const changed = (before: AutoMovieKinematicsStepPlaying.ITimed, after: AutoMovieKinematicsStepPlaying.ITimed, second: number, tracked: readonly number[] = []): readonly string[] =>
   [...changedBodies({ before, after, second, tracked })].sort();
 
 describe("The bodies that a decision concerns", (): void => {
@@ -86,15 +86,15 @@ describe("The movement that is finished at a second", (): void => {
   });
   const all: readonly IAutoMovieResolvedPieces[] = [pieces(0, 0, 1), pieces(0, 1, 3), pieces(0, 3, 4), pieces(1, 0, 4)];
   const mass = { phase: 0, mass: 1, centre: { kind: "place", width: 3, times: Float64Array.of(0, 4), coefficients: new Float64Array(12) }, load: null } as const;
-  const movement: IMovement = {
+  const movement: AutoMovieKinematicsStepPlaying.IMovement = {
     stated: all, corrections: all, raised: all, moved: [], pieces: all, led: [{ body: 0, interval: { start: 0, end: 4 } }, { body: 1, interval: { start: 0, end: 4 } }],
     masses: [{ ...mass, bodies: Int32Array.of(0, 1), interval: { start: 1, end: 4 } }, { ...mass, bodies: Int32Array.of(1), interval: { start: 0, end: 4 } }],
     added: { statements: [], seconds: new Float64Array(0), below: [], follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] },
-    taken: [{ body: 0, coordinate: 0, second: 1 }, { body: 0, coordinate: 0, second: 3 }, { body: 1, coordinate: 0, second: 3 }], slips: [], runs: [], outside: EMPTY_OUTSIDE,
+    taken: [{ body: 0, coordinate: 0, second: 1 }, { body: 0, coordinate: 0, second: 3 }, { body: 1, coordinate: 0, second: 3 }], slips: [], runs: [], outside: AutoMovieKinematicsMovementJoining.EMPTY_OUTSIDE,
   };
 
   test("each layer of the bodies ends there without another value, and the others go on", (): void => {
-    const finished = finishMovement(movement, new Set([0]), 2);
+    const finished = AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 2);
     for (const layer of [finished.stated, finished.corrections, finished.raised, finished.pieces]) {
       assert.deepEqual(layer.map(({ body, interval }) => [body, interval.start, interval.end]), [[0, 0, 1], [0, 1, 2], [1, 0, 4]]);
       assert.deepEqual([layer[0], layer[2]], [all[0], all[3]]);
@@ -107,6 +107,6 @@ describe("The movement that is finished at a second", (): void => {
   });
 
   test("a leg without length keeps nothing of them", (): void => {
-    assert.deepEqual(finishMovement(movement, new Set([0]), 0).pieces, [all[3]]);
+    assert.deepEqual(AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 0).pieces, [all[3]]);
   });
 });

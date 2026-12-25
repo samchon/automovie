@@ -6,10 +6,13 @@ import type {
   IAutoMovieStagingPredicate,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMovementJoining } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { playInLegs } from "../test/playInLegs";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createDrive } from "../test/trial/createDrive";
@@ -17,9 +20,6 @@ import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
-import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
-import { cutPieces } from "./cutPieces";
 
 type Played = ReturnType<typeof playInLegs>;
 
@@ -56,7 +56,7 @@ const entriesOf = (played: Played, body: string): readonly IAutoMovieResolvedPie
 const upTo = (played: Played, body: string, second: number): readonly IAutoMovieResolvedPieces[] =>
   entriesOf(played, body)
     .filter(({ interval }) => interval.start < second)
-    .map((one) => cutPieces(one, { start: one.interval.start, end: Math.min(one.interval.end, second) }));
+    .map((one) => AutoMovieKinematicsMovementJoining.cut(one, { start: one.interval.start, end: Math.min(one.interval.end, second) }));
 
 /** Metres along X at which a body is. */
 const readX = (played: Played, body: string, second: number): number => {

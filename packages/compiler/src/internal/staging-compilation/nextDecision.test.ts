@@ -1,17 +1,22 @@
-import type { IAutoMovieStagingPredicate, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieStagingPredicate,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { playFirstLeg } from "../test/playFirstLeg";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
-import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
-import type { IDecision } from "./IDecision";
 import { decideAt } from "./decideAt";
-import { momentKeys } from "./momentKeys";
 import { nextDecision } from "./nextDecision";
 
 /** The cart has come as many metres along its way. */
@@ -37,7 +42,7 @@ const chooses = (at: string, metres: number): IAutoMovieStagingStatement => ({
 const ask = (statements: readonly IAutoMovieStagingStatement[], from: number = 0, finished: number = 4, passed: readonly string[] = []) => {
   const leg = playFirstLeg(createDrive(statements));
   const { staging, timed, motion } = leg;
-  const keys = momentKeys(staging);
+  const keys = AutoMovieKinematicsStagingNaming.nameMoments(staging);
   const numberOf = (id: string): number => staging.statements.find(({ address }) => address.path.at(-1) === id)!.from;
   const answer = nextDecision({
     staging, timed, motion: () => motion, cut: null, finished: Float64Array.from(staging.bodies, () => finished),
@@ -80,7 +85,7 @@ describe("The end of a leg", (): void => {
     const statements = [momentAt("late", 3), chooses("late", 3.95), comes("half way", 2)];
     assert.equal(ask(statements).answer.value?.moments[0]?.type, "event");
     const { answer, staging } = ask(statements, 2.5, 4, ["half way"]);
-    const value: IDecision = { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] };
+    const value: AutoMovieKinematicsStepPlaying.IDecision = { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] };
     assert.deepEqual(answer.value, value);
   });
 });

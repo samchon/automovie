@@ -3,8 +3,7 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagedState,
 } from "@automovie/interface";
-
-import { startFromState } from "./startFromState";
+import { AutoMovieKinematicsStagingOpening } from "@automovie/kinematics";
 
 /**
  * Let a staging go on from the state of an earlier motion.
@@ -27,7 +26,7 @@ export function continueStaging(
     const before: IAutoMovieStagedState["bodies"][number] | undefined = state.bodies.find(
       ({ id, rig }) => id === body.id && rig.digest === body.rig.digest,
     );
-    const start: IAutoMovieResolvedBody.IStart | null = before === undefined ? null : startFromState(before);
+    const start: IAutoMovieResolvedBody.IStart | null = before === undefined ? null : AutoMovieKinematicsStagingOpening.start(before);
     if (start === null || before?.sample.type !== "present") return body;
     const { loose, looseSpeeds, cells, rest, memory, frames, velocities, parted = [], opened = [] } = before.sample;
     // Whole and without a loose part it has nothing more to go on from.

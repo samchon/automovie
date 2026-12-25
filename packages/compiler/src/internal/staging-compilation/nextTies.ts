@@ -6,14 +6,11 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
-
-import type { ILeg } from "./ILeg";
-import type { IPasses } from "./IPasses";
-import type { ITieChange } from "./ITieChange";
-import type { ITimed } from "./ITimed";
-import { coordinatesAt } from "./coordinatesAt";
-import { missesOf } from "./missesOf";
-import { stagingFinding } from "./stagingFinding";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  type AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsTieCarrying,
+} from "@automovie/kinematics";
 
 type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;
 
@@ -28,20 +25,20 @@ type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;
  */
 export function nextTies({ staging, timed, motion, leg, finished }: {
   readonly staging: Pick<IAutoMovieResolvedStaging, "staging" | "bodies">;
-  readonly timed: Pick<ITimed, "schedule">;
+  readonly timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "schedule">;
   readonly motion: () => IAutoMovieStagedMotion | null;
-  readonly leg: Pick<ILeg, "second" | "ties">;
+  readonly leg: Pick<AutoMovieKinematicsStepPlaying.ILeg, "second" | "ties">;
   readonly finished: Float64Array;
 }): INextTies {
   const { seconds } = timed.schedule;
   const { tolerance } = staging.staging;
-  const changes: ITieChange[] = [];
+  const changes: AutoMovieKinematicsTieCarrying.ITieChange[] = [];
   const findings: INextTies["findings"][number][] = [];
   if (leg.ties === undefined) return { changes, findings };
   for (const [number, { id, rig, from, to }] of staging.bodies.entries()) {
     const states: readonly ITieState[] | undefined = leg.ties.states.get(id);
     if (states === undefined) continue;
-    const own: readonly ITieChange[] = leg.ties.changes.filter(
+    const own: readonly AutoMovieKinematicsTieCarrying.ITieChange[] = leg.ties.changes.filter(
       ({ body }) => body === id,
     );
     if (own.at(-1)?.stays) continue;
@@ -55,19 +52,19 @@ export function nextTies({ staging, timed, motion, leg, finished }: {
         rig,
         states,
         (second) =>
-          coordinatesAt(
+          AutoMovieKinematicsTieCarrying.valuesAt(
             written,
             number,
             second,
             second < end ? "right" : "left",
           ),
         { start, end },
-        missesOf(rig, tolerance),
+        AutoMovieKinematicsTieCarrying.missesOf(rig, tolerance),
         tolerance.time,
       );
     if (next === null || next.second >= seconds[to]!) continue;
 
-    const [before, last]: readonly (ITieChange | undefined)[] = [
+    const [before, last]: readonly (AutoMovieKinematicsTieCarrying.ITieChange | undefined)[] = [
       own.at(-2),
       own.at(-1),
     ];
@@ -83,7 +80,7 @@ export function nextTies({ staging, timed, motion, leg, finished }: {
     if (stays)
       findings.push({
         second: next.second,
-        finding: stagingFinding({
+        finding: AutoMovieKinematicsFindingPlacing.write({
           kind: "undecided",
           segments: ["bodies", number, "rig"],
           value: [before!.second, next.second],
@@ -98,11 +95,11 @@ export function nextTies({ staging, timed, motion, leg, finished }: {
 
 /** The next change of the ties of each body. */
 interface INextTies {
-  readonly changes: readonly ITieChange[];
+  readonly changes: readonly AutoMovieKinematicsTieCarrying.ITieChange[];
 
   /** What is told of them, each with its second. */
   readonly findings: readonly {
-    readonly finding: IPasses.IFinding;
+    readonly finding: AutoMovieKinematicsStepPlaying.IFinding;
     readonly second: number;
   }[];
 }

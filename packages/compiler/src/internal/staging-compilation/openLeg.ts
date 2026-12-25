@@ -1,15 +1,14 @@
+import {
+  type AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
+
 import type { IBegunLeg } from "./IBegunLeg";
 import type { IEndedLeg } from "./IEndedLeg";
 import type { IFinished } from "./IFinished";
-import type { ILeg } from "./ILeg";
-import type { ILooseRequest } from "./ILooseRequest";
-import type { ITimed } from "./ITimed";
-import { addressKey } from "./addressKey";
-import { bodiesOfRequest } from "./bodiesOfRequest";
 import { changedBodies } from "./changedBodies";
 import { cutFinished } from "./cutFinished";
-import { looseKey } from "./looseKey";
-import { momentKeys } from "./momentKeys";
 import { movedTracks } from "./movedTracks";
 import { numbersBetween } from "./numbersBetween";
 import { renumberFinished } from "./renumberFinished";
@@ -27,9 +26,9 @@ import { renumberFinished } from "./renumberFinished";
  */
 export function openLeg(props: {
   readonly before: IEndedLeg | null;
-  readonly timed: ITimed;
-  readonly requests: readonly ILooseRequest[];
-  readonly leg: ILeg;
+  readonly timed: AutoMovieKinematicsStepPlaying.ITimed;
+  readonly requests: readonly AutoMovieKinematicsLooseStopping.ILooseRequest[];
+  readonly leg: AutoMovieKinematicsStepPlaying.ILeg;
 }): IBegunLeg {
   const { before, timed, requests, leg } = props;
   const { staging, schedule, reads } = timed;
@@ -49,7 +48,7 @@ export function openLeg(props: {
     ({ runs }) => runs.length > 0 && second < runs.at(-1)!.interval.end,
   );
   const asked = requests.filter(({ to }) => second < schedule.seconds[to]!);
-  const names: readonly string[] = asked.map((one) => looseKey(staging, one));
+  const names: readonly string[] = asked.map((one) => AutoMovieKinematicsStagingNaming.nameLoose(staging, one));
   const locks: ReadonlySet<string> = new Set(
     leg.locks.filter((one) => one.second === second).map(({ lock }) => lock),
   );
@@ -65,15 +64,15 @@ export function openLeg(props: {
       ) => idsOf(bodies)),
       ...asked.filter((_, index) => !running.some(({ members }) => members === names[index])).flatMap((
         one,
-      ) => idsOf(bodiesOfRequest(one))),
+      ) => idsOf(AutoMovieKinematicsStagingNaming.bodiesOfRequest(one))),
       ...(leg.ties?.changes ?? []).flatMap((one) => (one.second === second
         ? [one.body]
         : [])),
-      ...staging.statements.flatMap(({ address }, number) => (locks.has(addressKey(address)) ? idsOf(reads.statements[number]!.changes) : [])),
+      ...staging.statements.flatMap(({ address }, number) => (locks.has(AutoMovieKinematicsStagingNaming.nameAddress(address)) ? idsOf(reads.statements[number]!.changes) : [])),
     ],
     together: [
       ...running.map(({ bodies }) => idsOf(bodies)),
-      ...asked.map((one) => idsOf(bodiesOfRequest(one))),
+      ...asked.map((one) => idsOf(AutoMovieKinematicsStagingNaming.bodiesOfRequest(one))),
     ],
   });
   const bodies: ReadonlySet<number> = new Set(
@@ -84,7 +83,7 @@ export function openLeg(props: {
   const front: IFinished = cutFinished(finished, timed, bodies, second);
   return {
     opened: {
-      moment: leg.by === null ? 0 : momentKeys(staging).indexOf(leg.by),
+      moment: leg.by === null ? 0 : AutoMovieKinematicsStagingNaming.nameMoments(staging).indexOf(leg.by),
       bodies,
       state: before.state,
       finished: front.movement,

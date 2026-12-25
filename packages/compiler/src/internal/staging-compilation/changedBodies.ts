@@ -1,7 +1,8 @@
 import type { IAutoMovieResolvedStatement } from "@automovie/interface";
-
-import type { ITimed } from "./ITimed";
-import { addressKey } from "./addressKey";
+import {
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 /**
  * Find the bodies whose movement behind a second is another one than was planned before.
@@ -23,7 +24,7 @@ import { addressKey } from "./addressKey";
  */
 export function changedBodies(props: {
   readonly before: Plan;
-  readonly after: Plan & Pick<ITimed, "steps">;
+  readonly after: Plan & Pick<AutoMovieKinematicsStepPlaying.ITimed, "steps">;
   readonly second: number;
   readonly tracked: readonly number[];
   readonly begun?: Iterable<string>;
@@ -39,13 +40,13 @@ export function changedBodies(props: {
 
   const old: ReadonlyMap<string, number> = new Map(
     before.staging.statements.map(({ address }, number) => [
-      addressKey(address),
+      AutoMovieKinematicsStagingNaming.nameAddress(address),
       number,
     ]),
   );
   const met: Set<number> = new Set();
   for (const [number, { address }] of after.staging.statements.entries()) {
-    const earlier: number | undefined = old.get(addressKey(address));
+    const earlier: number | undefined = old.get(AutoMovieKinematicsStagingNaming.nameAddress(address));
     if (earlier !== undefined) met.add(earlier);
     if (earlier !== undefined && isSame(before, earlier, after, number))
       continue;
@@ -139,4 +140,4 @@ export function changedBodies(props: {
 }
 
 /** One plan of a staging, as far as it says what the bodies do. */
-type Plan = Pick<ITimed, "staging" | "reads" | "schedule">;
+type Plan = Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "reads" | "schedule">;

@@ -8,13 +8,11 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsConditionJudging } from "@automovie/kinematics";
-
-import type { IDecision } from "./IDecision";
-import type { IPasses } from "./IPasses";
-import type { ITimed } from "./ITimed";
-import { locateStatement } from "./locateStatement";
-import { stagingFinding } from "./stagingFinding";
+import {
+  AutoMovieKinematicsConditionJudging,
+  AutoMovieKinematicsFindingPlacing,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 /**
  * Decide the choices and the cycles whose moment has come.
@@ -31,14 +29,14 @@ import { stagingFinding } from "./stagingFinding";
  */
 export function decideAt(props: {
   readonly staging: IAutoMovieResolvedStaging;
-  readonly timed: Pick<ITimed, "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
+  readonly timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule"> & Partial<Pick<AutoMovieKinematicsStepPlaying.ITimed, "tracks">>;
   readonly motion: IAutoMovieStagedMotion;
-  readonly decision: IDecision;
+  readonly decision: AutoMovieKinematicsStepPlaying.IDecision;
 }): IAutoMovieStagingResult<readonly IAutoMovieResolvedDecision[], readonly IAutoMovieResolvedDecision[]> {
   const { staging, timed, motion, decision } = props;
   const { second } = decision;
-  const errors: IPasses.IFinding[] = [];
-  const isDecided = (kind: IDecision.Kind, number: number): boolean => decision.moments.some(
+  const errors: AutoMovieKinematicsStepPlaying.IFinding[] = [];
+  const isDecided = (kind: AutoMovieKinematicsStepPlaying.DecisionKind, number: number): boolean => decision.moments.some(
     ({ type, moment }) => type === kind && moment === number,
   );
 
@@ -78,7 +76,7 @@ export function decideAt(props: {
   function groupsOf(
     { address, when }: IAutoMovieResolvedChoice,
   ): readonly number[] {
-    const segments: readonly (string | number)[] = locateStatement(
+    const segments: readonly (string | number)[] = AutoMovieKinematicsFindingPlacing.locateStatement(
       staging.staging.statements,
       address,
     );
@@ -91,7 +89,7 @@ export function decideAt(props: {
       if (outcome !== "undecided" && outcome !== "untested") continue;
       isOpen = true;
       errors.push(
-        stagingFinding({
+        AutoMovieKinematicsFindingPlacing.write({
           kind: "undecided",
           segments: [...segments, "groups", group, "when"],
           value: second,
@@ -104,7 +102,7 @@ export function decideAt(props: {
     if (isOpen) return [];
     if (taken.length === 0)
       errors.push(
-        stagingFinding({
+        AutoMovieKinematicsFindingPlacing.write({
           kind: "missed",
           segments,
           value: second,

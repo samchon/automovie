@@ -4,22 +4,17 @@ import type {
   IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  AutoMovieKinematicsMovementWriting,
+  AutoMovieKinematicsStagingReading,
+  AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
-import type { IDrawn } from "./IDrawn";
-import type { ILegRead } from "./ILegRead";
-import type { IMovement } from "./IMovement";
-import type { IPasses } from "./IPasses";
 import type { IPlayedLegs } from "./IPlayedLegs";
-import type { ITimed } from "./ITimed";
-import { findingsOf } from "./findingsOf";
-import { measureStruts } from "./measureStruts";
 import { playLeg } from "./playLeg";
 import { playLegs } from "./playLegs";
-import { playMovement } from "./playMovement";
 import { tellMissed } from "./tellMissed";
-import { untestedReport } from "./untestedReport";
-import { writeMovement } from "./writeMovement";
 
 /**
  * Work out the movement of a staging from one decision to the next, write and judge it.
@@ -35,24 +30,24 @@ import { writeMovement } from "./writeMovement";
  *   the reading in whose places its errors speak, or `null` without one.
  */
 export function playStaging(
-  services: IPasses,
+  services: AutoMovieKinematicsStepPlaying.IPasses,
   read: (
     decided: readonly IAutoMovieResolvedDecision[],
-  ) => IAutoMovieStagingResult<ILegRead, ILegRead | null>,
-): IAutoMovieStagingResult<IDrawn, ILegRead | null> {
-  const findings: IPasses.IFinding[] = [];
-  const passes: IPasses = {
+  ) => IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ILegRead, AutoMovieKinematicsStepPlaying.ILegRead | null>,
+): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.IDrawn, AutoMovieKinematicsStepPlaying.ILegRead | null> {
+  const findings: AutoMovieKinematicsStepPlaying.IFinding[] = [];
+  const passes: AutoMovieKinematicsStepPlaying.IPasses = {
     ...services,
     tell: (finding) => findings.push(finding),
   };
-  const legs: IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> = playLegs({
+  const legs: IAutoMovieStagingResult<IPlayedLegs, AutoMovieKinematicsStepPlaying.ILegRead | null> = playLegs({
     passes,
     read,
     play: playLeg,
     write: (timed, movement, loose) =>
-      writeMovement(timed, movement, { name: timed.staging.staging.id, loose }),
+      AutoMovieKinematicsMovementWriting.write(timed, movement, { name: timed.staging.staging.id, loose }),
     draft: (timed, movement, loose, end) =>
-      writeMovement(timed, movement, {
+      AutoMovieKinematicsMovementWriting.write(timed, movement, {
         name: null,
         loose,
         ...(end === undefined ? {} : { end }),
@@ -60,9 +55,9 @@ export function playStaging(
   });
   if (!legs.success) return legs;
   const { played, motion, measured, loose } = legs.value;
-  const timed: ITimed = { ...legs.value.timed, passes };
+  const timed: AutoMovieKinematicsStepPlaying.ITimed = { ...legs.value.timed, passes };
   const { staging, schedule } = timed;
-  findings.push(...measureStruts(timed, played.movement));
+  findings.push(...AutoMovieKinematicsMovementWriting.measureStruts(timed, played.movement));
 
   const isLaid: boolean = loose.length === 0 &&
     played.movement.corrections.length === 0 &&
@@ -72,7 +67,7 @@ export function playStaging(
     : isLaidRead(staging)
       ? writeLaid(timed, played.movement)
       : { success: true, value: null };
-  findings.push(...findingsOf(bare));
+  findings.push(...AutoMovieKinematicsFindingPlacing.read(bare));
   const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = passes.reportStaging(staging.staging.id, {
     // What was left out for its times has no entry, only its finding.
     staging,
@@ -103,7 +98,7 @@ export function playStaging(
     value: {
       compilation: {
         motion,
-        report: report.success ? report.value : untestedReport(staging, motion),
+        report: report.success ? report.value : AutoMovieKinematicsStepPlaying.untested(staging, motion),
       },
       timed: { staging, schedule },
       findings: [
@@ -116,8 +111,8 @@ export function playStaging(
 
 /** What the additions ask of frames, each with the speed in it by which its frame swings on. */
 function listAddedFrames(
-  { added, moved }: IMovement,
-): IMovement["added"]["frames"] {
+  { added, moved }: AutoMovieKinematicsStepPlaying.IMovement,
+): AutoMovieKinematicsStepPlaying.IMovement["added"]["frames"] {
   return added.frames.flatMap((one) => {
     if (one.moving === undefined) return [one];
     const found = moved.flatMap(({ targets }) => targets).find(
@@ -133,7 +128,7 @@ function listAddedFrames(
  * Whether the report reads the motion before its corrections: for how far something left the way that is
  * stated for it, and for the parts that only a request asks for.
  */
-function isLaidRead({ staging, statements }: ILegRead["staging"]): boolean {
+function isLaidRead({ staging, statements }: AutoMovieKinematicsStepPlaying.ILegRead["staging"]): boolean {
   return statements.some(({ statement }) => statement.type === "path") ||
     (staging.report ?? []).some(
       (part) => part === "corrections" || part === "comfort" || part === "removed",
@@ -142,19 +137,19 @@ function isLaidRead({ staging, statements }: ILegRead["staging"]): boolean {
 
 /** The motion before anything was corrected, or `null` where nothing states one. */
 function writeLaid(
-  timed: ITimed,
-  movement: IMovement,
+  timed: AutoMovieKinematicsStepPlaying.ITimed,
+  movement: AutoMovieKinematicsStepPlaying.IMovement,
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion | null, IAutoMovieStagedMotion | null> {
   const isStated: boolean = movement.added.statements.length > 0 || timed.staging.statements.some(
     ({ statement }) => statement.type === "base" || statement.type === "path",
   );
   if (!isStated) return { success: true, value: null };
-  const bare: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+  const bare: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.IMovement> = AutoMovieKinematicsStepPlaying.move(timed, {
     ...movement,
     corrections: [],
     raised: [],
   });
   return bare.success
-    ? writeMovement(timed, bare.value, { name: null, loose: [] })
+    ? AutoMovieKinematicsMovementWriting.write(timed, bare.value, { name: null, loose: [] })
     : bare;
 }

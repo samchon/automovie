@@ -6,20 +6,20 @@ import type {
   IAutoMovieStagingOutcome,
   IAutoMovieStagingReport,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagingOpening } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
 import { read } from "../test/read";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
-import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
-import { readDeclaration } from "./readDeclaration";
 import { registerPasses } from "./registerPasses";
 import { tellMissed } from "./tellMissed";
 
@@ -135,7 +135,7 @@ function readStaging(): IAutoMovieResolvedStaging {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
   const found = read(db, (context) =>
-    readDeclaration({ passes: register(context), staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+    AutoMovieKinematicsStagingOpening.read({ passes: register(context), staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
   db.close();
   assert.ok(found.success, found.success ? "" : JSON.stringify(found.errors.map(({ reason }) => reason)));
   return found.value.staging;

@@ -2,13 +2,13 @@ import type {
   IAutoMovieResolvedPhase,
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
+import {
+  type AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsMovementJoining,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
-import { EMPTY_LAYER } from "./EMPTY_LAYER";
-import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import type { IFinished } from "./IFinished";
-import type { ILooseRun } from "./ILooseRun";
-import type { IMovedFrame } from "./IMovedFrame";
-import type { IReadingNumbers } from "./IReadingNumbers";
 
 /**
  * Write a finished movement in the numbers of another reading and plan.
@@ -21,7 +21,7 @@ import type { IReadingNumbers } from "./IReadingNumbers";
  */
 export function renumberFinished(
   finished: IFinished,
-  { bodies, statements }: IReadingNumbers,
+  { bodies, statements }: AutoMovieKinematicsStepPlaying.IReadingNumbers,
   phases: readonly Pick<IAutoMovieResolvedPhase, "interval">[],
 ): IFinished {
   const { movement } = finished;
@@ -48,7 +48,7 @@ export function renumberFinished(
     ...part,
     body: bodies[part.body] ?? -1,
   });
-  const moveRun = (run: ILooseRun): ILooseRun => ({
+  const moveRun = (run: AutoMovieKinematicsLooseStopping.ILooseRun): AutoMovieKinematicsLooseStopping.ILooseRun => ({
     ...run,
     pieces: movePieces(run.pieces),
     loose: move(run.loose),
@@ -71,7 +71,7 @@ export function renumberFinished(
       stated: movePieces(movement.stated),
       led: move(movement.led),
       taken: move(movement.taken),
-      added: EMPTY_LAYER,
+      added: AutoMovieKinematicsMovementJoining.EMPTY_LAYER,
       corrections: movePieces(movement.corrections),
       raised: movePieces(movement.raised),
       moved: movement.moved.flatMap((one) => {
@@ -79,7 +79,7 @@ export function renumberFinished(
           entries: readonly Entry[],
         ): readonly Entry[] =>
           entries.flatMap((entry) => (statements[entry.statement] === -1 ? [] : [{ ...entry, statement: statements[entry.statement]! }]));
-        const targets: IMovedFrame["targets"] = known(one.targets);
+        const targets: AutoMovieKinematicsMovementJoining.IMovedFrame["targets"] = known(one.targets);
         return targets.length === 0 ? [] : [{ ...one, targets, wanted: known(one.wanted) }];
       }),
       masses: movement.masses.map((mass) => ({
@@ -90,7 +90,7 @@ export function renumberFinished(
       })),
       // The next leg lays the runs that go on, and measures anew what pushes from outside.
       runs: [],
-      outside: EMPTY_OUTSIDE,
+      outside: AutoMovieKinematicsMovementJoining.EMPTY_OUTSIDE,
       pieces: movePieces(movement.pieces),
       slips: [],
       ...(movement.rests === undefined ? {} : { rests: movement.rests }),

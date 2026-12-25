@@ -1,13 +1,18 @@
-import type { IAutoMovieStaging, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsStagingOpening,
+  type AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsTimeSetting,
+  AutoMovieKinematicsWayLaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 
 import { AutoMovieCompilerRecording } from "../../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../../records/createDatabase";
-import type { ITimed } from "../../staging-compilation/ITimed";
-import { layWays } from "../../staging-compilation/layWays";
-import { readDeclaration } from "../../staging-compilation/readDeclaration";
 import { registerPasses } from "../../staging-compilation/registerPasses";
-import { setTimes } from "../../staging-compilation/setTimes";
 import { read } from "../read";
 
 /**
@@ -15,14 +20,14 @@ import { read } from "../read";
  *
  * The services answer only while `work` runs, because their records belong to one request.
  */
-export function withTimed<Value>(staging: IAutoMovieStaging, work: (timed: ITimed) => Value): Value {
+export function withTimed<Value>(staging: IAutoMovieStaging, work: (timed: AutoMovieKinematicsStepPlaying.ITimed) => Value): Value {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
   const answer: Value = read(db, (context) => {
     const passes = register(context);
-    const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
-    const ways = valueOf(layWays({ passes, ...declared }));
-    return work(valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } })));
+    const declared = valueOf(AutoMovieKinematicsStagingOpening.read({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+    const ways = valueOf(AutoMovieKinematicsWayLaying.lay({ passes, ...declared }));
+    return work(valueOf(AutoMovieKinematicsTimeSetting.set({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } })));
   });
   db.close();
   return answer;

@@ -5,11 +5,11 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
-
-import type { ILeg } from "./ILeg";
-import type { ITieChange } from "./ITieChange";
-import { addressKey } from "./addressKey";
-import { momentKeys } from "./momentKeys";
+import {
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+  type AutoMovieKinematicsTieCarrying,
+} from "@automovie/kinematics";
 
 /**
  * Give each change of a lock and of the ties of a body a moment of its own in a new reading.
@@ -23,16 +23,16 @@ import { momentKeys } from "./momentKeys";
  */
 export function markLocks(
   staging: IAutoMovieResolvedStaging,
-  leg: ILeg,
-): { readonly staging: IAutoMovieResolvedStaging; readonly leg: ILeg } {
-  const ties: readonly ITieChange[] = leg.ties?.changes ?? [];
+  leg: AutoMovieKinematicsStepPlaying.ILeg,
+): { readonly staging: IAutoMovieResolvedStaging; readonly leg: AutoMovieKinematicsStepPlaying.ILeg } {
+  const ties: readonly AutoMovieKinematicsTieCarrying.ITieChange[] = leg.ties?.changes ?? [];
   if (leg.locks.length === 0 && ties.length === 0) return { staging, leg };
   const statements: ReadonlyMap<string, IAutoMovieResolvedStatement> = new Map(
-    staging.statements.map((one) => [addressKey(one.address), one]),
+    staging.statements.map((one) => [AutoMovieKinematicsStagingNaming.nameAddress(one.address), one]),
   );
   const moments: IAutoMovieResolvedMoment[] = [...staging.moments];
   const durations: IAutoMovieResolvedDuration[] = [...staging.durations];
-  const begin: number = leg.passed.get(momentKeys(staging)[0]!)!;
+  const begin: number = leg.passed.get(AutoMovieKinematicsStagingNaming.nameMoments(staging)[0]!)!;
   const last: Map<string, { readonly moment: number; readonly second: number }> = new Map();
   const marked: { readonly moment: number; readonly second: number }[] = [];
   for (const { lock, second } of leg.locks) {
@@ -45,7 +45,7 @@ export function markLocks(
   for (const { body, second } of ties)
     mark({ path: [`ties of "${body}"`], passes: [] }, second);
   const whole: IAutoMovieResolvedStaging = { ...staging, moments, durations };
-  const keys: readonly string[] = momentKeys(whole);
+  const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(whole);
   const passed: ReadonlyMap<string, number> = new Map([
     ...leg.passed,
     ...marked.map(({ moment, second }): readonly [string, number] => [keys[moment]!, second]),
@@ -60,7 +60,7 @@ export function markLocks(
 
   /** Lay a moment behind all others, tied to the one that the same thing had before. */
   function mark(address: IAutoMovieStagingAddress, second: number): void {
-    const key: string = addressKey(address);
+    const key: string = AutoMovieKinematicsStagingNaming.nameAddress(address);
     const before: { readonly moment: number; readonly second: number } = last.get(key) ??
       { moment: 0, second: begin };
     const now = { moment: moments.length, second };

@@ -1,0 +1,110 @@
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedSpan,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsWorkSharing } from "../../services/AutoMovieKinematicsWorkSharing";
+import type { IMovement } from "../leg-solving/IMovement";
+import type { ITimed } from "../leg-solving/ITimed";
+import type { ISolvedKnot } from "./ISolvedKnot";
+import type { ISpanWork } from "./ISpanWork";
+import type { ISwing } from "./ISwing";
+import { coversSpan } from "./coversSpan";
+
+/**
+ * Give each span that repeats another one the answer of that one, moved to its own time, place
+ * and side.
+ *
+ * Only an answer that has met all it was asked is taken over, so nothing that a solve would tell
+ * is lost. A span that keeps away from something near is solved by itself, because what stands near
+ * is not compared. The next check looks at every copy like at a solve, and one that needs another
+ * second than its source is solved as a whole.
+ *
+ * @param start The movement without the corrections of these spans.
+ * @param works The spans of a round. Those that were solved before stand among them.
+ * @param found What the check has found, which says why each of them is solved.
+ * @returns A function that takes the number of a span and the works as far as they are solved, and
+ *   gives the work of that span, or `null` when it has to be solved.
+ */
+export function sharedSolves(
+  { staging, schedule, reads }: Pick<ITimed, "staging" | "schedule" | "reads">,
+  start: Pick<IMovement, "pieces" | "gaps">,
+  works: readonly ISpanWork[],
+  { spans: asking, violations }: Pick<AutoMovieKinematicsBaseChecking.IChecked, "spans" | "violations">,
+): (number: number, solved: readonly ISpanWork[]) => ISpanWork | null {
+  if (works.length < 2 || (start.gaps ?? []).length > 0) return () => null;
+  const { pieces } = start;
+  // A plan leaves out why a span is solved, and what counts beside its curves hangs on that.
+  const spans: readonly IAutoMovieResolvedSpan[] = works.map(({ span }) => ({
+    ...span,
+    violations: Int32Array.from(new Set(asking.filter((one) => coversSpan(span, one)).flatMap((
+      one,
+    ) => Array.from(one.violations)))).sort(),
+  }));
+  const shared: ReturnType<typeof AutoMovieKinematicsWorkSharing.share> = AutoMovieKinematicsWorkSharing.share(
+    { staging, schedule, reads, violations, spans, pieces },
+  );
+  if (!shared.success) return () => null;
+
+  return (number, solved) => {
+    const copy: AutoMovieKinematicsWorkSharing.ISource = shared.value[number]!;
+    if (copy.type === "own") return null;
+    const source: ISpanWork = solved[copy.span]!;
+    const work: ISpanWork = works[number]!;
+    const first: number = source.span.interval.start;
+    const secondOf = (second: number): number => work.span.interval.start +
+      copy.pace * (second -
+      first);
+    const isAlike: boolean =
+      source.between.length === work.between.length &&
+      source.between.every((second, index) => Math.abs(secondOf(second) - work.between[index]!) <= staging.staging.tolerance.time);
+    if (!isAlike || source.findings.length > 0 || !source.knots.every(isMet))
+      return null;
+    const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = AutoMovieKinematicsWorkSharing.carry(
+      {
+        staging,
+        spans,
+        pieces,
+        span: number,
+        copy,
+        corrections: source.corrections,
+      },
+    );
+    if (!carried.success) return null;
+    return {
+      ...work,
+      knots: [...work.span.seconds, ...work.between]
+        .sort((a, b) => a - b)
+        .map((second): ISolvedKnot => ({ second, pose: { bodies: [] }, asked: [], parts: [] })),
+      corrections: carried.value,
+      swings: source.swings.flatMap((swing): readonly ISwing[] => {
+        const image: AutoMovieKinematicsWorkSharing.IImage | undefined = copy.bodies.find((
+          { of },
+        ) => of === swing.body);
+        if (image === undefined) return [];
+        const { freedom } = swing;
+        return [{
+          ...swing,
+          body: image.body,
+          freedom: typeof freedom === "number" ? image.to[image.from.indexOf(freedom)]! : freedom,
+          second: secondOf(swing.second),
+          knot: secondOf(swing.knot),
+        }];
+      }),
+      findings: [],
+      under: null,
+      copied: true,
+    };
+  };
+}
+
+/** Whether a solve has met all that it was asked. */
+function isMet({ parts }: ISolvedKnot): boolean {
+  return parts.every(
+    ({ answers, stopped }) =>
+      stopped !== "rounds" &&
+      answers.every(({ outcome }) => outcome.type === "met"),
+  );
+}

@@ -1,0 +1,90 @@
+import type {
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
+
+import { isRolled } from "../contact-resting/isRolled";
+import { activeAt } from "../frame-moving/activeAt";
+import { freedBy } from "../joint-keeping/freedBy";
+import { isRated } from "../joint-keeping/isRated";
+import { openTied } from "../joint-keeping/openTied";
+import type { ITimed } from "../leg-solving/ITimed";
+import type { IRootSection } from "../root-carrying/IRootSection";
+import { basesAt } from "../root-carrying/basesAt";
+import { rootSections } from "../root-carrying/rootSections";
+
+/**
+ * Tell what a relation may move at a second outside its own time.
+ *
+ * Joints move before the root does, so a body is not carried away by one of its ends. One without
+ * joints on the way is moved by what holds it, and by its root where nothing does. A root that a base
+ * or a way places stays there, because that place has an owner.
+ */
+export function openForLift(
+  timed: ITimed,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  relation: number,
+  second: number,
+): IOpened {
+  const { staging, reads, schedule: { seconds } } = timed;
+  const freed: ReturnType<typeof freedBy> = freedBy(
+    staging,
+    basesAt(staging, seconds, second),
+  );
+  const active: readonly number[] = [...activeAt(staging, seconds, second)];
+  const sections: readonly IRootSection[] = rootSections(timed, true);
+  /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */
+  const isDecided = (body: number, one: number): boolean =>
+    !freed(body, one) || isRolled(timed, body, one, second) || isRated(timed, body, one, second);
+  const found: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map();
+  const carried: Set<number> = new Set();
+  const visit = (statement: number): void => {
+    for (const { body, root, coordinates } of reads.statements[statement]!.may) {
+      if (found.has(body)) continue;
+      const { fixed, rig } = staging.bodies[body]!;
+      const free: Int32Array = coordinates.filter(
+        (one) =>
+          !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
+      );
+      if (free.length > 0) {
+        found.set(body, { body, root: false, coordinates: free });
+        continue;
+      }
+      if (!root || fixed) continue;
+      const by: IRootSection["by"] | undefined = sections.find(
+        ({ body: other, interval: { start, end } }) => other === body && start <= second && second <= end,
+      )?.by;
+      const holder: number = pieces.find(({ body: other, interval }) => other === body && interval.start <= second && second <= interval.end)?.holder ??
+        -1;
+      const isHeld: boolean = typeof by === "number" || holder !== -1;
+      if (!isHeld && by !== "rest") continue;
+      found.set(body, { body, root: true, coordinates: free });
+      if (!isHeld) continue;
+      carried.add(body);
+      for (const other of active)
+        if (
+          staging.statements[other]!.statement.type === "relation" &&
+          reads.statements[other]!.may.some((
+          one,
+        ) => one.body === body && one.root)
+        )
+          visit(other);
+    }
+  };
+  visit(relation);
+  const open: readonly IAutoMovieResolvedPart.IUnknown[] = openTied(
+    staging,
+    [...found.values()].sort((a, b) => a.body - b.body),
+    isDecided,
+  );
+  return { open, moved: open.filter(({ body }) => !carried.has(body)) };
+}
+
+/** What may move at a second so that a frame gets away from a surface. */
+interface IOpened {
+  /** Everything that a solve there finds. */
+  readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
+
+  /** The part of it that gets a difference of its own. A root that something carries follows its holder. */
+  readonly moved: readonly IAutoMovieResolvedPart.IUnknown[];
+}

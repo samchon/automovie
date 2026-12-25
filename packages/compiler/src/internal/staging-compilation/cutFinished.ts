@@ -2,14 +2,14 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagingOpponent,
 } from "@automovie/interface";
+import {
+  type AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsMovementJoining,
+  AutoMovieKinematicsStagingNaming,
+  AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 import type { IFinished } from "./IFinished";
-import type { ILooseCourse } from "./ILooseCourse";
-import type { IMovement } from "./IMovement";
-import type { ITimed } from "./ITimed";
-import { addressKey } from "./addressKey";
-import { finishMovement } from "./finishMovement";
-import { layRuns } from "./layRuns";
 
 /**
  * End a movement at a second for the bodies that begin anew there, with everything that was said of
@@ -23,7 +23,7 @@ import { layRuns } from "./layRuns";
  */
 export function cutFinished(
   finished: IFinished,
-  { staging, reads, schedule: { seconds } }: Pick<ITimed, "staging" | "reads" | "schedule">,
+  { staging, reads, schedule: { seconds } }: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "reads" | "schedule">,
   bodies: ReadonlySet<number>,
   second: number,
 ): IFinished {
@@ -35,14 +35,14 @@ export function cutFinished(
   );
   const statements: ReadonlyMap<string, number> = new Map(
     staging.statements.map(({ address }, number) => [
-      addressKey(address),
+      AutoMovieKinematicsStagingNaming.nameAddress(address),
       number,
     ]),
   );
   const isAgainstBegun = (of: IAutoMovieStagingOpponent): boolean => {
     if (of.type === "limit") return ids.has(of.body);
     const statement: number | undefined = statements.get(
-      addressKey(of.statement),
+      AutoMovieKinematicsStagingNaming.nameAddress(of.statement),
     );
     return statement !== undefined && isOfBegun(statement);
   };
@@ -54,16 +54,16 @@ export function cutFinished(
     if (!isCut || end <= second) return [one];
     return start < second ? [{ ...one, interval: { start, end: second } }] : [];
   };
-  const isBegun = (course: ILooseCourse): boolean => course.bodies.some(
+  const isBegun = (course: AutoMovieKinematicsLooseStopping.ILooseCourse): boolean => course.bodies.some(
     (body) => bodies.has(body),
   );
   // What moves by itself is played up to the second as the run has it that ends there.
-  const pieces: IMovement["pieces"] = layRuns(
+  const pieces: AutoMovieKinematicsStepPlaying.IMovement["pieces"] = AutoMovieKinematicsMovementJoining.layRuns(
     finished.movement.pieces,
     finished.loose.filter(isBegun).flatMap(({ stopped }) => stopped),
   );
   return {
-    movement: finishMovement({ ...finished.movement, pieces }, bodies, second),
+    movement: AutoMovieKinematicsStepPlaying.finish({ ...finished.movement, pieces }, bodies, second),
     loose: finished.loose.map((course) => (isBegun(course)
       ? { ...course, runs: course.stopped }
       : course)),

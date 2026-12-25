@@ -2,6 +2,11 @@ import type {
   IAutoMovieRigCoupling,
   IAutoMovieStaging,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsTieCarrying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -12,13 +17,9 @@ import { createDrive } from "../test/trial/createDrive";
 import { createReachRig } from "../test/trial/createReachRig";
 import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
-import type { ILegTies } from "./ILegTies";
-import type { ITieChange } from "./ITieChange";
-import { coordinatesAt } from "./coordinatesAt";
 import { engageBodies } from "./engageBodies";
 import { firstTies } from "./firstTies";
 import { markLocks } from "./markLocks";
-import { momentKeys } from "./momentKeys";
 import { nextTies } from "./nextTies";
 import { readBegunTies } from "./readBegunTies";
 
@@ -63,8 +64,8 @@ const stage = (from: number = CATCH): IAutoMovieStaging => {
   return { ...drive, bodies: [placeBody("arm", rig, {}, true), ...drive.bodies] };
 };
 const played = playFirstLeg(stage());
-const first: ILegTies = firstTies(played.staging)!;
-const ask = (ties: ILegTies, second: number = 0, finished: number = 4) =>
+const first: AutoMovieKinematicsStepPlaying.ILegTies = firstTies(played.staging)!;
+const ask = (ties: AutoMovieKinematicsStepPlaying.ILegTies, second: number = 0, finished: number = 4) =>
   nextTies({
     ...played,
     motion: () => played.motion,
@@ -83,7 +84,7 @@ describe("A tie between the joints of a rig that binds only while something is t
   test("it engages where its condition is met, and nothing is said of what is not finished", (): void => {
     assert.ok(change !== undefined);
     assert.deepEqual([change.body, change.stays, change.states[0]!.engaged], ["arm", false, true]);
-    const [turn] = coordinatesAt(played.motion, 0, change.second, "right");
+    const [turn] = AutoMovieKinematicsTieCarrying.valuesAt(played.motion, 0, change.second, "right");
     near(turn!, CATCH, 0.2, "the turn at which it engages");
     assert.deepEqual(ask(first, 0, change.second / 2).changes, []);
   });
@@ -97,8 +98,8 @@ describe("A tie between the joints of a rig that binds only while something is t
 
   test("ties that come back to the states before two times in a row stay so, and that is told", (): void => {
     const { second, states } = change!;
-    const own = (at: number, one: ITieChange["states"]): ITieChange => ({ body: "arm", second: at, states: one, stays: false });
-    const changes: readonly ITieChange[] = [own(second - 0.02, states), own(second - 0.01, first.states.get("arm")!)];
+    const own = (at: number, one: AutoMovieKinematicsTieCarrying.ITieChange["states"]): AutoMovieKinematicsTieCarrying.ITieChange => ({ body: "arm", second: at, states: one, stays: false });
+    const changes: readonly AutoMovieKinematicsTieCarrying.ITieChange[] = [own(second - 0.02, states), own(second - 0.01, first.states.get("arm")!)];
     const { changes: next, findings } = ask({ ...first, changes }, second - 0.01);
     assert.deepEqual(next.map(({ stays }) => stays), [true]);
     assert.deepEqual(findings.map(({ finding: { kind, segments } }) => [kind, segments]), [["undecided", ["bodies", 0, "rig"]]]);
@@ -106,7 +107,7 @@ describe("A tie between the joints of a rig that binds only while something is t
   });
 
   test("a body that begins in another pose than its declared one has its ties read there once", (): void => {
-    const read = (ties: ILegTies) =>
+    const read = (ties: AutoMovieKinematicsStepPlaying.ILegTies) =>
       readBegunTies({
         staging: played.staging,
         seconds: played.timed.schedule.seconds,
@@ -116,19 +117,19 @@ describe("A tie between the joints of a rig that binds only while something is t
         until: Infinity,
       });
     assert.equal(read(first), null);
-    const wrong: ILegTies = { ...first, states: new Map([["arm", change!.states]]) };
-    const right: ILegTies | null = read(wrong);
+    const wrong: AutoMovieKinematicsStepPlaying.ILegTies = { ...first, states: new Map([["arm", change!.states]]) };
+    const right: AutoMovieKinematicsStepPlaying.ILegTies | null = read(wrong);
     assert.deepEqual([right?.isRead, right?.states.get("arm")![0]!.engaged], [true, false]);
     assert.equal(read({ ...wrong, isRead: true }), null);
   });
 
   test("each change is a moment that has passed, with a name of its own", (): void => {
-    const begin: string = momentKeys(played.staging)[0]!;
-    const changes: readonly ITieChange[] = [change!, { ...change!, second: 3 }];
+    const begin: string = AutoMovieKinematicsStagingNaming.nameMoments(played.staging)[0]!;
+    const changes: readonly AutoMovieKinematicsTieCarrying.ITieChange[] = [change!, { ...change!, second: 3 }];
     const marked = markLocks(played.staging, {
       second: 3, by: null, decided: [], passed: new Map([[begin, 0]]), curved: new Map(), locks: [], ties: { ...first, changes },
     });
-    const keys: readonly string[] = momentKeys(marked.staging);
+    const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(marked.staging);
     assert.equal(new Set(keys).size, keys.length);
     assert.deepEqual(keys.slice(-2).map((key) => marked.leg.passed.get(key)), [change!.second, 3]);
     assert.equal(marked.leg.by, keys.at(-1));
@@ -139,8 +140,8 @@ describe("A tie between the joints of a rig that binds only while something is t
     assert.equal(legs.length, 2);
     const { second, bodies } = legs[1]!;
     assert.deepEqual(bodies, ["arm"]);
-    near(coordinatesAt(motion, 0, second, "left")[1]!, 0, 0.06, "the second hinge before");
-    const [leader, follower] = coordinatesAt(motion, 0, 4, "left");
+    near(AutoMovieKinematicsTieCarrying.valuesAt(motion, 0, second, "left")[1]!, 0, 0.06, "the second hinge before");
+    const [leader, follower] = AutoMovieKinematicsTieCarrying.valuesAt(motion, 0, 4, "left");
     near(follower!, leader! - CATCH, 0.2, "the second hinge at the end");
     // What is given out names the declared rig, whose ties whoever plays it follows by itself.
     assert.ok("while" in timed.staging.bodies[0]!.rig.couplings[0]!);

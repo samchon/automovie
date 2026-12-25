@@ -1,0 +1,46 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { ITimed } from "../leg-solving/ITimed";
+import type { IMassState } from "../mass-leading/IMassState";
+import { massAt } from "../mass-leading/massAt";
+
+/** Share of a tolerance that a pose may use, so that a bound above it can still lie within it. */
+const SHARE: number = 1 - 1 / 512;
+
+/**
+ * Whether each common mass is at its place and within its borders in a pose.
+ *
+ * @param places What a solve would hear of the masses at the second of the pose.
+ */
+export function fitsMasses(
+  { passes, staging }: Pick<ITimed, "passes" | "staging">,
+  pose: IAutoMovieResolvedPose,
+  places: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
+): IAutoMovieStagingResult<boolean> {
+  const near: number = SHARE * staging.staging.tolerance.distance;
+  for (const { bodies, centre, edges } of places) {
+    const mass: IAutoMovieStagingResult<IMassState> = massAt(
+      passes,
+      staging,
+      pose,
+      bodies,
+    );
+    if (!mass.success) return mass;
+    const there: IAutoMovieVector3 = mass.value.centre;
+    const isAt: boolean = [there.x, there.y, there.z].every(
+      (value, axis) => Math.abs(value - (centre[axis] ?? value)) <= near,
+    );
+    if (
+      !isAt ||
+      edges.some(({ normal, most }) => AutoMovieGeometryVector3.dot(there, normal) > most + near)
+    )
+      return { success: true, value: false };
+  }
+  return { success: true, value: true };
+}

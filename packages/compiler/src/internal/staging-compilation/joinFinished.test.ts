@@ -1,4 +1,10 @@
 import type { IAutoMovieResolvedPieces } from "@automovie/interface";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  type AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsMovementJoining,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,23 +13,18 @@ import { createDrive } from "../test/trial/createDrive";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { onBody } from "../test/trial/onBody";
 import { timeStaging } from "../test/trial/timeStaging";
-import { EMPTY_LAYER } from "./EMPTY_LAYER";
-import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import type { IFinished } from "./IFinished";
-import type { ILooseRun } from "./ILooseRun";
-import type { ITimed } from "./ITimed";
 import { cutFinished } from "./cutFinished";
 import { finishedSeconds } from "./finishedSeconds";
 import { joinFinished } from "./joinFinished";
 import { numbersBetween } from "./numbersBetween";
 import { placeTold } from "./placeTold";
 import { renumberFinished } from "./renumberFinished";
-import { stagingFinding } from "./stagingFinding";
 
 /** The box goes to places at half of the time. */
-const goes = (...ids: readonly string[]): ITimed =>
+const goes = (...ids: readonly string[]): AutoMovieKinematicsStepPlaying.ITimed =>
   timeStaging(createDrive(ids.map((id) => goalOnPlace(id, atMoment("half"), onBody("box"), { x: 1, y: 0, z: 1 }))));
-const numberOf = ({ staging }: ITimed, id: string): number => staging.statements.findIndex(({ address }) => address.path[0] === id);
+const numberOf = ({ staging }: AutoMovieKinematicsStepPlaying.ITimed, id: string): number => staging.statements.findIndex(({ address }) => address.path[0] === id);
 
 /** One coordinate that sets off from a value and rises by so much each second. */
 const pieces = (body: number, start: number, end: number, value: number, rate: number): IAutoMovieResolvedPieces => ({
@@ -33,11 +34,11 @@ const pieces = (body: number, start: number, end: number, value: number, rate: n
 
 /** A movement that states nothing but some curves. */
 const finishedOf = (entries: readonly IAutoMovieResolvedPieces[], rest: Partial<IFinished> = {}): IFinished => ({
-  movement: { stated: [], led: [], taken: [], added: EMPTY_LAYER, corrections: [], raised: [], moved: [], masses: [], pieces: entries, slips: [], runs: [], outside: EMPTY_OUTSIDE },
+  movement: { stated: [], led: [], taken: [], added: AutoMovieKinematicsMovementJoining.EMPTY_LAYER, corrections: [], raised: [], moved: [], masses: [], pieces: entries, slips: [], runs: [], outside: AutoMovieKinematicsMovementJoining.EMPTY_OUTSIDE },
   loose: [], held: [], rounds: [], assumed: [], untested: [], violations: [], told: [], ...rest,
 });
 
-const runOf = (body: number, start: number, end: number, laid: readonly IAutoMovieResolvedPieces[] = []): ILooseRun => ({
+const runOf = (body: number, start: number, end: number, laid: readonly IAutoMovieResolvedPieces[] = []): AutoMovieKinematicsLooseStopping.ILooseRun => ({
   interval: { start, end }, pieces: laid, loose: [], loads: [], events: [], fits: `of ${body}`, parted: [`parted ${body}`], kept: [],
   end: [{ part: { body, link: null, loose: null }, places: new Float64Array(7), speeds: new Float64Array(6), rest: null, memory: new Float64Array(0) }],
 });
@@ -45,10 +46,10 @@ const runOf = (body: number, start: number, end: number, laid: readonly IAutoMov
 const BOX: number = 2;
 const ORIGIN = { x: 0, y: 0, z: 0 };
 const told = (reason: string) =>
-  stagingFinding({ kind: "missed", segments: [], value: null, expected: "", reason, fix: "" });
+  AutoMovieKinematicsFindingPlacing.write({ kind: "missed", segments: [], value: null, expected: "", reason, fix: "" });
 
 describe("Finished movement in front of a new leg", (): void => {
-  const plan: ITimed = goes("a");
+  const plan: AutoMovieKinematicsStepPlaying.ITimed = goes("a");
   const whole: IFinished = finishedOf([pieces(0, 0, 4, 0, 1), pieces(BOX, 0, 4, 5, 1)]);
   const front: IFinished = cutFinished(whole, plan, new Set([BOX]), 1);
   const behind: IFinished = finishedOf([pieces(0, 0, 4, 9, 9), pieces(BOX, 0, 4, 7, -1)]);
@@ -83,7 +84,7 @@ describe("Finished movement in front of a new leg", (): void => {
 });
 
 describe("What a check found missed in legs", (): void => {
-  const plan: ITimed = goes("a");
+  const plan: AutoMovieKinematicsStepPlaying.ITimed = goes("a");
   const missed = (body: number, start: number, end: number): IFinished["violations"][number] => ({
     of: { type: "limit", body: plan.staging.bodies[body]!.id, part: "root", field: "support", limit: { value: 0, unit: "m" } },
     statement: -1, bodies: Int32Array.of(body), interval: { start, end }, worst: end, remains: { value: -0.1, unit: "m" },
@@ -119,7 +120,7 @@ describe("Finished movement in the numbers of another reading", (): void => {
   test("an impact follows the numbers of its bodies, and goes with one that is gone", (): void => {
     const part = (body: number) => ({ body, link: null, loose: null });
     const event = { second: 1, statement: -1, kind: "impact" as const, a: part(0), b: part(1), point: ORIGIN, impulse: ORIGIN, normal: ORIGIN, speed: 1 };
-    const run: ILooseRun = { ...runOf(0, 0, 4), events: [event, { ...event, b: part(BOX) }, { ...event, b: null }] };
+    const run: AutoMovieKinematicsLooseStopping.ILooseRun = { ...runOf(0, 0, 4), events: [event, { ...event, b: part(BOX) }, { ...event, b: null }] };
     const course = { bodies: Int32Array.of(0, 1, BOX), members: "", before: null, runs: [run], stopped: [] };
     const statements: Int32Array = new Int32Array(before.staging.statements.length).fill(-1);
     const moved = renumberFinished(finishedOf([], { loose: [course] }), { bodies: Int32Array.of(1, 0, -1), statements }, after.schedule.phases);
@@ -127,7 +128,7 @@ describe("Finished movement in the numbers of another reading", (): void => {
   });
 
   test("a finding is placed in the declaration, from the begin of its statement on", (): void => {
-    const finding = stagingFinding({ kind: "missed", segments: ["statements", numberOf(before, "stays")], value: null, expected: "", reason: "", fix: "" });
+    const finding = AutoMovieKinematicsFindingPlacing.write({ kind: "missed", segments: ["statements", numberOf(before, "stays")], value: null, expected: "", reason: "", fix: "" });
     const [placed, named] = placeTold(before.staging, before, [{ finding, second: null }, { finding, second: 1.5 }]);
     assert.deepEqual([placed!.second, placed!.bodies, named!.second], [2, ["box"], 1.5]);
     assert.deepEqual(placeTold(before.staging, before, [{ finding: told("times"), second: null }]).map(({ second, bodies }) => [second, bodies]), [[null, []]]);
@@ -136,7 +137,7 @@ describe("Finished movement in the numbers of another reading", (): void => {
 
 describe("Up to which second a body is finished", (): void => {
   test("it is up to the begin of its first step with work, and to the end without one", (): void => {
-    const plan: ITimed = goes("a");
+    const plan: AutoMovieKinematicsStepPlaying.ITimed = goes("a");
     const steps: ReadonlySet<number> = new Set(plan.steps.keys());
     assert.deepEqual([...finishedSeconds(plan, [], steps)], plan.staging.bodies.map(() => Infinity));
     const own: readonly number[] = [...steps].filter((step) => plan.steps[step]!.stretches.some(({ body }) => body === BOX));

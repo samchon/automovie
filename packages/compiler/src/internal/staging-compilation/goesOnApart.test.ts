@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedState,
   IAutoMovieStaging,
 } from "@automovie/interface";
+import type { AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -12,7 +13,6 @@ import { createDrive } from "../test/trial/createDrive";
 import { createReachRig } from "../test/trial/createReachRig";
 import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
-import type { ITimed } from "./ITimed";
 import { continueStaging } from "./continueStaging";
 import { engageBodies } from "./engageBodies";
 import { openedOf } from "./openedOf";
@@ -44,7 +44,7 @@ const stateOf = ({ bodies }: IAutoMovieResolvedStaging, apart: Partial<IAutoMovi
 });
 
 /** Work on the staging that goes on from the state. */
-const goOn = <Value>(work: (timed: ITimed) => Value): Value =>
+const goOn = <Value>(work: (timed: AutoMovieKinematicsStepPlaying.ITimed) => Value): Value =>
   withTimed(STAGE, (timed) => work({ ...timed, staging: continueStaging(timed.staging, stateOf(timed.staging, { parted: [OFF], opened: [LOOP] })) }));
 
 describe("A thing that goes on after it came apart", (): void => {

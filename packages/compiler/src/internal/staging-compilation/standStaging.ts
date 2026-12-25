@@ -6,16 +6,13 @@ import type {
   IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-
-import type { IDrawn } from "./IDrawn";
-import type { IPasses } from "./IPasses";
-import { locateFindings } from "./locateFindings";
-import { openMoments } from "./openMoments";
-import { settleMoments } from "./settleMoments";
-import { stagingFinding } from "./stagingFinding";
-import { standPieces } from "./standPieces";
-import { stiffLoose } from "./stiffLoose";
-import { untestedReport } from "./untestedReport";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsMovementWriting,
+  AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsTimeSetting,
+} from "@automovie/kinematics";
 
 /**
  * Let every body of a staging stand where it begins, for its whole time.
@@ -27,12 +24,12 @@ import { untestedReport } from "./untestedReport";
  * @param staging The staging as it was read last.
  */
 export function standStaging(
-  passes: IPasses,
+  passes: AutoMovieKinematicsStepPlaying.IPasses,
   staging: IAutoMovieResolvedStaging,
-): IDrawn {
+): AutoMovieKinematicsStepPlaying.IDrawn {
   const { id, tolerance } = staging.staging;
-  const findings: IPasses.IFinding[] = [
-    stagingFinding({
+  const findings: AutoMovieKinematicsStepPlaying.IFinding[] = [
+    AutoMovieKinematicsFindingPlacing.write({
       kind: "missed",
       segments: [],
       value: null,
@@ -42,20 +39,20 @@ export function standStaging(
     }),
   ];
   const { seconds, missed } = passes.solveTimes(`${id}/standing`, {
-    ...openMoments(staging),
+    ...AutoMovieKinematicsTimeSetting.open(staging),
     durations: staging.durations,
     tolerance: tolerance.time,
     wanted: [],
   }).value;
-  const settled: IAutoMovieResolvedStaging = settleMoments(staging, seconds);
-  const cut: ReturnType<IPasses["cutPhases"]> = passes.cutPhases({
+  const settled: IAutoMovieResolvedStaging = AutoMovieKinematicsTimeSetting.settle(staging, seconds);
+  const cut: ReturnType<AutoMovieKinematicsStepPlaying.IPasses["cutPhases"]> = passes.cutPhases({
     staging: settled,
     seconds,
     missed,
   });
   const schedule: IAutoMovieResolvedSchedule = cut.value;
   if (!cut.success) findings.push(...cut.errors);
-  const pieces: readonly IAutoMovieResolvedPieces[] = standPieces(
+  const pieces: readonly IAutoMovieResolvedPieces[] = AutoMovieKinematicsMovementWriting.stand(
     { ...passes, tell: (finding) => findings.push(finding) },
     settled,
     seconds,
@@ -64,14 +61,14 @@ export function standStaging(
   const written: IAutoMovieStagingResult<
     IAutoMovieStagedMotion,
     IAutoMovieStagedMotion
-  > = locateFindings(
+  > = AutoMovieKinematicsFindingPlacing.locate(
     settled,
     settled.statements,
     passes.writeMotion(`${id}/standing`, {
       staging: settled,
       schedule,
       pieces,
-      loose: stiffLoose(settled, schedule),
+      loose: AutoMovieKinematicsLooseStopping.stiffen(settled, schedule),
       events: [],
     }),
   );
@@ -93,7 +90,7 @@ export function standStaging(
   return {
     compilation: {
       motion,
-      report: report.success ? report.value : untestedReport(settled, motion),
+      report: report.success ? report.value : AutoMovieKinematicsStepPlaying.untested(settled, motion),
     },
     findings,
   };

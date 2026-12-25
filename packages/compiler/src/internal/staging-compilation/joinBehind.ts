@@ -1,12 +1,13 @@
+import type { AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
+
 import type { IBegunLeg } from "./IBegunLeg";
 import type { IFinished } from "./IFinished";
-import type { ITimed } from "./ITimed";
 import { joinFinished } from "./joinFinished";
 
 /** What a leg gives, behind what was finished before it. */
 export function joinBehind(
   begun: IBegunLeg | null,
-  timed: ITimed,
+  timed: AutoMovieKinematicsStepPlaying.ITimed,
   second: number,
   behind: IFinished,
 ): IFinished {

@@ -1,18 +1,17 @@
 import type { IAutoMovieStagedMotion } from "@automovie/interface";
-import type { AutoMovieKinematicsClearanceMeasuring } from "@automovie/kinematics";
-
-import type { ILooseRun } from "./ILooseRun";
-import type { IPasses } from "./IPasses";
-import type { IPlayed } from "./IPlayed";
-import type { ITimed } from "./ITimed";
+import type {
+  AutoMovieKinematicsClearanceMeasuring,
+  AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 /** The movement of a whole staging, joined out of its legs. */
 export interface IPlayedLegs {
   /** The times of the last leg. They hold the second of everything that has passed too. */
-  readonly timed: ITimed;
+  readonly timed: AutoMovieKinematicsStepPlaying.ITimed;
 
   /** The whole movement. `checked` is that of the last leg, but for what could not be tested. */
-  readonly played: IPlayed;
+  readonly played: AutoMovieKinematicsStepPlaying.IPlayed;
 
   /**
    * The distances that were read in this very movement, none when it was joined out of several legs
@@ -21,11 +20,11 @@ export interface IPlayedLegs {
   readonly measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
 
   /** Everything that moved by itself, in order of time for each request. */
-  readonly loose: readonly ILooseRun[];
+  readonly loose: readonly AutoMovieKinematicsLooseStopping.ILooseRun[];
 
   /** The movement as it was written. */
   readonly motion: IAutoMovieStagedMotion;
 
   /** What was told of it, at its places in the declaration. */
-  readonly findings: readonly IPasses.IFinding[];
+  readonly findings: readonly AutoMovieKinematicsStepPlaying.IFinding[];
 }

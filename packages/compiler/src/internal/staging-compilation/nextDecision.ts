@@ -6,22 +6,18 @@ import type {
   IAutoMovieStagingCycleEnd,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsConditionJudging } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsConditionJudging,
+  AutoMovieKinematicsFindingPlacing,
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
-import type { IDecision } from "./IDecision";
-import type { ILeg } from "./ILeg";
-import type { IPasses } from "./IPasses";
-import type { ITimed } from "./ITimed";
-import { bodiesOfStatement } from "./bodiesOfStatement";
-import { declaredCycle } from "./declaredCycle";
-import { locateStatement } from "./locateStatement";
-import { momentKeys } from "./momentKeys";
 import { nextLocks } from "./nextLocks";
 import { nextTies } from "./nextTies";
-import { stagingFinding } from "./stagingFinding";
 
 /** The order in which moments of one second are taken. */
-const ORDER: readonly IDecision.Kind[] = ["event", "cut", "choice", "run"];
+const ORDER: readonly AutoMovieKinematicsStepPlaying.DecisionKind[] = ["event", "cut", "choice", "run"];
 
 /**
  * Find the next second at which something is decided, or `null` when nothing is up to the end.
@@ -47,12 +43,12 @@ const ORDER: readonly IDecision.Kind[] = ["event", "cut", "choice", "run"];
  */
 export function nextDecision(props: {
   readonly staging: IAutoMovieResolvedStaging;
-  readonly timed: Pick<ITimed, "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
+  readonly timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule"> & Partial<Pick<AutoMovieKinematicsStepPlaying.ITimed, "tracks">>;
   readonly cut: number | null;
   readonly motion: () => IAutoMovieStagedMotion | null;
-  readonly leg: Pick<ILeg, "second" | "passed" | "locks" | "ties">;
+  readonly leg: Pick<AutoMovieKinematicsStepPlaying.ILeg, "second" | "passed" | "locks" | "ties">;
   readonly finished: Float64Array;
-}): IAutoMovieStagingResult<IDecision | null, IDecision | null> {
+}): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.IDecision | null, AutoMovieKinematicsStepPlaying.IDecision | null> {
   const { staging, timed, cut, leg, finished } = props;
   const { seconds } = timed.schedule;
   let written: IAutoMovieStagedMotion | null | undefined;
@@ -60,7 +56,7 @@ export function nextDecision(props: {
     ? (written = props.motion())
     : written);
   const tolerance: number = staging.staging.tolerance.time;
-  const keys: readonly string[] = momentKeys(staging);
+  const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(staging);
   const planned: readonly IComing[] = listPlanned();
   const judged: readonly IJudged[] = staging.statements.flatMap(judge);
   const events: readonly IComing[] = judged.flatMap(
@@ -88,22 +84,22 @@ export function nextDecision(props: {
     ...locked.changes.map((one) => one.second),
     ...tied.changes.map((one) => one.second),
   );
-  const moments: readonly IDecision.IMoment[] = [
+  const moments: readonly AutoMovieKinematicsStepPlaying.IDecisionMoment[] = [
     ...events.filter((one) => one.second <= second + tolerance),
     ...planned.filter((one) => one.second === second),
   ]
     .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type) || a.moment - b.moment)
     .map(({ type, moment }) => ({ type, moment }));
-  const locks: IDecision["locks"] = locked.changes.filter(
+  const locks: AutoMovieKinematicsStepPlaying.IDecision["locks"] = locked.changes.filter(
     (one) => one.second === second,
   );
-  const ties: NonNullable<IDecision["ties"]> = tied.changes.filter(
+  const ties: NonNullable<AutoMovieKinematicsStepPlaying.IDecision["ties"]> = tied.changes.filter(
     (one) => one.second === second,
   );
-  const value: IDecision | null = second === Infinity
+  const value: AutoMovieKinematicsStepPlaying.IDecision | null = second === Infinity
     ? null
     : { second, moments, locks, ...(ties.length === 0 ? {} : { ties }) };
-  const errors: readonly IPasses.IFinding[] = [
+  const errors: readonly AutoMovieKinematicsStepPlaying.IFinding[] = [
     ...judged.flatMap(tellOpen),
     ...[...locked.findings, ...tied.findings].filter((one) => one.second <= second).map((
       { finding },
@@ -122,9 +118,9 @@ export function nextDecision(props: {
   }
 
   function listPlanned(): readonly IComing[] {
-    const all: IDecision.IMoment[] = [];
+    const all: AutoMovieKinematicsStepPlaying.IDecisionMoment[] = [];
     const at: number[] = [];
-    const add = (type: IDecision.Kind, moment: number, known: number): void => {
+    const add = (type: AutoMovieKinematicsStepPlaying.DecisionKind, moment: number, known: number): void => {
       // One that waits for something that has not come is decided in a later leg.
       if (Number.isNaN(seconds[known]!)) return;
       all.push({ type, moment });
@@ -139,7 +135,7 @@ export function nextDecision(props: {
       if (named !== undefined) add("choice", moment, named);
     }
     for (const { address, until } of staging.cycles) {
-      const end: IAutoMovieStagingCycleEnd | undefined = declaredCycle(
+      const end: IAutoMovieStagingCycleEnd | undefined = AutoMovieKinematicsStagingNaming.cycleAt(
         staging.staging.statements,
         address,
       )?.until;
@@ -167,7 +163,7 @@ export function nextDecision(props: {
     );
     const end: number = Math.min(
       seconds[1]!,
-      ...bodiesOfStatement(staging.statements, event).map((body) => finished[body]!),
+      ...AutoMovieKinematicsStagingNaming.bodiesOfStatement(staging.statements, event).map((body) => finished[body]!),
     );
     // The second of what it waits for is no number while that has not come, and then this is false too.
     if (!(start <= end)) return [];
@@ -197,8 +193,8 @@ export function nextDecision(props: {
   /** Tell the time before the end of the leg in which an event may have come unseen. */
   function tellOpen(
     { event, judgement, errors: found }: IJudged,
-  ): readonly IPasses.IFinding[] {
-    const segments: readonly (string | number)[] = locateStatement(
+  ): readonly AutoMovieKinematicsStepPlaying.IFinding[] {
+    const segments: readonly (string | number)[] = AutoMovieKinematicsFindingPlacing.locateStatement(
       staging.staging.statements,
       event.address,
     );
@@ -214,7 +210,7 @@ export function nextDecision(props: {
     if (open === undefined) return [];
     const { start, end } = open.interval;
     return [
-      stagingFinding({
+      AutoMovieKinematicsFindingPlacing.write({
         kind: "undecided",
         segments,
         value: [start, end],
@@ -227,7 +223,7 @@ export function nextDecision(props: {
 }
 
 /** A moment at which something is decided, with its second. */
-interface IComing extends IDecision.IMoment {
+interface IComing extends AutoMovieKinematicsStepPlaying.IDecisionMoment {
   readonly second: number;
 }
 
@@ -235,5 +231,5 @@ interface IComing extends IDecision.IMoment {
 interface IJudged {
   readonly event: IAutoMovieResolvedStatement;
   readonly judgement: IAutoMovieJudgement;
-  readonly errors: readonly IPasses.IFinding[];
+  readonly errors: readonly AutoMovieKinematicsStepPlaying.IFinding[];
 }
