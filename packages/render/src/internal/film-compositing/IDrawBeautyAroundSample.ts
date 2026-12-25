@@ -15,4 +15,12 @@ export interface IDrawBeautyAroundSample {
    * @multipleOf 1
    */
   index: number;
+
+  /**
+   * Samples that the picture is the mean of.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  count: number;
 }

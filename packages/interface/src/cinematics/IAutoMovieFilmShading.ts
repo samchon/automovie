@@ -75,7 +75,8 @@ export namespace IAutoMovieFilmShading {
 
     /**
      * Slices searched at each pixel. More cost time and lower the noise of the
-     * result. Absent, the renderer's default, four.
+     * result. The samples of a picture share them. Absent, the renderer's default,
+     * four.
      *
      * @type int32
      * @minimum 1
@@ -84,7 +85,8 @@ export namespace IAutoMovieFilmShading {
 
     /**
      * Horizon steps on each side of a slice. More cost time and find narrower
-     * gaps. Absent, the renderer's default, eight.
+     * gaps. Absent, the renderer's default, 64, which no eye tells from traced
+     * rays; eight are enough for a preview.
      *
      * @type int32
      * @minimum 1

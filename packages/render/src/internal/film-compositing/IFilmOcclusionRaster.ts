@@ -8,4 +8,7 @@ export interface IFilmOcclusionRaster {
 
   /** Accumulation sample index; 0 for a single sample. */
   sample: number;
+
+  /** Samples that the picture is the mean of; one when absent. */
+  samples?: number;
 }

@@ -124,5 +124,13 @@ export namespace AutoMovieRenderFilmIndirectStage {
      * @multipleOf 1
      */
     sample: number;
+    /**
+     * Samples that the picture is the mean of. They share the directions of its
+     * occlusion. Absent, the picture has one.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    samples?: number;
   }
 }
