@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension, SanitaryKind } from "./SanitaryTypes";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";
@@ -21,9 +21,9 @@ import { SANITARY_UNDERTONE } from "./SANITARY_UNDERTONE";
  */
 export const SANITARY_BANDS: Readonly<
   Record<
-    AutoMovieArchetypeSanitary.Kind,
+    SanitaryKind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeSanitary.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+      Partial<Record<SanitaryDimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {

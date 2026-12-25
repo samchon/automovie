@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryTypes";
 import type { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -254,7 +254,7 @@ export function createToiletArchetype(
     },
   };
 }
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
+type Dimension = SanitaryDimension;
 
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 

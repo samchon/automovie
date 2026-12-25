@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryTypes";
 import type { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -264,7 +264,7 @@ export function createShowerArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
+type Dimension = SanitaryDimension;
 
 /**
  * The valve handle's turn from closed to full hot, degrees.

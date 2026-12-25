@@ -1,8 +1,8 @@
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryColored } from "./SanitaryTypes";
 
 /** Authored colors of a bathroom fixture, which its author may replace. */
 export const SANITARY_COLORS: Readonly<
-  Record<AutoMovieArchetypeSanitary.Colored, string>
+  Record<SanitaryColored, string>
 > = {
   body: "#eef0ee",
   bowl: "#c3c6c9",

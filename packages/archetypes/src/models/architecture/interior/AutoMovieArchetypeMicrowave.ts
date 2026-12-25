@@ -1,12 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
+import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
+import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceTypes";
 import { MICROWAVE_BUILD } from "../../../internal/cabinet-and-appliance/MICROWAVE_BUILD";
 import { MICROWAVE_COLORS } from "../../../internal/cabinet-and-appliance/MICROWAVE_COLORS";
 import { createMicrowaveArchetype } from "../../../internal/cabinet-and-appliance/createMicrowaveArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
 /** A microwave oven for a worktop, with a door to pull open and keys to press. */
 export namespace AutoMovieArchetypeMicrowave {
@@ -28,7 +33,7 @@ export namespace AutoMovieArchetypeMicrowave {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMicrowave.Affordance,
-    AutoMovieArchetypeAppliance.Dimension
+    ApplianceDimension
   > {
     return createMicrowaveArchetype(params, seed);
   }
@@ -61,6 +66,15 @@ export namespace AutoMovieArchetypeMicrowave {
     | "height"
     | "mass"
     | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    APPLIANCE_UNITS;
+
+  /** The published figures of a countertop microwave. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = APPLIANCE_BANDS.microwave;
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

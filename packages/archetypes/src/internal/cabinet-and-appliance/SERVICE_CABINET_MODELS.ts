@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+import type { MachineDimension, MachineKind } from "./MachineTypes";
 
 /*
  * The shared measured rectangular cabinet and its two exterior contact frames.
@@ -16,9 +16,9 @@ export const SERVICE_CABINET_MODELS = {
 } satisfies Readonly<
   Partial<
     Record<
-      AutoMovieArchetypeMachine.Kind,
+      MachineKind,
       Readonly<
-        Record<string, Readonly<Partial<Record<AutoMovieArchetypeMachine.Dimension, number>>>>
+        Record<string, Readonly<Partial<Record<MachineDimension, number>>>>
       >
     >
   >

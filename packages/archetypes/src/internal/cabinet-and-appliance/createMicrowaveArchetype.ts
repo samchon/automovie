@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { ApplianceDimension } from "./ApplianceTypes";
 import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -248,6 +248,6 @@ export function createMicrowaveArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeAppliance.Dimension;
+type Dimension = ApplianceDimension;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

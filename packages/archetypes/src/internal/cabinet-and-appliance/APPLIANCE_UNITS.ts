@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { ApplianceDimension } from "./ApplianceTypes";
 
 /** Units of the recorded appliance dimensions. */
 export const APPLIANCE_UNITS: Readonly<
-  Record<AutoMovieArchetypeAppliance.Dimension, AutoMovieModelUnit>
+  Record<ApplianceDimension, AutoMovieModelUnit>
 > = {
   height: "m",
   width: "m",

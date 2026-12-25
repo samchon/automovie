@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { ApplianceDimension } from "./ApplianceTypes";
 import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -17,7 +17,7 @@ import { RANGE_BUILD } from "./RANGE_BUILD";
 import { RANGE_COLORS } from "./RANGE_COLORS";
 import { drawAppliance } from "./drawAppliance";
 
-type Dimension = AutoMovieArchetypeAppliance.Dimension;
+type Dimension = ApplianceDimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** The two ends of the oven's handle, on the model's `-X` and `+X` side. */

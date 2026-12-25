@@ -3,7 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryTypes";
 import { touching } from "../contact-surfaces/touching";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { drawSanitary } from "./drawSanitary";
@@ -15,7 +15,7 @@ export function createBathtubArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBathtub.Affordance,
-  AutoMovieArchetypeSanitary.Dimension
+  SanitaryDimension
 > {
   const colors = { ...SANITARY_COLORS, ...params.colors };
   const rim = { dimension: "rim" } as const;

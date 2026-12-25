@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+import type { MachineDimension } from "./MachineTypes";
 import type { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -23,7 +23,7 @@ import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
 import { ofDensity } from "./ofDensity";
 
-type Dimension = AutoMovieArchetypeMachine.Dimension;
+type Dimension = MachineDimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const SLOTS = ["noteSlot", "cardReader", "coinSlot"] as const;

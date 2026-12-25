@@ -1,12 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
+import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
+import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceTypes";
 import { RANGE_BUILD } from "../../../internal/cabinet-and-appliance/RANGE_BUILD";
 import { RANGE_COLORS } from "../../../internal/cabinet-and-appliance/RANGE_COLORS";
 import { createRangeArchetype } from "../../../internal/cabinet-and-appliance/createRangeArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
 /** A freestanding range: a hob with its knobs over an oven with a drop-down door. */
 export namespace AutoMovieArchetypeRange {
@@ -27,7 +32,7 @@ export namespace AutoMovieArchetypeRange {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRange.Affordance,
-    AutoMovieArchetypeAppliance.Dimension
+    ApplianceDimension
   > {
     return createRangeArchetype(params, seed);
   }
@@ -65,6 +70,15 @@ export namespace AutoMovieArchetypeRange {
 
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension = "depth" | "height" | "mass" | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    APPLIANCE_UNITS;
+
+  /** The published figures and ranges of a freestanding range. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = APPLIANCE_BANDS.cooker;
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

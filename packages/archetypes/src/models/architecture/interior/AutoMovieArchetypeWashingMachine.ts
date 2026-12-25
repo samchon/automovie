@@ -1,12 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
+import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
+import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceTypes";
 import { WASHER_BUILD } from "../../../internal/cabinet-and-appliance/WASHER_BUILD";
 import { WASHER_COLORS } from "../../../internal/cabinet-and-appliance/WASHER_COLORS";
 import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
 /** A front-loading washing machine, whose drum turns behind a round door. */
 export namespace AutoMovieArchetypeWashingMachine {
@@ -31,7 +36,7 @@ export namespace AutoMovieArchetypeWashingMachine {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWashingMachine.Affordance,
-    AutoMovieArchetypeAppliance.Dimension
+    ApplianceDimension
   > {
     return createWashingMachineArchetype(params, seed);
   }
@@ -87,6 +92,15 @@ export namespace AutoMovieArchetypeWashingMachine {
     | "lipRadius"
     | "mass"
     | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    APPLIANCE_UNITS;
+
+  /** The published figures of a front-loading washing machine. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = APPLIANCE_BANDS.washingMachine;
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

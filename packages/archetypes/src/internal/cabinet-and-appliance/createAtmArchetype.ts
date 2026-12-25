@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+import type { MachineDimension } from "./MachineTypes";
 import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -23,7 +23,7 @@ import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
 import { ofDensity } from "./ofDensity";
 
-type Dimension = AutoMovieArchetypeMachine.Dimension;
+type Dimension = MachineDimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** The slots in the order their parts are declared. */

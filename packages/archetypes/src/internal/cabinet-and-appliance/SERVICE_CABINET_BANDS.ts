@@ -1,8 +1,8 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { noted } from "../authored-measures/noted";
+import type { MachineDimension, MachineKind } from "./MachineTypes";
 import { SERVICE_CABINET_MERCHANT } from "./SERVICE_CABINET_MERCHANT";
 import { SERVICE_CABINET_NCR } from "./SERVICE_CABINET_NCR";
 import { SERVICE_CABINET_STRADA } from "./SERVICE_CABINET_STRADA";
@@ -13,9 +13,9 @@ import { SERVICE_CABINET_STRADA } from "./SERVICE_CABINET_STRADA";
  */
 export const SERVICE_CABINET_BANDS: Readonly<
   Record<
-    AutoMovieArchetypeMachine.Kind,
+    MachineKind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeMachine.Dimension, IAutoMovieModelValue>>
+      Partial<Record<MachineDimension, IAutoMovieModelValue>>
     >
   >
 > = {

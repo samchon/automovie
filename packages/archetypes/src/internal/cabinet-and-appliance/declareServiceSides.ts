@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+import type { MachineDimension } from "./MachineTypes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
@@ -42,4 +42,4 @@ export function declareServiceSides(): readonly IAutoMovieModelDeclaration.INode
   ];
 }
 
-type Dimension = AutoMovieArchetypeMachine.Dimension;
+type Dimension = MachineDimension;

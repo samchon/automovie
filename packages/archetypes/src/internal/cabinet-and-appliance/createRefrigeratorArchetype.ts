@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { ApplianceDimension } from "./ApplianceTypes";
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { touching } from "../contact-surfaces/touching";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
@@ -30,7 +30,7 @@ export function createRefrigeratorArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRefrigerator.Affordance,
-  AutoMovieArchetypeAppliance.Dimension
+  ApplianceDimension
 > {
   const height = { dimension: "height" } as const;
   const width = { dimension: "width" } as const;
@@ -93,7 +93,7 @@ export function createRefrigeratorArchetype(
     id: params.id ?? "appliance",
     name: "fridge-freezer",
     draw: drawAppliance("refrigerator", params, seed),
-    parts: ofDensity<AutoMovieArchetypeAppliance.Dimension>(density, [
+    parts: ofDensity<ApplianceDimension>(density, [
       {
         id: "side-left",
         shape: { type: "box", width: wall, height, depth: carcass },
@@ -143,7 +143,7 @@ export function createRefrigeratorArchetype(
       ...doors.map(
         (
           leaf,
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, ApplianceDimension> => ({
           id: `${leaf.id}-leaf`,
           shape: { type: "box", width, height: leaf.height, depth: door },
           color: colors.body,
@@ -152,7 +152,7 @@ export function createRefrigeratorArchetype(
       ...doors.map(
         (
           leaf,
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, ApplianceDimension> => ({
           id: `${leaf.handle}-bar`,
           shape: {
             type: "strut",
@@ -169,7 +169,7 @@ export function createRefrigeratorArchetype(
           ({
             end,
             inward,
-          }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => {
+          }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, ApplianceDimension> => {
             const root = {
               part: `${leaf.handle}-bar`,
               align: { y: end },
@@ -230,7 +230,7 @@ export function createRefrigeratorArchetype(
       ...doors.map(
         (
           leaf,
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeAppliance.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, ApplianceDimension> => ({
           parent: leaf.behind,
           child: { part: `${leaf.id}-leaf`, align: { y: "max", z: "min" } },
         }),
@@ -282,7 +282,7 @@ export function createRefrigeratorArchetype(
       ...doors.map(
         (
           leaf,
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeRefrigerator.Affordance>, AutoMovieArchetypeAppliance.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeRefrigerator.Affordance>, ApplianceDimension> => ({
           id: leaf.handle,
           symmetry: "round",
           at: {

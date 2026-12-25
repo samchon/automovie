@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryTypes";
 
 /** Units of the recorded sanitary dimensions. */
 export const SANITARY_UNITS: Readonly<
-  Record<AutoMovieArchetypeSanitary.Dimension, AutoMovieModelUnit>
+  Record<SanitaryDimension, AutoMovieModelUnit>
 > = {
   rim: "m",
   basinDepth: "m",

@@ -1,10 +1,16 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
+import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
+import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
+import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryTypes";
 import { createKitchenSinkArchetype } from "../../../internal/plumbing-fixtures/createKitchenSinkArchetype";
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 import type { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 
 /** A kitchen sink: a worktop on its cabinet, a bowl hung in it and a mixer tap. */
@@ -26,7 +32,7 @@ export namespace AutoMovieArchetypeKitchenSink {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeKitchenSink.Affordance,
-    AutoMovieArchetypeSanitary.Dimension
+    SanitaryDimension
   > {
     return createKitchenSinkArchetype(params, seed);
   }
@@ -53,8 +59,29 @@ export namespace AutoMovieArchetypeKitchenSink {
     | "panel"
     | "worktop";
 
-  /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
+  /** The dimensions, metres, degrees and kilograms. */
   export type Dimension = Published | Authored | "leverLift" | "leverTurn";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SANITARY_UNITS;
+
+  /** The published figures and ranges of a kitchen sink. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = SANITARY_BANDS.kitchenSink;
+
+  /** What has a color of its own. */
+  export type Colored = "bowl" | "cabinet" | "fittings" | "lever" | "worktop";
+
+  /** The authored colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = {
+    bowl: SANITARY_COLORS.bowl,
+    cabinet: SANITARY_COLORS.cabinet,
+    fittings: SANITARY_COLORS.fittings,
+    lever: SANITARY_COLORS.lever,
+    worktop: SANITARY_COLORS.worktop,
+  };
 
   /** The author's measures and an optional scene identifier. */
   export interface IParams
@@ -72,10 +99,8 @@ export namespace AutoMovieArchetypeKitchenSink {
     /** The water that leaves the spout. Absent, nothing pours. */
     stream?: AutoMovieArchetypeWashbasin.IStream;
 
-    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
-    colors?: Readonly<
-      Partial<Record<"bowl" | "cabinet" | "fittings" | "lever" | "worktop", string>>
-    >;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** A unique scene identifier; `sink` when absent. */
     id?: string;

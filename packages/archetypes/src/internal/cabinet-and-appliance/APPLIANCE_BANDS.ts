@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { noted } from "../authored-measures/noted";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
@@ -12,6 +11,7 @@ import { APPLIANCE_COOKERS } from "./APPLIANCE_COOKERS";
 import { APPLIANCE_FRIDGE } from "./APPLIANCE_FRIDGE";
 import { APPLIANCE_MICROWAVE } from "./APPLIANCE_MICROWAVE";
 import { APPLIANCE_WASHER } from "./APPLIANCE_WASHER";
+import type { ApplianceDimension, ApplianceKind } from "./ApplianceTypes";
 
 const DRUM: IAutoMovieModelSource = {
   type: "web",
@@ -37,9 +37,9 @@ const COOKER: IAutoMovieModelSource = {
 /** The band of each free dimension, by kind. */
 export const APPLIANCE_BANDS: Readonly<
   Record<
-    AutoMovieArchetypeAppliance.Kind,
+    ApplianceKind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeAppliance.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+      Partial<Record<ApplianceDimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {
