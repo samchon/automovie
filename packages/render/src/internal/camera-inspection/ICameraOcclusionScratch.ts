@@ -7,4 +7,13 @@ export interface ICameraOcclusionScratch {
 
   /** The whole scene. */
   readonly whole: THREE.WebGLRenderTarget;
+
+  /**
+   * Borrow a grow-only readback buffer of exact length `length` for the named
+   * picture, reusing storage across passes without aliasing `isolated` and `whole`.
+   */
+  readonly pixels?: (
+    kind: "isolated" | "whole",
+    length: number,
+  ) => Float32Array;
 }

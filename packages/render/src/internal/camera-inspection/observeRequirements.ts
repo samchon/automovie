@@ -4,22 +4,33 @@ import type {
   IAutoMovieNearClipError,
   IAutoMoviePlacedPixelsError,
   IAutoMovieResult,
+  IAutoMovieSemanticMaskBinding,
+  IAutoMovieSemanticMaskEntry,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
-import { Mesh, Object3D } from "three";
+import { Mesh, Object3D, Scene, Camera } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
+import { maskRoots } from "../semantic-mask/maskRoots";
+import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
+import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
+import { isMesh } from "../three-kinds/isMesh";
 import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
+import type { IBodyPictures } from "./IBodyPictures";
 import type { ICameraInspectionWork } from "./ICameraInspectionWork";
+import type { ICameraOcclusionFrame } from "./ICameraOcclusionFrame";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
+import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
+import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ICameraWorldVertexCache } from "./ICameraWorldVertexCache";
 import type { IObservePlacedCameraFailure } from "./IObservePlacedCameraFailure";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import type { IRow } from "./IRow";
 import { NOT_REACHED } from "./NOT_REACHED";
+import { OCCLUSION_SAMPLES } from "./OCCLUSION_SAMPLES";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
 import { createCameraWorldVertexCache } from "./createCameraWorldVertexCache";
 import { distinctCameraRequirements } from "./distinctCameraRequirements";
@@ -30,9 +41,15 @@ import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
 import { nearestCameraDepth } from "./nearestCameraDepth";
 import { observeCameraSubject } from "./observeCameraSubject";
 import { prepareCameraRayScene } from "./prepareCameraRayScene";
+import { readSubjectRange } from "./readSubjectRange";
 import { reportFrameEdge } from "./reportFrameEdge";
 import { reportNearSurface } from "./reportNearSurface";
 import { reportPixels } from "./reportPixels";
+import { subjectRegion } from "./subjectRegion";
+import { withBodyPictures } from "./withBodyPictures";
+import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";
+
+const EMPTY_SOLID: ReadonlySet<Object3D> = new Set();
 
 /**
  * Observe active, source-owned requirements on the host's original delivery
@@ -88,7 +105,31 @@ export function observeRequirements(
     STOCK_CAMERA_THREE,
   );
   const subjectBoxes: IAutoMovieSubjectBox[] = [];
-  for (const requirement of distinct) {
+  const reqFindings: IAutoMovieInspectionDiagnostics.IFinding[][] = distinct.map(
+    (): IAutoMovieInspectionDiagnostics.IFinding[] => [],
+  );
+  const reqCoverage: IAutoMovieInspectionDiagnostics.ICoverage[][] = distinct.map(
+    (): IAutoMovieInspectionDiagnostics.ICoverage[] => [],
+  );
+  interface IPendingOcclusion {
+    readonly index: number;
+    readonly path: string;
+    readonly target: Object3D;
+    readonly maxOcclusionRatio: number;
+    readonly grade: IAutoMovieCameraInspection.Framing;
+    readonly input: AutoMovieRenderInspectionCamera.IObserveProps;
+    readonly occlusion: IRow;
+    readonly raster: NonNullable<IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"]>;
+  }
+  const pendingOcclusion: IPendingOcclusion[] = [];
+
+  for (let reqIndex: number = 0; reqIndex < distinct.length; ++reqIndex) {
+    const requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement =
+      distinct[reqIndex]!;
+    const outFindings: IAutoMovieInspectionDiagnostics.IFinding[] =
+      reqFindings[reqIndex]!;
+    const outCoverage: IAutoMovieInspectionDiagnostics.ICoverage[] =
+      reqCoverage[reqIndex]!;
     const { path, target, targetBounds, maxOcclusionRatio } = requirement;
     const input: AutoMovieRenderInspectionCamera.IObserveProps = {
       scene: sample.scene,
@@ -134,18 +175,18 @@ export function observeRequirements(
         code: "subject-bounds-unavailable",
         reason: "No certified placed subject bounds for the delivery projection.",
       };
-      coverage.push({ ...framing, ...missing });
-      if (occlusion.required) coverage.push({ ...occlusion, ...missing });
+      outCoverage.push({ ...framing, ...missing });
+      if (occlusion.required) outCoverage.push({ ...occlusion, ...missing });
       continue;
     }
-    coverage.push({ ...framing, success: true });
+    outCoverage.push({ ...framing, success: true });
     if (
       grade === "outside" ||
       grade === "before-near" ||
       grade === "past-far"
     ) {
       const failure: IObservePlacedCameraFailure = FRAMING_FAILURES[grade];
-      findings.push({
+      outFindings.push({
         check: framing.check,
         key: path,
         code: failure.code,
@@ -156,7 +197,7 @@ export function observeRequirements(
         witness: {},
       });
       if (occlusion.required)
-        coverage.push({
+        outCoverage.push({
           ...occlusion,
           success: false,
           type: "excluded",
@@ -201,7 +242,7 @@ export function observeRequirements(
       );
     const clipError = clip.success ? undefined : clip.errors[0]!;
     const clipped = clip.value;
-    coverage.push(clipError === undefined
+    outCoverage.push(clipError === undefined
       ? { ...nearClip, success: true }
       : {
           ...nearClip,
@@ -212,7 +253,7 @@ export function observeRequirements(
         },
     );
     if (clip.success && clipped?.type === "clipped") {
-      findings.push({
+      outFindings.push({
         check: nearClip.check,
         key: path,
         code: "camera-subject-clipped-near",
@@ -246,16 +287,16 @@ export function observeRequirements(
       key: path,
       required: false,
     };
-    if (grade === "possible") coverage.push({ ...edge, success: true });
+    if (grade === "possible") outCoverage.push({ ...edge, success: true });
     else {
       const edgeBounds: IAutoMovieSubjectBox | undefined =
         targetBounds ??
         (clip.success && clipped?.type === "clear" && clipped.triangles === 0
           ? prepared?.bounds
           : undefined);
-      coverage.push(
+      outCoverage.push(
         reportFrameEdge(
-          findings,
+          outFindings,
           edge,
           measureCameraFrameEdge(
             {
@@ -276,7 +317,7 @@ export function observeRequirements(
       maxOcclusionRatio !== undefined &&
       (maxOcclusionRatio < 0 || maxOcclusionRatio > 1)
     ) {
-      coverage.push({
+      outCoverage.push({
         ...occlusion,
         success: false,
         type: "unsupported",
@@ -286,7 +327,185 @@ export function observeRequirements(
       continue;
     }
 
-    // An authored ratio needs exact pixels, which only a host renderer gives.
+    if (
+      raster !== undefined &&
+      target !== undefined &&
+      maxOcclusionRatio !== undefined
+    ) {
+      pendingOcclusion.push({
+        index: reqIndex,
+        path,
+        target,
+        maxOcclusionRatio,
+        grade,
+        input,
+        occlusion,
+        raster,
+      });
+      continue;
+    }
+
+    finishSparseOcclusion(
+      outFindings,
+      outCoverage,
+      path,
+      occlusion,
+      initial.occlusion,
+      false,
+      traced,
+      {
+        code: "needs-renderer-audit",
+        reason:
+          "Matched pixel coverage needs the capture or delivery host's renderer audit.",
+      },
+    );
+  }
+
+  const nearSubjects: Object3D[] =
+    props.nearSurface === undefined
+      ? []
+      : distinct.flatMap(
+          (
+            requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
+          ): Object3D[] =>
+            requirement.target === undefined ? [] : [requirement.target],
+        );
+  const subjectDepth: number | undefined =
+    props.nearSurface === undefined
+      ? undefined
+      : nearestCameraDepth(sample.camera, subjectBoxes);
+  const nearSurfaceNeedsRaster: boolean =
+    props.nearSurface !== undefined &&
+    !preview &&
+    sample.auditRaster !== undefined &&
+    isValidNearSurfaceLimit(props.nearSurface, subjectDepth);
+  const nearFindings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
+  let nearCoverage: IAutoMovieInspectionDiagnostics.ICoverage | undefined;
+
+  if (pendingOcclusion.length > 0 || nearSurfaceNeedsRaster) {
+    const auditRaster: NonNullable<IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"]> =
+      sample.auditRaster!;
+    const renderer = auditRaster.renderer;
+    const context: WebGLRenderingContext | WebGL2RenderingContext =
+      renderer.getContext();
+    const floatReady: boolean =
+      !context.isContextLost() &&
+      context.getExtension("EXT_color_buffer_float") !== null;
+    if (floatReady) {
+      const binding: IAutoMovieSemanticMaskBinding | null =
+        pendingOcclusion.length > 0 ? readSceneSemanticMask(sample.scene) : null;
+      const roots: ReadonlyMap<Object3D, IAutoMovieSemanticMaskEntry> | null =
+        binding === null
+          ? null
+          : maskRoots({ scene: sample.scene, mask: binding.mask });
+      const resolvedSubjects: ReadonlySet<Mesh>[] = pendingOcclusion.map(
+        (entry): ReadonlySet<Mesh> =>
+          listSubjectMeshes(sample.scene, sample.camera, entry.target, roots),
+      );
+      const hasAnyDrawnOcclusion: boolean =
+        sample.width >= 1 &&
+        sample.height >= 1 &&
+        auditRaster.factor >= 1 &&
+        resolvedSubjects.some((set): boolean => set.size > 0);
+      if (hasAnyDrawnOcclusion || nearSurfaceNeedsRaster) {
+        const wholeCache: Map<
+          string,
+          { readonly window: IBodyPictures.IWindow; pixels: Float32Array | null }
+        > = planSharedWholeWindows(
+          pendingOcclusion,
+          resolvedSubjects,
+          sample.camera,
+          sample.width,
+          sample.height,
+          context,
+          renderer.capabilities.maxTextureSize,
+        );
+        const runFrameAudit = (scratch: ICameraOcclusionScratch): void => {
+          withBodyPictures(
+            {
+              renderer,
+              scene: sample.scene,
+              camera: sample.camera,
+              solid: EMPTY_SOLID,
+            },
+            (pictures: IBodyPictures): void => {
+              const shared: ICameraOcclusionFrame = {
+                pictures,
+                scratch,
+                roots,
+                worldCurrent: true,
+                wholeCache,
+              };
+              for (let i: number = 0; i < pendingOcclusion.length; ++i) {
+                const entry: IPendingOcclusion = pendingOcclusion[i]!;
+                shared.subject = resolvedSubjects[i]!;
+                runOnePendingOcclusion(entry, lease, shared);
+              }
+              if (props.nearSurface !== undefined) {
+                nearCoverage = reportNearSurface(nearFindings, {
+                  sample,
+                  subjects: nearSubjects,
+                  subjectDepth,
+                  limit: props.nearSurface,
+                  triangleBudget: admits("camera-surfaces")
+                    ? Number.MAX_SAFE_INTEGER
+                    : 0,
+                  lease,
+                  drawnPictures: { pictures, scratch },
+                });
+              }
+            },
+          );
+        };
+        if (lease !== undefined && lease.renderer === renderer)
+          runFrameAudit(lease.scratch);
+        else withCameraOcclusionScratch(runFrameAudit);
+      } else {
+        for (const entry of pendingOcclusion)
+          runOnePendingOcclusion(entry, lease, undefined);
+      }
+    } else {
+      for (const entry of pendingOcclusion)
+        runOnePendingOcclusion(entry, lease, undefined);
+    }
+  }
+
+  for (let i: number = 0; i < distinct.length; ++i) {
+    findings.push(...reqFindings[i]!);
+    coverage.push(...reqCoverage[i]!);
+  }
+
+  // The frame itself: a near surface that is no required subject may own it.
+  if (props.nearSurface !== undefined) {
+    if (nearCoverage !== undefined) {
+      findings.push(...nearFindings);
+      coverage.push(nearCoverage);
+    } else {
+      coverage.push(
+        reportNearSurface(findings, {
+          sample,
+          subjects: nearSubjects,
+          subjectDepth,
+          limit: props.nearSurface,
+          triangleBudget: admits("camera-surfaces")
+            ? Number.MAX_SAFE_INTEGER
+            : 0,
+          lease,
+        }),
+      );
+    }
+  }
+  return { findings, coverage };
+
+  function runOnePendingOcclusion(
+    entry: IPendingOcclusion,
+    activeLease: ICameraOcclusionLease | undefined,
+    shared: ICameraOcclusionFrame | undefined,
+  ): void {
+    const outFindings: IAutoMovieInspectionDiagnostics.IFinding[] =
+      reqFindings[entry.index]!;
+    const outCoverage: IAutoMovieInspectionDiagnostics.ICoverage[] =
+      reqCoverage[entry.index]!;
     let audit: Pick<
       IAutoMovieInspectionDiagnostics.IUnperformedCoverage,
       "code" | "reason"
@@ -295,114 +514,260 @@ export function observeRequirements(
       reason:
         "Matched pixel coverage needs the capture or delivery host's renderer audit.",
     };
-    if (
-      raster !== undefined &&
-      target !== undefined &&
-      maxOcclusionRatio !== undefined
-    ) {
-      const attempt: IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> =
-        measureCameraOcclusionPixels(
-          {
-            ...raster,
-            scene: sample.scene,
-            camera: sample.camera,
-            target,
-            width: sample.width,
-            height: sample.height,
-          },
-          lease,
-        );
-      if (attempt.success && attempt.value !== null) {
-        coverage.push({ ...occlusion, success: true });
-        reportPixels(findings, path, attempt.value, maxOcclusionRatio, grade);
-        continue;
-      }
-      if (!attempt.success) {
-        const { cause, reason } = attempt.errors[0]!;
-        audit = { code: cause, reason };
-      }
-    }
-
-    const observation: IAutoMovieCameraInspection.IOcclusion =
-      raster === undefined
-        ? initial.occlusion
-        : observeCameraSubject(
-            {
-              ...input,
-              triangleBudget: Number.MAX_SAFE_INTEGER,
-            },
-            {
-              worldCurrent: true,
-              cameraScene,
-              three: STOCK_CAMERA_THREE,
-            },
-          ).occlusion;
-    if (
-      observation.status === "witnesses" &&
-      observation.samples.blocked > 0 &&
-      observation.samples.clear === 0
-    ) {
-      const { blocked, clear, blocker } = observation.samples;
-      findings.push({
-        check: occlusion.check,
-        key: path,
-        code: "camera-subject-occluded",
-        paths: [path],
-        category: "error",
-        confidence: "candidate",
-        message: `Opaque geometry interrupts the sampled delivery rays to required subject ${path}.`,
-        witness: {
-          ...(blocker === undefined ? {} : { point: blocker }),
-          rank: blocked,
-          measurements: [
-            { name: "blocked-rays", value: blocked, unit: "rays" },
-            { name: "clear-rays", value: clear, unit: "rays" },
-          ],
+    const attempt: IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> =
+      measureCameraOcclusionPixels(
+        {
+          ...entry.raster,
+          scene: sample.scene,
+          camera: sample.camera,
+          target: entry.target,
+          width: sample.width,
+          height: sample.height,
         },
-      });
+        activeLease,
+        shared,
+      );
+    if (attempt.success && attempt.value !== null) {
+      outCoverage.push({ ...entry.occlusion, success: true });
+      reportPixels(
+        outFindings,
+        entry.path,
+        attempt.value,
+        entry.maxOcclusionRatio,
+        entry.grade,
+      );
+      return;
     }
-
-    // A required ratio waits for a renderer or was refused by the audit; an
-    // optional sparse check fails in unbudgeted hosts only on unsupported geometry.
-    coverage.push(
-      occlusion.required
-        ? {
-            ...occlusion,
-            success: false,
-            type: raster === undefined ? "deferred" : "unsupported",
-            ...audit,
-          }
-        : observation.status === "witnesses"
-          ? { ...occlusion, success: true }
-          : {
-              ...occlusion,
-              success: false,
-              ...(raster === undefined && !traced
-                ? NOT_REACHED
-                : {
-                    type: "unsupported",
-                    code: "no-ray-reached-subject",
-                    reason: "No sparse delivery ray reached the subject's surface.",
-                  }),
-            },
+    if (!attempt.success) {
+      const { cause, reason } = attempt.errors[0]!;
+      audit = { code: cause, reason };
+    }
+    const observation: IAutoMovieCameraInspection.IOcclusion =
+      observeCameraSubject(
+        {
+          ...entry.input,
+          triangleBudget: Number.MAX_SAFE_INTEGER,
+        },
+        {
+          worldCurrent: true,
+          cameraScene,
+          three: STOCK_CAMERA_THREE,
+        },
+      ).occlusion;
+    finishSparseOcclusion(
+      outFindings,
+      outCoverage,
+      entry.path,
+      entry.occlusion,
+      observation,
+      true,
+      true,
+      audit,
     );
   }
+}
 
-  // The frame itself: a near surface that is no required subject may own it.
-  if (props.nearSurface !== undefined)
-    coverage.push(
-      reportNearSurface(findings, {
-        sample,
-        subjects: distinct.flatMap(
-          (
-            requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
-          ): Object3D[] =>
-            requirement.target === undefined ? [] : [requirement.target],
-        ),
-        subjectDepth: nearestCameraDepth(sample.camera, subjectBoxes),
-        limit: props.nearSurface,
-        triangleBudget: admits("camera-surfaces") ? Number.MAX_SAFE_INTEGER : 0,
-      }),
+function finishSparseOcclusion(
+  findings: IAutoMovieInspectionDiagnostics.IFinding[],
+  coverage: IAutoMovieInspectionDiagnostics.ICoverage[],
+  path: string,
+  occlusion: IRow,
+  observation: IAutoMovieCameraInspection.IOcclusion,
+  hadRaster: boolean,
+  traced: boolean,
+  audit: Pick<
+    IAutoMovieInspectionDiagnostics.IUnperformedCoverage,
+    "code" | "reason"
+  >,
+): void {
+  if (
+    observation.status === "witnesses" &&
+    observation.samples.blocked > 0 &&
+    observation.samples.clear === 0
+  ) {
+    const { blocked, clear, blocker } = observation.samples;
+    findings.push({
+      check: occlusion.check,
+      key: path,
+      code: "camera-subject-occluded",
+      paths: [path],
+      category: "error",
+      confidence: "candidate",
+      message: `Opaque geometry interrupts the sampled delivery rays to required subject ${path}.`,
+      witness: {
+        ...(blocker === undefined ? {} : { point: blocker }),
+        rank: blocked,
+        measurements: [
+          { name: "blocked-rays", value: blocked, unit: "rays" },
+          { name: "clear-rays", value: clear, unit: "rays" },
+        ],
+      },
+    });
+  }
+  coverage.push(
+    occlusion.required
+      ? {
+          ...occlusion,
+          success: false,
+          type: hadRaster ? "unsupported" : "deferred",
+          ...audit,
+        }
+      : observation.status === "witnesses"
+        ? { ...occlusion, success: true }
+        : {
+            ...occlusion,
+            success: false,
+            ...(!hadRaster && !traced
+              ? NOT_REACHED
+              : {
+                  type: "unsupported",
+                  code: "no-ray-reached-subject",
+                  reason: "No sparse delivery ray reached the subject's surface.",
+                }),
+          },
+  );
+}
+
+function isValidNearSurfaceLimit(
+  limit: AutoMovieRenderInspectionCamera.INearSurfaceLimit,
+  subjectDepth: number | undefined,
+): boolean {
+  const stated: number =
+    "distance" in limit ? limit.distance : limit.subjectDistanceRatio;
+  if (stated <= 0 || limit.maxCoverage < 0 || limit.maxCoverage > 1)
+    return false;
+  return "distance" in limit || subjectDepth !== undefined;
+}
+
+/** Visible meshes under `target` respecting the scene's precomputed semantic mask roots. */
+function listSubjectMeshes(
+  scene: Scene,
+  camera: Camera,
+  target: Object3D,
+  roots: ReadonlyMap<Object3D, IAutoMovieSemanticMaskEntry> | null,
+): ReadonlySet<Mesh> {
+  const own: string | undefined = roots?.get(target)?.id;
+  const meshes: Set<Mesh> = new Set();
+  scene.traverseVisible((object: Object3D): void => {
+    if (!isMesh(object) || !object.layers.test(camera.layers)) return;
+    let under: boolean = false;
+    for (let above: Object3D | null = object; above !== null; above = above.parent) {
+      if (above === target) {
+        under = true;
+        break;
+      }
+    }
+    if (!under) return;
+    if (own !== undefined && nearestSemanticMaskRoot(object, roots!)?.id !== own)
+      return;
+    meshes.add(object);
+  });
+  return meshes;
+}
+
+/**
+ * Pre-plan shared union whole-scene windows for scales with at least two
+ * audited subjects so the whole-scene outline pass renders once per shared scale.
+ */
+function planSharedWholeWindows(
+  pending: readonly { readonly raster: { readonly factor: number } }[],
+  subjects: readonly ReadonlySet<Mesh>[],
+  camera: Camera,
+  width: number,
+  height: number,
+  context: WebGLRenderingContext | WebGL2RenderingContext,
+  maxTextureSize: number,
+): Map<string, { readonly window: IBodyPictures.IWindow; pixels: Float32Array | null }> {
+  const result: Map<
+    string,
+    { readonly window: IBodyPictures.IWindow; pixels: Float32Array | null }
+  > = new Map();
+  if (pending.length < 2 || width < 1 || height < 1) return result;
+  const viewport: ArrayLike<number> = context.getParameter(
+    context.MAX_VIEWPORT_DIMS,
+  );
+  interface IGroup {
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+    readonly rasterWidth: number;
+    readonly rasterHeight: number;
+    count: number;
+  }
+  const groups: Map<string, IGroup> = new Map();
+  for (let i: number = 0; i < pending.length; ++i) {
+    const subject: ReadonlySet<Mesh> = subjects[i]!;
+    if (subject.size === 0) continue;
+    const factor: number = pending[i]!.raster.factor;
+    if (factor < 1) continue;
+    const range: ReturnType<typeof readSubjectRange> = readSubjectRange(
+      subject,
+      camera,
     );
-  return { findings, coverage };
+    const look = (scale: number): IBodyPictures.IWindow | undefined => {
+      const rw: number = width * scale;
+      const rh: number = height * scale;
+      const region: ICameraOcclusionRegion | undefined = subjectRegion(
+        range,
+        rw,
+        rh,
+        1,
+      );
+      return region === undefined
+        ? undefined
+        : { ...region, rasterWidth: rw, rasterHeight: rh };
+    };
+    const fits = (w: IBodyPictures.IWindow | undefined): boolean =>
+      w !== undefined &&
+      w.rasterWidth <= viewport[0]! &&
+      w.rasterHeight <= viewport[1]! &&
+      Math.max(w.width, w.height) <= maxTextureSize &&
+      w.width * w.height <= OCCLUSION_SAMPLES.most;
+    let scale: number = factor;
+    while (scale > 1 && !fits(look(scale))) --scale;
+    const win: IBodyPictures.IWindow | undefined = look(scale);
+    if (!fits(win)) continue;
+    const key: string = `${win!.rasterWidth}x${win!.rasterHeight}`;
+    const existing: IGroup | undefined = groups.get(key);
+    if (existing === undefined) {
+      groups.set(key, {
+        x0: win!.x,
+        y0: win!.y,
+        x1: win!.x + win!.width,
+        y1: win!.y + win!.height,
+        rasterWidth: win!.rasterWidth,
+        rasterHeight: win!.rasterHeight,
+        count: 1,
+      });
+    } else {
+      if (win!.x < existing.x0) existing.x0 = win!.x;
+      if (win!.y < existing.y0) existing.y0 = win!.y;
+      if (win!.x + win!.width > existing.x1) existing.x1 = win!.x + win!.width;
+      if (win!.y + win!.height > existing.y1) existing.y1 = win!.y + win!.height;
+      ++existing.count;
+    }
+  }
+  for (const [key, group] of groups) {
+    if (group.count < 2) continue;
+    const uw: number = group.x1 - group.x0;
+    const uh: number = group.y1 - group.y0;
+    if (
+      Math.max(uw, uh) <= maxTextureSize &&
+      uw * uh <= OCCLUSION_SAMPLES.most
+    ) {
+      result.set(key, {
+        window: {
+          x: group.x0,
+          y: group.y0,
+          width: uw,
+          height: uh,
+          rasterWidth: group.rasterWidth,
+          rasterHeight: group.rasterHeight,
+        },
+        pixels: null,
+      });
+    }
+  }
+  return result;
 }
