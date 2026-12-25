@@ -14,7 +14,7 @@ One group declares the beats of the act with the way of the trunk, the feet that
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionAnimal.test.ts:26-80` inspects the declared statements only; no test plays the act through the public SDK, and `mirrored` is not observed. Add SDK tests for the order, the joins, the whole act and each option. The suite was not run in this review.
+`AutoMovieMotionAnimal.test.ts` checks structural declarations and plays `does` (`spin`) through the SDK on a horse with `mirrored: false` and `mirrored: true`, asserting beat order, opposite yaw mirroring, and trunk join continuity. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 

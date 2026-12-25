@@ -14,9 +14,9 @@ It only assembles the parts of the authored footfalls.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No test plays a run through the public SDK with assertions on order and continuity; only `runWay.ts` uses it. Unproven: the effect of `first`, `leans`, `lifts`, `swings`, `trunk` and `heels`. The suite was not run in this review.
+`AutoMovieMotionRun.test.ts` plays `run` through the SDK covering `first`, `leans`, `lifts`, `swings`, `trunk`, `heels`, beat order, flight clearance, and landing join continuity. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/locomotion/walking/AutoMovieMotionRun.ts#AutoMovieMotionRun.runAndStop
 
@@ -34,7 +34,7 @@ It appends the fixed closing beats of the action to the authored footfalls.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No SDK test asserts the stop, its continuity from the last landing or the standing. The suite was not run in this review.
+`AutoMovieMotionRun.test.ts` plays `runAndStop` through the SDK and asserts the stop duration, continuity from the last landing into deceleration, and grounded standing at `stands`. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 

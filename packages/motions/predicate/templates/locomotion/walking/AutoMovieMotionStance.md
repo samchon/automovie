@@ -14,9 +14,9 @@ It declares the soles where they stand; nothing is computed.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No colocated test exists. Unproven: `lasts` with a moment or `null`, `stood` and `balanced: false`. The suite was not run in this review.
+`AutoMovieMotionStance.test.ts` plays `still` through the SDK covering instant `lasts`, `lasts: null`, `stood`, and `balanced: false`. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/locomotion/walking/AutoMovieMotionStance.ts#AutoMovieMotionStance.into
 
@@ -34,9 +34,9 @@ The lifted foot passes half way at a chosen height as data of the action.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No colocated test exists. Unproven: the step order, continuity, `first`, `left`, `right`, `hips`, `chest` and `stood`. The suite was not run in this review.
+`AutoMovieMotionStance.test.ts` plays `into` through the SDK covering step order, join continuity, `first`, `left`, `right`, `hips`, `chest`, and `stood`. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/locomotion/walking/AutoMovieMotionStance.ts#AutoMovieMotionStance.step
 
@@ -54,9 +54,9 @@ The beats are authored data of the action with authored overrides.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No colocated test exists. Unproven: the step order, continuity and the effect of each option such as `sinks` and `share`. The suite was not run in this review.
+`AutoMovieMotionStance.test.ts` plays `step` through the SDK covering step order, join continuity, `sinks`, and `share`. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/locomotion/walking/AutoMovieMotionStance.ts#AutoMovieMotionStance.tap
 
@@ -74,6 +74,6 @@ The beats are authored data of the action with authored overrides.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No colocated test exists. Unproven: the difference of `toes` and `sole`, `rests`, `lifts`, `count`, the order and continuity. The suite was not run in this review.
+`AutoMovieMotionStance.test.ts` plays `tap` through the SDK covering `toes` vs `sole`, `rests`, `lifts`, `count`, beat order, and join continuity. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

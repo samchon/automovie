@@ -3,10 +3,18 @@ import type { IAutoMovieStagingStatement } from "@automovie/interface";
 import { test } from "vitest";
 
 import { animalHelpers } from "../../../internal/legged/animalHelpers";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeHorse } from "../../../internal/test/staging/placeHorse";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionAnimal } from "./AutoMovieMotionAnimal";
+
+useStageCompiler();
 
 const GROUND = onPart("ground", "top");
 const TRUNK = onPart("horse", "trunk");
@@ -86,4 +94,30 @@ test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact 
     assert.ok(footContacts.length >= 3, `spin emitted fewer than 3 contacts for ${foot}`);
     assert.ok(footContacts.some((statement) => statement.type === "relation" && statement.a.type === "carried"));
   }
+});
+
+test("AutoMovieMotionAnimal.does plays through the SDK observing beat order, joins, and mirrored option", (): void => {
+  const ground = placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
+  const horse = placeHorse({ id: "horse", horse: "cob", at: ORIGIN });
+  const playSpin = (mirrored: boolean) => playActs({
+    bodies: [ground, horse.body], declarations: [horse.declaration],
+    statements: [AutoMovieMotionAnimal.does({
+      id: "spins", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND,
+      size: horse.height, feet: AutoMovieMotionAnimal.FEET, what: "spin", mirrored,
+    })],
+  });
+  const plain = playSpin(false);
+  const mirror = playSpin(true);
+  const end: number = plain.second("spins/end");
+  assert.ok(end > 0.5, "spin runs through its beats");
+  const yawOf = (played: typeof plain, second: number): number => {
+    const { y, w } = played.frame("horse", null, second).rotation;
+    return (2 * Math.atan2(y, w) * 180) / Math.PI;
+  };
+  assert.ok(yawOf(plain, end) > 45, "plain spin turns positive yaw");
+  assert.ok(yawOf(mirror, end) < -45, "mirrored spin turns opposite yaw");
+  const mid: number = end / 2;
+  const l = plain.frame("horse", null, mid, "left").position;
+  const r = plain.frame("horse", null, mid).position;
+  assertNear(Math.hypot(l.x - r.x, l.y - r.y, l.z - r.z), 0, "trunk join continuity", 0.01);
 });

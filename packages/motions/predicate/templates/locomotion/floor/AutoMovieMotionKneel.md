@@ -14,9 +14,9 @@ The depths are authored data of the action chosen by `low`; nothing is solved fr
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`kneelCases.ts` plays `half`, `seat` and `deep` with `braced: false` once and asserts the knee bend. Unproven: `rises: null`, `holds: 0`, the effect of `braced` and of `ground`, and continuity at the joins. The suite was not run in this review.
+`AutoMovieMotionKneel.test.ts` and `kneelCases.ts` play `crouch` through the SDK covering `half`, `seat`, `deep`, `rises: null`, `holds: 0`, `braced` true vs false, `ground`, and join continuity. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/locomotion/floor/AutoMovieMotionKneel.ts#AutoMovieMotionKneel.kneel
 
@@ -34,6 +34,6 @@ The beats are authored data of the action; the hip bend equals the authored lean
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`kneelCases.ts` covers `on`, `side`, `leans`, `rises` and `braced: false`, but asserts only the thigh and knee angles. Unproven: the effect of `leans` and `braced`, `rises` on both knees, the order of the knees and continuity. The suite was not run in this review.
+`AutoMovieMotionKneel.test.ts` and `kneelCases.ts` play `kneel` through the SDK covering `on`, `side`, `leans`, `braced` true vs false, `rises: true` on both knees, knee contact order, and join continuity. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

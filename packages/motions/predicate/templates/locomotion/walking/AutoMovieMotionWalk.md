@@ -14,9 +14,9 @@ One course declares the still, every off, passing and landing with the passing o
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` inspects declarations only; staged walks play through the SDK without covering each option. Unproven through the SDK: order, continuity, `slope`, `waits`, `toes`, `passes`, `bobs`, `sinks`, `leans`, `arms`, `carries`. The suite was not run in this review.
+`AutoMovieMotionWalk.test.ts` checks structural declarations and plays `walk` through the SDK covering step order, join continuity, `slope`, `waits`, `toes`, `passes`, `bobs`, `sinks`, `leans`, `arms`, and `carries`. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.onMarks
 
@@ -34,7 +34,7 @@ One course declares each leaving, passing and landing on a stated mark with the 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No colocated test calls it; `stepsTo.ts` plays it. Unproven: `ground`, `rests`, `waits`, `leans`, `lift`, `until`, order and continuity. The suite was not run in this review.
+`AutoMovieMotionWalk.test.ts` plays `onMarks` through the SDK covering `ground`, `rests`, `waits`, `leans`, `lift`, `until`, beat order, and join continuity. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 

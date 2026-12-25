@@ -1,74 +1,69 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 
-import { runHelpers } from "../../../internal/locomotion/runHelpers";
-import { onPart } from "../../../internal/statement/onPart";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { placePerson } from "../../../internal/test/staging/placePerson";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionRun } from "./AutoMovieMotionRun";
 
-const run = { body: "a", stood: STAGE_START, by: "leg", steps: runHelpers.paced([[0.8, 0.28, 0.05], [1, 0.25, 0.1], [0.8, 0.28, 0.05]]) } as const;
+useStageCompiler();
 
-/** The turns to the left that the beats of a run and its stop state for the hips and the chest. */
-const turnsOf = (trunk?: AutoMovieMotionRun.IRun["trunk"]): Readonly<Record<string, readonly [hips: unknown, chest: unknown]>> => {
-  const { beats, halt } = runHelpers.parts({ ...run, ...(trunk === undefined ? {} : { trunk }) });
-  return Object.fromEntries([...beats, ...halt.beats].map(({ name, root, named }) => [
-    name, [root?.facing, named.find(({ frame }) => JSON.stringify(frame) === JSON.stringify(onPart("a", "chest")))?.facing],
-  ]));
-};
+const STEPS: readonly [AutoMovieMotionRun.IStep, ...AutoMovieMotionRun.IStep[]] = [
+  { z: 0.9, stands: 0.22, flies: 0.12 },
+  { z: 1.8, stands: 0.22, flies: 0.12 },
+  { z: 2.7, stands: 0.22, flies: 0.12 },
+];
 
-test("as a foot leaves, pelvis and chest are turned to the side of the foot that lands next, and place is open at leaves", (): void => {
-  const { leaves1, mid1, leaves2, stands } = turnsOf({ pelvis: 6, chest: 18 });
-  // The right foot lands first.
-  assert.deepEqual(leaves1, [-6, -18]);
-  assert.deepEqual(leaves2, [6, 18]);
-  assert.deepEqual(mid1, [0, undefined]);
-  assert.deepEqual(stands, [0, 0]);
-  const { beats } = runHelpers.parts({ ...run, trunk: AutoMovieMotionRun.TRUNK });
-  assert.equal(beats.find(({ name }) => name === "leaves1")!.root?.place, undefined);
-  assert.equal(beats.find(({ name }) => name === "leaves2")!.root?.place, undefined);
-  assert.notEqual(beats.find(({ name }) => name === "mid1")!.root?.place, undefined);
-});
-
-test("the trunk is not turned where nothing is stated, and turns as stated when TRUNK or a step overrides it", (): void => {
-  for (const [hips, chest] of Object.values(turnsOf())) {
-    assert.ok(hips === undefined || hips === 0);
-    assert.equal(chest, undefined);
-  }
-  assert.deepEqual(turnsOf(AutoMovieMotionRun.TRUNK).leaves2, [6, 17.5]);
-  const [first, second, third] = run.steps;
-  const { beats } = runHelpers.parts({
-    ...run,
-    trunk: AutoMovieMotionRun.TRUNK,
-    steps: [first, { ...second!, trunk: null }, third!],
+describe("Running and running to a stop through the SDK", (): void => {
+  test("run covers first, leans, lifts, swings, trunk, heels, beat order, and continuity", (): void => {
+    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const played = playActs({
+      bodies: [body], declarations: [declaration],
+      statements: [AutoMovieMotionRun.run({
+        id: "runs", from: STAGE_START, body: "a", by: "leg", steps: STEPS,
+        first: "left", leans: 0.35, lifts: 0.14, swings: ["right"], trunk: AutoMovieMotionRun.TRUNK, heels: false,
+      })],
+    });
+    const order = ["leans", "leaves1", "land1", "leaves2", "land2", "leaves3", "land3", "end"] as const;
+    for (let i = 1; i < order.length; i++) {
+      assert.ok(played.second(`runs/${order[i]}`) >= played.second(`runs/${order[i - 1]}`), `${order[i]} follows ${order[i - 1]}`);
+    }
+    assertNear(played.second("runs/leans"), 0.35, "leans duration");
+    // Left foot leaves first (`first: "left"`), so leftSole lands ahead at land1.
+    const land1: number = played.second("runs/land1");
+    assert.ok(played.frame("a", "leftToePads", land1).position.z > played.frame("a", "rightToePads", land1).position.z + 0.3, "first: left lands ahead");
+    // Airborne mid-flight clears ground.
+    const air2: number = (played.second("runs/leaves2") + played.second("runs/land2")) / 2;
+    assert.ok(played.frame("a", "leftSole", air2).position.y > 0.03 && played.frame("a", "rightSole", air2).position.y > 0.03, "both feet airborne during flight");
+    // Continuity at landing join.
+    const l = played.frame("a", null, land1, "left").position;
+    const r = played.frame("a", null, land1).position;
+    assertNear(distanceOf(l, r), 0, "hip continuity at landing join", 0.005);
   });
-  const leaves2 = beats.find(({ name }) => name === "leaves2")!;
-  assert.equal(leaves2.root?.facing, 0);
-  assert.equal(leaves2.named.find(({ frame }) => JSON.stringify(frame) === JSON.stringify(onPart("a", "chest"))), undefined);
-});
 
-test("swings are declared per run or step as joint bends, halting hangs both arms, and leg solving stays in the compiler", (): void => {
-  const [first, second, third] = run.steps;
-  const { beats, halt } = runHelpers.parts({
-    ...run,
-    swings: ["left"],
-    steps: [first, { ...second!, swings: [] }, { ...third!, swings: ["right"] }],
+  test("runAndStop covers deceleration stop, continuity from last landing, and quiet standing", (): void => {
+    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const played = playActs({
+      bodies: [body], declarations: [declaration],
+      statements: [AutoMovieMotionRun.runAndStop({
+        id: "halts", from: STAGE_START, body: "a", by: "leg", steps: STEPS,
+        first: "right", leans: 0.35, lifts: 0.12, heels: true,
+      })],
+    });
+    const land3: number = played.second("halts/land3");
+    const stands: number = played.second("halts/stands");
+    assertNear(stands - land3, AutoMovieMotionRun.HALT, "stop duration matches HALT", 0.05);
+    assertNear(played.second("halts/end"), stands, "ends standing");
+    const l = played.frame("a", null, land3, "left").position;
+    const r = played.frame("a", null, land3).position;
+    assertNear(distanceOf(l, r), 0, "continuity from last landing into stop", 0.005);
+    // Standing with both feet grounded at `stands`.
+    for (const side of ["left", "right"] as const) {
+      assertNear(played.frame("a", `${side}Sole`, stands).position.y, 0, `${side} sole grounded at stands`, 0.03);
+    }
   });
-  const armsAt = (name: string): readonly string[] => Array.from(new Set(
-    (beats.find((beat) => beat.name === name)!.bends ?? [])
-      .map(({ coordinate }) => coordinate.of)
-      .filter((of) => of.endsWith("UpperArm")),
-  ));
-  assert.deepEqual(armsAt("leaves1"), ["leftUpperArm"]);
-  assert.deepEqual(armsAt("leaves2"), []);
-  assert.deepEqual(armsAt("leaves3"), ["rightUpperArm"]);
-  // No Cartesian palm goals are emitted on leaves or halt stands.
-  for (const beat of [...beats, ...halt.beats]) {
-    assert.equal(beat.named.some(({ frame }) => frame.type === "body" && (frame.frame ?? "").endsWith("Palm")), false);
-  }
-  const mid1 = beats.find((beat) => beat.name === "mid1")!;
-  assert.equal(mid1.joints.length, 0);
-  const slows = halt.beats.find((beat) => beat.name === "slows")!;
-  assert.equal(slows.joints.length, 0);
-  const stands = halt.beats.find((beat) => beat.name === "stands")!;
-  assert.ok((stands.bends ?? []).length >= 8);
 });

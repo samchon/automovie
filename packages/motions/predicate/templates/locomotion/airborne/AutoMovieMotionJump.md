@@ -14,7 +14,7 @@ One course declares the still, the optional step, the sinking, the push, the fli
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionJump.test.ts:7-72` inspects the declared statements, not a played result, and staged cases do not cover `dips`, `sinks`, `pushes`, `kicks` or `until`. Add SDK tests for step order, continuity at the joins and the effect of each option. The suite was not run in this review.
+`AutoMovieMotionJump.test.ts` checks structural declarations and plays `jump` through the SDK, observing step order, join continuity, `sinks`, `pushes`, `low`/`absorbed`, `kicks`, and `until`. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 

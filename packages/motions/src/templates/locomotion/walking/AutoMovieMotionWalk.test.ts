@@ -2,9 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placePerson } from "../../../internal/test/staging/placePerson";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
+
+useStageCompiler();
 
 const DEFAULTS = { loads: 0.35, shared: 0.22, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: { swings: 0.28, out: 0.41 } } as const;
 const walk = { by: "leg", seconds: 0.6, ...DEFAULTS, steps: walkHelpers.along({ legs: [{ z: 2, steps: 3 }] }) } as const;
@@ -156,4 +168,76 @@ test("the last landing is told with the stated share, on a floor and on marks", 
   const marks: readonly AutoMovieMotionWalk.IMark[] = [{ side: "left", to, lift: 0.05 }, { side: "right", to, lift: 0.05 }];
   const told = walkHelpers.marksLast({ marks, seconds: 0.6, shared: 0.4 });
   assert.ok(Math.abs(told - (0.35 + 0.36 + 0.24 + 0.36)) <= 1e-9);
+});
+
+test("walk plays through the SDK covering slope, waits, toes, passes, bobs, sinks, leans, arms, carries, order, and continuity", (): void => {
+  const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+  const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] });
+  const palm = rest.frame("a", "rightPalm", 0).position;
+  const bag = placeBox({ id: "bag", half: { x: 0.05, y: 0.08, z: 0.05 }, mass: 1, at: palm });
+  const played = playActs({
+    bodies: [body, bag], declarations: [declaration],
+    statements: [
+      AutoMovieMotionContact.hold({
+        id: "holdsBag", from: STAGE_START, a: onPart("a", "rightPalm"), b: onPart("bag", "middle"),
+        hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, lasts: null, stance: UNSTATED,
+      }),
+      AutoMovieMotionWalk.walk({
+        id: "walks", from: STAGE_START, body: "a", by: "leg", seconds: 0.6, ...DEFAULTS,
+        steps: [
+          { side: "left", z: 0.5, slope: 5, waits: 0.1 },
+          { side: "right", z: 1.0, slope: 5 },
+          { side: "left", z: 1.0 },
+        ],
+        toes: 8, passes: 0.04, lowers: -0.02, bobs: 0.03, sinks: 0.02, leans: 0.05,
+        arms: { swings: 0.22, out: 0.41 }, carries: ["bag"],
+      }),
+    ],
+  });
+  const order = ["still", "off1", "mid1", "land1", "off2", "mid2", "land2", "off3", "mid3", "land3", "end"] as const;
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(played.second(`walks/${order[i]}`) >= played.second(`walks/${order[i - 1]}`), `${order[i]} follows ${order[i - 1]}`);
+  }
+  const land3: number = played.second("walks/land3");
+  assert.ok(played.frame("a", null, land3).position.z > 0.6, "walk advances body forward");
+  assert.ok(played.frame("bag", "middle", land3).position.z > 0.5, "carried bag travels with walker");
+  const join: number = played.second("walks/land1");
+  assertNear(distanceOf(played.frame("a", null, join, "left").position, played.frame("a", null, join).position), 0, "walk join continuity", 0.005);
+});
+
+test("onMarks plays through the SDK covering ground, rests, waits, leans, lift, until, order, and continuity", (): void => {
+  const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+  const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] });
+  const leftStart = rest.frame("a", "leftSole", 0).position;
+  const rightStart = rest.frame("a", "rightSole", 0).position;
+  const played = playActs({
+    bodies: [body], declarations: [declaration],
+    statements: [AutoMovieMotionWalk.onMarks({
+      id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3,
+      ground: worldAt(ORIGIN),
+      rests: { left: worldAt({ ...leftStart, y: 0 }), right: worldAt({ ...rightStart, y: 0 }) },
+      marks: [
+        { side: "left", to: worldAt({ x: leftStart.x, y: 0, z: leftStart.z + 0.4 }), waits: 0.2, lift: 0.06, leans: 0.55 },
+        { side: "right", to: worldAt({ x: rightStart.x, y: 0, z: rightStart.z + 0.4 }), lift: 0.06, leans: 0.5 },
+      ],
+    })],
+  });
+  for (const [a, b] of [["off1", "mid1"], ["mid1", "land1"], ["land1", "off2"], ["off2", "mid2"], ["mid2", "land2"]] as const) {
+    assert.ok(played.second(`marks/${b}`) > played.second(`marks/${a}`), `${b} follows ${a}`);
+  }
+  const land1: number = played.second("marks/land1");
+  assertNear(distanceOf(played.frame("a", "leftSole", land1).position, { x: leftStart.x, y: 0, z: leftStart.z + 0.4 }), 0, "left foot lands on mark", 0.02);
+  assertNear(distanceOf(played.frame("a", null, land1, "left").position, played.frame("a", null, land1).position), 0, "onMarks join continuity", 0.005);
+
+  const cut = playActs({
+    seconds: 1.5, bodies: [body], declarations: [declaration],
+    statements: [AutoMovieMotionWalk.onMarks({
+      id: "cut", from: STAGE_START, until: { ...STAGE_START, offset: 0.4 }, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3,
+      marks: [
+        { side: "left", to: worldAt({ x: leftStart.x, y: 0, z: leftStart.z + 0.4 }), lift: 0.06 },
+        { side: "right", to: worldAt({ x: rightStart.x, y: 0, z: rightStart.z + 0.8 }), lift: 0.06 },
+      ],
+    })],
+  });
+  assert.ok(cut.frame("a", "rightSole", 1.3).position.z < rightStart.z + 0.5, "until cancels remaining marks");
 });

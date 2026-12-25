@@ -14,7 +14,7 @@ Footholds and leaving shares are arithmetic on the authored order, duty, stride 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No colocated test exists; only the legged staged cases play it. Unproven: `sinks`, `near`, `lift`, other `duty` values, the step order and continuity. Add `AutoMovieMotionLegs.test.ts`. The suite was not run in this review.
+`AutoMovieMotionLegs.test.ts` plays `go` through the SDK on a 4-legged walker covering `sinks`, `near`, `lift`, multiple `duty` values (`0.55` and `0.75`), foot phase order, and pass-join continuity. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 

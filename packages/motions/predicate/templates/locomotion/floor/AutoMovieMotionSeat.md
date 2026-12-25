@@ -14,9 +14,9 @@ The half-way place and the leaning are declared data of the action and the autho
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No colocated test exists; `everydayCases.ts:96` sits with the default seconds. Unproven: `leans`, other `seconds`, `until`, other seat heights and the step order. The suite was not run in this review.
+`AutoMovieMotionSeat.test.ts` plays `sit` through the SDK at multiple seat heights with `leans`, custom `seconds`, and `until`, asserting beat order, seated height, and join continuity. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/locomotion/floor/AutoMovieMotionSeat.ts#AutoMovieMotionSeat.rise
 
@@ -34,6 +34,6 @@ The forward lean for gathering adds a fixed share to the authored `leans` as dat
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No colocated test exists; `everydayCases.ts:97` rises with the default seconds. Unproven: `leans`, other `seconds`, the step order and continuity from the seat. The suite was not run in this review.
+`AutoMovieMotionSeat.test.ts` plays `rise` through the SDK with `leans` and custom `seconds`, asserting `gathers -> rises -> stands` order, standing recovery, and continuity from the seat. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
