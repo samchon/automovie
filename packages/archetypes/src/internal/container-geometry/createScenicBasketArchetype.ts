@@ -26,7 +26,7 @@ type RoundSection = IAutoMovieModelDeclaration.IBind<
 >;
 type Body = Pick<
   IAutoMovieModelDeclaration<Affordance, Dimension>,
-  "parts" | "connections" | "joints" | "relations" | "sites" | "stands"
+  "parts" | "connections" | "joints" | "relations" | "sites" | "stands" | "rig"
 >;
 
 /** Sides of the coil basket, enough to look round. */
@@ -171,6 +171,16 @@ function declareCoilBasket(
         travel: scaled(build.lift, height),
       },
     ],
+    ...(piece !== "whole"
+      ? {}
+      : {
+          rig: {
+            coordinates: [
+              { coordinate: { of: "lid" }, stiffness: 0, damping: 0, friction: 0 },
+            ],
+            loose: [{ type: "joints" as const, id: "lidLoose", joints: ["lid"] }],
+          },
+        }),
     sites: touching([
       ...(hollow ? [declareScenicSupport("inside", "foot", ["foot-wall"])] : []),
       ...(lidded

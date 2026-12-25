@@ -443,7 +443,31 @@ export function createEspressoMachine(
       ...(tamped ? tamper.connections : []),
       ...(coffee?.connections ?? []),
     ],
-    ...(coffee && { outputs: coffee.outputs, rig: { channels: coffee.channels } }),
+    ...(coffee && { outputs: coffee.outputs }),
+    ...(coffee || tamped
+      ? {
+          rig: {
+            ...(coffee && { channels: coffee.channels }),
+            ...(tamped && {
+              coordinates: [
+                {
+                  coordinate: { of: "tamperLift" },
+                  stiffness: 0,
+                  damping: 0,
+                  friction: 0,
+                },
+              ],
+              loose: [
+                {
+                  type: "joints" as const,
+                  id: "tamperLoose",
+                  joints: ["tamperLift"],
+                },
+              ],
+            }),
+          },
+        }
+      : {}),
     relations: [
       // A cup fits under the spouts, locked in and turned out.
       {
