@@ -180,7 +180,7 @@ describe("createAudioSource", (): void => {
     audio.dispose();
   });
 
-  test("rejects non-finite cue bounds from nativeLoop so findings are reported", async (): Promise<void> => {
+  test("bypasses nativeLoop for non-finite cue bounds and keeps finite device loop parameters", async (): Promise<void> => {
     const passes: AudioRecording.Context[] = [];
     vi.stubGlobal(
       "OfflineAudioContext",
@@ -199,6 +199,35 @@ describe("createAudioSource", (): void => {
     ]) {
       const before: number = passes.length;
       const device: AudioRecording.Context = new AudioRecording.Context();
+      const audio = open(device, [invalid]);
+      await audio.play(1.25, 1, { start: 0.5, end: 3.5 });
+      assert.equal(passes.length, before + 1);
+      assert.equal(device.sources.length, 1);
+      const [source] = device.sources;
+      assert.ok(Number.isFinite(source!.loopStart));
+      assert.ok(Number.isFinite(source!.loopEnd));
+      assert.ok(source!.start !== null && source!.start.every(Number.isFinite));
+      audio.dispose();
+    }
+  });
+
+  test("bypasses nativeLoop and reports findings for out-of-range cue offsets in loop mode", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    for (const invalid of [
+      { ...cue, start: 0, offset: -1 },
+      { ...cue, start: 0, offset: 5 },
+    ]) {
+      const before: number = passes.length;
+      const device: AudioRecording.Context = new AudioRecording.Context();
       const paths: string[] = [];
       const audio = open(
         device,
@@ -207,7 +236,7 @@ describe("createAudioSource", (): void => {
       );
       await audio.play(1.25, 1, { start: 0.5, end: 3.5 });
       assert.equal(passes.length, before + 1);
-      assert.ok(paths.length > 0, `expected finding for ${JSON.stringify(invalid)}`);
+      assert.deepEqual(paths, ["$input.cues[0]"]);
       audio.dispose();
     }
   });
