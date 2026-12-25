@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometrySeparationOperations as Separation,
 } from "@automovie/geometry";
@@ -23,8 +24,8 @@ export function prepareOutside(
     );
     return (point) => {
       const { x, y, z } = inward(point);
-      return Math.hypot(
-        Math.max(0, Math.hypot(x, z) - solid.radius),
+      return AutoMovieGeometryMath.hypot(
+        Math.max(0, AutoMovieGeometryMath.hypot(x, z) - solid.radius),
         Math.max(0, Math.abs(y) - solid.halfLength),
       );
     };

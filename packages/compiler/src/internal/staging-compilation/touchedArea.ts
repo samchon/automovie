@@ -51,7 +51,7 @@ export function touchedArea(
       return sectionArea(
         Array.from({ length: 2 * RIM }, (_, index) => {
           const angle: number = (2 * Math.PI * (index >> 1)) / RIM;
-          return seen({ x: solid.radius * Math.cos(angle), y: (index % 2 === 0 ? -1 : 1) * solid.halfLength, z: solid.radius * Math.sin(angle) });
+          return seen({ x: solid.radius * AutoMovieGeometryMath.cos(angle), y: (index % 2 === 0 ? -1 : 1) * solid.halfLength, z: solid.radius * AutoMovieGeometryMath.sin(angle) });
         }),
         null,
         depth,
@@ -88,7 +88,7 @@ function roundArea(
     if (to === undefined) continue;
     const [high, low]: readonly [number, number] = [top - Math.max(from.y, to.y), top - Math.min(from.y, to.y)];
     const share: number = low <= depth ? 1 : high >= depth ? 0 : (depth - high) / (low - high);
-    length += share * Math.hypot(to.x - from.x, to.z - from.z);
+    length += share * AutoMovieGeometryMath.hypot(to.x - from.x, to.z - from.z);
   }
   return length * width + (closed ? 0 : (Math.PI * width ** 2) / 4);
 }

@@ -50,13 +50,13 @@ export function cordSection(
   const high: number = zz / area - (z / area) ** 2;
   const lean: number = xz / area - (x * z) / (area * area);
   const mean: number = (wide + high) / 2;
-  const spread: number = Math.hypot((wide - high) / 2, lean);
+  const spread: number = AutoMovieGeometryMath.hypot((wide - high) / 2, lean);
   const least: number = mean - spread;
   if (least <= 0) return null;
-  const radius: number = Math.max(...outline.map((corner) => Math.hypot(corner.x, corner.z)));
+  const radius: number = Math.max(...outline.map((corner) => AutoMovieGeometryMath.hypot(corner.x, corner.z)));
   if (spread <= EVEN * mean) return { radius, flat: null };
   const thin: readonly [number, number] = wide >= high ? [lean, least - wide] : [least - high, lean];
-  const size: number = Math.hypot(...thin);
+  const size: number = AutoMovieGeometryMath.hypot(thin[0], thin[1]);
   const heights: readonly number[] = outline.map((corner) => (thin[0] * corner.x + thin[1] * corner.z) / size);
   return {
     radius: Math.sqrt(Math.abs(area) / Math.PI),

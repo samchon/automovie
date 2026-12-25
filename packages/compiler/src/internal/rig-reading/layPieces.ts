@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentTopology,
   IAutoMovieVector2,
@@ -132,7 +133,7 @@ export function layPieces(
         continue;
       }
       const [a, b] = [placed(row), placed(other)];
-      const distance: number = Math.hypot(a.x - b.x, a.y - b.y);
+      const distance: number = AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y);
       if (distance > gap.distance) gap = { distance, piece: panels[row]! };
     }
     return gap;

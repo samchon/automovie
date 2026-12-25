@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -68,9 +71,9 @@ export function boxesOfBodies(
         if (link === null) return [{ ...interval, box: ANYWHERE }];
         if (link.body === -1)
           return own.map((one) => ({ ...one, box: widen(one.box, reach) }));
-        const arm: number = Math.max(0, ...own.map(({ box }) => Math.hypot(...[0, 1, 2].map((
-          axis,
-        ) => Math.max(-box[axis]!, box[3 + axis]!)))));
+        const far = (box: readonly number[], axis: number): number => Math.max(-box[axis]!, box[3 + axis]!);
+        const arm: number = Math.max(0, ...own.map(({ box }) =>
+          AutoMovieGeometryMath.hypot(far(box, 0), far(box, 1), far(box, 2))));
         return boxesOf(link.body)
           .filter(({ start, end }) => start <= interval.end && interval.start <= end)
           .map(({ start, end, box }) => ({
