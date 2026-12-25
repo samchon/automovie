@@ -1,5 +1,3 @@
-import type * as THREE from "three";
-
 /**
  * A reversible render-mode override. Successful `restore()` puts every touched
  * material, visibility flag, background, and overlay back as it was, so the
@@ -39,12 +37,6 @@ export interface IAutoMovieRenderModeHandle {
    * handle it was given.
    */
   semantic: IAutoMovieRenderModeHandle.ISemanticCoverage | null;
-
-  /**
-   * The colour of each top-level object by its declared id or name, on a `mask`
-   * pass of a scene without a palette.
-   */
-  palette?: ReadonlyMap<string, THREE.Color>;
 
   /**
    * What the beauty picture draws and this pass cannot: point clouds, lines and

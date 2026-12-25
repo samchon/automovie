@@ -30,6 +30,7 @@ export function finishControlChannels(
         convention: controlConvention(pass, {
           values: readPassSettings(pass, writer.settings?.[pass.id]),
           semanticMask: report.mask,
+          maskColors: [...report.maskColors.values()],
           depth: writer.depth,
           landmarkSet: report.landmarkSet,
         }),

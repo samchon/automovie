@@ -1,6 +1,7 @@
 import type {
   IAutoMovieInspectionPass,
   IAutoMovieLandmarkSet,
+  IAutoMovieMaskColor,
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
@@ -13,6 +14,9 @@ export interface IControlFacts {
 
   /** The palette the page reported; null or absent for colours by name. */
   readonly semanticMask?: IAutoMovieSemanticMask | null;
+
+  /** The colours by name that the page reported, where it reported no palette. */
+  readonly maskColors?: readonly IAutoMovieMaskColor[];
 
   /**
    * The ranges measured for the depth pass, `relative` for one of each frame,

@@ -76,6 +76,9 @@ export async function drawSessionFrame(
           ...(result.semanticMask === undefined
             ? {}
             : { semanticMask: result.semanticMask }),
+          ...(result.maskColors === undefined
+            ? {}
+            : { maskColors: result.maskColors }),
           ...(result.landmarkSet === undefined
             ? {}
             : { landmarkSet: result.landmarkSet }),

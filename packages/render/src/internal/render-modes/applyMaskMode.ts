@@ -3,8 +3,7 @@ import * as THREE from "three";
 import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
-import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
-import { colorMaskAddresses } from "../semantic-mask/colorMaskAddresses";
+import { readSceneMaskColors } from "../semantic-mask/readSceneMaskColors";
 import type { IMaterialSwap } from "./IMaterialSwap";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { prepareGuideSlots } from "./prepareGuideSlots";
@@ -31,7 +30,7 @@ export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
   scene.background = new THREE.Color(0x000000);
   const originals: IMaterialSwap[] = [];
   const created: THREE.Material[] = [];
-  const { addresses, colors }: IMaskPalette = paletteOf(scene);
+  const { addresses, colors } = readSceneMaskColors(scene);
   const materialOf: ReturnType<typeof prepareGuideSlots<string>> = prepareGuideSlots(
     created,
     (address: string): THREE.MeshBasicMaterial =>
@@ -68,28 +67,8 @@ export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
     mode: "mask",
     effects: AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: null,
-    palette: colors,
     restore: restoreSceneRenderModeOnce((): void =>
       guardRenderModeRetirement(scene, { run: restore }),
     ),
   };
-}
-
-/** The addresses of a scene's children in their order, and the colour of each. */
-interface IMaskPalette {
-  readonly addresses: readonly string[];
-  readonly colors: ReadonlyMap<string, THREE.Color>;
-}
-
-function paletteOf(scene: THREE.Scene): IMaskPalette {
-  const seen: Map<string, number> = new Map();
-  const addresses: string[] = scene.children.map(
-    (child: THREE.Object3D): string => {
-      const id: string = SCENE_NODE_IDS.get(child) ?? child.name;
-      const count: number = seen.get(id) ?? 0;
-      seen.set(id, count + 1);
-      return count === 0 && id !== "" ? id : `${id}#${count}`;
-    },
-  );
-  return { addresses, colors: colorMaskAddresses(addresses) };
 }

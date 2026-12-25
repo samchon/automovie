@@ -9,6 +9,7 @@ import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPa
 import { applyMaskMode } from "../render-modes/applyMaskMode";
 import { applySemanticMaskMode } from "../render-modes/applySemanticMaskMode";
 import { applyStructuralMode } from "../render-modes/applyStructuralMode";
+import { listSceneMaskColors } from "../semantic-mask/listSceneMaskColors";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 
 /**
@@ -17,8 +18,8 @@ import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
  * A scene handed its palette by `AutoMovieRenderSemanticMask.attach` is painted
  * by it, so a colour is the one that entity's own semantic id earned and
  * survives a rebuild in another order. A scene handed none gives each top-level
- * child a colour that follows from its own id or name, listed in the handle's
- * `palette`.
+ * child a colour that follows from its own id or name, listed in the
+ * report.
  */
 export const MASK_PASS: IAutoMovieRenderPass = {
   id: "mask",
@@ -37,7 +38,13 @@ export const MASK_PASS: IAutoMovieRenderPass = {
           { graphics: true },
         );
   },
-  report: (scene: THREE.Scene): Pick<IAutoMovieDrawResult, "semanticMask"> => ({
-    semanticMask: readSceneSemanticMask(scene)?.mask ?? null,
-  }),
+  report: (
+    scene: THREE.Scene,
+  ): Pick<IAutoMovieDrawResult, "semanticMask" | "maskColors"> => {
+    const semantic: IAutoMovieSemanticMaskBinding | null =
+      readSceneSemanticMask(scene);
+    return semantic === null
+      ? { semanticMask: null, maskColors: listSceneMaskColors(scene) }
+      : { semanticMask: semantic.mask };
+  },
 };

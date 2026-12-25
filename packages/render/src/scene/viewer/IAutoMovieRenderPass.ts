@@ -85,7 +85,7 @@ export interface IAutoMovieRenderPass extends Omit<
   readonly report?: (
     scene: THREE.Scene,
     values: IAutoMovieInspectionPass.IValues,
-  ) => Pick<IAutoMovieDrawResult, "semanticMask" | "landmarkSet" | "undrawn">;
+  ) => Pick<IAutoMovieDrawResult, "semanticMask" | "maskColors" | "landmarkSet" | "undrawn">;
 }
 
 /** What a pass draws with. */

@@ -3,6 +3,7 @@ import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectio
 import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
 import type { IAutoMovieRasterImage } from "../scene/IAutoMovieRasterImage";
+import type { IAutoMovieMaskColor } from "../scene/IAutoMovieMaskColor";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
 import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
 
@@ -35,9 +36,12 @@ export interface IAutoMovieDrawnPass {
 
   /**
    * For the `mask` pass only: the semantic palette the page painted with, or
-   * null when it painted the positional ramp; absent for every other pass.
+   * null when it painted each object by its name; absent for every other pass.
    */
   semanticMask?: IAutoMovieSemanticMask | null;
+
+  /** The colour of each object in a mask without a palette; absent otherwise. */
+  maskColors?: readonly IAutoMovieMaskColor[];
 
   /** The subject's landmark set that a pose picture shows; absent without one. */
   landmarkSet?: IAutoMovieLandmarkSet;

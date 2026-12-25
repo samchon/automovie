@@ -7,6 +7,7 @@ export type * from "./IAutoMovieControlRecordDeclared";
 export type * from "./IAutoMovieControlRecordFlow";
 export type * from "./IAutoMovieControlRecordGraphicsPlate";
 export type * from "./IAutoMovieControlRecordMaskPositional";
+export type * from "./IAutoMovieMaskColor";
 export type * from "./IAutoMovieControlRecordMaskSemantic";
 export type * from "./IAutoMovieControlRecordPoseLandmarks";
 export type * from "./IAutoMovieControlRecordPoseSegments";

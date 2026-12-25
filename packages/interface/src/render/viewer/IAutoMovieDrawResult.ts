@@ -8,6 +8,7 @@ import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspecti
 import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
 import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
+import type { IAutoMovieMaskColor } from "../scene/IAutoMovieMaskColor";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
 import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
 
@@ -97,6 +98,9 @@ export interface IAutoMovieDrawResult {
    * that records the mask's convention.
    */
   semanticMask?: IAutoMovieSemanticMask | null;
+
+  /** The colour of each object in a mask without a palette; absent otherwise. */
+  maskColors?: readonly IAutoMovieMaskColor[];
 
   /** The subject's landmark set that a pose picture shows; absent without one. */
   landmarkSet?: IAutoMovieLandmarkSet;

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
-import type { IAutoMovieDrawnPass } from "@automovie/interface";
+import type { IAutoMovieDrawnPass, IAutoMovieMaskColor } from "@automovie/interface";
 
 import { framePath } from "../capture-guides/framePath";
 import { passFrames } from "../capture-guides/passFrames";
@@ -37,6 +37,13 @@ export async function writeControlChannelFrame(
     // A pass that has reported a palette once is asked for it at every frame.
     if (drawn.semanticMask !== undefined || report.mask !== undefined)
       admitControlChannelMask(report, index, drawn.semanticMask ?? null);
+    if (drawn.maskColors !== undefined)
+      report.maskColors = new Map([
+        ...report.maskColors,
+        ...drawn.maskColors.map((
+          entry: IAutoMovieMaskColor,
+        ): [string, IAutoMovieMaskColor] => [`${entry.color} ${entry.address}`, entry]),
+      ]);
     report.landmarkSet ??= drawn.landmarkSet;
     if (drawn.undrawn !== undefined)
       report.undrawn = new Set([...report.undrawn, ...drawn.undrawn]);

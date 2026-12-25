@@ -17,6 +17,7 @@ export function createControlChannelWriter(
     reports: props.passes.map(
       (): IControlChannelReport => ({
         mask: undefined,
+        maskColors: new Map(),
         landmarkSet: undefined,
         undrawn: new Set(),
       }),

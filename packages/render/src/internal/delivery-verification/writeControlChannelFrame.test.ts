@@ -94,6 +94,14 @@ describe("writeControlChannelFrame", (): void => {
     assert.equal(writer.frames[0]?.length, 1);
   });
 
+  test("keeps each colour by name once over the frames", async (): Promise<void> => {
+    const { writer } = open(["mask"]);
+    const lamp = { address: "lamp", color: "#3FA2C0" }, chair = { address: "chair", color: "#C03F55" };
+    await writeControlChannelFrame(writer, 0, 0, [{ ...drawn("mask", null), maskColors: [lamp] }]);
+    await writeControlChannelFrame(writer, 1, 0.5, [{ ...drawn("mask", null), maskColors: [chair, lamp] }]);
+    assert.deepEqual([...writer.reports[0]!.maskColors.values()], [lamp, chair]);
+  });
+
   test("refuses a missing or misplaced picture, after writing the passes before it", async (): Promise<void> => {
     const { writer, files } = open(["depth", "normal"]);
     await assert.rejects(

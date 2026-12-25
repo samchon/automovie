@@ -1,4 +1,4 @@
-import type { IAutoMovieControlRecord } from "@automovie/interface";
+import type { IAutoMovieControlRecord, IAutoMovieMaskColor } from "@automovie/interface";
 
 import type { IControlFacts } from "./IControlFacts";
 
@@ -31,9 +31,16 @@ export const CONTROL_CONVENTIONS: Readonly<
             ]),
           ],
         },
-  mask: ({ semanticMask }) =>
+  mask: ({ semanticMask, maskColors = [] }) =>
     semanticMask === undefined || semanticMask === null
-      ? { pass: "mask", kind: "by-name" }
+      ? {
+          pass: "mask",
+          kind: "by-name",
+          colors: [...maskColors].sort((
+            a: IAutoMovieMaskColor,
+            b: IAutoMovieMaskColor,
+          ): number => (a.address < b.address ? -1 : a.address > b.address ? 1 : 0)),
+        }
       : {
           pass: "mask",
           kind: "semantic",

@@ -48,10 +48,12 @@ describe("finishControlChannels", (): void => {
     const open = (): IControlChannelWriter =>
       createControlChannelWriter({ passes: requireVideoValue(admitDrawControlPasses(["mask"])), files: describeFrames({ folder: "c", count: 2 }), write: async (): Promise<void> => {} });
     const unwritten: IControlChannelWriter = open();
-    assert.deepEqual(finishControlChannels(unwritten)[0]?.convention, { pass: "mask", kind: "by-name" });
+    assert.deepEqual(finishControlChannels(unwritten)[0]?.convention, { pass: "mask", kind: "by-name", colors: [] });
     const ramp: IControlChannelWriter = open();
     ramp.reports[0]!.mask = null;
-    assert.deepEqual(finishControlChannels(ramp)[0]?.convention, { pass: "mask", kind: "by-name" });
+    const lamp = { address: "lamp", color: "#3FA2C0" }, chair = { address: "chair", color: "#C03F55" };
+    ramp.reports[0]!.maskColors = new Map([["l", lamp], ["c", chair]]);
+    assert.deepEqual(finishControlChannels(ramp)[0]?.convention, { pass: "mask", kind: "by-name", colors: [chair, lamp] });
     const semantic: IControlChannelWriter = open();
     semantic.reports[0]!.mask = {
       version: 3,
