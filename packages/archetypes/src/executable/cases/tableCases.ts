@@ -330,11 +330,11 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(dining, {
     "table-leg-past-its-edge": [
       { leg: 0.12 },
-      "Each leg stands under the top.",
+      " over the edge of a face of top",
     ],
     "table-shorter-than-its-legs": [
       { length: 0.12 },
-      "The legs of the two ends stand apart.",
+      " into leg-",
     ],
     "table-too-shallow-for-four-hands": [
       { depth: 0.28 },
@@ -355,7 +355,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(altar, {
     "table-altar-wide-pedestals": [
       { pedestalWidth: 1 },
-      "The two pedestals stand apart.",
+      " into pedestal-right",
     ],
   }),
   ...faultyCases(pupilDesk, {
@@ -394,6 +394,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       { reach: 0.9 },
       "The bay behind the work surface is hollow.",
     ],
+    "console-without-room-for-legs": [{ panel: 0.8 }, " into panel-right"],
     "console-listed-width": [
       { width: 2 },
       "Value differs from the one of 60in",

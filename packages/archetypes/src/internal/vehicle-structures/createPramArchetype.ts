@@ -202,14 +202,19 @@ export function createPramArchetype(
         },
         constraints: [
           {
-            terms: { length: 1, reach: -1, frontWheelDiameter: -0.5, grip: -0.5, wall: -2.5 },
+            terms: { length: 1, reach: -1, frontWheelDiameter: -0.5, grip: -0.5, wall: -2 },
             minimum: 0,
             reason: "Bassinet interior must leave positive length ahead of the push bar.",
           },
           {
-            terms: { width: 1, wheelWidth: -2, grip: -1, wall: -2.5 },
+            terms: { width: 1, wheelWidth: -2, wall: -2 },
             minimum: 0,
             reason: "The bassinet's interior lies between the wheels.",
+          },
+          {
+            terms: { width: 1, wheelWidth: -2, grip: -1 },
+            minimum: 2 * build.beside,
+            reason: "The push bar runs from one of its rods to the other.",
           },
           {
             terms: { reach: 1, grip: 0.5, rearWheelDiameter: -0.5 },

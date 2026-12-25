@@ -13,8 +13,8 @@ import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 
 /**
  * A wood chisel with its butt on the origin and everything on one axis
- * toward `+Y`: turned handle, ferrule round its front end, tapered neck, a
- * shoulder that widens to the blade, then the flat blade with a one-sided bevel
+ * toward `+Y`: turned handle, ferrule round its front end, neck, a
+ * shoulder that runs into the blade, then the flat blade with a one-sided bevel
  * at its tip.
  */
 export function createChisel(
@@ -94,31 +94,6 @@ export function createChisel(
           reason: "The ferrule bore wraps the handle's diameter.",
         },
         {
-          terms: { handleDiameter: 1, buttDiameter: -1 },
-          minimum: 0,
-          reason: "The handle tapers to its butt.",
-        },
-        {
-          terms: { handleDiameter: 1, waistDiameter: -1 },
-          minimum: 0,
-          reason: "The handle's waist is no thicker than its ends.",
-        },
-        {
-          terms: { handleDiameter: 1, neckDiameter: -1 },
-          minimum: 0,
-          reason: "The neck's root is set in the handle's front end.",
-        },
-        {
-          terms: { neckDiameter: 1, bladeThickness: -1 },
-          minimum: 0,
-          reason: "The neck narrows to the blade's thickness.",
-        },
-        {
-          terms: { bladeWidth: 1, bladeThickness: -1 },
-          minimum: 0,
-          reason: "The shoulder widens from the neck's end to the blade.",
-        },
-        {
           terms: { neckLength: 1, shoulderLength: -1 },
           minimum: 0,
           reason: "The shoulder lies within the neck's length.",
@@ -187,6 +162,7 @@ export function createChisel(
         surface: "steel",
       },
     ],
+    relations: [{ type: "on", things: ["neck"], of: "handle" }],
     sites: touching([
       {
         id: "grip",

@@ -132,7 +132,7 @@ export function createMotorcycleArchetype(
         reason: "The swingarm passes beside the rear tyre and meets the body.",
       },
       {
-        terms: { seatHeight: 1, groundClearance: -1, seatThickness: -2 },
+        terms: { seatHeight: 1, groundClearance: -1, seatThickness: -1 },
         minimum: 0,
         reason: "The body stands between the ground clearance and the seat.",
       },

@@ -28,10 +28,10 @@ const counter = (changes: Changes = {}) =>
     ...changes,
   });
 
-const faulty = (create: IArchetypeCase["create"]): IArchetypeCase => ({
-  create,
-  faults: true,
-});
+const faulty = (
+  create: IArchetypeCase["create"],
+  faults: true | string = true,
+): IArchetypeCase => ({ create, faults });
 
 /** Turn of the leaning grip from upright, degrees. */
 const LEAN =
@@ -147,19 +147,28 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
   "retail-checkout-barcode-scanner-deep-grip": faulty(() =>
     scanner({ handleDepth: 0.08 }),
   ),
-  "retail-checkout-barcode-scanner-long-trigger": faulty(() =>
-    scanner({ triggerHeight: 0.12 }),
+  "retail-checkout-barcode-scanner-long-trigger": faulty(
+    () => scanner({ triggerHeight: 0.13 }),
+    " below what carries the model",
   ),
+  "retail-checkout-barcode-scanner-trigger-in-a-wide-foot": faulty(
+    () => scanner({ triggerHeight: 0.12, footDiameter: 0.11 }),
+    " into foot",
+  ),
+  "retail-checkout-barcode-scanner-trigger-beside-its-foot": {
+    create: () => scanner({ triggerHeight: 0.12 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
   "retail-checkout-barcode-scanner-long-travel": faulty(() =>
     scanner({ triggerTravel: 0.02 }),
   ),
-  "retail-checkout-barcode-scanner-wide-window": faulty(() =>
-    scanner({ windowWidth: 0.06 }),
+  "retail-checkout-barcode-scanner-wide-window": faulty(
+    () => scanner({ windowWidth: 0.07 }),
+    " over the edge of a face of head",
   ),
-  "retail-checkout-barcode-scanner-tall-window": faulty(() =>
-    scanner({
-      windowHeight: SCANNER.headHeight - 2 * SCANNER.headChamfer + 0.001,
-    }),
+  "retail-checkout-barcode-scanner-tall-window": faulty(
+    () => scanner({ windowHeight: SCANNER.headHeight + 0.001 }),
+    " over the edge of a face of head",
   ),
   "retail-checkout-barcode-scanner-counter-dimension": faulty(() =>
     scanner({ beltLength: 1 }),
@@ -246,20 +255,23 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
   "retail-checkout-checkout-counter-deep-belt": faulty(() =>
     counter({ beltWidth: 1 }),
   ),
-  "retail-checkout-checkout-counter-deep-scanner-glass": faulty(() =>
-    counter({ scannerWidth: 1 }),
+  "retail-checkout-checkout-counter-deep-scanner-glass": faulty(
+    () => counter({ scannerWidth: 1 }),
+    " over the edge of a face of top",
   ),
   "retail-checkout-checkout-counter-short-belt": faulty(() =>
     counter({ beltLength: 0.005 }),
   ),
-  "retail-checkout-checkout-counter-thick-belt": faulty(() =>
-    counter({ beltThickness: 0.05 }),
+  "retail-checkout-checkout-counter-thick-belt": faulty(
+    () => counter({ beltThickness: 0.05 }),
+    " into body",
   ),
   "retail-checkout-checkout-counter-tall-toe-kick": faulty(() =>
     counter({ toeKick: 0.95 }),
   ),
-  "retail-checkout-checkout-counter-thick-ledge": faulty(() =>
-    counter({ ledgeThickness: 0.9 }),
+  "retail-checkout-checkout-counter-thick-ledge": faulty(
+    () => counter({ ledgeThickness: 0.9 }),
+    " over the edge of a face of body",
   ),
   "retail-checkout-checkout-counter-recess-past-length": faulty(() =>
     counter({ length: 2.2, toeRecess: 1.11 }),

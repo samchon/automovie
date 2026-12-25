@@ -216,19 +216,9 @@ export function createBeverageCan(
       // their parts.
       constraints: [
         {
-          terms: { diameter: 1, neckDiameter: -1 },
-          minimum: 0,
-          reason: "The neck is no wider than the can.",
-        },
-        {
           terms: { height: 1, shoulderHeight: -2, recessDepth: -1 },
           minimum: 0,
           reason: "The can's two tapers and its recess fit in its height.",
-        },
-        {
-          terms: { neckDiameter: 0.5, wallThickness: -1, tabLength: -1 },
-          minimum: 0,
-          reason: "The tab lies on the lid inside the rim.",
         },
         {
           terms: { tabLength: 1, tabWidth: -(1 + finger + rivet.hole) },
@@ -276,6 +266,8 @@ export function createBeverageCan(
       ...(drink?.connections ?? []),
     ],
     ...(drink && { outputs: drink.outputs }),
+    // The tab lies on the lid inside the rim and lifts clear of it.
+    relations: [{ type: "apart", things: ["pullTab"], from: ["body"] }],
     joints: [
       {
         id: "pullTab",

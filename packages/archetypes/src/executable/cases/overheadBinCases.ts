@@ -134,6 +134,10 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => bin({ latchHeight: 0.25 }),
     faults: "The latch is seated in the curved door over its whole height.",
   },
+  "overheadBin-latch-past-the-door": {
+    create: () => bin({ latchWidth: 1.01 }),
+    faults: "The latch is no wider than the door.",
+  },
   "overheadBin-latch-through-the-door": {
     create: () => bin({ latchTravel: 0.02, latchDepth: 0.03 }),
     faults: true,

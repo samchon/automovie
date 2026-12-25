@@ -164,6 +164,12 @@ export function createBarcodeScannerArchetype(
         },
       },
     ],
+    relations: [
+      { type: "on", things: ["window"], of: "head" },
+      // The scanner stands on its foot, and the trigger hangs free beside it.
+      { type: "above", things: ["trigger"] },
+      { type: "apart", things: ["trigger"], from: ["foot"] },
+    ],
     joints: [
       {
         id: "trigger",

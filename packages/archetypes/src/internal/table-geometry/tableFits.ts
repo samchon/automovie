@@ -26,21 +26,6 @@ export function tableFits(
       return [
         ...SUPPORTED,
         {
-          terms: { legInset: 1, leg: -0.5 },
-          minimum: 0,
-          reason: "Each leg stands under the top.",
-        },
-        {
-          terms: { length: 1, legInset: -2, leg: -1 },
-          minimum: 0,
-          reason: "The legs of the two ends stand apart.",
-        },
-        {
-          terms: { depth: 1, legInset: -2, leg: -1 },
-          minimum: 0,
-          reason: "The front and the rear legs stand apart.",
-        },
-        {
           terms: { depth: 1, legInset: -2, gripOffset: -2 },
           minimum: 0,
           reason: "The front and the rear grips of a side lie between its legs.",
@@ -63,11 +48,6 @@ export function tableFits(
     case "pedestals":
       return [
         ...SUPPORTED,
-        {
-          terms: { length: 1, pedestalInset: -2, pedestalWidth: -2 },
-          minimum: 0,
-          reason: "The two pedestals stand apart.",
-        },
         {
           terms: { pedestalWidth: 1, panel: -2 },
           minimum: 0,

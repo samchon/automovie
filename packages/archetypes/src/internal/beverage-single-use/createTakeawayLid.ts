@@ -23,7 +23,7 @@ export function createTakeawayLid(
   const made = { ...BEVERAGE_SINGLE_USE_BUILD.lid, ...build };
   const skirt = scaled<Dimension>(made.skirt, quantity<Dimension>("lidHeight"));
   const straw: boolean = params.strawDiameter !== undefined;
-  const { constraints, parts, connections, sites } = declareTakeawayLid({
+  const lid = declareTakeawayLid({
     rim: skirt,
     straw,
     build: made,
@@ -60,10 +60,11 @@ export function createTakeawayLid(
           },
         },
       },
-      constraints,
+      constraints: lid.constraints,
     },
-    parts,
-    connections,
+    parts: lid.parts,
+    connections: lid.connections,
+    relations: lid.relations,
     sites: touching([
       {
         id: "body",
@@ -78,7 +79,7 @@ export function createTakeawayLid(
         ),
         length: skirt,
       },
-      ...sites,
+      ...lid.sites,
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),

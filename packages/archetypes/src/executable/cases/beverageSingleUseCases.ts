@@ -87,7 +87,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   "beverage-single-use-can-neck-wider-than-body": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "beverageCan", ...R.beverageCan, neckDiameter: 0.066, diameter: 0.06 }, 1),
-    faults: "The neck is no wider than the can.",
+    promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "neckDiameter")],
   },
   "beverage-single-use-straw-shorter-than-cup": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, straw: { length: 0.1, diameter: 0.006 } }, 1),
@@ -95,7 +95,27 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   "beverage-single-use-sleeve-over-lid": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, sleeveHeight: 0.09 }, 1),
-    faults: "The sleeve ends below the lid's skirt.",
+    faults: "The sleeve ends below the rim.",
+  },
+  "beverage-single-use-sleeve-in-skirt": {
+    create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, sleeveHeight: 0.079, sleeveThickness: 0.006 }, 1),
+    faults: " into lidSkirt",
+  },
+  "beverage-single-use-cup-rim-inside-wall": {
+    create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, rimDiameter: 0.05 }, 1),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
+  "beverage-single-use-cup-narrow-above-sleeve": {
+    create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, upperDiameter: 0.04 }, 1),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
+  "beverage-single-use-cup-narrow-below-sleeve": {
+    create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, lowerDiameter: 0.03 }, 1),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
+  "beverage-single-use-cup-spout-over-middle": {
+    create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, sipDiameter: 0.03 }, 1),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "beverage-single-use-straw-into-spout": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, straw: { length: 0.2, diameter: 0.08 } }, 1),
@@ -103,18 +123,15 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   ...faultyCases((change: Partial<typeof R.takeawayCup>) =>
     AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, ...change }, 1), {
-    "beverage-single-use-cup-rim-inside-wall": [{ rimDiameter: 0.05 }, "The wall widens up to the rim."],
-    "beverage-single-use-cup-narrow-above-sleeve": [{ upperDiameter: 0.04 }, "The wall widens through the sleeve."],
-    "beverage-single-use-cup-narrow-below-sleeve": [{ lowerDiameter: 0.03 }, "The wall widens from the base to the sleeve."],
     "beverage-single-use-cup-sleeve-in-floor": [{ sleeveBase: 0.0001 }, "The sleeve starts above the cup's floor."],
     "beverage-single-use-cup-all-wall": [{ wallThickness: 0.03 }, "The base is wider than its two walls."],
     "beverage-single-use-cup-lid-plate-in-rim": [{ wallThickness: 0.03 }, "The lid's plate lies above the rim."],
-    "beverage-single-use-cup-spout-past-middle": [{ sipDiameter: 0.03 }, "The drinking spout stands on the lid ahead of its middle."],
+    "beverage-single-use-cup-spout-past-lid": [{ sipDiameter: 0.045 }, " over the edge of a face of lid"],
   }),
   ...faultyCases((change: Partial<typeof R.beverageCan>) =>
     AutoMovieArchetypeBeverageSingleUse.create({ kind: "beverageCan", ...R.beverageCan, ...change }, 1), {
     "beverage-single-use-can-all-taper": [{ shoulderHeight: 0.1 }, "The can's two tapers and its recess fit in its height."],
-    "beverage-single-use-can-tab-past-rim": [{ tabLength: 0.05 }, "The tab lies on the lid inside the rim."],
+    "beverage-single-use-can-tab-past-rim": [{ tabLength: 0.05 }, " into body"],
     "beverage-single-use-can-tab-over-rivet": [{ tabWidth: 0.05 }, "The finger hole lies clear of the rivet."],
     "beverage-single-use-can-tab-short-of-opening": [{ tabWidth: 0.002 }, "The tab's nose reaches over the edge of the opening."],
   }),

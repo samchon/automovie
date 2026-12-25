@@ -196,6 +196,12 @@ export function createCheckoutCounterArchetype(
         child: { part: "ledge", align: { x: "center", y: "max", z: "min" } },
       },
     ],
+    relations: [
+      { type: "on", things: ["scanner-bed"], of: "top" },
+      { type: "on", things: ["ledge"], of: "body" },
+      // The belt is let into the top plate alone.
+      { type: "apart", things: ["belt"], from: ["body"] },
+    ],
     stands: true,
     sites: touching([
       {

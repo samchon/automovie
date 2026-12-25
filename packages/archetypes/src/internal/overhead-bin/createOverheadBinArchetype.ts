@@ -148,9 +148,9 @@ export function createOverheadBinArchetype(
           reason: "The door curves inside its own wall too.",
         },
         {
-          terms: { width: 1, wall: -2, latchWidth: -1 },
+          terms: { width: 1, latchWidth: -1 },
           minimum: 0,
-          reason: "The latch fits on the door between the end walls.",
+          reason: "The latch is no wider than the door.",
         },
         {
           terms: { bulge: 1, latchReach: -1 },

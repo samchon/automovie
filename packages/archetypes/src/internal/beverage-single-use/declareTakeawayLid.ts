@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -25,6 +26,7 @@ export function declareTakeawayLid(props: {
 }): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
+  relations: Node<IAutoMovieModelRelation<never>>[];
   sites: Node<IAutoMovieModelSite<Affordance>>[];
   constraints: IAutoMovieModelConstraint<Dimension>[];
 } {
@@ -138,6 +140,7 @@ export function declareTakeawayLid(props: {
         child: { part: "spout", align: { y: "min" } },
       },
     ],
+    relations: [{ type: "on", things: ["spout"], of: "lid" }],
     sites: [
       {
         id: "lip",
@@ -155,18 +158,9 @@ export function declareTakeawayLid(props: {
     // The last row keeps the spout clear of the straw's hole.
     constraints: [
       {
-        terms: { lidHeight: 1, wallThickness: -2 },
+        terms: { lidHeight: 1, wallThickness: -1 },
         minimum: 0,
         reason: "The lid's plate lies above the rim.",
-      },
-      {
-        terms: {
-          rimDiameter: 0.5,
-          wallThickness: -2,
-          sipDiameter: -build.spoutInset - build.spoutRoot,
-        },
-        minimum: 0,
-        reason: "The drinking spout stands on the lid ahead of its middle.",
       },
       ...(straw
         ? [

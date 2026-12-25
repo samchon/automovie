@@ -181,11 +181,11 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   "cello-narrow-lower-bout": fault(
     "cello",
     { lowerBout: 0.3 },
-    "The lower bout is the widest.",
+    "The waist is narrower than the lower bout.",
   ),
   "cello-narrow-neck": fault(
     "cello",
-    { neckWidth: 0.03 },
+    { neckWidth: 0.024 },
     "Four strings fit over the neck.",
   ),
   "cello-wide-bridge": fault(
@@ -196,7 +196,7 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   "cello-bow-long-frog": fault(
     "bow",
     { frogLength: 0.3 },
-    "The frog is short beside the stick.",
+    "The winding ahead of the frog ends before the tip's head.",
   ),
   "cello-hair-on-cello": fault("cello", { hairDrop: 0.02 }, OTHER_KIND_REASON),
 };

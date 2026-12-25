@@ -157,19 +157,9 @@ export function createMeasuringTape(
           reason: "The drawn blade's leaves still overlap.",
         },
         {
-          terms: { caseLength: 1, caseWall: -1, leafLength: -1 },
-          minimum: 0,
-          reason: "The wound blade's leaves lie in the case.",
-        },
-        {
           terms: { buttonRise: 1, lockTravel: -1 },
           minimum: 0,
           reason: "The pressed lock button does not sink below the case top.",
-        },
-        {
-          terms: { caseWidth: 1, caseWall: -2, bladeWidth: -1 },
-          minimum: 0,
-          reason: "The blade lies between the case's sides.",
         },
         {
           terms: {
@@ -304,6 +294,14 @@ export function createMeasuringTape(
       {
         parent: { part: null, offset: { y: innerTop, z: lockCenter } },
         child: { part: "lockButton", align: { y: "min" } },
+      },
+    ],
+    relations: [
+      {
+        // Every leaf lies between the lowest and the highest one.
+        type: "apart",
+        things: ["leaf0", `leaf${leaves - 1}`],
+        from: ["caseLeft", "caseRight", "caseFront", "caseBack"],
       },
     ],
     joints: [

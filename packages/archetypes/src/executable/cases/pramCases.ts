@@ -91,8 +91,12 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Bassinet interior must leave positive length ahead of the push bar.",
   },
   "pram-wheels-wider-than-its-chassis": {
-    create: () => specimen({ wheelWidth: 0.22 }),
+    create: () => specimen({ wheelWidth: 0.235 }),
     faults: "The bassinet's interior lies between the wheels.",
+  },
+  "pram-wheels-that-leave-its-bar-no-length": {
+    create: () => specimen({ wheelWidth: 0.235, wall: 0.005 }),
+    faults: "The push bar runs from one of its rods to the other.",
   },
   "pram-rear-wheels-behind-its-bar": {
     create: () => specimen({ rearWheelDiameter: 0.7 }),

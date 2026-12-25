@@ -91,6 +91,10 @@ export function declareConsole(
         }),
       ),
     ],
+    // The operator's legs go between them.
+    relations: [
+      { type: "apart", things: ["panel-left"], from: ["panel-right"] },
+    ],
     sites: touching([
       {
         id: "top",

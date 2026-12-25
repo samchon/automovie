@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { waistUnderBout } from "../stringed-instruments/waistUnderBout";
+import { waistUnderLowerBout } from "../stringed-instruments/waistUnderLowerBout";
+import { CELLO_BOW_BUILD } from "./CELLO_BOW_BUILD";
 import { CELLO_BUILD } from "./CELLO_BUILD";
 import { CELLO_UNITS } from "./CELLO_UNITS";
 import { declareCelloBody } from "./declareCelloBody";
@@ -37,9 +39,13 @@ export function createCelloArchetype(
   params: AutoMovieArchetypeCello.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
-  const { outline, soundHole, bridge } = {
+  const { outline, soundHole, bridge, strings } = {
     ...CELLO_BUILD,
     ...(params.kind === "cello" ? params.build : undefined),
+  };
+  const { screw, winding, head } = {
+    ...CELLO_BOW_BUILD,
+    ...(params.kind === "bow" ? params.build : undefined),
   };
   const draw = authoredKindDraw<Dimension, AutoMovieArchetypeCello.Kind>(
     "cello",
@@ -55,12 +61,16 @@ export function createCelloArchetype(
         reason: "The waist is narrower than the upper bout.",
       },
       {
-        terms: { lowerBout: 1, upperBout: -1 },
+        terms: waistUnderLowerBout(outline),
         minimum: 0,
-        reason: "The lower bout is the widest.",
+        reason: "The waist is narrower than the lower bout.",
       },
       {
-        terms: { neckWidth: 1, stringSpacing: -3 },
+        // At the nut, where they lie closest.
+        terms: {
+          neckWidth: 1,
+          stringSpacing: -3 * strings.nut - strings.thick,
+        },
         minimum: 0,
         reason: "Four strings fit over the neck.",
       },
@@ -73,9 +83,13 @@ export function createCelloArchetype(
         reason: "The bridge stands between the sound holes.",
       },
       {
-        terms: { length: 1, frogLength: -3 },
+        terms: {
+          length: 1,
+          frogLength: -1 - screw.length - winding.length,
+          stickDiameter: -head,
+        },
         minimum: 0,
-        reason: "The frog is short beside the stick.",
+        reason: "The winding ahead of the frog ends before the tip's head.",
       },
     ],
   );

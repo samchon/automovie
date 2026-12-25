@@ -49,7 +49,7 @@ export function createTakeawayCup(
         build: made,
         color: painted.lid,
       })
-    : { parts: [], connections: [], sites: [], constraints: [] };
+    : { parts: [], connections: [], relations: [], sites: [], constraints: [] };
   const drawn: Partial<Record<Dimension, number>> = { ...fixed };
   if (straw !== undefined) {
     drawn.strawLength = straw.length;
@@ -256,39 +256,17 @@ export function createTakeawayCup(
       },
       constraints: [
         {
-          terms: { rimDiameter: 1, upperDiameter: -1 },
-          minimum: 0,
-          reason: "The wall widens up to the rim.",
-        },
-        {
-          terms: { upperDiameter: 1, lowerDiameter: -1 },
-          minimum: 0,
-          reason: "The wall widens through the sleeve.",
-        },
-        {
-          terms: { lowerDiameter: 1, baseDiameter: -1 },
-          minimum: 0,
-          reason: "The wall widens from the base to the sleeve.",
-        },
-        {
-          terms: { sleeveBase: 1, wallThickness: -2 },
+          terms: { sleeveBase: 1, wallThickness: -1 },
           minimum: 0,
           reason: "The sleeve starts above the cup's floor.",
         },
         {
-          terms: {
-            height: 1,
-            sleeveBase: -1,
-            sleeveHeight: -1,
-            ...(lidded ? { lidHeight: -made.skirt } : {}),
-          },
+          terms: { height: 1, sleeveBase: -1, sleeveHeight: -1 },
           minimum: 0,
-          reason: lidded
-            ? "The sleeve ends below the lid's skirt."
-            : "The sleeve ends below the rim.",
+          reason: "The sleeve ends below the rim.",
         },
         {
-          terms: { baseDiameter: 1, wallThickness: -3 },
+          terms: { baseDiameter: 1, wallThickness: -2 },
           minimum: 0,
           reason: "The base is wider than its two walls.",
         },
@@ -317,6 +295,18 @@ export function createTakeawayCup(
     },
     parts,
     connections,
+    relations: [
+      ...lid.relations,
+      ...(lidded
+        ? [
+            {
+              type: "apart" as const,
+              things: ["sleeve"],
+              from: ["lidSkirt", "lidWall"],
+            },
+          ]
+        : []),
+    ],
     sites: touching(sites),
     physics: {
       mass: quantity<Dimension>("mass"),

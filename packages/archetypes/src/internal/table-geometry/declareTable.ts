@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelRelation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
@@ -16,11 +17,15 @@ type Dimension = AutoMovieArchetypeTable.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
-/** What stands under a top: its parts and how they meet the top. */
+/** What stands under a top: its parts, how they meet it and how they lie. */
 interface ISupport {
   parts: readonly Part[];
   connections: readonly IAutoMovieModelDeclaration.INode<
     IAutoMovieModelConnection,
+    Dimension
+  >[];
+  relations: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelRelation<never>,
     Dimension
   >[];
 }
@@ -74,6 +79,7 @@ export function declareTable(
       },
       ...support.connections,
     ],
+    relations: support.relations,
     sites: touching([
       {
         id: "top",
@@ -168,6 +174,14 @@ function declareSupport(
           };
         }),
         connections: [],
+        relations: [
+          { type: "on", things: LEGS.map(({ id }) => id), of: "top" },
+          {
+            type: "apart",
+            things: LEGS.map(({ id }) => id),
+            from: LEGS.map(({ id }) => id),
+          },
+        ],
       };
     case "pedestals":
       return {
@@ -201,6 +215,13 @@ function declareSupport(
             child: { part: pedestal.id, align: { x: pedestal.x, y: "max" } },
           }),
         ),
+        relations: [
+          {
+            type: "apart",
+            things: ["pedestal-left"],
+            from: ["pedestal-right"],
+          },
+        ],
       };
     case "base":
       return {
@@ -226,6 +247,7 @@ function declareSupport(
             child: { part: "base", align: { y: "max", z: "min" } },
           },
         ],
+        relations: [],
       };
   }
 }
