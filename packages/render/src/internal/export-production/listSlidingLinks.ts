@@ -19,7 +19,9 @@ export function listSlidingLinks(
   drawn: IAutoMovieSkinRig | undefined,
   staged: IAutoMovieResolvedRig,
 ): ReadonlySet<string> {
-  const slides: Set<string> = new Set(slidersOf(staged));
+  // The links that were left out of the staged rig because they only follow slide as well.
+  const { rig: whole } = AutoMovieGeometryRigPoseOperations.prepareWholeRig(staged);
+  const slides: Set<string> = new Set(slidersOf(whole));
   if (!drawn) return slides;
   for (const id of slidersOf(AutoMovieGeometryRigPoseOperations.numberRig(drawn.rig))) slides.add(id);
   const joints: readonly IAutoMovieRigJoint[] = drawn.rig.joints ?? [];
@@ -27,7 +29,7 @@ export function listSlidingLinks(
     (drawn.floors ?? []).flatMap(({ chain }) => chain.map(({ coordinate }): string => coordinate.of)),
   );
   const own: ReadonlyMap<string, IAutoMovieRigJoint> = jointsByLink(joints);
-  const led: ReadonlyMap<string, IAutoMovieRigJoint> = jointsByLink(staged.rig.joints ?? []);
+  const led: ReadonlyMap<string, IAutoMovieRigJoint> = jointsByLink(whole.rig.joints ?? []);
   for (const { id, child } of joints)
     if (chained.has(id) || (led.has(child) && !hangsAlike(child))) slides.add(child);
   return slides;

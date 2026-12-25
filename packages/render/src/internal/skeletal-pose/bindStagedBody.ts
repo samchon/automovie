@@ -38,7 +38,8 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
  *
  * A link moves the node of the model with its id. One without a node of its own moves the
  * parts that it carries. A model with a rig of its own can have more links than the body:
- * those with the same id are the same, and the others follow by the rig of the model. The
+ * those with the same id are the same, and the others follow by the rig of the model. Links that
+ * were left out of the staged rig because they only follow are placed from their leaders. The
  * model has to be at rest now, and nothing of it is measured again.
  *
  * Loose parts are drawn by their points, with the paint of the part of the model that
@@ -53,14 +54,17 @@ export function bindStagedBody(
   target:
     & Pick<IAutoMovieRenderModelObject, "object" | "bones" | "rig" | "parts" | "outputs" | "materials" | "lights" | "expressionTargets">
     & { readonly doubles?: ReadonlyMap<string, THREE.Object3D> },
-  { rig, joints = [] }: IAutoMovieRenderBody,
+  { rig: staged, joints = [] }: IAutoMovieRenderBody,
   own?: (resource: IOwnedResource) => void,
 ): IAutoMovieRenderBodyBinding {
   const { object } = target;
+  const whole: AutoMovieGeometryRigPoseOperations.IWholeRig =
+    AutoMovieGeometryRigPoseOperations.prepareWholeRig(staged);
+  const { rig } = whole;
   const base: string = rig.links[0]!.id;
   /** The rig of the model, which follows the staged one. Without it the staged one is drawn. */
   const drawn: AutoMovieKinematicsSkinKeys.IDrawn | null = target.rig
-    ? AutoMovieKinematicsSkinKeys.follow(rig, target.rig)
+    ? AutoMovieKinematicsSkinKeys.follow(staged, target.rig)
     : null;
   const nodes: Map<string, readonly THREE.Object3D[]> = new Map();
   for (const list of [target.bones, target.doubles ?? []])
@@ -75,7 +79,11 @@ export function bindStagedBody(
   const root: THREE.Matrix4 = drawn
     ? matrixOf(drawn.root)
     : rootOf(object, nodes.get(base)?.[0]);
-  const still: Float64Array = drawn?.rest.frames ?? stagedLinkFrames(rig, rigidOf(root));
+  const still: Float64Array = drawn?.rest.frames ?? stagedLinkFrames(
+    rig,
+    rigidOf(root),
+    whole.values(Float64Array.from(rig.coordinates, ({ rest }): number => rest)),
+  );
   placeLights(target, rig, still, nodes);
   const place: ReturnType<typeof prepareStagedNodes> = prepareStagedNodes(
     object,
@@ -95,8 +103,9 @@ export function bindStagedBody(
   function write(sample: IAutoMovieStagedSampleBody, play?: () => void): void {
     object.visible = sample.type === "present";
     if (sample.type !== "present") return;
-    const { frames, values } = sample;
-    let shown: AutoMovieGeometryRigPoseOperations.IPosedRig = sample;
+    const posed: AutoMovieGeometryRigPoseOperations.IPosedRig = whole.read(sample);
+    const { frames, values } = posed;
+    let shown: AutoMovieGeometryRigPoseOperations.IPosedRig = posed;
     if (drawn) {
       // A link that came off stands where the sample has it, so its values do not tell its place.
       const home: Float64Array = standIn(frames, drawn.root);
@@ -107,10 +116,10 @@ export function bindStagedBody(
     matter.write(sample);
     if (drawn && skins) {
       // A skin is solved once for equal values, wherever the body is in the world.
-      const posed: AutoMovieGeometryRigPoseOperations.IPosedRig = drawn.pose(values);
-      outputs.write(posed);
+      const apart: AutoMovieGeometryRigPoseOperations.IPosedRig = drawn.pose(values);
+      outputs.write(apart);
       if (play) play();
-      else skins.pose(posed);
+      else skins.pose(apart);
     } else outputs.write(shown);
     // Culling, shadows and picking follow the new pose.
     invalidateSkinnedPose(object);
