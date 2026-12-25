@@ -2,6 +2,7 @@ import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMovieP
 import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseFresh } from "./ILooseFresh";
 import type { ILooseGlue } from "./ILooseGlue";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRule } from "./ILooseRule";
@@ -47,8 +48,15 @@ export function turnMarks(
   state: ILooseState,
   second: number,
   begins: boolean,
+  fresh?: ILooseFresh,
 ): Pick<ILooseState, "marks" | "anchors" | "spots" | "loosed" | "bonds" | "sunk" | "swept"> {
   const { ties, holds, matters, strung, distance, solids, carriers, movers, report } = one;
+  const freshRigids: Set<number> = new Set();
+  if (fresh)
+    for (const group of fresh.groups) {
+      const { first, count } = one.groups[group];
+      for (let k: number = 0; k < count; ++k) freshRigids.add(first + k);
+    }
   const pairs: readonly ILoosePair[] = [...strings, ...(meshes?.pairs ?? [])];
   /** Holds that the small steps meet. */
   const swung: ReadonlySet<number> = new Set([
@@ -160,13 +168,16 @@ export function turnMarks(
       (points.length > 1 ? Math.max(0, ...points.map((
       point,
     ) => depths.get(`${point}/${solid}`) ?? 0)) : 0);
+    const pairBegins: boolean = begins ||
+      (fresh?.matters.has(cord) ?? false) ||
+      freshRigids.has(solids[solid].rigid);
     const deeper: boolean = gap < -bears(rule);
     if (marks[slot] === 2 || rule.kind !== "meets") sunk[slot] = 0;
     // A measured layer bears by its depth, as long as it can be so deep.
-    else if (begins)
+    else if (pairBegins)
       sunk[slot] = rule.layers.length === 0 || deeper ? Math.max(0, own) : 0;
     if (marks[slot] !== 0 || rule.kind === "passes") continue;
-    if (begins) {
+    if (pairBegins) {
       if (!deeper) continue;
       overlap(
         -gap,
@@ -239,6 +250,9 @@ export function turnMarks(
     if (gap > 0 || rule.kind === "passes") continue;
     const fresh: boolean = own.every((kind) => kind === "passes");
     const firm: boolean = rule.kind === "meets" && rule.layers.length === 0;
+    const meetBegins: boolean = begins ||
+      freshRigids.has(solids[a].rigid) ||
+      freshRigids.has(solids[b].rigid);
     if (
       keeps ||
       state.loosed.has(pair) ||
@@ -246,7 +260,7 @@ export function turnMarks(
       rule.kind !== "sticks")
     )
       loosed.add(pair);
-    else if (begins) {
+    else if (meetBegins) {
       const deeper: boolean = fresh && gap < -bears(rule);
       if (deeper)
         overlap(-gap, firm ? "keeps" : "passes", `${namePart(solids[a].part)} and ${namePart(solids[b].part)}`);
@@ -267,8 +281,8 @@ export function turnMarks(
   const spots = [...state.spots, ...laid].filter(({ a, b, kind }) => kind === "side" ||
     !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" || kind === "rolls" ? "touches" : kind)));
   const { swept } = state;
-  const thinned: ILooseState["swept"] = swept && begins && meshes
-    ? thinMeshes(one, meshes, state, swept, second)
+  const thinned: ILooseState["swept"] = swept && meshes && (begins || (fresh !== undefined && fresh.matters.size > 0))
+    ? thinMeshes(one, meshes, state, swept, second, begins ? undefined : fresh?.matters)
     : swept;
   return {
     marks,

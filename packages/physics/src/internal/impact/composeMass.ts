@@ -15,8 +15,8 @@ import type { IImpactMovement } from "./IImpactMovement";
  * @param movements The unknown speeds, a carrier before what it carries.
  * @param origin The common point of all moments, metres.
  * @returns The matrix row by row.
- * @reference RBDL 7dfbd4b1e8ce (zlib), src/Dynamics.cc, `CompositeRigidBodyAlgorithm`: the
- *   composite bodies, method only; https://github.com/rbdl/rbdl
+ * @reference [RBDL](https://github.com/rbdl/rbdl): composite rigid-body mass matrix
+ *   assembly over a kinematic tree
  * @reference Featherstone, Rigid Body Dynamics Algorithms, 2008, chapter 6.
  */
 export function composeMass(

@@ -24,8 +24,9 @@ const IDENTITY: IAutoMovieRigidTransform = {
  *
  * Rotates the axis into each carried link's frame to project its inertia
  * tensor and applies the parallel-axis theorem from the link's origin to each
- * carried centre of mass. Returns `null` when any link in the carried subtree
- * has no stated mass (`mass === null` or absent).
+ * carried centre of mass. Returns `null` when `axis` is zero or non-finite, or
+ * when any link in the carried subtree has no stated mass (`mass === null` or
+ * absent).
  */
 export function subtreeTurningInertia(
   props: AutoMoviePhysicsBeamMechanics.ISubtreeInertiaProps,
@@ -35,7 +36,7 @@ export function subtreeTurningInertia(
     props.axis.y,
     props.axis.z,
   );
-  if (!(axisLength > 0) || !Number.isFinite(axisLength)) return 0;
+  if (!(axisLength > 0) || !Number.isFinite(axisLength)) return null;
   const unitAxis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     props.axis,
     1 / axisLength,

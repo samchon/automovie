@@ -1,5 +1,6 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseFresh } from "./ILooseFresh";
 import type { ILooseKnown } from "./ILooseKnown";
 import type { ILooseSevered } from "./ILooseSevered";
 import type { ILooseSpan } from "./ILooseSpan";
@@ -47,12 +48,14 @@ export function runLoose(
   given: ILooseState,
   begins: boolean,
   budget: { left: number },
+  fresh: ILooseFresh = { matters: new Set(), groups: new Set() },
 ): { readonly one: ILooseCase; readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState } {
   const seconds: readonly number[] = listKnownSeconds(moving);
   const spans: ILooseFrame[][] = [];
   let one: ILooseCase = moving;
   let state: ILooseState = given;
   const known: ILooseKnown = { span: null, watch: null };
+  const hasFresh: boolean = fresh.matters.size > 0 || fresh.groups.size > 0;
   let ended: boolean = false;
   for (let number: number = 0; number + 1 < seconds.length; ++number) {
     const [start, end]: [number, number] = [
@@ -67,13 +70,15 @@ export function runLoose(
     // A request that goes on where nothing changes keeps everything, as one request would.
     if (!ended && (number > 0 ||
       begins ||
+      (number === 0 && hasFresh) ||
       opened ||
       isKnownSecond(one, start))) {
       if (begins && number === 0)
         // The holds have to know which turn they keep. What touches is read where everything then lies.
         state =
           layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start, budget);
-      const marks = turnMarks(one, span, state, start, begins && number === 0);
+      const startFresh: ILooseFresh | undefined = number === 0 ? fresh : undefined;
+      const marks = turnMarks(one, span, state, start, begins && number === 0, startFresh);
       // A law or a hold that begins makes the forces jump, so nothing before counts. A fluid
       // that begins to move along gets its momentum here and takes none from the body.
       const rigids: Float64Array = begins && number === 0
@@ -81,7 +86,7 @@ export function runLoose(
         : keepTurning(one, state, start);
       const momenta: Float64Array = readMomenta(one.rigids, rigids, start);
       state =
-        { ...state, ...marks, laps: turnLaps(one, span, state, start, begins && number === 0), rigids, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: rigids, since: start };
+        { ...state, ...marks, laps: turnLaps(one, span, state, start, begins && number === 0, startFresh?.matters), rigids, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: rigids, since: start };
     }
 
     const frames: ILooseFrame[] = [];

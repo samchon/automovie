@@ -27,10 +27,17 @@ export function beginLag(
   lag: ILooseLag,
   start: "settled" | readonly AutoMoviePhysicsLooseSimulation.IState[],
   length: number,
-): { readonly state: ILooseState; readonly goesOn: boolean } {
+): { readonly state: ILooseState; readonly goesOn: boolean; readonly freshMatters: ReadonlySet<number> } {
   if (start !== "settled") {
-    const { state, begins } = unpackMemory(one, start);
-    return { state: begins ? { ...state, bases: keepShapes(one, state) } : state, goesOn: !begins };
+    const { state, begins, fresh } = unpackMemory(one, start);
+    const bases: Float64Array = begins || fresh.matters.size > 0
+      ? keepShapes(one, state, begins ? null : fresh.matters)
+      : state.bases;
+    return {
+      state: bases === state.bases ? state : { ...state, bases },
+      goesOn: !begins,
+      freshMatters: fresh.matters,
+    };
   }
   const { start: second } = one.props.interval;
   const bases: Float64Array = layBases(one, second);
@@ -41,13 +48,19 @@ export function beginLag(
   return {
     state: { ...state, places, speeds, before: places, past: speeds, rest: places },
     goesOn: false,
+    freshMatters: new Set<number>(),
   };
 }
 
 /** Take the places of what nothing holds as its shape from now on, in the axes of the root of its body. */
-function keepShapes(one: ILooseCase, { bases, places, rigids }: ILooseState): Float64Array {
+function keepShapes(
+  one: ILooseCase,
+  { bases, places, rigids }: ILooseState,
+  only: ReadonlySet<number> | null,
+): Float64Array {
   const kept: Float64Array = bases.slice();
-  for (const { index, declared, first, count } of one.matters) {
+  for (const [number, { index, declared, first, count }] of one.matters.entries()) {
+    if (only !== null && !only.has(number)) continue;
     if (isHeld(declared)) continue;
     const root: Float64Array | null = readRootFrame(one, index, rigids, one.props.interval.start, "right");
     if (root === null) continue;

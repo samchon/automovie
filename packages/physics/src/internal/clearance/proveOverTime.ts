@@ -17,15 +17,13 @@ import { readClearanceEnd } from "./readClearanceEnd";
  *
  * A signed distance changes by no more than the points of both parts travel, so over a
  * span with the excesses `a` and `b` at its ends and the travel `L` it never falls
- * below `(a + b - L) / 2`. That is the margin test of continuous validation
- * (`humanoid-path-planner/hpp-core@bc815168`, BSD-2-Clause,
- * `src/continuous-validation/body-pair-collision.cc:70-128`). A point leaves the
- * straight line between its two places by at most `h² K / 8` when its acceleration stays
- * below `K`, which gives a second bound for two parts that slide past each other. A span
- * that neither of them clears is halved, the earlier half first.
+ * below `(a + b - L) / 2`. A point leaves the straight line between its two places by at
+ * most `h² K / 8` when its acceleration stays below `K`, which gives a second bound for
+ * two parts that slide past each other. A span that neither of them clears is halved,
+ * the earlier half first.
  *
  * @reference [hpp-core](https://github.com/humanoid-path-planner/hpp-core): the margin
- * test of a continuous validation
+ *   test of a continuous validation
  * @returns Whether the poses were enough. If not, every span that is still open stands
  *   among those that are not proven.
  */

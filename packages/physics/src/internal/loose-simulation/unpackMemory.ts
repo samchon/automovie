@@ -5,6 +5,7 @@ import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseFresh } from "./ILooseFresh";
 import type { ILooseLap } from "./ILooseLap";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
@@ -219,10 +220,20 @@ export function unpackMemory(
     );
     if (state) {
       // A newly laid part has no previous step and has not rested before this second.
+      const freshMatters: Set<number> = new Set();
+      for (let m: number = 0; m < matters.length; ++m)
+        if (memories[m].length === 0) freshMatters.add(m);
+      const freshGroups: Set<number> = new Set();
+      for (let g: number = 0; g < groups.length; ++g)
+        if (memories[matters.length + g].length === 0) freshGroups.add(g);
       const mixed: ILooseState = known < memories.length
         ? { ...state, step: 0, jumped: false, since: second }
         : state;
-      return { state: open(mixed), begins: false };
+      return {
+        state: open(mixed),
+        begins: false,
+        fresh: { matters: freshMatters, groups: freshGroups },
+      };
     }
     report.tell(
       "conflict",
@@ -235,6 +246,10 @@ export function unpackMemory(
   return {
     state: open(fresh()),
     begins: true,
+    fresh: {
+      matters: new Set(matters.map((_, index) => index)),
+      groups: new Set(groups.map((_, index) => index)),
+    },
   };
 }
 
@@ -251,6 +266,9 @@ interface IBegun {
 
   /** Whether it comes without a memory, so that its places have to be brought to what is firm. */
   readonly begins: boolean;
+
+  /** Which individual parts brought no memory and must run initial overlap and shape setup. */
+  readonly fresh: ILooseFresh;
 }
 
 /**

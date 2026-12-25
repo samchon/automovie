@@ -161,4 +161,32 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
     assert.ok(baseDrag !== undefined && scaledDrag !== undefined);
     assert.ok(nclose(baseDrag, scaledDrag, 1e-9));
   });
+
+  test("preserves existing flow lift and settles fields and leaves links unchanged on invalid drag inputs", (): void => {
+    const carried: readonly IAutoMovieRigLink[] = [
+      { id: "board", mass: null, solids: [plate], flow: { drag: 0.5, lift: 0.6, settles: 0.8 } },
+    ];
+    const normalized = AutoMoviePhysicsFluidDrag.normalizeLinks({
+      drag: { coefficient: 1.2, area: 0.2, out: { x: 0, y: 1, z: 0 } },
+      links: carried,
+      frames,
+    });
+    assert.equal(normalized[0]!.flow?.lift, 0.6);
+    assert.equal(normalized[0]!.flow?.settles, 0.8);
+    assert.ok(normalized[0]!.flow?.drag !== undefined && normalized[0]!.flow.drag > 0);
+
+    for (const invalid of [
+      { coefficient: -1, area: 0.2, out: { x: 0, y: 1, z: 0 } },
+      { coefficient: Number.NaN, area: 0.2, out: { x: 0, y: 1, z: 0 } },
+      { coefficient: Number.POSITIVE_INFINITY, area: 0.2, out: { x: 0, y: 1, z: 0 } },
+      { coefficient: 1, area: 0, out: { x: 0, y: 1, z: 0 } },
+      { coefficient: 1, area: -0.5, out: { x: 0, y: 1, z: 0 } },
+      { coefficient: 1, area: Number.NaN, out: { x: 0, y: 1, z: 0 } },
+    ]) {
+      assert.equal(
+        AutoMoviePhysicsFluidDrag.normalizeLinks({ drag: invalid, links: carried, frames }),
+        carried,
+      );
+    }
+  });
 });

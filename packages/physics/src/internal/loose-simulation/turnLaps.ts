@@ -29,6 +29,7 @@ export function turnLaps(
   state: ILooseState,
   second: number,
   begins: boolean,
+  freshMatters?: ReadonlySet<number>,
 ): readonly ILooseLap[] {
   const { cords, holds, masses, pieces, distance, report } = one;
   const { around, befores, behinds } = weave.chains;
@@ -122,7 +123,9 @@ export function turnLaps(
       (sum, { pressed: { greatest } }) => sum + greatest,
       distance,
     );
-    if (!begins) {
+    const lapBegins: boolean = begins ||
+      (freshMatters !== undefined && (freshMatters.has(cross.first) || freshMatters.has(cross.second)));
+    if (!lapBegins) {
       if (depth <= distance) continue;
       for (const piece of own < 0 ? around[a] : [own]) loose(piece, b);
       continue;

@@ -6,8 +6,8 @@ import type { GarmentPoint } from "./GarmentPoint";
 /**
  * Where a point of a flat piece stands, in the garment's frame.
  *
- * @reference GarmentCode d449629979 (MIT), `pygarment/meshgen/boxmeshgen.py`,
- *   `rot_trans_vertex`.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode):
+ *   placing flat panel points into the garment frame by pivot rotation and translation
  */
 export function standGarment(
   { pivot, translation, turn }: IAutoMovieGarmentCut.IPlacement,

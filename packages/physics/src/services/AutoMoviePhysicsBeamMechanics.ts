@@ -146,7 +146,8 @@ export namespace AutoMoviePhysicsBeamMechanics {
 
   /**
    * Turning inertia of a link and all links carried by it about an axis through
-   * the link's origin, kg·m², or `null` when any carried link has no stated mass.
+   * the link's origin, kg·m², or `null` when `axis` is zero or non-finite or
+   * any carried link has no stated mass.
    */
   export function subtreeTurningInertia(
     props: ISubtreeInertiaProps,

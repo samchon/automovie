@@ -9,8 +9,8 @@ import { weighGarmentVertices } from "./weighGarmentVertices";
  * An open garment has separate pieces and a list of stitches between their vertices.
  *
  * @param density Areal density in kg/m².
- * @reference Codim-IPC 9c6cbe3a (Apache-2.0), `Library/FEM/Shell/DISCRETE_SHELL.h`,
- *   `Add_Garment_3D`.
+ * @reference [Codim-IPC](https://github.com/ipc-sim/Codim-IPC): separating garment
+ *   panels with explicit vertex-pair stitches
  */
 export function openGarmentSeams(
   topology: IAutoMovieGarmentTopology,

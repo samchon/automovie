@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsBeamMechanics } from "../../services/AutoMoviePhysicsBeamMechanics";
@@ -46,9 +47,24 @@ export function prepareBeamHinge(
       "State a finite damping ratio of 0 or more.",
     );
 
+  const axisLength: number = AutoMovieGeometryMath.hypot(
+    props.axis.x,
+    props.axis.y,
+    props.axis.z,
+  );
+  const axisValid: boolean = axisLength > 0 && Number.isFinite(axisLength);
+  if (!axisValid)
+    report.tell(
+      "range",
+      [props.axis.x, props.axis.y, props.axis.z],
+      "a finite nonzero hinge axis direction",
+      `Beam on link "${props.link}" states a zero or non-finite hinge axis. Carried inertia and damping are left unstated.`,
+      "State a finite nonzero hinge axis direction.",
+    );
+
   const stiffness: number = taperedBeamHingeStiffness(props);
-  const inertia: number | null = subtreeTurningInertia(props);
-  if (inertia === null)
+  const inertia: number | null = axisValid ? subtreeTurningInertia(props) : null;
+  if (axisValid && inertia === null)
     report.tell(
       "missing",
       null,

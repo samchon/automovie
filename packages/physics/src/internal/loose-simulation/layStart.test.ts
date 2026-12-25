@@ -7,11 +7,15 @@ import { createFindingReport } from "../findings/createFindingReport";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { LOOSE } from "./LOOSE";
+import { beginLag } from "./beginLag";
 import { carrySpeeds } from "./carrySpeeds";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { packMemory } from "./packMemory";
+import { prepareLag } from "./prepareLag";
 import { prepareLoose } from "./prepareLoose";
+import { prepareSpan } from "./prepareSpan";
+import { turnMarks } from "./turnMarks";
 import { unpackMemory } from "./unpackMemory";
 
 describe("A sheet at the begin", (): void => {
@@ -88,6 +92,8 @@ describe("A sheet at the begin", (): void => {
     };
     const read = unpackMemory(one, packMemory(one, state, 0));
     assert.equal(read.begins, false);
+    assert.deepEqual([...read.fresh.matters], []);
+    assert.deepEqual([...read.fresh.groups], []);
     assert.deepEqual(read.state.swept, state.swept);
     assert.deepEqual([read.state.step, read.state.jumped], [state.step, state.jumped]);
     for (const name of ["places", "speeds", "before", "past", "rest", "bases"] as const) assert.deepEqual(read.state[name], state[name], name);
@@ -95,6 +101,7 @@ describe("A sheet at the begin", (): void => {
     const [whole] = packMemory(one, state, 0);
     const short = unpackMemory(one, [{ ...whole, memory: whole.memory.subarray(0, whole.memory.length - 2) }]);
     assert.equal(short.begins, true, "a memory that was cut short is none");
+    assert.deepEqual([...short.fresh.matters], [0]);
     assert.deepEqual([...short.state.places], [...state.places]);
   });
 
@@ -146,6 +153,8 @@ describe("A sheet at the begin", (): void => {
       const read = unpackMemory(one, start);
       assert.deepEqual(report.findings, []);
       assert.equal(read.begins, false);
+      assert.deepEqual([...read.fresh.matters], [1]);
+      assert.deepEqual([...read.fresh.groups], []);
       assert.deepEqual([read.state.step, read.state.jumped, read.state.since], [0, false, 0.5]);
       assert.deepEqual([...read.state.before.subarray(0, 18)], [...state.before.subarray(0, 18)]);
       assert.deepEqual([...read.state.past.subarray(0, 18)], [...state.past.subarray(0, 18)]);
@@ -158,5 +167,70 @@ describe("A sheet at the begin", (): void => {
       assert.deepEqual(read.state.swept.entries, [expectedSwept.entries[0]]);
       assert.deepEqual(read.state.swept.lips, [expectedSwept.lips[0]]);
     }
+  });
+
+  test("mixed memory runs keepShapes and initial overlap marking for newly laid parts while keeping known parts", (): void => {
+    const strip = {
+      type: "sheet" as const, triangles: Uint32Array.of(0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4), thickness: 0.001, density: 0.2, stretch: 5000, shear: 2000, bend: 1e-5, material: "linen", damping: 0.5,
+      rest: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 0, 1, 1, 0, 1, 2, 0, 1), fixed: [],
+    };
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig", id: "mixedLag", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }, { id: "wall" }],
+        loose: [{ ...strip, id: "known" }, { ...strip, id: "added" }],
+      },
+      digest: "mixedLag", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+    };
+    const report = createFindingReport(LOOSE);
+    const one: ILooseCase = prepareLoose(report, {
+      bodies: [{ body: 0, loose: [0, 1], shape: [], rig, pieces: { body: 0, interval: { start: 0, end: 10 }, holder: -1, ...move([0, 3, 0], [0, 0, 0]), coordinates: [], still: new Float64Array(0) } }],
+      led: [{
+        body: 5, link: 0, material: { id: "wall" },
+        solid: { kind: "box", id: "block", material: "wall", halfExtents: { x: 0.5, y: 0.5, z: 0.5 }, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        move: move([0, 3, 0], [0, 0, 0]),
+      }],
+      holds: [],
+      contacts: [{
+        statement: 1, during: { start: 0, end: 10 },
+        a: [{ body: 0, loose: 0, link: null }, { body: 0, loose: 1, link: null }],
+        b: [{ body: 5, loose: null, link: 0 }],
+        response: { type: "meets", friction: 0.2 },
+        resists: null, breaks: null,
+      }],
+      changes: [], laws: [], gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0.5, end: 1 }, start: "settled", most: 1e9,
+    });
+    const baseState: ILooseState = createState(one, layStart(one, 0.5), 0.5, one.rest);
+    // Give known part 0 custom saved bases and a saved mark on its first point against solid 0.
+    const savedBases: Float64Array = baseState.bases.slice();
+    savedBases[0] = 0.25;
+    const savedMarks: Uint8Array = baseState.marks.slice();
+    savedMarks[0] = 1;
+    const savedSunk: Float64Array = baseState.sunk.slice();
+    savedSunk[0] = 0.05;
+    const saved: ILooseState = { ...baseState, bases: savedBases, marks: savedMarks, sunk: savedSunk };
+    const [knownPacked, addedPacked] = packMemory(one, saved, 0.5);
+    // Newly laid part 1 enters with shifted places and empty memory.
+    const shiftedAddedPlaces: Float64Array = addedPacked.places.slice();
+    shiftedAddedPlaces[0] += 0.12;
+    const mixedStart = [knownPacked, { ...addedPacked, places: shiftedAddedPlaces, memory: new Float64Array(0) }];
+
+    // 1. beginLag keeps known part 0's saved bases while updating newly laid part 1's bases via keepShapes.
+    const lagBegun = beginLag(one, prepareLag(one), mixedStart, 1 / 60);
+    assert.equal(lagBegun.goesOn, true);
+    assert.deepEqual([...lagBegun.freshMatters], [1]);
+    assert.equal(lagBegun.state.bases[0], 0.25);
+    assert.ok(Math.abs(lagBegun.state.bases[18] - 0.12) <= 1e-12);
+
+    // 2. turnMarks runs initial overlap marking (sunk > 0) for newly laid part 1 while preserving known part 0's mark and sunk.
+    const unpacked = unpackMemory(one, mixedStart);
+    const span = prepareSpan(one, 0.5, 1, unpacked.state);
+    const turned = turnMarks(one, span, unpacked.state, 0.5, unpacked.begins, unpacked.fresh);
+    assert.equal(turned.marks[0], 1);
+    assert.equal(turned.sunk[0], 0.05);
+    // Point 6 (first point of newly laid part 1, at x=0.12, y=3, z=0) lies deep inside the box centred at (0, 3, 0).
+    assert.ok(turned.sunk[6] > 0.3, `expected fresh part initial overlap sunk > 0.3, got ${turned.sunk[6]}`);
+    assert.equal(turned.marks[6], 0);
   });
 });

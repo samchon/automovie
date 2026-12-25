@@ -22,7 +22,14 @@ export function normalizeLinksDrag(
   props: AutoMoviePhysicsFluidDrag.INormalizeProps,
 ): readonly IAutoMovieRigLink[] {
   const { drag, links, frames } = props;
-  if (drag === null) return links;
+  if (
+    drag === null ||
+    !Number.isFinite(drag.coefficient) ||
+    !(drag.coefficient >= 0) ||
+    !Number.isFinite(drag.area) ||
+    !(drag.area > 0)
+  )
+    return links;
   const out: IAutoMovieVector3 | undefined =
     drag.out ?? (soleSphereRadius(links) === null ? undefined : ANY_DIRECTION);
   if (out === undefined) return links;
@@ -36,6 +43,8 @@ export function normalizeLinksDrag(
   const own: number = (drag.coefficient * drag.area) / shown;
   return links.map(
     (link: IAutoMovieRigLink): IAutoMovieRigLink =>
-      link.solids.length === 0 ? link : { ...link, flow: { drag: own } },
+      link.solids.length === 0
+        ? link
+        : { ...link, flow: { ...link.flow, drag: own } },
   );
 }

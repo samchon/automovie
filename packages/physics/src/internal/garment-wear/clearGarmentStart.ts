@@ -16,8 +16,8 @@ import type { prepareGarmentDistance } from "./prepareGarmentDistance";
  * @param surfaces The body, then the garments worn on it, the innermost first.
  * @param gap Metres to keep off each.
  * @param only Points that moved since they were last clear, by default all.
- * @reference Humanoit 0.2 (MIT), `src/clothing/pattern-fit.js`, `attachAnchors`. The
- *   source moves the vertices alone.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): moving cloth points
+ *   clear of supporting surfaces (extended here to face interiors as well)
  */
 export function clearGarmentStart(
   points: (GarmentPoint | null)[],

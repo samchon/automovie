@@ -10,12 +10,10 @@ import { boundRegion } from "./boundRegion";
  * Trace the boundary of a convex level region by its farthest places.
  *
  * Follows Bretl and Lall, Testing Static Equilibrium for Legged Robots, IEEE
- * Transactions on Robotics 24(4), 2008, as in `StabilityPolygon`
- * (`stability/stability.py`, haudren/stability-polygon@b5e42bbd6e, MIT): the
- * sides of the places found so far are searched along their own normals, and the
- * region either ends at a side or has a place beyond it, which joins the others.
- * Unlike there the stop is a distance at each side instead of an area, and a
- * direction without an end is an answer instead of a failure.
+ * Transactions on Robotics 24(4), 2008: the sides of the places found so far are
+ * searched along their own normals, and the region either ends at a side or has a place
+ * beyond it, which joins the others. Unlike there the stop is a distance at each side
+ * instead of an area, and a direction without an end is an answer instead of a failure.
  *
  * The rim of an opening is straight or curved. Along a curved one no side is
  * finite, because each has farther places that lie beyond it by ever less. There

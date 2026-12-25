@@ -134,4 +134,100 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
     });
     assert.ok(nclose(scaledC / baseC, (sM * sL * sL) / sT, 1e-12));
   });
+
+  test("projects rotated link inertia tensors with nonzero moments and off-diagonal products", (): void => {
+    // Child frame rotated +90 deg about X: maps child Y -> parent Z, child Z -> parent -Y.
+    // Axis along parent (0, 1/sqrt(2), 1/sqrt(2)) rotates via R^T into child (0, 1/sqrt(2), -1/sqrt(2)).
+    const rotX90 = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+    const inertia: number | null = AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+      link: "base",
+      axis: { x: 0, y: 1, z: 1 },
+      joints: [
+        { parent: "base", child: "arm", frame: { position: { x: 2, y: 0, z: 0 }, rotation: rotX90 } },
+      ],
+      links: [
+        {
+          id: "base",
+          mass: {
+            mass: 0,
+            centre: ZERO,
+            moments: { x: 1, y: 2, z: 4 },
+            products: { x: 0.5, y: 0.25, z: -0.3 },
+          },
+        },
+        {
+          id: "arm",
+          mass: {
+            mass: 3,
+            centre: { x: 0, y: 1, z: 0 },
+            moments: { x: 5, y: 6, z: 8 },
+            products: { x: 1.2, y: -0.4, z: 0.7 },
+          },
+        },
+      ],
+    });
+    // Base: u = (0, s, s), s = 1/sqrt(2) -> 2*(0.5) + 4*(0.5) + 2*0.5*(0.5) = 3.5.
+    // Arm local axis: R^T u = (0, s, -s) -> 6*(0.5) + 8*(0.5) + 2*1.2*(-0.5) = 7 - 1.2 = 5.8.
+    // Arm centre in base frame: (2, 0, 0) + R(0, 1, 0) = (2, 0, 1).
+    // u x r = (0, s, s) x (2, 0, 1) = (s, 2s, -2s) -> |u x r|^2 = 0.5 + 2 + 2 = 4.5 -> parallel = 3 * 4.5 = 13.5.
+    const expected: number = 3.5 + 5.8 + 13.5;
+    assert.ok(inertia !== null && nclose(inertia, expected, 1e-12));
+  });
+
+  test("reports range errors and returns null inertia on zero/non-finite axis or invalid beam inputs", (): void => {
+    assert.equal(
+      AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+        link: "rod",
+        axis: ZERO,
+        joints: [],
+        links: [{ id: "rod", mass: pointMass(1, 1) }],
+      }),
+      null,
+    );
+    assert.equal(
+      AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+        link: "rod",
+        axis: { x: Number.NaN, y: 0, z: 1 },
+        joints: [],
+        links: [{ id: "rod", mass: pointMass(1, 1) }],
+      }),
+      null,
+    );
+
+    const invalid = AutoMoviePhysicsBeamMechanics.beamHinge({
+      length: -1,
+      radius: 0,
+      tip: -0.01,
+      stiffness: Number.POSITIVE_INFINITY,
+      damping: -0.2,
+      link: "rod",
+      axis: ZERO,
+      joints: [],
+      links: [{ id: "rod", mass: pointMass(1, 1) }],
+    });
+    assert.equal(invalid.success, false);
+    assert.equal(invalid.value.stiffness, 0);
+    assert.equal(invalid.value.inertia, null);
+    assert.equal(invalid.value.damping, null);
+    assert.equal(invalid.errors.length, 6);
+    assert.ok(invalid.errors.every(({ kind }) => kind === "range"));
+    assert.equal(invalid.warnings, undefined);
+  });
+
+  test("terminates cleanly on cyclic joint graphs and counts each carried link once", (): void => {
+    const inertia: number | null = AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+      link: "a",
+      axis: { x: 0, y: 0, z: 1 },
+      joints: [
+        { parent: "a", child: "b", frame: { position: { x: 2, y: 0, z: 0 }, rotation: IDENTITY } },
+        { parent: "b", child: "a", frame: { position: { x: -2, y: 0, z: 0 }, rotation: IDENTITY } },
+      ],
+      links: [
+        { id: "a", mass: pointMass(1, 1) },
+        { id: "b", mass: pointMass(2, 0) },
+      ],
+    });
+    // a: 1 kg at (1,0,0) -> 1; b: 2 kg at (2,0,0) -> 8; total = 9.
+    assert.ok(inertia !== null && nclose(inertia, 9, 1e-12));
+  });
 });

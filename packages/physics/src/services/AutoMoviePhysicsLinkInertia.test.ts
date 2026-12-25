@@ -119,4 +119,50 @@ describe("Composite link mass and inertia aggregation", (): void => {
     assert.ok(nclose(scaled.moments.y / base.moments.y, sM * sL * sL, 1e-9));
     assert.ok(nclose(scaled.moments.z / base.moments.z, sM * sL * sL, 1e-9));
   });
+
+  test("aggregates and rescales nonzero off-diagonal products under 3-axis offsets and rotations", (): void => {
+    const half: number = Math.PI / 8;
+    const rotZ45 = { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) };
+    function pair(sL: number, sM: number): IAutoMovieRigMass {
+      return AutoMoviePhysicsLinkInertia.combine({
+        parts: [
+          {
+            mass: 2 * sM,
+            centerOfMass: { x: 1 * sL, y: 2 * sL, z: 3 * sL },
+            inertia: { x: 0.4 * sM * sL * sL, y: 1.0 * sM * sL * sL, z: 0.8 * sM * sL * sL },
+            inertiaRotation: rotZ45,
+          },
+          {
+            mass: 2 * sM,
+            centerOfMass: { x: -1 * sL, y: -2 * sL, z: -3 * sL },
+            inertia: { x: 0.4 * sM * sL * sL, y: 1.0 * sM * sL * sL, z: 0.8 * sM * sL * sL },
+            inertiaRotation: rotZ45,
+          },
+        ],
+      });
+    }
+    const base = pair(1, 1);
+    // Centre is origin; each part has r = ±(1, 2, 3), m = 2:
+    // Rotated part tensor: I_xx = I_yy = 0.7, I_zz = 0.8, I_xy = -0.3 (per part -> -0.6 total).
+    // Parallel-axis contribution of both parts (total m_sum = 4):
+    // moments += 4*(4+9, 1+9, 1+4) = (52, 40, 20);
+    // products: I_yz = -4*(2*3) = -24, I_zx = -4*(3*1) = -12, I_xy = -0.6 - 4*(1*2) = -8.6.
+    assert.ok(nclose(base.moments.x, 53.4, 1e-9));
+    assert.ok(nclose(base.moments.y, 41.4, 1e-9));
+    assert.ok(nclose(base.moments.z, 21.6, 1e-9));
+    assert.ok(nclose(base.products.x, -24, 1e-9));
+    assert.ok(nclose(base.products.y, -12, 1e-9));
+    assert.ok(nclose(base.products.z, -8.6, 1e-9));
+
+    const sL: number = 2.5;
+    const sM: number = 1.8;
+    const scaled = pair(sL, sM);
+    const factor: number = sM * sL * sL;
+    assert.ok(nclose(scaled.moments.x / base.moments.x, factor, 1e-9));
+    assert.ok(nclose(scaled.moments.y / base.moments.y, factor, 1e-9));
+    assert.ok(nclose(scaled.moments.z / base.moments.z, factor, 1e-9));
+    assert.ok(nclose(scaled.products.x / base.products.x, factor, 1e-9));
+    assert.ok(nclose(scaled.products.y / base.products.y, factor, 1e-9));
+    assert.ok(nclose(scaled.products.z / base.products.z, factor, 1e-9));
+  });
 });

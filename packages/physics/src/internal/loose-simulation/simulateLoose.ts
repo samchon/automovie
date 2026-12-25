@@ -76,7 +76,11 @@ export function simulateLoose(
 
   const budget: { left: number } = { left: most };
   const begun = start === "settled"
-    ? { state: settleLoose(whole, budget), begins: false }
+    ? {
+        state: settleLoose(whole, budget),
+        begins: false,
+        fresh: { matters: new Set<number>(), groups: new Set<number>() },
+      }
     : unpackMemory(whole, start);
   const lines = layLines(whole);
   const laid = lines && changeMesh(whole, begun.state, lines, interval.start);
@@ -85,6 +89,7 @@ export function simulateLoose(
     laid?.state ?? begun.state,
     begun.begins,
     budget,
+    begun.fresh,
   );
   const frames: readonly ILooseFrame[] = spans.flat();
   tellLags(whole, frames.flatMap(({ steps }) => steps));

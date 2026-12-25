@@ -18,8 +18,8 @@ const { segmentShare } = AutoMovieGeometrySegmentGeometryOperations;
  * The vertices of a waist stay at the waist's level and are free to slide along
  * it. A held band hangs below its rim by its flat distance.
  *
- * @reference GarmentCode d449629979 (MIT), `pygarment/meshgen/garment.py`,
- *   `_add_attachment_labels`.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode):
+ *   labelling garment rim particles for support height holds
  */
 export function levelGarment(
   cut: Pick<IAutoMovieGarmentCut, "holds" | "pattern">,

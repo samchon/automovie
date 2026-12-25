@@ -26,11 +26,8 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  * @param thickness Metres that the cloth keeps from itself.
  * @param clear Move the particles that a round moved back out of the body.
  * @returns Whether the cloth still crosses itself.
- * @reference Newton (Apache-2.0), `newton/_src/solvers/style3d/collision/kernels.py`,
- *   `solve_untangling_kernel`. The source adds it as a force to its solver, which
- *   starts from any pose. Ours needs a clear start, so it moves the cloth alone.
- * @reference Newton (Apache-2.0), `newton/_src/solvers/style3d/collision/collision.py`,
- *   `accumulate_contact_force`: what comes too close.
+ * @reference [Newton](https://github.com/newton-physics/newton): intersection contour
+ *   untangling and proximity repulsion for self-crossing cloth
  */
 export function untangleGarmentStart(props: {
   points: Float64Array;

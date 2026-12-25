@@ -17,10 +17,9 @@
  * @param rate Metres for each second by which both come nearer.
  * @param late Seconds in which it runs out.
  * @param reach Seconds that turn a way of this step into a speed.
- * @reference Drake a09e1934c7ef (BSD-3-Clause), multibody/plant/hydroelastic_traction_calculator.cc,
- *   `CalcTractionAtQHelper`: the pressure times one more a share of the speed, and never below 0.
- *   There the share is the same at every depth. Here it falls with the depth, so that an even
- *   spring gets an even damper; https://github.com/RobotLocomotion/drake
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): Hunt-Crossley style
+ *   compression-rate damping clamped nonnegative, scaled here by depth so a linear
+ *   spring yields a linear damper
  */
 export function easePress(
   force: number,
