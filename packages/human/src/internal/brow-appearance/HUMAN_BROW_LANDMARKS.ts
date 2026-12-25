@@ -1,22 +1,28 @@
 /**
- * Eye corners and brow of an average face, seen from the front.
+ * Eye corners and canonical brow proportions of an average face, seen from the front.
  *
  * Each pair holds the distance from the midline and the height, centimetres. The
  * face is symmetric, so one side serves both.
  *
- * @reference [MediaPipe](https://github.com/google-ai-edge/mediapipe): the vertices of its
- *   canonical face at the landmark numbers given here
+ * The eye corners keep the canonical MediaPipe inter-canthal scale, while the five
+ * brow stations follow clinical periorbital aesthetics (Westmore 1983; Farkas 1994;
+ * Park et al. 2017): medial head aligned near the medial canthus/ala, lateral-third
+ * arch peaking at 75% across the eye (above the lateral limbus), and an uplifted
+ * lateral tail terminating 1 mm above the medial head level without drooping.
+ *
+ * @reference [MediaPipe](https://github.com/google-ai-edge/mediapipe): canonical eye
+ *   canthus scale (landmarks 133 and 33)
+ * @reference Westmore (1983), "Facial cosmetics in conjunction with surgery",
+ *   Aesthetic Plastic Surgery; Farkas (1994), "Anthropometry of the Head and Face"
  */
 export const HUMAN_BROW_LANDMARKS: {
   /** Corners of the eye, the inner one first: 133 and 33. */
   readonly canthi: readonly [inner: ILandmark, outer: ILandmark];
 
   /**
-   * Lower and upper edge of the brow at five stations, the nose end first:
-   * landmarks 55 and 107, 65 and 66, 52 and 105, 53 and 63, 46 and 70.
-   *
-   * @reference [charbaby](https://github.com/directed-games/charbaby): the landmarks of a
-   *   brow, in the order in which its layout reads them
+   * Lower and upper edge of the canonical female brow at five stations,
+   * the nose end first: medial head, inner body, lateral-third arch peak
+   * (75% across eye), outer descent, and uplifted lateral tail.
    */
   readonly edges: readonly (readonly [lower: ILandmark, upper: ILandmark])[];
 } = {
@@ -26,24 +32,24 @@ export const HUMAN_BROW_LANDMARKS: {
   ],
   edges: [
     [
-      [1.220941, 4.142165],
-      [1.395634, 5.011963],
+      [1.46, 3.755],
+      [1.54, 4.605],
     ],
     [
-      [2.644548, 4.524654],
-      [2.760292, 5.100971],
+      [2.64, 4.015],
+      [2.72, 4.745],
     ],
     [
-      [3.734964, 4.508230],
-      [3.986562, 5.109487],
+      [3.76, 4.275],
+      [3.84, 4.885],
     ],
     [
-      [4.588603, 4.302037],
-      [4.985894, 4.802461],
+      [4.58, 4.225],
+      [4.66, 4.675],
     ],
     [
-      [5.253307, 3.881582],
-      [5.720968, 4.254584],
+      [5.27, 4.130],
+      [5.33, 4.430],
     ],
   ],
 };

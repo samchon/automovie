@@ -8,4 +8,10 @@ export interface IHumanBrowLine {
 
   /** Whether the line misses the place over the eye that a brow can have. */
   readonly strays: boolean;
+
+  /**
+   * Craniofacial brow fullness index in `[0, 1]`, from gracile/arched (0) to
+   * robust/supraorbital (1). Omitted, 0.
+   */
+  readonly fullness?: number;
 }
