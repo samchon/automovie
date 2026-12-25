@@ -1,14 +1,15 @@
 import type {
+  IAutoMovieColor,
   IAutoMovieHumanPair,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanSkinAppearance,
-  IAutoMovieMaterial,
   IAutoMovieMesh,
 } from "@automovie/interface";
 
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
+import { HUMAN_MOUTH_MATERIALS } from "./HUMAN_MOUTH_MATERIALS";
 import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
 import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import type { HumanSkinPigments } from "./HumanSkinPigments";
@@ -39,10 +40,10 @@ import { weighHumanSkinRegions } from "./weighHumanSkinRegions";
  *
  * The material base becomes the ordinary skin albedo. Listed vertices carry
  * factors over it: the weights of each region blend toward its albedo times the
- * prepared factor. The oral lining keeps its prepared drawn colour, the
- * prepared base times its prepared tint, so a darker base cannot darken the
- * mouth twice. Next to the rim it blends from the lip's colour, so parted lips
- * of any pigment show no pale line. Each globe takes the colour of its own iris.
+ * prepared factor. The oral lining has the colour of its own material,
+ * `human.mucosa`, whatever the pigment. Next to the rim it blends from the lip's
+ * colour, so parted lips of any pigment show no pale line. Each globe takes the
+ * colour of its own iris.
  *
  * A third argument gives the same skin as one mark would leave it that covered
  * all of it. That result has no globes and is not retained.
@@ -219,8 +220,8 @@ interface IRows {
   readonly prepared: Float32Array;
   /** One for oral lining rows, zero otherwise. */
   readonly isLining: Uint8Array;
-  /** Prepared drawn lining colour per row, three channels, valid when `isLining[row] === 1`. */
-  readonly lining: Float32Array;
+  /** Colour of the lining, linear RGB. */
+  readonly lining: readonly [number, number, number];
   /** Share of the lip's colour per lining row. */
   readonly wet: Float32Array;
   /** Whether an image colours the lips, so that their vertices keep the skin under it. */
@@ -253,11 +254,8 @@ function prepareRows(
   const { parts, weights: dense, missing }: ReturnType<typeof weighHumanSkinRegions> =
     weighHumanSkinRegions(skin, table, seed, imaged);
   if (profile) ++profile.regions;
-  const material: IAutoMovieMaterial | undefined = skin.model.materials.find(
-    (entry: IAutoMovieMaterial): boolean => entry.id === "human.skin",
-  );
-  if (material === undefined)
-    throw new Error("Missing the prepared skin material.");
+  const { r, g, b }: IAutoMovieColor = [...skin.model.materials, ...HUMAN_MOUTH_MATERIALS]
+    .find(({ id }): boolean => id === "human.mucosa")!.baseColor;
   const prepared: ArrayLike<number> | undefined =
     skin.bodyMesh.colors;
   const count: number = skin.coordinates.length / 3;
@@ -272,9 +270,6 @@ function prepareRows(
   const wet: Float32Array = spreadHumanSkinMask(parts.wet, count);
   const vertices: number[] = [];
   for (let v: number = 0; v < count; ++v) if (flags[v] === 1) vertices.push(v);
-  const base0: number = material.baseColor.r;
-  const base1: number = material.baseColor.g;
-  const base2: number = material.baseColor.b;
   const rowCount: number = vertices.length;
   const rows: IRows = {
     table,
@@ -285,26 +280,15 @@ function prepareRows(
     ),
     prepared: new Float32Array(3 * rowCount),
     isLining: new Uint8Array(rowCount),
-    lining: new Float32Array(3 * rowCount),
+    lining: [r, g, b],
     wet: Float32Array.from(vertices, (v: number): number => wet[v]!),
     imaged,
   };
   for (let row: number = 0; row < rowCount; ++row) {
     const v: number = vertices[row]!;
-    const liningVertex: boolean = inLining[v] === 1;
-    rows.isLining[row] = liningVertex ? 1 : 0;
-    const dst: number = 3 * row;
-    const f0: number = prepared === undefined ? 1 : prepared[3 * v]!;
-    const f1: number = prepared === undefined ? 1 : prepared[3 * v + 1]!;
-    const f2: number = prepared === undefined ? 1 : prepared[3 * v + 2]!;
-    rows.prepared[dst] = f0;
-    rows.prepared[dst + 1] = f1;
-    rows.prepared[dst + 2] = f2;
-    if (liningVertex) {
-      rows.lining[dst] = base0 * f0;
-      rows.lining[dst + 1] = base1 * f1;
-      rows.lining[dst + 2] = base2 * f2;
-    }
+    rows.isLining[row] = inLining[v]!;
+    for (let c: number = 0; c < 3; ++c)
+      rows.prepared[3 * row + c] = prepared === undefined ? 1 : prepared[3 * v + c]!;
   }
   return rows;
 }
@@ -333,7 +317,7 @@ function paintRows(
     ? skin
     : tone.regions.lip?.rgb ?? skin;
   const prepared: Float32Array = rows.prepared;
-  const lining: Float32Array = rows.lining;
+  const lining: readonly [number, number, number] = rows.lining;
   const isLining: Uint8Array = rows.isLining;
   const weights: readonly Float32Array[] = rows.weights;
   const rowCount: number = rows.vertices.length;
@@ -341,9 +325,9 @@ function paintRows(
   for (let row: number = 0, dst: number = 0; row < rowCount; ++row, dst += 3) {
     if (isLining[row] === 1) {
       const share: number = rows.wet[row]!;
-      factors[dst] = (1 - share) * lining[dst]! * inv0 + share * lip[0] * inv0;
-      factors[dst + 1] = (1 - share) * lining[dst + 1]! * inv1 + share * lip[1] * inv1;
-      factors[dst + 2] = (1 - share) * lining[dst + 2]! * inv2 + share * lip[2] * inv2;
+      factors[dst] = (1 - share) * lining[0] * inv0 + share * lip[0] * inv0;
+      factors[dst + 1] = (1 - share) * lining[1] * inv1 + share * lip[1] * inv1;
+      factors[dst + 2] = (1 - share) * lining[2] * inv2 + share * lip[2] * inv2;
     } else {
       for (let c: number = 0; c < 3; ++c) {
         let factor: number = 1;

@@ -20,6 +20,6 @@ export interface IHumanSkinAppearanceSkin
   readonly mouth: Pick<IAutoMovieHumanOralAnatomy, "lower" | "upper" | "vermilion"> &
     Partial<Pick<IAutoMovieHumanOralAnatomy, "stomion" | "width" | "subnasale" | "menton">>;
 
-  /** Prepared materials, read for the default skin base colour. */
+  /** Prepared materials, read for the colour of the lining, `human.mucosa`. Without it the lining takes the usual one. */
   readonly model: Pick<IAutoMovieModel, "materials">;
 }

@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_MOUTH_MATERIALS } from "./HUMAN_MOUTH_MATERIALS";
 import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
@@ -17,9 +18,10 @@ import type { IHumanSkinSurface } from "./IHumanSkinSurface";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { weighHumanSkinNear } from "./weighHumanSkinNear";
 
-/** Prepared base colour and oral tint of the fixture, linear RGB. */
+/** Colours of the skin and of the lining of the mouth in the fixture, linear RGB. */
 const BASE: AutoMovieVector3Tuple = [0.85, 0.72, 0.64];
-const TINT: AutoMovieVector3Tuple = [0.78, 0.42, 0.45];
+const LINING: AutoMovieVector3Tuple = [0.66, 0.3, 0.29];
+const TINT: AutoMovieVector3Tuple = [LINING[0] / BASE[0], LINING[1] / BASE[1], LINING[2] / BASE[2]];
 
 interface IFixture {
   readonly skin: IHumanSkinAppearanceSkin;
@@ -118,10 +120,10 @@ function fixture(): IFixture {
       ],
       mouth: { upper: 8, lower: 9 },
       model: {
-        materials: [{
-          id: "human.skin", name: "human.skin", metallic: 0, roughness: 0.75, emissive: null,
-          opacity: 1, baseColorTexture: null, baseColor: { r: BASE[0], g: BASE[1], b: BASE[2], a: 1, hex: null },
-        }],
+        materials: ([["human.skin", BASE], ["human.mucosa", LINING]] as const).map(([id, [r, g, b]]) => ({
+          id, name: id, metallic: 0, roughness: 0.75, emissive: null,
+          opacity: 1, baseColorTexture: null, baseColor: { r, g, b, a: 1, hex: null },
+        })),
       },
     },
   };
@@ -180,7 +182,7 @@ test("more melanin is darker in every channel, whatever its kind", (): void => {
   }
 });
 
-test("a changed base keeps the oral lining's drawn colour", (): void => {
+test("two people of different pigment have mouths of one colour", (): void => {
   const { skin, at }: IFixture = fixture();
   const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(skin);
   for (const melanin of [0, 0.43]) {
@@ -188,9 +190,16 @@ test("a changed base keeps the oral lining's drawn colour", (): void => {
     for (const vertex of [at.band!, at.sac!]) {
       const color: AutoMovieVector3Tuple = drawn(paint, vertex)!;
       // One binary32 factor rounding: relative 2^-24 of a value below 2.
-      for (let k: number = 0; k < 3; ++k) assert.ok(nclose(color[k]!, BASE[k]! * TINT[k]!, 2e-7), `${melanin} ${k}`);
+      for (let k: number = 0; k < 3; ++k) assert.ok(nclose(color[k]!, LINING[k]!, 2e-7), `${melanin} ${k}`);
     }
   }
+});
+
+test("a skin without a material for the lining takes the usual one", (): void => {
+  const { skin, at }: IFixture = fixture();
+  const paint: IHumanSkinPaint = prepareHumanSkinAppearance({ ...skin, model: { materials: [] } })(pigment(0))!;
+  const { r, g, b } = HUMAN_MOUTH_MATERIALS.find(({ id }) => id === "human.mucosa")!.baseColor;
+  drawn(paint, at.sac!)!.forEach((value: number, c: number): void => assert.ok(nclose(value, [r, g, b][c]!, 2e-7)));
 });
 
 test("parted lips show their own colour behind the rim, on fair and on dark skin", (): void => {
@@ -208,7 +217,7 @@ test("parted lips show their own colour behind the rim, on fair and on dark skin
     drawn(imaged, at.band!)!.forEach((value: number, c: number): void =>
       assert.ok(nclose(value, imaged.base![c]!, 1e-6)));
     // The mouth behind keeps its colour.
-    drawn(paint, at.sac!)!.forEach((value: number, c: number): void => assert.ok(nclose(value, BASE[c]! * TINT[c]!, 2e-7)));
+    drawn(paint, at.sac!)!.forEach((value: number, c: number): void => assert.ok(nclose(value, LINING[c]!, 2e-7)));
   }
 });
 
@@ -222,7 +231,7 @@ test("a mark over all of the skin changes each region's own pigments", (): void 
   for (const name of ["palm", "sole"])
     drawn(bare, at[name]!)!.forEach((value: number, c: number): void => assert.ok(nclose(value, bare.base![c]!, 1e-6), name));
   assert.deepEqual(bare.base, prepareHumanSkinAppearance(skin)(pigment(0))!.base);
-  drawn(bare, at.sac!)!.forEach((value: number, c: number): void => assert.ok(nclose(value, BASE[c]! * TINT[c]!, 2e-7)));
+  drawn(bare, at.sac!)!.forEach((value: number, c: number): void => assert.ok(nclose(value, LINING[c]!, 2e-7)));
   assert.equal(bare.vertices, own.vertices);
   assert.deepEqual(bare.eyes, []);
   // It neither replaces nor needs the retained result.
