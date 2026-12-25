@@ -47,7 +47,13 @@ export function readRigCouplings(
   layout: IRigLayout,
   report: IReadingReport,
 ): readonly IAutoMovieResolvedRig.ICoupling[] {
-  const { rig, coordinates } = layout;
+  const { rig, coordinates, numbers } = layout;
+  const least: Float64Array = Float64Array.from(coordinates, (one) => one.least);
+  const most: Float64Array = Float64Array.from(coordinates, (one) => one.most);
+  /** Ids of the joints that are balls. */
+  const balls: ReadonlySet<string> = new Set(
+    (rig.joints ?? []).flatMap(({ id, motion }) => (motion.type === "ball" ? [id] : [])),
+  );
   const leaders: (readonly number[])[] = coordinates.map(
     (): readonly number[] => [],
   );
@@ -126,13 +132,7 @@ export function readRigCouplings(
   function boundLaw(
     { while: _while, engaged: _engaged, oneWay: _oneWay, ...law }: IRigLaw,
   ): IAutoMovieRigRange {
-    return boundsOf(
-      layout,
-      law,
-      law.follower,
-      coordinates.map(({ least }): number => least),
-      coordinates.map(({ most }): number => most),
-    )!;
+    return boundsOf(layout, law, law.follower, least, most)!;
   }
 
   function readSum(
@@ -311,10 +311,7 @@ export function readRigCouplings(
         { angle },
       ): number => angle), 2),
     ].every(Boolean);
-    const balls: readonly string[] = (rig.joints ?? []).flatMap(
-      ({ id, motion }): readonly string[] => (motion.type === "ball" ? [id] : []),
-    );
-    const named: boolean = balls.includes(ball);
+    const named: boolean = balls.has(ball);
     if (named === false)
       refuseName(report, [...segments, "ball"], ball, "a joint that is a ball", balls);
     const second: number | null = findRigCoordinate(
@@ -324,9 +321,8 @@ export function readRigCouplings(
       follower,
     );
     if (named === false || second === null) return null;
-    const first: number = coordinates.findIndex(
-      ({ of, motion }): boolean => of === ball && motion === "swing-x",
-    );
+    const first: number =
+      numbers.get(ball)?.find((one) => coordinates[one]!.motion === "swing-x") ?? -1;
     if (coordinates[second]!.of === ball) {
       refuse(
         "reference",

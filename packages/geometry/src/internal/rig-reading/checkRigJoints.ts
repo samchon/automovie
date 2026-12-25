@@ -35,7 +35,7 @@ export function checkRigJoints(
     index: number,
   ): void => {
     checkBreaking(report, ["joints", index, "breaks"], breaks);
-    const first: number = layout.coordinates.findIndex(({ of }): boolean => of === id);
+    const first: number = layout.numbers.get(id)?.[0] ?? -1;
     checkRotation(report, ["joints", index, "frame", "rotation"], frame.rotation);
     if (motion.type === "ball")
       checkBall(motion, ["joints", index, "motion"], first);

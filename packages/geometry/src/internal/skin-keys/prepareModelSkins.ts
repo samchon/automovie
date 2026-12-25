@@ -14,9 +14,9 @@ import { prepareImplicitRegionIndex } from "../implicit-surface/prepareImplicitR
 import type { IPosedRig } from "../rig-pose/IPosedRig";
 import type { IRigPoser } from "../rig-pose/IRigPoser";
 import type { ITargetShare } from "../rig-pose/ITargetShare";
-import { findRigNumber } from "../rig-pose/findRigNumber";
 import { linkBones } from "../rig-pose/linkBones";
 import { listTargetShares } from "../rig-pose/listTargetShares";
+import { prepareRigNumbers } from "../rig-pose/prepareRigNumbers";
 import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
 import { prepareShapeWeights } from "../rig-pose/prepareShapeWeights";
 import type { IModelSkin } from "./IModelSkin";
@@ -57,6 +57,7 @@ export function prepareModelSkins(
   if (!rig) return { poser: null, skins: [], lost: asking.map(({ part }) => part), solve: () => [] };
 
   const poser: IRigPoser = prepareRigPoser(rig);
+  const numberOf = prepareRigNumbers(poser.rig.coordinates);
   const rest: readonly IAutoMovieResolvedBone[] = linkBones(poser.rig, poser.rest.frames);
   const links: ReadonlySet<string> = new Set(rest.map(({ bone }) => bone));
   const isWhole = ({ mesh }: { readonly mesh: IAutoMovieMesh }): boolean =>
@@ -145,7 +146,7 @@ export function prepareModelSkins(
     targets.forEach(({ weight }, index): void => {
       if (!weight) for (const { channel } of shares[index]!) found.add(channel);
       else for (const { coordinate } of weight.factors) {
-        const number: number = findRigNumber(coordinates, coordinate);
+        const number: number = numberOf(coordinate);
         const joint: string | undefined = number >= 0
           ? undefined
           : rig!.readings?.find(({ id }) => id === coordinate.of)?.joint;

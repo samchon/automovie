@@ -30,6 +30,7 @@ export { checkRising } from "../internal/rig-reading/checkRising";
 export { checkRotation } from "../internal/rig-reading/checkRotation";
 export { findRigCoordinate } from "../internal/rig-reading/findRigCoordinate";
 export { findRigCoordinates } from "../internal/rig-reading/findRigCoordinates";
+export { groupRigNumbers } from "../internal/rig-reading/groupRigNumbers";
 export { numberRigNames } from "../internal/rig-reading/numberRigNames";
 export { openReport } from "../internal/rig-reading/openReport";
 export { readRigFrame } from "../internal/rig-reading/readRigFrame";

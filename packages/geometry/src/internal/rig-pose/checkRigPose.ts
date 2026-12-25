@@ -1,11 +1,15 @@
-import type { IAutoMovieRigPose, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieRigCoordinate,
+  IAutoMovieRigPose,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { roomOf } from "../rig-room/roomOf";
 import type { INumberedRig } from "./INumberedRig";
 import type { IRigPoseFault } from "./IRigPoseFault";
-import { findRigNumber } from "./findRigNumber";
+import { prepareRigNumbers } from "./prepareRigNumbers";
 import { settleRigValues } from "./settleRigValues";
 
 /**
@@ -13,15 +17,18 @@ import { settleRigValues } from "./settleRigValues";
  * before them a rotation of the root that is not of unit length.
  *
  * The pose is drawn in any case. Of two values for one coordinate the last one is read.
+ *
+ * @param numberOf The reader of the names of this rig. Whoever checks many poses hands it on.
  */
 export function checkRigPose(
   rig: INumberedRig,
   pose: Pick<IAutoMovieRigPose, "values"> & Partial<Pick<IAutoMovieRigPose, "root">>,
+  numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(rig.coordinates),
 ): readonly IRigPoseFault[] {
-  const values: Float64Array = settleRigValues(rig, pose);
+  const values: Float64Array = settleRigValues(rig, pose, numberOf);
   const last: Map<number, number> = new Map();
   const numbers: readonly number[] = pose.values.map(({ coordinate }, index): number => {
-    const number: number = findRigNumber(rig.coordinates, coordinate);
+    const number: number = numberOf(coordinate);
     if (number >= 0) last.set(number, index);
     return number;
   });

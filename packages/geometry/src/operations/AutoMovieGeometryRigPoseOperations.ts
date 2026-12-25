@@ -23,6 +23,7 @@ export { pickRows } from "../internal/rig-pose/pickRows";
 export { placeLinks } from "../internal/rig-pose/placeLinks";
 export { prepareJointValues } from "../internal/rig-pose/prepareJointValues";
 export { prepareRigFollowing } from "../internal/rig-pose/prepareRigFollowing";
+export { prepareRigNumbers } from "../internal/rig-pose/prepareRigNumbers";
 export { prepareRigPoser } from "../internal/rig-pose/prepareRigPoser";
 export { prepareShapeWeights } from "../internal/rig-pose/prepareShapeWeights";
 export { prepareWholeRig } from "../internal/rig-pose/prepareWholeRig";

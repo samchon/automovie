@@ -17,7 +17,7 @@ import { writeRigSum } from "../rig-reading/writeRigSum";
 import { writeRigSwing } from "../rig-reading/writeRigSwing";
 import { writeRigTable } from "../rig-reading/writeRigTable";
 import type { INumberedRig } from "./INumberedRig";
-import { findRigNumber } from "./findRigNumber";
+import { prepareRigNumbers } from "./prepareRigNumbers";
 
 /**
  * Give the links, coordinates and couplings of a rig their numbers, for a reader of poses.
@@ -30,11 +30,12 @@ import { findRigNumber } from "./findRigNumber";
 export function numberRig(rig: IAutoMovieRig): INumberedRig {
   const names: IRigNames = numberRigNames(rig, openReport());
   const layout: IRigLayout = layRigOut(rig, names, orderLinks(rig, names));
-  const { links } = layout;
+  const { links, numbers } = layout;
+  const numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(layout.coordinates, numbers);
   const coordinates: readonly IAutoMovieResolvedCoordinate[] = layout.coordinates.map((one, number) => {
     const freedom = layout.freedoms[number];
     const by: IAutoMovieRigCoordinate | undefined = freedom?.rangeBy?.coordinate;
-    return narrowCoordinate(one, freedom, by ? findRigNumber(layout.coordinates, by) : -1);
+    return narrowCoordinate(one, freedom, by ? numberOf(by) : -1);
   });
   return {
     rig,
@@ -51,7 +52,7 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
     const parts: readonly IAutoMovieRigCoordinate[] = rig.shares
       ?.find(({ id }) => id === name.of)
       ?.parts.map(({ coordinate }) => coordinate) ?? [name];
-    const found: readonly number[] = parts.map((one) => findRigNumber(coordinates, one));
+    const found: readonly number[] = parts.map(numberOf);
     return found.includes(-1) ? [] : found;
   }
 
@@ -72,18 +73,18 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
         },
       );
       if (counted.some((term) => term.length === 0)) return null;
-      const held: number = holds ? findRigNumber(coordinates, holds) : -1;
+      const held: number = holds ? numberOf(holds) : -1;
       return writeRigSum(coupling, counted.flat(), held < 0 ? null : held);
     }
-    const follower: number = findRigNumber(coordinates, coupling.follower);
+    const follower: number = numberOf(coupling.follower);
     if (follower < 0) return null;
     if (coupling.type === "swing") {
-      const ball: number = coordinates.findIndex(
-        ({ of, motion }) => of === coupling.ball && motion === "swing-x",
+      const ball: number | undefined = numbers.get(coupling.ball)?.find(
+        (one) => coordinates[one]!.motion === "swing-x",
       );
-      return ball < 0 ? null : writeRigSwing(coupling, ball, follower);
+      return ball === undefined ? null : writeRigSwing(coupling, ball, follower);
     }
-    const leader: number = findRigNumber(coordinates, coupling.leader);
+    const leader: number = numberOf(coupling.leader);
     if (leader < 0) return null;
     return coupling.type === "table"
       ? writeRigTable(coupling, leader, follower)

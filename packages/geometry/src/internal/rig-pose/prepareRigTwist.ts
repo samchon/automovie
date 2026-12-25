@@ -1,5 +1,6 @@
 import type {
   IAutoMovieQuaternion,
+  IAutoMovieRigCoordinate,
   IAutoMovieRigJoint,
   IAutoMovieSkinTwist,
   IAutoMovieVector3,
@@ -11,7 +12,6 @@ import { inverse, multiply, normalize, prepareAxisAngle } from "../rotation/quat
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import type { INumberedRig } from "./INumberedRig";
 import type { IRigTwist } from "./IRigTwist";
-import { findRigNumber } from "./findRigNumber";
 import { linkTurn } from "./linkTurn";
 import { twistAbout } from "./twistAbout";
 
@@ -29,6 +29,7 @@ import { twistAbout } from "./twistAbout";
  * root of the turn, which falls short of the roll as the swing grows.
  *
  * @param rest Frames of the links at rest, as `placeLinks` writes them.
+ * @param numberOf The reader of the names of this rig.
  * @returns `null` when the rig lacks a coordinate or a link that it names, or when the follower is
  *   no axis of a joint.
  */
@@ -36,8 +37,9 @@ export function prepareRigTwist(
   { rig, links, coordinates }: INumberedRig,
   rest: ArrayLike<number>,
   { follower, segment, parent, end, fraction, carriesEnd }: IAutoMovieSkinTwist,
+  numberOf: (name: IAutoMovieRigCoordinate) => number,
 ): IRigTwist | null {
-  const number: number = findRigNumber(coordinates, follower);
+  const number: number = numberOf(follower);
   if (number < 0) return null;
   const { link } = coordinates[number]!;
   if (link < 0) return null;

@@ -11,6 +11,7 @@ import { leadersOf } from "../rig-room/leadersOf";
 import type { INumberedRig } from "./INumberedRig";
 import type { IRigFollowers } from "./IRigFollowers";
 import { listRigFollowers } from "./listRigFollowers";
+import { orderFollowers } from "./orderFollowers";
 
 /**
  * List the links of a rig that decide nothing: whoever has the rest of a pose can place them.
@@ -64,34 +65,12 @@ export function listPureFollowers(
     );
     // Each law waits for the leaders that another law has to give first.
     const followers: readonly number[] = listRigFollowers(rig, known);
-    const missing: Map<number, number> = new Map();
-    const readers: Map<number, number[]> = new Map();
-    const ready: number[] = [];
-    followers.forEach((follower, index): void => {
-      if (follower < 0 || !isInside(couplings[index]!, follower)) return;
-      const open: ReadonlySet<number> = new Set(
-        leadersOf(couplings[index]!, follower).filter((one) => !known.has(one)),
-      );
-      missing.set(index, open.size);
-      if (open.size === 0) ready.push(index);
-      for (const one of open) {
-        const own: number[] | undefined = readers.get(one);
-        if (own) own.push(index);
-        else readers.set(one, [index]);
-      }
-    });
-    const laws: Map<number, number> = new Map();
-    // The list grows while it is read.
-    for (const index of ready) {
-      const follower: number = followers[index]!;
-      laws.set(index, follower);
-      for (const reader of readers.get(follower) ?? []) {
-        const rest: number = missing.get(reader)! - 1;
-        missing.set(reader, rest);
-        if (rest === 0) ready.push(reader);
-      }
-    }
-    return laws;
+    const waits: readonly (ReadonlySet<number> | null)[] = followers.map((follower, index) =>
+      follower < 0 || !isInside(couplings[index]!, follower)
+        ? null
+        : new Set(leadersOf(couplings[index]!, follower).filter((one) => !known.has(one))),
+    );
+    return new Map(orderFollowers(followers, waits).map((index) => [index, followers[index]!]));
   }
 
   /** Whether a coupling does nothing but give the follower its value, whose range cuts it nowhere. */

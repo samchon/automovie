@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
-import { findRigNumber } from "../rig-pose/findRigNumber";
+import { prepareRigNumbers } from "../rig-pose/prepareRigNumbers";
 import type { IReadingReport } from "../rig-reading/IReadingReport";
 import type { IRigLayout } from "../rig-reading/IRigLayout";
 import { openReport } from "../rig-reading/openReport";
@@ -42,15 +42,16 @@ export function validateSkinRig(
   tellRigFindings(report, `${at}.rig`, collector);
   // Joints that make no tree give the links no order in which a floor or a twist could be read.
   if (layout && !layout.whole) return;
+  const numberOf: (name: IAutoMovieRigCoordinate) => number =
+    prepareRigNumbers(layout?.coordinates ?? [], layout?.numbers);
   if (own && layout) {
     validateReadings(own, at, collector);
-    validateTwists(own, layout, at, collector);
+    validateTwists(own, layout, numberOf, at, collector);
     own.floors?.forEach((floor, index): void =>
-      validateFloor(floor, layout, `${at}.floors[${index}]`, collector),
+      validateFloor(floor, layout, numberOf, `${at}.floors[${index}]`, collector),
     );
   }
 
-  const coordinates: readonly IAutoMovieResolvedCoordinate[] = layout?.coordinates ?? [];
   parts.forEach(({ geometry }, part): void => {
     if (geometry.type !== "mesh") return;
     geometry.mesh.targets?.forEach(({ weight }, target): void => {
@@ -60,7 +61,7 @@ export function validateSkinRig(
         collector.push("type", `${wp}.factors`, "a weight needs at least one factor", weight.factors);
       weight.factors.forEach(({ coordinate, curve }, index): void => {
         const fp: string = `${wp}.factors[${index}]`;
-        if (findRigNumber(coordinates, coordinate) < 0 && !isRead(readings, coordinate))
+        if (numberOf(coordinate) < 0 && !isRead(readings, coordinate))
           tellRigCoordinate(coordinate, `${fp}.coordinate`, collector);
         validateDrivenCurve(curve, `${fp}.curve`, collector);
       });
@@ -100,18 +101,19 @@ function validateReadings(
 function validateTwists(
   { rig, twists = [] }: IAutoMovieSkinRig,
   { links, coordinates }: Pick<IRigLayout, "links" | "coordinates">,
+  numberOf: (name: IAutoMovieRigCoordinate) => number,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const given: ReadonlySet<number> = new Set(
     (rig.couplings ?? []).flatMap((coupling) =>
-      "follower" in coupling ? [findRigNumber(coordinates, coupling.follower)] : [],
+      "follower" in coupling ? [numberOf(coupling.follower)] : [],
     ),
   );
   twists.forEach((twist, index): void => {
     const tp: string = `${path}.twists[${index}]`;
     const { parent, end, fraction, carriesEnd } = twist;
-    const follower: number = turnOf(coordinates, twist.follower, `${tp}.follower`, collector);
+    const follower: number = turnOf(coordinates, numberOf, twist.follower, `${tp}.follower`, collector);
     if (follower >= 0 && given.has(follower))
       collector.push("type", `${tp}.follower`, "a coupling gives this coordinate its value already", twist.follower);
     if (carriesEnd && parent === null)
@@ -131,6 +133,7 @@ function validateTwists(
 function validateFloor(
   floor: IAutoMovieSkinFloor,
   { links, coordinates }: Pick<IRigLayout, "links" | "coordinates">,
+  numberOf: (name: IAutoMovieRigCoordinate) => number,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
@@ -149,7 +152,7 @@ function validateFloor(
     const cp: string = `${path}.chain[${index}]`;
     if (clearance < 0)
       collector.push("range", `${cp}.clearance`, "clearance must be metres at least zero", clearance);
-    const number: number = turnOf(coordinates, coordinate, `${cp}.coordinate`, collector);
+    const number: number = turnOf(coordinates, numberOf, coordinate, `${cp}.coordinate`, collector);
     return number < 0 ? -1 : coordinates[number]!.link;
   });
   turned.forEach((link, index): void => {
@@ -212,11 +215,12 @@ function validatePlane(
 /** Number of a turning axis, or -1 after telling that the name is none. */
 function turnOf(
   coordinates: readonly IAutoMovieResolvedCoordinate[],
+  numberOf: (name: IAutoMovieRigCoordinate) => number,
   name: IAutoMovieRigCoordinate,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): number {
-  const number: number = findRigNumber(coordinates, name);
+  const number: number = numberOf(name);
   if (number < 0) tellRigCoordinate(name, path, collector);
   else if (coordinates[number]!.motion !== "turn") {
     collector.push("type", path, `a coordinate of "${name.of}" is not a turning axis of a joint`, name);

@@ -3,19 +3,17 @@ import type {
   IAutoMovieRigCoordinate,
 } from "@automovie/interface";
 
+import { prepareRigNumbers } from "./prepareRigNumbers";
+
 /**
  * Number of a named coordinate, or -1 when the rig has none of that name.
  *
- * A joint with one coordinate needs no axis. One with several is not found without it.
+ * A joint with one coordinate needs no axis. One with several is not found without it. It looks
+ * through the whole rig, so whoever asks for more than one name takes `prepareRigNumbers`.
  */
 export function findRigNumber(
   coordinates: readonly IAutoMovieResolvedCoordinate[],
-  { of, axis }: IAutoMovieRigCoordinate,
+  name: IAutoMovieRigCoordinate,
 ): number {
-  const found: number = coordinates.findIndex(
-    (one) => one.of === of && (axis === undefined || one.axis === axis),
-  );
-  return axis === undefined && found >= 0 && coordinates[found + 1]?.of === of
-    ? -1
-    : found;
+  return prepareRigNumbers(coordinates)(name);
 }

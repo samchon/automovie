@@ -8,6 +8,7 @@ import type {
 
 import type { IRigLayout } from "./IRigLayout";
 import type { IRigNames } from "./IRigNames";
+import { groupRigNumbers } from "./groupRigNumbers";
 
 /**
  * Write the links and coordinates of a rig in the order of its links.
@@ -115,6 +116,7 @@ export function layRigOut(
     links,
     places,
     coordinates,
+    numbers: groupRigNumbers(coordinates),
     freedoms,
   };
 }

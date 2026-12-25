@@ -27,6 +27,9 @@ export interface IRigLayout {
   /** The coordinates of the joints in the order of the links, then the channels. */
   readonly coordinates: readonly IAutoMovieResolvedCoordinate[];
 
+  /** Their numbers by the joint or channel that they belong to. */
+  readonly numbers: ReadonlyMap<string, readonly number[]>;
+
   /** What each of them may do, `null` for a channel. */
   readonly freedoms: readonly (IAutoMovieRigFreedom | null)[];
 }

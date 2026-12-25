@@ -12,11 +12,11 @@ import type { INumberedRig } from "./INumberedRig";
 import type { IPosedRig } from "./IPosedRig";
 import type { IRigPoser } from "./IRigPoser";
 import type { IRigTwist } from "./IRigTwist";
-import { findRigNumber } from "./findRigNumber";
 import { linkTurn } from "./linkTurn";
 import { numberRig } from "./numberRig";
 import { placeLinks } from "./placeLinks";
 import { prepareRigFloor } from "./prepareRigFloor";
+import { prepareRigNumbers } from "./prepareRigNumbers";
 import { prepareRigTwist } from "./prepareRigTwist";
 import { readAxisTurns } from "./readAxisTurns";
 import { settleRigValues } from "./settleRigValues";
@@ -34,13 +34,14 @@ export function prepareRigPoser(
   { rig: declared, root, twists: spread = [], floors: stops = [], readings = [] }: IAutoMovieSkinRig,
 ): IRigPoser {
   const rig: INumberedRig = numberRig(declared);
+  const numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(rig.coordinates);
   const last: number = rig.links.length - 1;
 
   const lay = (
     pose: IAutoMovieRigPose,
     held: ReadonlyMap<string, IAutoMovieRigidTransform> | null,
   ): IPosedRig => {
-    const values: Float64Array = settleRigValues(rig, pose);
+    const values: Float64Array = settleRigValues(rig, pose, numberOf);
     const frames: Float64Array = new Float64Array(7 * rig.links.length);
     const { position, rotation }: IAutoMovieRigidTransform = pose.root ?? root;
     frames.set([position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w]);
@@ -49,10 +50,10 @@ export function prepareRigPoser(
   };
   const rest: IPosedRig = lay(STILL, null);
   const twists: readonly IRigTwist[] = spread.flatMap((one) => {
-    const read: IRigTwist | null = prepareRigTwist(rig, rest.frames, one);
+    const read: IRigTwist | null = prepareRigTwist(rig, rest.frames, one, numberOf);
     return read ? [read] : [];
   });
-  const floors = stops.flatMap((one) => prepareRigFloor(rig, rest, one) ?? []);
+  const floors = stops.flatMap((one) => prepareRigFloor(rig, rest, one, numberOf) ?? []);
 
   return {
     rig,
@@ -63,7 +64,7 @@ export function prepareRigPoser(
       const stated: ReadonlySet<number> = new Set(
         twists.length === 0
           ? []
-          : pose.values.map(({ coordinate }) => findRigNumber(rig.coordinates, coordinate)),
+          : pose.values.map(({ coordinate }) => numberOf(coordinate)),
       );
       for (const { follower, link, read } of twists) {
         if (stated.has(follower)) continue;
@@ -79,7 +80,7 @@ export function prepareRigPoser(
   };
 
   function valueOf(name: IAutoMovieRigCoordinate): ((posed: IPosedRig) => number) | null {
-    const number: number = findRigNumber(rig.coordinates, name);
+    const number: number = numberOf(name);
     if (number >= 0) return ({ values }) => values[number]!;
     const reading = readings.find(({ id }) => id === name.of);
     if (!reading) return null;

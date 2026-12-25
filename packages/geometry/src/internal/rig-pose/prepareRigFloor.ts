@@ -1,5 +1,6 @@
 import type {
   IAutoMovieQuaternion,
+  IAutoMovieRigCoordinate,
   IAutoMovieRigRange,
   IAutoMovieSkinFloor,
   IAutoMovieVector3,
@@ -12,7 +13,6 @@ import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { INumberedRig } from "./INumberedRig";
 import type { IPosedRig } from "./IPosedRig";
-import { findRigNumber } from "./findRigNumber";
 import { linkPlace } from "./linkPlace";
 import { linkTurn } from "./linkTurn";
 import { placeLinks } from "./placeLinks";
@@ -68,6 +68,7 @@ interface IFloorPoint {
  * while its opening stays the last one on the way.
  *
  * @param rest The rig at rest.
+ * @param numberOf The reader of the names of this rig.
  * @returns The stop of a pose, which changes its values, its lifts and its frames in place, or
  *   `null` when the rig lacks what the floor names.
  * @reference pixiv three-vrm 52e0060 (MIT),
@@ -81,19 +82,18 @@ export function prepareRigFloor(
   rig: INumberedRig,
   rest: IPosedRig,
   floor: IAutoMovieSkinFloor,
+  numberOf: (name: IAutoMovieRigCoordinate) => number,
 ): ((posed: IPosedRig, lifts: Float64Array) => void) | null {
   const { links, coordinates } = rig;
-  const turns: readonly number[] = floor.chain.map(({ coordinate }) =>
-    findRigNumber(coordinates, coordinate),
-  );
+  const turns: readonly number[] = floor.chain.map(({ coordinate }) => numberOf(coordinate));
   if (turns.some((one) => one < 0 || coordinates[one]!.motion !== "turn")) return null;
   const start: number = coordinates[turns[0]!]!.link;
   const { parent: carrier, last } = links[start]!;
-  const numberOf = (id: string): number => links.findIndex((one) => one.id === id);
-  const roof: number = floor.ceiling ? numberOf(floor.ceiling.link) : -1;
+  const linkOf = (id: string): number => links.findIndex((one) => one.id === id);
+  const roof: number = floor.ceiling ? linkOf(floor.ceiling.link) : -1;
   if (floor.ceiling && roof < 0) return null;
   const inChain = (link: number): boolean => link >= start && link <= last;
-  if (floor.points.some((point) => point.links.some((id) => numberOf(id) !== carrier && !inChain(numberOf(id)))))
+  if (floor.points.some((point) => point.links.some((id) => linkOf(id) !== carrier && !inChain(linkOf(id)))))
     return null;
 
   const normal: IAutoMovieVector3 = V.normalize(floor.normal);
@@ -129,8 +129,8 @@ export function prepareRigFloor(
   const endClearance: number = Math.min(floor.end.clearance, heightAfter(chain.length - 1));
   const drafts = floor.points.map(({ position, links: ids, weights }) => {
     const arms = ids.map((id, slot) => ({
-      link: numberOf(id),
-      arm: placeIn(numberOf(id), position),
+      link: linkOf(id),
+      arm: placeIn(linkOf(id), position),
       weight: weights[slot]!,
     }));
     return {

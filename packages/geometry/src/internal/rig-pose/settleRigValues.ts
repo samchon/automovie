@@ -1,13 +1,19 @@
-import type { IAutoMovieRigPose, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieRigCoordinate,
+  IAutoMovieRigPose,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 
 import { ballOf } from "../rig-room/ballOf";
 import { followerOf } from "../rig-room/followerOf";
 import { holdSwing } from "../rig-room/holdSwing";
+import { leadersOf } from "../rig-room/leadersOf";
 import { roomOf } from "../rig-room/roomOf";
 import type { INumberedRig } from "./INumberedRig";
-import { findRigNumber } from "./findRigNumber";
 import { giveSumsBack } from "./giveSumsBack";
 import { listRigFollowers } from "./listRigFollowers";
+import { orderFollowers } from "./orderFollowers";
+import { prepareRigNumbers } from "./prepareRigNumbers";
 
 /**
  * Give every coordinate of a rig its value in a pose, within what the rig admits.
@@ -18,21 +24,25 @@ import { listRigFollowers } from "./listRigFollowers";
  * is read once more. Any other coordinate rests.
  *
  * A name that the rig does not have is left out here. `checkRigPose` tells it, and all that was cut.
+ *
+ * @param numberOf The reader of the names of this rig. Whoever settles many poses hands it on.
  */
 export function settleRigValues(
   rig: INumberedRig,
   pose: Pick<IAutoMovieRigPose, "values">,
+  numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(rig.coordinates),
 ): Float64Array {
-  const { coordinates, couplings } = rig;
+  const { links, coordinates, couplings } = rig;
   const values: Float64Array = Float64Array.from(coordinates, ({ rest }) => rest);
   const stated: Set<number> = new Set();
   for (const { coordinate, value } of pose.values) {
-    const number: number = findRigNumber(coordinates, coordinate);
+    const number: number = numberOf(coordinate);
     if (number < 0) continue;
     values[number] = value;
     stated.add(number);
   }
   const followers: readonly number[] = listRigFollowers(rig, stated);
+  const order: readonly number[] = orderCouplings();
   // The range of one can depend on another one, whose own range depends on a third one.
   for (let pass: number = 0; pass <= stated.size; ++pass) {
     let changed: boolean = false;
@@ -62,18 +72,45 @@ export function settleRigValues(
     });
   }
 
-  /** A follower can lead the next one, so they are read until none changes. */
+  /**
+   * The couplings that give a value, each behind those that give what it or the range of its
+   * follower reads. Those that read each other in a ring come last, as they are stated.
+   */
+  function orderCouplings(): readonly number[] {
+    const led: ReadonlySet<number> = new Set(followers.filter((one) => one >= 0));
+    const waits: readonly (ReadonlySet<number> | null)[] = couplings.map((coupling, index) => {
+      const follower: number = followers[index]!;
+      if (follower < 0) return null;
+      const { by, motion, link } = coordinates[follower]!;
+      const read: readonly number[] = [
+        ...leadersOf(coupling, follower),
+        ...(by ? [by.coordinate] : []),
+        ...(motion === "twist" ? [links[link]!.first, links[link]!.first + 1] : []),
+      ];
+      return new Set(read.filter((one) => led.has(one)));
+    });
+    const reached: Set<number> = new Set(orderFollowers(followers, waits));
+    waits.forEach((open, index): void => {
+      if (open) reached.add(index);
+    });
+    return [...reached];
+  }
+
+  /**
+   * In their order the first pass gives every follower its value. Only where a ball takes some of
+   * it back, or couplings read each other, does a later one change anything.
+   */
   function follow(kept: ReadonlySet<number>): void {
     for (let pass: number = 0; pass <= couplings.length; ++pass) {
       const moved: Set<number> = new Set();
-      couplings.forEach((coupling, index): void => {
+      for (const index of order) {
         const follower: number = followers[index]!;
-        if (follower < 0 || kept.has(follower)) return;
+        if (kept.has(follower)) continue;
         const before: number = values[follower]!;
-        values[follower] = followerOf(rig, coupling, follower, values)!.value;
+        values[follower] = followerOf(rig, couplings[index]!, follower, values)!.value;
         cut(follower);
         if (values[follower] !== before) moved.add(follower);
-      });
+      }
       if (moved.size === 0) return;
       hold(moved);
     }

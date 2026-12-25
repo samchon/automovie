@@ -12,6 +12,7 @@ export function layoutRig(resolved: IAutoMovieResolvedRig): Reading.IRigLayout {
     rig,
     links,
     coordinates,
+    numbers: Reading.groupRigNumbers(coordinates),
     whole: true,
     freedoms: [],
     names: Reading.numberRigNames(rig, Reading.openReport()),

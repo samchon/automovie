@@ -17,7 +17,7 @@ export function findRigCoordinates(
   segments: ReadingPath,
   { of, axis }: IAutoMovieRigCoordinate,
 ): readonly number[] | null {
-  const { rig, names, coordinates } = layout;
+  const { rig, names, coordinates, numbers } = layout;
   const found = names.coordinates.get(of);
   if (found === undefined) {
     refuseName(
@@ -46,10 +46,8 @@ export function findRigCoordinates(
       ? parts.flat()
       : null;
   }
-  const own: number[] = coordinates.flatMap(
-    (one, number: number): readonly number[] => (one.of === of ? [number] : []),
-  );
-  const named: number[] = axis === undefined
+  const own: readonly number[] = numbers.get(of) ?? [];
+  const named: readonly number[] = axis === undefined
     ? own
     : own.filter(
         (number: number): boolean => coordinates[number]!.axis === axis,
