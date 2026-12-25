@@ -68,6 +68,7 @@ import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 import { deriveHumanSeed } from "./deriveHumanSeed";
+import { fadeHumanSclera } from "./fadeHumanSclera";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
 import { furrowHumanLips } from "./furrowHumanLips";
 import { liftHumanSkinTone } from "./liftHumanSkinTone";
@@ -246,11 +247,13 @@ export function prepareHumanTexturedSkin(
   const irises: (Pick<IDrawnEye, "id"> & Readonly<Record<"image" | "film", IAutoMovieTextureReference>>)[] = [];
   if (looks.length > 0 && prepared.eyeMeshes.length > 0) {
     const sclera: [number, number, number] = rgb(material(model, EYE));
-    for (const { id, globe, look, size: edge, tissue } of looks)
+    for (const { id, globe, look, scale, size: edge, tissue } of looks)
       irises.push({
         id,
-        image: carry("iris", bakeHumanIris(look, sclera, edge, globe, tissue), edge, "srgb", [
-          JSON.stringify(look), ...[...sclera, globe.radial, globe.limbusRadius, globe.pupilRadius].map(String),
+        image: carry("iris", bakeHumanIris(
+          look, sclera, edge, globe, fadeHumanSclera(tissue, edge, scale, globe.radial / globe.limbusRadius, wall!),
+        ), edge, "srgb", [
+          JSON.stringify(look), JSON.stringify(wall), ...[...sclera, globe.radial, globe.limbusRadius, globe.pupilRadius].map(String),
         ]),
         // The gloss of the eye has no detail, and half the edge holds it.
         film: carry("film", bakeHumanEyeGloss(edge / 2, globe), edge / 2, "linear", [globe.radial, globe.limbusRadius].map(String)),
