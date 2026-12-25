@@ -38,7 +38,7 @@ export function evaluateHumanCompressionWrinkles(
   let dx: number = axis[0]! - dot * nx;
   let dy: number = axis[1]! - dot * ny;
   let dz: number = axis[2]! - dot * nz;
-  const dNorm: number = Math.hypot(dx, dy, dz);
+  const dNorm: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
   if (dNorm < 1e-6) return 0;
   dx /= dNorm;
   dy /= dNorm;

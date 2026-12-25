@@ -189,4 +189,43 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
       assert.equal(pos, neg);
     }
   });
+
+  test("yields identical unsigned compression axes and wrinkle relief regardless of target order", (): void => {
+    // 10 mm right triangle in XY with two direct targets of opposing eigenvector representatives.
+    const positions: Float64Array = new Float64Array([
+      0, 0, 0,
+      0.01, 0, 0,
+      0, 0.01, 0,
+    ]);
+    const indices: Uint32Array = new Uint32Array([0, 1, 2]);
+    const makeLinear = (name: string, s: number, ax: number, ay: number): IAutoMovieMeshMorphTarget => {
+      const deltas: Float32Array = new Float32Array(positions.length);
+      for (let v: number = 0; v < 3; ++v) {
+        const x: number = positions[3 * v]!;
+        const y: number = positions[3 * v + 1]!;
+        const dot: number = ax * x + ay * y;
+        deltas[3 * v] = -s * dot * ax;
+        deltas[3 * v + 1] = -s * dot * ay;
+      }
+      return { name, positions: deltas, normals: null };
+    };
+    const weak: IAutoMovieMeshMorphTarget = makeLinear("weak", 0.08, -0.1, Math.sqrt(0.99));
+    const strong: IAutoMovieMeshMorphTarget = makeLinear("strong", 0.09, -0.1, -Math.sqrt(0.99));
+
+    const forward: IHumanFaceCompression = measureHumanFaceCompression(positions, indices, [weak, strong]);
+    const reversed: IHumanFaceCompression = measureHumanFaceCompression(positions, indices, [strong, weak]);
+    assert.equal(forward.active, true);
+    assert.equal(reversed.active, true);
+    assert.deepEqual(forward.strain, reversed.strain);
+    for (let v: number = 0; v < 3; ++v) {
+      const a0: readonly number[] = [forward.axis[3 * v]!, forward.axis[3 * v + 1]!, forward.axis[3 * v + 2]!];
+      const a1: readonly number[] = [reversed.axis[3 * v]!, reversed.axis[3 * v + 1]!, reversed.axis[3 * v + 2]!];
+      const alignment: number = Math.abs(a0[0]! * a1[0]! + a0[1]! * a1[1]! + a0[2]! * a1[2]!);
+      assert.ok(alignment > 1 - 1e-6, `vertex ${v}: order rotated axis (|dot|=${alignment})`);
+      const pt: readonly number[] = [positions[3 * v]! + 0.002, positions[3 * v + 1]! + 0.003, 0];
+      const r0: number = evaluateHumanCompressionWrinkles(pt, [0, 0, 1], forward.strain[v]!, a0, 1, 77);
+      const r1: number = evaluateHumanCompressionWrinkles(pt, [0, 0, 1], reversed.strain[v]!, a1, 1, 77);
+      assert.ok(Math.abs(r0 - r1) <= 1e-9, `vertex ${v}: relief mismatch ${r0} vs ${r1}`);
+    }
+  });
 });

@@ -125,6 +125,20 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
   test("wears its hair cuts outside the head and roots hairlines around the face and both ears", (): void => {
     const eyes: number = skin.restBones.find((frame) => frame.bone === "leftEye")!.worldPosition.y;
     const { positions: bodyPositions }: IAutoMovieMesh = skin.bodyMesh;
+    // Measure head dimensions from the skin mesh itself, independently of generated hair roots.
+    let skinCrown: number = -Infinity;
+    let skinHeadFront: number = -Infinity;
+    let skinHeadBack: number = Infinity;
+    for (let i: number = 0; i < bodyPositions.length; i += 3) {
+      const by: number = bodyPositions[i + 1]!;
+      if (by < eyes) continue;
+      const bx: number = bodyPositions[i]!;
+      if (by > skinCrown) skinCrown = by;
+      if (bx > skinHeadFront) skinHeadFront = bx;
+      if (bx < skinHeadBack) skinHeadBack = bx;
+    }
+    const skinUpperHead: number = skinCrown - eyes;
+    const skinHeadDepth: number = skinHeadFront - skinHeadBack;
     const earBounds: readonly {
       readonly side: "left" | "right";
       readonly front: number;
@@ -209,15 +223,21 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
           assert.ok(sideburn < ear.top - 0.16 * ear.height, `${label}: the sideburn ends ${1000 * (ear.top - sideburn)} mm under the ear's top`);
           assert.ok(behind < ear.top - 0.32 * ear.height, `${label}: the nape ends ${1000 * (ear.top - behind)} mm under the ear's top`);
         }
-        const vertex: number = Math.max(...roots.map(([, y]) => y));
-        const upperHead: number = vertex - eyes;
         const ahead: number = Math.max(...roots.map(([far]) => far));
-        const headDepth: number = ahead - Math.min(...roots.map(([far]) => far));
-        const forehead: number = Math.min(...roots.filter(([x, , z]) => Math.abs(z) < 0.08 * headDepth && x > 0)
-          .filter(([x]) => x > ahead - 0.1 * headDepth).map(([, y]) => y));
+        // Absolute adult forehead clearance on the original 15 mm central strip, plus proportional skin-based coverage.
+        const forehead: number = Math.min(...roots.filter(([x, , z]) => Math.abs(z) < 0.015 && x > 0)
+          .filter(([x]) => x > ahead - 0.02).map(([, y]) => y));
         assert.ok(
-          forehead - eyes > 0.3 * upperHead && forehead - eyes < 0.8 * upperHead,
+          forehead - eyes > 0.035 && forehead - eyes < 0.09,
           `${name} ${hairline}: ${1000 * (forehead - eyes)} mm over the eyes`,
+        );
+        const foreheadProportional: number = Math.min(
+          ...roots.filter(([x, , z]) => Math.abs(z) < 0.08 * skinHeadDepth && x > 0)
+            .filter(([x]) => x > ahead - 0.1 * skinHeadDepth).map(([, y]) => y),
+        );
+        assert.ok(
+          foreheadProportional - eyes > 0.3 * skinUpperHead && foreheadProportional - eyes < 0.8 * skinUpperHead,
+          `${name} ${hairline}: proportional ${1000 * (foreheadProportional - eyes)} mm over eyes (${1000 * skinUpperHead} mm skin upper head)`,
         );
       }
     }

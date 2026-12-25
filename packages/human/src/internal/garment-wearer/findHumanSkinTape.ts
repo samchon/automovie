@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryPlanarHull,
   AutoMovieGeometryVector3 as V,
@@ -42,7 +43,7 @@ export function findHumanSkinTape(
       turns.every((turn) => turn < 0);
     // Contours that lie one in another are told apart by the outer one's girth.
     const girth: number = lengthOf(hull);
-    const distance: number = around ? -girth : Math.hypot(mean("x"), mean("y"));
+    const distance: number = around ? -girth : AutoMovieGeometryMath.hypot(mean("x"), mean("y"));
     if (distance >= least) continue;
     least = distance;
     best = { contour, flat, hull, girth };
@@ -65,7 +66,7 @@ function dropCollinear(hull: IAutoMovieVector2[]): IAutoMovieVector2[] {
       const dx: number = c.x - a.x;
       const dy: number = c.y - a.y;
       const cross: number = dx * (b.y - a.y) - dy * (b.x - a.x);
-      if (Math.abs(cross) > rounding * Math.hypot(dx, dy)) next.push(b);
+      if (Math.abs(cross) > rounding * AutoMovieGeometryMath.hypot(dx, dy)) next.push(b);
     }
     if (next.length === kept.length || next.length < 3) return next.length >= 3 ? next : kept;
     kept = next;

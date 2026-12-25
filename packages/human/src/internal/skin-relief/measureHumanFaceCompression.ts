@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import type { IHumanFaceCompression } from "./IHumanFaceCompression";
@@ -36,8 +36,9 @@ export function measureHumanFaceCompression(
   const disp: Float64Array = new Float64Array(3 * vertexCount);
   const touchedMark: Uint32Array = new Uint32Array(vertexCount);
   const peakStrain: Float32Array = new Float32Array(vertexCount);
-  const peakAxis: Float32Array = new Float32Array(3 * vertexCount);
-  const sumAxis: Float64Array = new Float64Array(3 * vertexCount);
+  // Symmetric 3x3 undirected structure tensor per vertex: [m00, m01, m02, m11, m12, m22] = sum w_i a_i a_i^T.
+  // Outer products are strictly invariant to eigenvector sign and target order.
+  const tensor: Float64Array = new Float64Array(6 * vertexCount);
   const sumWeight: Float64Array = new Float64Array(vertexCount);
 
   // Build vertex -> incident triangles adjacency once so sparse targets scan only moved triangles.
@@ -126,7 +127,7 @@ export function measureHumanFaceCompression(
         const e2y: number = positions[c3 + 1]! - positions[a3 + 1]!;
         const e2z: number = positions[c3 + 2]! - positions[a3 + 2]!;
 
-        const len1: number = Math.hypot(e1x, e1y, e1z);
+        const len1: number = AutoMovieGeometryMath.hypot(e1x, e1y, e1z);
         if (len1 < 1e-9) continue;
         const u1x: number = e1x / len1;
         const u1y: number = e1y / len1;
@@ -136,7 +137,7 @@ export function measureHumanFaceCompression(
         const px: number = e2x - proj * u1x;
         const py: number = e2y - proj * u1y;
         const pz: number = e2z - proj * u1z;
-        const len2: number = Math.hypot(px, py, pz);
+        const len2: number = AutoMovieGeometryMath.hypot(px, py, pz);
         if (len2 < 1e-9) continue;
         const u2x: number = px / len2;
         const u2y: number = py / len2;
@@ -168,7 +169,7 @@ export function measureHumanFaceCompression(
         const c12: number = f1x * f2x + f1y * f2y + f1z * f2z;
         const c22: number = f2x * f2x + f2y * f2y + f2z * f2z;
         const diff: number = c11 - c22;
-        const disc: number = Math.hypot(diff, 2 * c12);
+        const disc: number = AutoMovieGeometryMath.hypot(diff, 2 * c12);
         const lambdaMin: number = 0.5 * (c11 + c22 - disc);
         const compression: number = 1 - Math.sqrt(Math.max(0, lambdaMin));
         if (compression <= ONSET) continue;
@@ -190,7 +191,7 @@ export function measureHumanFaceCompression(
           vx = 0;
           vy = 1;
         }
-        const vNorm: number = Math.hypot(vx, vy) || 1;
+        const vNorm: number = AutoMovieGeometryMath.hypot(vx, vy) || 1;
         vx /= vNorm;
         vy /= vNorm;
         const ax: number = vx * u1x + vy * u2x;
@@ -198,22 +199,23 @@ export function measureHumanFaceCompression(
         const az: number = vx * u1z + vy * u2z;
         const area: number = 0.5 * len1 * len2;
         const w: number = area * level;
+        const wxx: number = w * ax * ax;
+        const wxy: number = w * ax * ay;
+        const wxz: number = w * ax * az;
+        const wyy: number = w * ay * ay;
+        const wyz: number = w * ay * az;
+        const wzz: number = w * az * az;
 
         for (let k: number = 0; k < 3; ++k) {
           const v: number = k === 0 ? ia : k === 1 ? ib : ic;
-          const v3: number = 3 * v;
-          if (level > peakStrain[v]!) {
-            peakStrain[v] = level;
-            peakAxis[v3] = ax;
-            peakAxis[v3 + 1] = ay;
-            peakAxis[v3 + 2] = az;
-          }
-          // Align sign with the vertex's peak direction so opposite eigenvector signs do not cancel.
-          const dot: number = ax * peakAxis[v3]! + ay * peakAxis[v3 + 1]! + az * peakAxis[v3 + 2]!;
-          const sign: number = dot < 0 ? -1 : 1;
-          sumAxis[v3]! += sign * w * ax;
-          sumAxis[v3 + 1]! += sign * w * ay;
-          sumAxis[v3 + 2]! += sign * w * az;
+          if (level > peakStrain[v]!) peakStrain[v] = level;
+          const t6: number = 6 * v;
+          tensor[t6]! += wxx;
+          tensor[t6 + 1]! += wxy;
+          tensor[t6 + 2]! += wxz;
+          tensor[t6 + 3]! += wyy;
+          tensor[t6 + 4]! += wyz;
+          tensor[t6 + 5]! += wzz;
           sumWeight[v]! += w;
         }
       }
@@ -229,23 +231,21 @@ export function measureHumanFaceCompression(
 
   if (!anyActive) return { strain, axis, active: false, hasExpressions };
 
-  // Normalize vertex compression axes and apply one gentle neighbour smooth to strain.
+  // Recover the principal undirected compression axis per active vertex via symmetric 3x3 Jacobi.
   for (let v: number = 0; v < vertexCount; ++v) {
     if (sumWeight[v]! <= 0) continue;
+    const t6: number = 6 * v;
     const v3: number = 3 * v;
-    const sx: number = sumAxis[v3]!;
-    const sy: number = sumAxis[v3 + 1]!;
-    const sz: number = sumAxis[v3 + 2]!;
-    const norm: number = Math.hypot(sx, sy, sz);
-    if (norm > 1e-12) {
-      axis[v3] = sx / norm;
-      axis[v3 + 1] = sy / norm;
-      axis[v3 + 2] = sz / norm;
-    } else {
-      axis[v3] = peakAxis[v3]!;
-      axis[v3 + 1] = peakAxis[v3 + 1]!;
-      axis[v3 + 2] = peakAxis[v3 + 2]!;
-    }
+    principalAxis3x3(
+      tensor[t6]!,
+      tensor[t6 + 1]!,
+      tensor[t6 + 2]!,
+      tensor[t6 + 3]!,
+      tensor[t6 + 4]!,
+      tensor[t6 + 5]!,
+      axis,
+      v3,
+    );
   }
 
   const neighborSum: Float64Array = new Float64Array(vertexCount);
@@ -284,3 +284,123 @@ const MIN_DISPLACEMENT: number = 1e-5;
 
 /** Largest physical displacement of a single facial expression action, metres. */
 const MAX_DISPLACEMENT: number = 0.08;
+
+/**
+ * Principal unit eigenvector of a symmetric 3x3 positive-semidefinite matrix
+ * `[[m00, m01, m02], [m01, m11, m12], [m02, m12, m22]]` via cyclic Jacobi sweeps,
+ * with canonical sign and deterministic tie-breaking on equal eigenvalues.
+ */
+function principalAxis3x3(
+  m00: number,
+  m01: number,
+  m02: number,
+  m11: number,
+  m12: number,
+  m22: number,
+  out: Float32Array,
+  offset: number,
+): void {
+  const trace: number = m00 + m11 + m22;
+  if (!(trace > 0)) {
+    out[offset] = 1;
+    out[offset + 1] = 0;
+    out[offset + 2] = 0;
+    return;
+  }
+  const a: Float64Array = new Float64Array([
+    m00, m01, m02,
+    m01, m11, m12,
+    m02, m12, m22,
+  ]);
+  const v: Float64Array = new Float64Array([
+    1, 0, 0,
+    0, 1, 0,
+    0, 0, 1,
+  ]);
+  const eps: number = 1e-15 * trace;
+  for (let sweep: number = 0; sweep < 8; ++sweep) {
+    let changed: boolean = false;
+    for (const [p, q] of [[0, 1], [0, 2], [1, 2]] as const) {
+      const apq: number = a[3 * p + q]!;
+      if (Math.abs(apq) <= eps) continue;
+      changed = true;
+      const app: number = a[3 * p + p]!;
+      const aqq: number = a[3 * q + q]!;
+      const tau: number = (aqq - app) / (2 * apq);
+      const t: number = tau >= 0
+        ? 1 / (tau + Math.sqrt(1 + tau * tau))
+        : -1 / (-tau + Math.sqrt(1 + tau * tau));
+      const c: number = 1 / Math.sqrt(1 + t * t);
+      const s: number = t * c;
+      a[3 * p + p] = app - t * apq;
+      a[3 * q + q] = aqq + t * apq;
+      a[3 * p + q] = 0;
+      a[3 * q + p] = 0;
+      const r: number = 3 - p - q;
+      const arp: number = a[3 * r + p]!;
+      const arq: number = a[3 * r + q]!;
+      const nrp: number = c * arp - s * arq;
+      const nrq: number = s * arp + c * arq;
+      a[3 * r + p] = nrp;
+      a[3 * p + r] = nrp;
+      a[3 * r + q] = nrq;
+      a[3 * q + r] = nrq;
+      for (let i: number = 0; i < 3; ++i) {
+        const vip: number = v[3 * i + p]!;
+        const viq: number = v[3 * i + q]!;
+        v[3 * i + p] = c * vip - s * viq;
+        v[3 * i + q] = s * vip + c * viq;
+      }
+    }
+    if (!changed) break;
+  }
+
+  // Canonicalize each eigenvector sign and select the largest eigenvalue with deterministic tie-breaking.
+  const tieTol: number = 1e-12 * trace;
+  let bestVal: number = -Infinity;
+  let bx: number = 1;
+  let by: number = 0;
+  let bz: number = 0;
+  for (let col: number = 0; col < 3; ++col) {
+    const val: number = a[3 * col + col]!;
+    let x: number = v[col]!;
+    let y: number = v[3 + col]!;
+    let z: number = v[6 + col]!;
+    const norm: number = AutoMovieGeometryMath.hypot(x, y, z);
+    if (norm > 1e-12) {
+      x /= norm;
+      y /= norm;
+      z /= norm;
+    } else {
+      x = col === 0 ? 1 : 0;
+      y = col === 1 ? 1 : 0;
+      z = col === 2 ? 1 : 0;
+    }
+    const flip: boolean = Math.abs(x) > 1e-9
+      ? x < 0
+      : Math.abs(y) > 1e-9
+        ? y < 0
+        : z < 0;
+    if (flip) {
+      x = -x;
+      y = -y;
+      z = -z;
+    }
+    const better: boolean = val > bestVal + tieTol
+      || (Math.abs(val - bestVal) <= tieTol && (
+        x > bx + 1e-9
+        || (Math.abs(x - bx) <= 1e-9 && (
+          y > by + 1e-9 || (Math.abs(y - by) <= 1e-9 && z > bz)
+        ))
+      ));
+    if (better) {
+      bestVal = val;
+      bx = x;
+      by = y;
+      bz = z;
+    }
+  }
+  out[offset] = bx;
+  out[offset + 1] = by;
+  out[offset + 2] = bz;
+}

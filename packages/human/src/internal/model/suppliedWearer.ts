@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -64,7 +65,7 @@ export function suppliedWearer(
         invalid("physicalVertices", "an in-range seam reference", i);
   }
   for (const point of Object.values(joints))
-    if (point && !Number.isFinite(Math.hypot(point.x, point.y, point.z)))
+    if (point && !Number.isFinite(AutoMovieGeometryMath.hypot(point.x, point.y, point.z)))
       invalid("joints", "finite joint centres");
   if (pairs) {
     for (const [i, pair] of pairs.entries()) {
@@ -81,9 +82,9 @@ export function suppliedWearer(
     }
   }
   const validVec = (v: { readonly x: number; readonly y: number; readonly z: number }): boolean =>
-    Number.isFinite(Math.hypot(v.x, v.y, v.z));
+    Number.isFinite(AutoMovieGeometryMath.hypot(v.x, v.y, v.z));
   const validUnitQuat = (q: { readonly x: number; readonly y: number; readonly z: number; readonly w: number }): boolean => {
-    const norm: number = Math.hypot(q.x, q.y, q.z, q.w);
+    const norm: number = AutoMovieGeometryMath.hypot(q.x, q.y, q.z, q.w);
     return Number.isFinite(norm) && Math.abs(norm - 1) <= 1e-6;
   };
   if (frames) {
@@ -119,7 +120,7 @@ export function suppliedWearer(
   if (rings) {
     for (const [name, ring] of Object.entries(rings)) {
       if (ring === undefined) continue;
-      const frontLen: number = Math.hypot(ring.front.x, ring.front.y, ring.front.z);
+      const frontLen: number = AutoMovieGeometryMath.hypot(ring.front.x, ring.front.y, ring.front.z);
       if (
         !name.trim() ||
         ring.points.length < 3 ||

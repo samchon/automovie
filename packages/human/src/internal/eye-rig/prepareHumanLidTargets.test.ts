@@ -183,4 +183,43 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
     .map(({ name }): string => name);
   assert.ok(wokenLeft.length > 0, "expected eyeBlinkLeft to wake left driven lid targets");
   assert.ok(wokenRight.length > 0, "expected eyeBlinkRight to wake right driven lid targets");
+
+  // Unilateral blinks must wake only their matching side so swapped channels cannot pass.
+  const leftOnly: readonly number[] = evaluate(
+    skin.poser.pose({
+      root: null,
+      values: [
+        { coordinate: { of: "eyeBlinkLeft" }, value: 1 },
+        { coordinate: { of: "eyeBlinkRight" }, value: 0 },
+      ],
+    }),
+  );
+  assert.ok(
+    driven.some(({ name }, i): boolean => /^left(Upper|Lower)Lid_/.test(name) && leftOnly[i]! > 0),
+    "expected unilateral eyeBlinkLeft to wake left driven lid targets",
+  );
+  assert.deepEqual(
+    driven.filter(({ name }, i): boolean => /^right(Upper|Lower)Lid_/.test(name) && leftOnly[i]! !== 0).map(({ name }) => name),
+    [],
+    "expected unilateral eyeBlinkLeft to leave right driven lid targets at rest",
+  );
+
+  const rightOnly: readonly number[] = evaluate(
+    skin.poser.pose({
+      root: null,
+      values: [
+        { coordinate: { of: "eyeBlinkLeft" }, value: 0 },
+        { coordinate: { of: "eyeBlinkRight" }, value: 1 },
+      ],
+    }),
+  );
+  assert.ok(
+    driven.some(({ name }, i): boolean => /^right(Upper|Lower)Lid_/.test(name) && rightOnly[i]! > 0),
+    "expected unilateral eyeBlinkRight to wake right driven lid targets",
+  );
+  assert.deepEqual(
+    driven.filter(({ name }, i): boolean => /^left(Upper|Lower)Lid_/.test(name) && rightOnly[i]! !== 0).map(({ name }) => name),
+    [],
+    "expected unilateral eyeBlinkRight to leave left driven lid targets at rest",
+  );
 });
