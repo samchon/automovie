@@ -1,5 +1,7 @@
 import type { IAutoMoviePlanInspectionTrailTimesProps } from "@automovie/interface";
 
+import { QUOTIENT_SLACK } from "../diagnostic-overlays/QUOTIENT_SLACK";
+
 /**
  * Plan the drawn second and surrounding trail sample seconds in time order.
  * The request's positive finite reach and ticks per second are clipped to the
@@ -26,10 +28,11 @@ export function planInspectionTrailTimes(
 
   // Offsets are whole tick counts; the small allowance keeps a reach that is an exact multiple of the interval.
   const before: number = Math.floor(
-    Math.min(reach, props.seconds) * ticks + 1e-9,
+    Math.min(reach, props.seconds) * ticks + QUOTIENT_SLACK,
   );
   const after: number = Math.floor(
-    Math.min(reach, props.durationSeconds - props.seconds) * ticks + 1e-9,
+    Math.min(reach, props.durationSeconds - props.seconds) * ticks +
+      QUOTIENT_SLACK,
   );
   if (before + after + 1 > 2 ** 32 - 1)
     throw new RangeError(

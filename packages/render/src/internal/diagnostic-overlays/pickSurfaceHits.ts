@@ -1,5 +1,6 @@
 import type { IAutoMovieDetailedMeshRayHit } from "@automovie/interface";
 
+import { DEPTH_ROUNDING } from "../camera-inspection/DEPTH_ROUNDING";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import { inspectionRayOptions } from "../collision-inspection/inspectionRayOptions";
 import type { IInspectionFrameRay } from "./IInspectionFrameRay";
@@ -21,7 +22,7 @@ export function pickSurfaceHits(
     if (
       retained > 0 &&
       hit.distance - hits[retained - 1]!.distance <=
-        32 * Number.EPSILON * Math.max(1, hit.distance)
+        DEPTH_ROUNDING * Math.max(1, hit.distance)
     )
       continue;
     hits[retained++] = hit;
