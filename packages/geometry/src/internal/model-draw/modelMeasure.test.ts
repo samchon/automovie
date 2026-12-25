@@ -1,9 +1,25 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieModelDraw } from "@automovie/interface";
+import type { IAutoMovieModelDraw, IAutoMovieModelSolve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { drawModel } from "./drawModel";
+
+/** The semi-axis at which an ellipse is as long once round as `girth`. */
+function ellipse(
+  radii: IAutoMovieModelSolve.IOutline["outline"][number] extends infer Entry
+    ? Entry extends { readonly radii: infer Radii } ? Radii : never
+    : never,
+  girth: string,
+): IAutoMovieModelSolve {
+  return {
+    type: "solve",
+    measure: { outline: [{ center: { x: 0, y: 0 }, radii, from: 0, to: 360 }] },
+    value: { dimension: girth },
+    minimum: 0,
+    maximum: { operator: "/", left: { dimension: girth }, right: 4 },
+  };
+}
 
 test("the path and its opening share one perimeter inversion per active draw", (): void => {
   let reads: number = 0;
@@ -18,7 +34,10 @@ test("the path and its opening share one perimeter inversion per active draw", (
       } } },
       laws: {
         x: { operator: "/", left: { dimension: "breadth" }, right: 2 },
-        y: { type: "ellipse-complement", x: "x", get perimeter(): string { ++reads; return "perimeter"; } },
+        y: {
+          ...ellipse({ x: { dimension: "x" }, y: { dimension: "y" } }, "perimeter"),
+          get value(): { dimension: string } { ++reads; return { dimension: "perimeter" }; },
+        },
         opening: { operator: "-", left: { operator: "*", left: 2, right: { dimension: "y" } }, right: 0.25 },
         tip: { operator: "+", left: { dimension: "y" }, right: 0.125 },
       },
@@ -28,32 +47,36 @@ test("the path and its opening share one perimeter inversion per active draw", (
     assert.equal(reads, preset ? 1 : 2);
     return result.value.dimensions;
   }
-  // E(1/2) as in the ellipse-radius case below. Swap the long and short axes.
+  // E(1/2) as in the case of two proportional radii below. Swap the long and short axes.
   const perimeter = 4 * 1.3506438810476755;
   const wide = measure(2, perimeter);
   assert.ok(nclose(wide.y!, Math.SQRT1_2, 2e-15));
   assert.ok(nclose(wide.opening!, Math.SQRT2 - 0.25, 4e-15));
   assert.ok(nclose(wide.tip!, Math.SQRT1_2 + 0.125, 2e-15));
   assert.ok(nclose(measure(Math.SQRT2, perimeter).y!, 1, 2e-15));
-  assert.ok(nclose(measure(2, 2 * Math.PI).opening!, 1.75, 0));
+  assert.ok(nclose(measure(2, 2 * Math.PI).opening!, 1.75, 4e-15));
   assert.ok(nclose(measure(2, 4, true).tip!, 1.125, 0));
   assert.ok(nclose(wide.y!, Math.SQRT1_2, 2e-15));
 });
 
-test("a missing ellipse axis requires metre lengths and a nondegenerate perimeter", (): void => {
+test("a missing ellipse axis requires metre lengths and a perimeter round the known one", (): void => {
   const input: IAutoMovieModelDraw = {
     family: "loop", units: { perimeter: "m", x: "m", y: "m" }, fixed: { x: 1, perimeter: 6 },
-    laws: { y: { type: "ellipse-complement", x: "x", perimeter: "perimeter" } },
+    laws: { y: ellipse({ x: { dimension: "x" }, y: { dimension: "y" } }, "perimeter") },
   };
   for (const change of [
-    { fixed: { x: 0, perimeter: 6 } }, { fixed: { x: -1, perimeter: 6 } },
-    { fixed: { x: 1, perimeter: 4 } }, { fixed: { x: 1, perimeter: 3 } },
+    { fixed: { x: -1, perimeter: 6 } }, { fixed: { x: 1, perimeter: 3 } },
     ...["x", "perimeter", "y"].map((key) => ({ units: { ...input.units, [key]: "kg" as const } })),
   ]) {
     const result = drawModel({ ...input, ...change });
     assert.ok(!result.success);
     assert.deepEqual(result.errors.map((item) => item.segments), [["laws", "y"]]);
   }
+  // Four times the known radius goes there and back along a flat ellipse.
+  const flat = drawModel({ ...input, fixed: { x: 1, perimeter: 4 } });
+  assert.ok(flat.success);
+  assert.equal(flat.value.dimensions.y, 0);
+  assert.equal(drawModel({ ...input, fixed: { x: 1, perimeter: 3 } }).value?.dimensions.y, 0);
 });
 
 test("a scale cannot depend on a stop that bounds its own input", (): void => {
@@ -90,13 +113,16 @@ test("a named incline limit reports its feasible length and rejects an indirect 
 });
 
 test("perimeter at elliptic parameter one half recovers both radii and a signed projection", (): void => {
+  const along = {
+    operator: "/", left: { operator: "*", left: { dimension: "a" }, right: { dimension: "z" } }, right: { dimension: "x" },
+  } as const;
   const input: IAutoMovieModelDraw = {
     family: "section",
     units: { girth: "m", x: "", z: "", a: "m", b: "m", diagonal: "m", projected: "m", angle: "degrees" },
     fixed: { girth: 4 * 1.3506438810476755, x: 1, z: Math.SQRT1_2, angle: 120 },
     laws: {
-      a: { type: "ellipse-radius", girth: "girth", across: "x", along: "z", axis: "across" },
-      b: { type: "ellipse-radius", girth: "girth", across: "x", along: "z", axis: "along" },
+      a: ellipse({ x: { dimension: "a" }, y: along }, "girth"),
+      b: along,
       diagonal: { type: "distance", offsets: ["a", "b"] },
       projected: { operator: "*", left: { dimension: "a" }, right: { function: "cos", of: { dimension: "angle" } } },
     },

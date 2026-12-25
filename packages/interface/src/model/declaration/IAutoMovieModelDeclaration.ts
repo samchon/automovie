@@ -18,8 +18,6 @@ import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 import type { IAutoMovieModelDistance } from "./IAutoMovieModelDistance";
 import type { IAutoMovieModelDraw } from "./IAutoMovieModelDraw";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
-import type { IAutoMovieModelEllipseComplement } from "./IAutoMovieModelEllipseComplement";
-import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadius";
 import type { IAutoMovieModelEquation } from "./IAutoMovieModelEquation";
 import type { IAutoMovieModelForming } from "./IAutoMovieModelForming";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
@@ -31,6 +29,7 @@ import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelRig } from "./IAutoMovieModelRig";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+import type { IAutoMovieModelSolve } from "./IAutoMovieModelSolve";
 import type { IAutoMovieModelUnknown } from "./IAutoMovieModelUnknown";
 
 /**
@@ -236,13 +235,13 @@ export namespace IAutoMovieModelDeclaration {
           : Value;
 
   /**
-   * A length that no formula of `IExpression` gives: an ellipse from its perimeter, which
-   * takes an elliptic integral, or a distance whose squares would overflow.
+   * A size that no formula of `IExpression` gives: one that is found from what a measure
+   * comes to, such as a width from the length once round, or a distance whose squares would
+   * overflow.
    */
   export type IMeasure<Dimension extends string = string> =
     | IAutoMovieModelDistance<Dimension>
-    | IAutoMovieModelEllipseComplement<Dimension>
-    | IAutoMovieModelEllipseRadius<Dimension>;
+    | IAutoMovieModelSolve<Dimension>;
 
   /** A draw output, for example the car width shared by its landing doors. */
   export interface IQuantity<Dimension extends string = string> {

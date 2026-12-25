@@ -94,9 +94,21 @@ export function createNecklaceArchetype(
         right: { dimension: "breadth" },
       },
       semiDepth: {
-        type: "ellipse-complement",
-        perimeter: "length",
-        x: "semiBreadth",
+        type: "solve",
+        measure: {
+          outline: [
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: { dimension: "semiBreadth" }, y: { dimension: "semiDepth" } },
+              from: 0,
+              to: 360,
+            },
+          ],
+        },
+        value: { dimension: "length" },
+        // No ellipse is shorter than four times one of its semi-axes.
+        minimum: 0,
+        maximum: scaled<NecklaceDimension>(1 / 4, quantity("length")),
       },
     },
   };

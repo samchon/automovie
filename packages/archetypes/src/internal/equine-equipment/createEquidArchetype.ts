@@ -11,6 +11,7 @@ import { HORSE_COLORS } from "../quadruped-anatomy/HORSE_COLORS";
 import { QUADRUPED_RESTS } from "../quadruped-anatomy/QUADRUPED_RESTS";
 import { EQUINE_JOINTS } from "../equine-body-placement/EQUINE_JOINTS";
 import { QUADRUPED_PAIRS } from "../quadruped-anatomy/QUADRUPED_PAIRS";
+import { barrelLaws } from "../quadruped-anatomy/barrelLaws";
 import { bendQuadrupedJoints } from "../quadruped-anatomy/bendQuadrupedJoints";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
@@ -115,20 +116,7 @@ export function createEquidArchetype(
         ...(ears ? { earDiagonal: "m" as const } : {}),
       },
       laws: {
-        barrelWidthRadius: {
-          type: "ellipse-radius",
-          girth: "girth",
-          across: "torsoAcross",
-          along: "torsoAlong",
-          axis: "across",
-        },
-        barrelDepthRadius: {
-          type: "ellipse-radius",
-          girth: "girth",
-          across: "torsoAcross",
-          along: "torsoAlong",
-          axis: "along",
-        },
+        ...barrelLaws(),
         ...(ears ? { earDiagonal: { type: "distance" as const, offsets: ["earWidth", "earThickness"] as const } } : {}),
       },
     },

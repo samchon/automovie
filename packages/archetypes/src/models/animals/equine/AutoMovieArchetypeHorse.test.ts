@@ -46,6 +46,22 @@ test("the stirrup contact spans its own tread edge to edge", () => {
   }
 });
 
+test("the barrel measures the stated girth once round and keeps its proportion", () => {
+  const { girth } = EQUID_INPUTS.horse;
+  const { barrelWidthRadius: across, barrelDepthRadius: along, torsoAcross, torsoAlong } = requireArchetypeFixture(
+    compiler.model.compile(AutoMovieArchetypeHorse.create(EQUID_INPUTS.horse, 3)),
+  ).model.dimensions;
+  assert.ok(Math.abs(across! / along! - torsoAcross! / torsoAlong!) < 1e-12);
+  // Even steps round a smooth closed curve sum up to its length to rounding.
+  const steps: number = 256;
+  let round: number = 0;
+  for (let k: number = 0; k < steps; ++k) {
+    const turn: number = (2 * Math.PI * k) / steps;
+    round += Math.hypot(across! * Math.sin(turn), along! * Math.cos(turn)) * ((2 * Math.PI) / steps);
+  }
+  assert.ok(Math.abs(round - girth) < 1e-9, `${round} for ${girth}`);
+});
+
 test("reports independent invalid body and tack inputs", () => {
   const { saddle } = EQUID_INPUTS.equipment.saddle;
   const result = compiler.model.compile(AutoMovieArchetypeHorse.create({

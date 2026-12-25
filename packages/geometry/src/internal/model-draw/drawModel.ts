@@ -29,6 +29,7 @@ import { modelArithmetic } from "./modelArithmetic";
 import { modelBand } from "./modelBand";
 import { modelLaw } from "./modelLaw";
 import { modelMeasure } from "./modelMeasure";
+import { modelSolve } from "./modelSolve";
 import { roundedLaw } from "./roundedLaw";
 import { roundedSum } from "./roundedSum";
 import { wrongSide } from "./wrongSide";
@@ -408,6 +409,7 @@ export function drawModel(
       const inputs: Set<string> = new Set();
       dependencies.set(name, inputs);
       const result: IModelMeasure = evaluate(
+        name,
         law,
         (field: string): IModelMeasure => {
           inputs.add(field);
@@ -420,6 +422,9 @@ export function drawModel(
       if (result.unit !== undefined && result.unit !== unit)
         throw new RangeError(`Expected ${unit} for ${name}`);
       values.set(name, result.value);
+      if (result.missed !== undefined)
+        tell(["laws", name], result.missed,
+          "Change the value asked for or a size that the measure reads.", result.value);
       if ("source" in law) {
         figures.set(name, law.source);
         extrapolated(name, law);
@@ -431,16 +436,19 @@ export function drawModel(
   }
 
   function evaluate(
+    name: string,
     law: Law,
     resolve: (field: string) => IModelMeasure,
   ): IModelMeasure {
+    const read = (q: Quantity): IModelMeasure => {
+      if (q.model)
+        throw new RangeError("Draw arithmetic only reads local dimensions");
+      return resolve(q.dimension);
+    };
     return "source" in law ? modelLaw(law, resolve)
-      : "type" in law ? modelMeasure(law, resolve)
-      : modelArithmetic(law, (q: Quantity): IModelMeasure => {
-        if (q.model)
-          throw new RangeError("Draw arithmetic only reads local dimensions");
-        return resolve(q.dimension);
-      });
+      : !("type" in law) ? modelArithmetic(law, read)
+      : law.type === "distance" ? modelMeasure(law, resolve)
+      : modelSolve(law, { name, unit: draw.units[name]!, limit: bounds.get(name) }, read);
   }
 
   /** How far rounding alone may have moved a size. Only a size that seems to miss is asked. */
@@ -461,7 +469,7 @@ export function drawModel(
         input,
         moved,
       ) =>
-      evaluate(law, (field) => field === input ? { value: moved, unit: draw.units[field]! } : measure(field)).value);
+      evaluate(name, law, (field) => field === input ? { value: moved, unit: draw.units[field]! } : measure(field)).value);
     roundings.set(name, error);
     return error;
   }
@@ -543,9 +551,10 @@ type Relation = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelLaw>;
 type Law =
   | Relation
   | IAutoMovieCompilerQueryContext.IData<
-      IAutoMovieModelDeclaration.IArithmetic<string> | IAutoMovieModelDeclaration.IFunction<string>
-    >
-  | IAutoMovieModelDeclaration.IMeasure;
+      | IAutoMovieModelDeclaration.IArithmetic<string>
+      | IAutoMovieModelDeclaration.IFunction<string>
+      | IAutoMovieModelDeclaration.IMeasure
+    >;
 
 type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
 

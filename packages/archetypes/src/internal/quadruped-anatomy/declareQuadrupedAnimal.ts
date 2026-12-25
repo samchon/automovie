@@ -19,6 +19,7 @@ import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProp
 import { QUADRUPED_PAIRS } from "./QUADRUPED_PAIRS";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import type { QuadrupedProportion } from "./QuadrupedProportion";
+import { barrelLaws } from "./barrelLaws";
 import { bendQuadrupedJoints } from "./bendQuadrupedJoints";
 import { changeQuadrupedBody } from "./changeQuadrupedBody";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
@@ -93,7 +94,7 @@ export function declareQuadrupedAnimal<Id extends string>(
       figures: {
         ...(build?.withers === undefined ? { withersHeight: withers } : {}),
         ...(build?.girth === undefined ? { girth: row.girth * scale } : {}),
-        backHeight: body.back * withers, round: 1,
+        backHeight: body.back * withers,
         ...reach.figures,
         ...neck.figures,
         ...head.figures,
@@ -103,8 +104,7 @@ export function declareQuadrupedAnimal<Id extends string>(
         ...(ears ? { earWidth: ears.width * withers, earThickness: ears.plateThickness * withers } : {}),
       },
       laws: {
-        barrelWidthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "across" },
-        barrelDepthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "along" },
+        ...barrelLaws(),
         ...reach.laws,
         ...neck.laws,
         ...head.laws,
@@ -143,7 +143,7 @@ export function declareQuadrupedAnimal<Id extends string>(
       units: {
         ...QUADRUPED_UNITS, ...fitted.units, ...worn.units, ...props.units,
         neckLength: "m", neckPitch: "degrees", neckRise: "m", neckRun: "m", foreGirth: "m", foreRadius: "m",
-        neckRadius: "m", neckGirth: "m", headGirth: "m", round: "", trunkLength: "m", limbTrack: "m", backHeight: "m", headRadius: "m",
+        neckRadius: "m", neckGirth: "m", headGirth: "m", trunkLength: "m", limbTrack: "m", backHeight: "m", headRadius: "m",
         torsoAcross: "", torsoAlong: "", barrelWidthRadius: "m", barrelDepthRadius: "m",
         earWidth: "m", earThickness: "m", earDiagonal: "m",
       },
@@ -234,11 +234,9 @@ function radiusOf(
     figures: { [`${bar}Girth`]: girth },
     laws: {
       [`${bar}Radius`]: {
-        type: "ellipse-radius",
-        girth: `${bar}Girth`,
-        across: "round",
-        along: "round",
-        axis: "across",
+        operator: "/",
+        left: { dimension: `${bar}Girth` },
+        right: 2 * Math.PI,
       },
     },
   };
