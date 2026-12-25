@@ -139,4 +139,51 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
     });
     assert.ok(nclose(scaledCurv / baseCurv, 1 / sL, 1e-12));
   });
+
+  test("computes area-equivalent circular radius and rectangular in-plane bending rigidity with unit scaling", (): void => {
+    const width: number = 0.04;
+    const thickness: number = 0.002;
+    const bend: number = 0.001;
+    const radius: number = AutoMoviePhysicsCordMechanics.equivalentCircularRadius({
+      width,
+      thickness,
+    });
+    assert.ok(nclose(Math.PI * radius * radius, width * thickness, 1e-12));
+
+    const inPlane: number = AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
+      bend,
+      width,
+      thickness,
+    });
+    assert.ok(
+      nclose(inPlane / bend, (width ** 3 * thickness) / (thickness ** 3 * width), 1e-12),
+    );
+
+    const sL: number = 3.2;
+    const sM: number = 1.5;
+    const sT: number = 0.9;
+    const scaledRadius: number = AutoMoviePhysicsCordMechanics.equivalentCircularRadius({
+      width: width * sL,
+      thickness: thickness * sL,
+    });
+    assert.ok(nclose(scaledRadius / radius, sL, 1e-12));
+
+    const scaledInPlane: number = AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
+      bend: bend * ((sM * sL * sL * sL) / (sT * sT)),
+      width: width * sL,
+      thickness: thickness * sL,
+    });
+    assert.ok(
+      nclose(scaledInPlane / inPlane, (sM * sL * sL * sL) / (sT * sT), 1e-12),
+    );
+
+    assert.equal(
+      AutoMoviePhysicsCordMechanics.equivalentCircularRadius({ width: 0, thickness }),
+      0,
+    );
+    assert.equal(
+      AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({ bend, width, thickness: -1 }),
+      0,
+    );
+  });
 });

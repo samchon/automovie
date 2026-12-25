@@ -5,6 +5,8 @@ import { chordDeviationError } from "../internal/cord-mechanics/chordDeviationEr
 import { chordPieceForDeviation } from "../internal/cord-mechanics/chordPieceForDeviation";
 import { cordPieceLengthForBending } from "../internal/cord-mechanics/cordPieceLengthForBending";
 import { elastogravitationalLength } from "../internal/cord-mechanics/elastogravitationalLength";
+import { rectangularEquivalentRadius } from "../internal/cord-mechanics/rectangularEquivalentRadius";
+import { rectangularInPlaneBending } from "../internal/cord-mechanics/rectangularInPlaneBending";
 
 /** Catenary curvature bounds, Euler-Bernoulli bending length, and cord discretization error laws. */
 export namespace AutoMoviePhysicsCordMechanics {
@@ -113,6 +115,33 @@ export namespace AutoMoviePhysicsCordMechanics {
     readonly deviation: number;
   }
 
+  /** Dimensions of a rectangular flat cord cross-section. */
+  export interface IRectangularSectionProps {
+    /**
+     * Cross-section width along the flat side, m.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+
+    /**
+     * Cross-section thickness across the flat side, m.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly thickness: number;
+  }
+
+  /** Inputs for computing in-plane bending rigidity of a homogeneous rectangular cord. */
+  export interface IInPlaneBendingProps extends IRectangularSectionProps {
+    /**
+     * Out-of-plane flexural rigidity `B` about the flat face, N·m².
+     *
+     * @minimum 0
+     */
+    readonly bend: number;
+  }
+
   /**
    * Upper bound on the greatest curvature of a hanging inextensible catenary,
    * 1/m: `0` on a taut cord, `Infinity` where it hangs folded.
@@ -151,5 +180,23 @@ export namespace AutoMoviePhysicsCordMechanics {
    */
   export function pieceLengthForDeviation(props: IChordPieceProps): number {
     return chordPieceForDeviation(props);
+  }
+
+  /**
+   * Area-equivalent circular radius `√(width * thickness / π)` of a
+   * rectangular flat cord cross-section, m.
+   */
+  export function equivalentCircularRadius(
+    props: IRectangularSectionProps,
+  ): number {
+    return rectangularEquivalentRadius(props);
+  }
+
+  /**
+   * In-plane flexural rigidity `bend * (width / thickness)²` of a homogeneous
+   * rectangular cord cross-section, N·m².
+   */
+  export function inPlaneBendingRigidity(props: IInPlaneBendingProps): number {
+    return rectangularInPlaneBending(props);
   }
 }

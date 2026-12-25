@@ -19,4 +19,5 @@ export * from "./AutoMoviePhysicsLooseHanding";
 export * from "./AutoMoviePhysicsLooseSimulation";
 export * from "./AutoMoviePhysicsMassAssuming";
 export * from "./AutoMoviePhysicsPressing";
+export * from "./AutoMoviePhysicsRollingResistance";
 export * from "./AutoMoviePhysicsWaySearch";
