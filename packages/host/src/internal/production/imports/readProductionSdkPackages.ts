@@ -1,7 +1,7 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import * as path from "node:path";
 
-import { hashInstalledFile } from "../../file/hashInstalledFile";
+import type { InstalledFileHash } from "../../file/InstalledFileHash";
 import type { IProductionPackage } from "./IProductionPackage";
 import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
 import { listProductionPackages } from "./listProductionPackages";
@@ -13,7 +13,8 @@ import { listProductionPackages } from "./listProductionPackages";
  */
 export async function readProductionSdkPackages(
   root: string,
-  scope: "process" | "production" = "process",
+  scope: "process" | "production",
+  hash: InstalledFileHash,
 ): Promise<IResolvedSdkPackage[]> {
   const rows: IResolvedSdkPackage[] = await Promise.all(
     listProductionPackages(root, scope).map(
@@ -38,7 +39,7 @@ export async function readProductionSdkPackages(
             ]).map(
               async (file: string): Promise<[string, string | null]> => [
                 file,
-                await hashInstalledFile(path.join(folder, file)),
+                await hash(path.join(folder, file)),
               ],
             ),
           ),

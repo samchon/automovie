@@ -2,7 +2,8 @@ import { AutoMovieGeometryText } from "@automovie/geometry";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { hashInstalledFile } from "../file/hashInstalledFile";
+import type { InstalledFileHash } from "../file/InstalledFileHash";
+import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 
 /**
@@ -16,12 +17,14 @@ import { isProductionCheckPathWithin } from "../production/imports/isProductionC
  *
  * @param root The production's folder.
  * @param outputs Absolute folders the host writes into.
+ * @param hash Hashes each file. Whoever lists them again hands the same one.
  * @returns Paths from the root with forward slashes, and their digests, in one
  *   order on every system.
  */
 export async function listRenderInputs(
   root: string,
   outputs: readonly string[],
+  hash: InstalledFileHash = createInstalledFileHash(),
 ): Promise<readonly (readonly [file: string, digest: string])[]> {
   const skipped: readonly string[] = outputs.filter(
     (folder: string): boolean => !isProductionCheckPathWithin(folder, root),
@@ -41,7 +44,7 @@ export async function listRenderInputs(
         )
       )
         continue;
-      const digest: string | null = await hashInstalledFile(file);
+      const digest: string | null = await hash(file);
       if (digest !== null)
         rows.push([
           path.relative(root, file).split(path.sep).join("/"),

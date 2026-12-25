@@ -132,7 +132,7 @@ export async function serveProductionDrawPage(
           }),
       plugins: [
         skin,
-        createMotionTrackPlugin(props.root, port),
+        createMotionTrackPlugin(props.root, port, props.sdkIdentity),
         createPositionPagePlugin(props.root),
         {
           name: "automovie-frame-transport",

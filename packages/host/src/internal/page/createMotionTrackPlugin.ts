@@ -11,9 +11,9 @@ import * as path from "node:path";
 import type { Plugin } from "vite";
 
 import { hashText } from "../file/hashText";
+import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
-import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import type { ISourcePositions } from "../source-position/ISourcePositions";
 import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
 import { createSourcePositions } from "../source-position/createSourcePositions";
@@ -31,8 +31,14 @@ import { writeMotionPageModule } from "./writeMotionPageModule";
  * the directive `"use prepared"` at its top, wherever it lies, or by lying in a
  * folder named `motion-tracks`. Keep one current result per imported entry
  * until the Vite server closes.
+ *
+ * @param sdkIdentity Reads the present identity of the SDK at each import.
  */
-export function createMotionTrackPlugin(root: string, port: number): Plugin {
+export function createMotionTrackPlugin(
+  root: string,
+  port: number,
+  sdkIdentity: () => Promise<string> = createProductionSdkReader(root, "process"),
+): Plugin {
   const folder: string = path.resolve(root);
   const archives: Map<string, IMotionArchive> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
@@ -118,7 +124,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
         let watched: string[] = inputs;
         const refreshed: Awaited<ReturnType<typeof AutoMovieCompiler.refresh>> =
           await AutoMovieCompiler.refresh(
-            await readProductionSdkIdentity(root, "process"),
+            await sdkIdentity(),
             async (): Promise<Uint8Array> => {
               const output: Esbuild.BuildResult<{ write: false; metafile: true }> = await esbuild.build({
                 absWorkingDir: root, entryPoints: [filename], bundle: true, write: false,

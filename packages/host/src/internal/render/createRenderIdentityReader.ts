@@ -1,7 +1,8 @@
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { hashInstalledFile } from "../file/hashInstalledFile";
+import type { InstalledFileHash } from "../file/InstalledFileHash";
+import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { hashText } from "../file/hashText";
 import type { IProductionLayout } from "../production/layout/IProductionLayout";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
@@ -38,12 +39,13 @@ export function createRenderIdentityReader(props: {
     layout.frames,
     path.dirname(layout.receipts),
   ];
+  const hash: InstalledFileHash = createInstalledFileHash();
   const browser: string | undefined = props.env.CHROME_PATH;
   return async (): Promise<string> =>
     hashText(
       JSON.stringify([
-        await listRenderInputs(root, outputs),
-        browser === undefined ? null : await hashInstalledFile(browser),
+        await listRenderInputs(root, outputs, hash),
+        browser === undefined ? null : await hash(browser),
         [os.hostname(), process.platform, process.arch],
       ]),
     );

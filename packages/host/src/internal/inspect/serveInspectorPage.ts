@@ -11,6 +11,7 @@ import { findProductionViteConfig } from "../page/findProductionViteConfig";
 import { formatPageFileBase } from "../page/formatPageFileBase";
 import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
 import { writeProductionModulePage } from "../page/writeProductionModulePage";
+import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { createPositionPagePlugin } from "../source-position/createPositionPagePlugin";
 
 /** Start the production inspector and return its cleanup handle. */
@@ -52,7 +53,9 @@ export async function serveInspectorPage(
   }
   try {
     const port: number = props.port ?? (await findAvailableLoopbackPort());
+    const sdkIdentity = createProductionSdkReader(props.root, "process");
     skin = createPageArchivePlugin(props.root, port, {
+      sdkIdentity,
       modulePath: path.resolve(props.root, props.module),
     });
     server = await vite.createServer({
@@ -62,7 +65,7 @@ export async function serveInspectorPage(
         // deletions, truncations or external rebuilds must take effect
         // immediately; keep disk authoritative instead of caching in RAM.
         skin,
-        createMotionTrackPlugin(props.root, port),
+        createMotionTrackPlugin(props.root, port, sdkIdentity),
         createPositionPagePlugin(props.root),
       ],
       server: { host: "127.0.0.1", port, strictPort: true, open: false },

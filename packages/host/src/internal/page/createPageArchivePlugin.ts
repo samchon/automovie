@@ -20,8 +20,8 @@ import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
 
 import type { IStorageLimit } from "../production/IStorageLimit";
+import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
-import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IPageArchiveFailure } from "./IPageArchiveFailure";
 import type { IPageArchiveHolds } from "./IPageArchiveHolds";
@@ -77,7 +77,7 @@ export function createPageArchivePlugin(
   let compiler: AutoMovieCompiler | undefined;
   const archives = options?.archives;
   const sdkIdentity = options?.sdkIdentity ??
-    (() => readProductionSdkIdentity(resolvedRoot, "process"));
+    createProductionSdkReader(resolvedRoot, "process");
   const modulePath: string | undefined = options?.modulePath;
   const bundleCache: Map<string, string> | undefined =
     options?.bundleCache ??
