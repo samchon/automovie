@@ -63,11 +63,18 @@ export function limitMoves(
             places[p3]! += more * up[0]!;
             places[p3 + 1]! += more * up[1]!;
             places[p3 + 2]! += more * up[2]!;
+            ways[k]! += more;
             const absMore: number = Math.abs(more);
             if (absMore > cut) cut = absMore;
           }
+          least = Infinity;
+          most = -Infinity;
+          for (let k: number = 0; k < points.length; ++k) {
+            if (k < own) least = Math.min(least, ways[k]!);
+            else most = Math.max(most, ways[k]!);
+          }
+          if (most - least <= limit) continue;
         }
-        continue;
       }
       const mean: number = firsts && !others
         ? least + SHARE * gap

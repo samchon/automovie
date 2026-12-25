@@ -71,4 +71,32 @@ describe("limitMoves momentum, angular momentum, and passive non-pumping invaria
       assert.ok(post.ke2 <= pre.ke2 + 1e-12, `kinetic energy pumped on commonShiftY=${commonShiftY}: ${post.ke2} > ${pre.ke2}`);
     }
   });
+
+  test("clamps a tilting triangle corner that crosses the separating plane even when the barycentric point stays below the limit", (): void => {
+    // Point 0 at (0, 0.002, 0) against free triangle (1, 2, 3) on y = 0, closest near vertex 1 (w = [0.9, 0.05, 0.05]).
+    // Vertex 3 swings upward by +0.003 (> gap = 0.002) while vertex 1 stays put: barycentric closing is only 0.00015 <= 0.85 * gap,
+    // yet corner 3 would tunnel past point 0 unless the per-vertex midplane clamp runs as fallback.
+    const before: Float64Array = Float64Array.of(
+      0, 0.002, 0,
+      0, 0, 0,
+      0.02, 0, 0,
+      0, 0, 0.02,
+    );
+    const places: Float64Array = before.slice();
+    places[10] = 0.003;
+    const lightness: Float64Array = Float64Array.of(1, 1, 1, 1);
+    const close: readonly ILooseClose[] = [{
+      points: [0, 1, 2, 3],
+      shares: [1, -0.9, -0.05, -0.05],
+      own: 1,
+      up: [0, 1, 0],
+      gap: 0.002,
+      need: 0.001,
+      still: null,
+      cross: null as never,
+    }];
+    const { closes, cut } = limitMoves({ places, before, lightness }, close);
+    assert.ok(cut > 0, "expected corner clamp to cut tunneling vertex displacement");
+    assert.ok(closes <= 0.85 + 1e-12, `expected closes <= 0.85, got ${closes}`);
+  });
 });

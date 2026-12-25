@@ -249,4 +249,62 @@ describe("findStrike impact localization and conservation invariants", (): void 
     assert.ok(Math.abs(pz1) <= 1e-4, `Pz ${pz1}`);
     assert.ok(Math.abs(lz1 - lz0) <= 1e-4, `Lz ${lz1} vs ${lz0}`);
   });
+
+  test("bounds impact localization splits and skips futile micro-bisection on already-overlapping impacts", (): void => {
+    const half: readonly [number, number, number] = [0.04, 0.04, 0.04];
+    const tableHalf: readonly [number, number, number] = [0.4, 0.3, 0.2];
+    const tableSolid: IAutoMovieRigSolid = {
+      kind: "box",
+      id: "table",
+      material: "wood",
+      halfExtents: { x: tableHalf[0], y: tableHalf[1], z: tableHalf[2] },
+      transform: { position: zero, rotation: still },
+    };
+    const stillCurve = (kind: "place" | "attitude", values: readonly number[]) => ({
+      kind,
+      width: values.length as 3 | 4,
+      times: Float64Array.of(0, 2),
+      coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])),
+    });
+    // Box starts already sunk 0.002 m (> tolerance 0.001 m) into the table with downward speed:
+    // findStrike must not shrink dt to 1/1024 chasing an overlap that already existed at step start,
+    // and stepFrame must complete the 0.7 s resting interval quickly with bounded steps.
+    const props: AutoMoviePhysicsLooseSimulation.IProps = {
+      bodies: [crate(0, 0.3, half)],
+      led: [{
+        body: 1,
+        link: 0,
+        solid: tableSolid,
+        material: wood,
+        move: {
+          place: stillCurve("place", [0, 0.3, 0.65]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]),
+        },
+      }],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+      interval: { start: 0.8, end: 1.5 },
+      start: [stateOf(0, [0.12, 0.638, 0.65], [0, -0.2, 0, 0, 0, 0])],
+      most: 1e9,
+    };
+    const one = prepareLoose(createFindingReport("findStrike-overlap"), props);
+    const rigids: Float64Array = new Float64Array(STATE);
+    rigids.set([0.12, 0.638, 0.65, 0, 0, 0, 1, 0, -0.2, 0, 0, 0, 0], 0);
+    const initial = createState(one, { places: new Float64Array(0), speeds: new Float64Array(0), rigids, turns: new Float64Array(0) }, 0.8, one.rest);
+    const span = prepareSpan(one, 0.8, 1.5, initial);
+    const H: number = 1 / 480;
+    const localized = findStrike(one, span, initial, 0.8, 0.8 + H, { left: 1e9 });
+    assert.ok(localized !== null);
+    assert.ok(localized.length >= 0.25 * H, `already-sunk strike shrank step to ${localized.length / H} of H`);
+
+    const t0: number = Date.now();
+    const sim = AutoMoviePhysicsLooseSimulation.simulate(props);
+    const elapsedMs: number = Date.now() - t0;
+    assert.ok(elapsedMs < 5_000, `resting-box loose simulation took ${elapsedMs} ms`);
+    assert.ok(sim.value.end.length === 1);
+  });
 });

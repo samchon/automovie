@@ -46,6 +46,9 @@ const SAME: number = 1 / 1_024;
 /** Places of sheets and volumes that are kept of a stretch. Their small steps lie closer than anything that is seen. */
 const KEPT: number = 4;
 
+/** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
+const MAX_STRIKE_SPLITS: number = 8;
+
 /** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
 function chooseStepCount(
   one: ILooseCase,
@@ -167,6 +170,7 @@ export function stepFrame(
   let passed: boolean = false;
   let begin: number = start;
   let splitInTurn: number = 0;
+  let strikeSplits: number = 0;
   /** Index and duration of a TR-BDF2 first half-step awaiting its paired BDF-2 second half-step for momentum-exact load weighting. */
   let startupHalfIndex: number = -1;
   let startupHalfLength: number = 0;
@@ -248,6 +252,7 @@ export function stepFrame(
       let read: ILooseStep | null = null;
       if (
         splitInTurn === 0 &&
+        strikeSplits === 0 &&
         !settles &&
         !state.jumped &&
         !hasImpulseAtBegin &&
@@ -301,9 +306,10 @@ export function stepFrame(
         );
         strikes = !settles &&
           (long?.hits.some((hit) => hit.strikes) ?? false);
-        read = strikes
+        read = strikes && strikeSplits < MAX_STRIKE_SPLITS
           ? findStrike(one, span, state, begin, stop, budget) ?? long
           : long;
+        if (strikes && read && read.second < stop) ++strikeSplits;
       }
       // Split a substep where thin or fast cords would cross between two instants so writeLaps catches the touch.
       if (
@@ -511,6 +517,7 @@ export function stepFrame(
     if (begin === stop) {
       ++turn;
       splitInTurn = 0;
+      strikeSplits = 0;
     }
     if (
       begin !== stop ||

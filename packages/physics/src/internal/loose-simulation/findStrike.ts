@@ -64,11 +64,13 @@ export function findStrike(
       if (strikes && sinks > most) most = sinks;
     return most;
   };
-  if (share >= 1 && maxSinks(whole) <= one.distance) return whole;
+  const wholeSinks: number = maxSinks(whole);
+  if (share >= 1 && wholeSinks <= one.distance) return whole;
   const duration: number = end - second;
   let low: number = 0;
   let high: number = 1;
   let best: ILooseStep = whole;
+  let bestSinks: number = wholeSinks;
   let trialShare: number = share < 1 ? Math.max(LEAST, share) : 0.5;
   for (let attempt: number = 0; attempt < MAX_REFINE; ++attempt) {
     const stop: number = second + trialShare * duration;
@@ -84,9 +86,22 @@ export function findStrike(
     );
     if (budget.left < 0) return null;
     if (read && read.hits.some(({ strikes }) => strikes)) {
-      best = read;
+      const readSinks: number = maxSinks(read);
+      if (readSinks <= one.distance) return read;
+      // Linearly extrapolate penetration back to t = second (`low === 0`): if the
+      // implied initial overlap already exceeds `one.distance`, no smaller step can
+      // localize the impact within tolerance, so stop without shrinking `best`.
+      if (
+        low === 0 &&
+        trialShare < high &&
+        (high * readSinks - trialShare * bestSinks) / (high - trialShare) > one.distance
+      )
+        break;
+      if (readSinks < bestSinks) {
+        best = read;
+        bestSinks = readSinks;
+      }
       high = trialShare;
-      if (maxSinks(read) <= one.distance) return read;
       const next: number = Math.max(LEAST, 0.5 * (low + high));
       if (next >= high || high - low <= LEAST) break;
       trialShare = next;

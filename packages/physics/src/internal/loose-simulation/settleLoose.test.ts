@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { createFindingReport } from "../findings/createFindingReport";
 import { prepareLoose } from "./prepareLoose";
 import { settleLoose } from "./settleLoose";
@@ -215,5 +216,95 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
     });
     settleLoose(falling, { left: 1e8 });
     assert.ok(reportFail.findings.some(({ kind }) => kind === "undecided"), "unresolved settling must surface undecided finding");
+  });
+
+  test("keeps closing holds active at interval.start shut across runLoose after settling", (): void => {
+    // Two separate panels starting 0.2 m apart along X, stitched at interval.start = 0 with closes = 0.125.
+    // After start: "settled" draws them shut, the played [0, 1/60] frame must keep them shut instead of re-opening the ramp.
+    const rest: Float64Array = Float64Array.of(
+      -0.20, 0, 0, -0.10, 0, 0, -0.10, 0.10, 0, -0.20, 0.10, 0,
+      0.10, 0, 0, 0.20, 0, 0, 0.20, 0.10, 0, 0.10, 0.10, 0,
+    );
+    const sheet: IAutoMovieRigLooseSheet = {
+      type: "sheet",
+      id: "panels",
+      rest,
+      triangles: Uint32Array.of(0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7),
+      thickness: 0.001,
+      density: 0.2,
+      stretch: 80,
+      across: 40,
+      shear: 5,
+      bend: 0.002,
+      material: "knit",
+      damping: 0,
+      fixed: [{ link: "root", points: Uint32Array.of(0, 3, 5, 6) }],
+    };
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig",
+        id: "panels",
+        links: [{ id: "root", mass: null, solids: [] }],
+        materials: [{ id: "knit", friction: 0, restitution: 0 }],
+        loose: [sheet],
+      },
+      digest: "panels",
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: null,
+    };
+    const pt = (point: number): AutoMoviePhysicsLooseSimulation.IEnd => ({
+      type: "points",
+      body: 0,
+      part: 0,
+      points: Uint32Array.of(point),
+      weights: Float64Array.of(1),
+    });
+    const every: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    const res = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: [{
+        body: 0,
+        rig,
+        loose: [0],
+        shape: [],
+        pieces: {
+          body: 0,
+          interval: { start: 0, end: 1 / 60 },
+          holder: -1,
+          place: stillCurve("place", [0, 0, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]),
+          coordinates: [],
+          still: new Float64Array(0),
+        },
+      }],
+      led: [],
+      holds: [
+        { statement: 0, during: { start: 0, end: Infinity }, a: pt(1), b: pt(4), directions: every, turns: false, closes: 0.125, breaks: null },
+        { statement: 1, during: { start: 0, end: Infinity }, a: pt(2), b: pt(7), directions: every, turns: false, closes: 0.125, breaks: null },
+      ],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: zero,
+      tolerance: { distance: 0.0001, angle: 1, time: 1 / 60 },
+      interval: { start: 0, end: 1 / 60 },
+      start: "settled",
+      settling: 0.125,
+      most: 1e9,
+    });
+    const endPlaces: Float64Array = res.value.end[0]!.places;
+    for (const [a, b] of [[1, 4], [2, 7]] as const) {
+      const dx: number = endPlaces[3 * a]! - endPlaces[3 * b]!;
+      const dy: number = endPlaces[3 * a + 1]! - endPlaces[3 * b + 1]!;
+      const dz: number = endPlaces[3 * a + 2]! - endPlaces[3 * b + 2]!;
+      const gap: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      assert.ok(gap < 1e-4, `settled closing hold (${a}, ${b}) reopened to ${gap} m during runLoose`);
+    }
   });
 });
