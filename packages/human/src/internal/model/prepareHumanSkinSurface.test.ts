@@ -47,7 +47,7 @@ test("the measures of a person close one skin round the bind", (): void => {
 
   // The skin holds every joint of the bind and spreads no further than twice their height.
   const joints: AutoMovieVector3Tuple[] = input.bind!.flatMap(({ stations }) => stations)
-    .map(({ position: { x, y, z } }) => [z, y, x]);
+    .map(({ position: { x, y, z } }) => [z, y, -x]);
   const heights: number[] = joints.map((joint) => joint[1]);
   const tall: number = Math.max(...heights) - Math.min(...heights);
   for (const axis of [0, 1, 2] as const) {
@@ -99,9 +99,10 @@ test.each([
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { positions, indices } = result.value.mesh;
   const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(parameters);
-  // An eyeball lies in its socket, before the skin.
-  for (const [name, [x, y, z]] of Object.entries(joints)) if (!name.endsWith("Eye"))
-    assert.ok(Math.abs(windHumanSurface(positions, indices, [x / 1000, y / 1000, z / 1000])) > 0.5, `${name} lies outside the skin`);
+  // An eyeball lies in its socket, before the skin, and the jaw's midline opening centre can lie inside the oral cavity.
+  // Canonical joints are [left, up, forward] in mm; the skin mesh is [forward, up, right] in m.
+  for (const [name, [x, y, z]] of Object.entries(joints)) if (!name.endsWith("Eye") && name !== "jaw")
+    assert.ok(Math.abs(windHumanSurface(positions, indices, [z / 1000, y / 1000, -x / 1000])) > 0.5, `${name} lies outside the skin`);
   const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({ positions, indices, joints, stated });
   const wrong: string[] = [];
   for (const [name, value] of Object.entries(read)) {

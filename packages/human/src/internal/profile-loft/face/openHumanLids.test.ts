@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
+import { drawHumanEyePocket } from "./drawHumanEyePocket";
 import { drawHumanLids } from "./drawHumanLids";
 import { openHumanLids } from "./openHumanLids";
 
@@ -64,5 +65,26 @@ describe("openHumanLids", () => {
     const high: IHumanLidOpening = open({ creaseHeight: 15 });
     assert.ok(high.lap * high.breadth(0, 1) > 15);
     assert.equal(high.breadth(0, -1), open().breadth(0, -1));
+  });
+
+  test("clears the corneal dome of drawHumanEyePocket from the admitted eyeGlobe without a fixed cap ratio", () => {
+    const own: IAutoMovieHumanEye = { palpebralFissureLength: LENGTH, palpebralFissureHeight: 11 };
+    const globe = { axialLength: 26, cornealRadius: 9.2 };
+    const wideCornea: IHumanLidOpening = openHumanLids([31, 1600, 80], {
+      face: {
+        intercanthalWidth: 32,
+        eyePair: { left: own, right: own },
+        eyeGlobe: { left: globe, right: globe },
+      },
+    } as IAutoMovieHumanHeadIdentity);
+    const pocket = drawHumanEyePocket(wideCornea);
+    const radius: number = wideCornea.radius + 0.2;
+    assert.ok(pocket.end![2] >= 80 + wideCornea.cornea(radius, 0, 0) - 1e-9);
+    for (const row of pocket.rows) for (const [x, y, z] of row) {
+      const dx: number = x - 31;
+      const dy: number = y - 1600;
+      const dz: number = z - 80;
+      if (dz > 0) assert.ok(dz <= wideCornea.shell(radius, dx, dy) + 1e-9);
+    }
   });
 });

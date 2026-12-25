@@ -45,19 +45,21 @@ export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembl
     const root: number = Math.min(ear.rooted(turn), rootHumanEar(turn, ear.rooted(turn), "head"));
     // On the head the auricle reaches under the skin before its edge, and the hollow stays inside that.
     const cover: number = far(rim) + COVER * Math.max(0, far(edge) - far(rim));
-    const wall = (point: AutoMovieVector3Tuple): number => {
-      const shell: number = far(behind) - narrow * (behind[2] - point[2]);
+    const wall = (point: AutoMovieVector3Tuple, z: number = point[2]): number => {
+      const shell: number = far(behind) - narrow * (behind[2] - z);
       const half: number = Math.min(far(point) + aside, (far(point) + shell) / 2);
       // Under an overhanging wall it runs a third of the way to the edge, never along the wall itself.
       const kept: number = Math.max((2 * far(point) + far(edge)) / 3, cover);
-      return half + root * (Math.min(far(point) + aside, kept) - half);
+      // Stay strictly inside the auricle's tapered back shell at height `z` so the ear covers every wall of its hollow.
+      const bound: number = shell + root * (Math.max(shell, kept) - shell);
+      return Math.max(0.05 * aside, Math.min(half + root * (Math.min(far(point) + aside, kept) - half), bound - 0.1 * aside));
     };
     const at = (reach: number, out: number): AutoMovieVector3Tuple => [middle[0] + reach * outward[0], middle[1] + reach * outward[1], out];
     const over: number = U.smoothstepBetween(0, 1, (ear.head(foot[0], foot[1]) - foot[2]) / (CLEAR * wide) + 1);
     const low: number = Math.min(middle[2], foot[2]) - over * UNDER * wide;
     return [
-      at(0.5 * wall(foot), low), at(0.85 * wall(foot), low), at(wall(foot), foot[2]), at(wall(rim), rim[2]),
-      at(wall(rim), rim[2] + open), at(0.5 * wall(rim), rim[2] + open),
+      at(0.5 * wall(foot, low), low), at(0.85 * wall(foot, low), low), at(wall(foot, foot[2]), foot[2]), at(wall(rim, rim[2]), rim[2]),
+      at(wall(rim, rim[2]), rim[2] + open), at(0.5 * wall(rim, rim[2]), rim[2] + open),
     ];
   });
   const mean = (k: number): AutoMovieVector3Tuple =>

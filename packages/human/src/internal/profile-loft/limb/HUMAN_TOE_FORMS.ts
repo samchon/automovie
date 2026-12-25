@@ -43,6 +43,6 @@ export const HUMAN_TOE_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
   },
   indextoe: toe("Toe2", { roll: -2.6, girth: 1.118, ratio: 0.833, front: 0.163, tip: { along: 1.438, side: -0.169, front: -0.162 } }),
   middletoe: toe("Toe3", { roll: -2.8, girth: 1, tip: { along: 1.345, side: -0.241, front: -0.177 } }),
-  ringtoe: toe("Toe4", { roll: -6.3, girth: 0.903, ratio: 1.001, front: -0.107, tip: { along: 1.426, side: -0.214, front: -0.472 } }),
-  littletoe: toe("Toe5", { roll: 6.5, girth: 0.84, ratio: 1.112, front: -0.5, tip: { along: 1.989, side: -0.33, front: -0.62 } }),
+  ringtoe: toe("Toe4", { roll: -6.3, girth: 0.903, ratio: 1.001, front: 0.05, tip: { along: 1.426, side: -0.214, front: -0.22 } }),
+  littletoe: toe("Toe5", { roll: 6.5, girth: 0.84, ratio: 1.112, front: -0.05, tip: { along: 1.989, side: -0.25, front: -0.22 } }),
 };

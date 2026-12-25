@@ -65,17 +65,20 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
   const globe = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
   const { radial } = globe;
   const derived = humanEyeGlobeDerive(globe);
+  const cornea: IHumanLidOpening["cornea"] = (radius, left, up) => {
+    const off: number = Math.hypot(left, up);
+    const corneaRadius: number = globe.cornealRadius + (radius - radial);
+    return off < corneaRadius
+      ? derived.cornealCentre + Math.sqrt(corneaRadius * corneaRadius - off * off)
+      : -Infinity;
+  };
   const shell: IHumanLidOpening["shell"] = (radius, left, up) => {
     const off: number = Math.hypot(left, up);
     const bend: number = TANGENT * radius;
     const deep: number = Math.sqrt(radius * radius - Math.min(off, bend) ** 2);
     const sclera: number = deep - Math.max(0, off - bend) * bend / Math.sqrt(radius * radius - bend * bend);
-    const corneaRadius: number = globe.cornealRadius + (radius - radial);
-    const cornea: number = off < corneaRadius
-      ? derived.cornealCentre + Math.sqrt(corneaRadius * corneaRadius - off * off)
-      : -Infinity;
     const medial: number = CARUNCLE * length * U.smoothstepBetween(0, 1, (middle[0] - left - length / 4) / (length / 4));
-    return Math.max(sclera, cornea) + medial;
+    return Math.max(sclera, cornea(radius, left, up)) + medial;
   };
   const edge = (share: number, lid: "upper" | "lower", off: (course: number) => number, short: number, low: number): AutoMovieVector3Tuple => {
     const t: number = AutoMovieGeometryMath.pow(Math.min(1, Math.max(0, share)), SKEW);
@@ -94,7 +97,7 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
   const rim: readonly AutoMovieVector3Tuple[] = (["upper", "lower"] as const).flatMap((lid) =>
     Array.from({ length: POINTS + 1 }, (_, i) => margin((1 - Math.cos(Math.PI * i / POINTS)) / 2, lid)));
   return {
-    eye, radius: radial, shell, middle, breadth, margin, lap: LAP, crease: { height: creaseHeight, depth: creaseDepth },
+    eye, radius: radial, shell, cornea, middle, breadth, margin, lap: LAP, crease: { height: creaseHeight, depth: creaseDepth },
     beside: (left, up) => {
       const share: number = (left - inside) / length;
       if (share > 0 && share < 1 && up < margin(share, "upper")[1] && up > margin(share, "lower")[1]) return 0;

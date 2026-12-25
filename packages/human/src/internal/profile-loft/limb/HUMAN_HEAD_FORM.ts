@@ -14,9 +14,9 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
   stations: [
     { place: -0.1, girth: { neckCircumference: 1.113 }, ratio: 0.714, square: -0.033, side: 0, front: 0.026 },
     { place: 0.35, girth: { neckCircumference: 1.016 }, ratio: 0.87, square: -0.003, side: 0, front: 0.159 },
-    { place: 0.8, girth: { neckCircumference: 0.357, headCircumference: 0.357 }, ratio: 0.97, square: -0.057, side: 0, front: 0.167 },
-    { place: 1, girth: { neckCircumference: 0.18, headCircumference: 0.473 }, ratio: 1.083, square: -0.117, side: 0, front: 0.191 },
-    { place: 1.12, girth: { neckCircumference: 0.094, headCircumference: 0.533 }, ratio: 1.4, square: -0.072, side: 0, front: 0.222 },
+    { place: 0.8, girth: { neckCircumference: 0.96 }, ratio: 0.97, square: -0.057, side: 0, front: 0.167 },
+    { place: 1, girth: { neckCircumference: 0.85, headCircumference: 0.08 }, ratio: 1.083, square: -0.117, side: 0, front: 0.191 },
+    { place: 1.12, girth: { neckCircumference: 0.35, headCircumference: 0.38 }, ratio: 1.4, square: -0.072, side: 0, front: 0.222 },
     { place: 1.25, girth: { headCircumference: 0.708 }, ratio: 1.739, square: -0.009, side: 0, front: 0.268 },
     { place: 1.38, girth: { headCircumference: 0.774 }, ratio: 1.367, square: -0.137, side: 0, front: 0.202, behind: 1.015 },
     { place: 1.52, girth: { headCircumference: 0.83 }, ratio: 1.33, square: -0.107, side: 0, front: 0.148, behind: 1.069 },

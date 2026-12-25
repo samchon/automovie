@@ -17,11 +17,11 @@ const POINTS: number = 32;
  * hollow follows the shell on which the back edges of the lids lie. Its inner
  * side ends at the ball, for the lids meet over that corner.
  */
-export function drawHumanEyePocket({ eye: [left, up, ahead], radius: globe, middle, half, shell }: IHumanLidOpening): AutoMovieGeometryLoftAssembly.ISketch {
+export function drawHumanEyePocket({ eye: [left, up, ahead], radius: globe, middle, half, shell, cornea }: IHumanLidOpening): AutoMovieGeometryLoftAssembly.ISketch {
   const radius: number = globe + FILM;
   const outside: number = Math.max(radius, middle[0] + half[0]);
   return {
-    detail: DETAIL, start: [left, up, ahead - radius], end: [left, up, ahead + Math.max(radius, shell(radius, 0, 0))],
+    detail: DETAIL, start: [left, up, ahead - radius], end: [left, up, ahead + Math.max(radius, cornea(radius, 0, 0))],
     rows: LEVELS.map((level) => Array.from({ length: POINTS }, (_, i): AutoMovieVector3Tuple => {
       const turn: number = 2 * Math.PI * i / POINTS;
       const rise: number = level * Math.PI / 180;
@@ -29,10 +29,9 @@ export function drawHumanEyePocket({ eye: [left, up, ahead], radius: globe, midd
       const y: number = radius * Math.cos(rise) * Math.cos(turn);
       const deep: number = radius * Math.sin(rise);
       const front: number = shell(radius, x, y);
-      // On the anterior corneal cap (within 0.55 radii of the gaze axis, where
-      // the cornea can protrude ahead of the sclera sphere and medial caruncle
-      // offset is zero), clear the cornea; elsewhere stay behind the lids' shell.
-      const cap: number = rise > 0 && Math.hypot(x, y) <= 0.55 * radius ? front : deep;
+      // Ahead of the equator, clear the cornea dome derived from the admitted
+      // eye globe without adding the medial caruncle offset; elsewhere stay behind the lids' shell.
+      const cap: number = rise > 0 ? cornea(radius, x, y) : deep;
       const z: number = Math.min(Math.max(deep, cap), front);
       return [left + x, up + y, ahead + z];
     })),

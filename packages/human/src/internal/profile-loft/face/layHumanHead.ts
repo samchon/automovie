@@ -69,8 +69,13 @@ export function layHumanHead(
   const pairs: IPair[] = Object.entries(goals)
     .map(([name, goal]) => [own[name as keyof ISites], goal]);
   pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);
+  const chinFloor: number = goals.menton![1] - 0.02 * head.height;
   for (const place of HELD) for (const turn of ROUND) {
     const [x, y, z]: AutoMovieVector3Tuple = tube.at(place, turn);
+    // Do not pin anterior/lateral neck stations at or above the chin level: on
+    // short or thick necks whose cervical axis tilts back, pinning above menton
+    // forces the TPS to fold the lower face through the neck.
+    if (turn > -90 && y > chinFloor) continue;
     const held: AutoMovieVector3Tuple = [Math.abs(turn) === 90 ? 0 : x, y, z];
     pairs.push([held, held]);
   }

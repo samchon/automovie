@@ -15,8 +15,13 @@ export function measureHumanLimb(
     if (value === undefined) throw new RangeError(`Missing measure: ${name}`);
     return value as NonNullable<IHumanGirths[Key]>;
   };
-  const girths: number[] = stations.map(({ girth, own }) => (own && body[own]) ??
-    Object.entries(girth).reduce((sum, [tape, share]) => sum + share * read(tape as keyof IHumanGirths & keyof typeof girth), 0));
+  const femaleBreast: boolean = Boolean(breast && read("sex") === "female");
+  const girths: number[] = stations.map(({ girth, own, section }) => {
+    if (section === "chest" && !femaleBreast && body.chestCircumference !== undefined)
+      return body.chestCircumference;
+    return (own && body[own]) ??
+      Object.entries(girth).reduce((sum, [tape, share]) => sum + share * read(tape as keyof IHumanGirths & keyof typeof girth), 0);
+  });
   const girthAt: IAutoMovieNaturalCubicSpline = Spline.create(stations.map(({ place }) => place), girths);
   /** Thickness of the fat, if the section were round. */
   const fatAt = (place: number, radius: number): number => {
@@ -26,7 +31,11 @@ export function measureHumanLimb(
   };
   return {
     girths,
-    owns: Object.fromEntries(stations.flatMap(({ own }, i) => (own && body[own] !== undefined ? [[i, own] as const] : []))),
+    owns: Object.fromEntries(stations.flatMap(({ own, section }, i): readonly (readonly [number, string])[] => {
+      if (section === "chest" && !femaleBreast && body.chestCircumference !== undefined)
+        return [[i, "chestCircumference"]];
+      return own && body[own] !== undefined ? [[i, own]] : [];
+    })),
     swellings: Object.fromEntries(Object.entries(swellings).map(([name, { place, height, width, tissue, bone }]) => {
       const radius: number = Spline.evaluate(girthAt, place) / (2 * Math.PI);
       return [name, tissue ? raiseHumanMark({
@@ -34,12 +43,12 @@ export function measureHumanLimb(
       }) : height * radius];
     })),
     sections: Object.fromEntries(stations.flatMap(({ section }, i) => {
-      if (section === undefined || section === "chest" || section === "hip") return [];
+      if (section === undefined || section === "hip" || (section === "chest" && femaleBreast)) return [];
       const size: readonly [number | undefined, number | undefined] = [body[`${section}Breadth` as const], body[`${section}Depth` as const]];
       return size.some((span) => span !== undefined) ? [[i, size] as const] : [];
     })),
-    ...(body.chestBreadth !== undefined && body.chestDepth !== undefined && { chest: [body.chestBreadth, body.chestDepth] as const }),
-    ...(breast && read("sex") === "female" && { breast: { width: read("bustPointWidth"), girth: body.chestCircumference } }),
+    ...(femaleBreast && body.chestBreadth !== undefined && body.chestDepth !== undefined && { chest: [body.chestBreadth, body.chestDepth] as const }),
+    ...(femaleBreast && { breast: { width: read("bustPointWidth"), girth: body.chestCircumference } }),
   };
 }
 

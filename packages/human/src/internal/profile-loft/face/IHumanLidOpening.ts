@@ -11,6 +11,8 @@ export interface IHumanLidOpening {
   inner(share: number, lid: "upper" | "lower"): AutoMovieVector3Tuple;
   /** Forward place of a shell round the eyeball, from the eye. It goes on past the eyeball's sides to both corners. */
   shell(radius: number, left: number, up: number): number;
+  /** Forward place of the cornea at `radius` from the eye, or `-Infinity` outside the corneal sphere. */
+  cornea(radius: number, left: number, up: number): number;
   /** Breadth of the lids' skin from the margin in a direction out of the opening. */
   breadth(left: number, up: number): number;
   /** Share of that breadth at which a place lies: 0 in the opening and 1 where the lids end. */

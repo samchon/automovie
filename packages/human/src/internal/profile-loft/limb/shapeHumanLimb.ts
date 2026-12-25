@@ -38,24 +38,62 @@ export function shapeHumanLimb(
     lifts.push([swelling, heights[name]!]);
     if (swelling.paired) lifts.push([{ ...swelling, direction: 180 - swelling.direction }, heights[name]!]);
   }
+  let cachedPlace: number = Number.NaN;
+  let cachedBreadth: number = 0;
+  let cachedDepth: number = 0;
+  let cachedBehind: number = 0;
+  let cachedSquare: number = 0;
+  let cachedClose: number = 1;
+  let cachedMoundOff: number = 0;
+  let activeCount: number = 0;
+  const activeDir: Float64Array = new Float64Array(lifts.length);
+  const activeInvWidth: Float64Array = new Float64Array(lifts.length);
+  const activeScale: Float64Array = new Float64Array(lifts.length);
+
+  const preparePlace = (place: number): void => {
+    cachedPlace = place;
+    cachedBreadth = Spline.evaluate(breadth, place);
+    cachedDepth = Spline.evaluate(depth, place);
+    cachedBehind = Spline.evaluate(behind, place) + Spline.evaluate(front, place);
+    cachedSquare = Spline.evaluate(square, place);
+    let close: number = 1;
+    for (let i: number = 0; i < round.length; ++i) close *= closeHumanLimb(round[i]!, place);
+    cachedClose = close;
+    cachedMoundOff = mound ? place - mound.place : 0;
+    let count: number = 0;
+    for (let i: number = 0; i < lifts.length; ++i) {
+      const [swelling, height] = lifts[i]!;
+      const off: number = place - swelling.place;
+      const along: number = off / (off < 0 ? swelling.above : swelling.below);
+      if (along > SPANS || along < -SPANS) continue;
+      activeDir[count] = swelling.direction;
+      activeInvWidth[count] = 1 / swelling.width;
+      activeScale[count] = height * Math.exp(-along * along);
+      ++count;
+    }
+    activeCount = count;
+  };
+
   return {
     middle: (place) => [Spline.evaluate(side, place), Spline.evaluate(front, place)],
     radius: (place, direction) => {
+      if (place !== cachedPlace) preparePlace(place);
       const turn: number = direction * Math.PI / 180;
-      const half: number = Math.sin(turn) < 0 ? Spline.evaluate(behind, place) + Spline.evaluate(front, place) : Spline.evaluate(depth, place);
-      let radius: number = 1 / Math.hypot(Math.cos(turn) / Spline.evaluate(breadth, place), Math.sin(turn) / half)
-        * (1 + Spline.evaluate(square, place) * (1 - Math.cos(4 * turn)) / 2);
-      for (const [swelling, height] of lifts) {
-        const off: number = place - swelling.place;
-        const along: number = off / (off < 0 ? swelling.above : swelling.below);
-        if (along > SPANS || along < -SPANS) continue;
-        const round: number = AutoMovieGeometryMath.shortestDegrees(direction - swelling.direction) / swelling.width;
-        if (round > SPANS || round < -SPANS) continue;
-        radius += height * Math.exp(-along * along - round * round);
+      const sinTurn: number = Math.sin(turn);
+      const cosTurn: number = Math.cos(turn);
+      const half: number = sinTurn < 0 ? cachedBehind : cachedDepth;
+      let radius: number = 1 / Math.hypot(cosTurn / cachedBreadth, sinTurn / half)
+        * (1 + cachedSquare * (1 - Math.cos(4 * turn)) / 2);
+      for (let i: number = 0; i < activeCount; ++i) {
+        const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) * activeInvWidth[i]!;
+        if (roundOff > SPANS || roundOff < -SPANS) continue;
+        radius += activeScale[i]! * Math.exp(-roundOff * roundOff);
       }
-      if (mound) for (const at of [mound.direction, 180 - mound.direction])
-        radius += mound.height * moundHumanBreast(mound, AutoMovieGeometryMath.shortestDegrees(direction - at), place - mound.place);
-      return radius * round.reduce((share, end) => share * closeHumanLimb(end, place), 1);
+      if (mound) {
+        radius += mound.height * moundHumanBreast(mound, AutoMovieGeometryMath.shortestDegrees(direction - mound.direction), cachedMoundOff);
+        radius += mound.height * moundHumanBreast(mound, AutoMovieGeometryMath.shortestDegrees(direction - (180 - mound.direction)), cachedMoundOff);
+      }
+      return radius * cachedClose;
     },
   };
 }

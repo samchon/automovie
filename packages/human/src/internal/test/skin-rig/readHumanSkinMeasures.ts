@@ -33,7 +33,7 @@ export function readHumanSkinMeasures(input: {
   const { indices, stated } = input;
   const positions: Float64Array = new Float64Array(input.positions.length);
   for (let i: number = 0; i < positions.length; i += 3) {
-    positions[i] = 1000 * input.positions[i + 2]!;
+    positions[i] = -1000 * input.positions[i + 2]!;
     positions[i + 1] = 1000 * input.positions[i + 1]!;
     positions[i + 2] = 1000 * input.positions[i]!;
   }
@@ -129,7 +129,8 @@ export function readHumanSkinMeasures(input: {
     V.length(V.subtract(at("leftHand"), at("leftLowerArm"))));
   const armpit: IAutoMovieVector3 = [at("leftUpperArm"), at("leftLowerArm")].reduce((a, b) =>
     mix(a, b, (stated.axillaHeight - a.y) / (b.y - a.y)));
-  const foot: IAutoMovieVector3 = V.subtract({ ...at("leftToes"), y: 0 }, { ...ankle!, y: 0 });
+  const ballJoint: IAutoMovieVector3 = input.joints.leftToes ? at("leftToes") : at("leftToe2Proximal");
+  const foot: IAutoMovieVector3 = V.subtract({ ...ballJoint, y: 0 }, { ...ankle!, y: 0 });
 
   const NO_BONE: string = "Firm pressure on the bone takes it, and the skin covers the bone.";
   const NO_MARK: string = "It ends at a landmark that leaves no mark on the skin.";
@@ -177,7 +178,7 @@ export function readHumanSkinMeasures(input: {
     ankleCircumference: leg(best(ankle!.y, mix(ankle!, knee!, 0.5).y, (y) => -leg(y).girth)).girth,
     bimalleolarBreadth: calipers(leg(ankle!.y))[0],
     heelBreadth: span(tape({ ...V.subtract(ankle!, V.scale(foot, 0.2)), y: low + ankle!.y / 3 }, foot), "x"),
-    ballOfFootCircumference: tape(at("leftToes"), foot).girth,
+    ballOfFootCircumference: tape(ballJoint, foot).girth,
     ballOfFootLength: NO_BONE,
     heelAnkleCircumference: NO_MARK,
     instepLength: NO_MARK,
