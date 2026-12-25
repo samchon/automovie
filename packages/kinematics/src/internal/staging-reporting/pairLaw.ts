@@ -117,7 +117,11 @@ export function pairLaw(
         );
   }
 
-  if (touches.length > 0 && rule?.type !== "inside") {
+  if (
+    touches.length > 0 &&
+    rule?.type !== "inside" &&
+    (rule !== undefined || (a.body !== b.body && clearance !== null))
+  ) {
     let matched: boolean = false;
     let maxDepth: number = Math.max(slack, -(rule?.gap ?? 0));
     let allAway: boolean = true;

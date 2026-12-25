@@ -1,0 +1,536 @@
+import { AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieRig,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
+import assert from "node:assert/strict";
+import { describe, test, vi } from "vitest";
+
+import { samplePlaced } from "../clearance-measuring/samplePlaced";
+import { playStated } from "../test/playStated";
+import type { IAskedPair } from "./IAskedPair";
+import type { ISolidUnit } from "./ISolidUnit";
+import { pairLaw } from "./pairLaw";
+import { placeUnits } from "./placeUnits";
+
+function makeArticulatedArmRig(id: string): IAutoMovieRig {
+  return {
+    type: "rig",
+    id,
+    materials: [{ id: "steel" }],
+    sites: [],
+    links: [
+      {
+        id: "base",
+        mass: null,
+        solids: [
+          {
+            id: "base-box",
+            material: "steel",
+            kind: "box",
+            halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        ],
+      },
+      {
+        id: "boom",
+        mass: null,
+        solids: [
+          {
+            id: "boom-box",
+            material: "steel",
+            kind: "box",
+            halfExtents: { x: 0.4, y: 0.05, z: 0.05 },
+            transform: {
+              position: { x: 0.4, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        ],
+      },
+      {
+        id: "stick",
+        mass: null,
+        solids: [
+          {
+            id: "stick-box",
+            material: "steel",
+            kind: "box",
+            halfExtents: { x: 0.3, y: 0.04, z: 0.04 },
+            transform: {
+              position: { x: 0.3, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        ],
+      },
+      {
+        id: "tip",
+        mass: null,
+        solids: [
+          {
+            id: "tip-box",
+            material: "steel",
+            kind: "box",
+            halfExtents: { x: 0.15, y: 0.05, z: 0.05 },
+            transform: {
+              position: { x: 0.2, y: 0.05, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        ],
+      },
+    ],
+    joints: [
+      {
+        id: "shoulder",
+        parent: "base",
+        child: "boom",
+        frame: {
+          position: { x: 0, y: 0.2, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        motion: {
+          type: "axes",
+          axes: [
+            { id: "yaw", motion: "turn", direction: { x: 0, y: 1, z: 0 }, rest: 0 },
+          ],
+        },
+      },
+      {
+        id: "elbow",
+        parent: "boom",
+        child: "stick",
+        frame: {
+          position: { x: 0.8, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        motion: {
+          type: "axes",
+          axes: [
+            { id: "pitch", motion: "turn", direction: { x: 0, y: 0, z: 1 }, rest: 0 },
+            { id: "extend", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: 0 },
+          ],
+        },
+      },
+      {
+        id: "wrist",
+        parent: "stick",
+        child: "tip",
+        frame: {
+          position: { x: 0.6, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        motion: {
+          type: "axes",
+          axes: [
+            { id: "pitch", motion: "turn", direction: { x: 0, y: 0, z: 1 }, rest: 0 },
+          ],
+        },
+      },
+    ],
+  };
+}
+
+function makeSimpleBoxRig(id: string, half: number = 0.08): IAutoMovieRig {
+  return {
+    type: "rig",
+    id,
+    materials: [{ id: "steel" }],
+    sites: [],
+    links: [
+      {
+        id: "root",
+        mass: null,
+        solids: [
+          {
+            id: "box",
+            material: "steel",
+            kind: "box",
+            halfExtents: { x: half, y: half, z: half },
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function unitsOf(motion: IAutoMovieStagedMotion): readonly ISolidUnit[] {
+  const out: ISolidUnit[] = [];
+  for (let body: number = 0; body < motion.bodies.length; ++body) {
+    const rig = motion.bodies[body]!.rig;
+    for (let link: number = 0; link < rig.links.length; ++link) {
+      const solids = rig.rig.links.find((l) => l.id === rig.links[link]!.id)!.solids;
+      if (solids.length === 0) continue;
+      out.push({
+        body,
+        link,
+        numbers: solids.map((_, idx) => idx),
+        solids,
+      });
+    }
+  }
+  return out;
+}
+
+/** Max empirical world-space speed over all 8 box corners of a unit across `[from, to]`. */
+function denseCornerMaxSpeed(
+  placed: ReturnType<typeof placeUnits>,
+  unit: number,
+  center: readonly [number, number, number],
+  half: readonly [number, number, number],
+  from: number,
+  to: number,
+  samples: number = 240,
+): number {
+  const slot: number = placed.slots[unit]!;
+  const placesA: Float64Array = new Float64Array(
+    7 * placed.bodies.links.length,
+  );
+  const placesB: Float64Array = new Float64Array(
+    7 * placed.bodies.links.length,
+  );
+  const rotA: Float64Array = new Float64Array(3);
+  const rotB: Float64Array = new Float64Array(3);
+  const dt: number = (to - from) / samples;
+  let maxV: number = 0;
+  for (let i: number = 0; i < samples; ++i) {
+    const t0: number = from + i * dt;
+    const t1: number = i + 1 === samples ? to : from + (i + 1) * dt;
+    const h: number = t1 - t0;
+    placed.place(t0, placesA);
+    placed.place(t1, placesB);
+    const off: number = 7 * slot;
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1])
+        for (const sz of [-1, 1]) {
+          const lx: number = center[0] + sx * half[0];
+          const ly: number = center[1] + sy * half[1];
+          const lz: number = center[2] + sz * half[2];
+          AutoMovieGeometryRotationVectorOperations.turnVector(
+            placesA,
+            off + 3,
+            lx,
+            ly,
+            lz,
+            rotA,
+            0,
+          );
+          AutoMovieGeometryRotationVectorOperations.turnVector(
+            placesB,
+            off + 3,
+            lx,
+            ly,
+            lz,
+            rotB,
+            0,
+          );
+          const dx: number =
+            placesB[off]! + rotB[0]! - (placesA[off]! + rotA[0]!);
+          const dy: number =
+            placesB[off + 1]! + rotB[1]! - (placesA[off + 1]! + rotA[1]!);
+          const dz: number =
+            placesB[off + 2]! + rotB[2]! - (placesA[off + 2]! + rotA[2]!);
+          const v: number = Math.sqrt(dx * dx + dy * dy + dz * dz) / h;
+          if (v > maxV) maxV = v;
+        }
+  }
+  return maxV;
+}
+
+describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
+  test("articulated chain with turn+slide joints and carried payload yields finite conservative speed bounds", (): void => {
+    const armRig: IAutoMovieRig = makeArticulatedArmRig("arm");
+    const boxRig: IAutoMovieRig = makeSimpleBoxRig("payload", 0.08);
+    const holdRel: IAutoMovieStagingStatement = {
+      type: "relation",
+      id: "hold-payload",
+      during: {
+        type: "interval",
+        from: { type: "instant", id: "start" },
+        to: null,
+      },
+      a: { type: "body", body: "arm" },
+      b: { type: "body", body: "payload" },
+    };
+    const played = playStated({
+      end: 1,
+      bodies: [
+        {
+          id: "arm",
+          rig: armRig,
+          place: [[0, 0.4, 0.2], 0, [0, -0.2]],
+          values: {
+            "shoulder.yaw": [0, 90, -20],
+            "elbow.pitch": [10, 60],
+            "elbow.extend": [0.3, 0.5],
+            "wrist.pitch": [0, -120],
+          },
+        },
+        {
+          id: "payload",
+          rig: boxRig,
+          place: [0.35, 0.05, 0],
+          by: { relation: "hold-payload", body: "arm", link: 3 },
+        },
+      ],
+      statements: [holdRel],
+    });
+    const units: readonly ISolidUnit[] = unitsOf(played.motion);
+    const placed = placeUnits(played.motion, units, { start: 0, end: 1 });
+    assert.ok(placed.maxSpeed !== undefined);
+
+    // Units 0..3 are base, boom, stick, tip; unit 4 is carried payload.
+    const specs: readonly {
+      readonly unit: number;
+      readonly center: readonly [number, number, number];
+      readonly half: readonly [number, number, number];
+    }[] = [
+      { unit: 1, center: [0.4, 0, 0], half: [0.4, 0.05, 0.05] },
+      { unit: 2, center: [0.3, 0, 0], half: [0.3, 0.04, 0.04] },
+      { unit: 3, center: [0.2, 0.05, 0], half: [0.15, 0.05, 0.05] },
+      { unit: 4, center: [0, 0, 0], half: [0.08, 0.08, 0.08] },
+    ];
+    for (const [from, to] of [
+      [0, 1],
+      [0, 0.25],
+      [0.25, 0.75],
+      [0.75, 1],
+    ] as const) {
+      for (const { unit, center, half } of specs) {
+        const bound: number = placed.maxSpeed(unit, from, to);
+        assert.ok(
+          bound > 0 && bound < Infinity,
+          `unit ${unit} on [${from}, ${to}]: expected finite positive bound, got ${bound}`,
+        );
+        const empirical: number = denseCornerMaxSpeed(
+          placed,
+          unit,
+          center,
+          half,
+          from,
+          to,
+        );
+        assert.ok(
+          bound >= empirical,
+          `unit ${unit} on [${from}, ${to}]: bound ${bound} < empirical ${empirical}`,
+        );
+      }
+    }
+  });
+
+  test("stationary articulated chain returns 0; jump inside span returns Infinity while smooth halves stay finite", (): void => {
+    const armRig: IAutoMovieRig = makeArticulatedArmRig("arm");
+    const stillPlayed = playStated({
+      end: 1,
+      bodies: [{ id: "arm", rig: armRig }],
+      statements: [],
+    });
+    const stillPlaced = placeUnits(
+      stillPlayed.motion,
+      unitsOf(stillPlayed.motion),
+      { start: 0, end: 1 },
+    );
+    assert.equal(stillPlaced.maxSpeed!(3, 0, 1), 0);
+
+    // Piecewise curve with an instantaneous discontinuity at t = 0.5 s.
+    const jumpCurve: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 0.5, 1),
+      coefficients: Float64Array.of(
+        0, 40, 0, 0,
+        90, 40, 0, 0,
+      ),
+    };
+    const basePlayed = playStated({
+      end: 1,
+      bodies: [
+        {
+          id: "arm",
+          rig: armRig,
+          values: { "shoulder.yaw": [0, 40] },
+        },
+      ],
+      statements: [],
+    });
+    const curveIdx: number = basePlayed.motion.bodies[0]!.coordinates[0]!;
+    const jumpedCurves: IAutoMovieStagedCurve[] = [...basePlayed.motion.curves];
+    jumpedCurves[curveIdx] = jumpCurve;
+    const jumpedMotion: IAutoMovieStagedMotion = {
+      ...basePlayed.motion,
+      curves: jumpedCurves,
+    };
+    const jumpedPlaced = placeUnits(jumpedMotion, unitsOf(jumpedMotion), {
+      start: 0,
+      end: 1,
+    });
+    assert.equal(jumpedPlaced.maxSpeed!(3, 0, 1), Infinity);
+    const leftBound: number = jumpedPlaced.maxSpeed!(3, 0, 0.5);
+    const rightBound: number = jumpedPlaced.maxSpeed!(3, 0.5, 1);
+    assert.ok(
+      leftBound > 0 && leftBound < Infinity,
+      `expected finite positive leftBound, got ${leftBound} (right=${rightBound})`,
+    );
+    assert.ok(
+      rightBound > 0 && rightBound < Infinity,
+      `expected finite positive rightBound, got ${rightBound}`,
+    );
+  });
+
+  test("samplePlaced with finite articulated maxSpeed catches between-frame breach and skips frames when far apart", (): void => {
+    const armRig: IAutoMovieRig = makeArticulatedArmRig("arm");
+    const postRig: IAutoMovieRig = makeSimpleBoxRig("post", 0.08);
+    // Tip starts at ~x = 1.6 m. Swing shoulder fast from -20° through 0° (at t = 1/48 s, halfway between 24fps frames) to +20°.
+    // Over [0, 1/24]: yaw(t) = -20 + 960 * t -> yaw(0) = -20°, yaw(1/48) = 0°, yaw(1/24) = +20°.
+    // At yaw = 0°, tip box center is at (1.6, 0.25, 0), half x=0.15, z=0.05; post at (1.6, 0.25, 0) collides at t=1/48!
+    // At t = 0 and t = 1/24 (yaw = ±20°), tip z ≈ ±1.6 * sin(20°) ≈ ±0.55 m — well clear of post at z = 0!
+    const played = playStated({
+      end: 1 / 24,
+      bodies: [
+        {
+          id: "arm",
+          rig: armRig,
+          values: {
+            "shoulder.yaw": [-20, 960],
+          },
+        },
+        {
+          id: "post",
+          rig: postRig,
+          place: [1.6, 0.25, 0],
+        },
+      ],
+      statements: [],
+    });
+    const units: readonly ISolidUnit[] = unitsOf(played.motion);
+    const placed = placeUnits(played.motion, units, { start: 0, end: 1 / 24 });
+    const tipUnit: number = 3;
+    const postUnit: number = 4;
+    const asked: readonly IAskedPair[] = [
+      {
+        a: tipUnit,
+        b: postUnit,
+        law: {
+          type: "clear",
+          isFirstInside: false,
+          gap: 0.05,
+          slack: 0.001,
+          statement: -1,
+          away: true,
+          yields: null,
+        },
+      },
+    ];
+    const [sampled] = samplePlaced(
+      placed,
+      asked,
+      ({ law }) => law.gap,
+      { start: 0, end: 1 / 24 },
+    );
+    assert.ok(sampled !== undefined);
+    assert.equal(sampled.missing, null);
+    let minDist: number = Infinity;
+    for (let i: number = 0; i < sampled.distances.length; ++i)
+      if (sampled.distances[i]! < minDist) minDist = sampled.distances[i]!;
+    assert.ok(
+      minDist < 0.05 - 0.001,
+      `expected between-frame articulated breach (< 0.049 m), got minDist=${minDist}, distances=[${Array.from(sampled.distances).join(",")}], seconds=[${sampled.seconds.join(",")}]`,
+    );
+
+    // Now place obstacle far away (x = 8 m) over 2 seconds: conservative advancement must use far fewer narrowphase calls than 48 film frames.
+    const farPlayed = playStated({
+      end: 2,
+      bodies: [
+        {
+          id: "arm",
+          rig: armRig,
+          values: { "shoulder.yaw": [0, 30] },
+        },
+        {
+          id: "post",
+          rig: postRig,
+          place: [8, 0.25, 0],
+        },
+      ],
+      statements: [],
+    });
+    const farPlaced = placeUnits(farPlayed.motion, unitsOf(farPlayed.motion), {
+      start: 0,
+      end: 2,
+    });
+    let reads: number = 0;
+    const origRead = AutoMoviePhysicsClearanceReading.read.bind(
+      AutoMoviePhysicsClearanceReading,
+    );
+    const spy = vi
+      .spyOn(AutoMoviePhysicsClearanceReading, "read")
+      .mockImplementation((args) => {
+        ++reads;
+        return origRead(args);
+      });
+    try {
+      const [farSampled] = samplePlaced(
+        farPlaced,
+        asked,
+        ({ law }) => law.gap,
+        { start: 0, end: 2 },
+      );
+      assert.ok(farSampled !== undefined);
+      assert.equal(farSampled.missing, null);
+      assert.ok(
+        reads <= 8,
+        `expected conservative advancement over 2s clear articulated sweep to take <= 8 reads (not 48+ frames), got ${reads}`,
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("pairLaw does not fabricate solid constraint from touch when clearance is null and no rig rule exists", (): void => {
+    const rigA: IAutoMovieRig = makeSimpleBoxRig("a", 0.1);
+    const rigB: IAutoMovieRig = makeSimpleBoxRig("b", 0.1);
+    const played = playStated({
+      end: 1,
+      clearance: null,
+      bodies: [
+        { id: "a", rig: rigA, place: [0, 0, 0] },
+        { id: "b", rig: rigB, place: [0.5, 0, 0] },
+      ],
+      statements: [],
+    });
+    const units: readonly ISolidUnit[] = unitsOf(played.motion);
+    const crossLaw = pairLaw(
+      {
+        staging: played.staging,
+        second: 0.5,
+        rigs: [[], []],
+        meetings: [],
+        touches: [
+          {
+            by: "relation",
+            a: [{ body: 0, link: 0 }],
+            b: [{ body: 1, link: 0 }],
+            depth: 0.01,
+            interval: { start: 0, end: 1 },
+            core: { start: 0, end: 1 },
+          },
+        ],
+      },
+      units[0]!,
+      units[1]!,
+    );
+    assert.equal(crossLaw, "clearance");
+  });
+});
