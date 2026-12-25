@@ -7,4 +7,5 @@ export function disposeViewerTransport(state: IViewerTransportState): void {
   state.disposed = true;
   state.listeners.clear();
   stopViewerTransport(state);
+  state.options.audio?.dispose?.();
 }

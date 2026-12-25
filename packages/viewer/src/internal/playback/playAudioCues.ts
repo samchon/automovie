@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
@@ -6,6 +7,7 @@ import { planAudioPlayback } from "./planAudioPlayback";
 /** Start the admitted cue plan through the borrowed audio context. */
 export function playAudioCues(
   request: AutoMovieViewerAudio.IPlayCuesRequest,
+  sharedCompiler?: AutoMovieCompiler,
 ): ReturnType<typeof AutoMovieViewerAudio.playCues> {
   const { context, decoded, cues, clock } = request;
   const assets: IAutoMovieCompilerFilm.IAsset[] = Object.entries(decoded).map(
@@ -15,11 +17,14 @@ export function playAudioCues(
       duration: source.buffer.duration,
     }),
   );
-  const plan: ReturnType<typeof planAudioPlayback> = planAudioPlayback({
-    cues,
-    clock,
-    assets,
-  });
+  const plan: ReturnType<typeof planAudioPlayback> = planAudioPlayback(
+    {
+      cues,
+      clock,
+      assets,
+    },
+    sharedCompiler,
+  );
   if (plan.success) return { ...plan, value: startSources(plan.value) };
   const starts: readonly AutoMovieViewerAudio.IStart[] | null = plan.value;
   return { ...plan, value: starts === null ? null : startSources(starts) };

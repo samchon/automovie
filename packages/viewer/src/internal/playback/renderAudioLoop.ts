@@ -1,3 +1,5 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
+
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
 import { playAudioCues } from "./playAudioCues";
@@ -19,18 +21,21 @@ export async function renderAudioLoop(
     props.sampleRate,
   );
   if (cues.length !== 0) {
-    const playing: ReturnType<typeof playAudioCues> = playAudioCues({
-      ...{ context, decoded, cues },
-      clock: {
-        clock: cues[0]!.clock,
-        interval: [loop.start, loop.end],
-        second: loop.start,
-        grid: null,
-        rate,
-        mode: "once",
-        playing: true,
+    const playing: ReturnType<typeof playAudioCues> = playAudioCues(
+      {
+        ...{ context, decoded, cues },
+        clock: {
+          clock: cues[0]!.clock,
+          interval: [loop.start, loop.end],
+          second: loop.start,
+          grid: null,
+          rate,
+          mode: "once",
+          playing: true,
+        },
       },
-    });
+      props.compiler,
+    );
     if (!playing.success) props.report?.(playing.errors);
   }
   return context.startRendering();
@@ -48,4 +53,7 @@ interface IRenderAudioLoopProps extends Pick<
 
   /** Samples per second of the playing context. */
   readonly sampleRate: number;
+
+  /** Optional compiler session owned by the caller. */
+  readonly compiler?: AutoMovieCompiler;
 }

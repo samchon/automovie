@@ -6,8 +6,10 @@ import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 /** Retain all per-cue findings alongside the playable starts in source order. */
 export function planAudioPlayback(
   request: AutoMovieViewerAudio.IPlanPlaybackRequest,
+  sharedCompiler?: AutoMovieCompiler,
 ): ReturnType<typeof AutoMovieViewerAudio.planPlayback> {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler =
+    sharedCompiler ?? new AutoMovieCompiler();
   try {
     const plan: ReturnType<IAutoMovieCompilerFilm["audioStarts"]> =
       compiler.film.audioStarts(request.clock, request.cues, request.assets);
@@ -31,6 +33,6 @@ export function planAudioPlayback(
           warnings,
         };
   } finally {
-    compiler.close();
+    if (sharedCompiler === undefined) compiler.close();
   }
 }

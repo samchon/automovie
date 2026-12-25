@@ -128,4 +128,55 @@ describe("createAudioSource", (): void => {
     assert.equal(device.sources.length, 1);
     assert.deepEqual(paths, ["$input.cues[1]"]);
   });
+
+  test("loops a single unity-gain center-panned cue natively without OfflineAudioContext", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    device.currentTime = 5;
+    const audio = open(device, [{ ...cue, start: 0 }]);
+    await audio.play(1.25, 1, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 0);
+    const [source] = device.sources;
+    assert.deepEqual(
+      [source!.loop, source!.loopStart, source!.loopEnd, source!.start],
+      [true, 0.5, 3.5, [5, 1.25]],
+    );
+    audio.pause();
+    await audio.play(2, 1, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 0);
+    assert.equal(device.sources.length, 2);
+    audio.dispose();
+  });
+
+  test("reuses the rendered loop buffer across seeks and pauses until bounds or rate change", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const audio = open(device);
+    await audio.play(2, 2, { start: 0.5, end: 3.5 });
+    audio.pause();
+    await audio.play(1.5, 2, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 1);
+    assert.equal(device.sources.length, 2);
+    await audio.play(1.5, 1.5, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 2);
+    audio.dispose();
+  });
 });

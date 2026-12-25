@@ -216,7 +216,7 @@ export function mountInspectorScene(
   let reportedAlone: string | null = null;
   let reportedSampling: boolean = false;
   let reportedPrecision: string | undefined;
-  let reportedPictures: string | undefined;
+  let reportedPictures: IAutoMovieViewerInspectorScene.IPictures | undefined;
 
   // The instance arrives later; one that arrives after dispose is released at once.
   props.subject
@@ -327,6 +327,7 @@ export function mountInspectorScene(
         });
       }
       held.push((): void => inspection.restore());
+      const firstPass: string = chooseInspectorPass(instance, applied);
       live = {
         instance,
         renderer,
@@ -340,7 +341,9 @@ export function mountInspectorScene(
         stages,
         cameras: [],
         inspection,
-        inspected: chooseInspectorPass(instance, applied),
+        inspected: firstPass,
+        basePass: firstPass,
+        passShade: undefined,
         applied,
         readMarks: AutoMovieRenderDraw.prepareInspectionMarks(
           instance,
@@ -630,7 +633,7 @@ export function mountInspectorScene(
             writeInspectorInspection(now.applied)) ||
         AutoMovieRenderDraw.disturbsPlacedSteps(
           now.instance,
-          now.inspection.effects,
+          inspectionEffects(now),
         )
       )
         lift(now);
@@ -659,7 +662,7 @@ export function mountInspectorScene(
           compositor: now.compositor,
           seconds: snapshot.seconds,
           lift: (): void => {
-            if (now.inspection.effects !== 0) lift(now);
+            if (inspectionEffects(now) !== 0) lift(now);
           },
           // Moments are averaged in the film's own picture only, as a capture does.
           ...(coarse !== null &&
@@ -806,6 +809,7 @@ export function mountInspectorScene(
         } else {
           now.applied = next;
           now.inspection.update(now.readMarks?.(snapshot.seconds));
+          now.passShade?.update();
         }
         if (next.inspection.trail.length !== 0) {
           now.ahead = next;
@@ -840,7 +844,17 @@ export function mountInspectorScene(
         : pickPoints(now, snapshot, cameras, trailMarks);
       const legends: (readonly IAutoMovieInspectionLegendEntry[])[] = [];
       const costs: (readonly IAutoMovieRenderCost[])[] = [];
-      for (const pass of new Set(cells.map((cell) => cell.pass)))
+      const distinctPasses: string[] = [
+        ...new Set(cells.map((cell) => cell.pass)),
+      ];
+      if (now.inspected !== undefined) {
+        const currentIndex: number = distinctPasses.indexOf(now.inspected);
+        if (currentIndex > 0) {
+          distinctPasses.splice(currentIndex, 1);
+          distinctPasses.unshift(now.inspected);
+        }
+      }
+      for (const pass of distinctPasses)
         for (const cell of cells)
           if (cell.pass === pass)
             attempt(now, cell, (): void => {
@@ -1019,8 +1033,10 @@ export function mountInspectorScene(
   }
 
   /**
-   * Put the applied inspection in force in a pass. A capture draws each pass as
-   * a request of its own, so another pass applies the whole inspection again.
+   * Put the applied inspection in force in a pass. When the active request has
+   * no colour overrides, section plane, or pass surface palette, keep the static
+   * `"beauty"` base inspection (paths, anchors, isolation, marks) intact and
+   * swap only the pass shade handle.
    */
   function showPass(
     now: IInspectorLive,
@@ -1037,8 +1053,44 @@ export function mountInspectorScene(
       pass,
     );
     if (refusal !== null) throw new Error(refusal);
+    if (canSwapPass(now, pass)) {
+      clearPassShade(now);
+      if (now.basePass !== "beauty") {
+        now.inspection.restore();
+        now.inspected = undefined;
+        now.basePass = undefined;
+        const marks: readonly IAutoMovieMark[] | undefined =
+          now.readMarks?.(seconds);
+        now.inspection = inspectInspectorRequest({
+          instance: now.instance,
+          renderer: now.renderer,
+          request: now.applied,
+          pass: "beauty",
+          marks:
+            trailMarks === undefined
+              ? marks
+              : [...(marks ?? []), ...trailMarks],
+        });
+        now.basePass = "beauty";
+      }
+      if (pass !== "beauty") {
+        const shade: AutoMovieRenderInspection.IApplyShadeResult =
+          AutoMovieRenderInspection.applyShade({
+            scene: now.instance.scene,
+            shade: pass,
+            settings: now.applied.inspection.settings[pass],
+            passes: now.instance.passes,
+          });
+        shade.update();
+        now.passShade = shade;
+      }
+      now.inspected = pass;
+      return;
+    }
+    clearPassShade(now);
     now.inspection.restore();
     now.inspected = undefined;
+    now.basePass = undefined;
     const marks: readonly IAutoMovieMark[] | undefined =
       now.readMarks?.(seconds);
     now.inspection = inspectInspectorRequest({
@@ -1049,7 +1101,36 @@ export function mountInspectorScene(
       marks:
         trailMarks === undefined ? marks : [...(marks ?? []), ...trailMarks],
     });
+    now.basePass = pass;
     now.inspected = pass;
+  }
+
+  /** Whether a pass switch can swap only its shade handle on top of a `"beauty"` base inspection. */
+  function canSwapPass(now: IInspectorLive, pass: string): boolean {
+    if (
+      now.applied.inspection.color.length !== 0 ||
+      now.applied.inspection.section !== null
+    )
+      return false;
+    const target: IAutoMovieRenderPass | undefined = findInspectorPass(
+      now.instance,
+      pass,
+    );
+    return target !== undefined && (target.surfaces?.length ?? 0) === 0;
+  }
+
+  /** Restore any lightweight pass shade layered on top of the base inspection. */
+  function clearPassShade(now: IInspectorLive): void {
+    const active: AutoMovieRenderInspection.IApplyShadeResult | undefined =
+      now.passShade;
+    if (active === undefined) return;
+    now.passShade = undefined;
+    active.restore();
+  }
+
+  /** Combined scene effects of the base inspection and any layered pass shade. */
+  function inspectionEffects(now: IInspectorLive): number {
+    return now.inspection.effects | (now.passShade?.effects ?? 0);
   }
 
   /**
@@ -1146,7 +1227,7 @@ export function mountInspectorScene(
     if (snapshot.playing || points.length === 0)
       return reportedPicks ? [] : null;
     if (
-      (now.inspection.effects & AutoMovieRenderInspectionEffect.APPEARANCE) !==
+      (inspectionEffects(now) & AutoMovieRenderInspectionEffect.APPEARANCE) !==
       0
     )
       lift(now);
@@ -1172,28 +1253,52 @@ export function mountInspectorScene(
 
   /** Put the scene back as placed until an inspection is installed again. */
   function lift(now: IInspectorLive): void {
+    clearPassShade(now);
     now.inspection.restore();
     now.inspected = undefined;
+    now.basePass = undefined;
     now.lifted = true;
   }
 
   /** Tell where the pictures lie and which could not be drawn, once per change. */
   function tellPictures(now: IInspectorLive): void {
     const { css }: NonNullable<IInspectorLive["drawing"]> = now.drawing!;
+    if (
+      reportedPictures !== undefined &&
+      reportedPictures.missing === now.missing &&
+      reportedPictures.pictures.length === now.cells.length &&
+      now.cells.every((cell: IInspectorCell, index: number): boolean => {
+        const prior: IAutoMovieViewerInspectorScene.IPictures["pictures"][number] =
+          reportedPictures!.pictures[index]!;
+        const priorUndrawn: readonly string[] = prior.undrawn ?? [];
+        return (
+          prior.view === cell.view &&
+          prior.pass === cell.pass &&
+          prior.left === cell.left &&
+          prior.top === cell.top &&
+          prior.width === css.width &&
+          prior.height === css.height &&
+          prior.error === cell.error &&
+          priorUndrawn.length === cell.undrawn.length &&
+          priorUndrawn.every(
+            (item: string, k: number): boolean => item === cell.undrawn[k],
+          )
+        );
+      })
+    )
+      return;
     const told: IAutoMovieViewerInspectorScene.IPictures = {
       pictures: now.cells.map(
         ({ view, pass, left, top, error, undrawn }: IInspectorCell) => ({
           ...{ view, pass, left, top },
           ...{ width: css.width, height: css.height },
           error,
-          ...(undrawn.length === 0 ? {} : { undrawn }),
+          ...(undrawn.length === 0 ? {} : { undrawn: [...undrawn] }),
         }),
       ),
       missing: now.missing,
     };
-    const text: string = JSON.stringify(told);
-    if (text === reportedPictures) return;
-    reportedPictures = text;
+    reportedPictures = told;
     report.pictures?.(told);
   }
 
@@ -1282,6 +1387,7 @@ export function mountInspectorScene(
     seconds: number,
     trailMarks?: ReturnType<typeof AutoMovieRenderInspection.markTrails>,
   ): boolean {
+    clearPassShade(now);
     const accepted: boolean = installInspectorRequest({
       ...{ now, request, seconds },
       reportMarkFindings: recordMarkFindings,
@@ -1312,10 +1418,12 @@ export function mountInspectorScene(
       },
     });
     now.lifted = false;
-    now.inspected = chooseInspectorPass(
+    const chosen: string = chooseInspectorPass(
       now.instance,
       accepted ? request : now.applied,
     );
+    now.basePass = chosen;
+    now.inspected = chosen;
     return accepted;
   }
 
@@ -1398,6 +1506,7 @@ export function mountInspectorScene(
           now.frame = undefined;
         },
         (): void => sound?.dispose(),
+        (): void => clearPassShade(now),
         (): void => now.inspection.restore(),
         ...now.cells.map(
           ({ transition }: IInspectorCell) =>
