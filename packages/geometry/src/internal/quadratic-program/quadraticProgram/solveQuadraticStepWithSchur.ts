@@ -23,6 +23,7 @@ export function solveQuadraticStepWithSchur(
   prepareSchur: () => IQuadraticStepSchur,
   { rhs, offset, direction }: IQuadraticStepWorkspace,
   affine?: IAutoMovieQuadraticState,
+  precomputed?: Float64Array,
 ): IAutoMovieQuadraticState | undefined {
   const n: number = data.n;
   const m: number = data.m;
@@ -30,41 +31,44 @@ export function solveQuadraticStepWithSchur(
   const contraction: number = 1 - sigma;
   const negContraction: number = -contraction;
 
-  const rx: Float64Array = reading.rx;
-  const rz: Float64Array = reading.rz;
   const stateS: Float64Array = state.s;
   const stateZ: Float64Array = state.z;
-  for (let column: number = 0; column < n; column++)
-    rhs[column] = contraction * rx[column]!;
+  let variable: Float64Array | undefined = precomputed;
+  if (variable === undefined) {
+    const rx: Float64Array = reading.rx;
+    const rz: Float64Array = reading.rz;
+    for (let column: number = 0; column < n; column++)
+      rhs[column] = contraction * rx[column]!;
 
-  if (affine === undefined) {
-    for (let row: number = 0; row < equalities; row++)
-      rhs[n + row] = offset[row]! + negContraction * rz[row]!;
-    for (let row: number = equalities; row < m; row++) {
-      const off: number = stateS[row]!;
-      offset[row] = off;
-      rhs[n + row] = off + negContraction * rz[row]!;
+    if (affine === undefined) {
+      for (let row: number = 0; row < equalities; row++)
+        rhs[n + row] = offset[row]! + negContraction * rz[row]!;
+      for (let row: number = equalities; row < m; row++) {
+        const off: number = stateS[row]!;
+        offset[row] = off;
+        rhs[n + row] = off + negContraction * rz[row]!;
+      }
+    } else {
+      const affineS: Float64Array = affine.s;
+      const affineZ: Float64Array = affine.z;
+      const negSigmaMu: number = -sigma * mu;
+      for (let row: number = 0; row < equalities; row++)
+        rhs[n + row] = offset[row]! + negContraction * rz[row]!;
+      for (let row: number = equalities; row < m; row++) {
+        const zr: number = stateZ[row]!;
+        const off: number =
+          (stateS[row]! * zr +
+            damping * affineS[row]! * affineZ[row]! +
+            negSigmaMu) /
+          zr;
+        offset[row] = off;
+        rhs[n + row] = off + negContraction * rz[row]!;
+      }
     }
-  } else {
-    const affineS: Float64Array = affine.s;
-    const affineZ: Float64Array = affine.z;
-    const negSigmaMu: number = -sigma * mu;
-    for (let row: number = 0; row < equalities; row++)
-      rhs[n + row] = offset[row]! + negContraction * rz[row]!;
-    for (let row: number = equalities; row < m; row++) {
-      const zr: number = stateZ[row]!;
-      const off: number =
-        (stateS[row]! * zr +
-          damping * affineS[row]! * affineZ[row]! +
-          negSigmaMu) /
-        zr;
-      offset[row] = off;
-      rhs[n + row] = off + negContraction * rz[row]!;
-    }
+
+    variable = solve(rhs);
+    if (variable === undefined) return undefined;
   }
-
-  const variable: Float64Array | undefined = solve(rhs);
-  if (variable === undefined) return undefined;
   let rk: number = state.tau * state.kappa - sigma * mu;
   if (affine !== undefined) rk += damping * affine.tau * affine.kappa;
   const { normalizedHessian, denominator }: IQuadraticStepSchur = prepareSchur();
