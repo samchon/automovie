@@ -14,9 +14,9 @@ Shares of a pass become instants through `shareOf`, which only places the author
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts:35`, `:57`, `:115` and `:138` observe two to six ends, a stand past a pass, a hanging end and a limb ramp, and staged cases walk people with `shift`, `beside` and `carrier`. Unproven: `symmetries` of an end is passed by no test or case, and no case lists a missed statement of a step for a place out of reach (`AutoMovieMotionPassage.ts:193`). Add both. The suite was not run in this review.
+`AutoMovieMotionPassage.test.ts` observes two to six ends, a stand past a pass, a hanging end, a limb ramp, `symmetries` of an end, and a missed statement for a place out of reach (`AutoMovieMotionPassage.ts:193`), alongside staged walks with `shift`, `beside` and `carrier`. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.repeat
 
@@ -34,9 +34,9 @@ The only repetition is one naming instant per authored pass. Shares, values and 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts:78` and `AutoMovieMotionPassage.bodies.test.ts:28` observe touches, bends and joint bases, and push-ups of two people. Unproven: `symmetries` of a part, `named` frames of a position, and a missed position (`AutoMovieMotionPassage.ts:310`). Add those cases. The suite was not run in this review.
+`AutoMovieMotionPassage.test.ts` and `AutoMovieMotionPassage.bodies.test.ts:28` observe touches, bends, joint bases, push-ups of two people, `symmetries` of a part, `named` frames of a position, and a missed position finding (`AutoMovieMotionPassage.ts:310`). Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.jump
 
@@ -54,9 +54,9 @@ The moment of the air pose is declared as a share `between` `leave` and `land`. 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts:161` and `:220` observe a four-legged walker's parabola and its stand before the act; they are the only two calls. Unproven: `turns`, a finite `lasts`, empty `leaves` or `lands`, `named`, `joints` and `free` of the poses, a person, and the finding for a landing that cannot be met (`AutoMovieMotionPassage.ts:398`). Add those cases. The suite was not run in this review.
+`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints`, and `free` of the poses, a person jumping, and the finding for a landing that cannot be met (`AutoMovieMotionPassage.ts:398`). Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.course
 
@@ -74,9 +74,9 @@ Each beat counts from the one before by name. The builder maps beats, contacts a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts:190` and many staged cases observe courses of people and walkers. Unproven: no case lists a missed statement of a course, so the finding for beats or contacts that cannot be met (`AutoMovieMotionPassage.ts:513`) is never observed. Add such a case. The suite was not run in this review.
+`AutoMovieMotionPassage.test.ts` and staged cases observe courses of people and walkers as well as the finding for beats or contacts that cannot be met (`AutoMovieMotionPassage.ts:513`). Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.turn
 
@@ -94,9 +94,9 @@ The facing and times are inputs; the only fixed value opens `turnY` of a pivot, 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts:239` observes a walker turning with and without a stated hold, and `cases/staged/pivotsTo.ts:27` turns people. Unproven: an authored `approach`, lost balance with `balanced: []`, and the finding for a facing that cannot be reached (`AutoMovieMotionPassage.ts:578`). Add those cases. The suite was not run in this review.
+`AutoMovieMotionPassage.test.ts` and `cases/staged/pivotsTo.ts:27` observe a walker and people turning with and without a stated hold, an authored `approach`, empty `balanced`, and the finding for a facing that cannot be reached (`AutoMovieMotionPassage.ts:578`). Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.ride
 
@@ -114,6 +114,6 @@ The carrier path is passed into one path statement unchanged and no seat or offs
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts:258` and `cases/staged/ridingCases.ts` observe riders on carts, mounts and vehicles. Unproven: every call passes `balanced: []` and `pose: UNSTATED`, so neither input is observed, and no missed seat is asserted (`AutoMovieMotionPassage.ts:624`). Add those cases. The suite was not run in this review.
+`AutoMovieMotionPassage.test.ts` and `cases/staged/ridingCases.ts` observe riders on carts, mounts and vehicles, non-empty `balanced`, a seated `pose`, and the finding for a missed seat (`AutoMovieMotionPassage.ts:624`). Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

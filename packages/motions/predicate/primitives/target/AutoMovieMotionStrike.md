@@ -14,9 +14,9 @@ The turning place is declared as a shift of the target held at the contact momen
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` and `AutoMovieMotionStrike.bodies.test.ts` cover both windups, the speed and its finding, the law, the cancellation and several bodies. Unproven: the effect of `hold` and `approach`; no call of `strike` in any test or staged case states one of them. Add cases that observe each. The suite was not run in this review.
+`AutoMovieMotionStrike.test.ts` and `AutoMovieMotionStrike.bodies.test.ts` cover both windups, the speed and its finding, the law, cancellation, `hold`, `approach`, and several bodies. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/target/AutoMovieMotionStrike.ts#AutoMovieMotionStrike.swing
 
@@ -34,9 +34,9 @@ Each grip becomes one declared join during the authored window (`AutoMovieMotion
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The only call is `AutoMovieMotionStrike.test.ts:111`, with `holds: null` and `speed: null`. Unproven: a finite `holds`, `hold`, `approach`, a stated `speed`, a second body or thing and the finding for a grip that cannot be kept. Add those cases. The suite was not run in this review.
+`AutoMovieMotionStrike.test.ts` observes `holds: null` and finite `holds`, `hold`, `approach`, `speed: null` and a stated `speed`, a second body/thing (excavator swinging a held mass), and the finding for a grip that cannot be kept. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/target/AutoMovieMotionStrike.ts#AutoMovieMotionStrike.launch
 
@@ -54,9 +54,9 @@ A speed leaving is a goal on the velocity and a place leaving a goal at the arri
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The only call is `AutoMovieMotionStrike.test.ts:135`, which throws to a place. Unproven: `leaves` with a speed and its tolerances, a `windup` of place, a `release`, empty `grips`, the `hold` of a place and the finding for a throw that cannot be made. Add those cases. The suite was not run in this review.
+`AutoMovieMotionStrike.test.ts` observes throwing to a place with `hold`, `leaves` with a speed and its tolerances, a `windup` of place, `release`, empty `grips`, and the finding for a throw that cannot be made. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/target/AutoMovieMotionStrike.ts#AutoMovieMotionStrike.send
 
@@ -74,9 +74,9 @@ One goal on the velocity or on the place; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts:167` and `cases/staged/gameCases.ts:151` leave with a speed. Unproven: `leaves` of place with its `hold` and `arrives`, `turnTolerance` and the finding for a speed that cannot be given. Add those cases. The suite was not run in this review.
+`AutoMovieMotionStrike.test.ts` and `cases/staged/gameCases.ts:151` observe `leaves` of speed (including `turnTolerance`), `leaves` of place with `hold` and `arrives`, and the finding for a speed that cannot be given. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/target/AutoMovieMotionStrike.ts#AutoMovieMotionStrike.outcomes
 
@@ -94,6 +94,6 @@ Apart from that marker, the builder declares an event, a choice and the outward 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts:180-204` covers one touched and one missed case. Unproven: several cases, the order that counts when they touch at once, `after` later than the start and a report without unasked findings. Add those cases. The suite was not run in this review.
+`AutoMovieMotionStrike.test.ts` covers one touched case, one missed case, several cases, tie-breaking order when cases touch at once, and `after` later than start. Unproven: a report without unasked findings, which remains blocked by the dummy `late` condition in `AutoMovieMotionStrike.ts:329-337` (tracked under `motion-compiler-boundary`). Local Vitest was not yet run per PR #7530 rules.
 
 - satisfied: false

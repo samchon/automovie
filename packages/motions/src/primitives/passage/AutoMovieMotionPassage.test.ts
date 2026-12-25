@@ -1,13 +1,16 @@
-import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
+import { placePerson } from "../../internal/test/staging/placePerson";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
@@ -276,5 +279,249 @@ describe("A body that goes from place to place", (): void => {
       const { x, y, z } = played.frame("cart", null, second).position;
       assertNear(distanceOf(played.frame("rider", null, second).position, { x, y: y + 0.3, z }), 0, `rider at ${second}`);
     }
+  });
+
+  test("steps covers end symmetries and reports a place out of reach", (): void => {
+    const twinRig: IAutoMovieRig = {
+      type: "rig", id: "twinSlide",
+      links: [
+        { id: "base", mass: null, solids: [] },
+        { id: "leftFoot", mass: { mass: 0.2, centre: ORIGIN, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN }, solids: [] },
+        { id: "rightFoot", mass: { mass: 0.2, centre: ORIGIN, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN }, solids: [] },
+      ],
+      joints: [
+        { id: "left", parent: "base", child: "leftFoot", frame: { position: { x: -0.1, y: 0.1, z: 0 }, rotation: STILL }, motion: { type: "axes", axes: [{ id: "down", motion: "slide", direction: { x: 0, y: -1, z: 0 }, range: { least: 0, most: 0.2 }, rest: 0 }] } },
+        { id: "right", parent: "base", child: "rightFoot", frame: { position: { x: 0.1, y: 0.1, z: 0 }, rotation: STILL }, motion: { type: "axes", axes: [{ id: "down", motion: "slide", direction: { x: 0, y: -1, z: 0 }, range: { least: 0, most: 0.2 }, rest: 0 }] } },
+      ],
+      sites: [
+        { id: "leftTip", surface: { type: "point" }, on: { type: "link", id: "leftFoot", frame: { position: ORIGIN, rotation: STILL } } },
+        { id: "rightTip", surface: { type: "point" }, on: { type: "link", id: "rightFoot", frame: { position: ORIGIN, rotation: STILL } } },
+      ],
+      symmetries: [{
+        id: "mirror",
+        map: { type: "mirror", point: ORIGIN, normal: { x: 1, y: 0, z: 0 } },
+        parts: [{ from: "leftFoot", to: "rightFoot" }, { from: "rightFoot", to: "leftFoot" }, { from: "left", to: "right" }, { from: "right", to: "left" }, { from: "leftTip", to: "rightTip" }, { from: "rightTip", to: "leftTip" }],
+        values: [],
+      }],
+    };
+    const stand = {
+      a: spot(-0.1, 0), b: onPart("twin", "leftTip"), from: 0.2, to: 0.4,
+      begin: { over: 0, clear: 0.02 }, end: { over: 0, clear: 0.02 },
+      hold: { turnX: { type: "open" as const }, turnY: { type: "open" as const }, turnZ: { type: "open" as const } },
+    };
+    const mirrored = playActs({
+      seconds: 2.2,
+      bodies: [ground, { id: "twin", rig: twinRig, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } }],
+      statements: [AutoMovieMotionPassage.steps({
+        id: "taps", from: STAGE_START, period: { least: 1, most: 1 }, count: 2, balanced: [], shift: null, beside: [], carrier: null,
+        ends: [
+          { id: "left", phase: 0, limb: null, hangs: true, contacts: [stand] },
+          { id: "right", phase: 0.5, symmetries: [{ body: "twin", symmetry: "mirror" }], limb: null, hangs: true, contacts: [stand] },
+        ],
+      })],
+    });
+    assertNear(mirrored.frame("twin", "leftTip", 0.3).position.y, 0, "left tip touches at 0.3");
+    assertNear(mirrored.frame("twin", "rightTip", 0.8).position.y, 0, "mirrored right tip touches at 0.8");
+
+    const missed = drawActs({
+      seconds: 1.5, bodies: [ground, placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
+      statements: [AutoMovieMotionPassage.steps({
+        id: "farStep", from: STAGE_START, period: { least: 1, most: 1 }, count: 1, balanced: [], shift: null, beside: [], carrier: null,
+        ends: [{
+          id: "tip", phase: 0, limb: null, hangs: true,
+          contacts: [{ a: spot(0, 3), b: onPart("arm", "tip"), from: 0.3, to: 0.6, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+        }],
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "out-of-reach step must report a finding");
+  });
+
+  test("repeat covers part symmetries, named frames of a position, and missed position finding", (): void => {
+    const twinRig: IAutoMovieRig = {
+      type: "rig", id: "twinTurn",
+      links: [
+        { id: "base", mass: null, solids: [] },
+        { id: "leftBar", mass: { mass: 0.2, centre: ORIGIN, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN }, solids: [] },
+        { id: "rightBar", mass: { mass: 0.2, centre: ORIGIN, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN }, solids: [] },
+      ],
+      joints: [
+        { id: "left", parent: "base", child: "leftBar", frame: { position: ORIGIN, rotation: STILL }, motion: { type: "axes", axes: [{ id: "a", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] } },
+        { id: "right", parent: "base", child: "rightBar", frame: { position: ORIGIN, rotation: STILL }, motion: { type: "axes", axes: [{ id: "a", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] } },
+      ],
+      symmetries: [{
+        id: "mirror",
+        map: { type: "mirror", point: ORIGIN, normal: { x: 1, y: 0, z: 0 } },
+        parts: [{ from: "left", to: "right" }, { from: "right", to: "left" }],
+        values: [{ coordinate: { of: "left" }, factor: -1, offset: 0 }, { coordinate: { of: "right" }, factor: -1, offset: 0 }],
+      }],
+    };
+    const played = playActs({
+      seconds: 2.2,
+      bodies: [
+        { id: "twin", rig: twinRig, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
+        placeReacher({ id: "arm", length: 0.5, at: { x: 2, y: 0, z: 0 } }),
+      ],
+      statements: [AutoMovieMotionPassage.repeat({
+        id: "cycles", from: STAGE_START, period: { least: 1, most: 1 }, count: 2,
+        parts: [
+          {
+            id: "left", phase: 0, contacts: [], joints: [],
+            positions: [{ name: "leftOut", share: 0.5, root: null, named: [{ frame: onPart("arm", "tip"), in: { type: "world" }, place: { x: 2, y: 0.7, z: 0.65 }, spread: { distance: 0.01, angle: 1 } }], bends: [{ coordinate: { body: "twin", of: "left" }, value: 25 }] }],
+          },
+          {
+            id: "right", phase: 0.5, symmetries: [{ body: "twin", symmetry: "mirror" }], contacts: [], joints: [],
+            positions: [{ name: "rightOut", share: 0.5, root: null, named: [], bends: [{ coordinate: { body: "twin", of: "left" }, value: 25 }] }],
+          },
+        ],
+      })],
+    });
+    assertNear(played.value("twin", "left", 0.5), 25, "left bend at 0.5", 0.6);
+    assertNear(played.value("twin", "right", 1), -25, "mirrored right bend at 1", 0.6);
+    assertNear(distanceOf(played.frame("arm", "tip", 0.5).position, { x: 2, y: 0.7, z: 0.65 }), 0, "named frame met at 0.5", 0.012);
+
+    const missed = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
+      statements: [AutoMovieMotionPassage.repeat({
+        id: "impossible", from: STAGE_START, period: { least: 1, most: 1 }, count: 1,
+        parts: [{
+          id: "reach", phase: 0, contacts: [], joints: [],
+          positions: [{ name: "far", share: 0.5, root: null, named: [{ frame: onPart("arm", "tip"), in: { type: "world" }, place: { x: 0, y: 0.7, z: 3 }, spread: { distance: 0.01, angle: 1 } }], bends: [] }],
+        }],
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "missed repeat position must report a finding");
+  });
+
+  test("jump covers turns, finite lasts, empty leaves/lands, named/joints/free poses, person, and missed landing finding", (): void => {
+    const hips: readonly IAutoMovieVector3[] = walkerHips(4);
+    const feet = (z: number) => hips.map((hip, leg) => ({ a: spot(hip.x, hip.z + z), b: onPart("walker", `foot${leg}`) }));
+    const [first, ...others] = feet(0);
+    assert.ok(first);
+    const spun = playActs({
+      seconds: 2, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [
+        AutoMovieMotionContact.bear({ id: "holds", from: STAGE_START, ends: [first, ...others], lasts: { type: "instant", id: "jumps/leave" }, balanced: [], pose: UNSTATED }),
+        AutoMovieMotionPassage.jump({
+          id: "jumps", from: STAGE_START, leaves: [], lands: feet(0), crouches: 0.3, pushes: 0.2, flies: 0.4, lasts: 0.5,
+          low: {
+            root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.42, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } },
+            named: [{ frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.42, z: 0 }, spread: { distance: 0.01, angle: 1 } }],
+            joints: [{ body: "walker", ramp: 0.2, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "knee0", value: 30 }] }] }],
+            free: [],
+          },
+          air: {
+            ...UNSTATED, share: 0.5,
+            free: [{
+              type: "goal", id: "airPose", when: { type: "moment", at: { type: "instant", id: "jumps/air" } },
+              aim: { type: "measure", measure: { type: "coordinate", coordinate: { body: "walker", of: "knee0" } }, within: { least: 20, most: 40 }, tolerance: 2 },
+            }],
+          },
+          turns: { frame: onPart("walker"), in: { type: "world" }, axis: { x: 0, y: 1, z: 0 }, count: 1, hold: { turnY: { type: "held", value: 0 } } },
+        }),
+      ],
+    });
+    assertNear(spun.second("jumps/end"), 1.4, "finite jump lasts");
+    assertNear(spun.frame("walker", null, 0.3).position.y, 0.42, "low pose with named/joints", 0.015);
+
+    // Person jumping with empty lands (free landing after air pose).
+    const person = placePerson({ id: "person", person: "f-small", at: ORIGIN });
+    const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [person.body], declarations: [person.declaration], statements: [] });
+    const leftSole = rest.frame("person", "leftSole", 0).position;
+    const rightSole = rest.frame("person", "rightSole", 0).position;
+    const personJump = playActs({
+      seconds: 1.5, bodies: [ground, person.body], declarations: [person.declaration],
+      statements: [AutoMovieMotionPassage.jump({
+        id: "hops", from: STAGE_START,
+        leaves: [{ a: spot(leftSole.x, leftSole.z), b: onPart("person", "leftSole") }, { a: spot(rightSole.x, rightSole.z), b: onPart("person", "rightSole") }],
+        lands: [], crouches: 0.3, pushes: 0.2, flies: 0.35, lasts: 0.2,
+        low: { ...UNSTATED, root: { frame: onPart("person"), in: { type: "world" }, place: { x: 0, y: person.height - 0.1, z: 0 }, facing: 0, spread: { distance: 0.02, angle: 2 } } },
+        air: { ...UNSTATED, share: 0.5 }, turns: null,
+      })],
+    });
+    assertNear(personJump.second("hops/land"), 0.85, "person jump land moment");
+
+    const missed = drawActs({
+      seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [AutoMovieMotionPassage.jump({
+        id: "split", from: STAGE_START, leaves: feet(0),
+        lands: [{ a: spot(-3, 0), b: onPart("walker", "foot0") }, { a: spot(3, 0), b: onPart("walker", "foot1") }],
+        crouches: 0.3, pushes: 0.2, flies: 0.3, lasts: 0.2, low: UNSTATED, air: { ...UNSTATED, share: 0.5 }, turns: null,
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible jump landing must report a finding");
+  });
+
+  test("course reports a finding when a beat or contact cannot be met", (): void => {
+    const missed = drawActs({
+      seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [AutoMovieMotionPassage.course({
+        id: "badCourse", from: STAGE_START, balanced: [],
+        contacts: [{ a: spot(-3, 0), b: onPart("walker", "foot0"), from: "begin", to: null, sets: null }, { a: spot(3, 0), b: onPart("walker", "foot1"), from: "begin", to: null, sets: null }],
+        beats: [{ name: "stand", arrives: 0.8, sets: "begin", turns: null, root: null, named: [], joints: [], free: [] }],
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible course contact must report a finding");
+  });
+
+  test("turn covers authored approach, empty balanced, and unreachable facing finding", (): void => {
+    const hips: readonly IAutoMovieVector3[] = walkerHips(4);
+    const played = playActs({
+      seconds: 1.2, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [AutoMovieMotionPassage.turn({
+        id: "turns", from: STAGE_START, arrives: 1, balanced: [],
+        approach: { pace: { type: "eased", peak: 0.3 } },
+        pivots: hips.map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) })),
+        faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
+      })],
+    });
+    const { rotation } = played.frame("walker", null, 1, "left");
+    assertNear((2 * Math.atan2(rotation.y, rotation.w) * 180) / Math.PI, 12, "turned with approach and empty balanced", 0.6);
+
+    // Fixed box cannot turn by 90 degrees when pinned to world.
+    const missed = drawActs({
+      seconds: 1, bodies: [placeBox({ id: "fixedBox", half: { x: 0.2, y: 0.2, z: 0.2 }, mass: null, at: { x: 0, y: 0.2, z: 0 } })],
+      statements: [AutoMovieMotionPassage.turn({
+        id: "stuck", from: STAGE_START, arrives: 0.8, balanced: [], pivots: [],
+        faces: { frame: onPart("fixedBox"), in: { type: "world" }, facing: 90, spread: { distance: 0.01, angle: 0.5 } },
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unreachable facing must report a finding");
+  });
+
+  test("ride covers balanced rider, seated pose, and missed seat finding", (): void => {
+    const played = playActs({
+      seconds: 2,
+      bodies: [
+        placeBox({ id: "cart", half: { x: 0.5, y: 0.1, z: 0.5 }, mass: 40, at: { x: 0, y: 0.1, z: 0 } }),
+        placeWalker({ id: "rider", legs: 4, height: HEIGHT, speed: 0 }),
+      ],
+      statements: [AutoMovieMotionPassage.ride({
+        id: "rides", from: STAGE_START, arrives: 0.5, lasts: null, balanced: ["rider"],
+        seats: walkerHips(4).map((hip, leg) => ({
+          a: { type: "offset" as const, from: onPart("cart", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: STILL } },
+          b: onPart("rider", `foot${leg}`),
+        })) as [AutoMovieMotionPassage.IRide["seats"][0], ...AutoMovieMotionPassage.IRide["seats"][number][]],
+        carrier: {
+          pace: { type: "eased" },
+          course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.1, z: 0.8 } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
+        },
+        pose: { ...UNSTATED, root: { frame: onPart("rider"), in: onPart("cart", "top"), place: { x: 0, y: 0.45, z: 0 }, facing: 0, spread: { distance: 0.02, angle: 2 } } },
+      })],
+    });
+    assertNear(played.frame("cart", null, 2).position.z, 0.8, "cart reached destination", 0.01);
+    assertNear(played.frame("rider", null, 0.5).position.y, 0.2 + 0.45, "seated pose met", 0.025);
+
+    const missed = drawActs({
+      seconds: 1.5,
+      bodies: [
+        placeBox({ id: "cart", half: { x: 0.3, y: 0.1, z: 0.3 }, mass: 30, at: { x: 0, y: 0.1, z: 3 } }),
+        placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } }),
+      ],
+      statements: [AutoMovieMotionPassage.ride({
+        id: "tooFar", from: STAGE_START, arrives: 0.6, lasts: null, balanced: [], pose: UNSTATED, carrier: null,
+        seats: [{ a: onPart("cart", "top"), b: onPart("arm", "tip") }],
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "missed ride seat must report a finding");
   });
 });
