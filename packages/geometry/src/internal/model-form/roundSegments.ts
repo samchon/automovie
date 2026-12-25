@@ -30,7 +30,7 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
     !Number.isFinite(radius) ||
     radius < 0 ||
     !Number.isFinite(degrees) ||
-    degrees <= 0 ||
+    degrees < 0 ||
     !Number.isFinite(within) ||
     within <= 0 ||
     !Number.isFinite(turn) ||

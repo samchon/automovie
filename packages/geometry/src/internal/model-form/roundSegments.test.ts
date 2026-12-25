@@ -14,7 +14,9 @@ test("a circle takes the fewest quarter splits whose sides stay a millimetre off
 });
 
 test("a part of a circle takes no more sides than its own angle needs", (): void => {
-  assert.deepEqual([20, 21, 60, 90].map((degrees) => roundSegments(0.01, degrees)), [1, 2, 3, 5]);
+  assert.deepEqual([0, 20, 21, 60, 90].map((degrees) => roundSegments(0.01, degrees)), [1, 1, 2, 3, 5]);
+  assert.equal(roundSegments(0, 0), 1);
+  assert.throws(() => roundSegments(0, -1), RangeError);
   // Without the angle limit a small circle is a square.
   assert.equal(roundSegments(0.002, 360, { turn: 90 }), 4);
 });
