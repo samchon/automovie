@@ -421,4 +421,29 @@ describe("Speeds after an impact", (): void => {
     // A mass that nothing asks for may stay unknown.
     assert.equal(tell({ bodies: bodies({ mass: null }), touches: [{ ...touches[0], response: null }] })[0], undefined);
   });
+
+  test("weigh returns stated link mass verbatim and rescales assumed solid mass across shapes", (): void => {
+    const stated = {
+      mass: 4.5,
+      centre: V.create(0.1, -0.2, 0.3),
+      moments: V.create(0.5, 0.6, 0.7),
+      products: V.create(0.01, -0.02, 0.03),
+    };
+    assert.equal(AutoMoviePhysicsImpact.weigh({ mass: stated, solids: [] }), stated);
+
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const boxSolid = (sL: number) => ({
+      kind: "box" as const,
+      id: "b",
+      material: "wood",
+      halfExtents: { x: 0.1 * sL, y: 0.2 * sL, z: 0.15 * sL },
+      transform: { position: zero, rotation: still },
+    });
+    const base = AutoMoviePhysicsImpact.weigh({ mass: null, solids: [boxSolid(1)] });
+    const sL: number = 2.5;
+    const scaled = AutoMoviePhysicsImpact.weigh({ mass: null, solids: [boxSolid(sL)] });
+    assert.ok(base.mass > 0);
+    near(scaled.mass / base.mass, sL ** 3, 1e-12);
+    near(scaled.moments.x / base.moments.x, sL ** 5, 1e-12);
+  });
 });

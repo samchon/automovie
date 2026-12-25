@@ -20,9 +20,9 @@ No module-level cache. The mass map (`measureInfluence.ts:72`) is made per call.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`measureInfluence.ts:104` and `:111` multiply the request's `tolerance` into the limits without checking it. A negative or `NaN` tolerance makes the error comparisons meaningless, so a miss may never be told. Repair: refuse or replace it with a finding.
+`measureInfluence.ts:36-50` validates `props.tolerance > 0 && Number.isFinite(props.tolerance)`, reporting a `"range"` finding and substituting a finite positive fallback (`1 / 1000`) when negative or non-finite.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 

@@ -100,6 +100,35 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
       [invalid.value.thickness, invalid.value.bending, invalid.value.warp, invalid.value.damping],
       [0, 0, null, undefined],
     );
+
+    const badBulk = AutoMoviePhysicsClothProperties.prepare({
+      density: 0.3,
+      bulkDensity: -100,
+      bending: 1e-4,
+    });
+    assert.equal(badBulk.success, false);
+    assert.deepEqual(badBulk.errors.map(({ kind }) => kind), ["range"]);
+    assert.ok(nclose(badBulk.value.thickness, 0.3 / 1000, 1e-12));
+
+    const badBendingLen = AutoMoviePhysicsClothProperties.prepare({
+      density: 0.3,
+      thickness: 0.001,
+      bendingLength: Number.NaN,
+      gravity: 9.80665,
+    });
+    assert.equal(badBendingLen.success, false);
+    assert.deepEqual(badBendingLen.errors.map(({ kind }) => kind), ["range"]);
+    assert.equal(badBendingLen.value.bending, 0);
+
+    const badGravity = AutoMoviePhysicsClothProperties.prepare({
+      density: 0.3,
+      thickness: 0.001,
+      bendingLength: 0.02,
+      gravity: 0,
+    });
+    assert.equal(badGravity.success, false);
+    assert.deepEqual(badGravity.errors.map(({ kind }) => kind), ["range"]);
+    assert.equal(badGravity.value.bending, 0);
   });
 
   test("rescales thickness, flexural rigidity, and bending length by their physical units", (): void => {

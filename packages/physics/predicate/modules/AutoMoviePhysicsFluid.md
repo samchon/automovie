@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The Arakawa C grid and upwind continuity are named (`simulateFluidDomain.ts:8-12`), but no work is cited. Repair: cite both.
+`simulateFluidDomain.ts:8-19` cites Arakawa & Lamb 1977 for the staggered C grid and LeVeque 2002 for upwind continuity and positivity limits.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -34,9 +34,9 @@ No test calls `AutoMoviePhysicsFluid.initial`. Repair: add a case over two unrel
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`src/internal/fluid-drops/emitFluidDrops.ts:20` names the origin of an emitter `nozzleY`, a kind of object. Repair: name it for the emitter's origin.
+`src/internal/fluid-drops/emitFluidDrops.ts:20` names the emitter surface origin `originY`, naming no object kind.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 

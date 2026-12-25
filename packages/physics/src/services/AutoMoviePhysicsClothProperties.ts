@@ -159,8 +159,10 @@ export namespace AutoMoviePhysicsClothProperties {
 
   /**
    * Resolve a sheet cloth record from explicit material properties, reporting
-   * named findings for any omitted or out-of-range inputs instead of refusing
-   * or silently substituting subject-specific fabric assumptions.
+   * named `missing` findings when required thickness or bending inputs are
+   * omitted and `range` findings for any out-of-range explicit values.
+   * Optional `warp`, `weft`, and `shear` default to `null` (inextensible /
+   * unshearable) and optional `damping` is omitted when unstated.
    */
   export function prepare(
     props: IProps,

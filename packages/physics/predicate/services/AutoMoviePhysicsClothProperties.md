@@ -84,9 +84,9 @@ No module state. Each value is resolved by itself.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`:163` promises named findings for any omitted input, but an omitted `warp`, `weft` or `shear` becomes `null`, inextensible or unshearable, with no finding (`prepareClothProperties.ts:178`), and an omitted `damping` is left out untold. Repair: tell each omission, or correct the promise.
+`AutoMoviePhysicsClothProperties.ts:160-165` documents that `missing` findings cover omitted thickness/bending inputs while optional `warp`/`weft`/`shear` default to `null` and optional `damping` is omitted; `prepareClothProperties.ts` reports `range` errors for all out-of-range explicit inputs including `bulkDensity`, `bendingLength`, and `gravity`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 

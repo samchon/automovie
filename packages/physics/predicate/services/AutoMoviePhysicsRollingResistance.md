@@ -8,9 +8,9 @@ The path is `leverArm` to `src/internal/rolling-resistance/rollingLeverArm.ts:10
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`rollingLeverArm.ts:3-9` states `coefficient * radius` but cites no law by name and no work. Repair: name the rolling-resistance lever arm and cite the work it comes from.
+`rollingLeverArm.ts:3-13` names the rolling-resistance contact-patch lever arm `a = C_rr * R` and cites Beer, Johnston, Mazurek, Cornwell & Self, Vector Mechanics for Engineers: Statics, 11th ed., Ch. 8.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

@@ -137,6 +137,15 @@ describe("prepareBranchSway", () => {
     }
     assert.ok(sway({ ...BRANCH, damping: 2 }, gusty).peak < sway(BRANCH, gusty).peak);
   });
+
+  it("refuses non-finite or out-of-range length ratios on angle()", () => {
+    const active = sway(BRANCH, wind({ mean: CROSSWIND }))(1);
+    const calm = sway(BRANCH, wind({ mean: { x: 0, y: 0, z: 0 } }))(1);
+    for (const bend of [active, calm]) {
+      for (const bad of [-0.01, 1.01, Number.NaN, Number.POSITIVE_INFINITY])
+        assert.throws(() => bend.angle(bad), RangeError);
+    }
+  });
 });
 
 const BRANCH: AutoMoviePhysicsWind.IBranch = {

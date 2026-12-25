@@ -46,4 +46,41 @@ describe("A body that comes apart", (): void => {
     near(aside.value.pieces[0].linear, V.create(1, 3, 3));
     near(slack.value.moment, V.create(0, 0, 2 * (27 - 3) / 12));
   });
+
+  test("honors caller tolerance, refuses non-finite/negative pieces, and rescales across tilted axes", (): void => {
+    // Tight tolerance catches a 0.05% mass deficit that default 1/1000 allows.
+    const almost = [bar(1, 1, -1), bar(1.9985, 2, 0.5)];
+    const tight = AutoMoviePhysicsBodyParting.part({ whole, pieces: almost, tolerance: 1e-4 });
+    assert.equal(tight.success, false);
+    assert.ok(tight.errors.some(({ kind }) => kind === "missed"));
+
+    // Non-finite piece mass or bad tolerance reports range errors instead of silently matching.
+    const broken = AutoMoviePhysicsBodyParting.part({
+      whole,
+      pieces: [bar(Number.NaN, 1, -1)],
+      tolerance: -0.1,
+    });
+    assert.equal(broken.success, false);
+    assert.ok(broken.errors.filter(({ kind }) => kind === "range").length >= 2);
+
+    // Dimensional rescaling with a tilted rotation axis (1, 1, 1).
+    const sL: number = 2.4;
+    const sM: number = 1.7;
+    const sT: number = 0.8;
+    const scaledWhole: AutoMoviePhysicsBodyParting.IWhole = {
+      mass: 3 * sM,
+      centre: V.create(0, 0, 0),
+      inertia: Float64Array.of(0, ((3 * sM) * (3 * sL) ** 2) / 12, ((3 * sM) * (3 * sL) ** 2) / 12, 0, 0, 0),
+      linear: V.create(1 * (sL / sT), 2 * (sL / sT), 3 * (sL / sT)),
+      angular: V.create(Math3.degrees(1 / sT), Math3.degrees(1 / sT), Math3.degrees(1 / sT)),
+    };
+    const scaledPieces = [
+      bar(1 * sM, 1 * sL, -1 * sL),
+      bar(2 * sM, 2 * sL, 0.5 * sL),
+    ];
+    const scaled = AutoMoviePhysicsBodyParting.part({ whole: scaledWhole, pieces: scaledPieces });
+    assert.equal(scaled.success, true);
+    near(scaled.value.momentum, V.create());
+    near(scaled.value.moment, V.create());
+  });
 });

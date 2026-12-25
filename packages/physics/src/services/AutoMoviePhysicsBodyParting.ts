@@ -14,6 +14,14 @@ export namespace AutoMoviePhysicsBodyParting {
 
     /** What becomes of it. */
     readonly pieces: readonly IPiece[];
+
+    /**
+     * Relative tolerance for comparing the pieces' mass, centre, and inertia
+     * against the whole. Absent, `1 / 1000`.
+     *
+     * @minimum 0
+     */
+    readonly tolerance?: number;
   }
 
   /** Something with a mass. */

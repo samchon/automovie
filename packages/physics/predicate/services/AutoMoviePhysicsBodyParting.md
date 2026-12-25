@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Rigid-body velocity, momentum and moment transfer (`partBody.ts:25-60`) cite no work, and `SHARE = 1/1000` (`partBody.ts:16`) is stated as a guess. Repair: cite the transfer laws and take the tolerance from the request.
+`partBody.ts:18-30` cites Goldstein, Poole & Safko, Classical Mechanics, 3rd ed., Ch. 5 for rigid-body velocity transport, momentum conservation, and the parallel-axis theorem, and accepts an optional caller `tolerance` (`AutoMoviePhysicsBodyParting.ts:17-24`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -20,9 +20,9 @@ No module state. Pieces are summed, so their order changes the sums only by roun
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`partBody.ts:62`, `:73` and `:78` use the built-in `SHARE` as the tolerance instead of one from the request, and `NaN` values make all three comparisons false, so broken pieces are reported as matching. Repair: take the tolerance from the caller and tell non-finite input.
+`partBody.ts:35-69` honors an explicit caller `tolerance` (reporting a `"range"` finding on non-positive or non-finite values) and validates finiteness and non-negativity of whole and piece mass, centre, origin, velocity, and inertia before comparing against tolerances.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 

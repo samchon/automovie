@@ -20,9 +20,9 @@ A function of the bound bend and the ratio.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`src/internal/wind/prepareBranchSway.ts:87` clamps a ratio outside 0 to 1 to the end, and a `NaN` ratio gives `NaN`, both with no finding. Repair: refuse such a ratio.
+`src/internal/wind/prepareBranchSway.ts` refuses non-finite ratios and ratios outside `[0, 1]` by throwing `RangeError`, as `AutoMoviePhysicsWind.IBend.angle` documents.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
@@ -52,9 +52,9 @@ The gust waves are drawn once per prepared wind from its seed. Equal reads give 
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`src/internal/wind/readWind.ts:15` copies the mean velocity unchecked, so a `NaN` or infinite mean blows with no finding. Repair: check it and tell what is refused.
+`src/internal/wind/readWind.ts:15-55` validates finite mean velocity, density, shear, and gusts, refusing `NaN` or infinite values with named findings and falling back to still air for invalid mean velocity.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
@@ -116,7 +116,7 @@ No module-level cache. The result belongs to the call.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-A `NaN` mean passes (`readWind.ts:15`), and the drag of 1 is assumed with no finding (`measureBranchBeam.ts:49`). Repair: tell both.
+`readWind.ts` now refuses non-finite mean velocity, but the default drag of 1 (`measureBranchBeam.ts:49`) is still assumed without a finding. Repair: tell the assumed drag.
 
 - satisfied: false
 
@@ -148,9 +148,9 @@ No module-level cache. Equal winds give equal fields.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`src/internal/wind/readWind.ts:15` copies the mean velocity unchecked, so a `NaN` or infinite mean blows with no finding. Repair: check it and tell what is refused.
+`src/internal/wind/readWind.ts:15-55` validates finite mean velocity, density, shear, and gusts, refusing `NaN` or infinite values with named findings and falling back to still air for invalid mean velocity.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
@@ -180,7 +180,7 @@ No module-level cache. The sway belongs to the call.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-A custom field is read as a quasi-static load (`src/internal/wind/prepareBranchSway.ts:103-117`), and a drag of 1 is assumed; neither has a finding, and a `NaN` mean passes. Repair: tell the assumptions and check the mean.
+`readWind.ts` now refuses non-finite mean velocity, but a custom field is read as a quasi-static load (`src/internal/wind/prepareBranchSway.ts:103-117`) and a drag of 1 is assumed without findings. Repair: tell the assumptions.
 
 - satisfied: false
 
