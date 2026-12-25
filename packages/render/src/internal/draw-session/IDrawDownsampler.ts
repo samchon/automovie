@@ -54,13 +54,24 @@ export interface IDrawDownsampler {
   camera: THREE.OrthographicCamera | undefined;
 
   /**
-   * Idle pack buffers of `packBytes` each. A readback takes one and returns it
-   * once its bytes are copied out, so overlapping readbacks never share one.
+   * Idle pack buffers of `packBytes` each for 8-bit (`Uint8Array`) readbacks. A
+   * readback takes one and returns it once its bytes are copied out, so
+   * overlapping readbacks never share one.
    */
   readonly packs: WebGLBuffer[];
 
-  /** Byte size of every pooled pack buffer, `0` before the first readback. */
+  /** Byte size of every pooled 8-bit pack buffer, `0` before the first readback. */
   packBytes: number;
+
+  /**
+   * Idle pack buffers of `deepPackBytes` each for half-float (`Uint16Array`)
+   * readbacks, kept separate from `packs` so alternating beauty and control
+   * passes never reallocate PBOs.
+   */
+  deepPacks?: WebGLBuffer[];
+
+  /** Byte size of every pooled half-float pack buffer, `0` before the first readback. */
+  deepPackBytes?: number;
 
   /** Whether GPU resources have been released. */
   disposed: boolean;

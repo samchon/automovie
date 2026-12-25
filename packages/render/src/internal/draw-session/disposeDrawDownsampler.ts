@@ -10,7 +10,10 @@ export function disposeDrawDownsampler(downsampler: IDrawDownsampler): void {
   if (downsampler.disposed) return;
   downsampler.disposed = true;
   const { source, target, deepTarget, geometry, material, context } = downsampler;
-  const packs: WebGLBuffer[] = downsampler.packs.splice(0);
+  const packs: WebGLBuffer[] = [
+    ...downsampler.packs.splice(0),
+    ...(downsampler.deepPacks?.splice(0) ?? []),
+  ];
   downsampler.source = undefined;
   downsampler.target = undefined;
   downsampler.deepTarget = undefined;
@@ -25,6 +28,7 @@ export function disposeDrawDownsampler(downsampler: IDrawDownsampler): void {
   downsampler.targetWidth = 0;
   downsampler.targetHeight = 0;
   downsampler.packBytes = 0;
+  downsampler.deepPackBytes = 0;
   restoreRenderModeState([
     (): void => source?.dispose(),
     (): void => target?.dispose(),

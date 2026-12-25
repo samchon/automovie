@@ -1,7 +1,6 @@
 import * as THREE from "three";
 
-import { PQ } from "./PQ";
-import { SCREEN_VIEW } from "./SCREEN_VIEW";
+import { encodeDeepTransfer } from "./encodeDeepTransfer";
 
 /**
  * Average each `factor`-by-`factor` block of RGBA16F half-float texels and pack
@@ -11,7 +10,9 @@ import { SCREEN_VIEW } from "./SCREEN_VIEW";
  * For `"pq"` and `"hlg"`, the input holds uncut linear BT.709 light where 1.0
  * equals diffuse white (`SCREEN_VIEW.white` = 203 cd/m²), preserving highlights
  * above white up to 10,000 cd/m² (PQ) or 1,000 cd/m² (HLG). For `"srgb"`, the
- * input holds half-float display-encoded sRGB samples in [0, 1].
+ * input holds half-float display-encoded sRGB samples in [0, 1]; when
+ * `premultiplied` is true, colour is unpremultiplied by alpha so the output
+ * carries straight alpha.
  *
  * @reference Rec. ITU-R BT.2100-2, tables 4 and 5; Report ITU-R BT.2408-7,
  *   section 2.1.
@@ -24,6 +25,7 @@ export function packHalfFloatPixels(
   encoding: "srgb" | "pq" | "hlg",
   flipY: boolean = true,
   out?: Uint8Array,
+  premultiplied: boolean = false,
 ): Uint8Array {
   const expected: number = width * height * 4;
   if (halves.length !== expected)
@@ -64,48 +66,27 @@ export function packHalfFloatPixels(
       g /= blockCount;
       b /= blockCount;
       a /= blockCount;
-
-      let er: number;
-      let eg: number;
-      let eb: number;
-      if (encoding === "pq") {
-        er = PQ.encode(Math.min(10_000, Math.max(0, r * SCREEN_VIEW.white)));
-        eg = PQ.encode(Math.min(10_000, Math.max(0, g * SCREEN_VIEW.white)));
-        eb = PQ.encode(Math.min(10_000, Math.max(0, b * SCREEN_VIEW.white)));
-      } else if (encoding === "hlg") {
-        const dr: number = Math.max(0, (r * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
-        const dg: number = Math.max(0, (g * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
-        const db: number = Math.max(0, (b * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
-        const yd: number = 0.2126 * dr + 0.7152 * dg + 0.0722 * db;
-        const gain: number = yd > 0 ? yd ** (-1 / 6) : 0;
-        er = encodeHlg(Math.min(1, dr * gain));
-        eg = encodeHlg(Math.min(1, dg * gain));
-        eb = encodeHlg(Math.min(1, db * gain));
-      } else {
-        er = Math.min(1, Math.max(0, r));
-        eg = Math.min(1, Math.max(0, g));
-        eb = Math.min(1, Math.max(0, b));
+      if (premultiplied) {
+        if (a > 0) {
+          r /= a;
+          g /= a;
+          b /= a;
+        } else {
+          r = 0;
+          g = 0;
+          b = 0;
+        }
       }
-      const ea: number = Math.min(1, Math.max(0, a));
-      const dst: number = (oy * outWidth + ox) * 8;
-      writeU16LE(target, dst, Math.round(er * 65_535));
-      writeU16LE(target, dst + 2, Math.round(eg * 65_535));
-      writeU16LE(target, dst + 4, Math.round(eb * 65_535));
-      writeU16LE(target, dst + 6, Math.round(ea * 65_535));
+      encodeDeepTransfer(
+        r,
+        g,
+        b,
+        a,
+        encoding,
+        target,
+        (oy * outWidth + ox) * 8,
+      );
     }
   }
   return target;
-}
-
-/** Rec. ITU-R BT.2100-2 Table 5 HLG opto-electronic transfer function. */
-function encodeHlg(signal: number): number {
-  if (signal <= 0) return 0;
-  if (signal <= 1 / 12) return Math.sqrt(3 * signal);
-  return 0.17883277 * Math.log(12 * signal - 0.28466892) + 0.55991073;
-}
-
-function writeU16LE(bytes: Uint8Array, offset: number, value: number): void {
-  const clamped: number = Math.min(65_535, Math.max(0, value));
-  bytes[offset] = clamped & 255;
-  bytes[offset + 1] = (clamped >>> 8) & 255;
 }

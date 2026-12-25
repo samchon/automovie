@@ -10,6 +10,7 @@ import { writeFrameRate } from "../encoded-timing/writeFrameRate";
 import { COLOR_NAMES } from "./COLOR_NAMES";
 import type { IVideoArguments } from "./IVideoArguments";
 import { VIDEO_CONTAINERS } from "./VIDEO_CONTAINERS";
+import { hasAlphaPixelFormat } from "./hasAlphaPixelFormat";
 import { isDeepPixelFormat } from "./isDeepPixelFormat";
 import { readDeliveryFormat } from "./readDeliveryFormat";
 import { writeColorFilter } from "./writeColorFilter";
@@ -84,7 +85,7 @@ export function writeVideoArguments({
     ...writeRate(video),
     ...(video.keyFrames === undefined ? [] : ["-g", `${video.keyFrames}`]),
     ...writeOptions(writeLight(video)),
-    ...["-vf", writeColorFilter(spec.frameFormat, video.color, deep)],
+    ...["-vf", writeColorFilter(spec.frameFormat, video.color, deep, hasAlphaPixelFormat(video.pixelFormat))],
     ...["-color_primaries", COLOR_NAMES.primaries[video.color.primaries]!],
     ...["-color_trc", COLOR_NAMES.transfer[video.color.transfer]!],
     ...["-colorspace", COLOR_NAMES.matrix[video.color.matrix]!],

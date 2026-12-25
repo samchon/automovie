@@ -24,15 +24,22 @@ export function readDrawTargetPixels<TOut extends Uint8Array | Uint16Array>(
   out: TOut,
 ): Promise<TOut> {
   const bytes: number = out.byteLength;
-  const type: number =
-    out instanceof Uint16Array
-      ? (context.HALF_FLOAT ?? HALF_FLOAT_TYPE)
-      : context.UNSIGNED_BYTE;
-  if (downsampler.packBytes !== bytes) {
-    for (const pack of downsampler.packs.splice(0)) context.deleteBuffer(pack);
-    downsampler.packBytes = bytes;
+  const isDeep: boolean = out instanceof Uint16Array;
+  const type: number = isDeep
+    ? (context.HALF_FLOAT ?? HALF_FLOAT_TYPE)
+    : context.UNSIGNED_BYTE;
+  const pool: WebGLBuffer[] = isDeep
+    ? (downsampler.deepPacks ??= [])
+    : downsampler.packs;
+  const currentBytes: number = isDeep
+    ? (downsampler.deepPackBytes ?? 0)
+    : downsampler.packBytes;
+  if (currentBytes !== bytes) {
+    for (const pack of pool.splice(0)) context.deleteBuffer(pack);
+    if (isDeep) downsampler.deepPackBytes = bytes;
+    else downsampler.packBytes = bytes;
   }
-  const reused: WebGLBuffer | undefined = downsampler.packs.pop();
+  const reused: WebGLBuffer | undefined = pool.pop();
   const pack: WebGLBuffer = reused ?? context.createBuffer();
   let sync: WebGLSync | null = null;
   try {
@@ -72,7 +79,7 @@ export function readDrawTargetPixels<TOut extends Uint8Array | Uint16Array>(
     })
     .finally((): void => {
       context.deleteSync(fence);
-      release(downsampler, context, pack, bytes);
+      release(downsampler, context, pack, bytes, isDeep);
     });
 }
 
@@ -84,8 +91,15 @@ function release(
   context: IDrawPixelPackContext,
   pack: WebGLBuffer,
   bytes: number,
+  isDeep: boolean,
 ): void {
-  if (downsampler.disposed || downsampler.packBytes !== bytes)
+  const pool: WebGLBuffer[] = isDeep
+    ? (downsampler.deepPacks ??= [])
+    : downsampler.packs;
+  const currentBytes: number = isDeep
+    ? (downsampler.deepPackBytes ?? 0)
+    : downsampler.packBytes;
+  if (downsampler.disposed || currentBytes !== bytes)
     context.deleteBuffer(pack);
-  else downsampler.packs.push(pack);
+  else pool.push(pack);
 }

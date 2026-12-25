@@ -13,6 +13,7 @@ import { parseInspectionView } from "../inspection-identity/parseInspectionView"
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 import { packDrawPixels } from "../raster-processing/packDrawPixels";
 import { packHalfFloatPixels } from "../raster-processing/packHalfFloatPixels";
+import { packSrgbBytesToDeep } from "../raster-processing/packSrgbBytesToDeep";
 import { readPassSettings } from "../render-passes/readPassSettings";
 import type { IReadDrawResultParts } from "./IReadDrawResultParts";
 import type { IReadDrawResultProps } from "./IReadDrawResultProps";
@@ -36,6 +37,9 @@ export async function readDrawResultParts(
   let rawPixels: Uint8Array | undefined;
   let bytes: Uint8Array | undefined = props.readBuffer;
   if (deep !== undefined && props.halfFloatBound === true) {
+    const premultiplied: boolean =
+      deep === "srgb" &&
+      (call.background === "transparent" || props.pass.transparent === true);
     const halves: Uint16Array = new Uint16Array(width * height * 4);
     const downsampler = props.downsampler;
     if (
@@ -59,6 +63,7 @@ export async function readDrawResultParts(
           deep,
           true,
           props.packedBuffer,
+          premultiplied,
         ),
       );
     } else {
@@ -74,6 +79,7 @@ export async function readDrawResultParts(
         deep,
         true,
         props.packedBuffer,
+        premultiplied,
       );
     }
   } else {
@@ -93,7 +99,7 @@ export async function readDrawResultParts(
         deep === undefined
           ? read8
           : read8.then((sdr: Uint8Array): Uint8Array =>
-              widenBytesToRgba64(sdr, props.packedBuffer),
+              packSrgbBytesToDeep(sdr, deep, props.packedBuffer),
             );
     } else {
       const context: WebGLRenderingContext | WebGL2RenderingContext =
@@ -122,7 +128,7 @@ export async function readDrawResultParts(
       rawPixels =
         deep === undefined
           ? packed8
-          : widenBytesToRgba64(packed8, props.packedBuffer);
+          : packSrgbBytesToDeep(packed8, deep, props.packedBuffer);
     }
   }
   try {
@@ -207,20 +213,4 @@ export async function readDrawResultParts(
     void reading?.catch((): undefined => undefined);
     throw error;
   }
-}
-
-/** Widen 8-bit RGBA bytes into 16-bit `rgba64le` (`b -> b * 257`). */
-function widenBytesToRgba64(
-  bytes: Uint8Array,
-  out?: Uint8Array,
-): Uint8Array {
-  const length: number = bytes.length * 2;
-  const target: Uint8Array =
-    out !== undefined && out.length === length ? out : new Uint8Array(length);
-  for (let i: number = 0; i < bytes.length; ++i) {
-    const value: number = bytes[i]!;
-    target[2 * i] = value;
-    target[2 * i + 1] = value;
-  }
-  return target;
 }

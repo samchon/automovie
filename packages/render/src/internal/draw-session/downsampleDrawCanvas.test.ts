@@ -213,10 +213,37 @@ describe("downsampleDrawCanvas", (): void => {
       assert.equal(result, out);
       assert.equal(result[0], 0x3c00);
       assert.deepEqual(types, [0x140b]);
-      assert.equal(downsampler.packBytes, 2 * 2 * 4 * 2);
+      assert.equal(downsampler.deepPackBytes, 2 * 2 * 4 * 2);
+
+      // Alternating 8-bit and half-float readbacks keep separate PBO pools without thrashing.
+      const out8: Uint8Array = new Uint8Array(2 * 2 * 4);
+      const pending8: Promise<Uint8Array> = readDrawTargetPixels(
+        downsampler,
+        pack.context,
+        2,
+        2,
+        out8,
+      );
+      pack.signal();
+      await pending8;
+      assert.equal(pack.created(), 2);
+      assert.equal(pack.deleted(), 0);
+
+      const pending16Again: Promise<Uint16Array> = readDrawTargetPixels(
+        downsampler,
+        pack.context,
+        2,
+        2,
+        out,
+      );
+      pack.signal();
+      await pending16Again;
+      assert.equal(pack.created(), 2);
+      assert.equal(pack.deleted(), 0);
     } finally {
       disposeDrawDownsampler(downsampler);
     }
+    assert.equal(pack.deleted(), 2);
   });
 });
 

@@ -8,6 +8,7 @@ import { decodePng } from "./decodePng";
 import { encodeDeepPng } from "./encodeDeepPng";
 import { hashRasterImage } from "./hashRasterImage";
 import { packHalfFloatPixels } from "./packHalfFloatPixels";
+import { packSrgbBytesToDeep } from "./packSrgbBytesToDeep";
 import { readPngHighRange } from "./readPngHighRange";
 
 function halvesOf(values: readonly number[]): Uint16Array {
@@ -85,5 +86,43 @@ describe("packHalfFloatPixels and encodeDeepPng", (): void => {
     const decoded = await decodePng(pngBytes, { checksums: true, transparency: false });
     assert.ok(decoded.data instanceof Uint16Array);
     assert.equal(decoded.data[0], meanCode);
+
+    // Transparent 16-bit RGBA PNG keeps alpha (colour type 6).
+    const rgbaPng: Uint8Array = await encodeDeepPng(raster, "pq", { alpha: true });
+    const decodedAlpha = await decodePng(rgbaPng, { checksums: true, transparency: true });
+    assert.ok(decodedAlpha.data instanceof Uint16Array);
+    assert.equal(decodedAlpha.data[0], meanCode);
+    assert.equal(decodedAlpha.data[3], 65_535);
+  });
+
+  test("converts 8-bit sRGB composited/filler bytes into matching PQ/HLG transfer codes instead of raw widening", (): void => {
+    // sRGB diffuse white (255, 255, 255, 128) must map to 203 cd/m2 in PQ and 75% in HLG, never peak 65535.
+    const white8: Uint8Array = Uint8Array.from([255, 255, 255, 128]);
+    const pqBytes: Uint8Array = packSrgbBytesToDeep(white8, "pq");
+    const expectedPqWhite: number = Math.round(PQ.encode(SCREEN_VIEW.white) * 65_535);
+    assert.equal(readU16LE(pqBytes, 0), expectedPqWhite);
+    assert.equal(readU16LE(pqBytes, 3), Math.round((128 / 255) * 65_535));
+
+    const hlgBytes: Uint8Array = packSrgbBytesToDeep(white8, "hlg");
+    assert.ok(Math.abs(readU16LE(hlgBytes, 0) / 65_535 - 0.75) < 0.002);
+
+    const srgbBytes: Uint8Array = packSrgbBytesToDeep(white8, "srgb");
+    assert.equal(readU16LE(srgbBytes, 0), 65_535);
+    assert.equal(readU16LE(srgbBytes, 3), 128 * 257);
+
+    // Premultiplied sRGB half-float input unpremultiplies cleanly to straight alpha.
+    const premul: Uint8Array = packHalfFloatPixels(
+      halvesOf([0.25, 0.5, 0.0, 0.5]),
+      1,
+      1,
+      1,
+      "srgb",
+      false,
+      undefined,
+      true,
+    );
+    assert.ok(Math.abs(readU16LE(premul, 0) / 65_535 - 0.5) < 0.002);
+    assert.equal(readU16LE(premul, 1), 65_535);
+    assert.ok(Math.abs(readU16LE(premul, 3) / 65_535 - 0.5) < 0.002);
   });
 });

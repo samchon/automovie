@@ -43,6 +43,7 @@ import { configureDrawRaster } from "./configureDrawRaster";
 import { createDrawFilm } from "./createDrawFilm";
 import { frameDrawPlacement } from "./frameDrawPlacement";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";
+import { planDrawPicture } from "./planDrawPicture";
 import { prepareDrawFilm } from "./prepareDrawFilm";
 import { preparePlacedScene } from "./preparePlacedScene";
 import { readDrawResultParts } from "./readDrawResultParts";
@@ -160,6 +161,16 @@ export async function submitDrawCall(
       }),
     );
   }
+  const filmMode: boolean =
+    traits.layers === "blend" &&
+    (delivery || readRequestEffects(call.request) === 0);
+  const previewPlan = planDrawPicture(loaded.name, scene, call.seconds);
+  const willComposite: boolean = filmMode && previewPlan.layers !== null;
+  const useDeepTarget: boolean =
+    deep !== undefined &&
+    loaded.downsampler !== undefined &&
+    !willComposite &&
+    previewPlan.filler === undefined;
   const picture: IDrawFilm = createDrawFilm({
     ...{ name: loaded.name, scene, renderer, pass, values, width, height },
     surface: drawSurface,
@@ -168,9 +179,7 @@ export async function submitDrawCall(
     seconds: call.seconds,
     ...(alpha === undefined ? {} : { alpha }),
     transparent,
-    film:
-      traits.layers === "blend" &&
-      (delivery || readRequestEffects(call.request) === 0),
+    film: filmMode,
     camera: cameraAt,
     ...(recordsCameras
       ? {
@@ -184,8 +193,8 @@ export async function submitDrawCall(
         steps.some(({ phase }): boolean => phase === "prepare"),
       ),
     restore: (): void => restoreDrawPlacement(placement),
-    ...(deep === undefined ? {} : { deep: true }),
-    ...(deep === "pq" || deep === "hlg" ? { uncut: true } : {}),
+    ...(useDeepTarget ? { deep: true } : {}),
+    ...(useDeepTarget && (deep === "pq" || deep === "hlg") ? { uncut: true } : {}),
   });
   const composites: boolean = picture.layers !== null;
   // Only stated limits have a picture measured.
@@ -272,11 +281,6 @@ export async function submitDrawCall(
   const resolved: ReturnType<typeof resolveAt> = resolveAt(call.seconds);
   configureRaster(false);
   handle.resize(width, height);
-  const useDeepTarget: boolean =
-    deep !== undefined &&
-    loaded.downsampler !== undefined &&
-    !composites &&
-    !picture.filler;
   let deepTarget: THREE.WebGLRenderTarget | undefined;
   if (useDeepTarget && loaded.downsampler !== undefined) {
     if (
