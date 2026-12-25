@@ -16,7 +16,10 @@ export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovi
   // Without a wish of their own both hands go along with a back that bends.
   const rides: boolean = near.lead === undefined && near.other === undefined && Object.keys(near.bends ?? {}).some((key) => /^(chest|spine)|Shoulder/.test(key));
   const moves = (one: AutoMovieBodySide): boolean => rides || (one === side ? near.lead !== undefined : (both ?? paired) || near.other !== undefined);
-  return standingCase(name, BEGIN + AutoMovieMotionSign.lasts(sign, times) + 0.3, () => [
+  const given: AutoMovieMotionSign.ISign = typeof sign === "string" ? SIGNS[sign] : sign;
+  const { arrives, count = 0, cycle = 0.5, lasts: stays, back = 0.5 } = { ...given.times, ...times };
+  const duration: number = (typeof arrives === "number" ? arrives : 0) + (given.far === undefined ? 0 : count * cycle) + (typeof stays === "number" ? stays : 0) + (back ?? 0);
+  return standingCase(name, BEGIN + duration + 0.3, () => [
     AutoMovieMotionSign.give({
       id: "gesture", location: here(), from: at(STAGE_START.id, BEGIN), body: "a", sign, side, stood: STAGE_START, ...(both === undefined ? {} : { both }), ...(times === undefined ? {} : { times }), ...(face === undefined ? {} : { face }),
     }),

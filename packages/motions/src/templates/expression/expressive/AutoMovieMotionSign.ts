@@ -187,14 +187,6 @@ export namespace AutoMovieMotionSign {
       returns: back === null ? [] : SIDES.map((side) => AutoMovieMotionGrip.home({ body, side, stood: stood ?? start.from, arrives: back })),
     });
   }
-
-  /** Seconds of a sign with its own times, or with those that replace them. */
-  export function lasts(sign: Name | ISign, times: Partial<ISign.ITimes> = {}): number {
-    const given: ISign = typeof sign === "string" ? SIGNS[sign] : sign;
-    const { arrives, count = 0, cycle = 0.5, lasts: stays, back = 0.5 }: ISign.ITimes = { ...given.times, ...times };
-    const seconds = (when: ISign.ITimes["arrives"]): number => (typeof when === "number" ? when : 0);
-    return seconds(arrives) + (given.far === undefined ? 0 : count * cycle) + seconds(stays) + (back ?? 0);
-  }
 }
 
 /** Signs in turn, whose moments have names of their own. */

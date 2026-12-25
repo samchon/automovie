@@ -69,7 +69,7 @@ function drawn(): IStagedCase {
     does: () => [
       ...wears(), inHand.holds("gun", { a: TAIL, b: seat() }, at("takes/end")), jointKept("gun", "slide", 0), jointKept("gun", "trigger", 0),
       AutoMovieMotionHandling.takeFromCarrier({
-        id: "takes", location: here(), from: BEGIN, grip: propAct.worked(AutoMovieMotionPistol.grip({ body: "a", gun: "gun" })), arrives: 0.45, loads: 0.12, holds: null,
+        id: "takes", location: here(), from: BEGIN, grip: propAct.worked(AutoMovieMotionPistol.grip({ body: "a", gun: "gun", ...PISTOL_GRIPS.primary })), arrives: 0.45, loads: 0.12, holds: null,
         closes: graspOf({ on: "gun", digits: ["Thumb", "Middle", "Ring", "Little"], open: "cupped" }), stance: UNSTATED,
       }),
       // The index lies along the frame, off the trigger.
@@ -103,7 +103,7 @@ function presented(how: AutoMovieMotionPistol.Carriage, rise: number, side: Auto
   return companyCase(`firearm-present-${how}${side === "left" ? "-left" : ""}`, {
     seconds: 2.2, things: () => [pistol()],
     does: () => [
-      AutoMovieMotionPistol.carry({ id: "raises", location: here(), from: STAGE_START, body: "a", gun: "gun", side, how }), jointKept("gun", "slide", 0), ...along("raises/shown", rise),
+      AutoMovieMotionPistol.carry({ id: "raises", location: here(), from: STAGE_START, body: "a", gun: "gun", grips: PISTOL_GRIPS, side, how }), jointKept("gun", "slide", 0), ...along("raises/shown", rise),
       seen.apart(`${side}Palm`, GRIP, "raises/shown", { most: 0.08 }), seen.apart(`${otherOf(side)}Palm`, GRIP, "raises/shown", { most: 0.1 }),
     ],
   });
@@ -117,7 +117,7 @@ function fired(name: string, shown: boolean, side: AutoMovieBodySide = "right"):
     seconds: 2.4, things: () => [pistol(), cartridge("spent"), cartridge("next"), ...(shown ? [round()] : [])],
     does: () => [
       jointKept("gun", "slide", 0, { until: launch }),
-      AutoMovieMotionPistol.fire({ id: "fires", location: here(), from: STAGE_START, body: "a", gun: "gun", side, travel: TRIGGER, ...(shown ? { shots: [{ grip: null, thing: onPart("round", "body"), leaves: null }] } : {}) }),
+      AutoMovieMotionPistol.fire({ id: "fires", location: here(), from: STAGE_START, body: "a", gun: "gun", grips: PISTOL_GRIPS, side, travel: TRIGGER, lock: PISTOL_LOCK, kick: PISTOL_KICK, ...(shown ? { shots: [{ grip: null, thing: onPart("round", "body"), leaves: null }] } : {}) }),
       ...(shown ? [chargedShot({ shot: "round", muzzle: MUZZLE, radius: BULLET.diameter / 2, speed: BULLET.speed, leaves: launch })] : []),
       AutoMovieMotionPosture.play({
         id: "slide cycles", location: here(), from: launch, body: "gun", pace: { type: "keyed" },
@@ -273,7 +273,7 @@ function givesUp(name: string, place: IAutoMovieVector3, palm: IAutoMovieVector3
 
 /** The right hand has the grip from the begin on, its index free. */
 function inRightHand(lasts: IAutoMovieInstantReference | null): readonly IAutoMovieStagingGroup[] {
-  return [inHand.holds("gun", AutoMovieMotionPistol.grip({ body: "a", gun: "gun" }), lasts), propAct.shapes("right holds", STAGE_START, "right", triggerPulled.HAND, 0.2, lasts)];
+  return [inHand.holds("gun", AutoMovieMotionPistol.grip({ body: "a", gun: "gun", ...PISTOL_GRIPS.primary }), lasts), propAct.shapes("right holds", STAGE_START, "right", triggerPulled.HAND, 0.2, lasts)];
 }
 
 /** The rear sight at a place before the person, the muzzle ahead. */
@@ -362,6 +362,9 @@ const TAIL_IN = shifted(TAIL, undefined, turnedBy("z", 180));
 const REACH: number = 0.202 - AutoMovieArchetypeHandgun.BUILD.slide.sight;
 const DEEP: number = 0.13;
 const TRIGGER: number = 0.012;
+const PISTOL_LOCK: number = 0.01;
+const PISTOL_GRIPS = { primary: { radius: 0.019, round: 65 }, support: { radius: 0.036, round: 100, x: -0.012 } } as const;
+const PISTOL_KICK: AutoMovieMotionPistol.IKick = { move: { x: 0, y: 0.01, z: -0.02 }, turn: { x: -8, y: 0, z: 0 }, rises: 0.05, returns: 0.25 };
 
 /** Where the rear sight is as the pistol is aimed, metres to the side of the hand that shoots, up from the ground and ahead. */
 const AIM: IAutoMovieVector3 = { x: 0.03, y: 1.63, z: 0.5 };

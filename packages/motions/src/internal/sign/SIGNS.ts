@@ -311,11 +311,11 @@ export const SIGNS = {
     },
     times: { arrives: 0.4, lasts: 1, back: 0.4 },
   },
-  // The pad of the middle finger lies on the back of the index, so both look the same way.
+  // The middle finger bends across the index until both skins meet.
   crossFingers: {
     near: {
-      lead: { fingers: { Thumb: FINGERS.one.Thumb, Index: [0, 0, 0, -6], Ring: FINGERS.one.Ring, Little: FINGERS.one.Little }, at: { out: 0.34, up: 0.21, ahead: 0.38, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 } } },
-      meets: [{ end: "leadMiddlePad", on: "leadIndexPad", clear: -0.024, alike: true, hold: tilted(40) }],
+      lead: { fingers: { Thumb: FINGERS.one.Thumb, Index: [0, 0, 0, -6], Middle: [20, 25, 10, 18], Ring: FINGERS.one.Ring, Little: FINGERS.one.Little }, at: { out: 0.34, up: 0.21, ahead: 0.38, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 } } },
+      meets: [{ end: "leadMiddlePad", on: "leadIndexPad", hold: tilted(40) }],
     },
     times: { arrives: 0.4, lasts: 1.5 }, face: FACES.hopeful,
   },

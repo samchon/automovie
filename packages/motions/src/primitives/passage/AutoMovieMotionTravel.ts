@@ -156,7 +156,7 @@ export namespace AutoMovieMotionTravel {
       const second = (seconds: number) => at("begin", seconds);
       const all = during(at("begin"), at("end"));
       return {
-        moments: [after("end", at("begin"), Math.max(last, whole))],
+        moments: [after("end", at("begin"), whole)],
         way: [
           ...(marks.length === 1 ? [] : [stated({
             type: "path" as const, id: "goes", during: during(at("begin"), second(last)), pace: { type: "keyed" as const }, tolerance,

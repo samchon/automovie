@@ -22,7 +22,9 @@ function onBoth(act: (side: AutoMovieBodySide) => IAutoMovieStagingGroup) {
   return { left: plays("left"), right: plays("right") };
 }
 
-const START = { from: STAGE_START, body: "a", gun: "gun" } as const;
+const GRIPS = { primary: { radius: 0.019, round: 65 }, support: { radius: 0.036, round: 100, x: -0.012 } } as const;
+const KICK: AutoMovieMotionPistol.IKick = { move: { x: 0, y: 0.01, z: -0.02 }, turn: { x: -8, y: 0, z: 0 }, rises: 0.05, returns: 0.25 };
+const START = { from: STAGE_START, body: "a", gun: "gun", grips: GRIPS } as const;
 
 describe("A pistol in both hands", (): void => {
   test.each(["aim", "highReady", "lowReady"] as const)("is carried in %s by either hand, one the mirror image of the other", (how): void => {
@@ -30,6 +32,6 @@ describe("A pistol in both hands", (): void => {
   });
 
   test("is fired by either hand and comes back on the mark, one the mirror image of the other", (): void => {
-    assertMirrored(onBoth((side) => AutoMovieMotionPistol.fire({ ...START, id: "fires", side })), [["fires/break", "gun", () => "sight"], ["fires/end", "gun", () => "sight"]]);
+    assertMirrored(onBoth((side) => AutoMovieMotionPistol.fire({ ...START, id: "fires", side, travel: 0.012, lock: 0.01, kick: KICK })), [["fires/break", "gun", () => "sight"], ["fires/end", "gun", () => "sight"]]);
   });
 });
