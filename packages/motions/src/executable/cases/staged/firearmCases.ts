@@ -1,4 +1,3 @@
-import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeHandgun, AutoMovieArchetypeLongGun, AutoMovieArchetypeMagazine, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingCouplingMember, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -15,21 +14,17 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { BEGIN } from "./BEGIN";
-import { inclined } from "./inclined";
 import { workBench } from "./workBench";
-import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
-import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMotionShooting";
-import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
+import { AutoMovieMotionPistol } from "../../../templates/archery/AutoMovieMotionPistol";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
-import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { chargedShot } from "./chargedShot";
@@ -60,7 +55,8 @@ import { triggerPulled } from "./triggerPulled";
  */
 export function firearmCases(): readonly IStagedCase[] {
   return [
-    drawn(), holstered(), presented("aim", AIM), presented("highReady", HIGH), presented("lowReady", LOW), fired("firearm-fire", false), fired("firearm-fire-round", true), boltWorked(), unloaded(),
+    drawn(), holstered(), presented("aim", 0), presented("highReady", 45), presented("lowReady", -45), presented("aim", 0, "left"),
+    fired("firearm-fire", false), fired("firearm-fire-round", true), fired("firearm-fire-left", false, "left"), boltWorked(), unloaded(),
     givesUp("firearm-surrender", { x: 0.09, y: 1.76, z: -0.02 }, { x: -0.6, y: -0.8, z: 0 }, { x: -0.8, y: 0.6, z: 0 }, [seen.apart("leftPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) }), seen.apart("rightPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) })]),
     givesUp("firearm-surrender-hands-up", { x: 0.36, y: 1.75, z: 0.18 }, AXES.ahead, AXES.up, [seen.past("leftPalm", "mouth", AXES.up, "gives up/brought", { least: limbs.arm(0.069) }), seen.past("rightPalm", "mouth", AXES.up, "gives up/brought", { least: limbs.arm(0.069) })]),
   ];
@@ -73,14 +69,14 @@ function drawn(): IStagedCase {
     does: () => [
       ...wears(), inHand.holds("gun", { a: TAIL, b: seat() }, at("takes/end")), jointKept("gun", "slide", 0), jointKept("gun", "trigger", 0),
       AutoMovieMotionHandling.takeFromCarrier({
-        id: "takes", location: here(), from: BEGIN, grip: propAct.worked(held("right")), arrives: 0.45, loads: 0.12, holds: null,
+        id: "takes", location: here(), from: BEGIN, grip: propAct.worked(AutoMovieMotionPistol.grip({ body: "a", gun: "gun" })), arrives: 0.45, loads: 0.12, holds: null,
         closes: graspOf({ on: "gun", digits: ["Thumb", "Middle", "Ring", "Little"], open: "cupped" }), stance: UNSTATED,
       }),
       // The index lies along the frame, off the trigger.
       propAct.shapes("right index", BEGIN, "right", { Index: FINGERS.one.Index }, 0.3, null),
       AutoMovieMotionHandling.drawFromCarrier({
         id: "draws", location: here(), from: at("takes/end"), guide: { a: TAIL, b: seat(), hold: { y: OPEN } },
-        free: propAct.comes(MUZZLE, shifted(MOUTH, { y: 0.03 }), 0.3), carry: propAct.comes(SIGHT, sighted({ x: -0.06, y: 1.2, z: 0.36 }, 0), 0.45, propAct.within(8)),
+        free: propAct.comes(MUZZLE, shifted(MOUTH, { y: 0.03 }), 0.3), carry: propAct.comes(SIGHT, sighted({ x: -0.06, y: 1.2, z: 0.36 }), 0.45, propAct.within(8)),
       }),
       seen.past(MUZZLE, MOUTH, AXES.up, "draws/drawn", { least: 0.02 }), ...along("draws/end", 0),
     ],
@@ -102,59 +98,47 @@ function holstered(): IStagedCase {
   });
 }
 
-/** Where the rear sight is, metres from the ground and ahead of the shoulders, and degrees by which the muzzle is raised. */
-interface ICarriage {
-  readonly at: IAutoMovieVector3;
-  readonly rise: number;
-}
-
 /** Both hands bring the pistol up, keep it there while the eyes are on the mark, and it stays so. */
-function presented(name: string, carriage: ICarriage): IStagedCase {
-  return companyCase(`firearm-present-${name}`, {
+function presented(how: AutoMovieMotionPistol.Carriage, rise: number, side: AutoMovieBodySide = "right"): IStagedCase {
+  return companyCase(`firearm-present-${how}${side === "left" ? "-left" : ""}`, {
     seconds: 2.2, things: () => [pistol()],
     does: () => [
-      ...inRightHand(null), jointKept("gun", "slide", 0), jointKept("gun", "trigger", 0), propAct.shapes("right index", STAGE_START, "right", { Index: FINGERS.one.Index }, 0.2, null),
-      brought(carriage, 0.9), ...along("raises/shown", carriage.rise), seen.apart("leftPalm", GRIP, "raises/shown", { most: 0.1 }),
+      AutoMovieMotionPistol.carry({ id: "raises", location: here(), from: STAGE_START, body: "a", gun: "gun", side, how }), jointKept("gun", "slide", 0), ...along("raises/shown", rise),
+      seen.apart(`${side}Palm`, GRIP, "raises/shown", { most: 0.08 }), seen.apart(`${otherOf(side)}Palm`, GRIP, "raises/shown", { most: 0.1 }),
     ],
   });
 }
 
 /** The shot breaks. The muzzle is thrown up, the slide cycles, and the sights come back. */
-function fired(name: string, shown: boolean): IStagedCase {
+function fired(name: string, shown: boolean, side: AutoMovieBodySide = "right"): IStagedCase {
   const launch: IAutoMovieInstantReference = at("fires/launch");
+  const sights: IAutoMovieVector3 = { ...AIM, x: AIM.x * outOf(side) };
   return companyCase(name, {
     seconds: 2.4, things: () => [pistol(), cartridge("spent"), cartridge("next"), ...(shown ? [round()] : [])],
     does: () => [
-      ...inRightHand(null), jointKept("gun", "slide", 0, { until: launch }), jointKept("gun", "trigger", 0, { until: at("fires/way/pulls/contact") }), brought(AIM, launch),
-      AutoMovieMotionShooting.shoot({
-        id: "fires", location: here(), from: at("raises/shown"), keeps: [], trigger: triggerPulled({ thing: "gun", travel: TRIGGER }), breaks: 0.3, lock: LOCK, drives: [],
-        shots: shown ? [{ grip: null, thing: onPart("round", "body"), leaves: null }] : [],
-        // The pistol goes back, and its muzzle goes up.
-        kicks: [{ on: [{ type: "frame", frame: SIGHT, in: { type: "world" }, move: { x: 0, y: 0.01, z: -0.02 }, turn: { x: -8, y: 0, z: 0 } }], rises: 0.05, holds: null, returns: 0.25 }],
-        springs: [], recovers: [propAct.comes(SIGHT, sighted(AIM.at, AIM.rise), 0.32, propAct.within(2))], stance: UNSTATED,
-      }),
+      jointKept("gun", "slide", 0, { until: launch }),
+      AutoMovieMotionPistol.fire({ id: "fires", location: here(), from: STAGE_START, body: "a", gun: "gun", side, travel: TRIGGER, ...(shown ? { shots: [{ grip: null, thing: onPart("round", "body"), leaves: null }] } : {}) }),
       ...(shown ? [chargedShot({ shot: "round", muzzle: MUZZLE, radius: BULLET.diameter / 2, speed: BULLET.speed, leaves: launch })] : []),
       AutoMovieMotionPosture.play({
         id: "slide cycles", location: here(), from: launch, body: "gun", pace: { type: "keyed" },
         keys: [{ when: 0, values: [{ of: "slide", value: 0 }] }, { when: 0.03, values: [{ of: "slide", value: AutoMovieArchetypeHandgun.BUILD.slide.rack }] }, { when: 0.02, values: [{ of: "slide", value: 0 }] }],
       }),
-      ...cycles(),
-      propAct.keeps("stays", at("fires/end"), propAct.comes(SIGHT, sighted(AIM.at, AIM.rise), 0.1, propAct.within(2))), { ...after("soon", launch, 0.05), location: here() },
-      ...along("fires/break", 0), seen.moved(onPart("gun", "frontSight"), "fires/launch", "soon", { least: 0.002 }, AXES.up), seen.apart(SIGHT, sighted(AIM.at, AIM.rise), "fires/end", { most: 0.02 }),
+      ...cycles(sights), { ...after("soon", launch, 0.05), location: here() },
+      ...along("fires/break", 0), seen.moved(onPart("gun", "frontSight"), "fires/launch", "soon", { least: 0.002 }, AXES.up), seen.apart(SIGHT, sighted(sights), "fires/end", { most: 0.02 }),
       ...(shown ? [seen.moved(onPart("round", "body"), "fires/launch", "soon", { least: 15 }, AXES.ahead)] : []),
     ],
   });
 }
 
 /** The slide draws the case back, which is thrown out there, and leaves the next cartridge in the barrel when it is home. */
-function cycles(): readonly IAutoMovieStagingStatement[] {
+function cycles(sights: IAutoMovieVector3): readonly IAutoMovieStagingStatement[] {
   const { slide, bore } = AutoMovieArchetypeHandgun.BUILD;
   const [opens, shuts] = [at("slide cycles/key1"), at("slide cycles/key2")];
   const by: IAutoMovieStagingCouplingMember = { type: "coordinate", coordinate: { body: "gun", of: "slide" } };
   // The topmost cartridge touches the underside of the slide.
   const under: number = slide.height - bore + CASE.diameter / 2;
   // The breech is as far ahead of the rear sight and as far below it as the build says.
-  const [x, y, z] = [AIM.at.x, AIM.at.y - bore, AIM.at.z + slide.face - slide.sight];
+  const [x, y, z] = [sights.x, sights.y - bore, sights.z + slide.face - slide.sight];
   return [
     drawnOut("gun", CASE.length, by, slide.rack, at("fires/launch"), opens),
     flies({ id: "case flies", thing: onPart("spent"), in: { type: "world" }, from: opens, places: [[x - 0.25, y + 0.12, z - 0.08, 0.15], [x - 0.8, y - 0.35, z - 0.25, 0.5], [x - 1.2, CASE.diameter / 2, z - 0.35, 0.75]] }),
@@ -287,29 +271,14 @@ function givesUp(name: string, place: IAutoMovieVector3, palm: IAutoMovieVector3
   });
 }
 
-/** Bring the pistol up with both hands, the eyes on the mark, and keep it for a time. */
-function brought({ at: place, rise }: ICarriage, lasts: AutoMovieMotionWhen): IAutoMovieStagingGroup {
-  return AutoMovieMotionFace.present({
-    id: "raises", location: here(), from: BEGIN, shows: { type: "placed", end: SIGHT, target: sighted(place, rise), hold: propAct.within(2) }, arrives: 0.6,
-    helps: [{ ...held("left"), lead: 1 }], aims: AutoMovieMotionAttention.parts("a", MARK).map((look) => ({ ...look, arrives: 0.5 })), works: [], lasts, returns: [], stance: UNSTATED,
-  });
-}
-
-/** The hand round the grip: the right one from behind and its own side, the left one over the fingers of the right one. */
-function held(side: AutoMovieBodySide): IAutoMovieMotionJoin {
-  return side === "right"
-    ? barGrip.join(side, { on: shifted(GRIP, undefined, turnedBy("x", 65)), radius: 0.019, hold: "firm" })
-    : barGrip.join(side, { on: shifted(GRIP, undefined, turnedBy("x", -100)), radius: 0.036, x: -0.012, turn: 180 });
-}
-
 /** The right hand has the grip from the begin on, its index free. */
 function inRightHand(lasts: IAutoMovieInstantReference | null): readonly IAutoMovieStagingGroup[] {
-  return [inHand.holds("gun", held("right"), lasts), propAct.shapes("right holds", STAGE_START, "right", triggerPulled.HAND, 0.2, lasts)];
+  return [inHand.holds("gun", AutoMovieMotionPistol.grip({ body: "a", gun: "gun" }), lasts), propAct.shapes("right holds", STAGE_START, "right", triggerPulled.HAND, 0.2, lasts)];
 }
 
-/** The rear sight at a place before the person, the muzzle ahead and raised by some degrees. */
-function sighted(place: IAutoMovieVector3, rise: number): IAutoMovieFrameOffset {
-  return bodyWish.aimed("a", place, inclined(AXES.up, AXES.back, rise), inclined(AXES.ahead, AXES.up, rise));
+/** The rear sight at a place before the person, the muzzle ahead. */
+function sighted(place: IAutoMovieVector3): IAutoMovieFrameOffset {
+  return bodyWish.aimed("a", place, AXES.up, AXES.ahead);
 }
 
 /** The barrel is raised by some degrees and points neither to the left nor to the right. */
@@ -393,15 +362,8 @@ const REACH: number = 0.202 - AutoMovieArchetypeHandgun.BUILD.slide.sight;
 const DEEP: number = 0.13;
 const TRIGGER: number = 0.012;
 
-/** The line of the sights before the right eye, the pistol before the chest with the muzzle up, and below it with the muzzle down. */
-const AIM: ICarriage = { at: { x: -0.03, y: 1.63, z: 0.5 }, rise: 0 };
-const HIGH: ICarriage = { at: { x: -0.06, y: 1.3, z: 0.32 }, rise: 45 };
-const LOW: ICarriage = { at: { x: -0.05, y: 1.02, z: 0.32 }, rise: -45 };
-
-const MARK = worldAt({ x: AIM.at.x, y: AIM.at.y, z: 25 });
-
-/** Seconds from the break of the trigger to the shot. */
-const LOCK: number = 0.01;
+/** Where the rear sight is as the pistol is aimed, metres to the side of the hand that shoots, up from the ground and ahead. */
+const AIM: IAutoMovieVector3 = { x: 0.03, y: 1.63, z: 0.5 };
 
 /** Diameter in metres, 0.3555 in, the greatest that SAAMI allows a bullet of 9 mm Luger, kilograms of 124 grains, and a chosen speed in metres a second. */
 const BULLET = { diameter: 0.3555 * 0.0254, mass: 124 * 0.00006479891, speed: 365.2 } as const;
