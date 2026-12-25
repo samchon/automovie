@@ -88,7 +88,7 @@ test("planFilmSamples gives each frame's samples a lens point and eye offset whe
     );
   }
 
-  for (const count of [2, 7, 16]) {
+  for (const count of [2, 4, 7, 16]) {
     const identity: number[] = Array.from(
       { length: count },
       (_: unknown, index: number): number => index,
@@ -108,6 +108,31 @@ test("planFilmSamples gives each frame's samples a lens point and eye offset whe
         both.join() ===
           points(plan(count, { shutter: { angle: 180 }, lens })).join(), `${count} samples of both take a permutation`);
   }
+  // For N = 4, target = 4 * GOLDEN ~= 2.4721 is nearer to 3 than 1, so stride = 3 -> [2, 1, 0, 3].
+  assert.deepEqual(
+    points(plan(4, { shutter: { angle: 180 }, lens })),
+    [2, 1, 0, 3],
+    "4 samples pick nearest coprime stride 3",
+  );
+  // Subnormal positive fps (lens-only) and subnormal positive fovY (shutter-only) are admitted.
+  assert.equal(
+    AutoMovieFilmResponse.planAutoMovieFilmSamples({
+      seconds: 2,
+      fps: Number.MIN_VALUE,
+      fovY: 40,
+      optics: { ev100: 10, toneMapping: "none", samples: 2, lens },
+    }).length,
+    2,
+  );
+  assert.equal(
+    AutoMovieFilmResponse.planAutoMovieFilmSamples({
+      seconds: 2,
+      fps: 24,
+      fovY: Number.MIN_VALUE,
+      optics: { ev100: 10, toneMapping: "none", samples: 2, shutter: { angle: 180 } },
+    }).length,
+    2,
+  );
   const radius: number = 0.012 / Math.tan((20 * Math.PI) / 180) / 2.8 / 2;
   assert.ok(plan(64, { lens }).every(
       (sample: IAutoMoviePlanFilmSamples.ISample): boolean =>
@@ -125,10 +150,10 @@ test("planFilmSamples gives each frame's samples a lens point and eye offset whe
       }),
     /no samples/,
   );
-  for (const badSamples of [0, -1, Number.NaN, 1, 1.5, Number.POSITIVE_INFINITY])
+  for (const badSamples of [0, -1, Number.NaN, 1, 1.5, 4_294_967_296, Number.POSITIVE_INFINITY])
     assert.throws(
       (): unknown => plan(badSamples, { lens }),
-      /integer of at least 2/,
+      /integer within \[2, 4294967295\]/,
       `refuses samples=${String(badSamples)}`,
     );
   for (const badFps of [0, -24, Number.NaN, Number.POSITIVE_INFINITY])

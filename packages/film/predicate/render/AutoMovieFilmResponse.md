@@ -88,13 +88,13 @@ Only the optics, the frame rate, the vertical field of view and the frame second
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Sampling cites Hammersley, Shirley and Chiu (1997) and Cook et al. (1984); `planAutoMovieFilmSamples` (`src/render/AutoMovieFilmResponse.ts`) refuses missing `samples`, any `samples` that is not a safe integer `>= 2` (matching `IAutoMovieFilmOptics.samples`), and non-finite or out-of-range `fps`/`fovY`, while `coprimeNear` bounds its search to `offset < count`.
+Sampling cites Hammersley, Shirley and Chiu (1997) and Cook et al. (1984); `planAutoMovieFilmSamples` (`src/render/AutoMovieFilmResponse.ts`) refuses missing `samples`, any `samples` outside `[2, 2^32 - 1]` (`MAX_SAMPLES`), `fps` outside `(0, Infinity)` and `fovY` outside `(0, 180)`, advances lens points by exact modular addition, and finds the strictly nearest coprime stride (breaking exact ties downward) in `coprimeNear`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmResponse.test.ts` varies counts 2, 7, 16 and 64 with a lens, a shutter and both, and asserts all thrown refusals for missing `samples`, invalid `samples` (`0`, `-1`, `NaN`, `1`, `1.5`, `Infinity`), and out-of-range/non-finite `fps` and `fovY`.
+`src/render/AutoMovieFilmResponse.test.ts` varies counts 2, 4 (asserting exact order `[2, 1, 0, 3]`), 7, 16 and 64 with a lens, a shutter and both, verifies subnormal positive `fps` and `fovY`, and asserts all thrown refusals for missing `samples`, invalid `samples` (`0`, `-1`, `NaN`, `1`, `1.5`, `4294967296`, `Infinity`), and out-of-range/non-finite `fps` and `fovY`.
 
 - satisfied: true
 

@@ -201,8 +201,9 @@ export namespace AutoMovieFilmResponse {
    * @param props The frame's second, the frame rate, the optics and the field
    *   of view.
    * @returns `samples` samples in drawing order.
-   * @throws Error when the optics has no `samples`, `samples` is not a safe
-   *   integer of at least 2, or `fps` or `fovY` is out of range.
+   * @throws Error when the optics has no `samples`, `samples` is not an integer
+   *   in `[2, 2^32 - 1]`, `fps` is not in `(0, Infinity)`, or `fovY` is not in
+   *   `(0, 180)`.
    */
   export function planAutoMovieFilmSamples(
     props: IAutoMoviePlanFilmSamples.IProps,
@@ -210,17 +211,15 @@ export namespace AutoMovieFilmResponse {
     const count: number | undefined = props.optics.samples;
     if (count === undefined)
       throw new Error("planAutoMovieFilmSamples: the optics set no samples.");
-    if (!Number.isSafeInteger(count) || count < 2)
+    if (!Number.isInteger(count) || count < 2 || count > MAX_SAMPLES)
       throw new Error(
-        "planAutoMovieFilmSamples: samples must be an integer of at least 2.",
+        "planAutoMovieFilmSamples: samples must be an integer within [2, 4294967295].",
       );
-    if (!Number.isFinite(props.fps) || props.fps <= 0)
-      throw new Error("planAutoMovieFilmSamples: fps must be above zero.");
-    if (
-      !Number.isFinite(props.fovY) ||
-      props.fovY <= 0 ||
-      props.fovY >= 180
-    )
+    if (!(0 < props.fps && props.fps < Infinity))
+      throw new Error(
+        "planAutoMovieFilmSamples: fps must be within (0, Infinity).",
+      );
+    if (!(0 < props.fovY && props.fovY < 180))
       throw new Error("planAutoMovieFilmSamples: fovY must be within (0, 180).");
 
     const interval: number =
@@ -237,6 +236,7 @@ export namespace AutoMovieFilmResponse {
           lens.fNumber /
           2;
     const stride: number = coprimeNear(count, count * GOLDEN);
+    let currentPoint: number = Math.floor(count / 2);
     return Array.from(
       { length: count },
       (_: unknown, k: number): IAutoMoviePlanFilmSamples.ISample => {
@@ -245,10 +245,14 @@ export namespace AutoMovieFilmResponse {
             ? props.seconds
             : props.seconds - (interval * (count - k - 0.5)) / count;
         if (lens === undefined) return { seconds, point: null, eye: null };
-        const point: number =
-          props.optics.shutter === undefined
-            ? k
-            : (stride * k + Math.floor(count / 2)) % count;
+        let point: number;
+        if (props.optics.shutter === undefined) {
+          point = k;
+        } else {
+          point = currentPoint;
+          const next: number = currentPoint + stride;
+          currentPoint = next >= count ? next - count : next;
+        }
         const [x, y]: [number, number] = concentricDisk(
           point / count,
           radicalInverse(point),
@@ -451,17 +455,30 @@ export namespace AutoMovieFilmResponse {
   }
 
   /*
+   * Maximum representable JavaScript array length (`2^32 - 1`), bounding
+   * `planAutoMovieFilmSamples` so `Array.from({ length: count })` cannot fail
+   * on safe integers `>= 2^32` and modular addition `currentPoint + stride`
+   * stays exact in binary64.
+   */
+  const MAX_SAMPLES: number = 0xffff_ffff;
+
+  /*
    * The integer nearest `target` within `[1, count]` that is coprime to
    * `count`, the lower one on a tie, so `k → a × k mod count` is a permutation.
    */
   function coprimeNear(count: number, target: number): number {
-    if (!Number.isSafeInteger(count) || count < 1)
-      throw new RangeError("coprimeNear: count must be a positive integer.");
-    const centre: number = Math.min(count, Math.max(1, Math.round(target)));
-    for (let offset: number = 0; offset < count; ++offset)
-      for (const candidate of [centre - offset, centre + offset])
-        if (candidate >= 1 && candidate <= count && gcd(candidate, count) === 1)
-          return candidate;
+    if (!Number.isInteger(count) || count < 1 || count > MAX_SAMPLES)
+      throw new RangeError(
+        "coprimeNear: count must be an integer within [1, 4294967295].",
+      );
+    let lo: number = Math.min(count, Math.floor(target));
+    let hi: number = Math.max(1, Math.floor(target) + 1);
+    while (lo >= 1 || hi <= count) {
+      const pickLo: boolean =
+        lo >= 1 && (hi > count || target - lo <= hi - target);
+      const candidate: number = pickLo ? lo-- : hi++;
+      if (gcd(candidate, count) === 1) return candidate;
+    }
     return 1;
   }
 
