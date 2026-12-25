@@ -123,6 +123,8 @@ export function createShovelArchetype(
         density: MATERIAL_DENSITIES.ash,
       },
     ],
+    // The tread is folded over the blade's top edge.
+    fits: [{ parts: ["head", "tread"], depth: sheet }],
     connections: [
       {
         parent: { part: null, turn: { x: -90 } },

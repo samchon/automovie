@@ -78,6 +78,7 @@ export function declareStorage(
     draw,
     parts: [...shell.parts, ...added.flatMap(({ parts }) => parts)],
     repeats: added.flatMap(({ repeats }) => repeats),
+    fits: added.flatMap(({ fits }) => fits),
     connections: [
       ...shell.connections,
       ...added.flatMap(({ connections }) => connections),

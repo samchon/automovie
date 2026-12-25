@@ -273,6 +273,44 @@ export function createLeverMachine(
           ]),
       ...moved,
     ],
+    fits: [
+      ...form.fits,
+      {
+        // The beams are welded into each other's axes, and the axles go through the arms.
+        // The cables run over the top beam to the stack and to one axle.
+        parts: [
+          "seat-post", ...(back === undefined ? [] : ["spine", "back-post"]), "cross-seat", "cross-rear", "top",
+          ...sides.flatMap(({ name }) => [
+            `skid-${name}`, `pillar-${name}`, `axle-${name}`, `arm-${name}`, `upright-${name}`,
+          ]),
+          "cable-stack", "cable-lever",
+        ],
+        depth: half,
+      },
+      {
+        // What the user pushes ends in the arms.
+        parts: [
+          ...sides.map(({ name }) => `arm-${name}`),
+          ...(end.type === "roller" ? ["roller"] : sides.map(({ name }) => `handle-${name}`)),
+        ],
+        depth: {
+          operator: "max",
+          left: half,
+          right: scaled(0.5, q(end.type === "roller" ? "roller" : "handleDiameter")),
+        },
+      },
+      {
+        // The plates have no bores for the rods they slide on.
+        parts: [...sides.map(({ name }) => `rod-${name}`), "stack-lifted", ...(whole ? [] : ["stack-resting"])],
+        depth: scaled(0.5, q("stackDepth")),
+      },
+      ...(lap === undefined
+        ? []
+        : [{
+            parts: ["lap-roller", ...sides.map(({ name }) => `lap-post-${name}`)],
+            depth: scaled(0.5, q("lap")),
+          }]),
+    ],
     connections: [
       ...form.connections,
       ...(whole

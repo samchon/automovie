@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -27,6 +28,7 @@ export function declareMachineSeat(form: {
   readonly holds: boolean;
 }, colors: Readonly<Record<"frame" | "pads", string>>): {
   readonly parts: readonly Node<IAutoMovieModelElement>[];
+  readonly fits: readonly Node<IAutoMovieModelFit>[];
   readonly connections: readonly Node<IAutoMovieModelConnection>[];
   readonly seat: Node<IAutoMovieModelSite<Affordance>>;
   readonly sites: readonly Node<IAutoMovieModelSite<Affordance>>[];
@@ -106,6 +108,21 @@ export function declareMachineSeat(form: {
         ];
       }),
     ],
+    // The beams are welded into each other's axes, and each handle on its post.
+    fits: [
+      {
+        parts: [
+          "seat-post",
+          ...(form.back ? ["back-pad", "back-post", "spine"] : []),
+          ...(form.holds ? ["hold-bar", ...sides.map(({ name }) => `hold-post-${name}`)] : []),
+        ],
+        depth: half,
+      },
+      ...sides.map(({ name }) => ({
+        parts: [`hold-post-${name}`, `hold-${name}`],
+        depth: scaled(0.5, q("hold")),
+      })),
+    ].filter(({ parts }) => parts.length > 1),
     connections: [
       {
         parent: { part: null, offset: { y: q("seatHeight") } },

@@ -121,6 +121,8 @@ export function declareCrowdBarrier(
         },
       },
     ],
+    // The tubes are welded into each other's axes.
+    fits: [{ parts: ["post-left", "post-right", "rail-top", "rail-bottom", "picket"], depth: radius }],
     repeats: [
       {
         parts: ["picket"],

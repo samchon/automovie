@@ -42,6 +42,7 @@ export function declareStorageLegs({
         ...finish,
       }),
     ),
+    fits: [],
     connections: LEGS.map(
       ([leg, sx, x, sz, z]): Node<IAutoMovieModelConnection> => ({
         parent: {

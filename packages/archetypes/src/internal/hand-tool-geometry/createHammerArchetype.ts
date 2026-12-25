@@ -101,6 +101,8 @@ export function createHammerArchetype(
       },
       ...parts,
     ],
+    // The ball is forged round the end of its neck.
+    fits: peen === "ball" ? [{ parts: ["neck", "ball"], depth: scaled(0.5, height) }] : [],
     connections: [
       {
         // The whole head lies across the shaft's middle.

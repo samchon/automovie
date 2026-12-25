@@ -72,6 +72,7 @@ export function createGurneyArchetype(
       },
       ...(rails?.parts ?? []),
     ],
+    fits: under.fits,
     connections: [
       ...under.connections,
       {

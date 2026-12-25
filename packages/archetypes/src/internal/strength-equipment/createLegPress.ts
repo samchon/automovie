@@ -218,6 +218,18 @@ export function createLegPress(
       ...sled,
       ...stacks,
     ],
+    fits: [
+      ...form.fits,
+      // The beams are welded into each other's axes, and the pegs through both runners.
+      {
+        parts: [
+          "seat-post", "spine", "back-post", "spine-front", "cross-front",
+          ...sides.flatMap(({ name }) => [`rail-${name}`, `leg-front-${name}`, `leg-rear-${name}`, `skid-${name}`]),
+        ],
+        depth: half,
+      },
+      { parts: ["pegs", ...sides.map(({ name }) => `runner-${name}`)], depth: half },
+    ],
     connections: [
       ...form.connections,
       { parent: railed(0, half, q("start")), child: { part: "foot-plate", align: { y: "min", z: "min" } } },

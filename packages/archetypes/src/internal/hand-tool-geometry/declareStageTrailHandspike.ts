@@ -107,6 +107,12 @@ export function declareStageTrailHandspike(
         density: MATERIAL_DENSITIES.wroughtIron,
       },
     ],
+    // The stop is driven into the foot, and the strap is shrunk on the tapered lever.
+    fits: [
+      { parts: ["foot", "stop"], depth: largest },
+      { parts: ["lever", "strap"], depth: difference(largest, upper) },
+      { parts: ["lever", "strap", "ring"], depth: build.bar },
+    ],
     connections: [
       ...(implement.connections ?? []),
       {

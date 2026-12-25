@@ -88,6 +88,8 @@ export function createScrewdriverArchetype(
       },
       ...blades.map(({ part }) => part),
     ],
+    // The blades cross each other and the shank's core.
+    fits: [{ parts: ["shank", ...blades.map(({ part }) => part.id)], depth: scaled(0.5, shank) }],
     connections: [
       {
         parent: { part: "handle", align: { y: "max" } },

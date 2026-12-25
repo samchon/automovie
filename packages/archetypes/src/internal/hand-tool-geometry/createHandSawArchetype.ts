@@ -107,6 +107,11 @@ export function createHandSawArchetype(
         density: MATERIAL_DENSITIES.beech,
       })),
     ],
+    // Both cheeks run into the handle and hold the plate between them.
+    fits: [
+      { parts: ["handle", "heelFront", "heelBack"], depth: radius },
+      { parts: ["teeth", "heelFront", "heelBack"], depth: cheek },
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: length } },

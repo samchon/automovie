@@ -251,6 +251,20 @@ export function createRollatorArchetype(
         ),
       ]),
     ],
+    // The tubes of each side frame meet in their axes, and so do those of a front fork.
+    fits: SIDES.flatMap(({ side, grip }) => [
+      {
+        parts: [
+          `post${side}`, `fork${side}`, `rail${side}`, `handle${side}`, grip, `bracket${side}`,
+          `lever${side}`, `rear${side}WheelAxle`, "rearBar", "frontBar",
+        ],
+        depth: radius,
+      },
+      {
+        parts: [`fork${side}`, `crown${side}`, `yoke${side}`, `arm${side}`, `front${side}WheelAxle`],
+        depth: scaled(made.crown / 2, diameter),
+      },
+    ]),
     connections: [
       ...SIDES.map(({ grip, sign }) =>
         placeAt<Dimension>(

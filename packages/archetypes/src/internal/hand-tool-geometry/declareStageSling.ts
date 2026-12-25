@@ -120,6 +120,13 @@ export function declareStageSling(
         shape: { type: "sphere", radius: { operator: "*", left: 0.5, right: knot } },
       },
     ],
+    // The cords are sewn to the pouch, and one ends in the knot.
+    fits: limp
+      ? [
+          { parts: ["pouch", "cord", "loop"], depth: cordRadius },
+          { parts: ["cord", "knot"], depth: { operator: "*", left: 0.5, right: knot } },
+        ]
+      : [{ parts: ["pouch", ...cords.map(({ id: cord }) => cord), "loop", "knot"], depth: cordRadius }],
     connections: [
       { parent: { part: null }, child: { part: "pouch" } },
       ...(limp

@@ -116,6 +116,10 @@ export function declareJumpRope(
         }),
       ),
     ],
+    // The cord bends at the handles, whose ends hold it.
+    fits: swing === undefined
+      ? []
+      : [{ parts: ["cordArc", ...legs.map(({ id }) => id), ...sides.map(({ part }) => part)], depth: thin }],
     connections:
       swing === undefined
         ? []

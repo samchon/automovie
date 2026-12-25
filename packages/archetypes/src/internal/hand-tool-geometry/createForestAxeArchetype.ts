@@ -87,6 +87,8 @@ export function createForestAxeArchetype(
         color: colors.handle,
       },
     ],
+    // The shaft goes through the head's eye, which is not cut out of the head.
+    fits: [{ parts: ["shaft", "head"], depth: scaled(0.5, thick) }],
     connections: [
       { parent: { part: null, offset: { y: edge } }, child: { part: "shaft" } },
       {

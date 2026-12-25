@@ -65,6 +65,7 @@ export function declareStorageDoors(
   );
   return {
     parts: doors.flatMap(({ parts }) => parts),
+    fits: doors.map(({ fit }) => fit),
     connections: doors.map(({ connection }) => connection),
     joints: doors.map(({ joint }) => joint),
     sites: doors.map(({ site }) => site),

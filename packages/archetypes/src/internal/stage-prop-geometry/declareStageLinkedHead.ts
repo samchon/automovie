@@ -47,6 +47,11 @@ export function declareStageLinkedHead(
         shape: { type: "sphere", radius: scaled(0.5, dim("headWidth")) },
       },
     ],
+    // The lower link ends in the ball's middle, and the two links meet at the knuckle.
+    fits: [
+      { parts: ["connector", "connectorEnd"], depth: radius },
+      { parts: ["connectorEnd", "ornament"], depth: scaled(0.5, dim("headWidth")) },
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: height } },

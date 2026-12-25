@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieRigChannel,
   IAutoMovieRigCoupling,
@@ -13,6 +14,9 @@ import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArch
 export interface ICareUndercarriage {
   /** Wheels, forks, chassis and columns. */
   parts: Node<IAutoMovieModelElement>[];
+
+  /** How deep each fork is let into its mount. */
+  fits: Node<IAutoMovieModelFit>[];
 
   /** Where the chassis and the columns stand. */
   connections: Node<IAutoMovieModelConnection>[];

@@ -265,6 +265,32 @@ export function declareSeat(
           : []),
       ]),
     ],
+    // Bars and spokes end in the axes of the bars that carry them, and what is screwed
+    // to the seat stands in its edge.
+    fits: [
+      ...(form.base === "column"
+        ? [
+            {
+              parts: ["column", ...Array.from({ length: form.spokes }, (_, k) => `spoke-${k}`)],
+              depth: {
+                operator: "max" as const,
+                left: scaled(0.5, quantity<Dimension>("column")),
+                right: scaled(0.5, quantity<Dimension>("spoke")),
+              },
+            },
+            ...Array.from({ length: form.spokes }, (_, k) => ({
+              parts: [`spoke-${k}`, `caster-${k}`],
+              depth: scaled(0.5, quantity<Dimension>("spoke")),
+            })),
+          ]
+        : []),
+      ...(raised
+        ? [{ parts: [...BOARDS.map(([id]) => id), ...LEGS.map(([id]) => `foot-${id}`)], depth: radius }]
+        : []),
+      ...(footrest ? [{ parts: ["footrest", LEGS[0][0], LEGS[1][0]], depth: radius }] : []),
+      ...(reclining ? [{ parts: ["seat", "back", "back-pin"], depth: scaled(0.5, panel) }] : []),
+      ...(posts ? arms.map(([side]) => ({ parts: ["seat", `arm-post-${side}`], depth: scaled(0.5, slab) })) : []),
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: height } },

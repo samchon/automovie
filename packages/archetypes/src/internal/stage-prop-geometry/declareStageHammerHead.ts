@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 
 const dim = quantity<AutoMovieArchetypeStageWeaponProp.Dimension>;
@@ -19,6 +20,8 @@ export function declareStageHammerHead(color: string): IStageWeaponHead {
         },
       },
     ],
+    // The shaft runs up through the block.
+    fits: [{ parts: ["shaft", "ornament"], depth: scaled(0.5, dim("headDepth")) }],
     connections: [
       {
         parent: {

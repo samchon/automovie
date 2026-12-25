@@ -151,6 +151,14 @@ export function createTrapBar(
       constraints: drawn.constraints,
     },
     parts: [...frame, ...sleeves.parts],
+    fits: [
+      ...sleeves.fits,
+      // The frame's tubes and its handles are welded into each other's axes.
+      {
+        parts: [...frame.map(({ id }) => id), "sleeve-left", "sleeve-right"],
+        depth: { operator: "max", left: tube, right: thin },
+      },
+    ],
     connections: sleeves.connections,
     joints: sleeves.joints,
     sites: touching([

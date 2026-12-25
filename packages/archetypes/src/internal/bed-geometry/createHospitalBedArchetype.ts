@@ -94,6 +94,7 @@ export function createHospitalBedArchetype(
       },
       ...rails.parts,
     ],
+    fits: under.fits,
     connections: [
       ...under.connections,
       {

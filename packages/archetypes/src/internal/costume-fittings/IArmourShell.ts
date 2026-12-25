@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelRelation,
   IAutoMovieModelSite,
@@ -12,6 +13,7 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
 /** Shell geometry refers to dimensions resolved by the selected museum record or wearer. */
 export interface IArmourShell {
   parts: readonly IArmourShell.Part[];
+  fits?: readonly IArmourShell.Fit[];
   connections: readonly IArmourShell.Connection[];
   joints?: readonly IArmourShell.Joint[];
   relations?: readonly IArmourShell.Relation[];
@@ -23,6 +25,7 @@ export interface IArmourShell {
 export namespace IArmourShell {
   export type Dimension = AutoMovieArchetypeArmour.Dimension;
   export type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+  export type Fit = IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>;
   export type Connection = IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>;
   export type Joint = IAutoMovieModelDeclaration.INode<
     IAutoMovieModelJoint<AutoMovieArchetypeArmour.Affordance>,

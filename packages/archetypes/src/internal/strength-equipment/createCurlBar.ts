@@ -112,6 +112,11 @@ export function createCurlBar(
       ],
     },
     parts: [...shaft, ...sleeves.parts],
+    fits: [
+      ...sleeves.fits,
+      // The grips are one bent bar, each piece round where it meets the next.
+      { parts: [...shaft.map(({ id }) => id), "sleeve-left", "sleeve-right"], depth: scaled(0.5, diameter) },
+    ],
     connections: sleeves.connections,
     joints: sleeves.joints,
     sites: touching([

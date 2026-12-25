@@ -69,6 +69,13 @@ export function declareStageWorm(
   return {
     ...implement,
     parts: [...iron, ...implement.parts],
+    // The bends of each branch are welded, and both branches into the socket.
+    fits: [
+      {
+        parts: ["socket", ...iron.map(({ id }) => id)],
+        depth: scaled(0.5, quantity("branchDiameter")),
+      },
+    ],
     connections: [
       ...branches.map(({ connection }) => connection),
       ...(implement.connections ?? []),

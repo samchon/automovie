@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -18,8 +19,8 @@ import type { IBarPullSize } from "./IBarPullSize";
  * @param along The axis the bar runs along.
  * @param size The bar's sizes.
  * @param color The color of the bar and its feet.
- * @returns Its parts, the site a hand takes it by, without the site's name, and
- *   the relation that keeps its feet on the face.
+ * @returns Its parts and how deep its feet run into the bar, the site a hand takes it
+ *   by, without the site's name, and the relation that keeps its feet on the face.
  */
 export function declareBarPull<D extends string>(
   id: string,
@@ -34,6 +35,7 @@ export function declareBarPull<D extends string>(
   color: string,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
+  fit: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, D>;
   handle: IAutoMovieModelDeclaration.INode<
     Omit<IAutoMovieModelSite<never>, "id">,
     D
@@ -85,6 +87,8 @@ export function declareBarPull<D extends string>(
         ),
       ),
     ],
+    // Both feet run into the bar's middle.
+    fit: { parts: [id, ...ends.map(([foot]) => foot)], depth: radius },
     handle: {
       symmetry: "none",
       at: {

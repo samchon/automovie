@@ -57,6 +57,8 @@ export function createLadleArchetype(
         surface: "steel",
       },
     ],
+    // The hook's rounded end lies in the handle's.
+    fits: [{ parts: ["handle", "hook"], depth: wire }],
     connections: [
       bowl.connection,
       {

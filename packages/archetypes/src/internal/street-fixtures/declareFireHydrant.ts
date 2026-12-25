@@ -95,6 +95,10 @@ export function declareFireHydrant(
       },
       ...nozzles,
     ],
+    // The nozzles start in the barrel's axis.
+    fits: nozzles.length === 0
+      ? []
+      : [{ parts: ["barrel", ...things], depth: scaled(0.5, quantity<Dimension>("diameter")) }],
     connections: [
       {
         parent: { part: null },

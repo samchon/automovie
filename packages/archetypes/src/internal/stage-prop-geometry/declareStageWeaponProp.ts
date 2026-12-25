@@ -53,6 +53,7 @@ export function declareStageWeaponProp(
       },
       ...head.parts,
     ],
+    fits: head.fits ?? [],
     connections: [
       { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
       ...(head.connections ?? []),

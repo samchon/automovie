@@ -141,6 +141,13 @@ export function createWalkerArchetype(
         color: colors.frame,
       },
     ],
+    // The bars meet in the axes of the legs that they join.
+    fits: [
+      {
+        parts: [...SIDES.flatMap(({ grip, back, front }) => [grip, back, front]), "front"],
+        depth: scaled<Dimension>(Math.max(thick, 1) / 2, diameter),
+      },
+    ],
     joints: SIDES.flatMap(({ side, grip, back, front, sign }) => [
       {
         id: `${side}Fold` as const,

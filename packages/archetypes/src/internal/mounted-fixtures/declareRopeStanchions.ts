@@ -129,6 +129,10 @@ export function declareRopeStanchions(
             },
       },
     ],
+    // The round ends of a hanging rope lie in the posts.
+    fits: slack
+      ? [{ parts: [...sides.map(({ id: side }) => `${side}-post`), "rope"], depth: scaled(0.5, ropeDiameter) }]
+      : [],
     connections: [
       ...sides.flatMap(
         ({

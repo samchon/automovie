@@ -133,6 +133,10 @@ export function declareHelmet(
         ]),
       ]),
     ],
+    // The visor's temples are riveted on their pins.
+    fits: visored.flatMap(({ when }): IArmourShell.Fit[] =>
+      temples.map(({ id }) => ({ parts: [id, `${id}-pin`], depth: wall, when })),
+    ),
     connections: [
       ...(fitted ? [] : [{
         parent: {

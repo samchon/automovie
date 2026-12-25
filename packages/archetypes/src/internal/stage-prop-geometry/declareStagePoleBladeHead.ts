@@ -64,6 +64,13 @@ export function declareStagePoleBladeHead(
           ]
         : []),
     ],
+    // The blades cross each other over the shaft's end.
+    fits: [
+      {
+        parts: ["shaft", "blade", ...(sided ? ["sideBlade"] : [])],
+        depth: scaled(0.5, dim("headDepth")),
+      },
+    ],
     connections: [
       { parent: top, child: { part: "blade" } },
       ...(sided ? [{ parent: top, child: { part: "sideBlade" } }] : []),

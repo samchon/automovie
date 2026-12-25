@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelRelation,
   IAutoMovieModelSite,
@@ -44,6 +45,7 @@ export function declareCabinetDoor(
   }>,
 ): {
   parts: Node<IAutoMovieModelElement>[];
+  fit: Node<IAutoMovieModelFit>;
   connection: Node<IAutoMovieModelConnection>;
   joint: Node<IAutoMovieModelJoint<Id>>;
   site: Node<IAutoMovieModelSite<Id>>;
@@ -78,6 +80,7 @@ export function declareCabinetDoor(
       },
       ...pull.parts,
     ],
+    fit: pull.fit,
     connection: {
       parent: {
         part: side,

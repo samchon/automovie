@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -25,6 +26,7 @@ export function declareBarSleeves(
   colors: Readonly<Record<"sleeves" | "discs", string>>,
 ): {
   readonly parts: readonly Node<IAutoMovieModelElement>[];
+  readonly fits: readonly Node<IAutoMovieModelFit>[];
   readonly connections: readonly Node<IAutoMovieModelConnection>[];
   readonly joints: readonly Node<IAutoMovieModelJoint<BarSleeveAffordance>>[];
   readonly sites: readonly Node<IAutoMovieModelSite<BarSleeveAffordance>>[];
@@ -57,6 +59,8 @@ export function declareBarSleeves(
         shape: { type: "tube", stations: [{ ...wall, y: 0 }, { ...wall, y: stack }] },
       })),
     ],
+    // The sleeve goes through the bores of its discs.
+    fits: discs.map(({ name }) => ({ parts: [`sleeve-${name}`, `discs-${name}`], depth: radius })),
     connections: discs.map(({ name, side }) => ({
       parent: { part: null, offset: { x: scaled(side, shoulder) }, turn: { z: -90 * side } },
       child: { part: `discs-${name}`, align: { y: "min" as const } },

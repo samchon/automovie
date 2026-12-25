@@ -214,6 +214,14 @@ export function createInfusionStandArchetype(
         ]),
       },
     ],
+    // The legs meet in the hub, each castor's fork is one bent wire, and the hooks run
+    // out of the inner tube.
+    fits: [
+      { parts: ["leg", "outerTube", "innerTube"], depth: leg / 2 },
+      { parts: ["leg", "castor", ...FORK], depth: wire },
+      { parts: ["innerTube", "hookArm"], depth: inner / 2 },
+      { parts: ["hookArm", "hookTip"], depth: hook.wire / 2 },
+    ],
     connections: [
       placeAt<Dimension>(
         "castor",

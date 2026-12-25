@@ -151,6 +151,7 @@ export function declareCareUndercarriage(
         ),
       ),
     ],
+    fits: BED_CORNERS.map(([k]) => ({ parts: [`mount-${k}`, `fork-${k}`], depth: build.casterArm })),
     connections: [
       ...BED_CORNERS.map(
         ([k, sx, , sz]): Node<IAutoMovieModelConnection> => ({

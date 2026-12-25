@@ -65,6 +65,8 @@ export function createCaneArchetype(
         color: colors.handle,
       },
     ],
+    // The shaft ends in the handle's middle.
+    fits: [{ parts: ["shaft", "handle"], depth: gripRadius }],
     sites: touching([
       {
         id: "grip",

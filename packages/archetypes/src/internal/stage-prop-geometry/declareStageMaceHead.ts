@@ -15,6 +15,8 @@ export function declareStageMaceHead(color: string): IStageWeaponHead {
         shape: { type: "sphere", radius: scaled(0.5, dim("headWidth")) },
       },
     ],
+    // The shaft runs up into the ball.
+    fits: [{ parts: ["shaft", "ornament"], depth: scaled(0.5, dim("headWidth")) }],
     connections: [
       {
         parent: { part: null, offset: { y: dim("height") } },

@@ -9,6 +9,6 @@ export type IStorageParts = Required<
       AutoMovieArchetypeStorage.Affordance,
       AutoMovieArchetypeStorage.Dimension
     >,
-    "parts" | "connections" | "joints" | "sites" | "repeats" | "relations"
+    "parts" | "fits" | "connections" | "joints" | "sites" | "repeats" | "relations"
   >
 >;

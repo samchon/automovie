@@ -217,6 +217,8 @@ export function declareTree(
               ],
             },
           ],
+    // The crown's wood grows out of the trunk, and so does each branch.
+    fits: [{ parts: ["trunk", "wood", "leaves", ...limbs.map(({ id: branch }) => branch)], depth: radius }],
     connections: [
       { parent: { part: null }, child: { part: "trunk", align: { y: "min" } } },
       {

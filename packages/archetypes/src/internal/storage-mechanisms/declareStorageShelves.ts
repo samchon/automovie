@@ -23,6 +23,7 @@ export function declareStorageShelves(
   if (!hat && count === 0)
     return {
       parts: [],
+      fits: [],
       connections: [],
       joints: [],
       sites: [],
@@ -44,6 +45,7 @@ export function declareStorageShelves(
         ...finish,
       },
     ],
+    fits: [],
     connections: [
       hat
         ? {

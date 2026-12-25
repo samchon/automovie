@@ -221,6 +221,17 @@ export function declareStageBladeProp(
     name: `padded ${kind} stage prop`,
     draw,
     parts,
+    // The blade ends in the ball of its tip. A bow runs from the guard to the handle's
+    // end, and a binding is wound over the blade.
+    fits: [
+      { parts: ["shaft", "endCap"], depth: cap },
+      ...(bow
+        ? [{ parts: ["grip", "guard", "guardBow", "guardBowEnd"], depth: scaled(0.5, wall) }]
+        : []),
+      ...(binding
+        ? [{ parts: ["shaft", "binding"], depth: scaled(0.5, quantity<Dimension>("bindingDiameter")) }]
+        : []),
+    ],
     connections,
     sites: touching(sites),
     physics: { mass: quantity<Dimension>("mass"), material: "foam" },

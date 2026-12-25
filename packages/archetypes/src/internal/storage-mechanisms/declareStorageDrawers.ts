@@ -117,6 +117,7 @@ export function declareStorageDrawers(
       ),
       ...pull.parts,
     ],
+    fits: [pull.fit],
     // The drawers stand a pitch apart up the case's front, each in its own
     // half-pitch.
     repeats: [

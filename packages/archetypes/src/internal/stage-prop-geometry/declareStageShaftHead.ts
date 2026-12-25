@@ -76,6 +76,20 @@ export function declareStageShaftHead(
           ]),
         ]
       : [ornament],
+    // The padding stands round the shaft's end, and an axe's sides start on its axis.
+    fits: [
+      { parts: ["shaft", "ornament"], depth: radius },
+      ...(axe
+        ? [{
+            parts: ["shaft", "ornament", "sideOrnament", "hook"],
+            depth: {
+              operator: "max" as const,
+              left: radius,
+              right: scaled(0.5, dim("shaftDiameter")),
+            },
+          }]
+        : []),
+    ],
     connections: axe
       ? [
           { parent: beside, child: { part: "sideOrnament" } },

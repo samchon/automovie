@@ -55,6 +55,19 @@ export function createCookingPotArchetype(
     name: params.kind,
     draw: drawVessel(params.kind, params, seed),
     parts: [...well.parts, ...handles.flatMap((each) => each.parts), ...(lid?.parts ?? [])],
+    // Handles are riveted into the wall, and a side handle's bar ends in its arms.
+    fits: [
+      ...(handle === undefined ? [] : [{ parts: ["wall", "handle"], depth: build.wall }]),
+      ...(sides === undefined
+        ? []
+        : SIDES.flatMap(({ id }) => {
+            const arms = ARMS.map((arm) => `${id}${arm.id}`);
+            return [
+              { parts: ["wall", ...arms], depth: build.wall },
+              { parts: [id, ...arms], depth: build.grip / 2 },
+            ];
+          })),
+    ],
     connections: [...well.connections, ...(lid?.connections ?? [])],
     joints: lid?.joints,
     relations: [

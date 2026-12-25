@@ -128,6 +128,8 @@ export function createStandingLampArchetype(
         count: params.spokes ?? SPOKES,
       },
     ],
+    // The spokes start in the stem's axis and end on the round shade.
+    fits: [{ parts: ["stem", "spoke", "shade"], depth: scaled(0.5, quantity("spoke")) }],
     connections: [placeAt("shade", { y: hem }, { y: "min" })],
     sites: touching([
       {

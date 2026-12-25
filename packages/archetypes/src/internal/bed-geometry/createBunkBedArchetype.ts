@@ -166,6 +166,12 @@ export function createBunkBedArchetype(
       },
     ],
     repeats: [rungs],
+    // The guard rails end in the middles of their posts, and the ladder holds its rungs.
+    fits: [
+      { parts: ["guard-left", "post-2", "post-4"], depth: POST / 2 },
+      { parts: ["guard-right", "post-3"], depth: POST / 2 },
+      { parts: ["guard-right", "ladder", "rung"], depth: Math.max(BAR, RUNG) / 2 },
+    ],
     connections: [
       ...BED_CORNERS.map(
         (
