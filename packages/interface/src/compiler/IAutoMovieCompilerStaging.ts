@@ -78,7 +78,7 @@ export interface IAutoMovieCompilerStaging {
   ): IAutoMovieResult<
     IAutoMovieCompilerStaging.ILoadReader,
     IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
-    null
+    IAutoMovieCompilerStaging.ILoadReader | null
   >;
 
   /**

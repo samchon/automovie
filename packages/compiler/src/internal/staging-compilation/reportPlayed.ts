@@ -186,7 +186,7 @@ function needsLaid(
     if (read === undefined) return true;
     for (const body of read.changes) if (altered.has(body)) return true;
     for (const body of read.carried) if (altered.has(body)) return true;
-    for (const unknown of read.reads) if (altered.has(unknown.body)) return true;
+    for (const unknown of read.unknowns) if (altered.has(unknown.body)) return true;
   }
   return false;
 }
