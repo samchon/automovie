@@ -46,9 +46,21 @@ export function measureBearing(
     missing,
     halve: false,
   });
-  const phase: number = schedule.phases.findIndex((one) =>
-    holdsAt(one.interval, second, side),
-  );
+  const phases = schedule.phases;
+  let phase: number = -1;
+  let low: number = 0;
+  let high: number = phases.length - 1;
+  while (low <= high) {
+    const mid: number = (low + high) >> 1;
+    const iv = phases[mid]!.interval;
+    if (holdsAt(iv, second, side)) {
+      phase = mid;
+      break;
+    }
+    if (second < iv.start || (second === iv.start && side === "left"))
+      high = mid - 1;
+    else low = mid + 1;
+  }
   if (phase < 0) return open("a phase of the schedule at this second");
   const group: Int32Array = carriedGroup(context, bodies, second, side);
   for (const body of group) {

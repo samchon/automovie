@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -30,6 +29,9 @@ const TURN: number = 1 / 16;
 
 /** Readings after which a direction that is set at once has settled. A leaning axis turns it by a little more or less than it asks. */
 const SETTLES: number = 4;
+
+/** Coarse outer checkpoint span; fast rotations are subdivided adaptively by `TURN`. */
+const CHECKPOINT: number = 0.25;
 
 /**
  * Walk a stretch in which the same relations roll a body, by the mean of the rates at both ends
@@ -68,7 +70,7 @@ export function walkRolling({
       const start: number = cuts[cut]!;
       const count: number = Math.max(
         2,
-        Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP),
+        Math.ceil((end - start) / CHECKPOINT),
       );
       const at = (index: number): number =>
         index === count ? end : start + ((end - start) * index) / count;

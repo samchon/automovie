@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -17,12 +16,22 @@ import { placeRound } from "./placeRound";
 import { rollingCuts } from "./rollingCuts";
 import { touchRound } from "./touchRound";
 
+/** 3-point Gauss-Legendre nodes and weights on [-1, 1] (exact for degree-5 polynomials). */
+const GL3: readonly (readonly [node: number, weight: number])[] = [
+  [-Math.sqrt(3 / 5), 5 / 9],
+  [0, 8 / 9],
+  [Math.sqrt(3 / 5), 5 / 9],
+];
+
+/** Maximum span of one 3-point Gauss-Legendre panel on a smooth stretch, seconds. */
+const PANEL_SECONDS: number = 0.25;
+
 /**
  * Prepare the place of a round side over the other one, with its slip since both began to
  * touch, or say what is missing.
  *
- * The slip is the sum of the speed of its own point where it touches, by the rule of Simpson
- * over steps of {@link AutoMovieGeometryMotionSampling.FRAME_STEP}. It is added up to the second that is asked and no further.
+ * Precomputes cumulative slip at every smooth cut using 3-point Gauss-Legendre quadrature
+ * so reads binary-search the cut table in O(log C) and integrate only the final partial span.
  *
  * @param interval From the second at which both begin to touch to the last one that is asked.
  */
@@ -52,26 +61,29 @@ export function prepareRolling(
     );
     return typeof seen === "string" ? seen : touchRound(pair, seen).passes;
   };
-  /** The way within one smooth piece. */
+  /** 3-point Gauss-Legendre quadrature over one smooth span. */
   const wayOver = (start: number, end: number): Slip | string => {
-    const steps: number = Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP);
-    let [x, z]: Slip = [0, 0];
-    // Each second between two steps closes one and opens the next.
-    for (let half: number = 0; half <= 2 * steps; ++half) {
-      const isEnd: boolean = half === 2 * steps;
-      const speed: Slip | string = passes(
-        isEnd ? end : start + ((end - start) * half) / (2 * steps),
-        isEnd ? "left" : "right",
-      );
-      if (typeof speed === "string") return speed;
-      const share: number =
-        ((half === 0 || isEnd ? 1 : half % 2 === 1 ? 4 : 2) * (end - start)) /
-        (6 * steps);
-      [x, z] = [x + share * speed[0], z + share * speed[1]];
+    const span: number = end - start;
+    if (span <= 0) return [0, 0];
+    const panels: number = Math.max(1, Math.ceil(span / PANEL_SECONDS));
+    const h: number = span / panels;
+    const half: number = h / 2;
+    let x: number = 0;
+    let z: number = 0;
+    for (let panel: number = 0; panel < panels; ++panel) {
+      const mid: number = start + (panel + 0.5) * h;
+      for (let g: number = 0; g < GL3.length; ++g) {
+        const [node, weight] = GL3[g]!;
+        const speed: Slip | string = passes(mid + half * node, "right");
+        if (typeof speed === "string") return speed;
+        const factor: number = half * weight;
+        x += factor * speed[0];
+        z += factor * speed[1];
+      }
     }
     return [x, z];
   };
-  /** The slip at each cut that was reached. */
+  /** Precomputed cumulative slip at every cut (populated eagerly up to interval end). */
   const known: Slip[] = [[0, 0]];
   const reach = (from: Slip, start: number, end: number): Slip | string => {
     if (end <= start) return from;
@@ -80,19 +92,23 @@ export function prepareRolling(
       ? way
       : [from[0] + way[0], from[1] + way[1]];
   };
+  for (let cut: number = 0; cut + 1 < cuts.length; ++cut) {
+    const next: Slip | string = reach(known[cut]!, cuts[cut]!, cuts[cut + 1]!);
+    if (typeof next === "string") return next;
+    known.push(next);
+  }
   const slipAt = (second: number): Slip | string => {
-    let cut: number = 0;
-    for (; cut + 1 < cuts.length && cuts[cut + 1]! <= second; ++cut)
-      if (known.length === cut + 1) {
-        const next: Slip | string = reach(
-          known[cut]!,
-          cuts[cut]!,
-          cuts[cut + 1]!,
-        );
-        if (typeof next === "string") return next;
-        known.push(next);
-      }
-    return reach(known[cut]!, cuts[cut]!, second);
+    // Binary search `cuts` for the largest index with `cuts[cut] <= second`.
+    let low: number = 0;
+    let high: number = cuts.length - 1;
+    while (low < high) {
+      const mid: number = (low + high + 1) >> 1;
+      if (cuts[mid]! <= second) low = mid;
+      else high = mid - 1;
+    }
+    return second === cuts[low]!
+      ? known[low]!
+      : reach(known[low]!, cuts[low]!, second);
   };
 
   return (

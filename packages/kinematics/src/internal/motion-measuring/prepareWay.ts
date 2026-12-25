@@ -68,31 +68,59 @@ export function prepareWay(props: {
     return "type" in right ? right : add(left, right);
   };
 
-  const known: Map<number, Sums> = new Map();
-  return (second) => {
-    const before: Sums | undefined = known.get(second);
-    if (before) return before;
-    const from: number = Math.max(
-      begun,
-      ...[...known.keys()].filter((one) => one < second),
-    );
-    let way: Sums | null = known.get(from) ?? null;
-    let last: number = from;
-    for (
-      const to of
-      [...cuts.filter((cut) => cut > from && cut < second), second]
-    ) {
-      const first: Sums | IMeasureOpen = integrate(last, to);
-      if ("type" in first) return first;
-      const next: Sums | IMeasureOpen = to > last
-        ? refine(last, to, first)
-        : first;
-      if ("type" in next) return next;
-      way = way === null ? next : add(way, next);
-      last = to;
+  // Precompute cumulative Gauss-Legendre-4 sums at every cut >= begun once in prepareWay
+  // so reads binary-search in O(log K) and integrate at most one partial interval.
+  const knotTimes: number[] = [begun];
+  const knotSums: (Sums | null)[] = [null];
+  const orderedCuts: readonly number[] = [...new Set(cuts)]
+    .filter((cut) => cut > begun)
+    .sort((a, b) => a - b);
+  let openFailure: IMeasureOpen | null = null;
+  for (const cut of orderedCuts) {
+    const prevTime: number = knotTimes[knotTimes.length - 1]!;
+    const first: Sums | IMeasureOpen = integrate(prevTime, cut);
+    if ("type" in first) {
+      openFailure = first;
+      break;
     }
-    known.set(second, way!);
-    return way!;
+    const next: Sums | IMeasureOpen = refine(prevTime, cut, first);
+    if ("type" in next) {
+      openFailure = next;
+      break;
+    }
+    const prevSum: Sums | null = knotSums[knotSums.length - 1]!;
+    knotTimes.push(cut);
+    knotSums.push(prevSum === null ? next : add(prevSum, next));
+  }
+  const cache: Map<number, Sums> = new Map();
+  for (let i: number = 1; i < knotTimes.length; ++i)
+    if (knotSums[i] !== null) cache.set(knotTimes[i]!, knotSums[i]!);
+
+  return (second) => {
+    const cached: Sums | undefined = cache.get(second);
+    if (cached !== undefined) return cached;
+    if (openFailure !== null && second > knotTimes[knotTimes.length - 1]!)
+      return openFailure;
+    // Binary search `knotTimes` for the largest knot <= second.
+    let low: number = 0;
+    let high: number = knotTimes.length - 1;
+    while (low < high) {
+      const mid: number = (low + high + 1) >> 1;
+      if (knotTimes[mid]! <= second) low = mid;
+      else high = mid - 1;
+    }
+    const from: number = knotTimes[low]!;
+    const base: Sums | null = knotSums[low]!;
+    if (second <= from && base !== null) return base;
+    const first: Sums | IMeasureOpen = integrate(from, second);
+    if ("type" in first) return first;
+    const delta: Sums | IMeasureOpen = second > from
+      ? refine(from, second, first)
+      : first;
+    if ("type" in delta) return delta;
+    const result: Sums = base === null ? delta : add(base, delta);
+    cache.set(second, result);
+    return result;
   };
 }
 

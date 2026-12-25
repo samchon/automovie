@@ -113,7 +113,22 @@ export function prepareReserveReader(
         ? start <= second && second < end
         : start < second && second <= end;
     if (!holds(part)) {
-      part = (parts.find(holds) ?? parts.at(side === "right" ? -1 : 0))!;
+      // Binary search sorted non-overlapping `parts` for the interval holding `(second, side)`.
+      let low: number = 0;
+      let high: number = parts.length - 1;
+      let found: IMovementPart | undefined;
+      while (low <= high) {
+        const mid: number = (low + high) >> 1;
+        const candidate: IMovementPart = parts[mid]!;
+        if (holds(candidate)) {
+          found = candidate;
+          break;
+        }
+        if (side === "right" ? second < candidate.start : second <= candidate.start)
+          high = mid - 1;
+        else low = mid + 1;
+      }
+      part = (found ?? parts.at(side === "right" ? -1 : 0))!;
       known = [];
     }
     const now: IAutoMovieStagingResult<readonly IMassPart[]> = fills

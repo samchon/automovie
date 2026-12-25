@@ -32,6 +32,7 @@ export function prepareContactCarry(
     !slides.some(({ interval: { start, end } }) => start <= middle && middle <= end),
   );
   const moving = holding.filter(({ moves }) => moves);
+  if (moving.length === 0) return () => ({ place: NONE, rate: NONE });
   const from: readonly Vector[] = moving.map(
     (contact) => readShift(contact, begin, "right").place,
   );

@@ -112,14 +112,31 @@ export function chooseSkinKeys(
         pose === count ? end : start + (pose * (end - start)) / count;
       const valuesOf = (pose: number): Float64Array =>
         valuesAt(secondOf(pose), pose === count && end > start ? "left" : "right");
-      const posedAt = (pose: number) => drawn.pose(valuesOf(pose));
+      // Fast-path when none of the coordinates driving this skin have curves (constant pose).
+      const hasMovingLeading: boolean = leading.some((one) => coordinates[one]! >= 0);
+      const hasAnyCurve: boolean = hasMovingLeading || coordinates.some((c) => c >= 0);
+      if (!hasAnyCurve) {
+        const posed = drawn.pose(valuesOf(0));
+        return [{ second: start, surface: skin.shade(posed, skin.solve(posed)) }];
+      }
+      // Cache `drawn.pose` once per sample index so `poses`, `skin.solve`, and `skin.shade` never re-pose.
+      const posedCache: ReturnType<IDrawnRig["pose"]>[] = new Array(count + 1);
+      const posedAt = (pose: number): ReturnType<IDrawnRig["pose"]> => {
+        let hit = posedCache[pose];
+        if (hit === undefined) {
+          hit = drawn.pose(valuesOf(pose));
+          posedCache[pose] = hit;
+        }
+        return hit;
+      };
       // Turns count in radians, so that a turn and a slide weigh alike.
       const poses: readonly Float64Array[] = Array.from({ length: count + 1 }, (_, pose): Float64Array => {
         const values: Float64Array = valuesOf(pose);
-        const { values: posed } = drawn.pose(values);
+        const posed = drawn.pose(values);
+        posedCache[pose] = posed;
         return Float64Array.of(
           ...leading.map((one) => scaled(rig.coordinates[one]!, values[one]!)),
-          ...following.map((one) => scaled(own[one]!, posed[one]!)),
+          ...following.map((one) => scaled(own[one]!, posed.values[one]!)),
         );
       });
       return AutoMovieGeometryMotionKeys.select(poses, (pose) => skin.solve(posedAt(pose)), miss, 1)

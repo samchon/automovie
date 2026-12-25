@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
@@ -24,4 +25,11 @@ export interface IMeasureContext {
    * `null` when it is not known.
    */
   readonly laid: IAutoMovieStagedMotion | null;
+
+  /** Pre-indexed non-instant influence statements and the bodies they act on. */
+  readonly influences?: readonly {
+    readonly name: string;
+    readonly during: IAutoMovieMotionInterval;
+    readonly bodies: ReadonlySet<number>;
+  }[];
 }

@@ -89,9 +89,26 @@ export function moveCommonMasses(
     findings,
   );
   const bearersOf = prepareMassBearers(courses);
-  const burdensOf = (group: number, second: number): readonly number[] => holds.length
-    ? courses.flatMap((_, other) => (bearersOf(other, second).includes(group) ? [other] : []))
-    : [];
+  const EMPTY_NUMBERS: readonly number[] = [];
+  const potentialBurdens: readonly (readonly number[])[] = groups.map((_, group) => {
+    if (holds.length === 0) return EMPTY_NUMBERS;
+    const found: number[] = [];
+    for (let other: number = 0; other < courses.length; ++other) {
+      const course = courses[other];
+      if (!course) continue;
+      if (course.stretches.some((stretch) => stretch.holders.includes(group)))
+        found.push(other);
+    }
+    return found;
+  });
+  const burdensOf = (group: number, second: number): readonly number[] => {
+    const candidates: readonly number[] = potentialBurdens[group]!;
+    if (candidates.length === 0) return EMPTY_NUMBERS;
+    const result: number[] = [];
+    for (const other of candidates)
+      if (bearersOf(other, second).includes(group)) result.push(other);
+    return result;
+  };
 
   // One that is carried at any second comes behind all that bear it.
   const order: number[] = [];

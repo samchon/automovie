@@ -25,7 +25,6 @@ import { frameParts } from "./frameParts";
 import { isLaidFrame } from "./isLaidFrame";
 import { missingBody } from "./missingBody";
 import { openMeasure } from "./openMeasure";
-import { relationsAt } from "./relationsAt";
 import { weighSample } from "./weighSample";
 
 /**
@@ -71,12 +70,24 @@ export function prepareFramePlayer(
     reader: Reader | null,
     second: number,
     side: AutoMovieCompilerSide,
-  ): Sweeps | IMeasureOpen =>
-    (reader
-      ? weighSample(motion, reader.read({ second, side, rates: true }), masses)
-      : { type: "open", missing: "a motion that is not damaged", halve: false });
+  ): { readonly sweeps: Sweeps; readonly relations: Int32Array } | IMeasureOpen => {
+    if (!reader)
+      return { type: "open", missing: "a motion that is not damaged", halve: false };
+    const sample: IAutoMovieStagedSample = reader.read({ second, side, rates: true });
+    const weighed: Sweeps | IMeasureOpen = weighSample(motion, sample, masses);
+    if ("type" in weighed) return weighed;
+    return {
+      sweeps: weighed,
+      relations: sample.relations,
+    };
+  };
   const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(context.motion.bodies, parts);
   const firstOf = firstExistence(context.motion);
+  // Precompute/memoize constant `held` frames so repeated reads never re-evaluate them.
+  const heldCache: Map<
+    IAutoMovieResolvedFrameDerived,
+    AutoMovieKinematicsFrameReading.IKept | IMeasureOpen
+  > = new Map();
   const place: IFramePlayer["place"] = (asked, second, side) => {
     const own: readonly IAutoMovieResolvedFrame[] = asked.flatMap(frameParts);
     for (const part of asked.flatMap(presentParts)) {
@@ -126,33 +137,44 @@ export function prepareFramePlayer(
     }
     for (const part of own) {
       if (part.type !== "derived" || part.rule.type !== "held") continue;
-      const then: number = context.schedule.seconds[part.moment]!;
-      const { start, end } = context.motion.interval;
-      if (!(then >= start &&
-        then <= end))
-        return { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
-      const placed = place(part.of, then, then === end ? "left" : "right");
-      if ("type" in placed) return placed;
-      kept.push({ frame: part, at: placed[0]!.at });
+      let cached = heldCache.get(part);
+      if (cached === undefined) {
+        const then: number = context.schedule.seconds[part.moment]!;
+        const { start, end } = context.motion.interval;
+        if (!(then >= start && then <= end)) {
+          cached = { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
+        } else {
+          const placed = place(part.of, then, then === end ? "left" : "right");
+          cached = "type" in placed ? placed : { frame: part, at: placed[0]!.at };
+        }
+        heldCache.set(part, cached);
+      }
+      if ("type" in cached) return cached;
+      kept.push(cached);
     }
-    const links: Sweeps | IMeasureOpen = sweep(
+    const sweptLinks = sweep(
       context.motion,
       played,
       second,
       side,
     );
-    if ("type" in links) return links;
-    const bases: Sweeps | IMeasureOpen | null = needsLaid && context.laid
+    if ("type" in sweptLinks) return sweptLinks;
+    const sweptBases = needsLaid && context.laid
       ? sweep(context.laid, laid, second, side)
       : null;
-    if (bases && "type" in bases) return bases;
+    if (sweptBases && "type" in sweptBases) return sweptBases;
+    // Reuse section-precomputed active relations directly from the played sample.
+    const activeRelations = Array.from(
+      sweptLinks.relations,
+      (index) => context.motion.relations[index]!,
+    );
     const answer = AutoMovieKinematicsFrameReading.place({
       bodies,
-      relations: relationsAt(context.motion, second, side),
+      relations: activeRelations,
       loose: [],
       frames: asked,
-      links,
-      bases,
+      links: sweptLinks.sweeps,
+      bases: sweptBases ? sweptBases.sweeps : null,
       kept,
       tolerance: context.staging.staging.tolerance.distance,
     });

@@ -61,11 +61,14 @@ export function prepareBearingReader(
   const rough: readonly number[] = contacts.map(
     ({ friction }) => friction ?? 0,
   );
+  const minRough: number = rough.length > 0 ? Math.min(...rough) : 0;
+  const maxRough: number = rough.length > 0 ? Math.max(...rough) : 0;
   // All corners lie in a circle of this length over the root of 3 (Jung, 1901), so no friction turns by more.
   const wide: number = Math.max(
     0,
     ...(region?.corners ?? []).flatMap((a) => region!.corners.map((b) => AutoMovieGeometryMath.hypot(a.x - b.x, a.z - b.z))),
   );
+  const maxTwistFactor: number = (maxRough * wide) / Math.sqrt(3);
 
   function ask(
     { force, moment }: IMassLoad,
@@ -98,9 +101,9 @@ export function prepareBearingReader(
     if (!region) return ask(load, about);
     const push: Vector = level.enter(load.force);
     const lean: number = Math.sqrt(push.x * push.x + push.z * push.z);
-    if (push.y <= 0 || lean > Math.max(...rough) * push.y)
+    if (push.y <= 0 || lean > maxRough * push.y)
       return { success: true, value: -Infinity };
-    if (lean > Math.min(...rough) * push.y) return ask(load, about);
+    if (lean > minRough * push.y) return ask(load, about);
 
     // The place on the plane about which the load has no moment but that about the upright.
     const turn: Vector = level.enter(load.moment);
@@ -109,9 +112,7 @@ export function prepareBearingReader(
     const awayZ: number = ((y - height) * push.z + turn.x) / push.y;
     const twist: number = Math.abs(turn.y + awayZ * push.x - awayX * push.z);
     const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
-    if (twist > (Math.max(...rough) *
-      push.y *
-      wide) / Math.sqrt(3))
+    if (twist > maxTwistFactor * push.y)
       return { success: true, value: -Infinity };
     const reserve: IRegionReserve = measureRegionReserve(region, place, near);
     if (twist <= near * push.y)

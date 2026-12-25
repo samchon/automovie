@@ -53,22 +53,35 @@ export function prepareBend(
     };
   };
   return (second, side) => {
-    const isCut: boolean = cuts.includes(second);
+    // Binary search sorted `cuts` for surrounding cut bounds in O(log C).
+    let low: number = 0;
+    let high: number = cuts.length;
+    while (low < high) {
+      const mid: number = (low + high) >> 1;
+      if (cuts[mid]! < second) low = mid + 1;
+      else high = mid;
+    }
+    const isCut: boolean = low < cuts.length && cuts[low] === second;
+    const prevCut: number = low > 0 ? cuts[low - 1]! : -Infinity;
+    const nextIdx: number = isCut ? low + 1 : low;
+    const nextCut: number = nextIdx < cuts.length ? cuts[nextIdx]! : Infinity;
     const behind: number = isCut && side === "right"
       ? second
-      : Math.max(
-        second - shortest,
-        cuts.filter((cut) => cut < second).at(-1) ?? -Infinity,
-      );
+      : Math.max(second - shortest, prevCut);
     const ahead: number = isCut && side === "left"
       ? second
-      : Math.min(second + shortest, cuts.find((cut) => cut > second) ?? Infinity);
+      : Math.min(second + shortest, nextCut);
     // The longer way loses less to rounding. The asked side goes first where both are alike.
-    const ways: readonly number[] = (
-      side === "right" ? [ahead, behind] : [behind, ahead]
-    )
-      .filter((one) => one !== second)
-      .sort((a, b) => Math.abs(b - second) - Math.abs(a - second));
+    const dAhead: number = Math.abs(ahead - second);
+    const dBehind: number = Math.abs(behind - second);
+    const ways: number[] = [];
+    if (dAhead > dBehind || (dAhead === dBehind && side === "right")) {
+      if (ahead !== second) ways.push(ahead);
+      if (behind !== second) ways.push(behind);
+    } else {
+      if (behind !== second) ways.push(behind);
+      if (ahead !== second) ways.push(ahead);
+    }
     let missing: IMeasureOpen = {
       type: "open",
       missing: "a time in which the movement is smooth",

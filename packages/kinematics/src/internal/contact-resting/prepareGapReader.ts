@@ -35,12 +35,17 @@ export function prepareGapReader(
       second,
       side,
     });
-    if (!pose.success || pose.value.bodies.length < 2) return null;
+    if (!pose.success || pose.value.bodies.length < (a.body === b.body ? 1 : 2))
+      return null;
     for (const one of pose.value.bodies) {
+      // Sweep only the queried link's ancestor chain instead of the whole rig.
+      const links: Int32Array = a.body === b.body
+        ? Int32Array.of(a.link, b.link)
+        : Int32Array.of(one.body === a.body ? a.link : b.link);
       const swept: ReturnType<typeof passes.sweepTree> = passes.sweepTree({
         rig: staging.bodies[one.body]!.rig,
         pose: one,
-        want: {},
+        want: { links },
       });
       if (!swept.success) return null;
       places.set(swept.value.frames, 7 * first[one.body]!);

@@ -110,11 +110,29 @@ export function prepareEffectSample(
       stop = Math.min(Number.MAX_SAFE_INTEGER, safeBurst + boundedRegular);
       first = safeBurst;
     }
+    // Every regular particle emitted within `lifetime.min` of `sampledTime` is guaranteed alive.
+    const guaranteedAliveIndex: number = recipe.emission.rate > 0
+      ? safeBurst +
+        Math.max(
+          0,
+          Math.ceil(
+            Math.max(0, sampledTime - effect.start - recipe.particle.lifetime.min) *
+              recipe.emission.rate,
+          ),
+        )
+      : stop;
     // Visit the original stream in order. Skip the expired prefix without
     // constructing arrays proportional to the entire emission history.
     for (let index = 0; index < stop; ++index) {
       if (index >= safeBurst && index < first) index = first;
       if (index >= stop) break;
+      if (
+        particles.length >= recipe.budget.maxParticles &&
+        index >= guaranteedAliveIndex
+      ) {
+        omitted += stop - index;
+        break;
+      }
       const state: IEffectParticleState | null = stateAt(index, sampledTime);
       if (state === null) continue;
       if (particles.length >= recipe.budget.maxParticles) {
