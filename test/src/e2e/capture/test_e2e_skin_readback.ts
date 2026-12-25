@@ -1,8 +1,8 @@
-import { build } from "esbuild";
 import assert from "node:assert/strict";
 import * as path from "node:path";
-import { chromium, type Browser, type Page } from "playwright";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
+import { runOnSoftwareGpu } from "../../internal/render/runOnSoftwareGpu";
 import type { ISparseMorphWebGL2Report } from "../../internal/skin/ISparseMorphWebGL2Report";
 
 /**
@@ -17,42 +17,18 @@ import type { ISparseMorphWebGL2Report } from "../../internal/skin/ISparseMorphW
  * [skin benchmark](../../benchmarks/skin/measure.cts).
  */
 export async function test_e2e_skin_readback(): Promise<void> {
-  const skinScript: string = (
-    await build({
-      entryPoints: [
-        path.resolve(__dirname, "../../internal/skin/checkSkinReadback.ts"),
-      ],
-      platform: "browser",
-      format: "iife",
-      globalName: "SkinFixture",
-      bundle: true,
-      write: false,
-      define: { "process.env.NODE_ENV": '"production"' },
-    })
-  ).outputFiles[0]!.text;
-  const sparseScript: string = (
-    await build({
-      entryPoints: [
-        path.resolve(
-          __dirname,
-          "../../internal/skin/checkSparseMorphWebGL2.ts",
-        ),
-      ],
-      platform: "browser",
-      format: "iife",
-      globalName: "SparseMorphFixture",
-      bundle: true,
-      write: false,
-      define: { "process.env.NODE_ENV": '"production"' },
-    })
-  ).outputFiles[0]!.text;
-  const browser: Browser = await chromium.launch({
-    args: ["--enable-unsafe-swiftshader"],
-  });
-  try {
-    const page: Page = await browser.newPage();
-    await page.addScriptTag({ content: skinScript });
-    await page.addScriptTag({ content: sparseScript });
+  const skin: string = path.resolve(__dirname, "../../internal/skin");
+  const skinScript: string = await bundleForBrowser(
+    path.join(skin, "checkSkinReadback.ts"),
+    "SkinFixture",
+  );
+  const sparseScript: string = await bundleForBrowser(
+    path.join(skin, "checkSparseMorphWebGL2.ts"),
+    "SparseMorphFixture",
+  );
+  await runOnSoftwareGpu([skinScript, sparseScript], async (
+    page,
+  ): Promise<void> => {
     const errors: number[] = await page.evaluate<number[]>(
       "SkinFixture.checkSkinReadback()",
     );
@@ -129,7 +105,5 @@ export async function test_e2e_skin_readback(): Promise<void> {
       sparse.shapeUploads.textures,
       sparse.poseUploads.textures + sparse.writtenMorphBytes,
     );
-  } finally {
-    await browser.close();
-  }
+  });
 }

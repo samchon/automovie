@@ -1,9 +1,9 @@
-import { build } from "esbuild";
 import assert from "node:assert/strict";
 import * as path from "node:path";
-import { chromium, type Browser, type Page } from "playwright";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import type { IFilmOcclusionReport } from "../../internal/render/IFilmOcclusionReport";
+import { runOnSoftwareGpu } from "../../internal/render/runOnSoftwareGpu";
 
 /**
  * Read the film's ambient occlusion back from WebGL2: a bare plane stays lit
@@ -12,28 +12,11 @@ import type { IFilmOcclusionReport } from "../../internal/render/IFilmOcclusionR
  * say at every size and depth.
  */
 export async function test_e2e_film_occlusion(): Promise<void> {
-  const script: string = (
-    await build({
-      entryPoints: [
-        path.resolve(
-          __dirname,
-          "../../internal/render/checkFilmOcclusionWebGL2.ts",
-        ),
-      ],
-      platform: "browser",
-      format: "iife",
-      globalName: "FilmOcclusionFixture",
-      bundle: true,
-      write: false,
-      define: { "process.env.NODE_ENV": '"production"' },
-    })
-  ).outputFiles[0]!.text;
-  const browser: Browser = await chromium.launch({
-    args: ["--enable-unsafe-swiftshader"],
-  });
-  try {
-    const page: Page = await browser.newPage();
-    await page.addScriptTag({ content: script });
+  const script: string = await bundleForBrowser(
+    path.resolve(__dirname, "../../internal/render/checkFilmOcclusionWebGL2.ts"),
+    "FilmOcclusionFixture",
+  );
+  await runOnSoftwareGpu([script], async (page): Promise<void> => {
     const report: IFilmOcclusionReport = await page.evaluate<IFilmOcclusionReport>(
       "FilmOcclusionFixture.checkFilmOcclusionWebGL2()",
     );
@@ -98,9 +81,7 @@ export async function test_e2e_film_occlusion(): Promise<void> {
         `The open floor beside ${radius} m is off its traced rays by ${open}\n${table}`,
       );
     }
-  } finally {
-    await browser.close();
-  }
+  });
 }
 
 /** Two of the 255 levels of a picture, which is no visible difference. */

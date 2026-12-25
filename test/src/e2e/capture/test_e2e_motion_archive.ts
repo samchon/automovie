@@ -1,10 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHostInspect } from "@automovie/host";
-import { build } from "esbuild";
 import assert from "node:assert/strict";
 import * as path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 import { listDifferences } from "./listDifferences";
 import { loadPlainVite } from "./loadPlainVite";
@@ -51,16 +51,10 @@ async function readArchive(
   const root: string = path.join(repo, "test");
   const vite: loadPlainVite.IVite = loadPlainVite("host");
   const module: string = path.join(__dirname, "motion-tracks", file);
-  const script: string = (
-    await build({
-      entryPoints: [path.join(__dirname, `${reader}.ts`)],
-      bundle: true,
-      platform: "browser",
-      format: "iife",
-      globalName: "Motion",
-      write: false,
-    })
-  ).outputFiles[0]!.text;
+  const script: string = await bundleForBrowser(
+    path.join(__dirname, `${reader}.ts`),
+    "Motion",
+  );
   let address: string | undefined;
   for (let i: number = 0; i < 2; i++) {
     const host: AutoMovieHostInspect.IServedPage =

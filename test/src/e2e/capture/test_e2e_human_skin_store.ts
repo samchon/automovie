@@ -1,5 +1,4 @@
 import { AutoMovieHostInspect, AutoMovieHostPage } from "@automovie/host";
-import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -14,6 +13,7 @@ import {
   type Route,
 } from "playwright";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 import { createSkinArchiveFixture } from "./createSkinArchiveFixture";
 import { loadPlainVite } from "./loadPlainVite";
@@ -293,19 +293,10 @@ export async function test_e2e_human_skin_store(): Promise<void> {
         await rm(childFile, { force: true });
       }
     }
-    const script: string = (
-      await build({
-        entryPoints: [
-          path.join(root, "src/internal/test/skin-rig/loadHumanSkinTube.ts"),
-        ],
-        platform: "browser",
-        format: "iife",
-        globalName: "Tube",
-        bundle: true,
-        write: false,
-        define: { "process.env.NODE_ENV": '"production"' },
-      })
-    ).outputFiles[0]!.text;
+    const script: string = await bundleForBrowser(
+      path.join(root, "src/internal/test/skin-rig/loadHumanSkinTube.ts"),
+      "Tube",
+    );
     const browser: Browser = await chromium.launch();
     const storedFiles: Set<string> = new Set();
     try {

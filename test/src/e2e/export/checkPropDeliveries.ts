@@ -1,8 +1,8 @@
-import { build } from "esbuild";
 import path from "node:path";
 import { chromium } from "playwright";
 import { REVISION } from "three";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import { checkPropPlayback } from "./checkPropPlayback";
 import type { createExportProp } from "./createExportProp";
 import { readExportProp } from "./readExportProp";
@@ -11,14 +11,10 @@ import { readExportProp } from "./readExportProp";
 export async function checkPropDeliveries(
   props: readonly createExportProp.IExportProp[],
 ): Promise<void> {
-  const script = await build({
-    entryPoints: [path.join(__dirname, "readExportProp.ts")],
-    platform: "browser",
-    format: "iife",
-    globalName: "Reader",
-    bundle: true,
-    write: false,
-  });
+  const content: string = await bundleForBrowser(
+    path.join(__dirname, "readExportProp.ts"),
+    "Reader",
+  );
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -33,7 +29,7 @@ export async function checkPropDeliveries(
       return route.fulfill({ contentType: "application/octet-stream", body: Buffer.from(bytes) });
     });
     await page.goto(origin);
-    await page.addScriptTag({ content: script.outputFiles[0]!.text });
+    await page.addScriptTag({ content });
     for (const prop of props) {
       for (const format of ["glb", "gltf"] as const) {
         const directory = origin + prop.played.model.id + "/" + format + "/";

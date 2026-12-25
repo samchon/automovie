@@ -16,6 +16,7 @@ import path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 import { REVISION } from "three";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import type { IExportPlay } from "./IExportPlay";
 import type { IReceivedPlay } from "./IReceivedPlay";
 import { checkExportPlay } from "./checkExportPlay";
@@ -28,28 +29,20 @@ import { writeExportSubject } from "./writeExportSubject";
 
 /** Import both relocated file sets in Chromium with the actual Three.js loader. */
 export async function test_e2e_export_browser(): Promise<void> {
-  const content: string = (await build({
-    entryPoints: [path.join(__dirname, "recipientModule.ts")],
-    platform: "browser",
-    format: "iife",
-    globalName: "Reader",
-    bundle: true,
-    write: false,
-  })).outputFiles[0]!.text;
+  const content: string = await bundleForBrowser(
+    path.join(__dirname, "recipientModule.ts"),
+    "Reader",
+  );
   const recipient: string = `Three r${REVISION}`;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const browser: Browser = await chromium.launch({
     args: ["--enable-unsafe-swiftshader"],
   });
   try {
-    const writer: string = (await build({
-      entryPoints: [path.join(__dirname, "writeExportSubject.ts")],
-      platform: "browser",
-      format: "iife",
-      globalName: "Writer",
-      bundle: true,
-      write: false,
-    })).outputFiles[0]!.text;
+    const writer: string = await bundleForBrowser(
+      path.join(__dirname, "writeExportSubject.ts"),
+      "Writer",
+    );
     // The detached production has no node_modules. Include its shape capture dependency.
     const expression: Uint8Array = (await build({
       entryPoints: [path.join(__dirname, "expressionModule.ts")],

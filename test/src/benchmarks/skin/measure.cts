@@ -9,8 +9,12 @@ const fs: typeof import("node:fs") = require("node:fs");
 const os: typeof import("node:os") = require("node:os");
 const path: typeof import("node:path") = require("node:path");
 const { parseArgs }: typeof import("node:util") = require("node:util");
-const { build }: typeof import("esbuild") = require("esbuild");
 const { chromium }: typeof import("playwright") = require("playwright");
+const {
+  bundleForBrowser,
+}: typeof import("../../internal/bundleForBrowser.ts") = require(
+  "../../internal/bundleForBrowser.ts",
+);
 
 // Measure the live updates of a prepared skin archive in Chromium:
 //   node test/src/benchmarks/skin/measure.cts --archive <file> --identity <text>
@@ -21,17 +25,10 @@ const PAGE: string = "http://127.0.0.1/skin.html";
 const ARCHIVE: string = "http://127.0.0.1/skin.bin";
 
 async function measure(archive: string, identity: string): Promise<void> {
-  const script: string = (
-    await build({
-      entryPoints: [path.join(__dirname, "checkWarmArchiveWebGL2.ts")],
-      platform: "browser",
-      format: "iife",
-      globalName: "WarmArchive",
-      bundle: true,
-      write: false,
-      define: { "process.env.NODE_ENV": '"production"' },
-    })
-  ).outputFiles[0]!.text;
+  const script: string = await bundleForBrowser(
+    path.join(__dirname, "checkWarmArchiveWebGL2.ts"),
+    "WarmArchive",
+  );
   const browser: Browser = await chromium.launch({
     args: ["--enable-unsafe-swiftshader"],
   });
