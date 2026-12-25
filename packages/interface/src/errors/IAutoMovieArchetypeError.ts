@@ -4,7 +4,7 @@ import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 
 /**
- * A finding about a modeled archetype's input, affordance or articulation.
+ * A finding about the input of a modeled archetype or one of its sites.
  */
 export interface IAutoMovieArchetypeError extends IAutoMovieErrorBase<
   "archetype",
@@ -25,6 +25,6 @@ export interface IAutoMovieArchetypeError extends IAutoMovieErrorBase<
 
 /** Archetype finding categories. */
 export namespace IAutoMovieArchetypeError {
-  /** Parameter admission, affordance lookup, articulation or contact site. */
-  export type Kind = "parameter" | "affordance" | "articulation" | "site";
+  /** Parameter admission or contact site. */
+  export type Kind = "parameter" | "site";
 }

@@ -1,6 +1,4 @@
 import type { IAutoMovieProductionTtsReceiptConditioningReferenceAudio } from "../delivery/IAutoMovieProductionTtsReceiptConditioningReferenceAudio";
-import type { IAutoMovieProductionViseme } from "../timeline/IAutoMovieProductionViseme";
-import type { IAutoMovieProductionLipSyncJoin } from "./IAutoMovieProductionLipSyncJoin";
 import type { IAutoMovieProductionPhonemeChunk } from "./IAutoMovieProductionPhonemeChunk";
 import type { IAutoMovieProductionTtsReceiptConditioningVoice } from "./IAutoMovieProductionTtsReceiptConditioningVoice";
 
@@ -102,8 +100,8 @@ export interface IAutoMovieProductionTtsReceipt {
    * Optional IPA phoneme chunks on the model-native sample clock, in order,
    * each nonempty and within `[0, sourceSamples]`, none overlapping or
    * preceding the previous one. A speech model's own chunks, or one phoneme per
-   * chunk from forced alignment when `aligner` is present. Absent, the line
-   * drives its speaker's jaw from its loudness.
+   * chunk from forced alignment when `aligner` is present. Absent, no time of a
+   * sound is known.
    */
   phonemeChunks?: IAutoMovieProductionPhonemeChunk[];
 
@@ -115,18 +113,6 @@ export interface IAutoMovieProductionTtsReceipt {
 
   /** Adapter, native backend, model-cache, and bundled-voice byte identity. */
   runtimeAssets: Array<IAutoMovieProductionTtsReceipt.IRuntimeAsset>;
-
-  /**
-   * Optional mouth targets a generator reported; the render derives its own
-   * from `phonemeChunks`.
-   */
-  visemes?: IAutoMovieProductionViseme[];
-
-  /**
-   * Join from final-byte viseme timing to the authored speaking actor, when a
-   * host recorded one.
-   */
-  lipSync?: IAutoMovieProductionLipSyncJoin;
 }
 
 /** Companion types of the dialogue receipt. */
