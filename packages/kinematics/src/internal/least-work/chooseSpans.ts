@@ -91,6 +91,35 @@ export function chooseSpans(
     const targets: number[] = Array.from(statements)
       .flatMap((number: number): readonly number[] => targetSeconds(props, staging.statements[number]!))
       .filter((second: number): boolean => second >= violated.start && second <= violated.end);
+    // Include target moments of goals, keys, and point paths acting on bodies in this span
+    // (or read by its open statements) whose roots/coordinates are decided outside `open.unknowns`,
+    // so span refinement aligns with turnaround knots instead of oscillating across HALVINGS.
+    if (statements.length > 0) {
+      const relatedBodies: Set<number> = new Set(unknowns.map(({ body }) => body));
+      for (const number of statements)
+        for (const { body } of props.reads.statements[number]!.unknowns)
+          relatedBodies.add(body);
+      for (let number: number = 0; number < staging.statements.length; ++number) {
+        if (open.statements.has(number)) continue;
+        const one = staging.statements[number]!;
+        const { statement } = one;
+        if (
+          statement.type !== "goal" &&
+          statement.type !== "keys" &&
+          !(statement.type === "path" && statement.course.type === "points")
+        )
+          continue;
+        if (
+          !props.reads.statements[number]!.may.some(({ body }) =>
+            relatedBodies.has(body),
+          )
+        )
+          continue;
+        for (const second of targetSeconds(props, one))
+          if (second >= violated.start && second <= violated.end)
+            targets.push(second);
+      }
+    }
     // Include ramp corners and bounded wave/key bends of overlapping coordinate additions on
     // open unknowns so span refinement can track overlaid waves without exhausting HALVINGS.
     for (const one of staging.statements) {
