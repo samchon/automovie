@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryMotionSampling,
   AutoMovieGeometryRigRoomOperations as Room,
 } from "@automovie/geometry";
-import type { AutoMovieCompilerSide } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
@@ -23,9 +26,10 @@ import { tieBegin } from "./tieBegin";
  * The movement is read once for each picture from the begin on, and no further than the second
  * that is asked. What a tie remembers there is what it found before: a tie that engages at this
  * very second takes the values as they are, and one that goes one way is held where it was
- * caught at the picture before. So the pose of that second is never bound by itself. The second at which
- * a tie engages is narrowed to the tolerance of time, and one that lets go and engages again
- * within one picture is passed over.
+ * caught at the picture before. So the pose of that second is never bound by itself. Between two
+ * pictures every member goes in a straight line, and a tie that engages there finds the place at
+ * which the last of its conditions is met on it. One that lets go and engages again within one
+ * picture is passed over.
  *
  * What it gives is a sentence where the movement leaves something open.
  */
@@ -48,9 +52,11 @@ export function followTie(
   const { rig, past } = tie;
   const start: number = seconds[resolved.from]!;
   const begin: number = tieBegin(staging, seconds, number);
-  const { time } = staging.staging.tolerance;
   const finds: boolean = rig.couplings.some(
     (one) => "engaged" in one && one.engaged === true,
+  );
+  const conditions: readonly IAutoMovieResolvedRig.ICondition[] = rig.couplings.flatMap(
+    (one) => ("while" in one && one.while) || [],
   );
 
   const valuesAt = (
@@ -98,28 +104,29 @@ export function followTie(
   ): Room.ITieState =>
     Room.carryTies(rig, before === null ? null : [before], values, past)[0]!;
 
+  /** The values on the straight way between two instants from which on every condition is met. */
+  const metBetween = (from: Float64Array, to: Float64Array): Float64Array => {
+    const share: number = conditions.reduce((most, { coordinate, ...range }): number => {
+      const [begin, end]: readonly [number, number] = [from[coordinate]!, to[coordinate]!];
+      const bound: number = Math.min(range.most, Math.max(range.least, begin));
+      return bound === begin || end === begin
+        ? most
+        : Math.min(1, Math.max(most, (bound - begin) / (end - begin)));
+    }, 0);
+    const met: Float64Array = from.map((value, index) => value + share * (to[index]! - value));
+    for (const { coordinate, least, most } of conditions)
+      met[coordinate] = Math.min(most, Math.max(least, met[coordinate]!));
+    return met;
+  };
+
   /** Go on from one instant to a later one, with the place at which the tie engages between them. */
   const go = (from: IInstant, second: number): IInstant | string => {
     const values: Float64Array | string = valuesAt(second, "left", from.values);
     if (typeof values === "string") return values;
     const state: Room.ITieState = carry(from.state, values);
-    if (!finds || !state.engaged || from.state.engaged)
-      return { second, values, state };
-    let [low, high]: [IInstant, IInstant] = [from, { second, values, state }];
-    while (high.second - low.second > time) {
-      const middle: number = (low.second + high.second) / 2;
-      if (middle <= low.second || middle >= high.second) break;
-      const read: Float64Array | string = valuesAt(middle, "left", low.values);
-      if (typeof read === "string") return read;
-      const there: IInstant = {
-        second: middle,
-        values: read,
-        state: carry(low.state, read),
-      };
-      if (there.state.engaged) high = there;
-      else low = there;
-    }
-    return { second, values, state: carry(high.state, values) };
+    return finds && state.engaged && !from.state.engaged
+      ? { second, values, state: carry(carry(from.state, metBetween(from.values, values)), values) }
+      : { second, values, state };
   };
 
   /** What was reached at the begin of the count, at that of the tie and at each picture behind it. */
