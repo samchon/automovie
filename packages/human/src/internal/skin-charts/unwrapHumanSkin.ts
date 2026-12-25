@@ -7,7 +7,7 @@ import { validateHumanSkinChartPartition } from "./validateHumanSkinChartPartiti
 /**
  * Chart a rest surface and lay the charts out on one square image.
  *
- * Triangles of group one take the requested texel, and every other triangle
+ * Triangles of a group above zero take the requested texel, and every other triangle
  * takes the finest texel that still lets the whole surface fit. Each chart is
  * projected orthogonally and scaled uniformly, so a texel is a square of known
  * rest-surface size up to the chart's bounded slant.
@@ -19,10 +19,10 @@ import { validateHumanSkinChartPartition } from "./validateHumanSkinChartPartiti
  * @param positions Flat rest positions, metres.
  * @param corners Triangle vertex indices, three per triangle.
  * @param physical Dense physical identity per vertex.
- * @param groups Group per triangle, one for the finer texel.
- * @param size Image edge, pixels. It doubles until the group-one charts fit.
- * @param texel Rest-surface edge of a group-one texel, metres.
- * @throws {RangeError} When no image of 65,536 pixels holds the group-one charts.
+ * @param groups Group per triangle, zero for the coarser texel.
+ * @param size Image edge, pixels. It doubles until the charts of the finer texel fit.
+ * @param texel Rest-surface edge of a finer texel, metres.
+ * @throws {RangeError} When no image of 65,536 pixels holds the charts of the finer texel.
  */
 export function unwrapHumanSkin(
   positions: ArrayLike<number>,
@@ -47,7 +47,7 @@ export function unwrapHumanSkin(
   const triCount: number = corners.length / 3;
   for (let t: number = 0, tri: number = 0; t < triCount; ++t, tri += 3) {
     const c: number = chart[t]!;
-    if (groups[t] === 1) fine[c] = 1;
+    if (groups[t]! > 0) fine[c] = 1;
     const f: number = 9 * c;
     const f0: number = frames[f]!;
     const f1: number = frames[f + 1]!;

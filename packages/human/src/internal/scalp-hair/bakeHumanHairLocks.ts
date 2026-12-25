@@ -22,8 +22,13 @@ import { dyeHumanHair } from "./dyeHumanHair";
  * there. Directions are averaged as doubled angles, because a hair has
  * no sign.
  *
+ * A picture as wide as its strip shows few hairs, and many strips over each other would look
+ * like smooth paint. So a grain of the breadth of hairs runs along each strip, in its colour
+ * and in the coverage where that is neither empty nor full.
+ *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the raster of its card
- *   atlas, the opacity and shade that its portrait takes from it, and the rim of its live strips
+ *   atlas, the opacity, shade and grain that its portrait takes from it, and the rim of its
+ *   live strips
  *
  * @param strands Hair of the cut.
  * @param sky Share of the sky's light at every point.
@@ -49,15 +54,16 @@ export function bakeHumanHairLocks(
     : blend.pigment.map((value: number, c: number): number =>
       blend.share * blend.white[c]! + (1 - blend.share) * value) as unknown as AutoMovieVector3Tuple;
   const diameter: number = DIAMETER * FULL / count;
-  cards.forEach((card: IHumanHairLockCard, i: number): void => draw(card, tiles[i]!));
+  cards.forEach((card: IHumanHairLockCard, i: number): void => draw(card, i, tiles[i]!));
   return { size: SIZE, tiles, shade, flow };
 
-  function draw(card: IHumanHairLockCard, { x, y, width: w, height: h }: IHumanHairTile): void {
+  function draw(card: IHumanHairLockCard, i: number, { x, y, width: w, height: h }: IHumanHairTile): void {
     const { group: { members }, paths, deep, crossed, length }: IHumanHairLockCard = card;
     const axis: number = deep ? 1 : 0;
     const cells: Float32Array = new Float32Array(CELL * w * h);
     const sparse: number = Math.min(1, 0.35 + 0.08 * members.length);
     const strength: number = diameter * (crossed ? 0.78 : 1) * sparse;
+    const grain: Float64Array = streak(card, i, w);
     members.forEach((member: number, m: number): void => {
       const key: number = keys[member]!;
       const seed: number = hash(key + 137);
@@ -139,12 +145,13 @@ export function bakeHumanHairLocks(
         const tone: number = Math.min(1, Math.max(0, 0.5 + (over(2, 0.5) - 0.5) * Math.sqrt(1 + Math.min(2, mass))));
         const grey: number = (229 + 0.27 * (255 * over(1, 0.5) - 128) + 0.38 * (255 * tone - 128) +
           0.08 * (255 * over(5, 0.5) - 128)) / 255;
-        const light: number = decodeHumanSrgb(Math.min(1, grey));
+        const light: number = Math.min(1, decodeHumanSrgb(Math.min(1, grey)) * Math.max(0.28, 1 + 0.64 * grain[inner]!));
         for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanSrgb(light * over(7 + c, mean[c]!));
         const t: number = (level + 0.5) / h;
         const opacity: number = MOST * Math.tanh((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST);
         const inside: number = U.smoothstepBetween(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
-        shade[to + 3] = Math.round(255 * opacity * inside * (0.19 + 0.81 * U.smoothstepBetween(0, 0.047, t)) * (1 - U.smoothstepBetween(0.9, 1, t)));
+        const shown: number = opacity * inside * (0.19 + 0.81 * U.smoothstepBetween(0, 0.047, t)) * (1 - U.smoothstepBetween(0.9, 1, t));
+        shade[to + 3] = Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[inner]!));
         const cosine: number = over(3, 1);
         const sine: number = over(4, 0);
         // Half the doubled angle, then a quarter turn to across the hair.
@@ -213,7 +220,35 @@ export function bakeHumanHairLocks(
   }
 }
 
-/** Set the pictures in a grid whose gaps last for the smaller levels of the image. */
+/**
+ * Grain across one strip, about zero, at three breadths of hair. One that is finer than the
+ * columns of the picture is left out.
+ */
+function streak({ deep, halves }: IHumanHairLockCard, i: number, columns: number): Float64Array {
+  let breadth: number = 0;
+  for (let at: number = deep ? 1 : 0; at < halves.length; at += 2) breadth += 4 * halves[at]! / halves.length;
+  const hairs: number = Math.min(120, Math.max(3, breadth / 0.00032));
+  const print: number = hairs / columns;
+  const start: number = 99 * (0.61803399 * i % 1);
+  return Float64Array.from({ length: columns }, (_: unknown, column: number): number => {
+    const u: number = start + print * (column + 0.5);
+    return grainAt(u) * (1 - U.smoothstepBetween(0.55, 1.3, print)) +
+      0.85 * grainAt(0.38 * u) * (1 - U.smoothstepBetween(1.35, 3, print)) +
+      0.46 * grainAt(0.13 * u) * (1 - U.smoothstepBetween(3, 7, print));
+  });
+}
+
+/** A step from one random height to the next, from minus to plus one half. */
+function grainAt(u: number): number {
+  const at: number = Math.floor(u);
+  const [a, b]: number[] = [hash(at), hash(at + 1)];
+  return a! + (b! - a!) * U.smoothstepBetween(0.06, 0.94, u - at) - 0.5;
+}
+
+/**
+ * Set the pictures in a grid whose gaps last for the smaller levels of the image. A strip has
+ * dozens of hairs across it and changes little along them, so its picture is the wider way across.
+ */
 function arrange(count: number): { readonly pad: number; readonly tiles: IHumanHairTile[] } {
   let least: number = Infinity;
   let columns: number = 1;
@@ -221,7 +256,7 @@ function arrange(count: number): { readonly pad: number; readonly tiles: IHumanH
   for (let x: number = 1; x <= Math.min(count, Math.floor(SIZE / 6)); ++x) {
     const y: number = Math.ceil(count / x);
     if (y > Math.floor(SIZE / 6)) continue;
-    const cost: number = (x * y - count) / count + 0.25 * Math.abs(Math.log(x / (1.6 * y)));
+    const cost: number = (x * y - count) / count + 0.25 * Math.abs(Math.log(x / (0.4 * y)));
     if (cost < least) [least, columns, rows] = [cost, x, y];
   }
   let pad: number = 1;

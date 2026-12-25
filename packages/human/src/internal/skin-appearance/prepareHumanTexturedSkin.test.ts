@@ -561,7 +561,10 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
   for (let i: number = 0; i < 15; ++i) {
     const v: number = painted.indices![first + i]!;
     const color: number[] = [r, g, b].map((base: number, c: number): number => base * painted.colors![3 * v + c]!);
-    const same: boolean = color.every((value: number, c: number): boolean => nclose(value, corner[c]!, 1e-6));
-    assert.equal(same, i < 9, `corner ${i}`);
+    // The wall loses half its light behind the edge that it shares, and the lining of the lid is conjunctiva too.
+    const source: number = [0, 1, 2, 0, 2, 3, 0, 3, 6, 2, 1, 5, 1, 4, 5][i]!;
+    const share: number = i < 9 && source !== 1 && source !== 2 ? 0.5 : 1;
+    const same: boolean = color.every((value: number, c: number): boolean => nclose(value, share * corner[c]!, 1e-6));
+    assert.equal(same, i < 9 || source !== 2, `corner ${i}`);
   }
 });

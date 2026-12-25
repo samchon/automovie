@@ -5,7 +5,6 @@ import type { IHumanHairShade } from "./IHumanHairShade";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { bendHumanHairNormal } from "./bendHumanHairNormal";
 import { createHumanHairRandom } from "./createHumanHairRandom";
-import { enterHumanHair } from "./enterHumanHair";
 
 /**
  * Draw hairs as one narrow ribbon each.
@@ -14,8 +13,7 @@ import { enterHumanHair } from "./enterHumanHair";
  * about its hair by a random angle. The light falls on the outward direction of
  * the head and not on the side of each hair. The two edges lean it to either
  * side, which lights the ribbon as the round shaft it stands for. It is wound
- * both ways, so its normals face out of the head from either side. It is opaque, so near its
- * root it is as narrow as it shows there.
+ * both ways, so its normals face out of the head from either side.
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): of the shader of its strands
  *   one strip for each hair, lit by the way out of the head. It turns each strip to the
@@ -42,17 +40,11 @@ export function emitHumanHairRibbons(
   const colors: number[] = new Array<number>(3 * corners);
   const uvs: number[] = new Array<number>(2 * corners);
   const indices: number[] = new Array<number>(12 * count * (points - 1));
-  const arc: Float64Array = new Float64Array(points);
   let entry: number = 0;
   for (let row: number = 0; row < count; ++row) {
     const i: number = hairs[row]!;
     const random: IHumanHairRandom = createHumanHairRandom(keys[i]! ^ SHADES);
     const roll: number = ROLL * random.signed();
-    const chance: number = random.next();
-    for (let k: number = 1; k < points; ++k) {
-      const at: number = 3 * (points * i + k);
-      arc[k] = arc[k - 1]! + Math.hypot(way[at]! - way[at - 3]!, way[at + 1]! - way[at - 2]!, way[at + 2]! - way[at - 1]!);
-    }
     const cosine: number = Math.cos(roll);
     const sine: number = Math.sin(roll);
     for (let k: number = 0; k < points; ++k) {
@@ -98,7 +90,7 @@ export function emitHumanHairRibbons(
       const by: number = tz * nx - tx * nz;
       const bz: number = tx * ny - ty * nx;
       const t: number = k / (points - 1);
-      const half: number = radii[point]! * enterHumanHair(arc[k]!, arc[points - 1]!, chance);
+      const half: number = radii[point]!;
       for (let side: number = 0; side < 2; ++side) {
         const sign: number = 2 * side - 1;
         const corner: number = 2 * (points * row + k) + side;

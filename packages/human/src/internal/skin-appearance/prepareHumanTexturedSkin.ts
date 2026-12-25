@@ -82,6 +82,7 @@ import { settleHumanSkinFinish } from "./settleHumanSkinFinish";
 import { tintHumanSclera } from "./tintHumanSclera";
 import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
 import { weighHumanFaceGloss } from "./weighHumanFaceGloss";
+import { weighHumanLidGrain } from "./weighHumanLidGrain";
 import { weighHumanLidMargins } from "./weighHumanLidMargins";
 import { weighHumanSkinPlaces } from "./weighHumanSkinPlaces";
 import { weighHumanSkinSites } from "./weighHumanSkinSites";
@@ -171,7 +172,7 @@ export function prepareHumanTexturedSkin(
     bodyMesh,
     material(model, "human.skin"),
     paint,
-    conjunctiva,
+    conjunctiva && { color: conjunctiva, share: weighHumanLidMargins(prepared) },
   );
   const images: IAutoMovieImage[] = [...(model.images ?? [])];
 
@@ -297,9 +298,12 @@ export function prepareHumanTexturedSkin(
             baseColorTexture: image,
             roughness: HUMAN_GLOSS_ROUGHNESS.sclera,
             metallicRoughnessTexture: film,
-            // The white scatters light as the wall behind the lids does. Were the eyeball
-            // opaque, the light of the lids would brighten the wall alone.
-            subsurfaceRadius: HUMAN_SKIN_DIFFUSION,
+            // Were the eyeball opaque, the light of the lids would brighten the wall behind them
+            // alone. In white tissue no blood absorbs the green and the blue, so no colour goes
+            // farther than another, and a shade on the eye has no red border.
+            subsurfaceRadius: {
+              r: HUMAN_SKIN_DIFFUSION.g, g: HUMAN_SKIN_DIFFUSION.g, b: HUMAN_SKIN_DIFFUSION.g,
+            },
           }));
         return entry;
       }),
@@ -405,6 +409,13 @@ function fitEdge(pixels: number): number {
   return edge;
 }
 
+/**
+ * Light that is left on the wall behind the lids, which stand over it in every pose.
+ *
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the shade that its shell lays over an eye beside the lids
+ */
+const SHADED: number = 0.5;
+
 /** Edge of an image that shows the marked triangles at `TEXEL` and the others at `BODY` of them. */
 function fitSkin(positions: ArrayLike<number>, corners: ArrayLike<number>, fine: ArrayLike<number>): number {
   let area: number = 0;
@@ -414,7 +425,7 @@ function fitSkin(positions: ArrayLike<number>, corners: ArrayLike<number>, fine:
       [positions[b]! - positions[a]!, positions[b + 1]! - positions[a + 1]!, positions[b + 2]! - positions[a + 2]!];
     const [vx, vy, vz]: [number, number, number] =
       [positions[c]! - positions[a]!, positions[c + 1]! - positions[a + 1]!, positions[c + 2]! - positions[a + 2]!];
-    area += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 / (fine[i / 3] === 1 ? 1 : BODY * BODY);
+    area += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 / (fine[i / 3]! > 0 ? 1 : BODY * BODY);
   }
   return fitEdge(Math.sqrt(area / PACKED) / TEXEL);
 }
@@ -447,13 +458,13 @@ function layGlobe(
 /**
  * Put the resolved tone on a base that no vertex exceeds. A mesh colour may not
  * pass one, while a palm is lighter than the ordinary skin and the conjunctiva
- * lighter still.
+ * lighter still. The lining of the lids, with the corner beside the nose, is conjunctiva too.
  */
 function layTone(
   mesh: IAutoMovieMesh,
   skin: IAutoMovieMaterial,
   paint: IHumanSkinPaint | undefined,
-  conjunctiva: readonly number[] | null,
+  conjunctiva: { readonly color: readonly number[]; readonly share: Float32Array } | null,
 ): ITone {
   const own: ArrayLike<number> | undefined = mesh.colors;
   const length: number = mesh.positions.length;
@@ -473,7 +484,14 @@ function layTone(
   }
   const base: [number, number, number] = [...(paint?.base ?? rgb(skin))];
   for (let c: number = 0; c < 3; ++c) {
-    let most: number = conjunctiva === null ? 0 : conjunctiva[c]! / base[c]!;
+    let most: number = 0;
+    if (conjunctiva !== null) {
+      const { color, share }: typeof conjunctiva = conjunctiva;
+      most = color[c]! / base[c]!;
+      share.forEach((wet: number, v: number): void => {
+        factors[3 * v + c] = factors[3 * v + c]! + wet * (most - factors[3 * v + c]!);
+      });
+    }
     for (let i: number = c; i < length; i += 3)
       most = Math.max(most, factors[i]!);
     if (most <= 1) continue;
@@ -533,6 +551,7 @@ function drawSkin(
     wall[t] === 1 ? 0 : fine | (lips?.triangles[t] ?? 0),
   );
   // The border of the lips and the free edge of a nail are finer than the texel of the body.
+  // The wall behind the lids is smooth, and on a fine texel the tile of the body's grain vanishes.
   const groups: Uint8Array = active.map((fine: number, t: number): number =>
     wall[t] === 1 ? 2 : fine | (lips?.triangles[t] ?? 0) | (nails?.triangles[t] ?? 0));
   const fitting: number = fitSkin(positions, corners, groups);
@@ -606,17 +625,12 @@ function drawSkin(
   });
 
   // Mucosa has neither pores nor lines.
-  const margins: Float32Array = weighHumanLidMargins(prepared);
-  const wet = (
-    triangle: number,
-    weights: readonly [number, number, number],
-  ): number =>
-    Math.max(0, weights.reduce((
-      sum: number,
-      weight: number,
-      k: number,
-    ): number =>
-      sum + weight * margins[corners[3 * triangle + k]!]!, 0));
+  const across = (values: Float32Array): (triangle: number, weights: readonly [number, number, number]) => number =>
+    (triangle: number, weights: readonly [number, number, number]): number =>
+      Math.max(0, weights.reduce((sum: number, weight: number, k: number): number =>
+        sum + weight * values[corners[3 * triangle + k]!]!, 0));
+  const wet: ReturnType<typeof across> = across(weighHumanLidMargins(prepared));
+  const lined: ReturnType<typeof across> = across(weighHumanLidGrain(prepared));
 
   let pores: IHumanPoreTexels | null = null;
   // Height of the lines, the grain and the pores of the face.
@@ -657,16 +671,16 @@ function drawSkin(
         const length: number = Math.hypot(...normal);
         if (length === 0) return 0;
         for (let d: number = 0; d < 3; ++d) normal[d]! /= length;
-        return grown * HUMAN_SKIN_GRAIN.hollow * (1 - vermilion) * (1 - wet(triangle, weights)) *
+        return grown * HUMAN_SKIN_GRAIN.hollow * (1 - vermilion) * lined(triangle, weights) *
           weighHumanFaceSkin(face, 1000 * point[1], normal[0]) * micro.cavity(point, normal);
       },
     };
     facial = (point, normal, triangle, weights): number => {
       const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
       const furrow: number = vermilion === 0 ? 0 : vermilion * lips!.detail(triangle, weights)[0];
-      return furrow + height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
-        grain * (1 - vermilion) * (1 - wet(triangle, weights)) *
-          weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro.height(point, normal);
+      return furrow + lined(triangle, weights) * (height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
+        grain * (1 - vermilion) *
+          weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro.height(point, normal));
     };
   }
   const { raised }: IHumanSkinMarks = marks;
@@ -809,10 +823,12 @@ function drawSkin(
   const white: readonly number[] | null = lifted?.wall ?? conjunctiva;
   // No chart spans the edge of the wall, so its vertices belong to it alone.
   if (white !== null) {
+    const edge: Uint8Array = new Uint8Array(positions.length / 3);
+    for (let i: number = 0; i < corners.length; ++i) if (wall[(i / 3) | 0] === 0) edge[corners[i]!] = 1;
     for (let i: number = 0; i < unwrap.indices.length; ++i)
       if (wall[(i / 3) | 0] === 1)
         for (let c: number = 0; c < 3; ++c)
-          colors[3 * unwrap.indices[i]! + c] = white[c]! / base[c]!;
+          colors[3 * unwrap.indices[i]! + c] = (edge[corners[i]!] === 1 ? 1 : SHADED) * white[c]! / base[c]!;
     roundWall(prepared, split, wall);
   }
   return {

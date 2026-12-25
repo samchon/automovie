@@ -20,7 +20,7 @@ import type { IHumanLashRoot } from "./IHumanLashRoot";
  * lashes within their own width of their curve on average: a piece of length
  * `s` that turns by `a` leaves its arc by `s a / 8`.
  *
- * @param lashes Lashes of one side, each in the frame of its root.
+ * @param lashes Lashes of one side, each in the axes of the rest skin.
  * @returns For each lash the card with its first strip, and the rails of the
  *   second one.
  */

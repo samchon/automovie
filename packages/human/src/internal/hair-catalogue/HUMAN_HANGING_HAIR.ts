@@ -444,11 +444,11 @@ export const HUMAN_HANGING_HAIR = {
           "sweep",
           [-12, 40],
           [
-            [40, 50, 20],
+            [40, 50, 15],
             [72, 22, 15],
             [84, -14, 13],
           ],
-          { side: "one", length: 0.9, rise: 60 },
+          { side: "one", length: 0.9, rise: 40 },
         ],
         [
           "sweep side",
@@ -458,16 +458,16 @@ export const HUMAN_HANGING_HAIR = {
             [80, 10, 14],
             [86, -14, 12],
           ],
-          { side: "one", length: 0.85, rise: 50 },
+          { side: "one", length: 0.85, rise: 35 },
         ],
         [
           "sweep back",
           [-70, 84],
           [
-            [70, 56, 16],
+            [70, 56, 12],
             [92, 14, 14],
           ],
-          { side: "one", rise: 45 },
+          { side: "one", rise: 30 },
         ],
         [
           "part side",

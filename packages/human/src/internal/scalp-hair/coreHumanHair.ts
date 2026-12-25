@@ -144,7 +144,8 @@ export function coreHumanHair(
     const face: AutoMovieVector3Tuple = faceHumanHair(...place);
     const facing: number = normals[3 * i]! * face[0] + normals[3 * i + 1]! * face[1] + normals[3 * i + 2]! * face[2];
     const outward: number = U.smoothstepBetween(-0.35, 0.25, facing);
-    lights.push(open(positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!));
+    // The strips over it have more light than it has, and it would show between them as a dark patch.
+    lights.push(open(positions[3 * i]! + GAP * face[0], positions[3 * i + 1]! + GAP * face[1], positions[3 * i + 2]! + GAP * face[2]));
     const at: number = net.cells[i]!;
     const full: number = mass[at]! || 1;
     tips.push(fields[4]![at]! / full);
@@ -366,8 +367,8 @@ const DEEP: number = 0.015;
 /** Distance of the source's strips over its core, from an eighth of their length on, metres. */
 const GAP: number = 0.0024;
 
-/** Derived: share of a hair over which `bakeHumanHairLocks` lets a strip enter. */
-const ENTRY: number = 0.047;
+/** Share of a hair over which the source lets its strips enter where they are opaque. */
+const ENTRY: number = 0.018;
 
 /** Derived: length of the source's long hair, over which the width of its hem stands, metres. */
 const LONG: number = 0.3;
