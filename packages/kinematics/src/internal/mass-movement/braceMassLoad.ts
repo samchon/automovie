@@ -124,7 +124,7 @@ export function braceMassLoad(
     const [corner, { contact: { normal, friction, pull, slides } }] of
     corners.entries()
   ) {
-    if (!normal) continue;
+    if (!normal || pull === Infinity) continue;
     bind([[corner, normal]], -(pull ?? 0) / size, null);
     if (slides) {
       if (pull === Infinity) continue;

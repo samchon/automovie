@@ -83,8 +83,8 @@ export function leanMass(
   ): number {
     if (law !== "borne" || holders.length || !contacts.length) return 0;
     const grounds: number[] = [];
-    for (const { at: { normal, corners }, moves } of contacts) {
-      if (moves || !normal || frame.enter(normal).y <= 0) return 0;
+    for (const { at: { normal, corners, pull }, moves } of contacts) {
+      if (moves || !normal || frame.enter(normal).y <= 0 || pull === Infinity) return 0;
       grounds.push(...corners.map((corner) => frame.enter(corner).y));
     }
     const top: number = heightAt((begin + until) / 2);

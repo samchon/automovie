@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { relateBodies } from "../test/relateBodies";
 import { preparePhaseContacts } from "./preparePhaseContacts";
@@ -523,11 +524,158 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
       assert.equal(res.success, true, `scale=${scale}`);
       assert.equal(
         res.value.length,
-        1,
-        `scale=${scale}: open-normal guide must not emit a bearing contact`,
+        2,
+        `scale=${scale}: 1-open-axis guide must emit a bilateral lateral guide contact`,
       );
-      assert.equal(res.value[0]!.at.relation, 0);
+      const guide = res.value.find((c) => c.at.relation === 1);
+      assert.ok(guide !== undefined, `scale=${scale}: guide contact present`);
+      assert.equal(guide.at.pull, Infinity, `scale=${scale}: bilateral pull`);
+      assert.equal(guide.at.force, 0, `scale=${scale}: zero force along open axis`);
+      assert.equal(guide.slides, undefined, `scale=${scale}: free along open axis, no slides`);
     }
+
+    // 1b. Vertical 1-open-axis guide rail (`y: open`) via MassSupport:
+    // (a) cannot bear gravity alone (F_y === 0 -> reserve === -Infinity),
+    // (b) together with a ground foot on z=0, balances pitching dL_x/dt at c_z=0 with F_y(guide)=0.
+    {
+      const gravity = { x: 0, y: -9.81, z: 0 };
+      const { staging: vStaging, schedule: vSchedule } = relateBodies({
+        bodies: [
+          { rig: slab("ground", square(1), { id: "ground", friction: 1 }) },
+          { rig: pointRig("rail") },
+          { rig: pointRig("body") },
+        ],
+        relations: [
+          { id: "foot", a: SITE(0, 0), b: SITE(2, 0) },
+          { id: "guide", a: SITE(1, 0), b: SITE(2, 0) },
+        ],
+        end: 1,
+      });
+      const vWithHold = {
+        ...vStaging,
+        statements: vStaging.statements.map((stmt, idx) =>
+          stmt.statement.type === "relation" && idx === 1
+            ? {
+                ...stmt,
+                statement: {
+                  ...stmt.statement,
+                  hold: {
+                    x: { type: "held" as const, value: -0.035 },
+                    y: { type: "open" as const },
+                    z: { type: "held" as const, value: 0 },
+                  },
+                },
+              }
+            : stmt,
+        ),
+      };
+      const vPieces: readonly IAutoMovieResolvedPieces[] = [
+        makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+        makeSegmentedCurves(1, [0, 1], () => [0.135, 0.58, 0], () => [0, 0, 0]),
+        makeSegmentedCurves(2, [0, 1], () => [0.1, 0.58, 0], () => [0, 0, 0]),
+      ];
+      const vRes = AutoMovieKinematicsContactReading.read({
+        staging: vWithHold,
+        schedule: vSchedule,
+        pieces: vPieces,
+        bodies: Int32Array.of(2),
+        phase: 0,
+      });
+      assert.equal(vRes.success, true);
+      const guide = vRes.value.find((c) => c.at.relation === 1)!;
+      assert.equal(guide.at.pull, Infinity);
+      assert.equal(guide.at.force, 0);
+      assert.ok(Math.abs(guide.at.normal!.y - 1) < 1e-12);
+      const guideOnly = AutoMovieKinematicsMassSupport.measure({
+        mass: 20,
+        gravity,
+        centre: { x: 0, y: 0.52, z: 0 },
+        acceleration: { x: 0, y: 0, z: 0 },
+        turning: { x: 0, y: 0, z: 0 },
+        force: { x: 0, y: 0, z: 0 },
+        moment: { x: 0, y: 0, z: 0 },
+        contacts: [guide.at],
+        tolerance: 1e-4,
+        loads: false,
+      });
+      assert.equal(guideOnly.success, true);
+      assert.equal(guideOnly.value.reserve, -Infinity);
+      const footAt = {
+        relation: 0,
+        corners: [{ x: 0.1, y: 0, z: 0 }, { x: -0.1, y: 0, z: 0 }],
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 1,
+        most: null,
+        pull: null,
+        share: null,
+        force: null,
+      };
+      const withPitch = AutoMovieKinematicsMassSupport.measure({
+        mass: 20,
+        gravity,
+        centre: { x: 0, y: 0.44, z: 0 },
+        acceleration: { x: 0, y: 0, z: 0 },
+        turning: { x: 0.55, y: 0, z: 0 },
+        force: { x: 0, y: 0, z: 0 },
+        moment: { x: 0, y: 0, z: 0 },
+        contacts: [footAt, guide.at],
+        tolerance: 1e-4,
+        loads: true,
+      });
+      assert.equal(withPitch.success, true);
+      assert.ok(
+        withPitch.value.reserve > 0,
+        `expected positive reserve at c_z=0, got ${withPitch.value.reserve}`,
+      );
+      assert.ok(withPitch.value.loads !== null);
+      const guideLoad = withPitch.value.loads[1]!;
+      assert.ok(
+        Math.abs(guideLoad.force.y) < 1e-6,
+        `expected F_y(guide)=0, got ${guideLoad.force.y}`,
+      );
+      assert.ok(
+        Math.abs(guideLoad.force.z) > 0.1,
+        `expected non-zero lateral F_z(guide), got ${guideLoad.force.z}`,
+      );
+    }
+
+    // 1c. All 3 translation axes open -> omitted completely (0 contacts).
+    const { staging: freeStaging, schedule: freeSchedule } = relateBodies({
+      bodies: [{ rig: pointRig("rail") }, { rig: pointRig("body") }],
+      relations: [{ id: "freeGuide", a: SITE(0, 0), b: SITE(1, 0) }],
+      end: 1,
+    });
+    const freeWithHold = {
+      ...freeStaging,
+      statements: freeStaging.statements.map((stmt) =>
+        stmt.statement.type === "relation"
+          ? {
+              ...stmt,
+              statement: {
+                ...stmt.statement,
+                hold: {
+                  x: { type: "open" as const },
+                  y: { type: "open" as const },
+                  z: { type: "open" as const },
+                },
+              },
+            }
+          : stmt,
+      ),
+    };
+    const freeRes = AutoMovieKinematicsContactReading.read({
+      staging: freeWithHold,
+      schedule: freeSchedule,
+      pieces: [
+        makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+        makeSegmentedCurves(1, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+      ],
+      bodies: Int32Array.of(1),
+      phase: 0,
+    });
+    assert.equal(freeRes.success, true);
+    assert.equal(freeRes.value.length, 0);
 
     // 2. Point-to-point contact with held tangential offset (normal Y constrained, X held at -0.035)
     // places its corner at the borne site, not the bearer site.

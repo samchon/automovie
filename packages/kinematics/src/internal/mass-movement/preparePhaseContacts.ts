@@ -366,8 +366,17 @@ export function preparePhaseContacts(
               normal: readNormal(bearer, other),
             }
           : found;
-      // By virtual work, a relation whose `hold` leaves a translation axis `open` exerts
-      // no normal constraint force along any direction with non-zero projection on that axis.
+      // By virtual work, a relation whose `hold` leaves translation axes `open` exerts zero
+      // constraint force along any open axis:
+      // - 3 open axes -> no translation constraint at all -> omit.
+      // - 1 open axis `u_open` with non-zero projection on `area.normal` (e.g. a prismatic
+      //   guide rail `x, z` held, `y` open) -> bilateral lateral guide (`normal = u_open`,
+      //   `force = 0`, `pull = Infinity`, `friction = Infinity`) enforcing `f · u_open === 0`
+      //   while permitting bilateral reaction forces in the two held directions perpendicular
+      //   to `u_open` without Coulomb sliding friction along the free axis.
+      // - 2 open axes with non-zero projection on `area.normal` -> omit (a single normal row
+      //   cannot zero two independent open directions).
+      let guideNormal: Vector | null = null;
       if (openLocalAxes.length > 0) {
         if (openLocalAxes.length === 3) continue;
         if (area.normal !== null) {
@@ -378,15 +387,17 @@ export function preparePhaseContacts(
               : Rigid.prepareCompose(baseSite.at)(
                   Rigid.prepareRelative(sides[0].place)(sides[0].at),
                 ).rotation;
+          const openWorldAxes: readonly Vector[] = openLocalAxes.map((axis) =>
+            Q.rotateVector(anchorRotation, axis),
+          );
           if (
-            openLocalAxes.some(
-              (axis) =>
-                Math.abs(
-                  V.dot(Q.rotateVector(anchorRotation, axis), area.normal!),
-                ) > OPEN_NORMAL_TOL,
+            openWorldAxes.some(
+              (axis) => Math.abs(V.dot(axis, area.normal!)) > OPEN_NORMAL_TOL,
             )
-          )
-            continue;
+          ) {
+            if (openWorldAxes.length === 1) guideNormal = openWorldAxes[0]!;
+            else continue;
+          }
         }
       }
       if (typeof found === "string")
@@ -424,7 +435,8 @@ export function preparePhaseContacts(
         }
         round = entry.round;
       }
-      const known: boolean = slips && lasts && area.normal !== null;
+      const known: boolean =
+        guideNormal === null && slips && lasts && area.normal !== null;
       let knots: readonly number[] = [];
       if (known) {
         if (entry.knots === null)
@@ -551,23 +563,39 @@ export function preparePhaseContacts(
             )
           : null;
 
-      const full: AutoMovieKinematicsMassMovement.IContact = {
-        at: {
-          relation,
-          corners: area.corners,
-          habit: area.habit,
-          normal: area.normal,
-          friction,
-          most: mostLimit,
-          pull: pullLimit,
-          share: load?.type === "share" ? load.value : null,
-          force: load?.type === "force" ? load.value : null,
-        },
-        moves,
-        ...(load?.curve ? { load: load.curve } : {}),
-        ...(slides.length > 0 ? { slides } : {}),
-        ...(passes ? { passes } : {}),
-      };
+      const full: AutoMovieKinematicsMassMovement.IContact =
+        guideNormal !== null
+          ? {
+              at: {
+                relation,
+                corners: area.corners,
+                habit: null,
+                normal: guideNormal,
+                friction: Infinity,
+                most: mostLimit,
+                pull: Infinity,
+                share: null,
+                force: 0,
+              },
+              moves,
+            }
+          : {
+              at: {
+                relation,
+                corners: area.corners,
+                habit: area.habit,
+                normal: area.normal,
+                friction,
+                most: mostLimit,
+                pull: pullLimit,
+                share: load?.type === "share" ? load.value : null,
+                force: load?.type === "force" ? load.value : null,
+              },
+              moves,
+              ...(load?.curve ? { load: load.curve } : {}),
+              ...(slides.length > 0 ? { slides } : {}),
+              ...(passes ? { passes } : {}),
+            };
       if (wantMoves) contacts.push(full);
       else instant.push(readContactAt(full, { begin: second, end: second }, 0));
     }
