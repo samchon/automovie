@@ -350,6 +350,103 @@ describe("AutoMovieCompiler static facades", (): void => {
       bigStore.close();
     }
   });
+
+  test("opaque inspection charges custom own properties and rejects escaped handles on ArrayBuffers, TypedArrays, DataViews, and backing buffers", (): void => {
+    const shared = AutoMovieCompiler.createSharedStore({
+      capacity: 16384,
+      version: "opaque-own-props",
+    });
+    const db = createDatabase({ shared });
+    try {
+      const records = AutoMovieCompilerRecording.create({ registry: db });
+      const withExtra = records.record<string, unknown, never>({
+        name: "test.opaqueBufferOwnProps",
+        opaque: true,
+        shareable: true,
+        compute: (_context, variant) => {
+          const payload = new Float64Array(512);
+          if (variant === "arrayBuffer") {
+            const tiny = new ArrayBuffer(1);
+            Object.defineProperty(tiny, "extra", { value: payload, enumerable: true });
+            return { success: true, value: tiny };
+          }
+          if (variant === "typedViewProp") {
+            const view = new Uint8Array(1);
+            Object.defineProperty(view, "extra", { value: payload, enumerable: true });
+            return { success: true, value: view };
+          }
+          if (variant === "typedBackingProp") {
+            const view = new Uint8Array(1);
+            Object.defineProperty(view.buffer, "extra", { value: payload, enumerable: true });
+            return { success: true, value: view };
+          }
+          const dv = new DataView(new ArrayBuffer(1));
+          Object.defineProperty(dv.buffer, "extra", { value: payload, enumerable: true });
+          return { success: true, value: dv };
+        },
+      });
+
+      const beforeBytes: number = shared.bytes;
+      for (const [index, variant] of [
+        "arrayBuffer",
+        "typedViewProp",
+        "typedBackingProp",
+        "dataViewBackingProp",
+      ].entries()) {
+        const beforeMem: number = db.memory().retained;
+        const res = read(db, (c) => withExtra(c, variant));
+        assert.ok(res.success, variant);
+        assert.ok(
+          db.memory().retained - beforeMem >= 4096,
+          `${variant}: retained delta ${db.memory().retained - beforeMem}`,
+        );
+        assert.ok(
+          shared.bytes - beforeBytes >= 4096 * (index + 1) || shared.size <= 3,
+          `${variant}: shared bytes ${shared.bytes}`,
+        );
+      }
+
+      const withLeak = records.record<string, unknown, never>({
+        name: "test.opaqueBufferLeak",
+        opaque: true,
+        compute: (context, variant) => {
+          if (variant === "arrayBuffer") {
+            const tiny = new ArrayBuffer(1);
+            Object.defineProperty(tiny, "leaked", { value: context });
+            return { success: true, value: tiny };
+          }
+          if (variant === "typedViewProp") {
+            const view = new Uint8Array(1);
+            Object.defineProperty(view, "leaked", { value: context });
+            return { success: true, value: view };
+          }
+          if (variant === "typedBackingProp") {
+            const view = new Uint8Array(1);
+            Object.defineProperty(view.buffer, "leaked", { value: context });
+            return { success: true, value: view };
+          }
+          const dv = new DataView(new ArrayBuffer(1));
+          Object.defineProperty(dv.buffer, "leaked", { value: context });
+          return { success: true, value: dv };
+        },
+      });
+
+      for (const variant of [
+        "arrayBuffer",
+        "typedViewProp",
+        "typedBackingProp",
+        "dataViewBackingProp",
+      ])
+        assert.throws(
+          () => read(db, (c) => withLeak(c, variant)),
+          /A query handle escaped its request/u,
+          variant,
+        );
+    } finally {
+      db.close();
+      shared.close();
+    }
+  });
 });
 
 describe("AutoMovieCompiler session lifetime and identity isolation", (): void => {

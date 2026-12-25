@@ -108,9 +108,11 @@ function inspectOpaque(
       for (const [owner, size] of kept.owners) owners.set(owner, size);
       continue;
     }
-    if (item instanceof ArrayBuffer) {
+    if (
+      item instanceof ArrayBuffer ||
+      (typeof SharedArrayBuffer !== "undefined" && item instanceof SharedArrayBuffer)
+    ) {
       owners.set(item, item.byteLength);
-      continue;
     }
     if (item instanceof Map) {
       for (const [k, v] of item) {
@@ -121,7 +123,7 @@ function inspectOpaque(
       for (const v of item) stack.push(v);
     }
     if (ArrayBuffer.isView(item) && !(item instanceof DataView)) {
-      owners.set(item.buffer, item.buffer.byteLength);
+      stack.push(item.buffer);
       const length: number = (item as { readonly length?: number }).length ?? 0;
       for (const sym of Object.getOwnPropertySymbols(obj)) {
         const desc = Object.getOwnPropertyDescriptor(obj, sym);
@@ -137,7 +139,7 @@ function inspectOpaque(
       continue;
     }
     if (item instanceof DataView) {
-      owners.set(item.buffer, item.buffer.byteLength);
+      stack.push(item.buffer);
     }
     for (const key of Reflect.ownKeys(obj)) {
       if (Array.isArray(obj) && key === "length") continue;
