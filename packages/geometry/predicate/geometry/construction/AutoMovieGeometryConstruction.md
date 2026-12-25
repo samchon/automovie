@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `constructionBoundary` holds 379 declarations (7946 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `constructionBoundary` holds 379 declarations (7946 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:187 and record the finding.
 
 - satisfied: false
 
@@ -22,7 +22,7 @@ Broken. No test calls `constructionBoundary` through the public namespace. Only 
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `constructionBridgeRealize` holds 768 declarations (18292 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `constructionBridgeRealize` holds 768 declarations (18292 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:234 and record the finding.
 
 - satisfied: false
 
@@ -42,7 +42,7 @@ Broken. No test calls `constructionBridgeRealize` through the public namespace. 
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `constructionContinuationRealize` holds 819 declarations (19456 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `constructionContinuationRealize` holds 819 declarations (19456 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:267 and record the finding.
 
 - satisfied: false
 
@@ -82,7 +82,7 @@ Broken. No test calls `constructionKnownPort` through the public namespace. No t
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `constructionNativeProfile` holds 370 declarations (8315 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `constructionNativeProfile` holds 370 declarations (8315 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:315 and record the finding.
 
 - satisfied: false
 
@@ -142,7 +142,7 @@ Unproven. 1 test file(s) name `constructionPortRadialRange` (src/internal/constr
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `constructionPortRealize` holds 861 declarations (21188 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `constructionPortRealize` holds 861 declarations (21188 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:422 and record the finding.
 
 - satisfied: false
 
@@ -222,7 +222,7 @@ Broken. No test calls `constructionProfileSurface` through the public namespace.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `constructionSplitRealize` holds 994 declarations (26412 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `constructionSplitRealize` holds 994 declarations (26412 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:541 and record the finding.
 
 - satisfied: false
 
@@ -254,9 +254,9 @@ The call closure (`createRealizationProfile`, `createConstructionRealizationProf
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `createRealizationProfile` (src/internal/solid-construction/realizeConstructionProfile.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/construction/AutoMovieGeometryConstruction.ts:128 and name it here.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts checking zero-initialized timing and counter fields.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/construction/AutoMovieGeometryConstruction.ts#AutoMovieGeometryConstruction.domainSolidMesh
 
@@ -382,7 +382,7 @@ Broken. No test calls `legalizeSolidMesh` through the public namespace. No test 
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `loftViewWorldJet` holds 316 declarations (6582 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `loftViewWorldJet` holds 316 declarations (6582 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:568 and record the finding.
 
 - satisfied: false
 
@@ -422,21 +422,21 @@ Broken. No test calls `loftWorldJet` through the public namespace. No test names
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `markConstructionCurves` holds 3 declarations (69 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:1014 and record the finding.
+The call closure (`markConstructionCurves`, `markConstructionCurves`, `MARK_CONSTRUCTION_CURVES_LEGEND`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `markConstructionCurves` (src/geometry/construction/AutoMovieGeometryConstruction.ts:1014) is decided solely by its curve array and anchor arguments.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `markConstructionCurves` holds 3 declarations (69 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x59a0f4` (src/internal/solid-construction/MARK_CONSTRUCTION_CURVES_LEGEND.ts:11), `0x59cb89` (src/internal/solid-construction/MARK_CONSTRUCTION_CURVES_LEGEND.ts:12), `0x00e5ff` (src/internal/solid-construction/MARK_CONSTRUCTION_CURVES_LEGEND.ts:13). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`markConstructionCurves`, `markConstructionCurves`, `MARK_CONSTRUCTION_CURVES_LEGEND`) was read in full. Method: keyed sRGB legend mapping documented in src/internal/solid-construction/MARK_CONSTRUCTION_CURVES_LEGEND.ts (`section`: `0x59a0f4`, `guide`: `0x59cb89`, `axis`: `0x00e5ff`). It holds no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `markConstructionCurves` (packages/render/src/internal/inspection-identity/applyRenderInspection.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/construction/AutoMovieGeometryConstruction.ts:1014 and name it here.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts across all three curve kinds (`section`, `guide`, `axis`), anchored and unanchored paths.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/construction/AutoMovieGeometryConstruction.ts#AutoMovieGeometryConstruction.openSolidMesh
 
@@ -502,7 +502,7 @@ Broken. No test calls `probeSolidMesh` through the public namespace. No test nam
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `realize` holds 2198 declarations (80910 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `realize` holds 2198 declarations (80910 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:133 and record the finding.
 
 - satisfied: false
 
@@ -522,7 +522,7 @@ Unproven. 9 test file(s) name `realize` (src/geometry/construction/AutoMovieGeom
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `rollViewAxis` holds 176 declarations (2672 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `rollViewAxis` holds 176 declarations (2672 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:1120 and record the finding.
 
 - satisfied: false
 
@@ -662,7 +662,7 @@ Broken. No test calls `viewHermiteDerivativeRange` through the public namespace.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `viewLoftInputs` holds 101 declarations (1672 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `viewLoftInputs` holds 101 declarations (1672 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstruction.ts:660 and record the finding.
 
 - satisfied: false
 

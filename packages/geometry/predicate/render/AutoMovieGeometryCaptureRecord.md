@@ -14,9 +14,9 @@ Unproven. The call closure of `comparison` holds 35 declarations (729 lines) and
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `comparison` (src/render/AutoMovieGeometryCaptureRecord.test.ts, packages/render/src/capture/AutoMovieRenderCapture.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/render/AutoMovieGeometryCaptureRecord.ts:47 and name it here.
+Verified through the public namespace in src/render/AutoMovieGeometryCaptureRecord.test.ts on valid complete rounds and malformed records returning `null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryCaptureRecord.ts#AutoMovieGeometryCaptureRecord.isFileName
 
@@ -34,9 +34,9 @@ The call closure (`isFileName`, `isCaptureFileName`, `CAPTURE_FILE_NAME`) was re
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `isFileName` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryCaptureRecord.ts:22 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryCaptureRecord.test.ts across valid filenames and rejected paths, empty strings, and non-strings.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryCaptureRecord.ts#AutoMovieGeometryCaptureRecord.observe
 
@@ -54,9 +54,9 @@ Unproven. The call closure of `observe` holds 33 declarations (782 lines) and wa
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 3 test file(s) name `observe` (src/render/AutoMovieGeometryCaptureRecord.test.ts, packages/render/src/capture/AutoMovieRenderCapture.test.ts, packages/render/src/internal/diagnostic-overlays/selectInspectionDiagnostics.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/render/AutoMovieGeometryCaptureRecord.ts:162 and name it here.
+Verified through the public namespace in src/render/AutoMovieGeometryCaptureRecord.test.ts across valid complete captures and malformed trail/digest/witness rejections returning `null` with error findings.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryCaptureRecord.ts#AutoMovieGeometryCaptureRecord.ownedFiles
 
@@ -74,9 +74,9 @@ The call closure (`ownedFiles`, `readOwnedCaptureFiles`, `readStoredCaptureRecor
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `ownedFiles` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryCaptureRecord.ts:27 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryCaptureRecord.test.ts across valid running journals and rejected path-traversal/null inputs returning `null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryCaptureRecord.ts#AutoMovieGeometryCaptureRecord.picks
 
@@ -94,9 +94,9 @@ Unproven. The call closure of `picks` holds 7 declarations (117 lines) and was n
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `picks` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryCaptureRecord.ts:39 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryCaptureRecord.test.ts across valid pick arrays and rejected malformed/non-array inputs returning `null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryCaptureRecord.ts#AutoMovieGeometryCaptureRecord.retainedFrames
 
@@ -114,9 +114,9 @@ Unproven. The call closure of `retainedFrames` holds 16 declarations (254 lines)
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `retainedFrames` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryCaptureRecord.ts:63 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryCaptureRecord.test.ts across complete minimal drawn records and incomplete records returning `null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryCaptureRecord.ts#AutoMovieGeometryCaptureRecord.worldRoot
 
@@ -134,6 +134,6 @@ Unproven. The call closure of `worldRoot` holds 40 declarations (871 lines) and 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `worldRoot` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryCaptureRecord.ts:147 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryCaptureRecord.test.ts checking `null` returns when world-root measurements are absent or input is null.
 
-- satisfied: false
+- satisfied: true

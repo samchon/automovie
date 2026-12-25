@@ -14,9 +14,9 @@ The call closure (`autoMovieSurfaceFeedWidth`, `surfaceFeedWidth`) was read in f
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `autoMovieSurfaceFeedWidth` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryRenderTexture.ts:56 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts across distinct face aspects and sliver boxes clamped to 1 pixel.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryRenderTexture.ts#AutoMovieGeometryRenderTexture.bindingAsset
 
@@ -34,9 +34,9 @@ The call closure (`bindingAsset`, `readTextureBindingAsset`) was read in full. M
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `bindingAsset` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryRenderTexture.ts:22 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts for bare asset ids and structured texture references.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryRenderTexture.ts#AutoMovieGeometryRenderTexture.normalizeBinding
 
@@ -54,6 +54,6 @@ The call closure (`normalizeBinding`, `normalizeTextureBinding`) was read in ful
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `normalizeBinding` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/texture-binding/normalizeTextureBinding.test.ts). Repair: add a test of src/render/AutoMovieGeometryRenderTexture.ts:33 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts for bare ids and structured references with preserved identity.
 
-- satisfied: false
+- satisfied: true

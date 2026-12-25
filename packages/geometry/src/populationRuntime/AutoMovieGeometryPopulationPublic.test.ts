@@ -1,0 +1,132 @@
+import type {
+  IAutoMovieFormationMotionState,
+  IAutoMoviePopulationDesign,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieGeometryPopulationFormation } from "./AutoMovieGeometryPopulationFormation";
+import { AutoMovieGeometryPopulationRuntime } from "./AutoMovieGeometryPopulationRuntime";
+
+describe("AutoMovieGeometryPopulationRuntime public API", (): void => {
+  test("selectInstancePrototype selects weighted/explicit prototypes and reports empty tables", (): void => {
+    const prototypes = [
+      { id: "a", model: "box", weight: 1 },
+      { id: "b", model: "cylinder", weight: 3 },
+    ];
+    const named = AutoMovieGeometryPopulationRuntime.selectInstancePrototype(
+      { id: "p1", seed: 7, prototypes },
+      0,
+      "b",
+    );
+    assert.ok(named.success && named.value.id === "b");
+
+    const weighted = AutoMovieGeometryPopulationRuntime.selectInstancePrototype(
+      { id: "p1", seed: 7, prototypes },
+      4,
+    );
+    assert.ok(weighted.success && (weighted.value.id === "a" || weighted.value.id === "b"));
+
+    const empty = AutoMovieGeometryPopulationRuntime.selectInstancePrototype(
+      { id: "p1", seed: 7, prototypes: [] },
+      0,
+    );
+    assert.ok(!empty.success && empty.value === null);
+  });
+
+  test("populationInventory compiles multiple unrelated populations in code-unit order", (): void => {
+    const designOf = (id: string, model: string): IAutoMoviePopulationDesign => ({
+      id,
+      model,
+      count: 2,
+      layout: { kind: "grid", rows: 1, columns: 2, spacing: { x: 2, z: 2 } },
+      anchor: { x: 0, y: 0, z: 0 },
+      facingDeg: 0,
+      seed: 3,
+    });
+    const result = AutoMovieGeometryPopulationRuntime.populationInventory({
+      populations: [designOf("zeta", "crate"), designOf("alpha", "pillar")],
+      projectionRadii: new Map([
+        ["crate", 0.4],
+        ["pillar", 0.3],
+      ]),
+    });
+    assert.ok(result.success);
+    assert.deepEqual(Object.keys(result.value), ["alpha", "zeta"]);
+    assert.equal(result.value.alpha!.count, 2);
+    assert.equal(result.value.zeta!.count, 2);
+  });
+});
+
+describe("AutoMovieGeometryPopulationFormation public API", (): void => {
+  test("selectFormationLod applies deadband hysteresis across unrelated LOD lists and rejects empty lists", (): void => {
+    const lod = [
+      { tier: "high" as const, minimumPixels: 100, deadband: 0.1 },
+      { tier: "mid" as const, minimumPixels: 40, deadband: 0.1 },
+      { tier: "low" as const, minimumPixels: 0, deadband: 0 },
+    ];
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.selectFormationLod({
+        lod,
+        projectedPixels: 120,
+        previous: null,
+      }).lod.tier,
+      "high",
+    );
+    // Inside 10% deadband below 100 keeps previous "high" tier.
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.selectFormationLod({
+        lod,
+        projectedPixels: 92,
+        previous: "high",
+      }).lod.tier,
+      "high",
+    );
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.selectFormationLod({
+        lod,
+        projectedPixels: 10,
+        previous: null,
+      }).lod.tier,
+      "low",
+    );
+    assert.throws(() =>
+      AutoMovieGeometryPopulationFormation.selectFormationLod({
+        lod: [],
+        projectedPixels: 50,
+        previous: null,
+      }),
+    );
+  });
+
+  test("rotate and transform helpers apply rigid formation motion across axes and boxes", (): void => {
+    const rot90 = AutoMovieGeometryPopulationFormation.prepareRotateFormationLocalOffset(90);
+    const turned = rot90({ x: 1, y: 2, z: 0 });
+    assert.ok(Math.abs(turned.x) < 1e-12 && Math.abs(turned.y - 2) < 1e-12 && Math.abs(turned.z + 1) < 1e-12);
+
+    const anchor = { x: 5, y: 0, z: -2 };
+    const motion: IAutoMovieFormationMotionState = {
+      translation: { x: 1, y: 3, z: -4 },
+      facingOffsetDeg: 90,
+      spacingScale: { lateral: 1, depth: 1 },
+    };
+    const pt = AutoMovieGeometryPopulationFormation.prepareTransformFormationPoint(
+      { x: 7, y: 0, z: -2 },
+      anchor,
+      0,
+    )(motion);
+    const batch = AutoMovieGeometryPopulationFormation.prepareTransformFormationPoints(
+      anchor,
+      0,
+    )(motion)({ x: 7, y: 0, z: -2 });
+    assert.ok(Math.abs(pt.x - batch.x) < 1e-12 && Math.abs(pt.y - batch.y) < 1e-12 && Math.abs(pt.z - batch.z) < 1e-12);
+
+    const box = AutoMovieGeometryPopulationFormation.prepareTransformFormationBounds(
+      { min: { x: 4, y: 0, z: -3 }, max: { x: 6, y: 2, z: -1 } },
+      anchor,
+      0,
+    )(motion);
+    assert.ok(box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z);
+    assert.ok(Math.abs(box.min.y - 3) < 1e-12 && Math.abs(box.max.y - 5) < 1e-12);
+  });
+});

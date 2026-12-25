@@ -14,9 +14,9 @@ Unproven. The call closure of `populationInventory` holds 636 declarations (1744
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `populationInventory` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationRuntime.ts:39 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts compiling multiple unrelated populations in deterministic UTF-16 code-unit order.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationRuntime.ts#AutoMovieGeometryPopulationRuntime.selectInstancePrototype
 
@@ -34,6 +34,6 @@ Unproven. The call closure of `selectInstancePrototype` holds 26 declarations (5
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `selectInstancePrototype` through the public namespace. Only the declarations it forwards to are named in tests (src/populationRuntime/AutoMovieGeometryPopulationRuntime.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationRuntime.ts:53 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts across explicit selection, weighted selection, and empty prototype tables returning `null` with an error finding.
 
-- satisfied: false
+- satisfied: true

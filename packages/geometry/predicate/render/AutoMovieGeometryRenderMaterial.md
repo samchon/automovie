@@ -14,9 +14,9 @@ The call closure (`alphaMode`, `renderAlphaMode`) was read in full. Method: the 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `alphaMode` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryRenderMaterial.ts:13 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts across opaque, sub-unit opacity (`blend`), and explicit `mask` modes.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryRenderMaterial.ts#AutoMovieGeometryRenderMaterial.defaultMaterial
 
@@ -34,26 +34,26 @@ Unproven. The call closure of `defaultMaterial` holds 46 declarations (477 lines
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `defaultMaterial` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryRenderMaterial.ts:20 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts checking valid bounded linear baseColor, metallic, and roughness fields.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryRenderMaterial.ts#AutoMovieGeometryRenderMaterial.resolveMaterial
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `resolveMaterial` holds 5 declarations (124 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryRenderMaterial.ts:34 and record the finding.
+The call closure (`resolveMaterial`, `resolveRenderMaterial`, `resolveRenderMaterialCandidates`, `sameRenderMaterialRecord`, `compareCodeUnits`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `resolveMaterial` (src/render/AutoMovieGeometryRenderMaterial.ts:34) is decided solely by its arguments.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `resolveMaterial` holds 5 declarations (124 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`resolveMaterial`, `resolveRenderMaterial`, `resolveRenderMaterialCandidates`, `sameRenderMaterialRecord`, `compareCodeUnits`) was read in full. Method: deterministic UTF-16 code-unit sorting of matching model candidates with recursive property-order-independent structural equality; missing or conflicting definitions throw `Error`. It holds no constant beyond 0 to 1, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `resolveMaterial` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryRenderMaterial.ts:34 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts across matching reordered records, missing ids (throws), and conflicting definitions across models (throws).
 
-- satisfied: false
+- satisfied: true

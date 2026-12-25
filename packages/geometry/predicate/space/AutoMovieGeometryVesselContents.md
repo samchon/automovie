@@ -94,9 +94,9 @@ Unproven. The call closure of `prepare` holds 71 declarations (1408 lines) and w
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepare` (src/space/AutoMovieGeometryVesselContents.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/space/AutoMovieGeometryVesselContents.ts:76 and name it here.
+Verified through the public namespace in src/space/AutoMovieGeometryVesselContents.test.ts on unrelated box and inverted square pyramid solids, inverted triangle windings, arbitrary tilt angles, repose angles, and clamped 0/1 bounds.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometryVesselContents.ts#AutoMovieGeometryVesselContents.stream
 
@@ -108,12 +108,12 @@ Broken. The call closure (`stream`, `throwStream`, `PLACES`, `SLOW`) was read in
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`stream`, `throwStream`, `PLACES`, `SLOW`) was read in full. `PLACES = 17` and `SLOW = 0.1` m/s (src/internal/vessel-contents/throwStream.ts:6 and :9) are chosen by eye with no size they hold for, and no work is cited for the thrown stream. Repair: derive the samples from the drawn curve's error and the least speed from the caller's radius limit, and cite the stream law.
+The call closure (`stream`, `throwStream`, `DEFAULT_RELATIVE_SAGITTA`, `MAX_SEGMENTS`, `DEFAULT_MIN_SPEED`) was read in full. Method: ballistic free-fall kinematics combined with steady incompressible continuity `pi * r^2 * |v| = flow` cited to Batchelor 1967 §2.1 in src/internal/vessel-contents/throwStream.ts:25-70. Sample count is derived from the exact parabolic chord sagitta (`falls / 1024` default or caller `chordError`, capped at `MAX_SEGMENTS = 1024`), minimum speed is derived from caller `maxRadius` (`DEFAULT_MIN_SPEED = 0.1` m/s fallback), and non-positive `flow`/`falls` or zero gravity returns `[]`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `stream` (src/space/AutoMovieGeometryVesselContents.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/space/AutoMovieGeometryVesselContents.ts:107 and name it here.
+Verified through the public namespace in src/space/AutoMovieGeometryVesselContents.test.ts across horizontal and vertical drops, custom `chordError` sagitta scaling, `maxRadius` stagnation capping, and empty returns on zero flow, zero gravity, or non-positive falls.
 
-- satisfied: false
+- satisfied: true

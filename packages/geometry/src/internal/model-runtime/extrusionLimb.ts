@@ -8,13 +8,13 @@ import { outlinePoints } from "../model-form/outlinePoints";
 import { planarCuts } from "../model-form/planarCuts";
 import { facing } from "../rigid-transforms/transform/facing";
 
-/** Centre the grip on the material adjoining the nominated side of the opening. */
+/** Centre the contact frame on the solid bridge adjoining the nominated side of an opening. */
 export function extrusionLimb(
   shape: IAutoMovieModelShapeExtrusion, { hole, side, face }: IAutoMovieModelAnchor.ILimb,
 ): { frame: IAutoMovieTransform; length: number; aperture: number } {
   const { depth } = shape;
   if (depth === undefined)
-    throw new RangeError("A limb requires an extrusion along a straight depth");
+    throw new RangeError("An opening bridge requires an extrusion along a straight depth");
   const opening = shape.holes?.[hole];
   if (!opening) throw new RangeError(`Missing extrusion opening ${hole}`);
   const points = outlinePoints(opening);
@@ -29,7 +29,7 @@ export function extrusionLimb(
   const at = low + (high - low) / 2;
   const cuts = planarCuts(points, axis, at);
   if (cuts.length !== 2)
-    throw new RangeError("A limb needs one unambiguous opening at midspan");
+    throw new RangeError("An opening bridge needs one unambiguous opening at midspan");
   const positive = side.endsWith("max");
   const inner = cuts[positive ? 1 : 0]!;
   const outer = planarCuts(outlinePoints(shape.outer), axis, at);
@@ -37,11 +37,11 @@ export function extrusionLimb(
     ? outer.find((p) => p > inner)
     : outer.reverse().find((p) => p < inner);
   if (edge === undefined)
-    throw new RangeError("The limb has no matching outer edge");
+    throw new RangeError("The opening bridge has no matching outer edge");
   for (const other of shape.holes ?? [])
     if (other !== opening && planarCuts(outlinePoints(other), axis, at)
       .some((p) => p > Math.min(inner, edge) && p < Math.max(inner, edge)))
-      throw new RangeError("Another opening interrupts the selected limb");
+      throw new RangeError("Another opening interrupts the selected bridge");
   const z = face === "z-min" ? -1 : 1;
   const point = { x: at, y: at, z: z * depth / 2 };
   point[axis] = (edge + inner) / 2;

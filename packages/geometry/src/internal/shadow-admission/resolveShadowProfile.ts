@@ -11,8 +11,14 @@ import { foldConstraintFindings } from "../validation-shared/foldConstraintFindi
 /**
  * The shadow maps of a pass, one for each casting light that the renderer draws.
  *
- * A light whose shadow it cannot draw with the policy's filter is told and left out
- * alone.
+ * Omnidirectional emitters (`point` and `area`) project onto the 6 faces of a cube shadow map
+ * while directional/spot lights use 1 planar depth face (Reeves, Salesin & Cook 1987 for
+ * default `"pcf"` percentage-closer filtering; Donnelly & Lauritzen 2006 for `"vsm"`
+ * variance shadow maps requiring 2 separable blur filter draws). A light whose shadow cannot
+ * be drawn with the policy's filter is reported as a violation and omitted from `casters`.
+ *
+ * @reference Reeves, Salesin & Cook 1987, *Rendering Antialiased Shadows with Depth Maps*, SIGGRAPH (PCF)
+ * @reference Donnelly & Lauritzen 2006, *Variance Shadow Maps*, I3D (separable 2-pass VSM filter)
  */
 export function resolveShadowProfile(
   props: IAutoMovieResolveShadowProfile.IProps,

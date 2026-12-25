@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `frame` holds 260 declarations (4942 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `frame` holds 260 declarations (4942 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstructionViews.ts:60 and record the finding.
 
 - satisfied: false
 
@@ -34,15 +34,15 @@ The call closure (`parameter`, `parameterConstructionViews`, `pointConstructionV
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `parameter` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionViews.ts:73 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts converting angle-parameter centres from metres to millimetres while keeping axes dimensionless.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/construction/AutoMovieGeometryConstructionViews.ts#AutoMovieGeometryConstructionViews.part
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `part` holds 267 declarations (5106 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `part` holds 267 declarations (5106 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstructionViews.ts:44 and record the finding.
 
 - satisfied: false
 
@@ -74,9 +74,9 @@ The call closure (`point`, `pointConstructionViews`, `CONSTRUCTION_VIEWS_SCALE`)
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `point` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionViews.ts:87 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts scaling positive and negative coordinates from metres to millimetres.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/construction/AutoMovieGeometryConstructionViews.ts#AutoMovieGeometryConstructionViews.vector
 
@@ -94,6 +94,6 @@ The call closure (`vector`, `vectorConstructionViews`) was read in full. Method:
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `vector` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionViews.ts:99 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts copying direction components unchanged across axes.
 
-- satisfied: false
+- satisfied: true

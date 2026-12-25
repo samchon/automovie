@@ -14,26 +14,26 @@ The call closure (`restore`, `restoreConstructionState`) was read in full. Metho
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `restore` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-construction/restoreConstructionState.test.ts). Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionState.ts:30 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts rolling back appended body faces, mesh coordinates, and state map entries.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/construction/AutoMovieGeometryConstructionState.ts#AutoMovieGeometryConstructionState.snap
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `snap` holds 3 declarations (68 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstructionState.ts:18 and record the finding.
+The call closure (`snap`, `snapConstructionState`, `solidCycleCopy`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `snap` (src/geometry/construction/AutoMovieGeometryConstructionState.ts:18) is decided solely by its body and state arguments.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `snap` holds 3 declarations (68 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`snap`, `snapConstructionState`, `solidCycleCopy`) was read in full. Method: shallow length recording and array cloning of body cycles and state list lengths for rollback. It holds no constant beyond 0 to 1, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `snap` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-construction/restoreConstructionState.test.ts, src/internal/solid-construction/snapConstructionState.test.ts). Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionState.ts:18 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts capturing and restoring body and state checkpoints.
 
-- satisfied: false
+- satisfied: true

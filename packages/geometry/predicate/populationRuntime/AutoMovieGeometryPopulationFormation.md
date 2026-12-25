@@ -274,9 +274,9 @@ Unproven. The call closure of `prepareRotateFormationLocalOffset` holds 39 decla
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareRotateFormationLocalOffset` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:328 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts rotating a local offset by 90 degrees across world axes.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion
 
@@ -354,9 +354,9 @@ Unproven. The call closure of `prepareTransformFormationBounds` holds 51 declara
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareTransformFormationBounds` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/population-formation/prepareTransformFormationBounds.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:335 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts transforming an axis-aligned box under combined translation and 90-degree heading rotation.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.prepareTransformFormationPoint
 
@@ -374,9 +374,9 @@ Unproven. The call closure of `prepareTransformFormationPoint` holds 51 declarat
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareTransformFormationPoint` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/population-formation/prepareTransformFormationPoint.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:348 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts transforming a world point under anchor rotation and translation.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.prepareTransformFormationPoints
 
@@ -394,9 +394,9 @@ Unproven. The call closure of `prepareTransformFormationPoints` holds 51 declara
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareTransformFormationPoints` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:361 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts matching `prepareTransformFormationPoint` on the same anchor, motion, and point.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.selectFormationLod
 
@@ -414,6 +414,6 @@ The call closure (`selectFormationLod`, `selectFormationLod`) was read in full. 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `selectFormationLod` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/population-formation/selectFormationLod.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:493 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts across tier thresholds, deadband hysteresis, and empty LOD lists throwing.
 
-- satisfied: false
+- satisfied: true

@@ -204,3 +204,84 @@ test("checks capture time against its cell address and retained clock", (): void
     },
   });
 });
+
+test("isFileName, ownedFiles, picks, retainedFrames, and worldRoot admit valid records and return null/false on invalid inputs", (): void => {
+  assert.equal(AutoMovieGeometryCaptureRecord.isFileName("frame.png"), true);
+  assert.equal(AutoMovieGeometryCaptureRecord.isFileName("sub/frame.png"), false);
+  assert.equal(AutoMovieGeometryCaptureRecord.isFileName("../frame.png"), false);
+  assert.equal(AutoMovieGeometryCaptureRecord.isFileName(""), false);
+  assert.equal(AutoMovieGeometryCaptureRecord.isFileName(42), false);
+
+  assert.deepEqual(
+    AutoMovieGeometryCaptureRecord.ownedFiles({
+      state: "running",
+      files: ["a.png", "b.png"],
+    }),
+    ["a.png", "b.png"],
+  );
+  assert.equal(AutoMovieGeometryCaptureRecord.ownedFiles({ state: "running", files: ["../x.png"] }), null);
+  assert.equal(AutoMovieGeometryCaptureRecord.ownedFiles(null), null);
+
+  const validPick = [
+    {
+      point: { u: 0.25, v: 0.75 },
+      hits: [
+        {
+          path: "prop/body",
+          opaque: true,
+          depth: 2.5,
+          point: { x: 1, y: 2, z: 3 },
+          surface: {
+            path: "prop/body",
+            topology: "mesh",
+            corner: 0,
+            barycentric: [0.5, 0.25, 0.25],
+          },
+          attributes: [],
+        },
+      ],
+      skipped: ["ground"],
+    },
+  ];
+  assert.deepEqual(AutoMovieGeometryCaptureRecord.picks(validPick), validPick);
+  assert.equal(AutoMovieGeometryCaptureRecord.picks([{ point: { u: "bad", v: 0 }, hits: [], skipped: [] }]), null);
+  assert.equal(AutoMovieGeometryCaptureRecord.picks("not-an-array"), null);
+
+  const minimalComplete = {
+    state: "complete",
+    subject: { name: "rig-b" },
+    files: ["still.png"],
+    rows: [
+      {
+        index: 0,
+        name: "still",
+        sheet: "sheet.png",
+        row: 0,
+        column: 0,
+        label: null,
+        selection: { kind: "whole", parts: [] },
+        view: "side",
+        pass: "colour",
+        time: { seconds: 0.5, frame: 12 },
+        success: true,
+        file: "still.png",
+        hash: "h",
+        fileSha256: "a".repeat(64),
+        backend: null,
+        camera: null,
+        repeat: null,
+        resolved: null,
+      },
+    ],
+  };
+  const retained = AutoMovieGeometryCaptureRecord.retainedFrames(minimalComplete);
+  assert.ok(retained !== null);
+  assert.equal(retained.subject, "rig-b");
+  assert.equal(retained.stills.length, 1);
+  assert.equal(retained.source.type, "drawn");
+  assert.equal(AutoMovieGeometryCaptureRecord.retainedFrames({ state: "running" }), null);
+
+  // Without world-root measurements, worldRoot returns null.
+  assert.equal(AutoMovieGeometryCaptureRecord.worldRoot(minimalComplete), null);
+  assert.equal(AutoMovieGeometryCaptureRecord.worldRoot(null), null);
+});

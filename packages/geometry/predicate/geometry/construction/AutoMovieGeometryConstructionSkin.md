@@ -34,6 +34,6 @@ The call closure (`mesh`, `meshConstructionSkin`, `CONSTRUCTION_VIEWS_SCALE`, `S
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `mesh` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/construction-skin/meshConstructionSkin.test.ts). Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionSkin.ts:43 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts converting millimetre positions to metres and publishing face owner names.
 
-- satisfied: false
+- satisfied: true

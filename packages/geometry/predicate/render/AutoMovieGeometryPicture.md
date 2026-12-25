@@ -14,9 +14,9 @@ Unproven. The call closure of `digestAutoMovieBytes` holds 6 declarations (1333 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 8 test file(s) name `digestAutoMovieBytes` (packages/exchange/src/internal/delivery/admission/exportAdmission.test.ts, packages/exchange/src/internal/delivery/gltf/exportStagedScene.test.ts, packages/render/src/internal/capture-evidence/openCaptureJournal.test.ts and 5 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/render/AutoMovieGeometryPicture.ts:37 and name it here.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts on empty bytes (FIPS 180-4 vector `e3b0c442...`) and non-empty UTF-8 byte payloads.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryPicture.ts#AutoMovieGeometryPicture.encodeAutoMoviePng
 
@@ -34,9 +34,9 @@ Unproven. The call closure of `encodeAutoMoviePng` holds 17 declarations (314 li
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 6 test file(s) name `encodeAutoMoviePng` (packages/exchange/src/internal/delivery/gltf/exportGeometry.test.ts, packages/exchange/src/internal/delivery/gltf/exportStagedScene.test.ts, packages/exchange/src/internal/delivery/gltf/prepareGltfBatch.test.ts and 3 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/render/AutoMovieGeometryPicture.ts:68 and name it here.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts across 1-, 2-, 3-, and 4-channel images and invalid dimension/buffer-length rejections.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryPicture.ts#AutoMovieGeometryPicture.isRawSha256
 
@@ -54,9 +54,9 @@ The call closure (`isRawSha256`, `isRawSha256`, `SHA256_DIGEST_PATTERN`) was rea
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `isRawSha256` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryPicture.ts:18 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts across valid 64-hex digests and rejected uppercase, prefixed, short, and non-string inputs.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryPicture.ts#AutoMovieGeometryPicture.utf8Bytes
 
@@ -74,6 +74,6 @@ The call closure (`utf8Bytes`, `encodeUtf8Bytes`) was read in full. Method: the 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `utf8Bytes` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/render-id-encoding/encodeUtf8Bytes.test.ts). Repair: add a test of src/render/AutoMovieGeometryPicture.ts:75 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts across ASCII, 2-byte UTF-8, 4-byte surrogate pairs, and lone surrogate replacement with U+FFFD.
 
-- satisfied: false
+- satisfied: true

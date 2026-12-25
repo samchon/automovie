@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `admit` holds 279 declarations (6668 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `admit` holds 279 declarations (6668 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstructionAdmission.ts:26 and record the finding.
 
 - satisfied: false
 

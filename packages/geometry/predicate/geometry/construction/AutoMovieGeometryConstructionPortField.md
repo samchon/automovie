@@ -14,9 +14,9 @@ The call closure (`constant`, `constantConstructionPortField`) was read in full.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `constant` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionPortField.ts:33 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts checking constant value and zero first/second derivatives across distinct phases.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/construction/AutoMovieGeometryConstructionPortField.ts#AutoMovieGeometryConstructionPortField.periodic
 
@@ -34,6 +34,6 @@ Unproven. The call closure of `periodic` holds 47 declarations (592 lines) and w
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `periodic` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/construction-port/crossConstructionPortSpeed.test.ts, src/internal/construction-port/periodicConstructionPortField.test.ts). Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionPortField.ts:21 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts checking knot interpolation and `2 * pi` value and first-derivative periodicity.
 
-- satisfied: false
+- satisfied: true

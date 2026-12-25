@@ -34,6 +34,6 @@ The call closure (`traced`, `tracedConstructionWidths`) was read in full. Method
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `traced` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionWidths.ts:52 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts classifying all width law variants (`chord`, `station`, `fold`, `curvature`, and `chords` at both `phase` and `curve` clocks).
 
-- satisfied: false
+- satisfied: true

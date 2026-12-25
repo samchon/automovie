@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `create` holds 749 declarations (17842 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `create` holds 749 declarations (17842 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstructionSplitBand.ts:86 and record the finding.
 
 - satisfied: false
 
@@ -22,7 +22,7 @@ Broken. No test calls `create` through the public namespace. Only the declaratio
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `fan` holds 743 declarations (17774 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `fan` holds 743 declarations (17774 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstructionSplitBand.ts:117 and record the finding.
 
 - satisfied: false
 
@@ -62,7 +62,7 @@ Broken. No test calls `largest` through the public namespace. Only the declarati
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `profiled` holds 691 declarations (15611 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `profiled` holds 691 declarations (15611 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstructionSplitBand.ts:191 and record the finding.
 
 - satisfied: false
 
@@ -94,15 +94,15 @@ The call closure (`railAt`, `railAtConstructionSplitBand`) was read in full. Met
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `railAt` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionSplitBand.ts:71 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts across constant-station sides and curved `along` law callbacks.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/construction/AutoMovieGeometryConstructionSplitBand.ts#AutoMovieGeometryConstructionSplitBand.strip
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `strip` holds 735 declarations (17339 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `strip` holds 735 declarations (17339 lines) and was not read in full. `AutoMovieGeometryConstructionRelativeTolerance` now states its dimensionless relative admission fraction without subject-specific rationale, but the remaining call closure was not read in full. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstructionSplitBand.ts:148 and record the finding.
 
 - satisfied: false
 
@@ -134,6 +134,6 @@ The call closure (`weight`, `weightConstructionSplitBand`, `constructionPhase`, 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `weight` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/construction-split/weightConstructionSplitBand.test.ts). Repair: add a test of src/geometry/construction/AutoMovieGeometryConstructionSplitBand.ts:209 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts across absent crease (`0`), interior (`1`), outside (`0`), and transition midpoint (`0.5`).
 
-- satisfied: false
+- satisfied: true

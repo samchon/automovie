@@ -100,4 +100,55 @@ describe("What lies in a vessel", (): void => {
       near(pyramid.surface({ up: vector(0, 1), share }).height, Math.cbrt(share), 1e-12);
     }
   });
+
+  test("stream derives sample count from chordError, caps stagnation radius via maxRadius, and returns empty on zero gravity or non-positive falls", (): void => {
+    const coarse = AutoMovieGeometryVesselContents.stream({
+      from: vector(0, 2, 0),
+      velocity: vector(0, 0, 0),
+      gravity: vector(0, -9.81, 0),
+      flow: 1e-4,
+      falls: 1,
+      chordError: 1 / 64,
+    });
+    const fine = AutoMovieGeometryVesselContents.stream({
+      from: vector(0, 2, 0),
+      velocity: vector(0, 0, 0),
+      gravity: vector(0, -9.81, 0),
+      flow: 1e-4,
+      falls: 1,
+      chordError: 1 / 1024,
+    });
+    // Parabolic sagitta scales as 1 / N^2: 16x tighter tolerance needs 4x as many segments.
+    assert.equal(coarse.length, 5);
+    assert.equal(fine.length, 17);
+    const capped = AutoMovieGeometryVesselContents.stream({
+      from: vector(0, 1, 0),
+      velocity: vector(0, 0, 0),
+      gravity: vector(0, -9.81, 0),
+      flow: 1e-4,
+      falls: 0.5,
+      maxRadius: 0.01,
+    });
+    near(capped[0]!.radius, 0.01, 1e-12);
+    assert.deepEqual(
+      AutoMovieGeometryVesselContents.stream({
+        from: vector(),
+        velocity: vector(1, 0, 0),
+        gravity: vector(0, 0, 0),
+        flow: 1e-4,
+        falls: 1,
+      }),
+      [],
+    );
+    assert.deepEqual(
+      AutoMovieGeometryVesselContents.stream({
+        from: vector(),
+        velocity: vector(1, 0, 0),
+        gravity: vector(0, -9.81, 0),
+        flow: 1e-4,
+        falls: 0,
+      }),
+      [],
+    );
+  });
 });

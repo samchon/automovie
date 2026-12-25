@@ -14,9 +14,9 @@ Unproven. The call closure of `autoMovieIrradianceGrid` holds 4 declarations (69
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `autoMovieIrradianceGrid` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryFilmShading.ts:29 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts on an asymmetric bounding box and spacing, verifying exact axis counts and probe count.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.autoMovieIrradianceOf
 
@@ -34,9 +34,9 @@ Unproven. The call closure of `autoMovieIrradianceOf` holds 10 declarations (113
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `autoMovieIrradianceOf` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryFilmShading.ts:57 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts across orthogonal, non-unit, and oblique receiver directions on a uniform-radiance probe.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.autoMovieSliceVisibility
 
@@ -54,9 +54,9 @@ Unproven. The call closure of `autoMovieSliceVisibility` holds 40 declarations (
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `autoMovieSliceVisibility` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryFilmShading.ts:89 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts on open hemisphere (`1`) and fully occluded (`0`) slices.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.autoMovieSphericalBasis
 
@@ -74,9 +74,9 @@ The call closure (`autoMovieSphericalBasis`, `sphericalBasis`) was read in full.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `autoMovieSphericalBasis` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryFilmShading.ts:108 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts across orthogonal unit directions (`+Z`, `+X`) checking exact band-0 and band-1 normalizations.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe
 
@@ -94,9 +94,9 @@ Unproven. The call closure of `projectAutoMovieIrradianceProbe` holds 31 declara
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `projectAutoMovieIrradianceProbe` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryFilmShading.ts:141 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts on an open uniform-radiance cube (`pi` lux), a back-facing invalid cube, and invalid size throwing.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.sampleAutoMovieIrradianceVolume
 
@@ -114,6 +114,6 @@ Unproven. The call closure of `sampleAutoMovieIrradianceVolume` holds 12 declara
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `sampleAutoMovieIrradianceVolume` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/render/AutoMovieGeometryFilmShading.ts:161 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/render/AutoMovieGeometryRender.test.ts on mixed valid/invalid probe grids and all-invalid grids clamped outside bounds returning `[0, 0, 0]`.
 
-- satisfied: false
+- satisfied: true

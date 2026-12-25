@@ -14,9 +14,9 @@ The call closure (`footprintArea`) was read in full. Method: the shoelace area, 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `footprintArea` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:31 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts across outer-minus-hole rings at distinct scales.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.footprintConvexPieces
 
@@ -34,9 +34,9 @@ Unproven. The call closure of `footprintConvexPieces` holds 140 declarations (31
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `footprintConvexPieces` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/planar-region/canonicalRegion.test.ts, src/internal/planar-region/trianglesOf.test.ts, src/internal/planar-triangulation/joinConvexPieces.test.ts). Repair: add a test of src/space/AutoMovieGeometrySpace.ts:58 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts on holed footprints and degenerate rings returning `[]`.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.footprintInteriorPoint
 
@@ -54,9 +54,9 @@ Unproven. The call closure of `footprintInteriorPoint` holds 143 declarations (3
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `footprintInteriorPoint` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:73 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts on holed footprints (contained inside the region) and degenerate rings returning `null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.footprintRing
 
@@ -74,9 +74,9 @@ The call closure (`footprintRing`, `footprintRing`) was read in full. Method: th
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `footprintRing` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/space-footprint/footprintRing.test.ts). Repair: add a test of src/space/AutoMovieGeometrySpace.ts:99 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts across outer rings, holes, and degenerate single-point rings.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.groundFunction
 
@@ -94,9 +94,9 @@ The call closure (`groundFunction`) was read in full. Method: the constant heigh
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `groundFunction` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:198 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts for scalar heights and caller-supplied callback functions.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareFootprintContains
 
@@ -114,9 +114,9 @@ Unproven. The call closure of `prepareFootprintContains` holds 50 declarations (
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareFootprintContains` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:39 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts on holed rings, exterior points, and degenerate zero-area footprints returning `false`.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareFootprintRingPlacement
 
@@ -134,9 +134,9 @@ Unproven. The call closure of `prepareFootprintRingPlacement` holds 49 declarati
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareFootprintRingPlacement` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/binary64/binary64Operations/elementaryFunctions.test.ts, src/internal/model-runtime/formedForms.test.ts, src/internal/planar-outline/placeInRing.test.ts). Repair: add a test of src/space/AutoMovieGeometrySpace.ts:105 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts across inside, boundary, outside, and degenerate `< 3`-vertex rings returning `"outside"`.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareHeightAt
 
@@ -154,9 +154,9 @@ Unproven. The call closure of `prepareHeightAt` holds 169 declarations (3098 lin
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareHeightAt` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:211 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts across stacked flat, sloped, and non-walkable surfaces with `below` filtering and off-surface `null` returns.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareIsWalkable
 
@@ -174,29 +174,29 @@ Unproven. The call closure of `prepareIsWalkable` holds 170 declarations (3113 l
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareIsWalkable` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:230 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts across walkable ramps, non-walkable upper decks, `below` queries, and off-surface `false` returns.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSpace
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSpace` holds 5 declarations (65 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/space/AutoMovieGeometrySpace.ts:242 and record the finding.
+The call closure (`prepareSpace`, `prepareSurface`, `surfaceFootprint`, `footprintRing`, `footprintRingOf`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareSpace` (src/space/AutoMovieGeometrySpace.ts:242) is decided solely by its space argument.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSpace` holds 5 declarations (65 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSpace`, `prepareSurface`, `surfaceFootprint`, `footprintRing`, `footprintRingOf`) was read in full. Method: mapping each surface through outer/hole XZ ring projection and shoelace doubled area. It holds no constant beyond 0 to 3, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSpace` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:242 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts preparing a multi-level space of flat, sloped, and non-walkable surfaces.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSupportContacts
 
@@ -214,9 +214,9 @@ Unproven. The call closure of `prepareSupportContacts` holds 169 declarations (3
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSupportContacts` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:266 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts projecting footprint points onto stacked flat and sloped surfaces while dropping off-surface points.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSurface
 
@@ -234,9 +234,9 @@ The call closure (`prepareSurface`, `surfaceFootprint`, `footprintRing`) was rea
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSurface` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:252 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts preparing a holed surface and verifying its outer-and-hole footprint.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSurfaceAt
 
@@ -254,9 +254,9 @@ Unproven. The call closure of `prepareSurfaceAt` holds 169 declarations (3093 li
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSurfaceAt` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:289 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts resolving stacked surfaces with and without `below` and returning `null` off-surface.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSurfaceContains
 
@@ -274,9 +274,9 @@ Unproven. The call closure of `prepareSurfaceContains` holds 55 declarations (12
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSurfaceContains` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:304 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts checking interior, hole-void, and exterior points of a holed surface.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSurfaceHeightAt
 
@@ -294,9 +294,9 @@ Unproven. The call closure of `prepareSurfaceHeightAt` holds 119 declarations (1
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSurfaceHeightAt` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:319 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts evaluating a sloped planar height rule at interior XZ coordinates.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.slopeBetween
 
@@ -314,9 +314,9 @@ The call closure (`slopeBetween`, `slopeBetween`) was read in full. Method: the 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `slopeBetween` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-ground/slopeBetween.test.ts). Repair: add a test of src/space/AutoMovieGeometrySpace.ts:330 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts across rising ramps and coincident-XZ pairs throwing `RangeError`.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.surfaceFootprint
 
@@ -334,6 +334,6 @@ The call closure (`surfaceFootprint`, `footprintRing`) was read in full. Method:
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `surfaceFootprint` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/space/AutoMovieGeometrySpace.ts:185 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometrySpace.test.ts projecting a holed deck surface into its outer and hole footprint rings.
 
-- satisfied: false
+- satisfied: true
