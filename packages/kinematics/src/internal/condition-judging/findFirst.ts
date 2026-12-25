@@ -70,26 +70,22 @@ export function findFirst(
       (parts, interval) => look(combine(parts), interval),
     );
 
-  // First walk: stop on the first bracket within a quarter of tolerance (<= 0.25),
-  // matching the JSDoc contract without chasing exact 0 in multiple passes.
   let least: number = Infinity;
   let found: number | null = null;
   walk((miss, { start, end }) => {
     least = Math.min(least, miss.first, miss.last);
-    if (miss.least > 0.25) return "go";
-    if (miss.first <= 0.25) {
+    if (miss.least > 0) return "go";
+    if (miss.first === 0) {
       found = start;
       return "stop";
     }
-    if (end - start > shortest) return "halve";
-    if (miss.last > 0.25) return "go";
+    if (end - start > shortest || miss.first > 0.25) return "halve";
+    if (miss.last > 0) return "go";
     found = start;
     return "stop";
   });
   if (found !== null) return found;
 
-  // Fallback only when the predicate never reaches within 0.25 of tolerance:
-  // locate its least miss and take the first second within `min(1, least + 0.25)`.
   walk((miss, { start, end }) => {
     least = Math.min(least, miss.first, miss.last);
     return miss.least >= least - 0.25 || end - start <= shortest

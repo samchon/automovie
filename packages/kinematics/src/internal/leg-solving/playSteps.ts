@@ -223,15 +223,23 @@ export function playSteps(
   }
   const canReuseUncoupled: boolean =
     coupledSteps.size < timed.steps.length &&
+    timed.staging.staging.clearance === undefined &&
+    (first.played.movement.gaps?.length ?? 0) === 0 &&
+    begin.movement.runs.length === 0 &&
     first.steps.every(
       (rec, step) => coupledSteps.has(step) || !rec.mutatedTimed,
     );
+  const secondSeedTold: Parameters<IPasses["tell"]>[] = [];
+  const secondTimed: ITimed = {
+    ...timed,
+    passes: { ...timed.passes, tell: (...one) => secondSeedTold.push(one) },
+  };
   const secondMovement: IMovement = !canReuseUncoupled
     ? { ...begin.movement, outside: { ...begin.movement.outside, loads } }
     : valueOrBefore(
-        timed.passes,
+        secondTimed.passes,
         [],
-        playMovement(timed, {
+        playMovement(secondTimed, {
           ...begin.movement,
           stated: begin.movement.stated.map((piece) =>
             coupledBodies.has(piece.body)
@@ -254,6 +262,11 @@ export function playSteps(
             ...begin.movement.raised.filter(({ body }) => coupledBodies.has(body)),
             ...first.played.movement.raised.filter(({ body }) => !coupledBodies.has(body)),
           ],
+          moved: first.played.movement.moved.filter((one) =>
+            one.targets.every(({ statement }) =>
+              statementGroups[statement]!.every((body) => !coupledBodies.has(body)),
+            ),
+          ),
           masses: first.played.movement.masses.filter(({ bodies }) =>
             bodies.every((body) => !coupledBodies.has(body)),
           ),
@@ -273,6 +286,7 @@ export function playSteps(
     { ...begin, movement: secondMovement },
     canReuseUncoupled ? coupledSteps : null,
     carriedSteps,
+    secondSeedTold,
   );
   if (second.type === "again") return second;
   const [one, other] = [first, second].map(({ played }) =>
@@ -285,11 +299,12 @@ export function playSteps(
     from: IBegin,
     onlySteps: ReadonlySet<number> | null = null,
     carried: readonly IStepRecord[] | null = null,
+    initialTold: readonly Parameters<IPasses["tell"]>[] = [],
   ): IPassed | IRetimed {
     let { timed, begun, movement } = from;
     let look: ILook | null = null;
     // What was found is told only of the movement that stays.
-    const told: Parameters<IPasses["tell"]>[] = [];
+    const told: Parameters<IPasses["tell"]>[] = [...initialTold];
     timed =
       { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
     const knots: ISolvedKnot[] = [];

@@ -161,9 +161,8 @@ function computeDownstreamReach(rig: IAutoMovieResolvedRig): Float64Array | null
     const siteOff: number = V.length(on.frame.position);
     if (siteOff > reach[link]!) reach[link] = siteOff;
   }
-  for (let l: number = count - 1; l > 0; --l) {
+  for (let l: number = count - 1; l >= 0; --l) {
     const { parent, joint, first, count: dofCount } = rig.links[l]!;
-    if (parent < 0) continue;
     let slideMax: number = 0;
     for (let d: number = 0; d < dofCount; ++d) {
       const coord = rig.coordinates[first + d]!;
@@ -173,8 +172,10 @@ function computeDownstreamReach(rig: IAutoMovieResolvedRig): Float64Array | null
         slideMax += travel;
       }
     }
-    const jointOff: number =
-      V.length(rig.rig.joints![joint]!.frame.position) + slideMax;
+    // Include intra-joint slide travel in `reach[l]` so turn axes on the same link account for it.
+    reach[l] = reach[l]! + slideMax;
+    if (parent < 0) continue;
+    const jointOff: number = V.length(rig.rig.joints![joint]!.frame.position);
     const candidate: number = jointOff + reach[l]!;
     if (candidate > reach[parent]!) reach[parent] = candidate;
   }
