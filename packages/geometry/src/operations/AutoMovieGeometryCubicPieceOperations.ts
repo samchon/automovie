@@ -19,4 +19,6 @@ export { curveKnotSecond } from "../internal/cubic-piece/curveKnotSecond";
 export { locateCurvePiece } from "../internal/cubic-piece/locateCurvePiece";
 export { readStagedCurve } from "../internal/cubic-piece/readStagedCurve";
 export { restartCubicPiece } from "../internal/cubic-piece/restartCubicPiece";
+export { stagedCurveVariation } from "../internal/cubic-piece/stagedCurveVariation";
+export { stagedCurveVaries } from "../internal/cubic-piece/stagedCurveVaries";
 export { writeCubicPiece } from "../internal/cubic-piece/writeCubicPiece";
