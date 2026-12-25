@@ -6,7 +6,7 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentCarrier,
-  IAutoMovieEnvironmentFixture,
+  IAutoMovieEnvironmentMechanism,
   IAutoMovieError,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -50,10 +50,10 @@ function faultsOf(content: IAutoMovieEnvironmentCarrier): readonly IAutoMovieErr
   return requireDrawnFaults(result);
 }
 
-function mechanism(environment: IAutoMovieCompiledEnvironment): IAutoMovieEnvironmentFixture & {
-  readonly stops: readonly IAutoMovieEnvironmentFixture.IStop[];
+function mechanism(environment: IAutoMovieCompiledEnvironment): IAutoMovieEnvironmentMechanism & {
+  readonly stops: readonly IAutoMovieEnvironmentMechanism.IStop[];
 } {
-  const fixture: IAutoMovieEnvironmentFixture = requireArchetypeFixture(environmentCompiler.environment.fixture({
+  const fixture: IAutoMovieEnvironmentMechanism = requireArchetypeFixture(environmentCompiler.environment.fixture({
     environment,
     path: ["lift"],
   }));

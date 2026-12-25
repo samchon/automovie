@@ -3,7 +3,7 @@ import type {
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentFinish,
-  IAutoMovieEnvironmentFixture,
+  IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieModelProducts,
   IAutoMovieRigidTransform,
@@ -454,7 +454,7 @@ export function environmentCarrier(
 
   function fixture(
     key: Path, pose: IAutoMovieRigidTransform, rows: readonly ICarrier.ICar[], car: ICarrier.ICar,
-  ): IAutoMovieEnvironmentFixture {
+  ): IAutoMovieEnvironmentMechanism {
     return {
       id: qualify(key),
       entryId: qualify(key),

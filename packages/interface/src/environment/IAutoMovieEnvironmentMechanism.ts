@@ -4,7 +4,7 @@ import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieR
  * A model with joints that a performance moves, at rest in its place. SDFormat
  * FrameSemantics.cc:1745–1783 resolves the parent frame.
  */
-export interface IAutoMovieEnvironmentFixture {
+export interface IAutoMovieEnvironmentMechanism {
   /** Environment-relative occurrence, also used by route links. */
   readonly id: string;
 
@@ -21,11 +21,11 @@ export interface IAutoMovieEnvironmentFixture {
    * Places between which the whole travels, in authored order, or `null` where only its
    * joints move and it stays.
    */
-  readonly stops: readonly IAutoMovieEnvironmentFixture.IStop[] | null;
+  readonly stops: readonly IAutoMovieEnvironmentMechanism.IStop[] | null;
 }
 
 /** What a fixture has at a stop, independent of the admission clock. */
-export namespace IAutoMovieEnvironmentFixture {
+export namespace IAutoMovieEnvironmentMechanism {
   /** A stop identifies the two states of its opening. */
   export interface IStop {
     /** Stop id scoped to the fixture. */

@@ -7,7 +7,7 @@ import type {
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentFinish,
-  IAutoMovieEnvironmentFixture,
+  IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentRouteGraph,
@@ -42,7 +42,7 @@ export interface IEnvironmentState {
   readonly terrain: IEnvironmentState.ITerrain[];
   readonly instances: IAutoMovieCompilerEnvironment.IInstances[];
   readonly props: IAutoMoviePropSpec[];
-  readonly fixtures: IPathTree<string, IAutoMovieEnvironmentFixture>;
+  readonly fixtures: IPathTree<string, IAutoMovieEnvironmentMechanism>;
   readonly tracks: IPathTree<string, IAutoMovieEnvironmentTrack>;
   readonly portals: IAutoMovieEnvironmentRouteGraph.IPortal[];
   readonly links: IAutoMovieEnvironmentRouteGraph.ILink[];

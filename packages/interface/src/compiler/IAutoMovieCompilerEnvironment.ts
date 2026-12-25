@@ -9,7 +9,7 @@ import type {
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentDeclaration,
-  IAutoMovieEnvironmentFixture,
+  IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentGround,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieEnvironmentReader,
@@ -157,7 +157,7 @@ export interface IAutoMovieCompilerEnvironment {
   /** Named rest mechanism. SDFormat FrameSemantics.cc:1745–1783. */
   fixture(
     request: IAutoMovieCompilerEnvironment.INamed,
-  ): IAutoMovieResult<IAutoMovieEnvironmentFixture, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentFixture | null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentMechanism, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentMechanism | null>;
 
   /** Track and stop distances. Godot curve.cpp:1927–1962. */
   track(
