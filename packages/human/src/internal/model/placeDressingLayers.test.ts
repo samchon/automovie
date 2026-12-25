@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieDressing,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 import { AutoMoviePhysicsGarment } from "@automovie/physics";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { admitDressingLayers } from "./admitDressingLayers";
@@ -447,4 +449,234 @@ test("dressing scenes keep static skin and garment meshes separate and detach dr
   chart.geometry.mesh.positions[0] = 42;
   assert.equal(placed.value[0]!.surface.mesh.positions[0], 0);
   assert.equal(placed.value[0]!.surface.mesh.colors, undefined);
+});
+
+test("reuses immutable human.layers placement across equal inputs and recolor while rebuilding fit closures, preserving warnings, and re-executing on physical edits", (): void => {
+  const sewnPanel = (id: string, z: number): IAutoMovieGarmentDeclaration => ({
+    type: "garment",
+    id,
+    name: id,
+    density: 0.2,
+    spacing: 0.25,
+    pieces: [
+      {
+        id: "panel",
+        grain: { x: 0, y: 1 },
+        placement: { translation: { x: 0, y: 0, z }, turn: {} },
+        runs: [
+          { id: "top", from: { x: 0, y: 0 }, allowance: 0 },
+          { id: "right", from: { x: 0.5, y: 0 }, allowance: 0 },
+          { id: "bottom", from: { x: 0.5, y: 0.5 }, allowance: 0 },
+          { id: "left", from: { x: 0, y: 0.5 }, allowance: 0 },
+        ],
+      },
+    ],
+    seams: [],
+    folds: [{ id: "crease", piece: "panel", points: [{ x: 0, y: 0.25 }, { x: 0.5, y: 0.25 }], degrees: 15 }],
+  });
+  let wearCalls: number = 0;
+  const wearSpy = vi.spyOn(AutoMoviePhysicsGarment, "wear").mockImplementation((given, support) => {
+    ++wearCalls;
+    const count: number = given.topology!.masses.length;
+    const positions: Float64Array = new Float64Array(3 * count);
+    for (let i: number = 0; i < count; ++i) {
+      positions[3 * i] = support.at.x + 0.01 * i;
+      positions[3 * i + 1] = support.at.y;
+      positions[3 * i + 2] = support.at.z + support.clearance;
+    }
+    return {
+      success: true,
+      value: { positions, extension: 0 },
+      warnings: [{
+        domain: "archetype",
+        kind: "parameter",
+        severity: "warning",
+        archetype: given.name,
+        axis: "settle",
+        path: "settle",
+        value: null,
+        feasible: null,
+        expected: "settled",
+        reason: `synthetic-warning-${given.name}`,
+        fix: "none",
+      }],
+    };
+  });
+  const layerExecutions: string[] = [];
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    observe: (event): void => {
+      if (event.type === "execute" && event.name === "human.layers")
+        layerExecutions.push(event.name);
+    },
+  });
+  const baseWearer = {
+    type: "surface" as const,
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1],
+    indices: [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0],
+    joints: {},
+  };
+  const makeDressing = (overrides?: {
+    readonly color?: string;
+    readonly thickness?: number;
+    readonly clearance?: number;
+    readonly shiftZ?: number;
+  }): IAutoMovieDressing => {
+    const color: string = overrides?.color ?? "#124155";
+    const thickness: number = overrides?.thickness ?? 0.001;
+    const clearance: number = overrides?.clearance ?? 0.001;
+    const shiftZ: number = overrides?.shiftZ ?? 0;
+    return {
+      type: "dressing",
+      id: "sewn-reuse",
+      deviation: -0.001,
+      wearer: {
+        ...baseWearer,
+        positions: baseWearer.positions.map((v, i) => (i % 3 === 2 ? v + shiftZ : v)),
+      },
+      layers: [
+        {
+          id: "inner",
+          garment: sewnPanel("inner", 0.2),
+          fabric: { ...layer.fabric, thickness },
+          at: { x: 0, y: 0, z: 0.2 },
+          clearance,
+          stretch: 0.5,
+          color,
+        },
+        {
+          id: "outer",
+          garment: sewnPanel("outer", 0.4),
+          fabric: { ...layer.fabric, thickness },
+          at: { x: 0, y: 0, z: 0.4 },
+          clearance,
+          stretch: 0.5,
+          color,
+        },
+      ],
+    };
+  };
+  try {
+    const first = compiler.model.product(makeDressing(), { type: "fit" });
+    const equal = compiler.model.product(makeDressing(), { type: "fit" });
+    const recolored = compiler.model.product(makeDressing({ color: "#145c78" }), { type: "fit" });
+    assert.ok(first.success && equal.success && recolored.success);
+    assert.equal(layerExecutions.length, 1);
+    assert.equal(wearCalls, 2);
+    // Distinct fit/update closures per request and distinct display colours.
+    assert.notEqual(first.value, equal.value);
+    assert.notEqual(first.value.update, equal.value.update);
+    assert.notEqual(first.value.update, recolored.value.update);
+    assert.equal(first.value.layers[0]!.color.hex, "#124155");
+    assert.equal(recolored.value.layers[0]!.color.hex, "#145c78");
+    // Warnings from both deviation admission and solver wear survive reuse.
+    for (const result of [first, equal, recolored]) {
+      const reasons: string[] = (result.warnings ?? []).map(({ reason }) => reason);
+      assert.ok(reasons.some((reason) => reason.includes("synthetic-warning-inner")));
+      assert.ok(reasons.some((reason) => reason.includes("synthetic-warning-outer")));
+      assert.ok((result.warnings ?? []).some(({ segments }) => segments.at(-1) === "deviation"));
+    }
+
+    // Fabric edit re-executes human.layers and wears both sewn layers once more.
+    assert.ok(compiler.model.product(makeDressing({ thickness: 0.002 }), { type: "fit" }).success);
+    assert.equal(layerExecutions.length, 2);
+    assert.equal(wearCalls, 4);
+
+    // Support edit re-executes human.layers and wears both sewn layers once more.
+    assert.ok(compiler.model.product(makeDressing({ clearance: 0.003 }), { type: "fit" }).success);
+    assert.equal(layerExecutions.length, 3);
+    assert.equal(wearCalls, 6);
+
+    // Geometry edit re-executes human.layers and wears both sewn layers once more.
+    assert.ok(compiler.model.product(makeDressing({ shiftZ: 0.01 }), { type: "fit" }).success);
+    assert.equal(layerExecutions.length, 4);
+    assert.equal(wearCalls, 8);
+  } finally {
+    wearSpy.mockRestore();
+    compiler.close();
+  }
+});
+
+test("reuses a detached complete diagnostic report and draw separately from good poses, respects signed zero and touching, never reuses partial refusals, and reruns on vertex edits", (): void => {
+  // Closed tetrahedron with top face at z = 1 so the garment at z = 1 fails clearance with findings.
+  const tetra: IAutoMovieModelProducts["wearer"] = {
+    positions: [0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0],
+    indices: [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0],
+    joints: {},
+  };
+  const outer = { ...layer, id: "outer", at: { x: 0, y: 0, z: 1.5 }, color: "#00ff00" };
+  const placed = placeDressingLayers(surface, [layer, outer], [cut, cut], {});
+  assert.ok(placed.success);
+  let clearanceCalls: number = 0;
+  const spySolver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    prepareClearance(props) {
+      ++clearanceCalls;
+      return AutoMoviePhysicsGarment.prepareClearance(props);
+    },
+  };
+  const fit = bindDressingFit(
+    tetra,
+    [{ ...layer, color: "#ff0000" }, outer],
+    placed.value,
+    undefined,
+    undefined,
+    undefined,
+    spySolver,
+  );
+  assert.ok(fit.success);
+
+  const skinA: number[] = Array.from(tetra.positions);
+  const draw1 = [new Float32Array(9), new Float32Array(9)];
+  const first = fit.value.update(skinA, draw1, false);
+  assert.equal(first.success, false);
+  assert.ok((first.findings?.length ?? 0) > 0);
+  assert.equal(first.contacts, undefined);
+  // Two layers -> 2 clearance executions on the first complete diagnostic pose.
+  assert.equal(clearanceCalls, 2);
+
+  // Mutate returned draw buffers and report to verify full detachment.
+  const expectedDraw0: Float32Array = draw1[0]!.slice();
+  const expectedFindings: readonly string[] = [...first.findings!];
+  draw1[0]!.fill(99);
+  (first.findings as string[]).push("caller-mutation");
+
+  // Second identical diagnostic update reuses the detached diagnostic snapshot (0 new clearance calls).
+  const draw2 = [new Float32Array(9), new Float32Array(9)];
+  const second = fit.value.update([...skinA], draw2, false);
+  assert.equal(clearanceCalls, 2);
+  assert.deepEqual(draw2[0], expectedDraw0);
+  assert.deepEqual(second.findings, expectedFindings);
+  assert.equal(second.contacts, undefined);
+
+  // Partial refusal (wrong buffer length / shared buffer) is never reused and never clobbers stored diagnostic.
+  const partial = fit.value.update(skinA, [new Float32Array(3), new Float32Array(9)], false);
+  assert.equal(partial.success, false);
+  assert.equal(clearanceCalls, 2);
+  const afterPartial = fit.value.update(skinA, [new Float32Array(9), new Float32Array(9)], false);
+  assert.equal(clearanceCalls, 2);
+  assert.deepEqual(afterPartial.findings, expectedFindings);
+
+  // Touching mode escalation (false -> true) recomputes to produce contacts; repeating touching=true reuses it.
+  const withContacts = fit.value.update(skinA, [new Float32Array(9), new Float32Array(9)], true);
+  assert.equal(clearanceCalls, 4);
+  assert.ok(Array.isArray(withContacts.contacts) && withContacts.contacts.length > 0);
+  const repeatContacts = fit.value.update(skinA, [new Float32Array(9), new Float32Array(9)], true);
+  assert.equal(clearanceCalls, 4);
+  assert.deepEqual(repeatContacts.contacts, withContacts.contacts);
+  // Requesting touching=false again strips contacts without re-running clearance.
+  const stripped = fit.value.update(skinA, [new Float32Array(9), new Float32Array(9)], false);
+  assert.equal(clearanceCalls, 4);
+  assert.equal(stripped.contacts, undefined);
+
+  // Signed zero (-0 vs +0) is distinct and reruns clearance.
+  const negZeroSkin: number[] = [...skinA];
+  negZeroSkin[0] = -0;
+  fit.value.update(negZeroSkin, [new Float32Array(9), new Float32Array(9)], false);
+  assert.equal(clearanceCalls, 6);
+
+  // One vertex edit reruns clearance once per layer.
+  const editedSkin: number[] = [...skinA];
+  editedSkin[2] = 1.001;
+  fit.value.update(editedSkin, [new Float32Array(9), new Float32Array(9)], false);
+  assert.equal(clearanceCalls, 8);
 });

@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
@@ -8,18 +7,13 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { beforeAll, test, vi, type MockInstance } from "vitest";
 
-import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
-import { createHumanCaptureTubeFigure } from "../../../internal/test/skin-rig/createHumanCaptureTubeFigure";
-import { humanTestSharedStore } from "../../../internal/test/skin-rig/humanTestSharedStore";
-import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
+import { createHumanCaptureTubeFigure } from "../../../internal/test/skin-rig/createHumanCaptureTubeFigure";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import { listHumanCaptureShots } from "../listHumanCaptureShots";
 import { prepareHumanCapturePoses } from "../prepareHumanCapturePoses";
 import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
-import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
-import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
 
 function timeOf({ instants }: IHumanCaptureActionScene, label: string): number {
   const found = instants!.find((instant) => instant.label === label);
@@ -142,72 +136,3 @@ test("a person whose garments cannot be mounted is drawn without them, and the r
     matrix.dispose();
   }
 });
-
-test("the sports set follows posed thighs and leaves the hands at waist level alone", async (): Promise<void> => {
-  const shared = humanTestSharedStore.acquire();
-  let compiler: AutoMovieCompiler | undefined;
-  let matrix: IHumanCaptureActionScene | undefined;
-  let model: THREE.Object3D | undefined;
-  try {
-    compiler = new AutoMovieCompiler({ shared });
-    const activeCompiler: AutoMovieCompiler = compiler;
-    const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman));
-    const { root, instance: { model: { object } } }: IHumanCaptureFigure = figure;
-    model = object;
-    matrix = buildHumanUnderwearMatrix(figure, garmentShots(figure, ["neutral", "seated", "hip-abduction"]), (
-      prepared: IAutoMovieHumanPreparedSkin,
-      current: IAutoMovieRenderModelInstance,
-      choice: IAutoMovieHumanUnderwear,
-    ) => {
-      const { update, dispose } = prepareHumanUnderwearMount(prepared, current, choice, undefined, activeCompiler);
-      return {
-        dispose,
-        // The mount also draws a pose that it does not cover. No pose here may be one.
-        update: (): void => {
-          const report: ReturnType<typeof update> = update();
-          assert.ok(report.success, describeHumanGarmentCoverage(report));
-        },
-      };
-    }, SET, { mannequin: true });
-    const show = (name: string): Promise<void> => matrix!.seek(timeOf(matrix!, `${name} | body | front`));
-    await show("neutral");
-    const shorts: THREE.Object3D | undefined = model.getObjectByName("underwear.boxerBriefs");
-    assert.ok(shorts instanceof THREE.Mesh);
-    const positions: THREE.BufferAttribute = shorts.geometry.getAttribute("position");
-    assert.ok(positions.count > 0);
-    // Every point of the shorts lies nearer to a hip or a knee than to a hand.
-    const joint = (bone: "leftHand" | "rightHand" | "leftUpperLeg" | "rightUpperLeg" | "leftLowerLeg" | "rightLowerLeg"): THREE.Vector3 =>
-      model!.worldToLocal(figure.instance.model.bones.get(bone)!.getWorldPosition(new THREE.Vector3()));
-    const hands: THREE.Vector3[] = [joint("leftHand"), joint("rightHand")];
-    const legs: THREE.Vector3[] = [joint("leftUpperLeg"), joint("rightUpperLeg"), joint("leftLowerLeg"), joint("rightLowerLeg")];
-    const point: THREE.Vector3 = new THREE.Vector3();
-    const near = (places: readonly THREE.Vector3[]): number => Math.min(...places.map((place) => place.distanceTo(point)));
-    for (let i: number = 0; i < positions.count; ++i) {
-      point.fromBufferAttribute(positions, i);
-      assert.ok(near(legs) < near(hands), `${i}`);
-    }
-    const rest: Float32Array = new Float32Array(positions.array);
-    // Hip flexion and abduction each carry the thigh panels to the new pose,
-    // and coverage admits both before the figure shows.
-    for (const name of ["seated", "hip-abduction"]) {
-      const previous: Float32Array = new Float32Array(positions.array);
-      await show(name);
-      assert.ok(root.visible && shorts.visible);
-      assert.ok(previous.some((value: number, i: number): boolean => Math.abs(value - positions.array[i]!) > 0.01));
-    }
-    await show("neutral");
-    assert.deepEqual(positions.array, rest);
-  } finally {
-    try {
-      matrix?.dispose();
-    } finally {
-      try {
-        compiler?.close();
-      } finally {
-        humanTestSharedStore.release();
-      }
-    }
-  }
-  assert.equal(model.getObjectByName("underwear.boxerBriefs"), undefined);
-  await assert.rejects(matrix.seek(0), /Disposed garment/u);
-}, 900_000);

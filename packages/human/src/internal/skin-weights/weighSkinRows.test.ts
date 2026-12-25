@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshRayQueryOperations,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -116,6 +119,49 @@ describe("weighSkinRows", (): void => {
     assert.equal(middle.has("boom"), false);
     assert.ok(Math.abs(middle.get("near")! - middle.get("far")!) < 1e-9);
     assert.equal(row(AROUND * 19).has("near"), false);
+  });
+
+  test("builds one mesh ray caster and passes it to weighBones for identical weights", (): void => {
+    const { positions, indices } = tube();
+    const count: number = positions.length / 3;
+    let builds: number = 0;
+    let nearestCalls: number = 0;
+    let blockedCalls: number = 0;
+    const baseInput: Parameters<typeof weighSkinRows>[0] = {
+      positions,
+      indices,
+      palette: ["post", "boom", "near", "far"],
+      rest: REST,
+      parents: new Map([["post", null], ["boom", "post"]]),
+      helpers: [],
+      given: new Map(),
+      ends: new Map([["boom", [{ x: 1.95, y: 0, z: 0 }]]]),
+      held: new Map(),
+      plates: new Int32Array(count).fill(-1),
+    };
+    const reused = weighSkinRows({
+      ...baseInput,
+      createRayCaster: (mesh) => {
+        ++builds;
+        const inner = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh);
+        return {
+          ...inner,
+          nearest: (...args) => {
+            ++nearestCalls;
+            return inner.nearest(...args);
+          },
+          blocked: (...args) => {
+            ++blockedCalls;
+            return inner.blocked(...args);
+          },
+        };
+      },
+    });
+    assert.equal(builds, 1);
+    assert.ok(nearestCalls > 0);
+    assert.ok(blockedCalls > 0);
+    const direct = weighSkinRows(baseInput);
+    assert.deepEqual(reused, direct);
   });
 });
 

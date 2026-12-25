@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinOpening } from "./IHumanSkinOpening";
@@ -36,30 +39,53 @@ export function prepareHumanSkinOpening(input: {
   const { positions, seen, held }: typeof input = input;
   const corners: number[] = [];
   const normals: AutoMovieVector3Tuple[] = [];
+  const halfAreasList: number[] = [];
   const fans: Map<number, number[]> = new Map();
+  const seenFans: Map<number, number[]> = new Map();
   for (let t: number = 0; t < input.indices.length; t += 3) {
-    const [a, b, c]: number[] = [0, 1, 2].map(
-      (k: number): number => input.indices[t + k]!,
-    );
-    const normal: AutoMovieVector3Tuple = area(positions, a!, b!, c!);
-    if (Math.hypot(...normal) < SLIVER) continue;
-    for (const v of [a!, b!, c!]) {
+    const a: number = input.indices[t]!;
+    const b: number = input.indices[t + 1]!;
+    const c: number = input.indices[t + 2]!;
+    const normal: AutoMovieVector3Tuple = area(positions, a, b, c);
+    const twiceArea: number = AutoMovieGeometryMath.hypot(normal[0], normal[1], normal[2]);
+    if (twiceArea < SLIVER) continue;
+    const faceIndex: number = normals.length;
+    const isSeen: boolean = seen[a] !== 0 && seen[b] !== 0 && seen[c] !== 0;
+    for (const v of [a, b, c]) {
       const fan: number[] | undefined = fans.get(v);
-      if (fan) fan.push(normals.length);
-      else fans.set(v, [normals.length]);
+      if (fan) fan.push(faceIndex);
+      else fans.set(v, [faceIndex]);
+      if (isSeen) {
+        const seenFan: number[] | undefined = seenFans.get(v);
+        if (seenFan) seenFan.push(faceIndex);
+        else seenFans.set(v, [faceIndex]);
+      }
     }
-    corners.push(a!, b!, c!);
+    corners.push(a, b, c);
     normals.push(normal);
+    halfAreasList.push(twiceArea / 2);
   }
   const count: number = normals.length;
   const table: Int32Array = Int32Array.from(corners);
   const across: Float64Array = Float64Array.from(normals.flat());
+  const halfAreas: Float64Array = Float64Array.from(halfAreasList);
   const sizes: Float64Array = Float64Array.from(
     normals,
     (n: AutoMovieVector3Tuple): number => V.dot(n, n),
   );
   // Reusable posed position scratch; open() writes only corners of its local triangles.
   const posed: Float64Array = new Float64Array(positions.length);
+  // Reusable stamp buffer to deduplicate visible faces across vertex fans in O(moved fan degree).
+  const faceMark: Uint32Array = new Uint32Array(count);
+  let markStamp: number = 0;
+  function nextStamp(): number {
+    if (markStamp === 0xffffffff) {
+      faceMark.fill(0);
+      markStamp = 0;
+    }
+    return ++markStamp;
+  }
+
   /**
    * What a pose leaves of a triangle's area, negative when it is turned over. A
    * second pose adds its shifts from the rest.
@@ -93,44 +119,85 @@ export function prepareHumanSkinOpening(input: {
     ) / sizes[t]!;
   }
 
-  /** The seen triangles that a mixture turns over and neither part does. */
+  /** The seen triangles that a mixture turns over and neither part does, in face order. */
   function turned(
     mixed: ArrayLike<number> | null,
     [a, b]: IHumanSkinOpening.IPair,
     faces: ArrayLike<number>,
-  ): number[] {
+  ): { readonly area: number; readonly triangles: Int32Array } {
     const list: number[] = [];
+    let sum: number = 0;
     for (let i: number = 0; i < faces.length; ++i) {
       const t: number = faces[i]!;
       if (
         (mixed ? left(mixed, t) : left(a, t, b)) < 0 &&
         left(a, t) > 0 &&
         left(b, t) > 0
-      )
+      ) {
         list.push(t);
-    }
-    return list;
-  }
-  return {
-    faces: (moved: Uint8Array): Int32Array => {
-      const list: number[] = [];
-      for (let t: number = 0; t < count; ++t) {
-        const [a, b, c]: [number, number, number] = [table[3 * t]!, table[3 * t + 1]!, table[3 * t + 2]!];
-        if (seen[a] && seen[b] && seen[c] && (moved[a] || moved[b] || moved[c]))
-          list.push(t);
+        sum += halfAreas[t]!;
       }
+    }
+    return { area: sum, triangles: Int32Array.from(list) };
+  }
+
+  function facesOf(movedVertices: ArrayLike<number>): Int32Array {
+    if (movedVertices.length === 0 || seenFans.size === 0) return EMPTY_INT32;
+    const list: number[] = [];
+    const stamp: number = nextStamp();
+    for (let i: number = 0; i < movedVertices.length; ++i) {
+      const fan: number[] | undefined = seenFans.get(movedVertices[i]!);
+      if (!fan) continue;
+      for (let j: number = 0; j < fan.length; ++j) {
+        const t: number = fan[j]!;
+        if (faceMark[t] !== stamp) {
+          faceMark[t] = stamp;
+          list.push(t);
+        }
+      }
+    }
+    if (list.length === 0) return EMPTY_INT32;
+    list.sort((x: number, y: number): number => x - y);
+    return Int32Array.from(list);
+  }
+
+  return {
+    faceCount: count,
+    faces: (moved: Uint8Array): Int32Array => {
+      if (seenFans.size === 0) return EMPTY_INT32;
+      const list: number[] = [];
+      const stamp: number = nextStamp();
+      for (const [v, fan] of seenFans) {
+        if (!moved[v]) continue;
+        for (let j: number = 0; j < fan.length; ++j) {
+          const t: number = fan[j]!;
+          if (faceMark[t] !== stamp) {
+            faceMark[t] = stamp;
+            list.push(t);
+          }
+        }
+      }
+      if (list.length === 0) return EMPTY_INT32;
+      list.sort((x: number, y: number): number => x - y);
       return Int32Array.from(list);
     },
-    turned: (mixed, parts, faces): number => {
-      let sum: number = 0;
-      for (const t of turned(mixed, parts, faces))
-        sum += Math.hypot(...normals[t]!) / 2;
-      return sum;
-    },
-    open: (mixed, parts, faces, maxRounds = MAX_ROUNDS): Map<number, AutoMovieVector3Tuple> => {
+    facesOf,
+    inspectTurned: (mixed, parts, faces) => turned(mixed, parts, faces),
+    turned: (mixed, parts, faces): number => turned(mixed, parts, faces).area,
+    open: (
+      mixed,
+      parts,
+      faces,
+      maxRounds = MAX_ROUNDS,
+      turnedTriangles,
+    ): Map<number, AutoMovieVector3Tuple> => {
+      const turnedList: ArrayLike<number> =
+        turnedTriangles ?? turned(mixed, parts, faces).triangles;
       const seeds: Set<number> = new Set();
-      for (const t of turned(mixed, parts, faces))
-        for (let k: number = 0; k < 3; ++k) seeds.add(corners[3 * t + k]!);
+      for (let i: number = 0; i < turnedList.length; ++i) {
+        const t: number = turnedList[i]!;
+        for (let k: number = 0; k < 3; ++k) seeds.add(table[3 * t + k]!);
+      }
       // Everything within reach of them on the skin may move.
       const free: Map<number, number> = new Map();
       const local: Set<number> = new Set();
@@ -141,7 +208,7 @@ export function prepareHumanSkinOpening(input: {
         free.set(v, free.size);
         for (const t of fans.get(v)!) {
           local.add(t);
-          for (let k: number = 0; k < 3; ++k) queue.push(corners[3 * t + k]!);
+          for (let k: number = 0; k < 3; ++k) queue.push(table[3 * t + k]!);
         }
       }
       const vertices: number[] = [...free.keys()];
@@ -225,6 +292,8 @@ export function prepareHumanSkinOpening(input: {
   };
 }
 
+const EMPTY_INT32: Int32Array = new Int32Array(0);
+
 /** Share of its area at rest that an opened triangle keeps. ESTIMATE. */
 const OPEN: number = 0.1;
 
@@ -298,8 +367,11 @@ function within(
             const seed of
             cells.get([cell(v, 0) + i, cell(v, 1) + j, cell(v, 2) + k].join()) ??
             []
-          )
-            if (Math.hypot(...edge(positions, seed, v)) < REACH) return true;
+          ) {
+            const delta: AutoMovieVector3Tuple = edge(positions, seed, v);
+            if (AutoMovieGeometryMath.hypot(delta[0], delta[1], delta[2]) < REACH)
+              return true;
+          }
     return false;
   };
 }

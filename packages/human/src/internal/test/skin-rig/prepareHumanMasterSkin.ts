@@ -1,5 +1,11 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import {
+  AutoMovieCompiler,
+  type IAutoMovieCompilerGenerator,
+} from "@automovie/compiler";
+import type {
+  IAutoMovieCompilerSharedStore,
+  IAutoMovieHumanPreparedSkin,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { restoreHumanSkin } from "../../skin-rig/restoreHumanSkin";
@@ -10,11 +16,18 @@ import { humanTestSharedStore } from "./humanTestSharedStore";
 /** The finished skin that the package delivers for one person, shared when a suite holds a store lease. */
 export function prepareHumanMasterSkin(
   person: Pick<IHumanTestPerson, "params">,
+  options?: {
+    readonly shared?: IAutoMovieCompilerSharedStore;
+    readonly generator?: IAutoMovieCompilerGenerator;
+    readonly observe?: AutoMovieCompiler.IProps["observe"];
+  },
 ): IAutoMovieHumanPreparedSkin {
-  const shared = humanTestSharedStore.current();
+  const shared: IAutoMovieCompilerSharedStore | undefined =
+    options?.shared ?? humanTestSharedStore.current();
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
     ...(shared && { shared }),
-    generators: [HUMAN_TEST_MASTER_GENERATOR],
+    ...(options?.observe && { observe: options.observe }),
+    generators: [options?.generator ?? HUMAN_TEST_MASTER_GENERATOR],
   });
   try {
     const result = compiler.model.product(
@@ -26,12 +39,13 @@ export function prepareHumanMasterSkin(
       { type: "skin" },
     );
     if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
-    return restoreHumanSkin(
+    const isolated = structuredClone(
       result.value as unknown as Omit<
         IAutoMovieHumanPreparedSkin,
         "coordinate" | "locate" | "instantiate"
       >,
     );
+    return restoreHumanSkin(isolated);
   } finally {
     compiler.close();
   }

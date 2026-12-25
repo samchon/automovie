@@ -63,6 +63,13 @@ export class GarmentCoverageMask {
     return this.polygons.length === 0;
   }
 
+  /** Return a detached mutable copy preserving this mask's exact rational polygons. */
+  public clone(): GarmentCoverageMask {
+    const copy: GarmentCoverageMask = new GarmentCoverageMask();
+    copy.polygons = this.polygons.map((polygon: Point[]): Point[] => polygon.slice());
+    return copy;
+  }
+
   /** Mean of each convex patch's corners for diagnostic rays, never an area certificate. */
   public interiors(): [number, number, number][] {
     return this.polygons.map((polygon) => {

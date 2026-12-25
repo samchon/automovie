@@ -16,7 +16,7 @@ import { bounds } from "./bounds";
 import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
 import { garmentSurfaceBinding } from "./garmentSurfaceBinding";
 import { humanFinding } from "./humanFinding";
-import { measureDressingCoverage } from "./measureDressingCoverage";
+import { prepareDressingCoverage } from "./prepareDressingCoverage";
 import { readRigidMotion } from "./readRigidMotion";
 import { separated } from "./separated";
 
@@ -188,11 +188,22 @@ export function bindDressingFit(
         axis]!;
     return places;
   }
+  const measureCoverage = requirements
+    ? prepareDressingCoverage(neutral, topology, requirements, selected)
+    : undefined;
   let neutralReport: IAutoMovieGarmentStretchFit.IReport | undefined;
   // Keep only the last deformed pose in addition to the immutable rest.
   // Draw buffers belong to the caller, so neither their contents nor the
   // identity of a mutable skin array is evidence of an unchanged pose.
   let posed: {
+    skin: Float64Array;
+    draw: Float32Array[];
+    report: IAutoMovieGarmentStretchFit.IReport;
+  } | undefined;
+  // Keep the last complete diagnostic result separately from the last good
+  // pose (`neutralReport`/`posed`) so repeated identical diagnoses do not rerun
+  // clearance while early partial refusals are never stored or reused.
+  let diagnostic: {
     skin: Float64Array;
     draw: Float32Array[];
     report: IAutoMovieGarmentStretchFit.IReport;
@@ -225,9 +236,12 @@ export function bindDressingFit(
     )
       return refuse("The skin has moved too far for a number.");
     let translation: boolean = true;
-    let repeated = posed !== undefined;
+    let repeated: boolean = posed !== undefined;
+    let repeatedDiagnostic: boolean = diagnostic !== undefined;
     for (let i: number = 0; i < skin.length; ++i) {
       if (repeated && !Object.is(skin[i], posed!.skin[i])) repeated = false;
+      if (repeatedDiagnostic && !Object.is(skin[i], diagnostic!.skin[i]))
+        repeatedDiagnostic = false;
       if (
         translation &&
         (skin[i]! - rest[i]! !== delta[i %
@@ -249,6 +263,20 @@ export function bindDressingFit(
     if (repeated && posed && (!touching || posed.report.contacts)) {
       for (const [i, draw] of posed.draw.entries()) buffers[i]!.set(draw);
       return structuredClone(posed.report);
+    }
+    if (
+      !covered &&
+      repeatedDiagnostic &&
+      diagnostic &&
+      (!touching || !solver || diagnostic.report.contacts !== undefined)
+    ) {
+      for (const [i, draw] of diagnostic.draw.entries()) buffers[i]!.set(draw);
+      const copy: IAutoMovieGarmentStretchFit.IReport = structuredClone(diagnostic.report);
+      if (!touching && copy.contacts !== undefined) {
+        const { contacts: _contacts, ...withoutContacts } = copy;
+        return withoutContacts;
+      }
+      return copy;
     }
     // Reproduce the exact same Float32 draw from our private chart snapshot.
     // A nonzero translation can round differently and needs fresh evidence.
@@ -407,21 +435,33 @@ export function bindDressingFit(
           beneath.push({ inner: outer, thickness, measure: solver.prepareGap({ inner: surface, solid: false }) });
       }
     }
-    const covering = requirements
-      ? measureDressingCoverage(
-          neutral,
-          skin,
-          topology,
-          buffers,
-          requirements,
-          selected,
-          findings.length ? undefined : covered,
-        )
+    const covering = measureCoverage
+      ? measureCoverage(skin, buffers, findings.length ? undefined : covered)
       : { success: true, regions: [] };
     const report: IAutoMovieGarmentStretchFit.IReport = contacts
       ? { ...covering, contacts }
       : covering;
-    if (findings.length) return { ...report, success: false, findings };
+    if (findings.length) {
+      const complete: IAutoMovieGarmentStretchFit.IReport = {
+        ...report,
+        success: false,
+        findings,
+      };
+      if (!covered) {
+        if (!diagnostic) {
+          diagnostic = {
+            skin: Float64Array.from(skin),
+            draw: buffers.map((buffer) => buffer.slice()),
+            report: structuredClone(complete),
+          };
+        } else {
+          diagnostic.skin.set(skin);
+          for (const [i, draw] of diagnostic.draw.entries()) draw.set(buffers[i]!);
+          diagnostic.report = structuredClone(complete);
+        }
+      }
+      return complete;
+    }
     if (unchanged) neutralReport = structuredClone(report);
     else if (!covered) {
       if (!posed) posed = {

@@ -99,4 +99,67 @@ describe("prepareHumanSkinOpening", (): void => {
     assert.equal(bounded.size, 1);
     assert.ok(bounded.has(15));
   });
+
+  test("walks topology once, emits ascending moved faces from fans without full scans, and reuses one turned enumeration in open", (): void => {
+    let indexReads: number = 0;
+    const countedIndices: ArrayLike<number> = new Proxy(SHEET.indices, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++indexReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const opening: IHumanSkinOpening = prepareHumanSkinOpening({
+      positions: SHEET.positions,
+      indices: countedIndices,
+      seen: EVERY,
+      held: NONE,
+    });
+    // Exactly one topology walk across indices during preparation.
+    assert.equal(indexReads, SHEET.indices.length);
+
+    // Fan-based moved-face emission matches ascending brute force with zero extra topology reads.
+    const movedVertices: number[] = [0, 15, 31];
+    const movedMask: Uint8Array = new Uint8Array(COUNT);
+    for (const v of movedVertices) movedMask[v] = 1;
+    const expectedFaces: number[] = [];
+    for (let t: number = 0; t < SHEET.indices.length; t += 3) {
+      const a: number = SHEET.indices[t]!;
+      const b: number = SHEET.indices[t + 1]!;
+      const c: number = SHEET.indices[t + 2]!;
+      if (movedMask[a] || movedMask[b] || movedMask[c]) expectedFaces.push(t / 3);
+    }
+    const viaVertices: Int32Array = opening.facesOf(movedVertices);
+    const viaMask: Int32Array = opening.faces(movedMask);
+    assert.deepEqual([...viaVertices], expectedFaces);
+    assert.deepEqual([...viaMask], expectedFaces);
+    assert.equal(indexReads, SHEET.indices.length);
+
+    // Reusing inspectTurned's ordered turned list in open avoids a second turned scan over distant faces.
+    const allFaces: Int32Array = opening.faces(EVERY);
+    let corner0Reads: number = 0;
+    const countedMixed: ArrayLike<number> = new Proxy(mixed, {
+      get(target, prop, receiver) {
+        if (prop === "0") ++corner0Reads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const inspected = opening.inspectTurned(countedMixed, parts, allFaces);
+    assert.ok(inspected.area > 0 && inspected.triangles.length > 0);
+    // Ascending order strictly preserved.
+    for (let i: number = 1; i < inspected.triangles.length; ++i)
+      assert.ok(inspected.triangles[i]! > inspected.triangles[i - 1]!);
+    const readsAfterInspect: number = corner0Reads;
+    assert.ok(readsAfterInspect > 0);
+    const reusedShifts = opening.open(
+      countedMixed,
+      parts,
+      allFaces,
+      undefined,
+      inspected.triangles,
+    );
+    // Vertex 0 lies >15 mm from the fold column (outside REACH), so open() never re-reads it when turnedTriangles is reused.
+    assert.equal(corner0Reads, readsAfterInspect);
+    const coldShifts = opening.open(mixed, parts, allFaces);
+    assert.deepEqual([...reusedShifts.entries()], [...coldShifts.entries()]);
+  });
 });

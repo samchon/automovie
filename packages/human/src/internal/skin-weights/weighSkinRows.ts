@@ -36,7 +36,9 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
       ? indices
       : Array.from(indices);
   const mesh = { positions: meshPositions, indices: meshIndices };
-  const caster = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster({
+  const buildRayCaster =
+    input.createRayCaster ?? AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster;
+  const caster = buildRayCaster({
     ...mesh,
     normals: null,
     uvs: null,
@@ -68,6 +70,7 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
       [...held].map(([v, slot]) => [v, new Map([[slot, 1]])]),
     ),
     skinJointThickness(body),
+    caster,
   );
 
   const slotCount: number = palette.length;
@@ -184,6 +187,9 @@ interface IInput {
 
   /** Per vertex, the number of the plate to which it belongs, or -1 where it bends. */
   readonly plates: Int32Array;
+
+  /** Optional ray-caster factory override for deterministic reuse tests. */
+  readonly createRayCaster?: typeof AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster;
 }
 
 /** The smallest share that sixteen bits tell from zero. */
