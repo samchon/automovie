@@ -8,10 +8,8 @@ import {
 import { adult, WOMAN } from "./adult";
 import { beside, facing, frame, moment, rotated, stood } from "./frame";
 import { FIRM } from "./grasps";
-import { both, lives, looks, passing, shows } from "./shows";
-import type { IWears } from "./shows";
-import { stage, START, UNSTATED } from "./stage";
-import type { IStaged } from "./stage";
+import { both, type IWears, lives, looks, passing, shows } from "./shows";
+import { type IStaged, stage, START, UNSTATED } from "./stage";
 import { stands } from "./walks";
 
 /**

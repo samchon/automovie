@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import type { SpawnSyncReturns } from "node:child_process";
 import * as path from "node:path";
 
-import { sdkCommand } from "./internal/sdkCommand";
+import { SDK_COMMAND_MODULES, sdkCommand } from "./internal/sdkCommand";
 
 /**
  * An installed production checks a delivery camera from its authored module.
@@ -18,7 +18,7 @@ export function test_sdk_camera_precheck(): void {
     args: [
       "check",
       "--module",
-      path.join(sdkCommand.MODULES, "cameraPrecheckTargets.ts"),
+      path.join(SDK_COMMAND_MODULES, "cameraPrecheckTargets.ts"),
       "--subject",
       "court",
       "--only",

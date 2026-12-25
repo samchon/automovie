@@ -3,19 +3,17 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import {
+  type AutoMovieMotionClosing,
   AutoMovieMotionContact,
   AutoMovieMotionGrappling,
   AutoMovieMotionTouch,
 } from "@automovie/motions";
-import type { AutoMovieMotionClosing } from "@automovie/motions";
 
 import { adult, MAN, WOMAN } from "./adult";
 import { beside, facing, frame, moment, stood } from "./frame";
 import { LAID } from "./grasps";
-import { lives, passing, shows } from "./shows";
-import type { IWears } from "./shows";
-import { stage, START, UNSTATED } from "./stage";
-import type { ISpot, IStaged } from "./stage";
+import { type IWears, lives, passing, shows } from "./shows";
+import { type ISpot, type IStaged, stage, START, UNSTATED } from "./stage";
 import { ahead, stands, walks } from "./walks";
 
 /** Metres along the walk: where Ben waits, where Ana stops, where both go. */

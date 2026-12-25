@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { sdkCommand } from "./internal/sdkCommand";
+import { SDK_COMMAND_MODULES, sdkCommand } from "./internal/sdkCommand";
 
 /**
  * Check a subject with the installed command line, which loads only what the
@@ -23,7 +23,7 @@ export function test_sdk_doctor(): void {
   const doctor: ILaunch = launch([
     "doctor",
     "--module",
-    path.join(sdkCommand.MODULES, "draft", "subjects.ts"),
+    path.join(SDK_COMMAND_MODULES, "draft", "subjects.ts"),
     "--subject",
     "moving",
   ]);
@@ -61,7 +61,7 @@ interface ILaunch {
 /** Run the installed command line and record the packages it loads. */
 function launch(args: readonly string[]): ILaunch {
   const recorder: string = path.resolve(
-    sdkCommand.MODULES,
+    SDK_COMMAND_MODULES,
     "recordPackages.mts",
   );
   const folder: string = mkdtempSync(path.join(tmpdir(), "packages-"));

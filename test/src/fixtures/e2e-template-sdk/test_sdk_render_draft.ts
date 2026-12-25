@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { sdkCommand } from "./internal/sdkCommand";
+import { SDK_COMMAND_MODULES, sdkCommand } from "./internal/sdkCommand";
 
 /** What the drafts are asked for, and so what their files must hold. */
 const REQUEST = {
@@ -82,7 +82,7 @@ function checkDrafts(production: string, output: string): void {
       args: [
         "render",
         "--module",
-        path.join(sdkCommand.MODULES, "draft", "subjects.ts"),
+        path.join(SDK_COMMAND_MODULES, "draft", "subjects.ts"),
         "--subject",
         REQUEST.subject,
         ...options,

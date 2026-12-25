@@ -39,8 +39,16 @@ export function sdkCommand(
   return result;
 }
 
-/** What {@link sdkCommand} takes, and where a command finds the modules of these cases. */
-export namespace sdkCommand {
+/** The folder of these modules in the production, from its root. */
+export const SDK_COMMAND_MODULES: string = path.join(
+  "test",
+  "features",
+  "sdk",
+  "internal",
+);
+
+/** What {@link sdkCommand} takes. */
+export declare namespace sdkCommand {
   /** One launch. */
   export interface IProps {
     /** The arguments of the command. */
@@ -55,9 +63,6 @@ export namespace sdkCommand {
     /** Variables that the launch adds to its environment. */
     readonly env?: Readonly<Record<string, string>>;
   }
-
-  /** The folder of these modules in the production, from its root. */
-  export const MODULES: string = path.join("test", "features", "sdk", "internal");
 }
 
 /** A command without a browser that still runs after this many milliseconds hangs. */

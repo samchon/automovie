@@ -10,8 +10,7 @@ import {
 } from "@automovie/motions";
 
 import { frame } from "./frame";
-import { FLOOR, START, UNSTATED } from "./stage";
-import type { ISpot } from "./stage";
+import { FLOOR, type ISpot, START, UNSTATED } from "./stage";
 
 /**
  * A person walks through stated places and stands again.

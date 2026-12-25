@@ -10,10 +10,8 @@ import {
 import { adult, WOMAN } from "./adult";
 import { beside, facing, frame, moment, rotated, stood } from "./frame";
 import { FIRM, grasps } from "./grasps";
-import { both, lives, shows } from "./shows";
-import type { IWears } from "./shows";
-import { stage, UNSTATED } from "./stage";
-import type { IStaged } from "./stage";
+import { both, type IWears, lives, shows } from "./shows";
+import { type IStaged, stage, UNSTATED } from "./stage";
 import { ahead, walks } from "./walks";
 
 /** Metres from the drinker to the front edge of the bench, and its size. */
