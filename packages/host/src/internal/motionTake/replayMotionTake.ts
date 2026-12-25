@@ -40,15 +40,20 @@ export function replayMotionTake(
       : cut.production.layer(cut.occurrence.entryId, cut.anchor.outputSeconds);
   if (alone !== null && !alone.success) return alone;
   const layer: IAutoMovieFilmLayer = alone === null ? shown! : alone.value;
+  const staging: ReturnType<IAutoMovieProductionReader["staging"]> =
+    cut.production.staging(cut.occurrence.entryId);
+  if (!staging.success) return staging;
   const warnings: IAutoMovieCompilerFinding[] = [
     ...(frame.warnings ?? []),
     ...(alone?.warnings ?? []),
+    ...(staging.warnings ?? []),
   ];
   return {
     success: true,
     ...(warnings.length !== 0 ? { warnings } : {}),
     value: {
       production: cut.production,
+      motion: staging.value.motion.digest,
       staged: layer.view.staged,
     },
   };
