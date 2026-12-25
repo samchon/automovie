@@ -169,11 +169,34 @@ export function solveSpan(
         }
         near = nearAgain(target, there.value);
       }
+      const openAtSecond = (at: number): typeof span.unknowns => {
+        if (at >= span.violated.start && at <= span.violated.end)
+          return span.unknowns;
+        return span.unknowns.flatMap((u) => {
+          if (!u.root) return [u];
+          const placedByMass: boolean = movement.masses.some(
+            ({ bodies, interval: mIv }) =>
+              bodies.includes(u.body) &&
+              ((at < span.violated.start &&
+                mIv.end <= span.violated.start &&
+                mIv.start <= at &&
+                at < mIv.end) ||
+                (at > span.violated.end &&
+                  mIv.start >= span.violated.end &&
+                  mIv.start < at &&
+                  at <= mIv.end)),
+          );
+          if (!placedByMass) return [u];
+          return u.coordinates.length > 0
+            ? [{ ...u, root: false }]
+            : [];
+        });
+      };
       const knot: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
         unit,
         second,
         pieces,
-        open: span.unknowns,
+        open: openAtSecond(second),
         stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,

@@ -143,8 +143,14 @@ export function tryDirect(
       change: number,
       unknown: number,
     ): boolean => {
-      const { kind, body } = freedoms[unknown]!;
-      return Math.abs(change) > (kind === "shift" || kind === "slide" ? SHIFT * bodies[body]!.reach : TURN);
+      const { kind, body, step: trustStep } = freedoms[unknown]!;
+      return Math.abs(change) > (
+        kind === "shift"
+          ? SHIFT_TO_STEP * trustStep
+          : kind === "slide"
+            ? SHIFT * bodies[body]!.reach
+            : TURN
+      );
     });
     const beyond: boolean = linesToward(box, step).some(
       ({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL,
@@ -193,6 +199,9 @@ const ROUNDS: number = 12;
 const TURN: number = 1;
 
 const SHIFT: number = 0.7;
+
+/** Ratio of direct-try shift cap (`0.7 * reach`) to trust-region step (`0.5 * reach`). */
+const SHIFT_TO_STEP: number = SHIFT / 0.5;
 
 /** What the first try found. */
 interface IDirectTry {

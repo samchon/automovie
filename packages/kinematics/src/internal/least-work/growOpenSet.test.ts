@@ -12,6 +12,7 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
+import { correctionTime } from "./correctionTime";
 import { growOpenSet } from "./growOpenSet";
 import { placedUnknowns } from "./placedUnknowns";
 
@@ -128,5 +129,68 @@ describe("What joins an open set", (): void => {
     };
     assert.equal(check(false), true);
     assert.equal(check(true), false);
+  });
+
+  test("correctionTime preserves growth room for unconstrained unknowns when a co-open unknown is placed up to violated.start", (): void => {
+    withTimed(
+      {
+        ...TRIAL_SETTING,
+        id: "growth-room",
+        end: atMoment("end"),
+        bodies: [
+          placeBody(
+            "arm",
+            {
+              type: "rig",
+              id: "arm",
+              links: [
+                { id: "base", mass: null, solids: [] },
+                { id: "link", mass: null, solids: [] },
+              ],
+              joints: [
+                {
+                  id: "hinge",
+                  parent: "base",
+                  child: "link",
+                  frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                  motion: {
+                    type: "axes",
+                    axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -90, most: 90 }, rest: 0, speed: 360 }],
+                  },
+                },
+              ],
+            },
+            {},
+            true,
+          ),
+          placeBody("ball", createBlockRig({ id: "ball", half: { x: 0.03, y: 0.03, z: 0.03 }, mass: 0.2, sites: [] })),
+        ],
+        statements: [momentAt("begin", 0), momentAt("end", 1.3)],
+      },
+      (timed) => {
+        const props = {
+          staging: timed.staging,
+          schedule: timed.schedule,
+          reads: timed.reads,
+        } as unknown as AutoMovieKinematicsBaseChecking.IProps;
+        const roots: Int32Array = numberUnknowns(timed.staging);
+        const violated = { start: 0.6, end: 1.3 };
+        const ballRoot: number = roots[1]!;
+        const armCoord: number = roots[0]! + 1;
+        const placed = [{ unknown: ballRoot, interval: { start: 0, end: 0.6 } }];
+
+        const shared = correctionTime(props, roots, placed, violated, [], {
+          unknowns: new Set([armCoord, ballRoot]),
+          statements: new Set(),
+        });
+        assert.ok(shared.start < 0.6, `expected growth room before 0.6, got ${shared.start}`);
+
+        const onlyPlaced = correctionTime(props, roots, placed, violated, [], {
+          unknowns: new Set([ballRoot]),
+          statements: new Set(),
+        });
+        assert.equal(onlyPlaced.start, 0.6);
+      },
+    );
   });
 });

@@ -29,10 +29,21 @@ export function followBase(
   limit: number,
 ): ISolvedSteps {
   const { bodies, statements, additions, ranks } = problem;
-  const reach: number = bodies.reduce(
-    (least: number, body): number => Math.min(least, body.reach),
+  // Homotopy parts protect articulated chains against jumping between IK branches;
+  // a rigid body's world translation is linear, so a small coupled rigid body must not collapse the scale.
+  const articulatedReach: number = bodies.reduce(
+    (least: number, body): number =>
+      body.columns.some((column: number): boolean => column >= 0)
+        ? Math.min(least, body.reach)
+        : least,
     Infinity,
   );
+  const reach: number = Number.isFinite(articulatedReach)
+    ? articulatedReach
+    : bodies.reduce(
+        (most: number, body): number => Math.max(most, body.reach),
+        0,
+      );
   const lacks: Map<number, number[]> = new Map(
     [...statements, ...additions].map((number: number): [number, number[]] => [
       number,
@@ -66,6 +77,7 @@ export function followBase(
     const minStep: number = 1 / parts;
     let progress: number = 0;
     let stepSize: number = Math.min(1, parts > 4 ? 2 * minStep : minStep);
+    let ceiling: number = 1;
     // Stop continuation within dimensionless 1e-9 of unit progress (well below 1/parts step granularity).
     while (progress < 1 - 1e-9 && rounds < half) {
       const nextProgress: number =
@@ -86,10 +98,11 @@ export function followBase(
         ({ state } = tried);
         progress = nextProgress;
         if (tried.rounds <= 4)
-          stepSize = Math.min(1 - progress, stepSize * 2);
+          stepSize = Math.min(1 - progress, ceiling * 0.99, stepSize * 2);
         continue;
       }
       if (stepSize > minStep * 1.01) {
+        ceiling = Math.min(ceiling, stepSize);
         stepSize = Math.max(minStep, stepSize * 0.5);
         continue;
       }

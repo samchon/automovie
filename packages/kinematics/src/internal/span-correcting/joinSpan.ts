@@ -117,7 +117,25 @@ export function joinSpan(
         -1,
         coordCorrections,
       );
-    if (root) rootEntries.push({ body, life, within });
+    if (root) {
+      let rootStart: number = within.start;
+      let rootEnd: number = within.end;
+      if (movement !== undefined) {
+        for (const mass of movement.masses) {
+          if (!mass.bodies.includes(body)) continue;
+          if (mass.interval.end <= violated.start)
+            rootStart = Math.max(rootStart, mass.interval.end);
+          if (mass.interval.start >= violated.end)
+            rootEnd = Math.min(rootEnd, mass.interval.start);
+        }
+      }
+      if (rootStart <= rootEnd)
+        rootEntries.push({
+          body,
+          life,
+          within: { start: rootStart, end: rootEnd },
+        });
+    }
   }
   corrections.push(...coordCorrections);
 

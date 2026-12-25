@@ -184,4 +184,48 @@ describe("The search of a pose", (): void => {
         }
     }
   });
+
+  test("a small rigid body coupled with an articulated bearer reaches a far target within 20 rounds", (): void => {
+    const arm: IAutoMovieRig = drawChain("arm", [{ length: 0.5 }, { length: 0.5 }]);
+    const cube: IAutoMovieRig = {
+      type: "rig",
+      id: "cube",
+      links: [{ id: "box", mass: null, solids: [] }],
+      sites: [
+        { id: "top", surface: { type: "point" }, on: { type: "link", id: "box", frame: { position: { x: 0, y: 0.04, z: 0 }, rotation: still } } },
+        { id: "bottom", surface: { type: "point" }, on: { type: "link", id: "box", frame: { position: { x: 0, y: -0.04, z: 0 }, rotation: still } } },
+      ],
+    };
+    const stated: stateBodies.IStated = stateBodies({
+      bodies: [
+        { rig: arm, fixed: true },
+        { rig: cube, place: { position: { x: 0, y: 0.96, z: 0 }, rotation: still } },
+      ],
+      statements: [
+        {
+          type: "relation",
+          id: "grip",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          meet: "frames",
+          a: { type: "body", body: "arm", frame: "tip" },
+          b: { type: "body", body: "cube", frame: "top" },
+          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+        },
+        wishFrame({
+          id: "place",
+          of: { type: "body", body: "cube", frame: "bottom" },
+          hold: { x: 0, y: 0.6, z: 0.3 },
+        }),
+      ],
+    });
+    const bent: IAutoMovieResolvedPose = {
+      bodies: stated.pose.bodies.map((one) =>
+        one.body === 0 ? { ...one, values: Float64Array.of(15, -30) } : one,
+      ),
+    };
+    const solved = acceptStaged(
+      solvePose({ ...askPose(stated, { near: bent, habits: Int32Array.of() }), rounds: 20 }),
+    );
+    assert.ok(solved.answers.every(({ outcome }) => outcome.type === "met"));
+  });
 });
