@@ -1,13 +1,16 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
+import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
+import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureTypes";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
 /** Declares a hollow traffic cone on its square foot. */
 export namespace AutoMovieArchetypeTrafficCone {
@@ -29,7 +32,7 @@ export namespace AutoMovieArchetypeTrafficCone {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTrafficCone.Affordance,
-    AutoMovieArchetypeStreetFixture.Dimension
+    StreetFixtureDimension
   > {
     return createTrafficConeArchetype(params, seed);
   }
@@ -99,6 +102,15 @@ export namespace AutoMovieArchetypeTrafficCone {
     | "mass"
     | "tip"
     | "wall";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STREET_FIXTURE_UNITS;
+
+  /** The read cone classes with the figures each fixes. */
+  export const MODELS: Readonly<
+    Record<Model, IAutoMovieModelOption<StreetFixtureDimension>>
+  > = STREET_FIXTURE_MODELS.trafficCone;
 
   /**
    * The numeric overrides and optional scene identifier. The model fixes the

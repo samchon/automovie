@@ -22,10 +22,14 @@ import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
 
-/** Declares any open boat by its kind. */
+/**
+ * Declares an open boat: a rowboat, a canoe, a pulling boat, or a boat of the
+ * author's own form, such as a whaleboat or a double-ended rowing boat.
+ */
 export namespace AutoMovieArchetypeBoat {
   /**
-   * Build the selected open boat and its named contacts.
+   * Build an open boat of a named kind or of the author's own form, with its
+   * seats and named contacts.
    *
    * The origin is on the reference waterline at midships, with the bow toward
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
@@ -37,8 +41,8 @@ export namespace AutoMovieArchetypeBoat {
    * The hull is simplified to upright sides over a flat bottom, parallel
    * amidships and straight to both ends. A canoe's sides rise to its end posts.
    *
-   * @param params Source location, saved boat kind, scene ID, and the
-   *   applicable catalogue choices and fixed dimensions.
+   * @param params Source location, boat kind or author's own form, scene ID, and
+   *   the applicable catalogue choices and fixed dimensions.
    * @param seed Chooses omitted catalogue values and draws dimensions.
    *   Without a seed, a value left free is reported.
    * @returns The boat model declaration with its oars.
@@ -53,7 +57,7 @@ export namespace AutoMovieArchetypeBoat {
     return createBoatArchetype(params, seed);
   }
 
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
+  /** The `create` of the family that builds each named kind, which takes that family's params. */
   export const PRODUCERS = {
     get rowboat(): (
       params: AutoMovieArchetypeRowboat.IParams,

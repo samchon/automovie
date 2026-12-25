@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureTypes";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -146,6 +146,6 @@ export function declareFireHydrant(
     },
   };
 }
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+type Dimension = StreetFixtureDimension;
 
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;

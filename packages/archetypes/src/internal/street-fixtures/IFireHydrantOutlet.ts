@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureTypes";
 
 /** Where an outlet of a hydrant points and which sizes it reads. */
 export interface IFireHydrantOutlet {
@@ -15,7 +15,7 @@ export interface IFireHydrantOutlet {
   bore: "pumperBore" | "hoseBore";
 
   /** Its face from the barrel's axis. */
-  reach: Extract<AutoMovieArchetypeStreetFixture.Dimension, "pumperReach" | "hoseReach">;
+  reach: Extract<StreetFixtureDimension, "pumperReach" | "hoseReach">;
 
   /** Why its face lies beyond the barrel. */
   reason: string;

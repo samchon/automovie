@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleTypes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { fixtureDrawObstacle } from "../mounted-fixtures/fixtureDrawObstacle";
@@ -35,4 +35,4 @@ export function createCrowdBarrierArchetype(
     },
   });
 }
-type Dimension = AutoMovieArchetypeObstacle.Dimension;
+type Dimension = ObstacleDimension;

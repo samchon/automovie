@@ -1,10 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
+import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
+import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureTypes";
 import { createLampPostArchetype } from "../../../internal/street-fixtures/createLampPostArchetype";
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
 /** Declares a lamp post with a luminaire on its top. */
 export namespace AutoMovieArchetypeLampPost {
@@ -26,7 +30,7 @@ export namespace AutoMovieArchetypeLampPost {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLampPost.Affordance,
-    AutoMovieArchetypeStreetFixture.Dimension
+    StreetFixtureDimension
   > {
     return createLampPostArchetype(params, seed);
   }
@@ -47,9 +51,9 @@ export namespace AutoMovieArchetypeLampPost {
   export type Colored = "post" | "luminaire";
 
   /**
-   * The dimensions, as `AutoMovieArchetypeStreetFixture.Dimension` explains
-   * them. Those an author leaves out are one maker's pole and another's
-   * luminaire, which nobody states to be sold together.
+   * The dimensions, metres and kilograms. Those an author leaves out are one
+   * maker's pole and another's luminaire, which nobody states to be sold
+   * together.
    */
   export type Dimension =
     | "base"
@@ -60,6 +64,14 @@ export namespace AutoMovieArchetypeLampPost {
     | "height"
     | "mass"
     | "top";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STREET_FIXTURE_UNITS;
+
+  /** The published figures of a lamp post. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    STREET_FIXTURE_BANDS.lampPost;
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

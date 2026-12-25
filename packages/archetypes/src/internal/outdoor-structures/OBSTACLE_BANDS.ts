@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import type { ObstacleDimension, ObstacleKind } from "../mounted-fixtures/ObstacleTypes";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";
@@ -12,14 +12,14 @@ import { OBSTACLE_JERSEY } from "./OBSTACLE_JERSEY";
 import { OBSTACLE_SANDBAG } from "./OBSTACLE_SANDBAG";
 
 /**
- * The band of each free dimension of AutoMovieArchetypeObstacle, by kind.
+ * The band of each free obstacle dimension, by kind.
  */
 export const OBSTACLE_BANDS: Readonly<
   Record<
-    AutoMovieArchetypeObstacle.Kind,
+    ObstacleKind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeObstacle.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>
+        Record<ObstacleDimension, IAutoMovieModelBand | IAutoMovieModelValue>
       >
     >
   >

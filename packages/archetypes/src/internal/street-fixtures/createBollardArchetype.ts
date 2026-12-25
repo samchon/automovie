@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureTypes";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
@@ -11,7 +11,7 @@ import { declareBollard } from "./declareBollard";
 
 /** Declare a steel pipe bollard. */
 export function createBollardArchetype(
-  params: Omit<AutoMovieArchetypeStreetFixture.IKindParams<"bollard">, "kind">,
+  params: AutoMovieArchetypeBollard.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBollard.Affordance, Dimension> {
   return declareBollard(
@@ -32,7 +32,7 @@ export function createBollardArchetype(
     params,
   );
 }
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+type Dimension = StreetFixtureDimension;
 
 /** What a read bollard fixes and a measured one states. */
 const READ: readonly Dimension[] = ["diameter", "mass"];

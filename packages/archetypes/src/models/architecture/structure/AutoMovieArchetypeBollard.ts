@@ -1,12 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
+import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
+import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
+import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureTypes";
 import { createBollardArchetype } from "../../../internal/street-fixtures/createBollardArchetype";
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
 /** Declares a steel bollard on the ground. */
 export namespace AutoMovieArchetypeBollard {
@@ -28,7 +33,7 @@ export namespace AutoMovieArchetypeBollard {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBollard.Affordance,
-    AutoMovieArchetypeStreetFixture.Dimension
+    StreetFixtureDimension
   > {
     return createBollardArchetype(params, seed);
   }
@@ -69,6 +74,19 @@ export namespace AutoMovieArchetypeBollard {
    * records kilograms.
    */
   export type Dimension = "diameter" | "height" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STREET_FIXTURE_UNITS;
+
+  /** The read pipe bollards with the figures each fixes. */
+  export const MODELS: Readonly<
+    Record<Model, IAutoMovieModelOption<StreetFixtureDimension>>
+  > = STREET_FIXTURE_MODELS.bollard;
+
+  /** The published figures of a pipe bollard. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    STREET_FIXTURE_BANDS.bollard;
 
   /** The parts whose color an author may choose: the pipe. */
   export type Colored = "shaft";

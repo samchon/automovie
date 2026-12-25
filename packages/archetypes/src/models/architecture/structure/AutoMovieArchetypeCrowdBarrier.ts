@@ -1,10 +1,12 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleTypes";
+import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { createCrowdBarrierArchetype } from "../../../internal/street-fixtures/createCrowdBarrierArchetype";
-import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
 /** Declares a steel crowd barrier with feet and pickets. */
 export namespace AutoMovieArchetypeCrowdBarrier {
@@ -25,7 +27,7 @@ export namespace AutoMovieArchetypeCrowdBarrier {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCrowdBarrier.Affordance,
-    AutoMovieArchetypeObstacle.Dimension
+    ObstacleDimension
   > {
     return createCrowdBarrierArchetype(params, seed);
   }
@@ -41,6 +43,10 @@ export namespace AutoMovieArchetypeCrowdBarrier {
 
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension = "height" | "length" | "mass" | "spacing" | "tube" | "foot" | "bottomRail" | "picket";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    fixtureDrawObstacle;
 
   /** The parts whose color an author may choose: the tubes. */
   export type Colored = "frame";

@@ -1,11 +1,13 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleTypes";
 import { createRopeStanchionsArchetype } from "../../../internal/mounted-fixtures/createRopeStanchionsArchetype";
-import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
+import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 
 /** Declares two standing posts with a rope between them. */
 export namespace AutoMovieArchetypeRopeStanchions {
@@ -28,7 +30,7 @@ export namespace AutoMovieArchetypeRopeStanchions {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRopeStanchions.Affordance,
-    AutoMovieArchetypeObstacle.Dimension
+    ObstacleDimension
   > {
     return createRopeStanchionsArchetype(params, seed);
   }
@@ -72,6 +74,10 @@ export namespace AutoMovieArchetypeRopeStanchions {
     | "post"
     | "ropeDiameter"
     | "sag";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    fixtureDrawObstacle;
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

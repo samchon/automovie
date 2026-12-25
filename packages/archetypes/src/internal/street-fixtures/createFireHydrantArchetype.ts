@@ -1,7 +1,7 @@
 import type { IAutoMovieModelConstraint, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureTypes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { pickSizes } from "../authored-measures/pickSizes";
@@ -12,7 +12,7 @@ import { declareFireHydrant } from "./declareFireHydrant";
 
 /** Declare a fire hydrant with the outlets it has, whose sizes alone it draws. */
 export function createFireHydrantArchetype(
-  params: Omit<AutoMovieArchetypeStreetFixture.IKindParams<"hydrant">, "kind">,
+  params: AutoMovieArchetypeFireHydrant.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFireHydrant.Affordance, Dimension> {
   const outlets: readonly AutoMovieArchetypeFireHydrant.Outlet[] =
@@ -54,7 +54,7 @@ export function createFireHydrantArchetype(
     params,
   );
 }
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+type Dimension = StreetFixtureDimension;
 
 /** The outlets of a hydrant whose author names none. */
 const OUTLETS: readonly AutoMovieArchetypeFireHydrant.Outlet[] = [

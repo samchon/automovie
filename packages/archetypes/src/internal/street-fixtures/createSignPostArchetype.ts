@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureTypes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -12,7 +12,7 @@ import { declareSignPost } from "./declareSignPost";
 
 /** Declare a sign on its post. */
 export function createSignPostArchetype(
-  params: Omit<AutoMovieArchetypeStreetFixture.IKindParams<"signPost">, "kind">,
+  params: AutoMovieArchetypeSignPost.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSignPost.Affordance, Dimension> {
   return declareSignPost(
@@ -39,4 +39,4 @@ export function createSignPostArchetype(
     params,
   );
 }
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+type Dimension = StreetFixtureDimension;

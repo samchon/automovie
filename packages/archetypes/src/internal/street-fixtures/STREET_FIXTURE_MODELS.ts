@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension, StreetFixtureKind } from "./StreetFixtureTypes";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 const measured = {
@@ -82,11 +82,11 @@ export const STREET_FIXTURE_MODELS = {
 } satisfies Readonly<
   Partial<
     Record<
-      AutoMovieArchetypeStreetFixture.Kind,
+      StreetFixtureKind,
       Readonly<
         Record<
           string,
-          IAutoMovieModelOption<AutoMovieArchetypeStreetFixture.Dimension>
+          IAutoMovieModelOption<StreetFixtureDimension>
         >
       >
     >

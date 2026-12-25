@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleTypes";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
 import { fixtureDrawObstacle } from "../mounted-fixtures/fixtureDrawObstacle";
@@ -57,4 +57,4 @@ export function createJerseyBarrierArchetype(
     },
   });
 }
-type Dimension = AutoMovieArchetypeObstacle.Dimension;
+type Dimension = ObstacleDimension;

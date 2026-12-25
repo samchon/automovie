@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureTypes";
 import { touching } from "../contact-surfaces/touching";
 import { STREET_COLORS } from "./STREET_COLORS";
 
 /** One upright steel pipe. */
 export function declareBollard(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
+  draw: IAutoMovieModelDraw<StreetFixtureDimension>,
   params: {
     location?: IAutoMovieCompilerLocation;
     id?: string;
@@ -19,7 +19,7 @@ export function declareBollard(
   },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBollard.Affordance,
-  AutoMovieArchetypeStreetFixture.Dimension
+  StreetFixtureDimension
 > {
   const height = { dimension: "height" } as const;
   const diameter = { dimension: "diameter" } as const;

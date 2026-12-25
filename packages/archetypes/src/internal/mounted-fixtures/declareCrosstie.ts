@@ -4,17 +4,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import type { ObstacleDimension } from "./ObstacleTypes";
 import { touching } from "../contact-surfaces/touching";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /** A sawn timber lying across the approach, stepped on or over. */
 export function declareCrosstie(
   params: AutoMovieArchetypeCrosstie.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension>,
+  draw: IAutoMovieModelDraw<ObstacleDimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCrosstie.Affordance,
-  AutoMovieArchetypeObstacle.Dimension
+  ObstacleDimension
 > {
   const length = { dimension: "length" } as const;
   const height = { dimension: "height" } as const;

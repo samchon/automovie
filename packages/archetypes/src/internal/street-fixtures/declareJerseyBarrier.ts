@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleTypes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -17,10 +17,10 @@ import { STREET_COLORS } from "./STREET_COLORS";
  */
 export function declareJerseyBarrier(
   params: AutoMovieArchetypeJerseyBarrier.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension>,
+  draw: IAutoMovieModelDraw<ObstacleDimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeJerseyBarrier.Affordance,
-  AutoMovieArchetypeObstacle.Dimension
+  ObstacleDimension
 > {
   const length = { dimension: "length" } as const;
   const height = { dimension: "height" } as const;
@@ -37,11 +37,11 @@ export function declareJerseyBarrier(
   const head = (
     x: "min" | "max",
     z: "min" | "max",
-  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeObstacle.Dimension> => ({
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, ObstacleDimension> => ({
     ...foot(x, z),
     offset: {
       y: lowerFace,
-      z: scaled(z === "max" ? -1 : 1, quantity<AutoMovieArchetypeObstacle.Dimension>("lowerRun")),
+      z: scaled(z === "max" ? -1 : 1, quantity<ObstacleDimension>("lowerRun")),
     },
   });
   // Half the top's depth, from the barrier's middle to each top edge.
@@ -53,7 +53,7 @@ export function declareJerseyBarrier(
   const crown = (
     x: "min" | "max",
     side: 1 | -1,
-  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeObstacle.Dimension> => ({
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, ObstacleDimension> => ({
     part: "curb",
     align: { x, y: "min" },
     offset: { y: height, z: edge(side) },

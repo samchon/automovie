@@ -28,7 +28,6 @@ const MODEL_BANDED: Readonly<Record<string, readonly string[]>> = {
   "AutoMovieArchetypeBall/bowling": ["circumference"],
   "AutoMovieArchetypeBall/lacrosse": ["diameter"],
   "AutoMovieArchetypeBow/longbow": ["brace"],
-  "AutoMovieArchetypeObstacle/sandbag": ["width"],
 };
 
 /** Collect every dimension declared by the active kind's draw tree. */
