@@ -151,7 +151,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
     bar: number;
   }
 
-  /** The build of a monitor whose author states none; all of it is authored. */
+  /** The build of a monitor whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = MONITOR_BUILD;
 
   /**
@@ -179,7 +179,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     MONITOR_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { single: {}, dualStand: {} };
@@ -203,7 +203,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
     mass: 5,
   } as const;
 
-  /** One authored layout of each kind; not measured. */
+  /** One layout of each kind; its sizes are estimates. */
   export const REFERENCE = {
     single: layout,
     dualStand: {

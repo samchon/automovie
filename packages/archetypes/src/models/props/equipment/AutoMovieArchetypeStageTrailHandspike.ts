@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
     bar: number;
   }
 
-  /** The authored build of an implement whose author states none. */
+  /** The build of an implement whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = STAGE_TRAIL_HANDSPIKE_BUILD;
 
   /** What has a color of its own: the `lever` with its foot, and the `iron` of stop, strap and ring. */

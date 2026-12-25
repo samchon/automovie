@@ -138,7 +138,7 @@ export namespace AutoMovieArchetypeNecklace {
   /** The authored clasp of a chain. */
   export const CLASP: Readonly<IClasp> = NECKLACE_CLASP;
 
-  /** The authored sizes each kind takes where its author states none. */
+  /** The estimated sizes each kind takes where its author states none. */
   export const SIZES: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = NECKLACE_SIZES;

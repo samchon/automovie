@@ -37,8 +37,8 @@ export namespace AutoMovieArchetypeWheelService {
   export type Dimension = "mass" | keyof ISizes;
 
   /**
-   * One authored set of matching sizes; no product was measured. The clamping
-   * flange of the fastener covers the wheel's bore.
+   * One set of matching sizes, estimates that an author can state over. The
+   * clamping flange of the fastener covers the wheel's bore.
    */
   export const REFERENCE: Readonly<ISizes> = WHEEL_SERVICE_SIZE;
 

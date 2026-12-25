@@ -116,12 +116,12 @@ export namespace AutoMovieArchetypeWateringCan {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WATERING_CAN_UNITS;
 
-  /** No dimension has a measured range; every value is authored. */
+  /** No dimension has a measured range; the author states every value. */
   export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> = {};
 
   /**
-   * One authored can for display and for callers without a measured specimen.
-   * Pass it, or your own, to {@link create}.
+   * One can for display and for callers without a measured specimen. Its sizes
+   * are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: Readonly<Record<AuthoredDimension, number>> =
     WATERING_CAN_REFERENCE;

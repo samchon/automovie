@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypeLure {
 
   /**
    * The dimensions fixed by the author, and an optional scene id. Lip, hook and
-   * wire left out are authored shares of the body.
+   * wire left out are estimated shares of the body.
    */
   export interface IParams
     extends

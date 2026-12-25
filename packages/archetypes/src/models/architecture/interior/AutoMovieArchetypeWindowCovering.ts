@@ -197,7 +197,7 @@ export namespace AutoMovieArchetypeWindowCovering {
     blinds: Readonly<Record<BlindsColored, string>>;
   }> = WINDOW_COVERING_COLORS;
 
-  /** Authored layout of a curtain's rod. */
+  /** Measurements of a curtain's rod. */
   export interface ICurtainParams extends Record<CurtainDimension, number> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
@@ -270,7 +270,7 @@ export namespace AutoMovieArchetypeWindowCovering {
     id?: string;
   }
 
-  /** Authored layout of a venetian blind. */
+  /** Measurements of a venetian blind. */
   export interface IBlindsParams extends Record<BlindsDimension, number> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
@@ -312,10 +312,10 @@ export namespace AutoMovieArchetypeWindowCovering {
     tassel: readonly { readonly at: number; readonly width: number }[];
   }
 
-  /** The authored build of a blind whose author states none. */
+  /** The build of a blind whose author states none; the sizes are estimates. */
   export const BLINDS_BUILD: Readonly<IBlindsBuild> = BLINDS;
 
-  /** Source location, required kind and the authored layout of that kind. */
+  /** Source location, required kind and the measurements of that kind. */
   export type IParams = ICurtainParams | ICurtainPanelParams | IBlindsParams;
 
   /**
@@ -344,9 +344,9 @@ export namespace AutoMovieArchetypeWindowCovering {
   }> = WINDOW_COVERING_BANDS;
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. The cloth is as wide as
-   * the closed rod's hooks stand apart. Pass it, or your own, to
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. The cloth
+   * is as wide as the closed rod's hooks stand apart. Pass it, or your own, to
    * {@link create}.
    */
   export const REFERENCE: Readonly<{

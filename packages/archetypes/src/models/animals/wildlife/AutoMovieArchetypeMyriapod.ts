@@ -19,9 +19,9 @@ export namespace AutoMovieArchetypeMyriapod {
    * legs.
    *
    * The front of the first segment stands over the origin and the body runs
-   * along `-Z`, so a path leads it by the head. Every size beside the length
-   * is an authored share of one segment. `build` states the shares and the
-   * number of segments, twelve when absent; a real centipede has more.
+   * along `-Z`, so a path leads it by the head. Every size beside the length is
+   * an estimated share of one segment. `build` states the shares and the number
+   * of segments, twelve when absent; a real centipede has more.
    *
    * @param params Source location, optional scene ID, the measurements and what
    *   the animal is made of.
@@ -135,7 +135,7 @@ export namespace AutoMovieArchetypeMyriapod {
     feelerJoints: IJointedBuild.ILimb["joints"];
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = MYRIAPOD_BUILD;
 
   /** The authored colors of the centipede whose author states none. */

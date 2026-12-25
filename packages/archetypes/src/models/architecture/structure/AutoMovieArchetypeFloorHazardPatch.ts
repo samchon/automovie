@@ -188,7 +188,7 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
     y: number;
   }
 
-  /** The stock cap, bar and warning: all of it is authored. */
+  /** The stock cap, bar and warning. The sizes are estimates that an author can state over. */
   export const SIGN_BUILD: Readonly<ISignBuild> = WET_FLOOR_SIGN_BUILD;
 
   /**
@@ -212,7 +212,7 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
   > = { puddle: {}, wetFloorPatch: {}, wetFloorSign: {} };
 
   /**
-   * One authored layout of each kind, not measured from any.
+   * One layout of each kind; its sizes are estimates.
    *
    * The friction of both waters is rubber's on wet concrete.
    */

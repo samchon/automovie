@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeFrog {
    * folded in three bones beside it and forelegs in two.
    *
    * The frog faces `+Z` with its feet on the floor at height zero. The root
-   * link is the trunk, whose centre stands 0.32 of the length above the
-   * floor. Every other size is an authored share of the length that `build` may
+   * link is the trunk, whose centre stands 0.32 of the length above the floor.
+   * Every other size is an estimated share of the length that `build` may
    * change.
    *
    * @param params Source location, optional scene ID, the measurements and what
@@ -89,7 +89,10 @@ export namespace AutoMovieArchetypeFrog {
    */
   export type IBuild = IJointedBuild<Colored>;
 
-  /** One authored build, with the source of its joints' freedoms. */
+  /**
+   * The build where the author states none, with the source of its joints'
+   * freedoms; its sizes are estimates.
+   */
   export const BUILD: Readonly<IBuild> = FROG_BUILD;
 
   /** The authored colors of the frog whose author states none. */
@@ -99,7 +102,7 @@ export namespace AutoMovieArchetypeFrog {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FROG_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     FROG_REFERENCE;
 }

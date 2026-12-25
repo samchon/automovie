@@ -144,7 +144,7 @@ export namespace AutoMovieArchetypeTurnstile {
     swing: number;
   }
 
-  /** The authored build of a gate whose author states none. */
+  /** The build of a gate whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = TURNSTILE_BUILD;
 
   /**
@@ -196,7 +196,7 @@ export namespace AutoMovieArchetypeTurnstile {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { tripod: {}, flap: {} };
 
-  /** One authored layout of each kind, not measured from any product. */
+  /** One layout of each kind; its sizes are estimates. */
   export const REFERENCE: {
     readonly [K in Kind]: IReference<K>;
   } = TURNSTILE_REFERENCE;

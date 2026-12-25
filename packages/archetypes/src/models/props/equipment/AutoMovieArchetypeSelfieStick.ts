@@ -79,7 +79,7 @@ export namespace AutoMovieArchetypeSelfieStick {
     | "mass";
 
   /**
-   * Lesser sizes in metres, each an authored share of a main one while the
+   * Lesser sizes in metres, each an estimated share of a main one while the
    * author states none.
    *
    * - `tubeWall`, `tubePlay`: the wall of each tube and the gap to the one round
@@ -140,12 +140,12 @@ export namespace AutoMovieArchetypeSelfieStick {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SELFIE_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored stick, about 0.2 m closed and 1 m drawn; not measured. */
+  /** One stick, about 0.2 m closed and 1 m drawn; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<MainDimension, number>> = {
     gripLength: 0.11,
     gripDiameter: 0.032,

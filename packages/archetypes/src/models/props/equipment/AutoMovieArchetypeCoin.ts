@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeCoin {
     height: number;
   }
 
-  /** The build of a coin whose author states none; all of it is authored. */
+  /** The build of a coin whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = COIN_BUILD;
 
   /**
@@ -86,12 +86,12 @@ export namespace AutoMovieArchetypeCoin {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     COIN_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored coin in metres and kilograms; not measured. */
+  /** One coin in metres and kilograms; its sizes are estimates. */
   export const REFERENCE = {
     diameter: 0.024,
     thickness: 0.002,

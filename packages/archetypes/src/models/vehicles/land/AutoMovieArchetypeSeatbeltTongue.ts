@@ -108,8 +108,8 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
     SEATBELT_TONGUE_UNITS;
 
   /**
-   * One authored tongue whose blade fits the buckles of
-   * `AutoMovieArchetypeCar`. No tongue was measured.
+   * One tongue whose blade fits the buckles of `AutoMovieArchetypeCar`. Its
+   * sizes are estimates.
    */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     SEATBELT_TONGUE_REFERENCE;

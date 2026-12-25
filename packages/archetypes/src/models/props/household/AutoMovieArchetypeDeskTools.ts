@@ -146,29 +146,29 @@ export namespace AutoMovieArchetypeDeskTools {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DESK_TOOLS_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { stapler: {}, rubberStamp: {}, inkPad: {}, fileFolder: {} };
 
-  /** One authored layout of each kind. */
+  /** One layout of each kind. */
   export interface IReference {
-    /** One authored stapler. */
+    /** One stapler. */
     readonly stapler: Readonly<Record<StaplerDimension, number>>;
 
-    /** One authored stamp. */
+    /** One stamp. */
     readonly rubberStamp: Readonly<Record<StampDimension, number>>;
 
-    /** One authored ink pad. */
+    /** One ink pad. */
     readonly inkPad: Readonly<Record<InkPadDimension, number>>;
 
-    /** One authored folder. */
+    /** One folder. */
     readonly fileFolder: Readonly<Record<FolderDimension, number>>;
   }
 
   /**
-   * One authored layout for each, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = DESK_TOOLS_REFERENCE;
 
@@ -263,7 +263,7 @@ export namespace AutoMovieArchetypeDeskTools {
     inkPad: IInkPadBuild;
   }
 
-  /** The builds of tools whose author states none; all of it is authored. */
+  /** The builds of tools whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = DESK_TOOLS_BUILDS;
 
   /**

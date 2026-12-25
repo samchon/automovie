@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeSwimFin {
   /** Every dimension of a fin. */
   export type Dimension = BladeDimension | ShapeDimension;
 
-  /** The sizes in metres that an authored reference fills where none is stated. */
+  /** The sizes in metres that an estimate fills where none is stated. */
   export type IReference = Readonly<
     Record<
       | "bladeThickness"

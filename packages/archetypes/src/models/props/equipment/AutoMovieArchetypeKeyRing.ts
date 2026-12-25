@@ -40,12 +40,13 @@ export namespace AutoMovieArchetypeKeyRing {
     | `key${number}Blade`;
 
   /**
-   * What the author measures, and sizes that follow by authored shares where they
-   * are left out, metres. Of a key: the bow's length along the key (`bowLength`),
-   * its round corners (`cornerRadius`), its hole (`holeDiameter`), the metal
-   * between the hole and the bow's end (`holeSetback`), the blade's width
-   * (`bladeWidth`) and how far it runs into the bow (`bladeRoot`). `play` is the
-   * room between a key and the wire it hangs on.
+   * What the author measures, and sizes that follow by estimated shares where
+   * they are left out, metres. Of a key: the bow's length along the key
+   * (`bowLength`), its round corners (`cornerRadius`), its hole
+   * (`holeDiameter`), the metal between the hole and the bow's end
+   * (`holeSetback`), the blade's width (`bladeWidth`) and how far it runs into
+   * the bow (`bladeRoot`). `play` is the room between a key and the wire it
+   * hangs on.
    */
   export type Dimension =
     | AuthoredDimension
@@ -131,7 +132,7 @@ export namespace AutoMovieArchetypeKeyRing {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     KEY_RING_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};

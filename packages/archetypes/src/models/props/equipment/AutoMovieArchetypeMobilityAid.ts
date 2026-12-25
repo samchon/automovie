@@ -99,10 +99,10 @@ export namespace AutoMovieArchetypeMobilityAid {
   /**
    * The infusion stand's read construction, metres and kilograms: its castors'
    * and base legs' diameters, its outer tube's length, its inner tube's
-   * diameter, its regulating range, its four hooks and its weighted base's mass,
-   * Provita's I-PRE003 / I-PRE013; its five legs are counted in the catalogue's
-   * photographs of the stand (pp. 13 and 16), as its text states no count. The
-   * shapes of a castor and a hook are authored.
+   * diameter, its regulating range, its four hooks and its weighted base's
+   * mass, Provita's I-PRE003 / I-PRE013; its five legs are counted in the
+   * catalogue's photographs of the stand (pp. 13 and 16), as its text states no
+   * count. The shapes of a castor and a hook are estimates.
    */
   export const STAND: Readonly<IStand> = INFUSION_STAND;
 

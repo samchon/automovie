@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeLoad {
     hole: { width: number; height: number; drop: number };
   }
 
-  /** The stock crate: all of it is authored. */
+  /** The stock crate. The sizes are estimates that an author can state over. */
   export const CRATE_BUILD: Readonly<ICrateBuild> = LOAD_CRATE_BUILD;
 
   /** A filled sack, whose `mass` includes its contents. */

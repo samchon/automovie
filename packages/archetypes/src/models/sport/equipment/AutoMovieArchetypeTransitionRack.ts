@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeTransitionRack {
    * ends. Its origin is on the ground at the middle of the bay, the bar runs
    * along X and the bicycles stand along +Z and -Z of it. A bicycle racks by
    * its saddle nose on the bar's top (`bar`), the arrangement World Triathlon
-   * allows where the race racks by the saddle. The bar's height is authored so
+   * allows where the race racks by the saddle. The bar's height is set so that
    * the saddle rests on it with both wheels on the ground.
    *
    * @param params The bay's authored sizes and mass.

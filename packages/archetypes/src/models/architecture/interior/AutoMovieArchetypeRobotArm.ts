@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeRobotArm {
    *   far each axis turns to either side, degrees, as an arm's maker states it.
    * - `mass`: the whole arm, kilograms.
    *
-   * Those of {@link Lesser} follow an authored share where they are left out.
+   * Those of {@link Lesser} follow an estimated share where they are left out.
    */
   export type Dimension =
     | "shoulderHeight"
@@ -140,6 +140,6 @@ export namespace AutoMovieArchetypeRobotArm {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     ROBOT_ARM_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: IMeasures = ROBOT_ARM_REFERENCE;
 }

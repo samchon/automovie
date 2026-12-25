@@ -254,7 +254,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     out: number;
   }
 
-  /** The authored form of a match's head whose author states none. */
+  /** The form of a match's head whose author states none; the sizes are estimates. */
   export const HEAD: readonly IHeadStation[] = MATCH_HEAD;
 
   /** Source location, optional scene ID and deck measurements. */
@@ -412,8 +412,8 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     TABLETOP_SOCIAL_PROPS_UNITS;
 
   /**
-   * One authored layout for each prop. No product was measured for any.
-   * Pass it, or your own values, to {@link create}.
+   * One layout for each prop. Its sizes are estimates that an author can state
+   * over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     cardDeck: Readonly<Record<CardDeckDimension, number>> &

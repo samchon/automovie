@@ -96,13 +96,13 @@ export namespace AutoMovieArchetypeFryingPan {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FRYING_PAN_UNITS;
 
-  /** No dimension has a measured range; every value is authored. */
+  /** No dimension has a measured range; the author states every value. */
   export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> =
     FRYING_PAN_BANDS;
 
   /**
-   * One authored skillet layout for display and for callers without a measured
-   * pan. No product was measured for it. Pass it, or your own, to
+   * One skillet layout for display and for callers without a measured pan. Its
+   * sizes are estimates that an author can state over. Pass it, or your own, to
    * {@link create}.
    */
   export const REFERENCE: Readonly<Record<PrimaryDimension, number>> =
@@ -171,7 +171,7 @@ export namespace AutoMovieArchetypeFryingPan {
     hold?: number;
   }
 
-  /** The stock places: all of them are authored. */
+  /** The stock places. They are estimates that an author can state over. */
   export const BUILD: Readonly<IBuild> = FRYING_PAN_BUILD;
 
   /**

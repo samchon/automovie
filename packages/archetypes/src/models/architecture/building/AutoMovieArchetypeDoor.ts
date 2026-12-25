@@ -65,8 +65,8 @@ export namespace AutoMovieArchetypeDoor {
   /**
    * The energy of a blow that breaks a hinged leaf out of its frame, joules.
    *
-   * A ram's blow, measured on a softwood frame without reinforcement; no kick
-   * was measured.
+   * A ram's blow, measured on a softwood frame without reinforcement; no source
+   * for a kick was read.
    */
   export const BREAKING: number = DOOR_BUILD.breaking;
 
@@ -383,8 +383,8 @@ export namespace AutoMovieArchetypeDoor {
   }
 
   /**
-   * One authored choice of side and hardware for display: a lever door whose
-   * hinges are on the right. A sliding door reads only the side.
+   * One side and one kind of hardware for display: a lever door whose hinges
+   * are on the right. A sliding door reads only the side.
    */
   export const REFERENCE: Readonly<Pick<ILeverParams, "hinge" | "hardware">> = {
     hinge: "right",

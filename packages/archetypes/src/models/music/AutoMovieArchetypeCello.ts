@@ -441,10 +441,10 @@ export namespace AutoMovieArchetypeCello {
     wide: number;
   }
 
-  /** The build of a cello whose author states none; all of it is authored. */
+  /** The build of a cello whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = CELLO_BUILD;
 
-  /** The build of a bow whose author states none; all of it is authored. */
+  /** The build of a bow whose author states none; the sizes are estimates. */
   export const BOW_BUILD: Readonly<IBowBuild> = CELLO_BOW_BUILD;
 
   /**
@@ -497,15 +497,14 @@ export namespace AutoMovieArchetypeCello {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CELLO_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { cello: {}, bow: {} };
 
   /**
-   * One size of each kind, in metres and kilograms. The projection of 81 mm is a
-   * luthier's figure for a full-size cello; every other value is authored, not
-   * measured.
+   * One size of each kind, in metres and kilograms. The projection of 81 mm is
+   * a luthier's figure for a full-size cello; every other value is an estimate.
    *
    * @reference https://cello.org/cnc/tim35.htm
    */

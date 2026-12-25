@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeWallet {
     | "mass";
 
   /**
-   * Lesser sizes in metres, each an authored share of a main one while the
+   * Lesser sizes in metres, each an estimated share of a main one while the
    * author states none. What they leave of a leaf's thickness is the room for
    * banknotes.
    *
@@ -109,12 +109,12 @@ export namespace AutoMovieArchetypeWallet {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WALLET_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored wallet; not measured. */
+  /** One wallet; its sizes are estimates. */
   export const REFERENCE = {
     width: 0.11,
     height: 0.09,

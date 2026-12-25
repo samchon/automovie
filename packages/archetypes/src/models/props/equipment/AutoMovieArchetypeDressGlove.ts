@@ -134,21 +134,22 @@ export namespace AutoMovieArchetypeDressGlove {
     curl: readonly [number, number];
   }
 
-  /** The build of a glove whose author states none; all of it is authored. */
+  /** The build of a glove whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = DRESS_GLOVE_BUILD;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DRESS_GLOVE_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { leather: {}, knit: {}, medical: {} };
 
   /**
-   * One authored layout of each kind on the same hand, for display and for
-   * callers without a measured hand. No product was measured for it.
+   * One layout of each kind on the same hand, for display and for callers
+   * without a measured hand. Its sizes are estimates that an author can state
+   * over.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>

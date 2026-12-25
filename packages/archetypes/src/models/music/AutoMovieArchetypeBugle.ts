@@ -130,6 +130,6 @@ export namespace AutoMovieArchetypeBugle {
     cup: number;
   }
 
-  /** The authored build of a bugle whose author states none. */
+  /** The build of a bugle whose author states none; the sizes are estimates. */
   export const BUILD: IBuild = BUGLE_BUILD;
 }

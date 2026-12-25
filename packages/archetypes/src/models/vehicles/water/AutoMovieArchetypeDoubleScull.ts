@@ -25,8 +25,8 @@ export namespace AutoMovieArchetypeDoubleScull {
    * crosses over the right one.
    *
    * The hull's length and beam and a scull's length and weight are one read
-   * shell's and scull's until stated. Every other size is authored and may be
-   * stated too. A blade is a flat plate, and each rigger is two stays.
+   * shell's and scull's until stated. Every other size is an estimate and may
+   * be stated too. A blade is a flat plate, and each rigger is two stays.
    *
    * @param params Source location, optional scene ID and any size in metres,
    *   kilograms or degrees.
@@ -152,7 +152,7 @@ export namespace AutoMovieArchetypeDoubleScull {
     id?: string;
   }
 
-  /** The authored size of each part that neither read sheet publishes. */
+  /** The estimated size of each part that neither read sheet publishes. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     DOUBLE_SCULL_REFERENCE;
   /** Units of the dimensions. */
@@ -281,6 +281,9 @@ export namespace AutoMovieArchetypeDoubleScull {
   /** The authored colors of a double scull whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = DOUBLE_SCULL_COLORS;
 
-  /** The making of a double scull whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of a double scull whose author states none. The sizes are
+   * estimates that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = DOUBLE_SCULL_BUILD;
 }

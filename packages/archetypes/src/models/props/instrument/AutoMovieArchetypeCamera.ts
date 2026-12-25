@@ -160,7 +160,7 @@ export namespace AutoMovieArchetypeCamera {
     height: number;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = CAMERA_BUILD;
 
   /** What has a colour of its own. */

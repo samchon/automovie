@@ -144,7 +144,7 @@ export namespace AutoMovieArchetypeFish {
     sides: number;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = FISH_BUILD;
 
   /** The authored colors of the trout whose author states none. */

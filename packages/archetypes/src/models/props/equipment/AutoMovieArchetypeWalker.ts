@@ -190,7 +190,7 @@ export namespace AutoMovieArchetypeWalker {
     right: number;
   }
 
-  /** The frame's authored build. */
+  /** The frame's build; its sizes are estimates. */
   export const FRAME_BUILD: Readonly<IFrameBuild> = WALKER_FRAME_BUILD;
 
   /** What has a color of its own on the frame: its tubes, its grips and its wheels. */
@@ -218,7 +218,7 @@ export namespace AutoMovieArchetypeWalker {
   export const ROLLATOR_COLORS: Readonly<Record<RollatorColored, string>> =
     ROLLATOR_PAINT;
 
-  /** The rollator's settings; every dimension is authored. */
+  /** The rollator's settings; the author states every dimension. */
   export interface IRollatorParams extends Record<RollatorDimension, number> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
@@ -291,7 +291,7 @@ export namespace AutoMovieArchetypeWalker {
     stop: number;
   }
 
-  /** The rollator's authored build. */
+  /** The rollator's build; its sizes are estimates. */
   export const ROLLATOR_BUILD: Readonly<IRollatorBuild> = ROLLATOR_MADE;
 
   /** One rollator, in metres and kilograms. Its sizes are estimates. */

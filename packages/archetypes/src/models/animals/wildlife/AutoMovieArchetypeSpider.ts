@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeSpider {
    * legs whose knees stand above the back.
    *
    * The origin lies on the floor under the joint of the two bodies, and the
-   * spider faces `+Z`. Every other size is an authored share of the body's
+   * spider faces `+Z`. Every other size is an estimated share of the body's
    * length that `build` may change, down to the number of legs.
    *
    * @param params Source location, optional scene ID, the measurements and what
@@ -90,7 +90,7 @@ export namespace AutoMovieArchetypeSpider {
    */
   export type IBuild = IJointedBuild<Colored>;
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = SPIDER_BUILD;
 
   /** The authored colors of the spider whose author states none. */
@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeSpider {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SPIDER_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     SPIDER_REFERENCE;
 }

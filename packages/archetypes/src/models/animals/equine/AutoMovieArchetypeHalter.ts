@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeHalter {
     mass: number;
   }
 
-  /** The stock sizes: all of it is authored. */
+  /** The stock sizes. They are estimates that an author can state over. */
   export const BUILD: Readonly<IBuild> = EQUINE_HALTER_BUILD;
 
   /** The parts that have a color of their own: all straps, and the crown's buckle. */

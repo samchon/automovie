@@ -109,7 +109,7 @@ export namespace AutoMovieArchetypeHandcuffs {
     | "boxHeight"
     | "boxWidth";
 
-  /** The sizes that an authored reference fills where none is stated. */
+  /** The sizes that an estimate fills where none is stated. */
   export type IReference = Readonly<
     Record<"play" | "opening" | "tightening", number>
   >;

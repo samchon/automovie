@@ -72,8 +72,9 @@ export namespace AutoMovieArchetypeHandgun {
     HANDGUN_AMMUNITION;
 
   /**
-   * The build's measures where the author gives none. The travel of a revolver's
-   * hammer is Colt's; all the rest is authored, as guns differ in each.
+   * The build's measures where the author gives none. The travel of a
+   * revolver's hammer is Colt's; all the rest is an estimate, as guns differ in
+   * each.
    */
   export const BUILD: Readonly<IBuild> = HANDGUN_ACTIONS_SIZES;
 

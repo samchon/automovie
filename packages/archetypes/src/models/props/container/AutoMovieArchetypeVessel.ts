@@ -277,7 +277,7 @@ export namespace AutoMovieArchetypeVessel {
     vase: IWellBuild;
   }
 
-  /** The builds of vessels whose author states none; all of it is authored. */
+  /** The builds of vessels whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = VESSEL_BUILDS;
 
   /** Outside rim span and rim height in metres. Empty model mass uses kilograms. */

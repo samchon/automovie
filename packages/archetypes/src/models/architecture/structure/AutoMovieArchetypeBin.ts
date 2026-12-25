@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeBin {
    * (`AutoMovieArchetypeFriction`).
    *
    * @param params The kind, the model if the author fixes it, and the
-   *   construction sizes that no sheet gives, authored when absent.
+   *   construction sizes that no sheet gives, estimated when absent.
    * @param seed The seed that draws the model when it is not given. Without a
    *   seed, an omitted model is reported.
    * @returns The container.
@@ -94,12 +94,13 @@ export namespace AutoMovieArchetypeBin {
 
   /**
    * The dimensions, metres unless stated. Each model gives `width`, `depth` and
-   * `height`, a wheeled bin's body's or a dumpster's length across the front over
-   * its fork pockets, depth at the lid and height at the front; `top`, a wheeled bin's height with
-   * its lid or a dumpster's height at the back; `overallDepth`, a wheeled bin's
-   * depth with its handle; `baseDepth`, a dumpster's depth at the base;
-   * `handle`, a wheeled bin's handle width; `wheel`, its wheels' diameter; and
-   * `mass`, kilograms. The construction sizes are authored.
+   * `height`, a wheeled bin's body's or a dumpster's length across the front
+   * over its fork pockets, depth at the lid and height at the front; `top`, a
+   * wheeled bin's height with its lid or a dumpster's height at the back;
+   * `overallDepth`, a wheeled bin's depth with its handle; `baseDepth`, a
+   * dumpster's depth at the base; `handle`, a wheeled bin's handle width;
+   * `wheel`, its wheels' diameter; and `mass`, kilograms. The construction
+   * sizes are estimates.
    */
   export type Dimension =
     | "width"

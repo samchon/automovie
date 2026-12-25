@@ -236,7 +236,10 @@ export namespace AutoMovieArchetypePram {
     head: number;
   }
 
-  /** The build of a pram whose author states none. All of it is authored. */
+  /**
+   * The build of a pram whose author states none. The sizes are estimates that
+   * an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = PRAM_BUILD;
 
   /** The hood's figures. */

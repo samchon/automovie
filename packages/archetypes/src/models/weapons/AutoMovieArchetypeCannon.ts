@@ -492,7 +492,7 @@ export namespace AutoMovieArchetypeCannon {
     radii: { pin: number; arm: number; tiller: number };
   }
 
-  /** The stock builds: all of them are authored but the 6-pdr's measures. */
+  /** The stock builds: all of them are estimates but the 6-pdr's measures. */
   export const BUILDS: Readonly<{ [K in Kind]: Readonly<IKindBuilds[K]> }> = {
     fieldGun: FIELD_GUN_SHARES,
     navalGun: CANNON_PIECES_SIZES,

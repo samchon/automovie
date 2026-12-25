@@ -226,7 +226,7 @@ export namespace AutoMovieArchetypeRitualProps {
     incenseBurner: IBurnerBuild;
   }
 
-  /** The builds of props whose author states none; all of it is authored. */
+  /** The builds of props whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = RITUAL_PROPS_BUILDS;
 
   /** Source location, optional scene ID and cushion measurements. */
@@ -327,14 +327,14 @@ export namespace AutoMovieArchetypeRitualProps {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     RITUAL_PROPS_UNITS;
 
-  /** No kind has a sourced range; every measurement is authored. */
+  /** No kind has a sourced range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = RITUAL_PROPS_BANDS;
 
   /**
-   * One authored layout for each prop. No product was measured for any.
-   * Pass it, or your own values, to {@link create}.
+   * One layout for each prop. Its sizes are estimates that an author can state
+   * over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     meditationCushion: Readonly<Record<MeditationCushionDimension, number>>;

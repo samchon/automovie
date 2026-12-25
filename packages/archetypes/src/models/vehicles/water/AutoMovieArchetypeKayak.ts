@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeKayak {
    * paddler's leg. The kayak has no rudder.
    *
    * The hull, the cockpit and the mass are the Pungo 120's until stated. Every
-   * other size is authored and may be stated too.
+   * other size is an estimate and may be stated too.
    *
    * @param params Source location, optional scene ID and any size, in metres,
    *   kilograms or degrees as listed in {@link UNITS}.
@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeKayak {
     /** Scene subject ID. Defaults to `kayak`. */
     id?: string;
   }
-  /** The authored size of each part whose maker publishes none. */
+  /** The estimated size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     KAYAK_REFERENCE;
   /** Units of the dimensions. */
@@ -229,6 +229,9 @@ export namespace AutoMovieArchetypeKayak {
   /** The authored colors of a kayak whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = KAYAK_COLORS;
 
-  /** The making of a kayak whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of a kayak whose author states none. The sizes are estimates
+   * that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = KAYAK_BUILD;
 }

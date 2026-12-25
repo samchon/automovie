@@ -128,7 +128,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     RETAIL_CHECKOUT_UNITS;
 
-  /** Authored layout of a barcode scanner. */
+  /** Measurements of a barcode scanner. */
   export interface IBarcodeScannerParams extends Record<
     BarcodeScannerDimension,
     number
@@ -149,7 +149,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Authored layout of a checkout counter. */
+  /** Measurements of a checkout counter. */
   export interface ICheckoutCounterParams extends Record<
     CheckoutCounterDimension,
     number
@@ -170,7 +170,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Source location, required kind and the authored layout of that kind. */
+  /** Source location, required kind and the measurements of that kind. */
   export type IParams = IBarcodeScannerParams | ICheckoutCounterParams;
 
   /**
@@ -198,9 +198,9 @@ export namespace AutoMovieArchetypeRetailCheckout {
   }> = RETAIL_CHECKOUT_BANDS;
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
-   * {@link create}.
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. Pass it, or
+   * your own, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     barcodeScanner: Readonly<Record<BarcodeScannerDimension | "mass", number>>;

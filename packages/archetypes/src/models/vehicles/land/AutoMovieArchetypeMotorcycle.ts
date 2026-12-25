@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    * - `forkBack`: the handlebar behind the front axle.
    * - `pegRadius`: a motorcycle's foot pegs.
    *
-   * The rest have an authored value when absent:
+   * The rest have an estimated value when absent:
    *
    * - `bodyWidth`: across the body, 0.3.
    * - `tyreGap`: from either tyre to the body and to the legs beside it, 0.02.
@@ -320,7 +320,10 @@ export namespace AutoMovieArchetypeMotorcycle {
     beam: IVehicleBeam;
   }
 
-  /** The build of a machine whose author states none. All of it is authored. */
+  /**
+   * The build of a machine whose author states none. The sizes are estimates
+   * that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = MOTORCYCLE_BUILD;
 
   /** Installation measurements in metres alongside the maker's catalogue. */

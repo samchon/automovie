@@ -46,8 +46,9 @@ export namespace AutoMovieArchetypeSculptingStand {
   /**
    * The measurements, metres except `mass` in kilograms: `height` of the disc's
    * top above the floor, the disc's, the column's and the base's sizes, the
-   * `rimLength` of the disc's edge that the turning fingers take, and the `mass`
-   * of the whole stand. Left out, `rimLength` is an authored share of the disc.
+   * `rimLength` of the disc's edge that the turning fingers take, and the
+   * `mass` of the whole stand. Left out, `rimLength` is an estimated share of
+   * the disc.
    */
   export type Dimension =
     | "height"
@@ -88,8 +89,8 @@ export namespace AutoMovieArchetypeSculptingStand {
     SCULPTING_STAND_UNITS;
 
   /**
-   * One authored layout to work at standing. No stand was measured. Pass it, or
-   * your own values, to {@link create}.
+   * One layout to work at standing. Its sizes are estimates that an author can
+   * state over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: IMeasures = SCULPTING_STAND_REFERENCE;
 }

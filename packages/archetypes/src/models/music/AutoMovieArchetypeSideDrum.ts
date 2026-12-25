@@ -128,7 +128,7 @@ export namespace AutoMovieArchetypeSideDrum {
     thick: number;
   }
 
-  /** The authored build of a drum whose author states none. */
+  /** The build of a drum whose author states none; the sizes are estimates. */
   export const BUILD: IBuild = SIDE_DRUM_BUILD;
 
   /**

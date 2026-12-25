@@ -80,10 +80,10 @@ export namespace AutoMovieArchetypeWoodStock {
     | "mass";
 
   /**
-   * Measurements of the sawhorse: `height` of the beam's top, its `length`, `width`
-   * and `beamDepth`, the `spread` between the feet of one pair and the legs'
-   * `legDiameter`. Those of {@link Lesser} follow an authored share where they
-   * are left out.
+   * Measurements of the sawhorse: `height` of the beam's top, its `length`,
+   * `width` and `beamDepth`, the `spread` between the feet of one pair and the
+   * legs' `legDiameter`. Those of {@link Lesser} follow an estimated share
+   * where they are left out.
    */
   export type SawhorseDimension =
     | "height"
@@ -155,8 +155,8 @@ export namespace AutoMovieArchetypeWoodStock {
     WOOD_STOCK_UNITS;
 
   /**
-   * One authored layout for each kind. Nothing was measured. Pass it, or your
-   * own values, to {@link create}.
+   * One layout for each kind. Its sizes are estimates that an author can state
+   * over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     board: Readonly<Record<BoardDimension, number>>;

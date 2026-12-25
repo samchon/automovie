@@ -148,7 +148,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BEVERAGE_SINGLE_USE_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { takeawayCup: {}, takeawayLid: {}, beverageCan: {} };
@@ -254,21 +254,21 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
   export const CAN_COLORS: Readonly<Record<CanColored, string>> =
     BEVERAGE_CAN_COLORS;
 
-  /** One authored layout of each kind; no product was measured for it. */
+  /** One layout of each kind; its sizes are estimates. */
   export interface IReference {
-    /** One authored layout of the cup. */
+    /** One layout of the cup. */
     readonly takeawayCup: Readonly<Record<CupDimension, number>>;
 
-    /** One authored layout of the cup's lid by itself. */
+    /** One layout of the cup's lid by itself. */
     readonly takeawayLid: Readonly<Record<LidDimension, number>>;
 
-    /** One authored layout of the can. */
+    /** One layout of the can. */
     readonly beverageCan: Readonly<Record<CanDimension, number>>;
   }
 
   /**
-   * One authored layout for each kind, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = BEVERAGE_SINGLE_USE_REFERENCE;
 

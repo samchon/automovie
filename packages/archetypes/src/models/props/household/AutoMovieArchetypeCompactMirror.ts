@@ -102,14 +102,14 @@ export namespace AutoMovieArchetypeCompactMirror {
     /** One layout of the compact. */
     readonly clamshellCompact: Readonly<Record<CompactDimension, number>>;
 
-    /** One authored layout of the hand mirror. */
+    /** One layout of the hand mirror. */
     readonly handMirror: Readonly<Record<HandMirrorDimension, number>>;
   }
 
   /**
    * One layout for each kind, for display and for callers without a measured
    * specimen. The compact's diameter and thickness are a maker's; every other
-   * figure is authored. Pass it, or your own, to {@link create}.
+   * figure is an estimate. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = COMPACT_MIRROR_REFERENCE;
 
@@ -166,7 +166,7 @@ export namespace AutoMovieArchetypeCompactMirror {
     glass: number;
   }
 
-  /** The builds of mirrors whose author states none; all of it is authored. */
+  /** The builds of mirrors whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<{
     clamshellCompact: IClamshellBuild;
     handMirror: IHandMirrorBuild;

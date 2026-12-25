@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeShield {
    * - `diameter`: across the board, metres.
    * - `mass`: kilograms.
    *
-   * And, metres, each with an authored value where the author is silent:
+   * And, metres, each with an estimated value where the author is silent:
    *
    * - `boardThickness`: the board from face to back.
    * - `binding`: a bound edge's strip, thick outward and proud of either face.

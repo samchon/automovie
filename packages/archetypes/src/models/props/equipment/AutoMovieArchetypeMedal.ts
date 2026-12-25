@@ -74,7 +74,7 @@ export namespace AutoMovieArchetypeMedal {
   /** Every dimension of a medal. */
   export type Dimension = MainDimension | ShapeDimension;
 
-  /** The sizes in metres that an authored reference fills where none is stated. */
+  /** The sizes in metres that an estimate fills where none is stated. */
   export type IReference = Readonly<Record<ShapeDimension, number>>;
 
   /** Units of the metric dimensions and the whole medal's mass. */

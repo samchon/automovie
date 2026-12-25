@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeCanoePaddle {
 
   /** The making of a canoe paddle whose author states none. */
   export const BUILD: Readonly<IBuild> = CANOE_PADDLE_BUILD;
-  /** The authored size of each part whose maker publishes none. */
+  /** The estimated size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     CANOE_PADDLE_REFERENCE;
   /** Each dimension's unit. */

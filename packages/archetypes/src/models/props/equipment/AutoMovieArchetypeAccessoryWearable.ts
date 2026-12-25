@@ -217,14 +217,14 @@ export namespace AutoMovieArchetypeAccessoryWearable {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     ACCESSORY_UNITS;
 
-  /** No form has a measured range; every value is authored. */
+  /** No form has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { belt: {}, fastenedBelt: {} };
 
   /**
-   * One authored layout of each form, for display and for callers without a
-   * measured belt. No product was measured for it.
+   * One layout of each form, for display and for callers without a measured
+   * belt. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: {
     readonly belt: Omit<IBeltParams, "kind" | "location" | "id">;

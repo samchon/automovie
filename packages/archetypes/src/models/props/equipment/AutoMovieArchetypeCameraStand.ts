@@ -129,7 +129,7 @@ export namespace AutoMovieArchetypeCameraStand {
     fold: number;
   }
 
-  /** The build of a stand whose author states none; all of it is authored. */
+  /** The build of a stand whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = CAMERA_STAND_BUILD;
 
   /**
@@ -164,7 +164,7 @@ export namespace AutoMovieArchetypeCameraStand {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CAMERA_STAND_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { tripod: {}, ringLightStand: {} };
@@ -190,7 +190,7 @@ export namespace AutoMovieArchetypeCameraStand {
     mass: 1.2,
   } as const;
 
-  /** One authored layout of each kind; not measured. */
+  /** One layout of each kind; its sizes are estimates. */
   export const REFERENCE = {
     tripod: layout,
     ringLightStand: {

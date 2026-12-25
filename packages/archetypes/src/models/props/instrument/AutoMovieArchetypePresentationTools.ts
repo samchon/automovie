@@ -162,14 +162,14 @@ export namespace AutoMovieArchetypePresentationTools {
   /** The authored colours, as `#rrggbb`. */
   export const COLORS: Readonly<Record<Colored, string>> = PRESENTATION_COLORS;
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = PRESENTATION_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PRESENTATION_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = {
@@ -179,7 +179,7 @@ export namespace AutoMovieArchetypePresentationTools {
     laserPointer: {},
   };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
+  /** One size of each kind, in metres and kilograms; an estimate. */
   export const REFERENCE = {
     whiteboardMarker: {
       length: 0.11,

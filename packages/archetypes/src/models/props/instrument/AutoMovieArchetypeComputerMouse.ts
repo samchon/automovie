@@ -168,7 +168,7 @@ export namespace AutoMovieArchetypeComputerMouse {
     slot: number;
   }
 
-  /** The build of a mouse whose author states none; all of it is authored. */
+  /** The build of a mouse whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = MOUSE_BUILD;
 
   /**
@@ -188,12 +188,12 @@ export namespace AutoMovieArchetypeComputerMouse {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     MOUSE_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { mouse: {}, mousepad: {} };
 
-  /** One authored layout of each kind, in metres and kilograms; not measured. */
+  /** One layout of each kind, in metres and kilograms; its sizes are estimates. */
   export const REFERENCE = {
     mouse: {
       width: 0.064,

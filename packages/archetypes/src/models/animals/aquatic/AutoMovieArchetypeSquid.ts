@@ -208,7 +208,7 @@ export namespace AutoMovieArchetypeSquid {
     tentacleSpread: number;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = SQUID_BUILD;
 
   /** The authored colors of the squid whose author states none. */
@@ -218,7 +218,7 @@ export namespace AutoMovieArchetypeSquid {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SQUID_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     SQUID_REFERENCE;
 }

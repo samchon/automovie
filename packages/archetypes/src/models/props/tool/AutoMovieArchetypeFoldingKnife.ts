@@ -141,7 +141,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
     mass: number;
   }
 
-  /** Sizes, metres, that follow the others by an authored share where absent. */
+  /** Sizes, metres, that follow the others by an estimated share where absent. */
   export interface IDetail {
     /** The blade from its spine to its edge; 0.7 of the handle's width. */
     bladeWidth: number;

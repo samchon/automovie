@@ -171,29 +171,29 @@ export namespace AutoMovieArchetypeBarHospitality {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BAR_HOSPITALITY_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { cocktailShaker: {}, shakerCap: {}, espressoMachine: {}, tamper: {} };
 
-  /** One authored layout of each kind. */
+  /** One layout of each kind. */
   export interface IReference {
-    /** One authored shaker. */
+    /** One shaker. */
     readonly cocktailShaker: Readonly<Record<ShakerDimension, number>>;
 
     /** The cap of that shaker. */
     readonly shakerCap: Readonly<Record<ShakerCapDimension, number>>;
 
-    /** One authored machine. */
+    /** One machine. */
     readonly espressoMachine: Readonly<Record<EspressoDimension, number>>;
 
-    /** One authored tamper. */
+    /** One tamper. */
     readonly tamper: Readonly<Record<TamperDimension, number>>;
   }
 
   /**
-   * One authored layout for each, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = BAR_HOSPITALITY_REFERENCE;
 
@@ -338,7 +338,7 @@ export namespace AutoMovieArchetypeBarHospitality {
     readonly tamper: Readonly<ITamperBuild>;
   }
 
-  /** The authored build that {@link create} takes where its author states none. */
+  /** The build that {@link create} takes where its author states none; the sizes are estimates. */
   export const BUILD: IBuild = BAR_HOSPITALITY_BUILD;
 
   /**

@@ -145,7 +145,7 @@ export namespace AutoMovieArchetypeWindInstrument {
    */
   export type IBuild = IWindBuild;
 
-  /** The authored build of each kind where the author states none. */
+  /** The build of each kind where the author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = WIND_BUILD;
 
   /**
@@ -202,12 +202,12 @@ export namespace AutoMovieArchetypeWindInstrument {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WIND_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { flute: {}, saxophone: {}, trumpet: {} };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
+  /** One size of each kind, in metres and kilograms; an estimate. */
   export const REFERENCE = {
     flute: {
       length: 0.66,

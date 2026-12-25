@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeFeedingBottle {
     level: number;
   }
 
-  /** The build of a bottle whose author states none; all of it is authored. */
+  /** The build of a bottle whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = FEEDING_BOTTLE_BUILD;
 
   /** What has a color of its own: the `barrel`, the `milk` and the `teat`. */

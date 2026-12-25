@@ -154,7 +154,7 @@ export namespace AutoMovieArchetypeMagazine {
     nose: { along: number; closed: number };
   }
 
-  /** The proportions of a magazine whose author states none; all of them are authored. */
+  /** The proportions of a magazine whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = MAGAZINE_BUILD;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

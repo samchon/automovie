@@ -206,9 +206,9 @@ export namespace AutoMovieArchetypeMakeupItem {
 
   /**
    * One layout for each kind, for display and for callers without a measured
-   * specimen. The compact's diameter and thickness, the brush's whole length and
-   * mass and the mascara's diameter and whole length are makers'; every other
-   * figure is authored. Pass it, or your own, to {@link create}.
+   * specimen. The compact's diameter and thickness, the brush's whole length
+   * and mass and the mascara's diameter and whole length are makers'; every
+   * other figure is an estimate. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = MAKEUP_ITEM_REFERENCE;
 

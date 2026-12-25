@@ -122,7 +122,7 @@ export namespace AutoMovieArchetypeTablet {
     topButton: AutoMovieArchetypePhone.IEdgeKey;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = TABLET_BUILD;
 
   /** What has a colour of its own. */

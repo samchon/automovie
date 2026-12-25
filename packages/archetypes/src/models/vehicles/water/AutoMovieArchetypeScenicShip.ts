@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeScenicShip {
   export const KINDS: readonly Kind[] = SCENIC_SHIP_KINDS;
 
   /**
-   * The authored size of every dimension that its author leaves open and no
+   * The estimated size of every dimension that its author leaves open and no
    * greater size gives, by kind.
    */
   export const REFERENCE: Readonly<
@@ -304,7 +304,10 @@ export namespace AutoMovieArchetypeScenicShip {
     strap: number;
   }
 
-  /** The build of a ship whose author states none. All of it is authored: none was measured. */
+  /**
+   * The build of a ship whose author states none. The sizes are estimates that
+   * an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = SCENIC_SHIP_BUILD;
 
   /** The sizes that every author states. */

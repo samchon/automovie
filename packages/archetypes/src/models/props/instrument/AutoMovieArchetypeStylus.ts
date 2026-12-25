@@ -139,8 +139,9 @@ export namespace AutoMovieArchetypeStylus {
     STYLUS_BANDS;
 
   /**
-   * One authored layout for display and for callers without a measured stylus.
-   * No product was measured for it. Pass it, or your own, to {@link create}.
+   * One layout for display and for callers without a measured stylus. Its sizes
+   * are estimates that an author can state over. Pass it, or your own, to
+   * {@link create}.
    */
   export const REFERENCE: Readonly<Record<Authored, number>> = STYLUS_REFERENCE;
 

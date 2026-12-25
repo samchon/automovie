@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeSnake {
     bend: number;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = SNAKE_BUILD;
 
   /** The authored colors of the snake whose author states none. */

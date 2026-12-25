@@ -94,10 +94,10 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
   /** The sizes a record of one rifle gives. */
   export type ISizes = IStagePeriodGunSizes;
 
-  /** How a rifle is built where no record says, authored. */
+  /** How a rifle is built where no record says, an estimate. */
   export type IBuild = IStagePeriodGunBuild;
 
-  /** The sizes of its lock and its ramrod, authored. */
+  /** The sizes of its lock and its ramrod, estimates. */
   export type ILock = IPercussionLockSizes;
 
   /** The recorded rifle's sizes, its stock's depth and width authored. */

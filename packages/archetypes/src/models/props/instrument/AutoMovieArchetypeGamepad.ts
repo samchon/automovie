@@ -62,10 +62,11 @@ export namespace AutoMovieArchetypeGamepad {
     | "rightTriggerFace";
 
   /**
-   * What the author measures, and three places that follow the body by authored
-   * shares where they are left out, metres: how far the sticks stand behind the
-   * body's middle (`stickBack`), how far the d-pad and the face buttons lie ahead
-   * of it (`controlAhead`), and a trigger's greatest height (`triggerHeight`).
+   * What the author measures, and three places that follow the body by
+   * estimated shares where they are left out, metres: how far the sticks stand
+   * behind the body's middle (`stickBack`), how far the d-pad and the face
+   * buttons lie ahead of it (`controlAhead`), and a trigger's greatest height
+   * (`triggerHeight`).
    */
   export type Dimension =
     | AuthoredDimension
@@ -118,12 +119,12 @@ export namespace AutoMovieArchetypeGamepad {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     GAMEPAD_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored controller; not measured. */
+  /** One controller; its sizes are estimates. */
   export const REFERENCE = {
     width: 0.15,
     bodyDepth: 0.065,
@@ -243,7 +244,10 @@ export namespace AutoMovieArchetypeGamepad {
     faceLength: number;
   }
 
-  /** The making of a controller whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of a controller whose author states none. The sizes are
+   * estimates that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = GAMEPAD_BUILD;
 
   /**

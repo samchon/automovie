@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeLongGun {
     action: "flintlock" | "bolt" | "lever" | "pump" | "sliding-stock";
   }
 
-  /** The measures of a gun's build where its author gives none, authored, metres. */
+  /** The measures of a gun's build where its author gives none, estimates in metres. */
   export const BUILD: Readonly<IBuild> = LONG_GUN_BUILD;
 
   /**

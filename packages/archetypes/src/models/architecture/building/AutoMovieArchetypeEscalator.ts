@@ -313,7 +313,7 @@ export namespace AutoMovieArchetypeEscalator {
     opacity: number;
   }
 
-  /** The authored build of an escalator whose author states none. */
+  /** The build of an escalator whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = ESCALATOR_BUILD;
 
   /**

@@ -58,15 +58,15 @@ export namespace AutoMovieArchetypeOx {
   };
 
   /**
-   * Positive total mass is authored; no live weight was read for the source
-   * cohort.
+   * The author states a positive total mass; no live weight was read for the
+   * source cohort.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
     readonly location?: IAutoMovieCompilerLocation;
     /** The survey lacks neck and limb control lengths. Supply them in metres. */
     rig: Readonly<IOxLimbSegments>;
 
-    /** Required authored complete kilograms; no working-ox mass was measured. */
+    /** Required: the whole mass in kilograms, since no source for a working ox was read. */
     mass: number;
 
     /** Yoke or pack, each with its explicitly authored physical dimensions. */

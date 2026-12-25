@@ -162,7 +162,7 @@ export namespace AutoMovieArchetypeSafe {
 
   /**
    * The sizes until an author states others: AMSEC's BFX6030 outside, its
-   * opening, door and weight, and authored sizes for the rest.
+   * opening, door and weight, and estimates for the rest.
    */
   export const REFERENCE: Readonly<Record<Dimension, number>> = SAFE_REFERENCE;
 }

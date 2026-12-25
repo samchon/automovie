@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeStageWorm {
     taper: number;
   }
 
-  /** The authored build of an implement whose author states none. */
+  /** The build of an implement whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = STAGE_WORM_BUILD;
 
   /** What has a color of its own: the `staff` and the `iron`. */

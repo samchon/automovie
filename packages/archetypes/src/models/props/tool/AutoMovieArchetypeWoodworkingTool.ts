@@ -192,7 +192,7 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     chisel: IChiselBuild;
   }
 
-  /** The builds of tools whose author states none; all of it is authored. */
+  /** The builds of tools whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = WOODWORKING_TOOLS_BUILDS;
 
   /** Source location, optional scene ID and sanding-block measurements. */
@@ -265,14 +265,14 @@ export namespace AutoMovieArchetypeWoodworkingTool {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WOODWORKING_TOOLS_UNITS;
 
-  /** No kind has a sourced range; every measurement is authored. */
+  /** No kind has a sourced range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = WOODWORKING_TOOLS_BANDS;
 
   /**
-   * One authored layout for each kind. No product was measured for any.
-   * Pass it, or your own values, to {@link create}.
+   * One layout for each kind. Its sizes are estimates that an author can state
+   * over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     sandingBlock: Readonly<Record<SandingBlockDimension, number>>;

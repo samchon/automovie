@@ -195,14 +195,14 @@ export namespace AutoMovieArchetypePaymentHardware {
     height: number;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = PAYMENT_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PAYMENT_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { paymentCard: {}, cardTerminal: {} };
@@ -210,8 +210,7 @@ export namespace AutoMovieArchetypePaymentHardware {
   /**
    * One size of each kind, in metres and kilograms. The card's three sizes are
    * those ISO/IEC 7810 gives an ID-1 card
-   * (https://www.iso.org/standard/31432.html); the rest is authored, not
-   * measured.
+   * (https://www.iso.org/standard/31432.html); the rest is an estimate.
    */
   export const REFERENCE = {
     paymentCard: {

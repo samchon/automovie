@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeCableCar {
     depth: number;
   }
 
-  /** The build of a car whose author states none; all of it is authored. */
+  /** The build of a car whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = CABLE_CAR_BUILD;
 
   /**
@@ -140,7 +140,7 @@ export namespace AutoMovieArchetypeCableCar {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CABLE_CAR_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     CABLE_CAR_REFERENCE;
 }

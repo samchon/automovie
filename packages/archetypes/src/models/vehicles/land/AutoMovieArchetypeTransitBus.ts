@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeTransitBus {
     /** Adds a fare reader ahead of the front doorway. Absent: none. */
     fareReader?: boolean;
 
-    /** The driver's place and the steering; a group left out is authored. */
+    /** The driver's place and the steering; a group left out is an estimate. */
     cab?: Readonly<Partial<ICab>>;
 
     /** How the bus is made; a group left out is as in the 40-foot bus. */

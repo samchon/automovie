@@ -168,14 +168,14 @@ export namespace AutoMovieArchetypeRowingMachine {
     thickness: number;
 
     /**
-     * Diameter of the housing's opening round it; midway between the fan and the
-     * housing's nearest side when absent, an authored share.
+     * Diameter of the housing's opening round it; midway between the fan and
+     * the housing's nearest side when absent, an estimated share.
      */
     opening?: number;
 
     /**
-     * Radius of the axle and of either stay; a quarter of the room on each side of the fan when
-     * absent, an authored share.
+     * Radius of the axle and of either stay; a quarter of the room on each side
+     * of the fan when absent, an estimated share.
      */
     stay?: number;
   }

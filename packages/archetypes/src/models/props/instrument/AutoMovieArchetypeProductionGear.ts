@@ -333,19 +333,19 @@ export namespace AutoMovieArchetypeProductionGear {
     depth: number;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = PRODUCTION_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PRODUCTION_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clapperboard: {}, boomPole: {}, tripodCameraRig: {} };
 
-  /** One authored size of each kind; not measured. */
+  /** One size of each kind; an estimate. */
   export const REFERENCE = {
     clapperboard: {
       width: 0.28,

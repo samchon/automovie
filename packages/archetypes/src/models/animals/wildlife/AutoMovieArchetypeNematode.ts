@@ -17,10 +17,10 @@ export namespace AutoMovieArchetypeNematode {
    * and tapering to both ends.
    *
    * The head's tip is at the origin and the body runs along `-Z`, as a body
-   * wave reads a chain. The authored size is that of a large parasitic
-   * roundworm, visible without a lens; state smaller sizes for a soil
-   * nematode. Each link lies on the floor, so a thin end does not hang in the
-   * air. `build` states the taper and with it the number of links.
+   * wave reads a chain. The size of the reference is that of a large parasitic
+   * roundworm, visible without a lens; state smaller sizes for a soil nematode.
+   * Each link lies on the floor, so a thin end does not hang in the air.
+   * `build` states the taper and with it the number of links.
    *
    * @param params Source location, optional scene ID, the measurements and what
    *   the worm is made to.
@@ -90,7 +90,7 @@ export namespace AutoMovieArchetypeNematode {
     bend: number;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = NEMATODE_BUILD;
 
   /** The authored colors of the roundworm whose author states none. */

@@ -177,14 +177,14 @@ export namespace AutoMovieArchetypeScarf {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SCARF_UNITS;
 
-  /** No range is measured; every value is authored. */
+  /** No range is measured; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
   /**
-   * One authored layout of each drape for display and for callers without a
-   * measured scarf. No product was measured for it.
+   * One layout of each drape for display and for callers without a measured
+   * scarf. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE = SCARF_REFERENCE;
 }

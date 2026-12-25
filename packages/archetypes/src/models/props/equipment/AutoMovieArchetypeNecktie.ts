@@ -163,7 +163,7 @@ export namespace AutoMovieArchetypeNecktie {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     NECKTIE_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { necktie: {}, bowtie: {} };

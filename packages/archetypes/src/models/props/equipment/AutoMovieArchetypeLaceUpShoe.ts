@@ -46,9 +46,9 @@ export namespace AutoMovieArchetypeLaceUpShoe {
   export type FootprintDimension = "length" | "width" | "mass";
 
   /**
-   * The places along and across the sole, metres, each an authored share of the
-   * footprint where the author states none. Lengths along Z start at the sole's
-   * middle.
+   * The places along and across the sole, metres, each an estimated share of
+   * the footprint where the author states none. Lengths along Z start at the
+   * sole's middle.
    *
    * - `heelWidth`, `heelDepth`: the heel's width and how deep it rounds.
    * - `ball`: forward to the widest line, where the toe begins to round.
@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeLaceUpShoe {
   export type Dimension = FootprintDimension | PlaceDimension | keyof IReference;
 
   /**
-   * The sizes in metres that an authored reference fills where none is stated:
+   * The sizes in metres that an estimate fills where none is stated:
    *
    * - `soleThickness`, `wall`, `tongueThickness`: the sole's, the upper's and the
    *   tongue's thickness.
@@ -144,7 +144,7 @@ export namespace AutoMovieArchetypeLaceUpShoe {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
-    /** How far the toe turns up at the ball, degrees; 60, authored, when absent. */
+    /** How far the toe turns up at the ball, degrees; 60, an estimate, when absent. */
     readonly toeBend?: number;
 
     /**

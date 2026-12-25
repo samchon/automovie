@@ -363,7 +363,7 @@ export namespace AutoMovieArchetypeDrumKit {
     out: number;
   }
 
-  /** The build of a kit whose author states none; all of it is authored. */
+  /** The build of a kit whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = DRUM_KIT_BUILD;
 
   /**
@@ -399,7 +399,7 @@ export namespace AutoMovieArchetypeDrumKit {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DRUM_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
@@ -408,7 +408,7 @@ export namespace AutoMovieArchetypeDrumKit {
    * One kit in metres, degrees and kilograms. The drums are Yamaha's shell pack
    * SBP2F5 without its second tom: bass drum 22 x 17 in, floor tom 16 x 15 in,
    * tom 12 x 8 in, snare drum 14 x 5.5 in. The cymbals, the throne, the pedals,
-   * every place and the mass are authored, not measured.
+   * every place and the mass are estimates.
    *
    * @reference https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/drum_sets/stage_custom_birch/specs.html
    */

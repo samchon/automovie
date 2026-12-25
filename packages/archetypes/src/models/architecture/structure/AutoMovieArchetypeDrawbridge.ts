@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeDrawbridge {
    * at the leaf's corners.
    *
    * @param params Source location, optional scene ID and any of the sizes.
-   * @param seed Seed of the factory; every size is authored.
+   * @param seed Seed of the factory; no size is drawn from a range.
    * @returns The model declaration.
    */
   export function create(
@@ -143,10 +143,10 @@ export namespace AutoMovieArchetypeDrawbridge {
   /** The authored colors of a drawbridge whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = DRAWBRIDGE_COLORS;
 
-  /** The authored build of a drawbridge whose author states none. */
+  /** The build of a drawbridge whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = DRAWBRIDGE_BUILD;
 
-  /** The authored sizes of a drawbridge whose author states none. */
+  /** The estimated sizes of a drawbridge whose author states none. */
   export const REFERENCE: Readonly<Record<Exclude<Dimension, "beamDepth">, number>> =
     DRAWBRIDGE_REFERENCE;
 

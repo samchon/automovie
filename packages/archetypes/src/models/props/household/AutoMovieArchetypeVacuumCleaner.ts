@@ -83,14 +83,14 @@ export namespace AutoMovieArchetypeVacuumCleaner {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     VACUUM_CLEANER_UNITS;
 
-  /** No measured range; every value is authored. */
+  /** No measured range; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
   /**
-   * One authored layout, not a measured specimen, for display and for callers
-   * without one. Pass it, or your own, to {@link create}.
+   * One layout for display and for callers without a measured cleaner. Its
+   * sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: Readonly<Record<Dimension, number>> = {
     headWidth: 0.3,
@@ -204,7 +204,10 @@ export namespace AutoMovieArchetypeVacuumCleaner {
     lean: number;
   }
 
-  /** The making of a cleaner whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of a cleaner whose author states none. The sizes are estimates
+   * that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = VACUUM_CLEANER_BUILD;
 
   /**

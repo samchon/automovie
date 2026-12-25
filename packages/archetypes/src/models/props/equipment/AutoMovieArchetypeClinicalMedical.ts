@@ -487,7 +487,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
     stretcher: IStretcherBuild;
   }
 
-  /** The builds whose author states none; all of it is authored. */
+  /** The builds whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = CLINICAL_BUILDS;
 
   /** The colors of each kind, as `#rrggbb`. */
@@ -529,7 +529,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CLINICAL_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = {
@@ -541,7 +541,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
     stretcher: {},
   };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
+  /** One size of each kind, in metres and kilograms; an estimate. */
   export const REFERENCE = {
     stethoscope: {
       chestDiameter: 0.046,

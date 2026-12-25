@@ -449,7 +449,7 @@ export namespace AutoMovieArchetypeHolster {
     open: number;
   }
 
-  /** The strap of a holster that asks for one; all of it is authored. */
+  /** The strap of a holster that asks for one; the sizes are estimates. */
   export const STRAP: Readonly<IStrap> = HOLSTER_STRAP;
 
   /** What a cartridge box holds and hangs by. */

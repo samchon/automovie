@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypeCrab {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CRAB_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     CRAB_REFERENCE;
 }

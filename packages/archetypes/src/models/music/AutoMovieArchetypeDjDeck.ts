@@ -206,7 +206,7 @@ export namespace AutoMovieArchetypeDjDeck {
     height: number;
   }
 
-  /** The build of a console whose author states none; all of it is authored. */
+  /** The build of a console whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = DJ_BUILD;
 
   /**
@@ -246,12 +246,12 @@ export namespace AutoMovieArchetypeDjDeck {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DJ_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored console in metres, degrees and kilograms; not measured. */
+  /** One console in metres, degrees and kilograms; its sizes are estimates. */
   export const REFERENCE = {
     width: 0.66,
     depth: 0.33,

@@ -122,6 +122,6 @@ export namespace AutoMovieArchetypeStageBayonet {
     mass: number;
   }
 
-  /** The bayonet's measures where its author gives none, authored. */
+  /** The bayonet's measures where its author gives none, estimates. */
   export const BUILD: Readonly<IBuild> = STAGE_BAYONET_SIZES;
 }

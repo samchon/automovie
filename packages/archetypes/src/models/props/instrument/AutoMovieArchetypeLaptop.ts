@@ -171,10 +171,13 @@ export namespace AutoMovieArchetypeLaptop {
     power: { side: number; depth: number; travel: number; opening: number };
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = LAPTOP_BUILD;
 
-  /** Authored measures of the palm rest strip in front of the keys, metres. */
+  /**
+   * The measures of the palm rest strip in front of the keys, metres. They are
+   * estimates that an author can state over.
+   */
   export interface IPalmRest {
     /** Depth of the free strip in front of the keys along Z. */
     depth: number;

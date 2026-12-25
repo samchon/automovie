@@ -183,12 +183,12 @@ export namespace AutoMovieArchetypePetBowl {
     kind: "foodBag";
 
     /**
-     * Density of the food as it lies, kilograms per cubic metre; 400, authored for
-     * dry food, when absent.
+     * Density of the food as it lies, kilograms per cubic metre; 400, an
+     * estimate for dry food, when absent.
      */
     foodDensity?: number;
 
-    /** Greatest slope at which the food still lies, degrees; 35, authored, when absent. */
+    /** Greatest slope at which the food still lies, degrees; 35, an estimate, when absent. */
     repose?: number;
 
     /**
@@ -225,7 +225,7 @@ export namespace AutoMovieArchetypePetBowl {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PET_BOWL_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<
       Kind,

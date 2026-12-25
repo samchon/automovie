@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    * the deck's rear edge, hands on the deck's side edges beside those hips and
    * feet against the steering bar, which turns about its middle. The runners
    * are straight and do not bend after the bar. Length, width, height and mass
-   * are Paricon's, or a `specimen`'s own; the rest is authored.
+   * are Paricon's, or a `specimen`'s own; the rest is an estimate.
    *
    * @param params The sled model, the authored sizes and the scene id.
    * @param seed Supply a seed for any unfixed choices or measurements.

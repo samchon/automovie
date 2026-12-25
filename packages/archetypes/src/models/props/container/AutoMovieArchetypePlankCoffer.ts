@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypePlankCoffer {
     hinges: string;
   }
 
-  /** The build of a coffer whose author states none; all of it is authored. */
+  /** The build of a coffer whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = PLANK_COFFER_BUILD;
 
   /** The colors where the author states none. */

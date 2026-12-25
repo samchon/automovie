@@ -140,10 +140,10 @@ export namespace AutoMovieArchetypeGarmentStorage {
     up: number;
   }
 
-  /** The build of a hanger whose author states none; all of it is authored. */
+  /** The build of a hanger whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IHangerBuild> = CLOTHES_HANGER_BUILD;
 
-  /** Authored layout of a clothes hanger. */
+  /** Measurements of a clothes hanger. */
   export interface IClothesHangerParams extends Record<
     ClothesHangerDimension,
     number
@@ -170,7 +170,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
     id?: string;
   }
 
-  /** Authored layout of a garment rack. */
+  /** Measurements of a garment rack. */
   export interface IGarmentRackParams extends Record<
     GarmentRackDimension,
     number
@@ -191,7 +191,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
     id?: string;
   }
 
-  /** Source location, required kind and the authored layout of that kind. */
+  /** Source location, required kind and the measurements of that kind. */
   export type IParams = IClothesHangerParams | IGarmentRackParams;
 
   /**
@@ -215,9 +215,9 @@ export namespace AutoMovieArchetypeGarmentStorage {
   }> = GARMENT_STORAGE_BANDS;
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
-   * {@link create}.
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. Pass it, or
+   * your own, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     clothesHanger: Readonly<Record<ClothesHangerDimension | "mass", number>>;

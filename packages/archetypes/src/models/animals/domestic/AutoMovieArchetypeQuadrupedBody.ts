@@ -297,8 +297,8 @@ export namespace AutoMovieArchetypeQuadrupedBody {
 
   /**
    * The blades of a body that states none. The length is a horse's, measured by
-   * Matsuura (2008). The lean is authored. A blade turns about its upper part
-   * (Back et al. 1995); the third is this package's reading of that.
+   * Matsuura (2008). The lean is an estimate. A blade turns about its upper
+   * part (Back et al. 1995); the third is this package's reading of that.
    */
   export const SCAPULA: Readonly<IScapula> = {
     length: 0.311,

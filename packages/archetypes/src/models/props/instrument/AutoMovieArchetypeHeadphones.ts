@@ -80,9 +80,9 @@ export namespace AutoMovieArchetypeHeadphones {
     | "mass";
 
   /**
-   * What the author measures, and two sizes that follow by authored shares where
-   * they are left out, metres: an ear pad's thickness (`padThickness`) and the
-   * radius of the padding round the band's top (`crownPad`).
+   * What the author measures, and two sizes that follow by estimated shares
+   * where they are left out, metres: an ear pad's thickness (`padThickness`)
+   * and the radius of the padding round the band's top (`crownPad`).
    */
   export type Dimension = AuthoredDimension | "padThickness" | "crownPad";
 
@@ -160,7 +160,7 @@ export namespace AutoMovieArchetypeHeadphones {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HEADPHONES_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { overEar: {}, onEar: {} };

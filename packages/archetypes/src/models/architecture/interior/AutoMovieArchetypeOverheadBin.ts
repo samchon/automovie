@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeOverheadBin {
     release: number;
   }
 
-  /** The authored build of a bin whose author states none. */
+  /** The build of a bin whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = OVERHEAD_BIN_BUILD;
 
   /**

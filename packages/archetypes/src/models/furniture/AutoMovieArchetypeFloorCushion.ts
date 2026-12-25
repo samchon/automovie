@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeFloorCushion {
     back: number;
   }
 
-  /** The proportions of a cushion whose author states none; all of them are authored. */
+  /** The proportions of a cushion whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = FLOOR_CUSHION_BUILD;
 
   /** What every kind states. */
@@ -131,21 +131,21 @@ export namespace AutoMovieArchetypeFloorCushion {
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Authored layout of a zabuton. */
+  /** Measurements of a zabuton. */
   export interface IZabutonParams
     extends ICommonParams, Record<ZabutonDimension, number> {
     /** Selects the zabuton. */
     kind: "zabuton";
   }
 
-  /** Authored layout of a pouf. */
+  /** Measurements of a pouf. */
   export interface IPoufParams
     extends ICommonParams, Record<PoufDimension, number> {
     /** Selects the pouf. */
     kind: "pouf";
   }
 
-  /** Authored layout of a bean bag. */
+  /** Measurements of a bean bag. */
   export interface IBeanBagParams
     extends ICommonParams, Record<BeanBagDimension, number> {
     /** Selects the bean bag. */
@@ -175,10 +175,10 @@ export namespace AutoMovieArchetypeFloorCushion {
     out: number;
   }
 
-  /** The stock outline of a well filled bag: all of it is authored. */
+  /** The stock outline of a well filled bag. It is an estimate that an author can state over. */
   export const SLUMP: readonly ISlump[] = BEAN_BAG_SLUMP;
 
-  /** Source location, required kind and the authored layout of that kind. */
+  /** Source location, required kind and the measurements of that kind. */
   export type IParams = IZabutonParams | IPoufParams | IBeanBagParams;
 
   /**
@@ -210,9 +210,9 @@ export namespace AutoMovieArchetypeFloorCushion {
   }> = { zabuton: {}, pouf: {}, beanBag: {} };
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
-   * {@link create}.
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. Pass it, or
+   * your own, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     zabuton: Readonly<Record<ZabutonDimension | "mass", number>>;

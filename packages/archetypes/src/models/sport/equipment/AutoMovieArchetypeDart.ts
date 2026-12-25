@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeDart {
     up: number;
   }
 
-  /** The build of a dart whose author states none; all of it is authored. */
+  /** The build of a dart whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = DART_BUILD;
 
   /** What has a color of its own. */

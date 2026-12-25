@@ -92,10 +92,10 @@ export namespace AutoMovieArchetypeStageMatchlock {
   /** The sizes a record of one matchlock gives. */
   export type ISizes = IStagePeriodGunSizes;
 
-  /** How a matchlock is built where no record says, authored. */
+  /** How a matchlock is built where no record says, an estimate. */
   export type IBuild = IStagePeriodGunBuild;
 
-  /** The sizes of its lock, authored. */
+  /** The sizes of its lock, estimates. */
   export type ILock = IMatchlockSizes;
 
   /** The recorded gun's sizes, its mass authored. */

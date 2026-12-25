@@ -117,7 +117,7 @@ export namespace AutoMovieArchetypePourVessel {
   /** The build of each kind. */
   export type IBuilds = Record<Kind, IBuild>;
 
-  /** The builds of vessels whose author states none; all of it is authored. */
+  /** The builds of vessels whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = POUR_VESSEL_BUILDS;
 
   /** What has a color of its own: the `vessel`. {@link IContents} states that of what stands in it. */

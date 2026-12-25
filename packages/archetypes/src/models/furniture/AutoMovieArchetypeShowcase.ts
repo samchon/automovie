@@ -114,7 +114,7 @@ export namespace AutoMovieArchetypeShowcase {
 
   /**
    * The sizes that no model fixes, until an author states others: the depth and
-   * height of both Econoco cases, and authored sizes for the rest.
+   * height of both Econoco cases, and estimates for the rest.
    */
   export const REFERENCE: Readonly<
     Record<Exclude<Dimension, "length" | "mass">, number>

@@ -144,15 +144,15 @@ export namespace AutoMovieArchetypeHairCare {
       readonly head: "round";
     };
 
-    /** One authored dryer. */
+    /** One dryer. */
     readonly hairdryer: Readonly<Record<DryerDimension, number>>;
   }
 
   /**
    * One layout for each, for display and for callers without a measured
    * specimen. The paddle brush's length, head and width and the round brush's
-   * barrel are makers'; every other figure is authored. Pass it, or your own, to
-   * {@link create}.
+   * barrel are makers'; every other figure is an estimate. Pass it, or your
+   * own, to {@link create}.
    */
   export const REFERENCE: IReference = HAIR_CARE_REFERENCE;
 

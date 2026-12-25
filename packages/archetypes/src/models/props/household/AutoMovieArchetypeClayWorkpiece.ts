@@ -162,7 +162,7 @@ export namespace AutoMovieArchetypeClayWorkpiece {
 
   /**
    * The profile of each stage whose author states none: a dome, a bowl, a
-   * cylinder and a pot. All of them are authored.
+   * cylinder and a pot. All of them are estimates.
    */
   export const PROFILES: Readonly<Record<Kind, IProfile>> =
     CLAY_WORKPIECE_PROFILES;
@@ -171,16 +171,16 @@ export namespace AutoMovieArchetypeClayWorkpiece {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CLAY_WORKPIECE_UNITS;
 
-  /** No stage has a sourced range; every measurement is authored. */
+  /** No stage has a sourced range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CLAY_WORKPIECE_BANDS;
 
   /**
-   * One authored layout of the same lump at each stage.
+   * One layout of the same lump at each stage.
    *
-   * No piece of clay was measured. Pass it, or your own values, to
-   * {@link create}.
+   * Its sizes are estimates that an author can state over. Pass it, or your own
+   * values, to {@link create}.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>

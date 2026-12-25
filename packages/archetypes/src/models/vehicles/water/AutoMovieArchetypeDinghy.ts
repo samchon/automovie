@@ -25,8 +25,8 @@ export namespace AutoMovieArchetypeDinghy {
    * through its case and `jib` swings the foresail about the forestay.
    *
    * The hull envelope and mainsail area are the Feva Mk2's until stated. Every
-   * other size is authored and may be stated too. The sails are flat panels, and
-   * the jib's own sheets are left out.
+   * other size is an estimate and may be stated too. The sails are flat panels,
+   * and the jib's own sheets are left out.
    *
    * @param params Source location, required rigged mass, optional scene ID and any
    *   other size.
@@ -192,7 +192,7 @@ export namespace AutoMovieArchetypeDinghy {
     id?: string;
   }
 
-  /** The authored size of each part whose maker publishes none. */
+  /** The estimated size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     DINGHY_REFERENCE;
   /** Units of fixed reference, authored and derived dimensions. */
@@ -441,6 +441,9 @@ export namespace AutoMovieArchetypeDinghy {
   /** The authored colors of a dinghy whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = DINGHY_COLORS;
 
-  /** The making of a dinghy whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of a dinghy whose author states none. The sizes are estimates
+   * that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = DINGHY_BUILD;
 }

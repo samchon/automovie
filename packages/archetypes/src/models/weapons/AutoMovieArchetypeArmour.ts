@@ -135,10 +135,11 @@ export namespace AutoMovieArchetypeArmour {
     torso: ITorso;
 
     /**
-     * The cloth of mail that is to be simulated below the arm openings, for a picture
-     * in which its folds are seen. Absent, the shirt keeps its form and moves with the
-     * trunk. No mail was measured. An estimate from the play of linked rings is a
-     * `bending` of 0.01 and a `shear` of 70.
+     * The cloth of mail that is to be simulated below the arm openings, for a
+     * picture in which its folds are seen. Absent, the shirt keeps its form and
+     * moves with the trunk. No source for the cloth of mail was read. An
+     * estimate from the play of linked rings is a `bending` of 0.01 and a
+     * `shear` of 70.
      */
     mail?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
@@ -513,7 +514,7 @@ export namespace AutoMovieArchetypeArmour {
     },
   } satisfies Readonly<Record<Kind, unknown>>;
 
-  /** What `build` changes. All of it is authored but the palm's share. */
+  /** What `build` changes. All of it is an estimate but the palm's share. */
   export const BUILD: Readonly<IBuild> = ARMOUR_BUILD;
 
   /** Lists the kind IDs accepted by `create`, for runtime selection. */

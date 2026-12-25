@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeWallClock {
    * - `handThickness`: a hand and an hour's mark.
    * - `mass`: the whole clock, kilograms.
    *
-   * Those of {@link Lesser} follow an authored share where they are left out.
+   * Those of {@link Lesser} follow an estimated share where they are left out.
    */
   export type Dimension =
     | "diameter"
@@ -116,6 +116,6 @@ export namespace AutoMovieArchetypeWallClock {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WALL_CLOCK_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: IMeasures = WALL_CLOCK_REFERENCE;
 }

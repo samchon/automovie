@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     cord: number;
   }
 
-  /** The stock build: all of it is authored. */
+  /** The stock build. The sizes are estimates that an author can state over. */
   export const BUILD: Readonly<IBuild> = WATER_POLO_GOAL_BUILD;
 
   /** The author states the pocket's depth and the mass. */

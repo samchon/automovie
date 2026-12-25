@@ -130,7 +130,7 @@ export namespace AutoMovieArchetypeBox {
     mount: number;
   }
 
-  /** The build of a carton whose author states none; all of it is authored. */
+  /** The build of a carton whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = BOX_BUILD;
 
   /** What has a color of its own: the `board`, the `flaps` and the side `bars` with their mounts. */

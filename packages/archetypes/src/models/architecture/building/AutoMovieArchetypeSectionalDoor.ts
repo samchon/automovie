@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeSectionalDoor {
     };
   }
 
-  /** The authored build of a door whose author states none. */
+  /** The build of a door whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = SECTIONAL_DOOR_BUILD;
 
   /**
@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeSectionalDoor {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SECTIONAL_DOOR_UNITS;
 
-  /** One authored door for a car, not measured. */
+  /** One door for a car; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     SECTIONAL_DOOR_REFERENCE;
 }

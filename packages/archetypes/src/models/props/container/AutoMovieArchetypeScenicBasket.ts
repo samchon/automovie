@@ -112,7 +112,7 @@ export namespace AutoMovieArchetypeScenicBasket {
     woodenFishBasket: IFishBuild;
   }
 
-  /** The builds of baskets whose author states none; all of it is authored. */
+  /** The builds of baskets whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = SCENIC_BASKET_BUILDS;
 
   /** The colors of each kind, as `#rrggbb`. */

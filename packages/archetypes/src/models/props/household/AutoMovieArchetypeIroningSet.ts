@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeIroningSet {
 
   /**
    * Every measurement of either kind. Those after `mass` may be left out and
-   * then take an authored default or follow the others by authored shares:
+   * then take an estimated default or follow the others by estimated shares:
    *
    * - `soleLength`, `soleWidth`, `soleThickness`, `bodyHeight`: the iron.
    * - `handleHeight`, `handleDiameter`: the bar above the body and its girth.
@@ -143,7 +143,7 @@ export namespace AutoMovieArchetypeIroningSet {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     IRONING_SET_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clothesIron: {}, ironingBoard: {} };

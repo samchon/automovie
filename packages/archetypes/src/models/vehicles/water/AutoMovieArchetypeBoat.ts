@@ -425,7 +425,7 @@ export namespace AutoMovieArchetypeBoat {
   > = BOAT_BANDS;
 
   /**
-   * The authored size of each part whose maker publishes none, by kind. Any
+   * The estimated size of each part whose maker publishes none, by kind. Any
    * positive value may be stated in its place, `lockStep` may be zero, and
    * `thwarts` is a whole number.
    */

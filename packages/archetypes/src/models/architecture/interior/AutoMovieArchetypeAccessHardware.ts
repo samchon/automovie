@@ -149,7 +149,7 @@ export namespace AutoMovieArchetypeAccessHardware {
     cardTap: number;
   }
 
-  /** The authored proportions of hardware whose author states none. */
+  /** The proportions of hardware whose author states none; they are estimates. */
   export const BUILD: Readonly<IBuild> = ACCESS_BUILD;
 
   /**
@@ -185,7 +185,7 @@ export namespace AutoMovieArchetypeAccessHardware {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     ACCESS_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { key: {}, keycard: {}, accessKeypad: {}, doorbell: {} };
@@ -193,7 +193,7 @@ export namespace AutoMovieArchetypeAccessHardware {
   /**
    * One layout of each kind, in metres and kilograms. The keycard has the size
    * ISO/IEC 7810 gives an ID-1 card (https://www.iso.org/standard/31432.html);
-   * the rest is authored, not measured.
+   * the rest is an estimate.
    */
   export const REFERENCE = {
     key: {

@@ -70,11 +70,11 @@ export namespace AutoMovieArchetypeHairClip {
    * height measured from its widest place up. `thickness` is the diameter of a
    * tooth, a wire or a band.
    *
-   * The rest may be left out and then follow by authored shares. For the clip,
-   * `ring` is the height of the ring its closed teeth make, `wingWidth` a wing's
-   * width along the hinge and `wingSpread` the distance of its upper edge from
-   * the middle. For the pin, `crimp` is how far each crimp stands in from its
-   * prong.
+   * The rest may be left out and then follow by estimated shares. For the clip,
+   * `ring` is the height of the ring its closed teeth make, `wingWidth` a
+   * wing's width along the hinge and `wingSpread` the distance of its upper
+   * edge from the middle. For the pin, `crimp` is how far each crimp stands in
+   * from its prong.
    */
   export type Dimension =
     | "width"
@@ -230,7 +230,7 @@ export namespace AutoMovieArchetypeHairClip {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HAIR_CLIP_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clawClip: {}, bobbyPin: {}, headband: {} };

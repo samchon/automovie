@@ -166,7 +166,7 @@ export namespace AutoMovieArchetypeEarbuds {
     chargingCase: ICaseBuild;
   }
 
-  /** The builds whose author states none; all of it is authored. */
+  /** The builds whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = EARBUDS_BUILDS;
 
   /**
@@ -204,14 +204,14 @@ export namespace AutoMovieArchetypeEarbuds {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     EARBUDS_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { earbud: {}, chargingCase: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured specimen. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: {
     readonly earbud: Omit<

@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeHandhold {
    * - `length`: a strap's from the rail to its loop's foot, its model's.
    * - `run`: the overhead rail span a strap hangs from.
    * - `tape`: the strap tape's square cross-section width and thickness.
-   * - `mass`: kilograms; a pole's is authored and a strap's is its model's.
+   * - `mass`: kilograms; a pole's is its author's and a strap's is its model's.
    */
   export type Dimension =
     | "height"

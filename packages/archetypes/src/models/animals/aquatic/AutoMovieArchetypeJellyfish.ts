@@ -167,7 +167,7 @@ export namespace AutoMovieArchetypeJellyfish {
     opacity: number;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = JELLYFISH_BUILD;
 
   /** The authored colors of the jellyfish whose author states none. */

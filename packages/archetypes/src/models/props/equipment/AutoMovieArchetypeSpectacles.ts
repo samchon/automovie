@@ -97,9 +97,9 @@ export namespace AutoMovieArchetypeSpectacles {
   > = WORN_PROP_DRAW_BANDS.spectacles;
 
   /**
-   * One authored layout for display and for callers without a measured pair of
-   * spectacles. No product was weighed or measured for it. Pass it, or your
-   * own, to {@link create}.
+   * One layout for display and for callers without a measured pair of
+   * spectacles. Its sizes are estimates that an author can state over. Pass it,
+   * or your own, to {@link create}.
    */
   export const REFERENCE: Readonly<Pick<IParams, Authored | "style">> = {
     style: "eyeglasses",
@@ -109,8 +109,8 @@ export namespace AutoMovieArchetypeSpectacles {
   };
 
   /**
-   * One authored lens height for the reading style and for callers without a
-   * measured reading pair. No product was measured for it. Pass it with
+   * One lens height for the reading style and for callers without a measured
+   * reading pair. It is an estimate that an author can state over. Pass it with
    * `style: "reading"`.
    */
   export const READING_REFERENCE: Readonly<Record<"lensHeight", number>> = {

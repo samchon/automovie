@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeHobble {
     mass: number;
   }
 
-  /** The stock sizes: all of it is authored. */
+  /** The stock sizes. They are estimates that an author can state over. */
   export const BUILD: Readonly<IBuild> = EQUINE_HOBBLE_BUILD;
 
   /** The parts that have a color of their own: both cuffs, and the strap between them. */

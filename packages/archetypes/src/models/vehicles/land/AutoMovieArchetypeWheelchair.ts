@@ -136,7 +136,7 @@ export namespace AutoMovieArchetypeWheelchair {
    *   wheels and the height at the push handles.
    * - `mass`: the total mass, kilograms.
    *
-   * No sheet prints the rest. Each holds an authored size, or the source its
+   * No sheet prints the rest. Each holds an estimated size, or the source its
    * constant cites, until the author states another:
    *
    * - `seatTilt`: the seat's fall to the rear, degrees, 0 for a level one.

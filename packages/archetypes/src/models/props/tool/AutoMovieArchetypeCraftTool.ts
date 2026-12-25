@@ -162,7 +162,7 @@ export namespace AutoMovieArchetypeCraftTool {
    * - `flat`, `eyeWidth`: how thick a needle is beside its eye, and the eye across.
    * - `knobChamfer`: how much of a knob's length its rounding takes at either end.
    *
-   * The last five follow the others by an authored share where absent.
+   * The last five follow the others by an estimated share where absent.
    */
   export type Dimension =
     | "length"

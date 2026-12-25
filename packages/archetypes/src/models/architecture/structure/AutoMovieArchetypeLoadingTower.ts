@@ -65,9 +65,9 @@ export namespace AutoMovieArchetypeLoadingTower {
    * walls' height above the platform (`parapetHeight`), a wheel's `wheelRadius`
    * and `wheelWidth`, metres, and the scenic `mass`, kilograms.
    *
-   * The running gear's own measures may be left out: the `wheelbase` between the
-   * front and rear axles is then half the depth, and a hub's `hubRadius` and its
-   * `hubReach` beyond the wheel are authored shares of the wheel's.
+   * The running gear's own measures may be left out: the `wheelbase` between
+   * the front and rear axles is then half the depth, and a hub's `hubRadius`
+   * and its `hubReach` beyond the wheel are estimated shares of the wheel's.
    */
   export type Dimension =
     | "width"

@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeTissueBox {
    * - `tipHeight`, `tipThickness`: the tissue above the top.
    * - `mass`: the filled box.
    *
-   * Those of {@link Lesser} follow an authored share where they are left out.
+   * Those of {@link Lesser} follow an estimated share where they are left out.
    */
   export type Dimension =
     | SharedDimension
@@ -136,8 +136,8 @@ export namespace AutoMovieArchetypeTissueBox {
 
   /**
    * One carton of each kind for a hundred tissues. The outside and the mass of
-   * the full box are a maker's; the board, the slot and the tissue's tip are an
-   * authored choice.
+   * the full box are a maker's; the board, the slot and the tissue's tip are
+   * estimates.
    *
    * @reference Tork, Soft Facial Tissues White 140280,
    *   https://www.torkglobal.com/gb/en/product/140280: the flat box 225 x 115 x

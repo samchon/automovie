@@ -151,9 +151,9 @@ export namespace AutoMovieArchetypeBlanket {
   > = { throw: {}, duvet: {}, quilt: {} };
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
-   * {@link create}.
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. Pass it, or
+   * your own, to {@link create}.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Size, number>>>

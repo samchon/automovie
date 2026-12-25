@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeSoundAbsorption {
 
   /**
    * The measured surface that stands for each material the compiler knows by name
-   * when no more is known of how it is built, or `null` where none was measured.
+   * when no more is known of how it is built, or `null` where no source gives one.
    *
    * A wall, a floor or a curtain that is built otherwise names its own surface. A
    * fabric is taken as cotton cloth in folds, rubber as a sheet on concrete,

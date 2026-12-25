@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Two flat ears rooted in a four-legged animal's head.
  *
  * A published ear length and breadth give each plate its length and width. Its
- * thickness and direction are authored, not measured ear anatomy.
+ * thickness and direction are estimates, not measured ear anatomy.
  */
 export namespace AutoMovieArchetypeQuadrupedEars {
   /** One ear plate, its sizes over the height at the withers. */

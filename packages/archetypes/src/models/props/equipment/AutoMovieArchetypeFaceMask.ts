@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeFaceMask {
     | "loopReach"
     | "mass";
 
-  /** The dimensions of a model, all authored. */
+  /** The dimensions of a model, all of which the author states. */
   export type Dimension = AuthoredDimension;
 
   /** A mask by its name, or by the author's own form. */
@@ -185,21 +185,21 @@ export namespace AutoMovieArchetypeFaceMask {
     wire: { width: number; lean: number; spread: number };
   }
 
-  /** The stock cords, wire and pleats: all of it is authored. */
+  /** The stock cords, wire and pleats. The sizes are estimates that an author can state over. */
   export const BUILD: Readonly<IBuild> = FACE_MASK_BUILD;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FACE_MASK_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { pleatedSurgical: {}, cloth: {}, respirator: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured mask. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * mask. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<AuthoredDimension, number>>>

@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeGrass {
     racemeRadius: number;
   }
 
-  /** Little bluestem's form, authored where its sources give no figure. */
+  /** Little bluestem's form, estimated where its sources give no figure. */
   export const FORM: Readonly<IForm> = GRASS_PROPORTIONS;
 
   /** The parts that have a color of their own. */

@@ -150,7 +150,7 @@ export namespace AutoMovieArchetypeInsect {
     outline: readonly (readonly [out: number, ahead: number])[];
   }
 
-  /** The honey bee's authored build. */
+  /** The honey bee's build; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = INSECT_BUILD;
 
   /** The authored colors of the honey bee whose author states none. */

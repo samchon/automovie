@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeStartingBlock {
    * - `angle`: the plates tilted back from upright, degrees.
    * - `rearAngle`: the rear plate's own tilt; the front one's when absent.
    * - `rail`, `railLength`: the bar's width and length.
-   * - `railHeight`: the bar's height; half its width when absent, an authored
+   * - `railHeight`: the bar's height; half its width when absent, an estimated
    *   proportion.
    * - `plateWidth`, `plateHeight`: each plate across the foot and along its face.
    * - `plateThickness`: a plate; `coverThickness`: the rubber on its face.

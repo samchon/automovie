@@ -402,14 +402,14 @@ export namespace AutoMovieArchetypeGardenTool {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     GARDEN_TOOLS_UNITS;
 
-  /** No kind has a sourced range; every measurement is authored. */
+  /** No kind has a sourced range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = GARDEN_TOOLS_BANDS;
 
   /**
-   * One authored layout for each kind. No product was measured for any.
-   * Pass it, or your own values, to {@link create}.
+   * One layout for each kind. Its sizes are estimates that an author can state
+   * over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     handTrowel: Readonly<Record<HandTrowelDimension, number>>;
@@ -419,7 +419,7 @@ export namespace AutoMovieArchetypeGardenTool {
     nurseryPot: Readonly<Record<NurseryPotDimension, number>>;
   }> = GARDEN_TOOLS_REFERENCE;
 
-  /** Each kind's authored proportions. */
+  /** Each kind's proportions, estimates that an author can state over. */
   export const FORMS: IForms = GARDEN_TOOLS_FORMS;
 
   /** Each kind's authored colors. */
