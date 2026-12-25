@@ -16,6 +16,7 @@ import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
+import { geared } from "../rig-ties/geared";
 
 /**
  * A brisé fan: rigid blades stacked on a rivet, each turning about its foot and
@@ -96,9 +97,7 @@ export function createFoldingFan(
         axes: "model",
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      ...(i === last
-        ? { travel: quantity("openAngle") }
-        : { follows: { type: "ratio", id: "spread", ratio: i / last } }),
+      ...(i === last ? { travel: quantity("openAngle") } : {}),
       carries: [`rib${i}`],
       rides: null,
     }),
@@ -129,6 +128,7 @@ export function createFoldingFan(
     parts,
     connections,
     joints,
+    rig: { couplings: layers.slice(1, -1).map((i) => geared<Dimension>(`rib${i}`, "spread", i / last)) },
     stands: true,
     sites: touching([
       {

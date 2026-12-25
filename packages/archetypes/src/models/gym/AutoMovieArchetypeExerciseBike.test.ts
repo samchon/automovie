@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeExerciseBike } from "./AutoMovieArchetypeExerciseBike";
 
 /** A bare bike: the same frame with nothing to set and no wheel. */
@@ -46,12 +48,18 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
 
   test("turns the flywheel with the crank at the ratio of the gear, clear of the arms", (): void => {
     for (const params of [GYM_INPUTS.bike, small]) {
-      const { model, reader, affordance, site } = prepareArchetype(
+      const { publication, model, reader, affordance, site } = prepareArchetype(
         AutoMovieArchetypeExerciseBike.create({ ...params }),
       );
       const { flywheel: wheel } = params;
+      const rig = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "statedRig" }));
       assertNear(affordance("flywheel").radius!, wheel.diameter / 2, "rim");
-      assert.deepEqual(affordance("flywheel").follows, { type: "ratio", id: "crank", ratio: wheel.ratio });
+      const gear = rig?.couplings?.find(({ id }) => id === "flywheelGear");
+      assert.ok(gear?.type === "sum");
+      assert.deepEqual(gear.terms, [
+        { coordinate: { of: "flywheel" }, factor: 1 },
+        { coordinate: { of: "crank" }, factor: -wheel.ratio },
+      ]);
       assertNear(site("flywheel").z, wheel.ahead, "axle ahead");
       assertNear(site("flywheel").y, params.bracket, "axle height");
       assertNear(model.masses.flywheel!, wheel.mass, "flywheel mass");

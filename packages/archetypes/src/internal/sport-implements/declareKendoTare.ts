@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeKendoTare } from "../../models/sport/equipment/A
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import type { IKendoPiece } from "./IKendoPiece";
 import { kendoPad } from "./kendoPad";
 import { SPORT_COLORS } from "./SPORT_COLORS";
@@ -155,7 +156,7 @@ export function declareKendoTare(
         rides: wrap,
         travel: quantity<Dimension>("flapSwing"),
       })),
-      ...SIDES.map(({ rear, hang, hangRear, wrap }) => ({
+      ...SIDES.map(({ rear, hangRear, wrap }) => ({
         id: hangRear,
         kind: "hinge" as const,
         at: {
@@ -168,9 +169,10 @@ export function declareKendoTare(
         },
         carries: [rear],
         rides: wrap,
-        follows: { type: "ratio" as const, id: hang, ratio: 1 },
       })),
     ],
+    // A rear flap swings with the front one beside it.
+    rig: { couplings: SIDES.map(({ hang, hangRear }) => geared<Dimension>(hangRear, hang)) },
     relations: [
       {
         type: "apart",

@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { WOODWORKING_TOOLS_BUILDS } from "./WOODWORKING_TOOLS_BUILDS";
 import { WOODWORKING_TOOLS_COLORS } from "./WOODWORKING_TOOLS_COLORS";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
@@ -315,11 +316,6 @@ export function createMeasuringTape(
         (i): Node<IAutoMovieModelJoint<Affordance>> => ({
           ...draw,
           id: `leaf${i}`,
-          follows: {
-            type: "ratio",
-            id: "bladeExtension",
-            ratio: (i + 1) / leaves,
-          },
           carries: [`leaf${i}`],
         }),
       ),
@@ -363,6 +359,7 @@ export function createMeasuringTape(
     ]),
     rig: {
       couplings: [
+        ...order.slice(0, -1).map((i) => geared<Dimension>(`leaf${i}`, "bladeExtension", (i + 1) / leaves)),
         {
           type: "latch",
           id: "bladeCatch",

@@ -26,7 +26,7 @@ function laid(
     ], parts: [{ id: "deck", name: null, material: null,
       attachedBone: null, transform: { ...REST, translation: { x: 0, y: -0.1, z: 2 } },
       geometry: { type: "primitive", shape: { type: "box", width: 2, height: 0.2, depth: 4 } } }] },
-    fixed: [], solids: {},
+    fixed: [], laws: [], solids: {},
     joints: [{ id: "hinge", parent: null, kind: "hinge", parts: ["deck"], rest: REST,
       axes: [{ channel: "travel", range: [-80, 0], unit: "deg", direction: { x: 1, y: 0, z: 0 } }] }],
   } as unknown as IEnvironmentInput.IModel;

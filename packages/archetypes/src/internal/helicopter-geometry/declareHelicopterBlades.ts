@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { scaled } from "../authored-measures/scaled";
+import { stroked } from "../rig-ties/stroked";
 import type { HelicopterLength } from "./HelicopterLength";
 import type { IHelicopterPieces } from "./IHelicopterPieces";
 
@@ -70,10 +71,10 @@ export function declareHelicopterBlades(props: {
       },
       travel: props.travel,
       ...(props.reverse === undefined ? {} : { reverse: props.reverse }),
-      follows: { type: "stroke", id: props.lever },
       carries: [`${props.part}-${k}`],
       rides: props.rotor,
     })),
+    couplings: numbers.map((k) => stroked<Dimension>(`${props.joint}${k}`, props.lever)),
     sites: [],
   };
 }

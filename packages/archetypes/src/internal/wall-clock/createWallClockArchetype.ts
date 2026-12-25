@@ -10,6 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { geared } from "../rig-ties/geared";
 import { WALL_CLOCK_COLORS } from "./WALL_CLOCK_COLORS";
 import { WALL_CLOCK_LAWS } from "./WALL_CLOCK_LAWS";
 import { WALL_CLOCK_UNITS } from "./WALL_CLOCK_UNITS";
@@ -163,7 +164,6 @@ export function createWallClockArchetype(
         endless: true,
         at: clockwise,
         carries: ["minutePointer"],
-        follows: { type: "ratio", id: "secondHand", ratio: 1 / 60 },
       },
       {
         id: "hourHand",
@@ -171,9 +171,14 @@ export function createWallClockArchetype(
         endless: true,
         at: clockwise,
         carries: ["hourPointer"],
-        follows: { type: "ratio", id: "secondHand", ratio: 1 / 720 },
       },
     ],
+    rig: {
+      couplings: [
+        geared<Dimension>("minuteHand", "secondHand", 1 / 60),
+        geared<Dimension>("hourHand", "secondHand", 1 / 720),
+      ],
+    },
     sites: touching([
       {
         id: "wall",

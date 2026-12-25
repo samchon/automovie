@@ -14,6 +14,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { HAIR_CLIP_BUILDS } from "./HAIR_CLIP_BUILDS";
 import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
@@ -212,9 +213,7 @@ export function createClawClip(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        ...(joint === "jawAngle"
-          ? { travel: quantity("jawAngle") }
-          : { follows: { type: "ratio", id: "jawAngle", ratio: 1 } }),
+        ...(joint === "jawAngle" ? { travel: quantity("jawAngle") } : {}),
         carries: [
           `wing${side}`,
           `beam${side}`,
@@ -250,6 +249,7 @@ export function createClawClip(
       },
     ]),
     rig: {
+      couplings: [geared<Dimension>("jawAngleRight", "jawAngle")],
       symmetries: sidesAlike([
         ["jawAngle", "jawAngleRight"],
         ["leftGrip", "rightGrip"],

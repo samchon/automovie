@@ -97,10 +97,10 @@ describe("a lift of the stock elevator", (): void => {
   });
 
   test("lets each landing leaf follow the car's leaf before it at its own stop", (): void => {
-    const pairs = (content: IAutoMovieEnvironmentCarrier) => content.couplings?.map(({ thing, joint, follows }) => {
-      assert.ok(follows.type === "sum");
-      const [term] = follows.terms;
-      return [thing.join("/"), joint, term?.id, term?.times?.joint];
+    const pairs = (content: IAutoMovieEnvironmentCarrier) => content.couplings?.map((coupling) => {
+      assert.ok(coupling.type === "sum");
+      const [leaf, by] = coupling.terms;
+      return [leaf!.coordinate.thing.join("/"), leaf!.coordinate.joint, by!.coordinate, by!.times?.joint];
     });
     assert.deepEqual(pairs(lift({ stops: { lobby: 0 }, rest: { stop: "lobby", doors: "open" } })), [
       ["stops/lobby/doors", "rightDoor", { thing: ["stops", "lobby"], joint: "cab" }, "rightDoor"],

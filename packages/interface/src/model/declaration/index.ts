@@ -9,7 +9,7 @@ export type * from "./IAutoMovieModelConnection";
 export type * from "./IAutoMovieModelConstraint";
 export type * from "./IAutoMovieModelCoupling";
 export type * from "./IAutoMovieModelCouplingLine";
-export type * from "./IAutoMovieModelCouplingLoop";
+export type * from "./IAutoMovieModelCouplingLinkage";
 export type * from "./IAutoMovieModelCouplingPassing";
 export type * from "./IAutoMovieModelCouplingPickup";
 export type * from "./IAutoMovieModelCouplingStroke";

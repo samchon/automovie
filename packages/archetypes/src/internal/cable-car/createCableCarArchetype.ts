@@ -13,6 +13,7 @@ import { CABLE_CAR_BUILD } from "./CABLE_CAR_BUILD";
 import { CABLE_CAR_COLORS } from "./CABLE_CAR_COLORS";
 import { CABLE_CAR_UNITS } from "./CABLE_CAR_UNITS";
 import { sitting } from "../contact-surfaces/sitting";
+import { geared } from "../rig-ties/geared";
 
 type Dimension = AutoMovieArchetypeCableCar.Dimension;
 
@@ -271,11 +272,11 @@ export function createCableCarArchetype(
           axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        follows: { type: "ratio", id: "frontDoor", ratio: 1 },
         carries: ["rearLeaf"],
         rides: "hanger",
       },
     ],
+    rig: { couplings: [geared<Dimension>("rearDoor", "frontDoor")] },
     relations: [
       { type: "apart", things: ["frontBench"], from: ["rearBench"] },
       {

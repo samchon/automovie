@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelTransmission,
+  IAutoMovieRigCouplingTable,
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
@@ -32,7 +32,7 @@ export function steeredWheelTable<D extends string>(props: {
   readonly ratio: Measure<D>;
   readonly wheelbase: Measure<D>;
   readonly offset: Measure<D>;
-}): IAutoMovieModelDeclaration.IBind<IAutoMovieModelTransmission.IPoint, D>[] {
+}): IAutoMovieModelDeclaration.IBind<IAutoMovieRigCouplingTable.IRow, D>[] {
   const { lock, ratio, wheelbase, offset } = props;
   return Array.from({ length: 2 * ROWS + 1 }, (_, i) => {
     const share: number = i / ROWS - 1;

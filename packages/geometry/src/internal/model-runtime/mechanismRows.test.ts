@@ -1,5 +1,9 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieModelJoint, IAutoMovieModelLine } from "@automovie/interface";
+import type {
+  IAutoMovieModelCoupling,
+  IAutoMovieModelJoint,
+  IAutoMovieModelLine,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,6 +11,7 @@ import { modelForms } from "../model-form/modelForms";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { assembleTestModel } from "../test/model/assembleTestModel";
 import { digestTestContent } from "../test/model/digestTestContent";
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
@@ -16,6 +21,7 @@ import { modelReader } from "./modelReader";
 /** Small bodies at places of the XY plane, and joints that move them. */
 function linkage(
   places: Record<string, readonly [number, number]>, joints: readonly IAutoMovieModelJoint[],
+  couplings: readonly IAutoMovieModelCoupling[],
   assemble: (input: IModelInput) => IModelRecord = assembleTestModel,
 ): IModelRecord {
   return assemble({
@@ -24,7 +30,7 @@ function linkage(
     parts: Object.keys(places).map((id) => ({ id, shape: { type: "sphere", radius: 0.005 } })),
     connections: Object.entries(places).map(([part, [x, y]]) =>
       ({ child: { part }, parent: { part: null, offset: { x, y } } })),
-    joints: [...joints], sites: [], physics: null, materials: [], images: [], fragments: [], lines: [],
+    joints: [...joints], rig: { couplings }, sites: [], physics: null, materials: [], images: [], fragments: [], lines: [],
   });
 }
 
@@ -34,13 +40,26 @@ const hinge = (
 ): IAutoMovieModelJoint =>
   ({ id, kind: "hinge", at: { part: null, offset: { x, y }, turn: { x: 90 } }, carries, rides: null, ...rest } as IAutoMovieModelJoint);
 
+/** What keeps a point of one part at its distance from one of another. */
+const loop = (
+  follower: string, leader: string, point: string, against: string, rest: object = {},
+): IAutoMovieModelCoupling =>
+  ({ type: "linkage", id: `${follower}-link`, leader: { of: leader }, follower: { of: follower },
+    point: { part: point }, against: { part: against }, ...rest });
+
+/** The rows by which a joint follows its only leader. */
+function rowsOf(record: IModelRecord, id: string): readonly IJointLaw.IRow[] {
+  const [term] = record.laws!.find((law) => law.id === id)!.terms;
+  assert.ok(term?.type === "table");
+  return term.table;
+}
+
 test("a rod keeps a slider its length from the pin of a crank", (): void => {
   // The crank rests at its dead centre, 0.05 m toward the slider, so it leads.
   const record: IModelRecord = linkage({ pin: [0.05, 0], block: [0.2, 0] }, [
     { id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null },
-    hinge("arm", [0, 0], ["pin"], { travel: 90,
-      follows: { type: "loop", id: "stroke", point: { part: "pin" }, against: { part: "block" }, reversible: true } }),
-  ]);
+    hinge("arm", [0, 0], ["pin"], { travel: 90 }),
+  ], [loop("arm", "stroke", "pin", "block")]);
   const stroke = modelReader(record, { tables: ["state"], sites: [] }).read({ type: "state", state: { arm: [90] } });
   assert.ok(stroke.success);
   assert.ok(nclose(0.2 - stroke.value.state.stroke![0]!, Math.sqrt(0.15 ** 2 - 0.05 ** 2), 1e-12));
@@ -48,16 +67,14 @@ test("a rod keeps a slider its length from the pin of a crank", (): void => {
 
 test("two cranks on one slider take the same stroke from it", (): void => {
   const crank = (id: string, side: number): IAutoMovieModelJoint =>
-    hinge(id, [0, 0], [`pin${id}`], { travel: side > 0 ? 90 : 0, reverse: side > 0 ? 0 : 90,
-      follows: { type: "loop", id: "stroke", point: { part: `pin${id}` }, against: { part: "block" } } });
+    hinge(id, [0, 0], [`pin${id}`], { travel: side > 0 ? 90 : 0, reverse: side > 0 ? 0 : 90 });
   const record: IModelRecord = linkage({ pinup: [0.05, 0], pindown: [0.05, 0], block: [0.2, 0] }, [
     { id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null },
     crank("up", 1), crank("down", -1),
-  ]);
-  const [up, down] = ["up", "down"].map((name) => record.model.affordances.find(({ id }) => id === name)!.follows);
-  assert.ok(up?.type === "table" && down?.type === "table");
-  assert.equal(up.table.at(-1)!.leader, down.table.at(-1)!.leader);
-  assert.equal(down.table.at(-1)!.follower, -90);
+  ], ["up", "down"].map((id) => loop(id, "stroke", `pin${id}`, "block")));
+  const [up, down] = ["up", "down"].map((id) => rowsOf(record, id));
+  assert.equal(up!.at(-1)!.leader, down!.at(-1)!.leader);
+  assert.equal(down!.at(-1)!.follower, -90);
 });
 
 test("the shortest link of a four-bar linkage turns the whole way round with every loop closed", (): void => {
@@ -68,18 +85,18 @@ test("the shortest link of a four-bar linkage turns the whole way round with eve
   const ground = [0.3, 0] as const;
   const record: IModelRecord = linkage({ pin, tip: joint, end: joint }, [
     hinge("arm", [0, 0], ["pin"], { travel: 360 }),
-    hinge("rocker", ground, ["tip"], {
-      follows: { type: "loop", id: "arm", point: { part: "tip" }, against: { part: "pin" } } }),
-    hinge("coupler", pin, ["end"], { rides: "arm",
-      follows: { type: "loop", id: "arm", point: { part: "end" }, against: { part: null, offset: { x: ground[0] } } } }),
+    hinge("rocker", ground, ["tip"]),
+    hinge("coupler", pin, ["end"], { rides: "arm" }),
+  ], [
+    loop("rocker", "arm", "tip", "pin"),
+    loop("coupler", "arm", "end", "", { against: { part: null, offset: { x: ground[0] } } }),
   ]);
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const turn = (angle: number, [x, y]: readonly [number, number], [cx, cy]: readonly [number, number]): readonly [number, number] => {
     const at = rotateVector(prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle), { x: x - cx, y: y - cy, z: 0 });
     return [at.x + cx, at.y + cy];
   };
-  const rows = record.model.affordances.flatMap(({ id, follows }) =>
-    id === "rocker" && follows?.type === "table" ? follows.table : []);
+  const rows = rowsOf(record, "rocker");
   assert.ok(rows.length > 32);
   // The turn about +Z is the turn of the hinge, whose axis looks the other way or the same.
   const sense: number = Math.sign(rotateVector(record.model.affordances[0]!.frame.rotation, { x: 0, y: 1, z: 0 }).z);
@@ -98,20 +115,21 @@ test("the shortest link of a four-bar linkage turns the whole way round with eve
 });
 
 test("a loop is refused where it cannot go on, where nothing leads it and where a third joint opens it", (): void => {
-  const crank = (follows: object, travel?: number): IAutoMovieModelJoint =>
-    hinge("arm", [0, 0], ["pin"], { ...(travel !== undefined && { travel }),
-      follows: { type: "loop", id: "stroke", point: { part: "pin" }, against: { part: "block" }, ...follows } });
+  const crank = (travel?: number): IAutoMovieModelJoint =>
+    hinge("arm", [0, 0], ["pin"], { ...(travel !== undefined && { travel }) });
+  const rod = [loop("arm", "stroke", "pin", "block")];
   const slider = (rest: object = {}): IAutoMovieModelJoint =>
     ({ id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null, ...rest });
   const places = { pin: [0.05, 0], block: [0.2, 0], table: [0, 0] } as const;
   // A slider at the dead centre of its crank could turn it either way.
-  assert.throws(() => linkage(places, [slider({ travel: 0.05 }), crank({})]), /stroke cannot lead arm beyond 0,/);
-  assert.throws(() => linkage(places, [slider(), crank({})]), /must state its range/);
-  assert.throws(() => linkage(places, [slider({ rides: "bed" }), crank({}, 90),
-    { id: "bed", kind: "slider", at: { part: null }, carries: ["table"], rides: null, travel: 1 }]), /since bed moves a part of it alone/);
-  assert.throws(() => linkage(places, [slider(), crank({ point: { part: null } }, 90)]), /arm must move the point/);
+  assert.throws(() => linkage(places, [slider({ travel: 0.05 }), crank()], rod), /stroke cannot lead arm beyond 0,/);
+  assert.throws(() => linkage(places, [slider(), crank()], rod), /must state its range/);
+  assert.throws(() => linkage(places, [slider({ rides: "bed" }), crank(90),
+    { id: "bed", kind: "slider", at: { part: null }, carries: ["table"], rides: null, travel: 1 }], rod), /since bed moves a part of it alone/);
+  assert.throws(() => linkage(places, [slider(), crank(90)],
+    [loop("arm", "stroke", "pin", "block", { point: { part: null } })]), /arm must move the point/);
   // A crank that is longer than its rod can only turn until the rod stands square to the slider's way.
-  assert.throws(() => linkage({ pin: [0.15, 0], block: [0.2, 0] }, [slider(), crank({}, 90)]),
+  assert.throws(() => linkage({ pin: [0.15, 0], block: [0.2, 0] }, [slider(), crank(90)], rod),
     /arm cannot lead stroke beyond 19\.4/);
 });
 
@@ -119,9 +137,8 @@ test("a linkage keeps what it reaches, and its follower stands still beyond a de
   const issues: ModelIssues = new ModelIssues();
   const record: IModelRecord = linkage({ pin: [0.15, 0], block: [0.2, 0] }, [
     { id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null },
-    hinge("arm", [0, 0], ["pin"], { travel: 90,
-      follows: { type: "loop", id: "stroke", point: { part: "pin" }, against: { part: "block" }, reversible: true } }),
-  ], (input) => assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical })), digestTestContent, issues));
+    hinge("arm", [0, 0], ["pin"], { travel: 90 }),
+  ], [loop("arm", "stroke", "pin", "block")], (input) => assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical })), digestTestContent, issues));
   assert.match(issues.errors.map(({ reason }) => reason).join(" / "), /arm cannot lead stroke beyond 19\.4/);
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const stroke = (angle: number): number => {
@@ -150,9 +167,9 @@ function hoist(line: Partial<IAutoMovieModelLine> = {}): IModelRecord {
     ],
     joints: [
       { id: "take", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["winch"], travel: 2 },
-      { id: "lift", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["hook"],
-        follows: { type: "line", id: "take", line: "rope" } },
+      { id: "lift", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["hook"] },
     ],
+    rig: { couplings: [{ type: "line", id: "reeve", leader: { of: "take" }, follower: { of: "lift" }, line: "rope" }] },
     sites: [], physics: null, materials: [], images: [], fragments: [],
     lines: [{
       id: "rope", from: { part: null, offset: { x: -0.1, y: 5 } }, to: { part: "winch" }, radius: 0.005,
@@ -164,8 +181,7 @@ function hoist(line: Partial<IAutoMovieModelLine> = {}): IModelRecord {
 
 test("a hook that hangs from two parts of a rope moves half as far as the rope is taken in", (): void => {
   const record: IModelRecord = hoist();
-  const follows = record.model.affordances.find(({ id }) => id === "lift")!.follows;
-  assert.ok(follows?.type === "table");
+  assert.ok(rowsOf(record, "lift").length > 1);
   const reader = modelReader(record, { tables: ["span", "state"], sites: [] });
   const rest: number = 8 + 0.1 * Math.PI;
   for (const taken of [0, 0.5, 1.3, 2]) {

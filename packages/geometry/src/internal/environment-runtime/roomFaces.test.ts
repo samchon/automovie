@@ -31,7 +31,7 @@ function windowModel(): IEnvironmentInput.IModel {
   const model = { id: "window", surfaces: { pane: "smoked" }, substances: { smoked: { density: 2500 } }, material: "wood" };
   // The layout reads no more of a publication and its scene than this.
   return { publication: { key: "window", model }, scene: { id: "window", name: null, parts, materials: [] },
-    fixed: [], joints: [], solids: {} } as unknown as IEnvironmentInput.IModel;
+    fixed: [], joints: [], laws: [], solids: {} } as unknown as IEnvironmentInput.IModel;
 }
 
 function build(body: Body, place: IAutoMovieEnvironmentPlace = {}): IEnvironmentState {

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
 } from "@automovie/interface";
@@ -18,6 +19,9 @@ export interface ITackForm<
       >
     >,
     Pick<IDeclareQuadrupedBodyProps, "carried"> {
+  /** What ties those of its joints that go with another one. */
+  couplings?: readonly IAutoMovieModelCoupling[];
+
   /** The sizes that the draw records, each with the range it may have. */
   measures?: Readonly<
     Record<string, { readonly value: number; readonly limit: IAutoMovieModelLimit }>

@@ -14,6 +14,7 @@ import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { geared } from "../rig-ties/geared";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
@@ -313,8 +314,6 @@ export function declareExerciseBike(
         radius: crank,
         carries: ["axle", "crank-left", "crank-right"],
       },
-      // The flywheel turns with the pedals by this ratio. A staging lets both run
-      // down together; the wheel does not turn on under still pedals.
       ...(flywheel === undefined ? [] : [{
         id: "flywheel", kind: "hinge", endless: true,
         at: {
@@ -322,7 +321,6 @@ export function declareExerciseBike(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         radius: scaled(0.5, quantity<Dimension>("flywheelDiameter")),
-        follows: { type: "ratio", id: "crank", ratio: quantity<Dimension>("flywheelRatio") },
         carries: ["flywheel"],
         rides: null,
       } satisfies Joint]),
@@ -336,7 +334,6 @@ export function declareExerciseBike(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         rides: "crank",
-        follows: { type: "ratio", id: "crank", ratio: -1 },
         carries: [],
       })),
       ...sides.map(
@@ -384,6 +381,16 @@ export function declareExerciseBike(
         }),
       ),
     ]),
+    rig: {
+      couplings: [
+        // A staging lets the wheel and the pedals run down together; the wheel does not
+        // turn on under still pedals.
+        ...(flywheel === undefined
+          ? []
+          : [geared<Dimension>("flywheel", "crank", quantity<Dimension>("flywheelRatio"))]),
+        ...sides.map(({ side }) => geared<Dimension>(`${side}Spindle`, "crank", -1)),
+      ],
+    },
     relations: [
       { type: "on", things: ["seatPost", "stem"], of: "base" },
       // The saddle keeps the whole head of what carries it, wherever it is set.

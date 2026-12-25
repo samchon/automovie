@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { TRACK_COLORS } from "./TRACK_COLORS";
 
 /**
@@ -113,9 +114,9 @@ export function declareStartingGate(
               carries: ["leafLeft"],
               rides: null,
               travel,
-              follows: { type: "ratio", id: "door0", ratio: 1 },
             },
           ],
+          couplings: [geared<AutoMovieArchetypeStartingGate.Dimension>("door", "door0")],
         }
       : undefined;
   const firstLeftAt: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeStartingGate.Dimension> = {
@@ -236,9 +237,9 @@ export function declareStartingGate(
             carries: ["leafRight"],
             rides: null,
             travel,
-            follows: { type: "ratio", id: "door0", ratio: 1 },
           },
         ],
+        couplings: [geared<AutoMovieArchetypeStartingGate.Dimension>("door", "door0")],
       },
       {
         parts: ["rear-leaf"],

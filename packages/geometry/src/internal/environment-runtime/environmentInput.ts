@@ -14,6 +14,7 @@ import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import { holdsChoice } from "../family/holdsChoice";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
+import { statedLaws } from "../model-runtime/statedLaws";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
 import { pathNode } from "../path-tree/pathNode";
@@ -229,8 +230,11 @@ export function environmentInput(
         const joints = kind.still
           ? { success: true as const, value: [] }
           : model.product(publication.value, { type: "joints" });
+        const rig = kind.still
+          ? { success: true as const, value: null }
+          : model.product(publication.value, { type: "statedRig" });
         const solids = model.product(publication.value, { type: "solids" });
-        for (const result of [scene, fixed, joints, solids])
+        for (const result of [scene, fixed, joints, rig, solids])
           if (
           !result.success
         )
@@ -245,7 +249,7 @@ export function environmentInput(
           continue;
         }
         base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
-          joints: joints.value, solids: solids.value };
+          joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
         if (common) common.value = base;
       }
       const poses = new Map<string, IEnvironmentInput.IModel>();

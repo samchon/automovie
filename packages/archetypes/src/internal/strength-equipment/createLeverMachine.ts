@@ -17,6 +17,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { stroked } from "../rig-ties/stroked";
 import { LEVER_MACHINE_UNITS } from "./LEVER_MACHINE_UNITS";
 import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareMachineSeat } from "./declareMachineSeat";
@@ -357,13 +358,12 @@ export function createLeverMachine(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: q("rise"),
-        follows: { type: "stroke", id: "lever" },
         carries: ["stack-lifted"],
         rides: null,
       },
     ],
-    // The cable is straight between its ends, and `stack` follows the lever by its
-    // coupling. The stack does not pull the lever back.
+    rig: { couplings: [stroked<Dimension>("stack", "lever")] },
+    // The cable is straight between its ends.
     lines: [
       {
         id: "cable-stack", color: colors.metal, radius: scaled(0.5, q("cable")),

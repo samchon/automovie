@@ -17,7 +17,6 @@ import { errorsOf } from "./errorsOf";
 import { layStated } from "./layStated";
 import { limpHolds } from "./limpHolds";
 import { modelCords } from "./modelCords";
-import { modelCouplings } from "./modelCouplings";
 import { modelFlow } from "./modelFlow";
 import { modelLinks } from "./modelLinks";
 import { modelLosses } from "./modelLosses";
@@ -95,7 +94,7 @@ export function modelRig(
         id: source.id,
         links: wheels.links,
         joints: modelStrengths(source, springs.joints, report),
-        couplings: modelCouplings(source, tree, report),
+        couplings: [],
         sites,
         ends: [],
         materials: modelMaterials(source, wheels.links, loose, sites),

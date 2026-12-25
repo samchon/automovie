@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { couplingLeaders } from "../articulated-rig/couplingLeaders";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -49,11 +48,10 @@ export function splitModel(
     const carried = rides && (sites.get(rides) ?? 0) === index ? { rides } : {};
     if (free.kind === undefined) groups[index]!.sites.push({ ...free, ...carried });
     else {
-      const { follows, parts: driven, ...joint } = free;
+      const { parts: driven, ...joint } = free;
       groups[index]!.sites.push({
         ...joint,
         ...carried,
-        ...(follows && couplingLeaders(follows).every((id) => (sites.get(id) ?? 0) === index) ? { follows } : {}),
         ...(driven ? { parts: driven.filter((id) => (parts.get(id) ?? 0) === index) } : {}),
       });
     }

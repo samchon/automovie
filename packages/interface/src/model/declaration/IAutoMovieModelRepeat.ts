@@ -1,4 +1,5 @@
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
 import type { IAutoMovieModelCourseCircle } from "./IAutoMovieModelCourseCircle";
 import type { IAutoMovieModelCourseHelix } from "./IAutoMovieModelCourseHelix";
 import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
@@ -55,6 +56,12 @@ export interface IAutoMovieModelRepeat {
 
   /** The sites of one copy, named as its joints are. */
   sites?: readonly IAutoMovieModelSite[];
+
+  /**
+   * The couplings of one copy, which join those of the model's rig. Their ids are copied as
+   * those of the joints, and a joint outside the repeat keeps its name.
+   */
+  couplings?: readonly IAutoMovieModelRepeat.ICoupling[];
 
   /** Where the course lies or starts; the model's own frame when absent. */
   at?: IAutoMovieModelAnchor;
@@ -169,6 +176,12 @@ export interface IAutoMovieModelRepeat {
 
 /** Limits that give the number of copies. */
 export namespace IAutoMovieModelRepeat {
+  /** A tie between joints, in a form that names nothing of a rig but coordinates. */
+  export type ICoupling = Exclude<
+    IAutoMovieModelCoupling,
+    { readonly type: "latch" | "loop" | "rod" | "swing" }
+  >;
+
   /** The fewest equal steps that are no longer than this. */
   export interface IMost {
     /**

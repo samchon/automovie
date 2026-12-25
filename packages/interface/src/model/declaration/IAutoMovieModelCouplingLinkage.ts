@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
- * A part moved by the loop that it closes with its leader: a point that this joint moves
+ * A part moved by the loop that it closes with its leader: a point that the follower moves
  * and one that the leader moves keep the distance they have at rest, as if a stiff rod
  * joined them.
  *
@@ -24,9 +25,11 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  *
  * @example
  *   // The crank's pin stays one rod's length from the piston.
- *   const follows: IAutoMovieModelCouplingLoop = {
- *     type: "loop",
- *     id: "stroke",
+ *   const coupling: IAutoMovieModelCouplingLinkage = {
+ *     type: "linkage",
+ *     id: "connectingRod",
+ *     leader: { of: "stroke" },
+ *     follower: { of: "crank" },
  *     point: { part: "crank", align: { y: "max" } },
  *     against: { part: "piston" },
  *   };
@@ -34,25 +37,31 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * @reference MuJoCo da8449a12f, `mjEQ_CONNECT`, and Drake a09e1934c7,
  *   `AddDistanceConstraint`: the constraint that is solved here ahead of time.
  */
-export interface IAutoMovieModelCouplingLoop {
-  /** Discriminator. */
-  type: "loop";
+export interface IAutoMovieModelCouplingLinkage {
+  /** The variant. */
+  readonly type: "linkage";
 
-  /** The id of the joint that leads. */
-  id: string;
+  /** Id among the couplings. */
+  readonly id: string;
 
-  /** The point on a part that this joint moves. */
-  point: IAutoMovieModelAnchor;
+  /** The joint that leads. */
+  readonly leader: IAutoMovieRigCoordinate;
+
+  /** The joint that follows. */
+  readonly follower: IAutoMovieRigCoordinate;
+
+  /** The point on a part that the follower moves. */
+  readonly point: IAutoMovieModelAnchor;
 
   /** The point on a part that the leader moves, or on one that stands still. */
-  against: IAutoMovieModelAnchor;
+  readonly against: IAutoMovieModelAnchor;
 
   /**
    * A direction in the model's axes at rest, of any length above 0. The two points then
    * keep their distance along it alone and slide freely across it, as a foot does on a
    * plate. Absent, they keep their straight distance.
    */
-  along?: IAutoMovieVector3;
+  readonly along?: IAutoMovieVector3;
 
   /**
    * How far the distance may be off between two rows of the published table, metres. Each
@@ -61,8 +70,8 @@ export interface IAutoMovieModelCouplingLoop {
    * @exclusiveMinimum 0
    * @default 0.00001
    */
-  within?: number;
+  readonly within?: number;
 
-  /** Whether a state may name this joint instead of its leader. */
-  reversible?: boolean;
+  /** As `IAutoMovieRigCouplingTable.holds`. */
+  readonly holds?: true;
 }

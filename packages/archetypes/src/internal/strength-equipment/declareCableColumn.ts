@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { geared } from "../rig-ties/geared";
 import type { ICableColumnIds } from "./ICableColumnIds";
 import type { ICableMachineForm } from "./ICableMachineForm";
 import { declareSwivel } from "./declareSwivel";
@@ -239,16 +240,14 @@ export function declareCableColumn(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: quantity<Dimension>("lift"),
-        follows: {
-          type: "ratio", id: ids.draw,
-          ratio: { operator: "/", left: 1, right: quantity<Dimension>("ratio") },
-        },
         carries: [id("stack-lifted")],
         rides: null,
       },
     ],
-    // The cable starts at each pulley's axle and is straight between its ends. The
-    // stack follows the handle by a ratio and does not pull it back.
+    couplings: [
+      geared<Dimension>(ids.stack, ids.draw, { operator: "/", left: 1, right: quantity<Dimension>("ratio") }),
+    ],
+    // The cable starts at each pulley's axle and is straight between its ends.
     lines: [
       {
         id: id("cable-stack"), color: colors.metal, radius: cable,

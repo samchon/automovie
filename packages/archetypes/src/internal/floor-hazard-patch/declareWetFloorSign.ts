@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { FLOOR_HAZARD_UNITS } from "./FLOOR_HAZARD_UNITS";
 import { WET_FLOOR_SIGN_BUILD } from "./WET_FLOOR_SIGN_BUILD";
 import { WET_FLOOR_SIGN_COLORS } from "./WET_FLOOR_SIGN_COLORS";
@@ -228,7 +229,6 @@ export function declareWetFloorSign(
           right: upperEdge,
         },
       },
-      ...(hinge === "frontFold" ? {} : { follows: { type: "ratio", id: "frontFold", ratio: 1 } }),
       carries: [`panel-${name}`, `warning-${name}`],
       rides: null,
     })),
@@ -246,6 +246,7 @@ export function declareWetFloorSign(
         length: bar - 2 * rod,
       },
     ]),
+    rig: { couplings: [geared<Dimension>("backFold", "frontFold")] },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

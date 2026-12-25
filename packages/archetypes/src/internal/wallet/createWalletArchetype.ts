@@ -16,6 +16,7 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { pocketOutline } from "../device-parts/pocketOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { geared } from "../rig-ties/geared";
 import { WALLET_COLORS } from "./WALLET_COLORS";
 import { WALLET_LAWS } from "./WALLET_LAWS";
 import { WALLET_UNITS } from "./WALLET_UNITS";
@@ -278,7 +279,6 @@ export function createWalletArchetype(
         id: "spineTurn",
         kind: "hinge",
         at: { part: "lowerLeaf", align: { x: "min", z: "min" }, ...FOLD },
-        follows: { type: "ratio", id: "foldHinge", ratio: 1 },
         carries: ["spineHide"],
         rides: null,
       },
@@ -324,6 +324,7 @@ export function createWalletArchetype(
         at: { part, align: { y: "max" as const }, facing: MOUTH },
       })),
     ]),
+    rig: { couplings: [geared<Dimension>("spineTurn", "foldHinge")] },
     physics: { mass: quantity<Dimension>("mass"), material: "leather" },
   };
 }

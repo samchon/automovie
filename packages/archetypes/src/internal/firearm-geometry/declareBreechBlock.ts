@@ -1,4 +1,7 @@
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { stroked } from "../rig-ties/stroked";
 import type { ILongGunLockSizesBreech } from "../stage-mechanisms/ILongGunLockSizesBreech";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
@@ -19,7 +22,12 @@ export function declareBreechBlock(
     AutoMovieArchetypeLongGun.Dimension
   >,
   "parts" | "joints"
-> {
+> & {
+  readonly couplings: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelCoupling,
+    AutoMovieArchetypeLongGun.Dimension
+  >[];
+} {
   const breech = { part: "receiver", align: { z: "max" } } as const;
   return {
     parts: [
@@ -45,9 +53,10 @@ export function declareBreechBlock(
         travel: port,
         carries: ["breech-block"],
         rides: null,
-        follows:
-          drive === undefined ? undefined : { type: "stroke", id: drive },
       },
     ],
+    couplings: drive === undefined
+      ? []
+      : [stroked<AutoMovieArchetypeLongGun.Dimension>("action", drive)],
   };
 }

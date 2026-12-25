@@ -90,8 +90,10 @@ describe("Values of joints that are the act", (): void => {
           id: "follows", from: STAGE_START, lasts: null,
           as: ({ thing: [body], joint }) => ({ type: "coordinate", coordinate: { body: body!, of: joint } }),
           couplings: [
-            { thing: ["arm"], joint: "lift", follows: { type: "ratio", id: driver("lift"), ratio: 1 } },
-            { thing: ["arm"], joint: "turn", follows: { type: "sum", terms: [{ type: "table", id: driver("lift"), table: [{ leader: 40, follower: 0 }, { leader: 60, follower: 1 }], times: driver("turn") }] } },
+            { type: "table", leader: driver("lift"), follower: { thing: ["arm"], joint: "lift" }, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 90 }] },
+            { type: "sum", range: { least: 0, most: 0 }, terms: [{ coordinate: { thing: ["arm"], joint: "turn" }, factor: 1 }, {
+              coordinate: driver("lift"), factor: -1, table: { rows: [{ at: 40, value: 0 }, { at: 60, value: 1 }] }, times: driver("turn"),
+            }] },
           ],
         }),
       ],

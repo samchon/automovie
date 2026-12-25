@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieModelTransmission,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import {
   addScaled,
   cross,
@@ -22,7 +20,7 @@ import { lineTurn } from "./lineTurn";
 export function lineTransmission(
   axis: IAutoMovieVector3, arm: IAutoMovieVector3, start: IAutoMovieVector3,
   direction: IAutoMovieVector3, travel: number, radius: number, stated?: number,
-): { rows: IAutoMovieModelTransmission.IPoint[]; drive: ILineDrive } {
+): { rows: IJointLaw.IRow[]; drive: ILineDrive } {
   const axial = scale(axis, dot(axis, arm));
   const u = subtract(arm, axial);
   const v = cross(axis, u);
@@ -46,7 +44,7 @@ export function lineTransmission(
     Math.abs(target - span) >= radius
   )
     throw new RangeError("A taut line needs a distinct resting branch");
-  const rows: IAutoMovieModelTransmission.IPoint[] = [
+  const rows: IJointLaw.IRow[] = [
     { leader: 0, follower: 0 },
   ];
   append(0, 0, rest, travel, lineTurn(drive, travel));

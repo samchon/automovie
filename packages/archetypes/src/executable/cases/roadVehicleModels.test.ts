@@ -130,31 +130,19 @@ describe("a car", (): void => {
       }
     });
 
-  test("lets no caller's change to a steering table or a part list reach another pose", (): void => {
+  test("lets no caller's change to a part list reach another pose", (): void => {
     const car = requireArchetypeFixture(compiler.model.compile(
       AutoMovieArchetypeCar.create({ ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla" }, 42),
     ));
     const reader = requireArchetypeFixture(compiler.model.prepare(car, {
       tables: ["pose"], sites: ["frontLeftWheel", "frontLeftSpin"],
     }));
-    const before = structuredClone({
-      follows: car.model.affordances.find((site) => site.id === "frontLeftWheel")!.follows,
-      parts: car.model.affordances.find((site) => site.id === "frontLeftSpin")!.parts,
-    });
-    const follows = car.model.affordances.find((site) => site.id === "frontLeftWheel")!.follows;
-    assert.ok(follows?.type === "table");
+    const before = structuredClone(car.model.affordances.find((site) => site.id === "frontLeftSpin")!.parts);
     const earlier = requireArchetypeFixture(reader.read({ type: "pose", state: { wheel: [30] } }));
-    follows.table[0]!.follower = 42;
     car.model.affordances.find((site) => site.id === "frontLeftSpin")!.parts!.pop();
     const later = requireArchetypeFixture(reader.read({ type: "pose", state: { wheel: [30] } }));
     for (const other of [earlier, later])
-      assert.deepEqual(
-        {
-          follows: other.affordances.find((site) => site.id === "frontLeftWheel")!.follows,
-          parts: other.affordances.find((site) => site.id === "frontLeftSpin")!.parts,
-        },
-        before,
-      );
+      assert.deepEqual(other.affordances.find((site) => site.id === "frontLeftSpin")!.parts, before);
   });
 
   test("keeps all four hubs upright at rest and turns them with the tyres", (): void => {

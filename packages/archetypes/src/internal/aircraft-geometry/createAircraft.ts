@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoM
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { touching } from "../contact-surfaces/touching";
+import { stroked } from "../rig-ties/stroked";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -353,6 +354,7 @@ export function createAircraft(
     tailTop,
     fin,
   });
+  const doors = tieHandledDoors<AutoMovieArchetypeAircraft.Dimension>(["leftDoor", "rightDoor"]);
   return {
     type: "model",
     id: id ?? "aircraft",
@@ -485,7 +487,6 @@ export function createAircraft(
         },
         travel: build.steer,
         reverse: build.steer,
-        follows: { type: "stroke", id: "leftPedal" },
         carries: ["nose-gear-leg"],
         rides: null,
       },
@@ -505,7 +506,15 @@ export function createAircraft(
       },
     ],
     sites: touching([...cabin.sites, ...surfaces.sites]),
-    rig: tieHandledDoors(["leftDoor", "rightDoor"]),
+    rig: {
+      channels: doors.channels,
+      couplings: [
+        ...(doors.couplings ?? []),
+        ...cabin.couplings,
+        ...surfaces.couplings,
+        stroked<AutoMovieArchetypeAircraft.Dimension>("noseSteer", "leftPedal"),
+      ],
+    },
     physics: { mass, material: "aluminium" },
   };
 }

@@ -8,9 +8,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 export function placedJoints(
   qualify: IEnvironmentBuilder["qualify"], thing: IAutoMovieEnvironmentAnchor["path"], model: IEnvironmentInput.IModel,
 ): readonly IEnvironmentState.IJoint[] {
-  const driven: ReadonlySet<string> = new Set(
-    model.publication.model.affordances.flatMap(({ id, follows }) => (follows ? [id] : [])),
-  );
+  const driven: ReadonlySet<string> = new Set(model.laws.map(({ id }) => id));
   return model.joints.map(({ id, axes }) => ({
     id: qualify([...thing, id]),
     thing,

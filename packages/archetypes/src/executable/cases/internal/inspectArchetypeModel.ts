@@ -25,9 +25,11 @@ export function inspectArchetypeModel(
   findings.push(...explain(prepared));
   const reader = prepared.value;
   if (reader === null) return findings;
+  const freedoms = compiler.model.product(publication, { type: "freedoms" });
+  findings.push(...explain(freedoms));
   for (const { id, axes } of reader.joints) {
-    if (model.affordances.find((site) => site.id === id)?.follows !== undefined)
-      continue;
+    // One that follows others has no value of its own to choose.
+    if (freedoms.value?.[id] === 0) continue;
     for (const [index, axis] of axes.entries()) {
       for (const limit of axis.range ?? []) {
         if (limit === 0) continue;

@@ -1,16 +1,17 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelOutlinePoint,
-  IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { geared } from "../rig-ties/geared";
 import { BED_CORNERS } from "./BED_CORNERS";
 import type { IBedInputs } from "./IBedInputs";
 import type { ICareUndercarriage } from "./ICareUndercarriage";
@@ -203,7 +204,6 @@ export function declareCareUndercarriage(
         id: "liftStage",
         kind: "slider",
         at: { part: null, facing: UP },
-        follows: { type: "ratio", id: "lift", ratio: 0.5 },
         carries: COLUMNS.map(([at]) => `column-middle-${at}`),
         rides: null,
       },
@@ -253,15 +253,18 @@ export function declareCareUndercarriage(
     channels: [
       { id: "brake", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
     ],
-    couplings: BED_CORNERS.flatMap(([k]): Node<IAutoMovieRigCoupling>[] =>
-      (["Swivel", "Roll"] as const).map((way) => ({
-        type: "latch",
-        id: `caster${k}${way}Brake`,
-        locked: { of: `caster${k}${way}` },
-        by: { of: "brake" },
-        free: { least: 0, most: 0 },
-      })),
-    ),
+    couplings: [
+      geared<Dimension>("liftStage", "lift", 0.5),
+      ...BED_CORNERS.flatMap(([k]): Node<IAutoMovieModelCoupling>[] =>
+        (["Swivel", "Roll"] as const).map((way) => ({
+          type: "latch",
+          id: `caster${k}${way}Brake`,
+          locked: { of: `caster${k}${way}` },
+          by: { of: "brake" },
+          free: { least: 0, most: 0 },
+        })),
+      ),
+    ],
   };
 }
 

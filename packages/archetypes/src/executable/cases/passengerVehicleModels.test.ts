@@ -113,14 +113,17 @@ describe("a transit bus", (): void => {
       near(doorway.frame.translation.z, z, `${door} station`);
       const leader = bus.affordance(`${door}Door`);
       assert.equal(leader.travel, leaf);
-      assert.equal(leader.follows, undefined);
       const follower = bus.affordance(`${door}DoorFollower`);
       assert.equal(follower.travel, leaf);
-      assert.deepEqual(follower.follows, {
-        type: "ratio",
-        id: `${door}Door`,
-        ratio: 1,
+      const leaves = [`${door}Door`, `${door}DoorFollower`];
+      const [ahead, behind] = [0, leaf / 2].map((way) => {
+        const read = bus.reader.read({ type: "pose", state: way === 0 ? {} : { [leaves[0]!]: [way] } });
+        assert.ok(read.success);
+        return leaves.map((id) => read.value.affordances.find((site) => site.id === id)!.frame.translation.z);
       });
+      // Both leaves go as far, apart.
+      near(behind![0]! - ahead![0]!, leaf / 2, `${door} leader`);
+      near(behind![1]! - ahead![1]!, -leaf / 2, `${door} follower`);
       const threshold = bus.affordance(`${door}Threshold`);
       near(threshold.width!, TRANSIT_BUS.threshold, `${door} threshold width`);
       near(threshold.depth!, 2 * leaf, `${door} threshold depth`);

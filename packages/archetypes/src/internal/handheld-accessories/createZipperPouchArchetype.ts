@@ -260,19 +260,19 @@ export function createZipperPouchArchetype(
             travel: quantity<Dimension>("opening"),
             carries: [lip],
             rides: null,
-            // The lip rests until the stem's trailing face reaches the lip's far
-            // edge, a plane square to +X.
-            follows: {
-              type: "passing",
-              id: "zipper",
-              point: { part: "slider-stem", align: { x: "min" } },
-              plane: {
-                part: lip,
-                align: { x: "max" },
-                turn: { z: -90 },
-              },
-              over: quantity<Dimension>("lipRun"),
-            },
+          },
+        ],
+        // The lip rests until the stem's trailing face reaches the lip's far
+        // edge, a plane square to +X.
+        couplings: [
+          {
+            type: "passing",
+            id: "parting-lip-",
+            leader: { of: "zipper" },
+            follower: { of: "hinge-lip-" },
+            point: { part: "slider-stem", align: { x: "min" } },
+            plane: { part: lip, align: { x: "max" }, turn: { z: -90 } },
+            over: quantity<Dimension>("lipRun"),
           },
         ],
       }),

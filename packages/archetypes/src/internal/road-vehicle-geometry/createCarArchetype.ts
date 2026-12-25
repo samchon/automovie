@@ -195,7 +195,14 @@ export function createCarArchetype(
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
     sites: touching(groups.flatMap((group) => group.sites ?? [])),
-    rig: { ...catches, channels: [...(catches.channels ?? []), ...lamps.channels] },
+    rig: {
+      ...catches,
+      channels: [...(catches.channels ?? []), ...lamps.channels],
+      couplings: [
+        ...(catches.couplings ?? []),
+        ...groups.flatMap((group) => group.couplings ?? []),
+      ],
+    },
     lights: lamps.lights,
     outputs: lamps.outputs,
     physics: {

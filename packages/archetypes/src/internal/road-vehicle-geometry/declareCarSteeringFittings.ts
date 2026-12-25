@@ -21,7 +21,7 @@ const RIM = { part: "steering-rim" } as const;
 export function declareCarSteeringFittings(
   l: ICarLayout,
   start: "key" | "button",
-): Required<ICarGroup> {
+): Required<Omit<ICarGroup, "couplings">> {
   const { horn, stalk, shroud, ignition } = l.build;
   const { hornPress, buttonPress } = l.d;
   const starter = start === "key" ? "ignition-cylinder" : "start-button";

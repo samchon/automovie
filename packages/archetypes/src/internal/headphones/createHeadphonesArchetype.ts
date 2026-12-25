@@ -15,6 +15,7 @@ import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { HEADPHONES_BUILD } from "./HEADPHONES_BUILD";
 import { HEADPHONES_COLORS } from "./HEADPHONES_COLORS";
 import { HEADPHONES_UNITS } from "./HEADPHONES_UNITS";
@@ -192,9 +193,7 @@ export function createHeadphonesArchetype(
               axes: "model",
               facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
             },
-            ...(side === "Left"
-              ? { travel: stretch }
-              : { follows: { type: "ratio", id: "headbandStretch", ratio: 1 } }),
+            ...(side === "Left" ? { travel: stretch } : {}),
             carries: [`arm${side}`],
           }),
         )
@@ -224,9 +223,7 @@ export function createHeadphonesArchetype(
             along: { x: 0, y: 0, z: 1 },
           },
         },
-        ...(side === "Left"
-          ? { travel: quantity("swivel") }
-          : { follows: { type: "ratio", id: "cupSwivel", ratio: 1 } }),
+        ...(side === "Left" ? { travel: quantity("swivel") } : {}),
         carries: [`cup${side}`, `cushion${side}`],
         rides: !springy
           ? null
@@ -298,6 +295,15 @@ export function createHeadphonesArchetype(
       ],
     ),
   ];
+  const bent = bentByShare<Dimension>({
+    name: "spread",
+    part: "band",
+    about: { x: 0, y: 0, z: 1 },
+    sag: spread,
+    length: scaled(2, bandHeight),
+    held: 0.5,
+    carries: ["crownPad", "sleeveLeft", "sleeveRight"],
+  });
   return {
     type: "model",
     location: params.location,
@@ -364,29 +370,26 @@ export function createHeadphonesArchetype(
     parts,
     connections,
     joints,
-    ...bentByShare<Dimension>({
-      name: "spread",
-      part: "band",
-      about: { x: 0, y: 0, z: 1 },
-      sag: spread,
-      length: scaled(2, bandHeight),
-      held: 0.5,
-      carries: ["crownPad", "sleeveLeft", "sleeveRight"],
-    }),
+    ...bent,
     sites: touching(sites),
     stands: true,
-    // The links of a band that spreads have no names here, so no map can pair them.
-    ...(springy
-      ? {}
-      : {
-          rig: {
+    rig: {
+      ...bent.rig,
+      couplings: [
+        geared<Dimension>("cupSwivelRight", "cupSwivel"),
+        ...(springy ? [geared<Dimension>("headbandStretchRight", "headbandStretch")] : []),
+      ],
+      // The links of a band that spreads have no names here, so no map can pair them.
+      ...(springy
+        ? {}
+        : {
             symmetries: sidesAlike([
               ["cupSwivel", "cupSwivelRight"],
               ["leftCup", "rightCup"],
               ["leftEarSeat", "rightEarSeat"],
             ]),
-          },
-        }),
+          }),
+    },
     physics: {
       mass: quantity("mass"),
       material: "composite",

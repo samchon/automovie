@@ -1,11 +1,10 @@
 import type {
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
-  IAutoMovieModelTransmission,
 } from "@automovie/interface";
 
-import { couplingLeaders } from "../articulated-rig/couplingLeaders";
-import { couplingTerms } from "../articulated-rig/couplingTerms";
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
+import { lawLeaders } from "../articulated-rig/lawLeaders";
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 import type { ILineDrive } from "./ILineDrive";
 import { lineTurn } from "./lineTurn";
@@ -23,7 +22,7 @@ import { lineTurn } from "./lineTurn";
 export function modelState(
   record: {
     readonly joints: readonly Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">[];
-    readonly model: { readonly affordances: readonly { readonly id: string; readonly follows?: IAutoMovieModelTransmission }[] };
+    readonly laws?: readonly IJointLaw[];
     readonly drives?: Readonly<Record<string, ILineDrive>>;
   },
 ): (
@@ -34,18 +33,17 @@ export function modelState(
     record.joints.map((j) => [j.id, j]),
   );
   const laws: Map<string, ILaw> = new Map();
-  for (const { id, follows } of record.model.affordances) {
-    if (!follows) continue;
-    const terms = couplingTerms(follows);
+  for (const law of record.laws ?? []) {
+    const { id, reversible, terms } = law;
+    const leaders: readonly string[] = lawLeaders(law);
     if (
       !terms.length ||
-      [id, ...couplingLeaders(follows)].some((joint) => joints.get(joint)?.axes.length !== 1)
+      [id, ...leaders].some((joint) => joints.get(joint)?.axes.length !== 1)
     )
       throw new RangeError(`Invalid transmission at ${id}`);
-    const reversible: boolean = follows.reversible === true;
     const drive: ILineDrive | undefined =
       record.drives && Object.hasOwn(record.drives, id) ? record.drives[id] : undefined;
-    laws.set(id, { reversible, leaders: couplingLeaders(follows), terms: terms.map((term) => prepareTerm(id, term, reversible, drive)) });
+    laws.set(id, { reversible, leaders, terms: terms.map((term) => prepareTerm(id, term, reversible, drive)) });
   }
   const order: string[] = [];
   const done: Set<string> = new Set();
@@ -149,7 +147,7 @@ export function modelState(
 
 /** Read what one leader gives a follower, and back where a state may name the follower. */
 function prepareTerm(
-  follower: string, term: IAutoMovieModelTransmission.ITerm, reversible: boolean, drive: ILineDrive | undefined,
+  follower: string, term: IJointLaw.ITerm, reversible: boolean, drive: ILineDrive | undefined,
 ): ITerm {
   const { id, times } = term;
   const by = times === undefined ? {} : { times };

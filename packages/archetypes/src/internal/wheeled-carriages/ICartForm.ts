@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 
@@ -9,4 +12,9 @@ export interface ICartForm extends Pick<
     AutoMovieArchetypeCart.Dimension
   >,
   "parts" | "fits" | "connections" | "joints" | "sites" | "repeats" | "relations"
-> {}
+> {
+  /** What ties those of its joints that go with another one. */
+  readonly couplings?: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelCoupling, AutoMovieArchetypeCart.Dimension
+  >[];
+}

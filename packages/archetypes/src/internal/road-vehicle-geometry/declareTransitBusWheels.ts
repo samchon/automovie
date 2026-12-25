@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelFit,
@@ -35,6 +36,7 @@ export function declareTransitBusWheels(
   parts: readonly IAutoMovieModelElement[];
   fits: readonly IAutoMovieModelFit[];
   joints: readonly Joint[];
+  couplings: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, never>[];
 }> {
   const { radius, width, inset } = bus.tyre;
   const { hub } = bus;
@@ -100,16 +102,6 @@ export function declareTransitBusWheels(
                   },
                   carries: [],
                   rides: null,
-                  follows: {
-                    type: "table" as const,
-                    id: "wheel" as const,
-                    table: steeredWheelTable<never>({
-                      lock: cab.lock * cab.ratio,
-                      ratio: cab.ratio,
-                      wheelbase,
-                      offset: side * pivot,
-                    }),
-                  },
                 },
               ]),
           {
@@ -123,6 +115,24 @@ export function declareTransitBusWheels(
           },
         ];
       },
+    ),
+    couplings: WHEELS.flatMap(({ side, steer }) =>
+      steer === null
+        ? []
+        : [
+            {
+              type: "table" as const,
+              id: `${steer}Steering`,
+              leader: { of: "wheel" },
+              follower: { of: steer },
+              rows: steeredWheelTable<never>({
+                lock: cab.lock * cab.ratio,
+                ratio: cab.ratio,
+                wheelbase,
+                offset: side * pivot,
+              }),
+            },
+          ],
     ),
   };
 }

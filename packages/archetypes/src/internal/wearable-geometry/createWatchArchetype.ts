@@ -31,7 +31,7 @@ export function createWatchArchetype(
       : declareWatchCrown(params.crownSide === "left", colors.crown);
   const hands =
     params.minuteLength === undefined
-      ? { parts: [], connections: [], joints: [] }
+      ? { parts: [], connections: [], joints: [], couplings: [] }
       : declareWatchHands(colors.hands);
   const joints = [...(crown === null ? [] : [crown.joint]), ...hands.joints];
   return {
@@ -56,7 +56,7 @@ export function createWatchArchetype(
       ...hands.parts,
     ],
     connections: [...strap.connections, ...hands.connections],
-    ...(joints.length === 0 ? {} : { joints }),
+    ...(joints.length === 0 ? {} : { joints, rig: { couplings: hands.couplings } }),
     sites: touching([
       {
         id: "grip",

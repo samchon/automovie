@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { stroked } from "../rig-ties/stroked";
 import { WRIST_ROLLER_UNITS } from "./WRIST_ROLLER_UNITS";
 import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
@@ -111,11 +112,11 @@ export function createWristRoller(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: rise,
-        follows: { type: "stroke", id: "turn" },
         carries: ["clip"],
         rides: null,
       },
     ]),
+    rig: { couplings: [stroked<Dimension>("raise", "turn")] },
     lines: [
       {
         id: "strap", color: colors.strap, radius: cord,

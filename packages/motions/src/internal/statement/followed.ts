@@ -1,42 +1,30 @@
 import type {
   IAutoMovieEnvironmentCoupling,
-  IAutoMovieModelTransmission,
-  IAutoMovieRigCouplingSum,
   IAutoMovieStagingCoupling,
   IAutoMovieStagingCouplingMember,
 } from "@automovie/interface";
 
-type Joint = IAutoMovieEnvironmentCoupling.IJoint;
-type Term = IAutoMovieRigCouplingSum.ITerm<IAutoMovieStagingCouplingMember>;
-
 /**
- * A coupling of a place as a tie of a staging: the follower less all that its leaders give is 0.
+ * A coupling of a place as a tie of a staging, which has the same forms.
  *
  * @param as What each joint of the place is in the staging.
  */
 export function followed(
-  { thing, joint, follows }: IAutoMovieEnvironmentCoupling,
-  as: (joint: Joint) => IAutoMovieStagingCouplingMember,
+  coupling: IAutoMovieEnvironmentCoupling,
+  as: (joint: IAutoMovieEnvironmentCoupling.IJoint) => IAutoMovieStagingCouplingMember,
 ): IAutoMovieStagingCoupling["tie"] {
-  const terms: readonly IAutoMovieModelTransmission.ITerm<Joint>[] =
-    follows.type === "sum" ? follows.terms : [follows];
+  if (coupling.type === "table") {
+    const { type, leader, follower, rows } = coupling;
+    return { type, leader: as(leader), follower: as(follower), rows };
+  }
+  const { type, terms, range } = coupling;
   return {
-    type: "sum",
-    terms: [
-      { coordinate: as({ thing, joint }), factor: 1 },
-      ...terms.map((term): Term => ({
-        coordinate: as(term.id),
-        ...(term.type === "ratio"
-          ? { factor: -term.ratio }
-          : {
-              factor: -1,
-              table: {
-                rows: term.table.map(({ leader, follower }) => ({ at: leader, value: follower })),
-              },
-            }),
-        ...(term.times === undefined ? {} : { times: as(term.times) }),
-      })),
-    ],
-    range: { least: 0, most: 0 },
+    type,
+    terms: terms.map(({ coordinate, times, ...term }) => ({
+      ...term,
+      coordinate: as(coordinate),
+      ...(times && { times: as(times) }),
+    })),
+    range,
   };
 }

@@ -19,9 +19,6 @@ export interface IAutoMovieModelPlaceSite<
   /** Only a joint moves parts. */
   parts?: never;
 
-  /** Only a joint is set by another. */
-  follows?: never;
-
   /** Only a joint rolls. */
   rollingRadius?: never;
 

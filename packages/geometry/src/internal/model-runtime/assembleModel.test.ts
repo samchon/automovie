@@ -1,5 +1,5 @@
 import { nclose, ulps, vclose } from "@automovie/config";
-import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelRig, IAutoMovieModelShape, IAutoMovieModelSubstance, IAutoMovieRigJointMotion, IAutoMovieSuppliedEntity } from "@automovie/interface";
+import type { IAutoMovieModelCavityRequest, IAutoMovieModelCoupling, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelRig, IAutoMovieModelShape, IAutoMovieModelSubstance, IAutoMovieRigCouplingSum, IAutoMovieRigJointMotion, IAutoMovieSuppliedEntity } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -37,6 +37,12 @@ const POST: IModelInput["parts"][number] = { id: "post", drawn: true, shape: { t
 function compile(input: IModelInput): IModelRecord {
   return assembleTestModel(input);
 }
+
+/** A follower at a fixed ratio to its leader. */
+const geared = (follower: string, leader: string, ratio: number): IAutoMovieModelCoupling => ({
+  type: "sum", id: `${follower}-gear`, range: { least: 0, most: 0 },
+  terms: [{ coordinate: { of: follower }, factor: 1 }, { coordinate: { of: leader }, factor: -ratio }],
+});
 
 test("a hanging pole declared before its panel raises both while a later connection verifies closure", (): void => {
   const fixture: IModelInput = { ...panel, joints: [], sites: [],
@@ -1438,12 +1444,13 @@ test("two followers of one table's leader agree and a reversible one uses the sa
     return { leader: 10 * (i - 35), follower: Math.atan(Math.tan(mean) / (1 - offset / 3 * Math.tan(mean))) * 180 / Math.PI };
   });
   const record = compile({ ...panel, joints: [
-    { id: "outer", kind: "hinge", at: { part: null }, carries: [],
-      follows: { type: "table", id: "wheel", table: table(-1) } },
+    { id: "outer", kind: "hinge", at: { part: null }, carries: [] },
     { id: "wheel", kind: "hinge", at: { part: null }, carries: [], travel: 350, reverse: 350 },
-    { id: "inner", kind: "hinge", at: { part: null }, carries: ["leaf"],
-      follows: { type: "table", id: "wheel", table: table(1), reversible: true } },
-  ] });
+    { id: "inner", kind: "hinge", at: { part: null }, carries: ["leaf"] },
+  ], rig: { couplings: [
+    { type: "table", id: "left", leader: { of: "wheel" }, follower: { of: "outer" }, rows: table(-1), holds: true },
+    { type: "table", id: "right", leader: { of: "wheel" }, follower: { of: "inner" }, rows: table(1) },
+  ] } });
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const result = reader.read({ type: "state", state: { wheel: [300] } });
   assert.ok(result.success);
@@ -1466,13 +1473,14 @@ test("two followers of one table's leader agree and a reversible one uses the sa
 test("a rib sets its runner's travel and a passing lip stays closed to the crossing", (): void => {
   const record = compile({ ...panel, parts: [...panel.parts, { id: "stem", shape: { type: "sphere", radius: 0.1 } }], joints: [
     { id: "runner", kind: "slider", at: { part: null }, carries: ["stem"] },
-    { id: "rib", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: 90,
-      follows: { type: "loop", id: "runner", point: { part: "leaf", align: { x: "min" }, offset: { x: -3 } },
-        against: { part: "stem", offset: { x: -8 } }, reversible: true } },
-    { id: "lip", kind: "hinge", at: { part: null }, carries: [], travel: 60,
-      follows: { type: "passing", id: "runner", point: { part: "stem" },
-        plane: { part: null, offset: { x: 1 }, turn: { z: -90 } }, over: 2 } },
-  ] });
+    { id: "rib", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: 90 },
+    { id: "lip", kind: "hinge", at: { part: null }, carries: [], travel: 60 },
+  ], rig: { couplings: [
+    { type: "linkage", id: "stretcher", leader: { of: "runner" }, follower: { of: "rib" },
+      point: { part: "leaf", align: { x: "min" }, offset: { x: -3 } }, against: { part: "stem", offset: { x: -8 } } },
+    { type: "passing", id: "parting", leader: { of: "runner" }, follower: { of: "lip" }, point: { part: "stem" },
+      plane: { part: null, offset: { x: 1 }, turn: { z: -90 } }, over: 2 },
+  ] } });
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const stroke = reader.joints[0]!.axes[0]!.range!;
   assert.ok(stroke[0] === 0 && Math.abs(stroke[1] - 4) < 1e-12);
@@ -1487,20 +1495,23 @@ test("a rising bar picks up each hanging slat in turn, and the last slat's stop 
   const slat = (id: string, y: number): IModelInput["connections"][number] =>
     ({ parent: { part: null, offset: { y } }, child: { part: id } });
   const rise = { y: 0, z: 90 };
-  const blind = (top: object, lift: object = {}): IModelInput => ({ ...panel, sites: [],
+  const blind = (top: object, lift: object = {}, gap: number = 0.1): IModelInput => ({ ...panel, sites: [],
     parts: ["bar", "low", "high"].map((id) => ({ id, shape: { type: "box", width: 1, depth: 0.1, height: 0.02 } })),
     connections: [slat("bar", 1), slat("low", 1.5), slat("high", 2)],
     joints: [
       { id: "lift", kind: "slider", at: { part: "bar", turn: rise }, carries: ["bar"], rides: null, ...lift },
-      { id: "cord", kind: "slider", at: { part: null }, carries: [],
-        follows: { type: "ratio", id: "lift", ratio: 1, reversible: true } },
-      { id: "lowLift", kind: "slider", at: { part: "low", turn: rise }, carries: [], rides: null,
-        follows: { type: "pickup", id: "lift", point: { part: "bar" }, against: { part: "low" }, gap: 0.1 } },
+      { id: "cord", kind: "slider", at: { part: null }, carries: [] },
+      { id: "lowLift", kind: "slider", at: { part: "low", turn: rise }, carries: [], rides: null },
       // The slat itself hangs from a hinge on the sliding joint.
       { id: "tilt", kind: "hinge", at: { part: "low" }, carries: ["low"], rides: "lowLift", travel: 80 },
-      { id: "highLift", kind: "slider", at: { part: "high", turn: rise }, carries: ["high"], rides: null,
-        follows: { type: "pickup", id: "lowLift", point: { part: "low" }, against: { part: "high" }, gap: 0.1 }, ...top },
-    ] });
+      { id: "highLift", kind: "slider", at: { part: "high", turn: rise }, carries: ["high"], rides: null, ...top },
+    ], rig: { couplings: [
+      geared("cord", "lift", 1),
+      { type: "pickup", id: "first", leader: { of: "lift" }, follower: { of: "lowLift" },
+        point: { part: "bar" }, against: { part: "low" }, gap: 0.1 },
+      { type: "pickup", id: "second", leader: { of: "lowLift" }, follower: { of: "highLift" },
+        point: { part: "low" }, against: { part: "high" }, gap },
+    ] } });
   const stop = { travel: { point: { part: "high" }, plane: { part: null, offset: { y: 2.4 } } } };
   const record = compile(blind(stop));
   const reader = modelReader(record, { tables: ["state"], sites: [] });
@@ -1524,18 +1535,16 @@ test("a rising bar picks up each hanging slat in turn, and the last slat's stop 
   near([short.value.state.lowLift![0]!, short.value.state.highLift![0]!], [0.2, 0]);
   assert.throws(() => compile(blind({})), /Missing travel at either end of the stack/);
   assert.throws(() => compile(blind({ ...stop, at: { part: "high" } })), /must slide in one direction|slides away/);
-  assert.throws(() => compile(blind({ follows: { type: "pickup", id: "lowLift", point: { part: "low" },
-    against: { part: "high" }, gap: 0.6 }, ...stop })), /rests past the place/);
+  assert.throws(() => compile(blind(stop, {}, 0.6)), /rests past the place/);
   assert.throws(() => compile(blind({ ...stop, rides: "lowLift" })), /must ride its own joint/);
 });
 
 test("a turn follows from the arc of a point, and a follower goes its stated way within that stroke", (): void => {
-  const gun = (follows: object, travel?: number): IModelInput => ({ ...panel, joints: [
+  const gun = (way: { readonly travel?: number }, travel?: number): IModelInput => ({ ...panel, joints: [
     // A point 0.05 m off the axis goes a quarter of its circle.
     { id: "hammer", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: { arc: 0.025 * Math.PI, radius: 0.05 } },
-    { id: "drum", kind: "hinge", at: { part: null }, carries: [], ...(travel !== undefined && { travel }),
-      follows: { type: "stroke", id: "hammer", ...follows } },
-  ] });
+    { id: "drum", kind: "hinge", at: { part: null }, carries: [], ...(travel !== undefined && { travel }) },
+  ], rig: { couplings: [{ type: "stroke", id: "pawl", leader: { of: "hammer" }, follower: { of: "drum" }, ...way }] } });
   const drum = (input: IModelInput, hammer: number): number => {
     const read = modelReader(compile(input), { tables: ["state"], sites: [] }).read({ type: "state", state: { hammer: [hammer] } });
     assert.ok(read.success);
@@ -1591,11 +1600,14 @@ test("a joint that several others lead goes by the sum of what each gives it", (
   const degrees = 180 / Math.PI;
   const joint = (id: string, own: object): IModelInput["joints"][number] =>
     ({ id, kind: "hinge", at: { part: null }, carries: [], ...own }) as IModelInput["joints"][number];
-  const finger = (follows: object, own: object = {}): IModelInput => ({ ...panel, joints: [
-    joint("tip", { carries: ["leaf"], follows, ...own }), joint("a", { travel: 90 }), joint("b", { travel: 90, reverse: 10 }),
-  ] });
-  const terms = [{ type: "ratio", id: "a", ratio: 0.5 }, { type: "ratio", id: "b", ratio: 0.25 }];
-  const record = compile(finger({ type: "sum", terms }));
+  type Term = IAutoMovieRigCouplingSum.ITerm;
+  const sum = (terms: readonly Term[]): IAutoMovieModelRig => ({ couplings: [{
+    type: "sum", id: "tendon", terms: [{ coordinate: { of: "tip" }, factor: 1 }, ...terms], range: { least: 0, most: 0 } }] });
+  const finger = (terms: readonly Term[], own: object = {}): IModelInput => ({ ...panel, joints: [
+    joint("tip", { carries: ["leaf"], ...own }), joint("a", { travel: 90 }), joint("b", { travel: 90, reverse: 10 }),
+  ], rig: sum(terms) });
+  const terms: readonly Term[] = [{ coordinate: { of: "a" }, factor: -0.5 }, { coordinate: { of: "b" }, factor: -0.25 }];
+  const record = compile(finger(terms));
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const bent = reader.read({ type: "state", state: { a: [0.6 * degrees], b: [0.8 * degrees] } });
   assert.ok(bent.success);
@@ -1606,20 +1618,20 @@ test("a joint that several others lead goes by the sum of what each gives it", (
   assert.ok(!led.success);
   assert.deepEqual(led.errors.map(({ reason }) => reason), ["Drive a and b instead of tip"]);
   // A stop within the sum is told where a state goes past it.
-  const short = modelReader(compile(finger({ type: "sum", terms }, { travel: 40, reverse: 40 })), { tables: ["state"], sites: [] });
+  const short = modelReader(compile(finger(terms, { travel: 40, reverse: 40 })), { tables: ["state"], sites: [] });
   assert.ok(short.read({ type: "state", state: { a: [60] } }).success);
   assert.ok(!short.read({ type: "state", state: { a: [90], b: [90] } }).success);
   // One term may be read from a table, which gives its leader the range.
-  const table = [{ leader: 0, follower: 0 }, { leader: 20, follower: 5 }, { leader: 40, follower: 30 }];
+  const rows = [{ at: 0, value: 0 }, { at: 20, value: 5 }, { at: 40, value: 30 }];
   const mixed = modelReader(compile({ ...panel, joints: [
-    joint("tip", { carries: ["leaf"], follows: { type: "sum", terms: [terms[0], { type: "table", id: "b", table }] } }), joint("a", { travel: 90 }), joint("b", {}),
-  ] }), { tables: ["state"], sites: [] });
+    joint("tip", { carries: ["leaf"] }), joint("a", { travel: 90 }), joint("b", {}),
+  ], rig: sum([terms[0]!, { coordinate: { of: "b" }, factor: -1, table: { rows } }]) }), { tables: ["state"], sites: [] });
   assert.deepEqual(mixed.joints[2]!.axes[0]!.range, [0, 40]);
   const both = mixed.read({ type: "state", state: { a: [10], b: [30] } });
   assert.ok(both.success);
   assert.equal(both.value.state.tip![0], 5 + 17.5);
   // A term may be multiplied by the travel of another joint, which then leads as well.
-  const clutched = modelReader(compile(finger({ type: "sum", terms: [{ type: "ratio", id: "a", ratio: 0.1, times: "b" }] })), { tables: ["state"], sites: [] });
+  const clutched = modelReader(compile(finger([{ coordinate: { of: "a" }, factor: -0.1, times: { of: "b" } }])), { tables: ["state"], sites: [] });
   assert.deepEqual(clutched.joints[0]!.axes[0]!.range, [-90, 810]);
   const driven = clutched.read({ type: "state", state: { a: [40], b: [5] } });
   assert.ok(driven.success);
@@ -1627,15 +1639,14 @@ test("a joint that several others lead goes by the sum of what each gives it", (
   const loose = clutched.read({ type: "state", state: { a: [40] } });
   assert.ok(loose.success);
   assert.equal(loose.value.state.tip![0], 0);
-  assert.throws(() => compile(finger({ type: "sum", terms: [] })), /Missing leaders of tip/);
-  assert.throws(() => compile(finger({ type: "sum", terms: [{ type: "ratio", id: "gone", ratio: 1 }] })), /Missing leader gone of tip/);
+  assert.throws(() => compile(finger([{ coordinate: { of: "gone" }, factor: -1 }])), /Missing leader gone of tip/);
 });
 
 test("a rack goes by its pinion and back, and joints that follow in a ring are told by their names", (): void => {
   const gear = compile({ ...panel, joints: [
     { id: "pinion", kind: "hinge", at: { part: null }, carries: [], travel: 360 },
-    { id: "rack", kind: "slider", at: { part: null }, carries: ["leaf"], follows: { type: "ratio", id: "pinion", ratio: 0.02 * Math.PI / 180, reversible: true } },
-  ] });
+    { id: "rack", kind: "slider", at: { part: null }, carries: ["leaf"] },
+  ], rig: { couplings: [geared("rack", "pinion", 0.02 * Math.PI / 180)] } });
   const reader = modelReader(gear, { tables: ["state"], sites: [] });
   const forth = reader.read({ type: "state", state: { pinion: [180] } });
   assert.ok(forth.success);
@@ -1643,20 +1654,21 @@ test("a rack goes by its pinion and back, and joints that follow in a ring are t
   const back = reader.read({ type: "state", state: { rack: [0.02 * Math.PI] } });
   assert.ok(back.success);
   assert.ok(Math.abs(back.value.state.pinion![0]! - 180) < 1e-10);
-  assert.throws(() => compile({ ...panel, joints: ([["left", "right"], ["right", "left"]] as const).map(([id, leader]) => (
-    { id, kind: "hinge", at: { part: null }, carries: [], travel: 90, follows: { type: "ratio", id: leader, ratio: 1 } })) }), /Cyclic transmission through left, right/);
+  assert.throws(() => compile({ ...panel,
+    joints: ["left", "right"].map((id) => ({ id, kind: "hinge", at: { part: null }, carries: [], travel: 90 }) as const),
+    rig: { couplings: [geared("left", "right", 1), geared("right", "left", 1)] } }), /Cyclic transmission through left, right/);
 });
 
 test("a screw inherits its range from the arm resting on the rising head", (): void => {
   const reader = modelReader(compile({ ...panel, parts: [...panel.parts, { id: "head", shape: { type: "sphere", radius: 0.1 } }], joints: [
     { id: "dial", kind: "hinge", at: { part: null }, carries: [] },
-    { id: "rise", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["head"],
-      follows: { type: "ratio", id: "dial", ratio: 0.25, reversible: true } },
+    { id: "rise", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["head"] },
     { id: "lift", kind: "hinge", at: { part: null, turn: { x: 90 } }, carries: ["leaf"],
-      travel: { point: { part: "leaf", align: { x: "max" } }, plane: { part: null, offset: { y: 1 } } },
-      follows: { type: "loop", id: "rise", point: { part: "leaf", align: { x: "max" } },
-        against: { part: "head" }, along: { x: 0, y: 1, z: 0 }, reversible: true } },
-  ] }), { tables: ["state"], sites: [] });
+      travel: { point: { part: "leaf", align: { x: "max" } }, plane: { part: null, offset: { y: 1 } } } },
+  ], rig: { couplings: [geared("rise", "dial", 0.25),
+    { type: "linkage", id: "rest", leader: { of: "rise" }, follower: { of: "lift" },
+      point: { part: "leaf", align: { x: "max" } }, against: { part: "head" }, along: { x: 0, y: 1, z: 0 } },
+  ] } }), { tables: ["state"], sites: [] });
   assert.ok(Math.abs(reader.joints[0]!.axes[0]!.range![1] - 4) < 1e-12);
   assert.ok(Math.abs(reader.joints[2]!.axes[0]!.range![1] - 30) < 1e-12);
   const state = reader.read({ type: "state", state: { lift: [15] } });
@@ -1670,9 +1682,8 @@ test("inverse transmission stops stay inside the follower range for either ratio
       { id: "dial", kind: "hinge", at: { part: null }, carries: [],
         ...(driver !== undefined && { travel: driver }) },
       { id: "rise", kind: "slider", at: { part: null }, carries: ["leaf"],
-        travel, reverse: travel,
-        follows: { type: "ratio", id: "dial", ratio, reversible: true } },
-    ] });
+        travel, reverse: travel },
+    ], rig: { couplings: [geared("rise", "dial", ratio)] } });
   // These are adjacent binary64 numbers bracketing the exact quotient.
   const inside = 2.333333333333333;
   const outside = 2.3333333333333335;
@@ -1702,16 +1713,15 @@ test("the moving string stays within one radius at each knot and between knots",
   ], lines: [{ id: "string", from: { part: "limb", align: { y: "max" } },
     to: { part: "nock", offset: { z: 0.2 } }, radius: 0.001 }],
   joints: [
-    { id: "bend", kind: "hinge", at: { part: null, turn: { z: -90 } }, carries: ["limb"],
-      follows: { type: "line", id: "draw", line: "string" } },
+    { id: "bend", kind: "hinge", at: { part: null, turn: { z: -90 } }, carries: ["limb"] },
     { id: "draw", kind: "slider", at: { part: null, turn: { y: -90 } }, carries: ["nock"], travel: 0.5 },
-  ] });
-  const follows = record.model.affordances[0]!.follows;
-  assert.ok(follows?.type === "table" && follows.table.length > 2);
+  ], rig: { couplings: [{ type: "line", id: "tension", leader: { of: "draw" }, follower: { of: "bend" }, line: "string" }] } });
+  const [term] = record.laws![0]!.terms;
+  assert.ok(term?.type === "table" && term.table.length > 2);
   const reader = modelReader(record, { tables: ["span"], sites: [] });
   const published = modelReader({ ...record, drives: undefined }, { tables: ["span"], sites: [] });
   let previous: number = 0;
-  for (const { leader } of follows.table) {
+  for (const { leader } of term.table) {
     for (const x of [(previous + leader) / 2, leader]) {
       const request = { type: "span", line: "string", state: { draw: [x] } } as const;
       const value = reader.read(request);

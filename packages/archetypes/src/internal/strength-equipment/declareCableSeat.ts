@@ -108,6 +108,7 @@ export function declareCableSeat(
           }))),
     ],
     joints: [],
+    couplings: [],
     lines: [],
     sites: [
       sitting({

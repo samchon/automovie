@@ -14,6 +14,7 @@ import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { sprungClamp } from "../device-parts/sprungClamp";
+import { geared } from "../rig-ties/geared";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { SELFIE_COLORS } from "./SELFIE_COLORS";
 import { SELFIE_LAWS } from "./SELFIE_LAWS";
@@ -246,7 +247,6 @@ export function createSelfieStickArchetype(
           id: `tube${index}`,
           kind: "slider",
           at: { part: `section${index}`, axes: "model", facing: UPRIGHT },
-          follows: { type: "ratio", id: "extension", ratio: index / moving },
           carries: [`section${index}`],
           rides: null,
         }),
@@ -293,6 +293,9 @@ export function createSelfieStickArchetype(
         rides: null,
       },
     ],
+    rig: {
+      couplings: middle.map((index) => geared<Dimension>(`tube${index}`, "extension", index / moving)),
+    },
     sites: touching([
       {
         id: "shutterButtonPush",

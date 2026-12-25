@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 
@@ -9,4 +12,9 @@ export type ShipFittings = Pick<
     AutoMovieArchetypeScenicShip.Dimension
   >,
   "parts" | "fits" | "connections" | "joints" | "relations" | "sites" | "repeats"
->;
+> & {
+  /** What ties those of its joints that go with another one. */
+  readonly couplings?: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelCoupling, AutoMovieArchetypeScenicShip.Dimension
+  >[];
+};

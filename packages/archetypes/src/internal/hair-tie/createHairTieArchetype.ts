@@ -14,6 +14,7 @@ import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
 import { HAIR_TIE_REFERENCE } from "./HAIR_TIE_REFERENCE";
 import { HAIR_TIE_UNITS } from "./HAIR_TIE_UNITS";
@@ -151,9 +152,7 @@ export function createHairTieArchetype(
           offset: { x: scaled(sign, radius), y: tube },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: sign, y: 0, z: 0 } },
         },
-        ...(joint === "stretch"
-          ? { travel: quantity("stretch") }
-          : { follows: { type: "ratio", id: "stretch", ratio: 1 } }),
+        ...(joint === "stretch" ? { travel: quantity("stretch") } : {}),
         carries: [part],
         rides: null,
       }),
@@ -189,6 +188,7 @@ export function createHairTieArchetype(
       },
     ]),
     rig: {
+      couplings: [geared<Dimension>("stretchRight", "stretch")],
       symmetries: sidesAlike([
         ["stretch", "stretchRight"],
         ["leftStretchGrip", "rightStretchGrip"],

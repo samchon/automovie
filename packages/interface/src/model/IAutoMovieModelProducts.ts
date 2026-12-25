@@ -220,7 +220,9 @@ export namespace IAutoMovieModelProducts {
   }
 
   /** The stated part of a rig, with each site and each bend already in the frame of its link. */
-  export interface IStatedRig extends Omit<IAutoMovieModelRig, "ends" | "root" | "sites"> {
+  export interface IStatedRig extends Omit<IAutoMovieModelRig, "couplings" | "ends" | "root" | "sites"> {
+    /** The couplings, with each mechanism as the table or the sum that was measured. */
+    readonly couplings?: IAutoMovieRig["couplings"];
     readonly sites?: readonly IAutoMovieModelProducts.IStatedSite[];
     readonly ends?: readonly IAutoMovieModelProducts.IStatedEnd[];
   }

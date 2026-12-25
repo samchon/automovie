@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { stroked } from "../rig-ties/stroked";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareSpokedWheel } from "../vehicle-structures/declareSpokedWheel";
@@ -167,11 +168,11 @@ function wheelAndRudder(colors: Colors, build: Build): ShipFittings {
         },
         travel: own("rudderTurn"),
         reverse: own("rudderTurn"),
-        follows: { type: "stroke", id: "helmWheel" },
         carries: ["rudder-blade", "rudder-stock"],
         rides: null,
       },
     ]),
+    couplings: [stroked<Dimension>("rudder", "helmWheel")],
     sites: [stand(0, build.stand)],
   };
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelPlace,
 } from "@automovie/interface";
 
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { ContentDemand } from "./ContentDemand";
 import type { IModelRecord } from "./IModelRecord";
 
@@ -15,8 +16,8 @@ import type { IModelRecord } from "./IModelRecord";
 export interface IModelContents extends Record<ContentDemand["type"], object> {
   readonly drivenParts: IModelContents.IDrive;
   readonly jointMoment: Omit<IModelContents.IDrive, "joints"> & Pick<IModelRecord, "joints" | "moments">;
-  readonly jointResistance: Omit<IModelContents["jointMoment"], "affordances"> & {
-    readonly affordances: readonly Pick<IAutoMovieModelPlace, "follows" | "frame" | "id">[];
+  readonly jointResistance: IModelContents["jointMoment"] & {
+    readonly affordances: readonly Pick<IAutoMovieModelPlace, "frame" | "id">[];
   };
   readonly moment: Pick<IModelRecord, "moments">;
   readonly restExtent: { readonly parts: readonly Pick<IAutoMovieModelPart, "geometry" | "id" | "transform">[] };
@@ -29,7 +30,7 @@ export namespace IModelContents {
   /** What moves with what. */
   export interface IDrive extends Pick<IModelRecord, "links"> {
     readonly joints: readonly Pick<IModelRecord["joints"][number], "id" | "parent">[];
-    readonly affordances: readonly Pick<IAutoMovieModelPlace, "follows" | "id">[];
+    readonly laws: readonly IJointLaw[];
     readonly partIds: readonly string[];
   }
 }

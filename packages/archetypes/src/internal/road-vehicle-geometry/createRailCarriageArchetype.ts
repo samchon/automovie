@@ -21,6 +21,7 @@ import { RAIL_CARRIAGE_BUILD } from "./RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_COLORS } from "./RAIL_CARRIAGE_COLORS";
 import { RAIL_CARRIAGE_UNITS } from "./RAIL_CARRIAGE_UNITS";
 import { sitting } from "../contact-surfaces/sitting";
+import { geared } from "../rig-ties/geared";
 
 type Affordance = AutoMovieArchetypeRailCarriage.Affordance;
 type Build = AutoMovieArchetypeRailCarriage.IBuild;
@@ -196,14 +197,17 @@ export function createRailCarriageArchetype(
               carries: panesOf(leaf),
               rides: null,
               travel: door.leaf,
-              ...(along === 1
-                ? {}
-                : { follows: { type: "ratio", id: leader, ratio: 1 } }),
             })),
         ),
       ),
       ...turns(plan),
     ],
+    // The two leaves of a doorway open together.
+    rig: {
+      couplings: SIDES.flatMap(({ side }) =>
+        doorways[side].map(({ id }) => geared<RailDimension>(`${id}Follower`, id)),
+      ),
+    },
     sites: touching([
       ...(standing?.sites ?? []),
       ...(seated === -1

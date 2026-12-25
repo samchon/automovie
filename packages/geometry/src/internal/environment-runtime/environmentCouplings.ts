@@ -1,10 +1,11 @@
 import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCoupling,
-  IAutoMovieModelTransmission,
 } from "@automovie/interface";
 
-import { renameLeaders } from "../articulated-rig/renameLeaders";
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
+import { readJointLaw } from "../articulated-rig/readJointLaw";
+import { renameLaw } from "../articulated-rig/renameLaw";
 import { modelState } from "../model-runtime/modelState";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -26,12 +27,14 @@ export function environmentCouplings(
   const known: Map<string, IEnvironmentState.IJoint> = new Map(joints.map((joint) => [joint.id, joint]));
   const added: Set<string> = new Set();
   for (const { coupling, segments } of couplings) attempt(segments, () => {
-    const { id } = find(coupling);
-    if (laws.some((law) => law.id === id))
-      throw new RangeError(`${named(coupling)} follows something already`);
-    const law = { id, follows: held(renameLeaders(coupling.follows, (leader) => find(leader).id)!) };
+    const read = readJointLaw(coupling, (joint) => find(joint).id);
+    if (!read)
+      throw new RangeError("A joint of a place follows by a table, or by a sum of 0 whose first term is that joint alone");
+    if (laws.some((law) => law.id === read.id))
+      throw new RangeError(`${named(coupling.type === "table" ? coupling.follower : coupling.terms[0]!.coordinate)} follows something already`);
+    const law: IJointLaw = { ...read, terms: read.terms.map((term) => (term.type === "table" ? { ...term, table: reaching(term) } : term)) };
     // It throws at a law that cannot be read, so the ones before it stay.
-    modelState({ joints, model: { affordances: [...laws, law] } });
+    modelState({ joints, laws: [...laws, law] });
     laws.push(law);
   });
 
@@ -50,8 +53,8 @@ export function environmentCouplings(
         joints.push(joint);
         known.set(joint.id, joint);
       }
-      for (const { id, follows } of placed.model.publication.model.affordances)
-        if (follows) laws.push({ id: qualify([...path, id]), follows: renameLeaders(follows, (leader) => qualify([...path, leader]))! });
+      for (const law of placed.model.laws)
+        laws.push(renameLaw(law, (id) => qualify([...path, id]))!);
     }
     const joint: IEnvironmentState.IJoint | undefined = known.get(qualify([...path, asked.joint]));
     if (joint) return joint;
@@ -59,16 +62,10 @@ export function environmentCouplings(
     throw new EnvironmentFault([], `${named(asked)} is not there`, values.length ? { kind: "alternatives", values } : undefined);
   }
 
-  /** The same law with the outer rows of its tables kept to the ends of their leaders. */
-  function held(follows: IAutoMovieModelTransmission): IAutoMovieModelTransmission {
-    if (follows.type === "sum")
-      return { ...follows, terms: follows.terms.map((term) => (term.type === "table" ? { ...term, table: reaching(term) } : term)) };
-    return follows.type === "table" && !follows.reversible ? { ...follows, table: reaching(follows) } : follows;
-  }
-
+  /** The rows of a table with the outer ones kept to the ends of their leader. */
   function reaching(
-    { id, table }: { readonly id: string; readonly table: readonly IAutoMovieModelTransmission.IPoint[] },
-  ): IAutoMovieModelTransmission.IPoint[] {
+    { id, table }: IJointLaw.ITable & Pick<IJointLaw.ITerm, "id">,
+  ): readonly IJointLaw.IRow[] {
     const range = known.get(id)!.axes[0]?.range;
     const [first, last] = [table[0], table.at(-1)];
     if (!range || !first || !last) return [...table];

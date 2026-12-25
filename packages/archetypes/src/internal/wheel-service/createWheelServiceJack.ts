@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { createWheelServiceHub } from "./createWheelServiceHub";
 import { declareWheelServicePart } from "./declareWheelServicePart";
@@ -244,7 +245,6 @@ export function createWheelServiceJack(
         radius: crankReach,
       },
       {
-        // One turn of the pinion raises the rack by its pitch circumference.
         id: "lift",
         kind: "slider",
         at: {
@@ -255,9 +255,10 @@ export function createWheelServiceJack(
         carries: ["rack", "saddle"],
         rides: null,
         travel: jackLift,
-        follows: { type: "ratio", id: "turn", ratio: scaled(1 / 360, jackRise) },
       },
     ],
+    // One turn of the pinion raises the rack by its pitch circumference.
+    rig: { couplings: [geared<Dimension>("lift", "turn", scaled(1 / 360, jackRise))] },
     sites: touching([
       {
         id: "grip",

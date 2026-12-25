@@ -13,6 +13,7 @@ import { sum } from "../authored-measures/sum";
 import type { HelicopterLength } from "./HelicopterLength";
 import type { IHelicopterPieces } from "./IHelicopterPieces";
 import { sitting } from "../contact-surfaces/sitting";
+import { stroked } from "../rig-ties/stroked";
 
 type Dimension = AutoMovieArchetypeHelicopter.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -387,9 +388,6 @@ export function declareHelicopterCabin(props: {
         facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
       travel: collective.raise,
-      ...(side === "left"
-        ? { follows: { type: "stroke", id: "rightCollective" } }
-        : {}),
       carries: [lever, `${lever}-grip`],
       rides: null,
     });
@@ -472,9 +470,6 @@ export function declareHelicopterCabin(props: {
       travel: pedals.travel,
       // Each foot goes as far as its share of the tail blades' whole turn.
       reverse: (pedals.travel * build.tailRotor.right) / build.tailRotor.left,
-      ...(foot === "right"
-        ? { follows: { type: "stroke", id: "leftPedal" } }
-        : {}),
       carries: SIDES.map(({ side }) => `${side}-seat-${foot}-pedal`),
       rides: null,
     });
@@ -531,5 +526,14 @@ export function declareHelicopterCabin(props: {
     { y: "min", z: "min" },
     { color: colors.controls },
   );
-  return { parts, connections, joints, sites };
+  return {
+    parts,
+    connections,
+    joints,
+    couplings: [
+      stroked<Dimension>("leftCollective", "rightCollective"),
+      stroked<Dimension>("rightPedal", "leftPedal"),
+    ],
+    sites,
+  };
 }

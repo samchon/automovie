@@ -7,6 +7,7 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { ILineDrive } from "./ILineDrive";
 
 /** Detached tables retained with one publication, independently of live source reads. */
@@ -17,6 +18,8 @@ export interface IModelRecord {
   readonly features: IAutoMovieModelProducts["features"];
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
   readonly joints: IAutoMovieModelProducts["joints"];
+  /** How a pose sets each joint that follows others. Absent, none does. */
+  readonly laws?: readonly IJointLaw[];
   readonly drives?: Readonly<Record<string, ILineDrive>>;
   readonly sites: IAutoMovieModelProducts["sites"];
   readonly contacts: IAutoMovieModelProducts["contacts"];

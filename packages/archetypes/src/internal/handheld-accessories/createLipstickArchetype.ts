@@ -8,6 +8,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { stroked } from "../rig-ties/stroked";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import { LIPSTICK_COLORS } from "./LIPSTICK_COLORS";
@@ -127,7 +128,6 @@ export function createLipstickArchetype(
           axes: "model",
           facing: { out: UP, along: BACK },
         },
-        follows: { type: "stroke", id: "twist", travel: exposure },
         carries: ["cup", "bullet"],
         rides: null,
       },
@@ -188,6 +188,7 @@ export function createLipstickArchetype(
           ] as const)
         : []),
     ]),
+    rig: { couplings: [stroked<Dimension>("bullet", "twist", exposure)] },
     physics: {
       mass: quantity("mass"),
       material: "composite",

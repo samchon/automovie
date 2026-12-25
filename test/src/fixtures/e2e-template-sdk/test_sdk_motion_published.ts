@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieModelPlace, IAutoMovieStaging, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieModelPlace, IAutoMovieModelProducts, IAutoMovieStaging, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 import { AutoMovieMotionAnimal, AutoMovieMotionLegs, AutoMovieMotionPosture } from "@automovie/motions";
 import assert from "node:assert/strict";
 
@@ -55,6 +55,9 @@ interface IStood {
   /** What it has that is touched or moved. */
   readonly affordances: readonly IAutoMovieModelPlace[];
 
+  /** How many coordinates of each joint a pose may choose. */
+  readonly freedoms: IAutoMovieModelProducts["freedoms"];
+
   /** Its root with the axes of the world. */
   readonly trunk: IAutoMovieFrameReference;
 
@@ -74,9 +77,9 @@ interface IPlay {
 type IActs = (stood: IStood) => IPlay;
 
 /** Every joint that nothing else leads goes to the end of its travel. */
-function opens({ affordances }: IStood): IPlay {
+function opens({ affordances, freedoms }: IStood): IPlay {
   const values: readonly IAutoMovieStagingValue[] = affordances.flatMap((joint) =>
-    !("kind" in joint) || joint.follows !== undefined || joint.travel === undefined
+    !("kind" in joint) || !freedoms[joint.id] || joint.travel === undefined
       ? []
       : [{ of: joint.id, value: joint.travel === 0 ? -(joint.reverse ?? 0) : joint.travel }]);
   const [first, ...others] = values;
@@ -94,13 +97,15 @@ function plays(label: string, model: IAutoMovieModelDeclaration, acts: IActs): s
   try {
     const affordances = compiler.model.product(model, { type: "affordances" });
     if (!affordances.success) return `${label}: ${JSON.stringify(affordances.errors)}`;
+    const freedoms = compiler.model.product(model, { type: "freedoms" });
+    if (!freedoms.success) return `${label}: ${JSON.stringify(freedoms.errors)}`;
     const stands: IAutoMovieStaging = sdkStage(compiler, {
       id: "sdk-published", end: START, statements: [],
       things: [{ model, at: { x: 0, y: 0, z: 0 } }],
     });
     const { position: { y: size }, rotation: { x, y, z, w } } = stands.bodies.find(({ id }) => id === BODY)!.start!.place;
     const { ends, statements, fixed = false } = acts({
-      affordances: affordances.value, size,
+      affordances: affordances.value, freedoms: freedoms.value, size,
       trunk: { type: "offset", from: sdkFrames.on(BODY), by: { position: { x: 0, y: 0, z: 0 }, rotation: { x: -x, y: -y, z: -z, w } } },
     });
     sdkPlay(label, compiler, {

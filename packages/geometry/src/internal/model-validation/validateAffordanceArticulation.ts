@@ -3,16 +3,10 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { admitFollows } from "./admitFollows";
-
 /**
  * Admit a model's articulation references: every `parts` id names a part of
- * the model and is claimed once; every room's
- * `gate` names an articulation; every `rides`
- * and every `follows` chain is independently acyclic; and each coupling names
- * another articulation, gives one finite ratio or a table spanning its
- * leader's range, stays within its follower's range, and is one-to-one when
- * marked reversible.
+ * the model and is claimed once; every room's `gate` names an articulation;
+ * and every `rides` chain ends.
  *
  * @param affordances The model's affordances, in authored order.
  * @param parts The model's part ids.
@@ -66,9 +60,6 @@ export function validateAffordanceArticulation(
         else claimed.set(part, affordance.id);
       });
     }
-
-    if (affordance.follows !== undefined)
-      admitFollows(affordance, byId, `${ap}.follows`, collector);
 
     if (affordance.gate !== undefined) {
       const gate: IAutoMovieModelPlace | undefined = byId.get(affordance.gate);

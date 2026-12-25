@@ -127,6 +127,7 @@ export function declareQuadrupedAnimal<Id extends string>(
       unknowns: skeleton.unknowns.map((unknown) => ({ ...unknown, when })),
       equations: skeleton.equations.map((equation) => ({ ...equation, when })),
       joints: [...skeleton.joints, ...worn.flatMap((f) => f.joints ?? [])].map((joint) => ({ ...joint, when })),
+      couplings: worn.flatMap((f) => f.couplings ?? []),
       sites: [
         ...own.flatMap((f) => f.sites ?? []),
         ...leadFragments.flatMap((f) => f.sites ?? []),
@@ -175,7 +176,8 @@ export function declareQuadrupedAnimal<Id extends string>(
     rig: stateLeggedRig({
       root: "trunk",
       contacts: variants[0]!.contacts,
-      own: { sites: QUADRUPED_RESTS },
+      // Every cohort wears the same tack.
+      own: { sites: QUADRUPED_RESTS, couplings: variants[0]!.couplings },
       joints: variants[0]!.joints,
       // A site that only some cohorts have cannot be named for all of them.
       sites: variants[0]!.sites.filter(({ id }) => variants.every(({ sites }) => sites.some((

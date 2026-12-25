@@ -38,5 +38,5 @@ export function prepareArchetype<Id extends string, Dimension extends string>(
   };
   const line = (id: string, state: IAutoMovieModelReader.IState = {}) =>
     requireArchetypeFixture(reader.read({ type: "span", line: id, state })).span;
-  return { model, reader, affordance, site, line };
+  return { publication, model, reader, affordance, site, line };
 }

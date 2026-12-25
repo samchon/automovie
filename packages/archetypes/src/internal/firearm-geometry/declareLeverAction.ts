@@ -93,6 +93,7 @@ export function declareLeverAction(
     sites: [],
     rig: {
       couplings: [
+        ...drawn.couplings,
         pushedBy<Dimension>("hammer", "lever", lever.hammer, lever.swing),
         caughtUntil<Dimension>(
           "hammer",

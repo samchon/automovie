@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/h
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
@@ -82,17 +83,16 @@ export function createCardHand(
           at: { part: null, offset: { y: scaled(i, card), z: held } },
           ...(i === last
             ? { travel: scaled<Dimension>(0.5, { dimension: "fanAngle" }) }
-            : {
-                follows: {
-                  type: "ratio",
-                  id: "fan",
-                  ratio: (2 * i) / last - 1,
-                },
-              }),
+            : {}),
           carries: [`card${i}`, `back${i}`],
           rides: null,
         }),
       ),
+    rig: {
+      couplings: Array.from({ length: last }, (_, i) => i)
+        .filter((i) => 2 * i !== last)
+        .map((i) => geared<Dimension>(`card${i}`, "fan", (2 * i) / last - 1)),
+    },
     sites: touching([
       {
         id: "pinch",

@@ -120,6 +120,7 @@ export function declareCartBench(bench: IBench): ICartBody {
       parts: [...parts, ...cover.parts],
       connections: [...connections, ...cover.connections],
       joints: cover.joints,
+      couplings: cover.couplings,
       sites: [
         sitting({
           id: "seat",

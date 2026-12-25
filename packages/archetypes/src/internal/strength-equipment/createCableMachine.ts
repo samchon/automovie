@@ -225,6 +225,7 @@ export function createCableMachine(
           }]),
     ],
     joints: forms.flatMap(({ joints }) => joints),
+    rig: { couplings: forms.flatMap(({ couplings }) => couplings) },
     lines: forms.flatMap(({ lines }) => lines),
     relations: [
       ...names.flatMap((name): Node<IAutoMovieModelRelation<Affordance>>[] => [

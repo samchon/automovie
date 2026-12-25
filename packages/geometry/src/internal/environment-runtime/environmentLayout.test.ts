@@ -281,7 +281,7 @@ function crates(...owners: readonly string[]): {
   // The layout reads no more of a publication and its scene than this.
   for (const owner of owners)
     pathNode(models, placedModelPath(owner, model)).value = { publication: { key: "crate", model: { id: "crate", surfaces: {}, material: "wood", affordances: [] } },
-      scene: { id: "crate", name: null, parts, materials: [], affordances }, fixed: [], joints: [], solids: {} } as unknown as IEnvironmentInput.IModel;
+      scene: { id: "crate", name: null, parts, materials: [], affordances }, fixed: [], joints: [], laws: [], solids: {} } as unknown as IEnvironmentInput.IModel;
   return { model, models };
 }
 
@@ -437,7 +437,7 @@ test("as many groups stand as a room holds, and a piece that overlaps another st
     const models: IEnvironmentInput["models"] = { next: new Map() };
     // The layout reads no more of a publication and its scene than this.
     pathNode(models, placedModelPath("room", model)).value = { publication: { key: "crate", model: { id: "crate", surfaces: {}, material: "wood" } },
-      scene: { id: "crate", name: null, parts, materials: [] }, fixed: [], joints: [], solids: {} } as unknown as IEnvironmentInput.IModel;
+      scene: { id: "crate", name: null, parts, materials: [] }, fixed: [], joints: [], laws: [], solids: {} } as unknown as IEnvironmentInput.IModel;
     return laid([{ type: "place", id: "room", content: { type: "furnishing", room: { type: "size", width: 4, depth: 4 }, ...content } }], models);
   };
   // One group of 1 m with an aisle of 1 m on each side leaves 1 m of the 4.

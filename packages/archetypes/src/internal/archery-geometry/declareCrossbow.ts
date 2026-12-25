@@ -310,7 +310,6 @@ export function declareCrossbow(
             },
           },
           carries: [limb.id],
-          follows: { type: "line", id: "string", line: limb.line },
         }),
       ),
       {
@@ -398,6 +397,13 @@ export function declareCrossbow(
     ]),
     rig: {
       couplings: [
+        ...limbs.map(({ id, line }) => ({
+          type: "line" as const,
+          id: `${id}Tension`,
+          leader: { of: "string" },
+          follower: { of: id },
+          line,
+        })),
         caughtUntil<AutoMovieArchetypeBow.Dimension>(
           "string",
           "trigger",

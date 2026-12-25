@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
@@ -8,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { geared } from "../rig-ties/geared";
 
 type Dimension = AutoMovieArchetypeWatch.Dimension;
 type Affordance = AutoMovieArchetypeWatch.Affordance;
@@ -25,12 +27,13 @@ const HANDS = [
  * along at a twelfth of its turn.
  *
  * @param color The color of both.
- * @returns The two hands, their places on the case and their joints.
+ * @returns The two hands, their places on the case, their joints and what ties these.
  */
 export function declareWatchHands(color: string): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
   joints: Node<IAutoMovieModelJoint<Affordance>>[];
+  couplings: Node<IAutoMovieModelCoupling>[];
 } {
   const thick = quantity<Dimension>("handHeight");
   const clockwise = {
@@ -73,8 +76,8 @@ export function declareWatchHands(color: string): {
         endless: true,
         at: clockwise,
         carries: ["hourPointer"],
-        follows: { type: "ratio", id: "minuteHand", ratio: 1 / 12 },
       },
     ],
+    couplings: [geared<Dimension>("hourHand", "minuteHand", 1 / 12)],
   };
 }

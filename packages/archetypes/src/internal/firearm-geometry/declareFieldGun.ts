@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
@@ -283,15 +284,6 @@ export function declareFieldGun(
         reverse: carriage.depression,
         carries: ["tube"],
         rides: "recoil",
-        // The base-ring rests on the screw's head.
-        follows: {
-          type: "loop",
-          id: "screwRise",
-          point: under,
-          against: head,
-          along: { x: 0, y: 1, z: 0 },
-          reversible: true,
-        },
       },
       {
         id: "screwRise",
@@ -302,12 +294,6 @@ export function declareFieldGun(
         },
         carries: ["screw"],
         rides: "recoil",
-        follows: {
-          type: "ratio",
-          id: "screw",
-          ratio: screw.pitch / 360,
-          reversible: true,
-        },
       },
       {
         id: "screw",
@@ -427,6 +413,21 @@ export function declareFieldGun(
         }),
       ),
     ]),
+    rig: {
+      couplings: [
+        geared<Dimension>("screwRise", "screw", screw.pitch / 360),
+        // The base-ring rests on the screw's head.
+        {
+          type: "linkage",
+          id: "elevationRest",
+          leader: { of: "screwRise" },
+          follower: { of: "elevation" },
+          point: under,
+          against: head,
+          along: { x: 0, y: 1, z: 0 },
+        },
+      ],
+    },
     physics: {
       // The tube and the wheels are models with their own.
       mass: difference(

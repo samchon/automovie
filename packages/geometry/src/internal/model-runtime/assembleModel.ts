@@ -654,6 +654,7 @@ export function assembleModel(
   const mechanism = {
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
     ...(statedRig && { statedRig }),
+    ...(assembly.laws.length && { laws: assembly.laws }),
   };
   return {
     key: digest({

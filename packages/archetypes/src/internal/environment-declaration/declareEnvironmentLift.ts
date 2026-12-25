@@ -109,15 +109,18 @@ export function declareEnvironmentLift(
       const rear: boolean = sideOf(stop) === "rear";
       const landing = elevatorLeaves(rear ? mirrored(params.leaves) : params.leaves);
       return leaves.map((leaf, i) => ({
-        thing: ["stops", id, "doors"],
-        // Seen from the other side, the leaves stand the other way round.
-        joint: landing[rear ? landing.length - 1 - i : i]!.id,
-        follows: { type: "sum", terms: [{
-          type: "table",
-          id: { thing: ["stops", id], joint: "cab" },
-          times: { thing: ["cab"], joint: rear ? rearElevatorLeaf(leaf) : leaf },
-          table: [[-zone, 0], [-zone / 2, 1], [zone / 2, 1], [zone, 0]].map(([leader, follower]) => ({ leader: leader!, follower: follower! })),
-        }] },
+        type: "sum",
+        terms: [
+          // Seen from the other side, the leaves stand the other way round.
+          { coordinate: { thing: ["stops", id, "doors"], joint: landing[rear ? landing.length - 1 - i : i]!.id }, factor: 1 },
+          {
+            coordinate: { thing: ["stops", id], joint: "cab" },
+            factor: -1,
+            table: { rows: [{ at: -zone, value: 0 }, { at: -zone / 2, value: 1 }, { at: zone / 2, value: 1 }, { at: zone, value: 0 }] },
+            times: { thing: ["cab"], joint: rear ? rearElevatorLeaf(leaf) : leaf },
+          },
+        ],
+        range: { least: 0, most: 0 },
       }));
     }),
   };

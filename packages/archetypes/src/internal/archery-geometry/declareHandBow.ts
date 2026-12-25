@@ -169,7 +169,6 @@ export function declareHandBow(
             },
           },
           carries: [limb.id],
-          follows: { type: "line", id: "string", line: limb.line },
         }),
       ),
     ],
@@ -212,6 +211,15 @@ export function declareHandBow(
         depth,
       },
     ]),
+    rig: {
+      couplings: limbs.map(({ id, line }) => ({
+        type: "line",
+        id: `${id}Tension`,
+        leader: { of: "string" },
+        follower: { of: id },
+        line,
+      })),
+    },
     physics: {
       mass,
       material: "composite",

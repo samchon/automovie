@@ -1,33 +1,40 @@
+import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
  * A part that rests until a sliding one has passed it, as a zipper's lips open
  * behind the slider.
  *
- * Both joints state their ranges. This one stays at rest until the leader's
+ * Both joints state their ranges. The follower stays at rest until the leader's
  * point meets the plane, then goes evenly to its full travel.
  */
 export interface IAutoMovieModelCouplingPassing {
-  /** Discriminator. */
-  type: "passing";
+  /** The variant. */
+  readonly type: "passing";
 
-  /** The id of the sliding joint that passes. */
-  id: string;
+  /** Id among the couplings. */
+  readonly id: string;
+
+  /** The joint that leads. */
+  readonly leader: IAutoMovieRigCoordinate;
+
+  /** The joint that follows. */
+  readonly follower: IAutoMovieRigCoordinate;
 
   /** The point on a part the leader carries. */
-  point: IAutoMovieModelAnchor;
+  readonly point: IAutoMovieModelAnchor;
 
   /** The plane it passes, through this anchor at rest and square to its `+Y`. */
-  plane: IAutoMovieModelAnchor;
+  readonly plane: IAutoMovieModelAnchor;
 
   /**
-   * How far the leader goes from there until this joint has its full travel,
+   * How far the leader goes from there until the follower has its full travel,
    * metres. A leader whose range ends sooner has it at that end.
    *
    * @exclusiveMinimum 0
    */
-  over: number;
+  readonly over: number;
 
-  /** Whether a state may name this joint instead of its leader. */
-  reversible?: boolean;
+  /** As `IAutoMovieRigCouplingTable.holds`. */
+  readonly holds?: true;
 }

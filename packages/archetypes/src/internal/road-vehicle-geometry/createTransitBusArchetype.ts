@@ -27,6 +27,7 @@ import { declareTransitBusCab } from "./declareTransitBusCab";
 import { declareTransitBusWheels } from "./declareTransitBusWheels";
 import { planTransitBus } from "./planTransitBus";
 import { sitting } from "../contact-surfaces/sitting";
+import { geared } from "../rig-ties/geared";
 
 type BusDimension = AutoMovieArchetypeTransitBus.Dimension;
 type BusBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, BusDimension>;
@@ -126,7 +127,14 @@ export function createTransitBusArchetype(
     id: params.id ?? "transitBus",
     name: "low-floor transit bus",
     materials: lamps.materials,
-    rig: { channels: lamps.channels },
+    rig: {
+      channels: lamps.channels,
+      couplings: [
+        ...wheels.couplings,
+        // The two leaves of a doorway open together.
+        ...bus.doorways.map(({ id }) => geared<BusDimension>(`${id}DoorFollower`, `${id}Door`)),
+      ],
+    },
     lights: lamps.lights,
     outputs: lamps.outputs,
     draw: {
@@ -220,9 +228,6 @@ export function createTransitBusArchetype(
           carries: [`${id}-panel`, `${id}-window`, `${id}-cap`],
           rides: null,
           travel: leaf.leaf,
-          ...(sign === 1
-            ? {}
-            : { follows: { type: "ratio", id: `${door}Door`, ratio: 1 } }),
         })),
       ),
     ],

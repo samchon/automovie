@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentAnchor, IAutoMovieModelReader, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { couplingLeaders } from "../articulated-rig/couplingLeaders";
+import { lawLeaders } from "../articulated-rig/lawLeaders";
 import { modelState } from "../model-runtime/modelState";
 import { prepareCompose } from "../rigid-transforms/rigidTransform";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -24,7 +24,7 @@ export function mechanismMoves(
     if (rows) rows.push(joint);
     else things.set(key, [joint]);
   }
-  const follows = new Map(laws.map((law) => [law.id, law.follows]));
+  const follows = new Map(laws.map((law) => [law.id, law]));
   const cars: ReadonlySet<string> = new Set(slides.map(({ id }) => id));
   /** What moves, so far. */
   const moved: Set<string> = new Set();
@@ -53,12 +53,12 @@ export function mechanismMoves(
   }
   for (const { id, thing, rest } of joints)
     if (!follows.has(id) && !moved.has(id) && (cars.has(id) || !named.has(JSON.stringify(thing)))) input[id] = rest;
-  const read: IAutoMovieModelReader.IState = modelState({ joints, model: { affordances: laws } })(input, (_, reason, value) =>
+  const read: IAutoMovieModelReader.IState = modelState({ joints, laws })(input, (_, reason, value) =>
     tell(new EnvironmentFault([], reason, undefined, undefined, typeof value === "number" ? value : undefined)));
   // Each stands behind all that it follows.
   for (const id of Object.keys(read)) {
     const law = follows.get(id);
-    if (law && couplingLeaders(law).some((leader) => moved.has(leader))) moved.add(id);
+    if (law && lawLeaders(law).some((leader) => moved.has(leader))) moved.add(id);
   }
   const carriers: ReadonlySet<string> = new Set(ways.map(({ path }) => JSON.stringify(path)));
   for (const [key, rows] of things)
@@ -80,7 +80,7 @@ export function mechanismMoves(
   /** The leader of a joint that a state may name in its place. */
   function reversed(id: string): string | undefined {
     const law = follows.get(id);
-    return law?.type !== "sum" && law?.reversible ? law.id : undefined;
+    return law?.reversible ? law.terms[0]!.id : undefined;
   }
 }
 

@@ -49,6 +49,7 @@ export function declareCart(
     fits: forms.flatMap((form) => form.fits ?? []),
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
+    rig: { couplings: forms.flatMap((form) => form.couplings ?? []) },
     sites: touching(forms.flatMap((form) => form.sites ?? [])),
     repeats: forms.flatMap((form) => form.repeats ?? []),
     relations: forms.flatMap((form) => form.relations ?? []),

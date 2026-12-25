@@ -133,7 +133,10 @@ export function createEquidArchetype(
     rig: stateLeggedRig({
       root: "trunk",
       contacts: animal.contacts,
-      own: { sites: QUADRUPED_RESTS },
+      own: {
+        sites: QUADRUPED_RESTS,
+        couplings: forms.flatMap(({ couplings }) => couplings ?? []),
+      },
       joints,
       sites,
       feet: AutoMovieArchetypeQuadrupedBody.LIMBS,

@@ -211,15 +211,18 @@ describe("The rig of a declaration", (): void => {
   });
 
   test("a wheel of 20 teeth turns one of 40 half as far the other way", (): void => {
+    const mesh = {
+      type: "sum", id: "mesh", range: { least: 0, most: 0 },
+      terms: [{ coordinate: { of: "large" }, factor: 40 }, { coordinate: { of: "small" }, factor: 20 }],
+    } as const;
     const rig = rigOf({ ...crate, id: "gears", joints: [
       { id: "small", kind: "hinge", at: { part: null }, carries: ["block"], travel: 360 },
-      { id: "large", kind: "hinge", at: { part: null, offset: { x: 3 } }, carries: [], follows: { type: "ratio", id: "small", ratio: -20 / 40 } },
-    ] });
-    assert.deepEqual(rig.couplings, [{
-      type: "sum", id: "large#follows",
-      terms: [{ coordinate: { of: "large" }, factor: 1 }, { coordinate: { of: "small" }, factor: 0.5 }],
-      range: { least: 0, most: 0 },
-    }]);
+      { id: "large", kind: "hinge", at: { part: null, offset: { x: 3 } }, carries: [] },
+    ], rig: { couplings: [mesh] } });
+    assert.deepEqual(rig.couplings, [mesh]);
+    const { motion } = rig.joints!.find(({ id }) => id === "large")!;
+    assert.ok(motion.type === "axes");
+    assert.deepEqual(motion.axes[0]!.range, { least: -180, most: 0 });
   });
 
   test("what the declaration states for its rig is laid over what is made", (): void => {

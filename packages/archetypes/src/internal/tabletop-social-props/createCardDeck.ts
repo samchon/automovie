@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/h
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
@@ -48,11 +49,7 @@ export function createCardDeck(
           z: difference(fanInset, scaled(0.5, cardLength)),
         },
       },
-      ...(i === cards - 1
-        ? { travel: fanAngle }
-        : {
-            follows: { type: "ratio", id: "fanPivot", ratio: i / (cards - 1) },
-          }),
+      ...(i === cards - 1 ? { travel: fanAngle } : {}),
       carries: [`card${i}`, `back${i}`],
       rides: i < lower ? null : "cut",
     }),
@@ -130,6 +127,9 @@ export function createCardDeck(
       },
       ...fan,
     ],
+    rig: {
+      couplings: order.slice(1, -1).map((i) => geared<Dimension>(`card${i}`, "fanPivot", i / (cards - 1))),
+    },
     sites: touching([
       packet("leftHalf", 0, lower, null),
       packet("rightHalf", lower, cards - lower, "cut"),

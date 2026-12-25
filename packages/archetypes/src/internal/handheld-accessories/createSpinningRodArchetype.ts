@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { roundPart } from "../device-parts/roundPart";
+import { geared } from "../rig-ties/geared";
 import { SPINNING_ROD_BUILD } from "./SPINNING_ROD_BUILD";
 import { SPINNING_ROD_COLORS } from "./SPINNING_ROD_COLORS";
 import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
@@ -279,12 +280,19 @@ export function createSpinningRodArchetype(
               carries: reaches.flatMap((k) => [`guide-${k}`, `foot-${k}`]),
             },
           ],
-          rig: {
-            channels: [
-              { id: "bow", unit: "m" as const, range: { least: 0, most: bow }, rest: 0 },
-            ],
-          },
         }),
+    rig: {
+      couplings: [
+        geared<Dimension>("rotor", "crank", {
+          operator: "/",
+          left: quantity<Dimension>("retrieve"),
+          right: scaled(2 * Math.PI, spool),
+        }),
+      ],
+      ...(bow === undefined
+        ? {}
+        : { channels: [{ id: "bow", unit: "m" as const, range: { least: 0, most: bow }, rest: 0 }] }),
+    },
     repeats: [
       {
         parts: ["guide", "foot"],
@@ -339,15 +347,6 @@ export function createSpinningRodArchetype(
         at: { part: "spool" },
         carries: ["rotor"],
         rides: null,
-        follows: {
-          type: "ratio",
-          id: "crank",
-          ratio: {
-            operator: "/",
-            left: quantity<Dimension>("retrieve"),
-            right: scaled(2 * Math.PI, spool),
-          },
-        },
       },
     ],
     sites: touching([

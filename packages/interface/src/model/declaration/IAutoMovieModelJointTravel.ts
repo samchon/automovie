@@ -1,12 +1,11 @@
 import type { IAutoMovieModelPlaceDrive } from "../IAutoMovieModelPlaceDrive";
 import type { IAutoMovieModelPlaceFace } from "../IAutoMovieModelPlaceFace";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
-import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
 
 /**
  * A joint that moves about or along one axis.
  *
- * A joint without `travel` takes the range a coupling gives it. Without one it
+ * A joint without `travel` takes the range that a coupling of the model's rig gives it. Without one it
  * stays at rest, unless it is `endless`.
  *
  * Follows `RevoluteJoint` and `LinearJoint` of build123d's `joints.py`.
@@ -30,12 +29,6 @@ export interface IAutoMovieModelJointTravel<
    * or where or how far along an arc it ends, stated as `travel` states it.
    */
   reverse?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;
-
-  /**
-   * How its travel is set from another joint's: a tie between any two joints
-   * that names no thing and no motion.
-   */
-  follows?: IAutoMovieModelCoupling;
 
   /**
    * The parts that move rigidly with it; a part has at most one joint. A part that a

@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { shutUntil } from "../rig-ties/shutUntil";
+import { stroked } from "../rig-ties/stroked";
 import { DOOR_COLORS } from "./DOOR_COLORS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 import type { IDoorMotion } from "./IDoorMotion";
@@ -591,7 +592,6 @@ export function declareDoor(
               kind: "slider" as const,
               at: { ...edgeAt(grasp), facing: { out: UP, along: inward } },
               travel: latchBolt.throw,
-              follows: { type: "stroke" as const, id: "latch" as const },
               carries: ["latch-bolt"],
             },
           ]
@@ -620,10 +620,6 @@ export function declareDoor(
                 facing: { out: UP, along: { x: -side.sign, y: 0, z: 0 } },
               },
               travel: bolt.throw,
-              follows: {
-                type: "stroke" as const,
-                id: "deadboltThumbturn" as const,
-              },
               carries: ["deadbolt-bolt"],
             },
           ]),
@@ -634,6 +630,7 @@ export function declareDoor(
             couplings: [
               ...(turns
                 ? [
+                    stroked<DoorDrawDimension>("latchBolt", "latch"),
                     shutUntil<DoorDrawDimension>(
                       joint,
                       "latch",
@@ -644,6 +641,7 @@ export function declareDoor(
               ...(deadbolt === undefined
                 ? []
                 : [
+                    stroked<DoorDrawDimension>("deadbolt", "deadboltThumbturn"),
                     {
                       // Thrown while the leaf stands open, it holds nothing.
                       type: "sum" as const,

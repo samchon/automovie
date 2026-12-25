@@ -12,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
@@ -269,6 +270,12 @@ export function createHelicopter(
     `${side}-${row}-seat-base`,
     `${side}-${row}-seat-back`,
   ];
+  const doors = tieHandledDoors<Dimension>([
+    "leftFrontDoor",
+    "leftRearDoor",
+    "rightFrontDoor",
+    "rightRearDoor",
+  ]);
   return {
     type: "model",
     id: id ?? "helicopter",
@@ -381,7 +388,6 @@ export function createHelicopter(
           ...tailHub,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        follows: { type: "ratio", id: "mainRotor", ratio: rear.gearing },
         carries: ["tail-shaft"],
         rides: null,
       },
@@ -390,12 +396,16 @@ export function createHelicopter(
       ...cabin.joints,
     ],
     sites: touching(cabin.sites),
-    rig: tieHandledDoors([
-      "leftFrontDoor",
-      "leftRearDoor",
-      "rightFrontDoor",
-      "rightRearDoor",
-    ]),
+    rig: {
+      channels: doors.channels,
+      couplings: [
+        ...(doors.couplings ?? []),
+        geared<Dimension>("tailRotor", "mainRotor", rear.gearing),
+        ...blades.couplings,
+        ...tailBlades.couplings,
+        ...cabin.couplings,
+      ],
+    },
     physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
   };
 }

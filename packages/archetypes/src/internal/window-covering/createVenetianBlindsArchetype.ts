@@ -11,6 +11,7 @@ import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
+import { geared } from "../rig-ties/geared";
 import { BLINDS_BUILD } from "./BLINDS_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
@@ -203,7 +204,6 @@ export function createVenetianBlindsArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
         },
-        follows: { type: "ratio", id: "lift", ratio: 1, reversible: true },
         carries: ["tassel"],
         rides: null,
       },
@@ -230,21 +230,6 @@ export function createVenetianBlindsArchetype(
               axes: "model",
               facing: upright,
             },
-            // The slat hangs still until the stack below reaches it.
-            follows: {
-              type: "pickup",
-              ...(slat === 0
-                ? {
-                    id: "lift",
-                    point: { part: "bottom-bar", align: { y: "max" } },
-                  }
-                : {
-                    id: `slatLift${slat - 1}`,
-                    point: { part: `slat-${slat - 1}` },
-                  }),
-              against: { part: `slat-${slat}` },
-              gap: stackPitch,
-            },
             ...(slat === params.slatCount - 1
               ? {
                   travel: {
@@ -270,13 +255,32 @@ export function createVenetianBlindsArchetype(
                 along: { x: 0, y: 0, z: 1 },
               },
             },
-            follows: { type: "ratio", id: "slatTilt", ratio: 1 },
             carries: [`slat-${slat}`],
             rides: `slatLift${slat}`,
           },
         ],
       ),
     ],
+    rig: {
+      couplings: [
+        geared<Dimension>("cordPull", "lift"),
+        ...slats.flatMap((slat) => [
+          {
+            // The slat hangs still until the stack below reaches it.
+            type: "pickup" as const,
+            id: `slatPickup${slat}`,
+            leader: { of: slat === 0 ? "lift" : `slatLift${slat - 1}` },
+            follower: { of: `slatLift${slat}` },
+            point: slat === 0
+              ? { part: "bottom-bar", align: { y: "max" as const } }
+              : { part: `slat-${slat - 1}` },
+            against: { part: `slat-${slat}` },
+            gap: stackPitch,
+          },
+          geared<Dimension>(`slat${slat}`, "slatTilt"),
+        ]),
+      ],
+    },
     sites: touching([
       {
         id: "tiltWand",

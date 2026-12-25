@@ -1,5 +1,4 @@
-import type { IAutoMovieModelTransmission } from "@automovie/interface";
-
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IFittedRows } from "./IFittedRows";
 
 /**
@@ -13,9 +12,9 @@ import type { IFittedRows } from "./IFittedRows";
  * @param follower The same of the follower.
  * @returns The rows, and the joints whose stated range differs from what the rows span.
  */
-export function fitRows(table: IPoint[], leader: IRange | null, follower: IRange | null): IFittedRows {
+export function fitRows(table: readonly IPoint[], leader: IRange | null, follower: IRange | null): IFittedRows {
   const faults: ("leader" | "follower")[] = [];
-  let rows: IPoint[] = table;
+  let rows: readonly IPoint[] = table;
   if (leader && (rows[0]!.leader !== leader[0] || rows.at(-1)!.leader !== leader[1])) {
     faults.push("leader");
     const [low, high] = leader;
@@ -42,6 +41,6 @@ export function fitRows(table: IPoint[], leader: IRange | null, follower: IRange
   return { rows, faults };
 }
 
-type IPoint = IAutoMovieModelTransmission.IPoint;
+type IPoint = IJointLaw.IRow;
 
 type IRange = readonly [least: number, greatest: number];

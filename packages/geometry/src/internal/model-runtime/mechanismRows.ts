@@ -1,17 +1,15 @@
 import type {
-  IAutoMovieModelCoupling,
-  IAutoMovieModelCouplingLoop,
+  IAutoMovieModelCouplingLine,
+  IAutoMovieModelCouplingLinkage,
   IAutoMovieModelCouplingPassing,
-  IAutoMovieModelCouplingPickup,
-  IAutoMovieModelCouplingStroke,
   IAutoMovieModelPlaceJoint,
-  IAutoMovieModelTransmission,
   IAutoMovieModelTravelRange,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { jointTraits } from "../affordance-admission/jointTraits";
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { ILineStop } from "../model-lines/ILineStop";
 import { tautLine } from "../model-lines/tautLine";
 import { axis } from "../rigid-transforms/transform";
@@ -31,15 +29,14 @@ import { restsDead } from "./restsDead";
  * What a mechanism cannot reach of a range is told, and the rows are as far as it goes.
  */
 export function mechanismRows(
-  spec: Exclude<IAutoMovieModelCoupling,
-    IAutoMovieModelTransmission | IAutoMovieModelCouplingStroke | IAutoMovieModelCouplingPickup>,
+  spec: IAutoMovieModelCouplingLine | IAutoMovieModelCouplingLinkage | IAutoMovieModelCouplingPassing,
   leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint, layout: ReturnType<typeof placeModel>,
   owners: ReadonlyMap<string, string>, carrier: (joint: string) => string | null | undefined,
   drives: Map<string, ILineDrive>, tell: (reason: string) => void,
-): IAutoMovieModelTransmission.IPoint[] {
+): IJointLaw.IRow[] {
   const { anchor } = layout;
   const moved = mechanismMoves(leader, follower, owners, carrier);
-  if (spec.type === "loop") return loop(spec);
+  if (spec.type === "linkage") return linkage(spec);
   if (spec.type === "passing") return passing(spec);
   const line = layout.input.lines.find((x) => x.id === spec.line);
   // The table may miss the line's length by half of what it measures across.
@@ -86,8 +83,7 @@ export function mechanismRows(
       reach,
       line.length,
     );
-    // The reversible table must remain its own inverse in both directions.
-    if (!spec.reversible) drives.set(follower.id, drive);
+    drives.set(follower.id, drive);
     return rows;
   }
   const drawn = (...travels: [number, number]): number => tautLine(stops.map(({ move, at, round }): ILineStop => {
@@ -104,11 +100,11 @@ export function mechanismRows(
     throw new RangeError("A line that drives a joint must be tight at rest");
   return follow((lead, follow) => drawn(lead, follow) - rest, slack, LINE_ROUNDING * rest);
 
-  function loop({ point, against, along, within, id }: IAutoMovieModelCouplingLoop): IAutoMovieModelTransmission.IPoint[] {
+  function linkage({ point, against, along, within }: IAutoMovieModelCouplingLinkage): IJointLaw.IRow[] {
     const [near, far] = [point, against].map((at) => ({ move: moved(at.part), at: anchor(at).translation }));
     if (!near!.move.follows)
-      throw new RangeError(`${follower.id} must move the point that it keeps from ${id}`);
-    meet(`The loop of ${follower.id} and ${id}`, [near!.move, far!.move]);
+      throw new RangeError(`${follower.id} must move the point that it keeps from ${leader.id}`);
+    meet(`The loop of ${follower.id} and ${leader.id}`, [near!.move, far!.move]);
     const way: IAutoMovieVector3 | null = along ? normalize(along) : null;
     const span = (...travels: [number, number]): number => {
       const [a, b] = [near!, far!].map(({ move, at }) => move.place(at, ...travels));
@@ -118,7 +114,7 @@ export function mechanismRows(
     if (way ? !length(way) : !rest)
       throw new RangeError(way
         ? "A direction along which two points keep their distance needs a length"
-        : `The points that close the loop of ${follower.id} and ${id} rest at one place, so nothing turns about them`);
+        : `The points that close the loop of ${follower.id} and ${leader.id} rest at one place, so nothing turns about them`);
     // A row is as exact as the places of both points, which lie as far off as the joints' arms reach.
     const size: number = Math.max(...[near!, far!].flatMap(({ at }) =>
       [leader, follower].map(({ frame }) => distance(at, frame.translation))), Math.abs(rest));
@@ -126,9 +122,9 @@ export function mechanismRows(
       ROUNDING * size);
   }
 
-  function passing({ point, plane, over, id }: IAutoMovieModelCouplingPassing): IAutoMovieModelTransmission.IPoint[] {
+  function passing({ point, plane, over }: IAutoMovieModelCouplingPassing): IJointLaw.IRow[] {
     const { turns, way } = jointTraits(leader);
-    if (turns) throw new RangeError(`A sliding leader is required at ${id}`);
+    if (turns) throw new RangeError(`A sliding leader is required at ${leader.id}`);
     if (!moved(point.part).leads)
       throw new RangeError("The passing point must ride the slider");
     const crossed = anchor(plane);
@@ -150,7 +146,7 @@ export function mechanismRows(
   /** Follow one of the two joints over the range of the other one, and give the rows by the leader. */
   function follow(
     miss: (leader: number, follower: number) => number, within: number, met: number,
-  ): IAutoMovieModelTransmission.IPoint[] {
+  ): IJointLaw.IRow[] {
     // Several ribs lead one runner. The first one gives it a range, and it leads none of them at its dead centre.
     const leads: boolean = leader.travel !== undefined &&
       (follower.travel === undefined || !restsDead({ miss, met, probe: PROBE }));
@@ -194,7 +190,7 @@ export function mechanismRows(
     let [from, to] = [rest, rest];
     while (from > 0 && rises(from)) --from;
     while (to < points.length - 1 && rises(to + 1)) ++to;
-    const kept: IAutoMovieModelTransmission.IPoint[] = points.slice(from, to + 1);
+    const kept: IJointLaw.IRow[] = points.slice(from, to + 1);
     for (const at of [...(from > 0 ? [kept[0]!] : []), ...(to < points.length - 1 ? [kept.at(-1)!] : [])])
       tell(`${leader.id} turns back at ${at.leader}, so it leads ${follower.id} no farther than ${at.follower}, and ${follower.id} must lead`);
     return sense < 0 ? kept.reverse() : kept;

@@ -1,19 +1,21 @@
-import type { IAutoMovieModelTransmission } from "../../model/IAutoMovieModelTransmission";
+import type { IAutoMovieRigCouplingSum } from "../../rig/IAutoMovieRigCouplingSum";
+import type { IAutoMovieRigCouplingTable } from "../../rig/IAutoMovieRigCouplingTable";
+import type { IAutoMovieRigCouplingTie } from "../../rig/IAutoMovieRigCouplingTie";
 
 /**
  * A joint of one thing in a place that follows joints of others there, such as a landing
  * door that opens with the door of the lift, a gate that falls as its counterweight rises,
  * or the pointer over a lift that shows its floor.
  *
- * It is the coupling that a model states between its own joints, and is read by the same
- * law. It holds for every state of the place, while the values that the place declares for
- * its rest have to fit it. A table needs no rows over the whole range of its leader: beyond
- * the outer ones the follower stays.
+ * It has the forms that a rig states between its own coordinates and always binds. Of a
+ * `sum`, whose range is 0, the first term is the follower and states no table. It holds for
+ * every state of the place, while the values that the place declares for its rest have to
+ * fit it. A table needs no rows over the whole range of its leader: beyond the outer ones
+ * the follower stays.
  */
-export interface IAutoMovieEnvironmentCoupling extends IAutoMovieEnvironmentCoupling.IJoint {
-  /** What the joint follows. */
-  readonly follows: IAutoMovieModelTransmission<IAutoMovieEnvironmentCoupling.IJoint>;
-}
+export type IAutoMovieEnvironmentCoupling =
+  | Omit<IAutoMovieRigCouplingSum<IAutoMovieEnvironmentCoupling.IJoint>, "id" | keyof IAutoMovieRigCouplingTie>
+  | Omit<IAutoMovieRigCouplingTable<IAutoMovieEnvironmentCoupling.IJoint>, "id" | "repeats" | keyof IAutoMovieRigCouplingTie>;
 export namespace IAutoMovieEnvironmentCoupling {
   /** A joint of a placed thing, or the way of a car. */
   export interface IJoint {

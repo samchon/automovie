@@ -21,6 +21,7 @@ import { declareBicycleChain } from "./declareBicycleChain";
 import { declareSpokedWheel } from "./declareSpokedWheel";
 import { drawBicycle } from "./drawBicycle";
 import { sitting } from "../contact-surfaces/sitting";
+import { geared } from "../rig-ties/geared";
 
 type Dimension = AutoMovieArchetypeBicycle.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -370,7 +371,6 @@ export function createBicycleArchetype(
         endless: true as const,
         at: { part: `pedal-${side}`, align: { y: "max" as const }, ...AXLE },
         rides: "crank" as const,
-        follows: { type: "ratio" as const, id: "crank", ratio: -1 },
         carries: [],
       })),
       ...SIDES.map(({ side, pedal }) => ({
@@ -442,7 +442,10 @@ export function createBicycleArchetype(
               },
             ],
           }),
-      couplings: params.gears.map(({ chainring, sprocket }, gear) => ({
+      couplings: [
+        // Each pedal stays level as the crank turns.
+        ...SIDES.map(({ side }) => geared<Dimension>(`${side}Spindle`, "crank", -1)),
+        ...params.gears.map(({ chainring, sprocket }, gear) => ({
         type: "table" as const,
         id: `freewheel${gear}`,
         leader: { of: "crank" },
@@ -461,7 +464,8 @@ export function createBicycleArchetype(
                 { coordinate: { of: "gear" }, range: { least: gear, most: gear } },
               ],
             }),
-      })),
+        })),
+      ],
     },
     physics: {
       mass: quantity<Dimension>("mass"),

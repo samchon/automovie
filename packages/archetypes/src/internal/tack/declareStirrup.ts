@@ -251,7 +251,14 @@ export function declareStirrup({
         travel: swing,
         reverse: swing,
         rides: `${side}StirrupLeather`,
-        follows: { type: "ratio", id: `${side}StirrupSwing`, ratio: -1 },
+      },
+    ],
+    couplings: [
+      {
+        type: "sum",
+        id: `${side}StirrupPlumb`,
+        terms: [`${side}StirrupLevel`, `${side}StirrupSwing`].map((of) => ({ coordinate: { of }, factor: 1 })),
+        range: { least: 0, most: 0 },
       },
     ],
     sites: [

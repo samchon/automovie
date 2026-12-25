@@ -5,6 +5,7 @@ import type { IAutoMovieRigEnd } from "../../rig/IAutoMovieRigEnd";
 import type { IAutoMovieRigFreedom } from "../../rig/IAutoMovieRigFreedom";
 import type { IAutoMovieRigSite } from "../../rig/IAutoMovieRigSite";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
 
 /**
  * What a model states for its rig beside what follows from its parts.
@@ -16,7 +17,6 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 export interface IAutoMovieModelRig
   extends Pick<
     IAutoMovieRig,
-    | "couplings"
     | "shares"
     | "channels"
     | "carriers"
@@ -33,6 +33,12 @@ export interface IAutoMovieModelRig
    * joint. Absent, the root link is `root`, in the model's own frame.
    */
   readonly root?: string;
+
+  /**
+   * What ties its coordinates to each other: gears, linkages, latches and pawls. Those of the
+   * copies of a repeat stand in the repeat.
+   */
+  readonly couplings?: readonly IAutoMovieModelCoupling[];
 
   /**
    * Members that replace those of a made coordinate, such as the stiffness, damping,

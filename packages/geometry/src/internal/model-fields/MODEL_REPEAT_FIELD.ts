@@ -2,6 +2,7 @@ import type { IAutoMovieModelRepeat } from "@automovie/interface";
 
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
 import { MODEL_COORDINATE_FIELD } from "./MODEL_COORDINATE_FIELD";
+import { MODEL_COUPLING_FIELD } from "./MODEL_COUPLING_FIELD";
 import { MODEL_COURSE_LINE_FIELD } from "./MODEL_COURSE_LINE_FIELD";
 import { MODEL_JOINT_FIELD } from "./MODEL_JOINT_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
@@ -15,6 +16,7 @@ export const MODEL_REPEAT_FIELD: ModelField.IRecord<IAutoMovieModelRepeat> = {
     parts: MODEL_PLACE.parts,
     joints: { list: MODEL_JOINT_FIELD },
     sites: { list: MODEL_SITE_FIELD },
+    couplings: { list: MODEL_COUPLING_FIELD },
     at: MODEL_ANCHOR_FIELD,
     course: {
       types: {

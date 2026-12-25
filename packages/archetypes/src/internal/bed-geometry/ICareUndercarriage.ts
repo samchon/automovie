@@ -1,11 +1,11 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieRigChannel,
-  IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
 import type { IBedInputs } from "./IBedInputs";
@@ -28,8 +28,8 @@ export interface ICareUndercarriage {
   /** The brake. */
   channels: IAutoMovieRigChannel[];
 
-  /** What the brake holds on each caster. */
-  couplings: Node<IAutoMovieRigCoupling>[];
+  /** The middle stage with the lift, and what the brake holds on each caster. */
+  couplings: Node<IAutoMovieModelCoupling>[];
 }
 type Dimension = IBedInputs.Dimension;
 

@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { stroked } from "../rig-ties/stroked";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { declareBoredTube } from "./declareBoredTube";
 
@@ -225,7 +226,6 @@ export function declareNavalGun(
           rides: "recoil",
           // Rolls back without slipping: its rim goes the way of the recoil.
           travel: { arc: dim("recoil"), radius: truck.radius },
-          follows: { type: "stroke", id: "recoil" },
         }),
       ),
       {
@@ -265,6 +265,7 @@ export function declareNavalGun(
         },
       },
     ]),
+    rig: { couplings: trucks.map(({ spin }) => stroked<Dimension>(spin, "recoil")) },
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

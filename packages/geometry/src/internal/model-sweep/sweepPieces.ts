@@ -1,6 +1,5 @@
 import type { IAutoMovieModelReader } from "@automovie/interface";
 
-import { couplingTerms } from "../articulated-rig/couplingTerms";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { modelState } from "../model-runtime/modelState";
@@ -22,12 +21,10 @@ export function sweepPieces(
   record: IModelRecord, start: IAutoMovieModelReader.IState, end: IAutoMovieModelReader.IState,
   state: ReturnType<typeof modelState>,
 ): readonly ISweepMoment[] {
-  const { affordances } = record.model;
-  const driven: Set<string> = new Set(affordances.flatMap(({ id, follows }) => (follows ? [id] : [])));
-  const tables = affordances.flatMap(({ follows }) =>
-    follows ? couplingTerms(follows).flatMap((term) => (term.type === "table" ? [term] : [])) : [],
-  );
-  const parts: number = affordances.some(({ follows }) => follows && couplingTerms(follows).some(({ times }) => times !== undefined))
+  const laws = record.laws ?? [];
+  const driven: ReadonlySet<string> = new Set(laws.map(({ id }) => id));
+  const tables = laws.flatMap(({ terms }) => terms.flatMap((term) => (term.type === "table" ? [term] : [])));
+  const parts: number = laws.some(({ terms }) => terms.some(({ times }) => times !== undefined))
     ? BOW_PARTS
     : 1;
   const moments: ISweepMoment[] = [

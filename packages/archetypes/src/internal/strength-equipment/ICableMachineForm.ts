@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
@@ -16,6 +17,7 @@ export interface ICableMachineForm {
   readonly joints: readonly ICableMachineForm.Node<
     IAutoMovieModelJoint<AutoMovieArchetypeCableMachine.Affordance>
   >[];
+  readonly couplings: readonly ICableMachineForm.Node<IAutoMovieModelCoupling>[];
   readonly lines: readonly ICableMachineForm.Node<IAutoMovieModelLine>[];
   readonly sites: readonly ICableMachineForm.Node<
     IAutoMovieModelSite<AutoMovieArchetypeCableMachine.Affordance>

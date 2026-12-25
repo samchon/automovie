@@ -36,7 +36,7 @@ function door(clear: { width: number; at: number }, kind: "hinge" | "slider" = "
     frame: { translation: { x: clear.at, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } } }];
   // The layout reads no more of a publication and its scene than this.
   return { publication: { key: "door", model: { id: "door", surfaces: {}, material: "wood" } },
-    scene: { id: "door", name: null, parts, materials: [], affordances }, fixed: [], joints: [joint], solids: {} } as unknown as IEnvironmentInput.IModel;
+    scene: { id: "door", name: null, parts, materials: [], affordances }, fixed: [], joints: [joint], laws: [], solids: {} } as unknown as IEnvironmentInput.IModel;
 }
 
 function fill(model: IEnvironmentInput.IModel, leaf: number): ReturnType<typeof openingFill> {

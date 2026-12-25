@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
+import { stroked } from "../rig-ties/stroked";
 import type { IStorageCase } from "./IStorageCase";
 import type { IStorageParts } from "./IStorageParts";
 import { STORAGE_PULL } from "./STORAGE_PULL";
@@ -168,12 +169,12 @@ export function declareStorageDrawers(
               facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
             },
             travel: { operator: "/", left: travel, right: 2 },
-            follows: { type: "stroke", id: "drawer" },
             carries: slides,
             // It stands on a member it moves, so it names what it rides.
             rides: null,
           },
         ],
+        couplings: [stroked<Dimension>("slide", "drawer")],
         sites: touching([{ id: "pull", ...pull.handle }]),
       },
     ],

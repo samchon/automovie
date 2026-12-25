@@ -5,6 +5,7 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { geared } from "../rig-ties/geared";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
@@ -86,10 +87,9 @@ export function declareCarWipers(l: ICarLayout): ICarGroup {
       at: pivot(wiper.pivots[seat]),
       carries: [`${id}-spindle`, `${id}-arm`, `${id}-blade`],
       rides: null,
-      ...(id === "wiper"
-        ? { travel: wiper.sweep }
-        : { follows: { type: "ratio" as const, id: "wiper" as const, ratio: 1 } }),
+      ...(id === "wiper" ? { travel: wiper.sweep } : {}),
     })),
+    couplings: [geared<CarDimension>("passengerWiper", "wiper")],
   };
 }
 

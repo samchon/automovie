@@ -474,19 +474,20 @@ export function createPramArchetype(
           { type: "apart", things: ["frontLeftWheel"], from: ["frontRightWheel"] },
         ]
       : [],
-    ...(brake === undefined
-      ? {}
-      : {
-          rig: {
-            couplings: ["backLeftSpin", "backRightSpin"].map((spin) => ({
+    rig: {
+      couplings: [
+        ...hood.couplings,
+        ...(brake === undefined
+          ? []
+          : ["backLeftSpin", "backRightSpin"].map((spin) => ({
               type: "latch" as const,
               id: `${spin}Brake`,
               locked: { of: spin },
               by: { of: "brake" },
               free: { least: 0, most: build.hold * brake.travel },
-            })),
-          },
-        }),
+            }))),
+      ],
+    },
     physics: { mass: quantity<Dim>("mass"), material: "composite", acoustic: "metal" },
   };
 }

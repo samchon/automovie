@@ -12,6 +12,7 @@ import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
+import { stroked } from "../rig-ties/stroked";
 import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
@@ -175,9 +176,6 @@ export function createCurtainArchetype(
           },
           // The rings share the way of the leading one evenly.
           travel: mul(1 - index / spacings, drawTravel),
-          ...(name === "left" && index === 0
-            ? {}
-            : { follows: { type: "stroke" as const, id: "track" as const } }),
           carries: [
             `${name}-ring-${index}`,
             ...(index === 0 ? [`${name}-hem`] : []),
@@ -269,6 +267,11 @@ export function createCurtainArchetype(
     ],
     connections,
     joints,
+    rig: {
+      couplings: joints
+        .filter(({ id }) => id !== "track")
+        .map(({ id }) => stroked<Dimension>(id, "track")),
+    },
     sites: touching([
       ...sites,
       {

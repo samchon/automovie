@@ -176,7 +176,7 @@ export function modelEntity(
 
   /** What the model states itself, each site and each bend in the frame of its link. */
   function stateRig(
-    { root: _root, sites: declared, ends, ...others }: IAutoMovieModelRig,
+    { root: _root, sites: declared, ends, couplings, ...others }: IAutoMovieModelRig,
   ): IAutoMovieModelProducts.IStatedRig {
     const path: readonly string[] = ["rig", "sites"];
     const placed: IAutoMovieModelProducts.IStatedSite[] = [];
@@ -218,6 +218,7 @@ export function modelEntity(
     }
     return {
       ...others,
+      ...(couplings && { couplings: assembly.couplings }),
       ...(declared && { sites: placed }),
       ...(ends && {
         ends: ends.flatMap((end, i) =>

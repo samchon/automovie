@@ -63,6 +63,7 @@ export function createScenicShipArchetype(
     connections: fittings.flatMap(({ connections }) => connections ?? []),
     repeats: [...hull.repeats, ...fittings.flatMap(({ repeats }) => repeats ?? [])],
     joints: fittings.flatMap(({ joints }) => joints ?? []),
+    rig: { couplings: fittings.flatMap(({ couplings }) => couplings ?? []) },
     relations: [
       {
         type: "apart",

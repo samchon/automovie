@@ -1,6 +1,5 @@
 import type {
   IAutoMovieSpaceLayer,
-  IAutoMovieModelTransmission,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironmentAnchor,
@@ -25,6 +24,7 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
 import type { IOpeningLeaf } from "./IOpeningLeaf";
 import type { IRoomFace } from "./IRoomFace";
@@ -57,7 +57,7 @@ export namespace IEnvironmentState {
   /** The joints of the things that couplings tie and of the cars, and what they follow. */
   export interface IMechanism {
     readonly joints: IJoint[];
-    readonly laws: { readonly id: string; readonly follows: IAutoMovieModelTransmission }[];
+    readonly laws: IJointLaw[];
     readonly slides: ISlide[];
 
     /** The carriers and their stops, by which a state moves the cars. */

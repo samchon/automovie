@@ -122,16 +122,6 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
                   at: { ...centre, facing: { out: UP, along: AHEAD } },
                   carries: [],
                   rides: `${id}Suspension`,
-                  follows: {
-                    type: "table",
-                    id: "wheel",
-                    table: steeredWheelTable<CarDimension>({
-                      lock: scaled(180, lockTurns),
-                      ratio: steeringRatio,
-                      wheelbase,
-                      offset: track,
-                    }),
-                  },
                 } as const,
               ]),
           {
@@ -145,6 +135,24 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
           },
         ];
       },
+    ),
+    couplings: rows.flatMap(({ steer, side }) =>
+      steer === null
+        ? []
+        : [
+            {
+              type: "table" as const,
+              id: `${steer}Steering`,
+              leader: { of: "wheel" },
+              follower: { of: steer },
+              rows: steeredWheelTable<CarDimension>({
+                lock: scaled(180, lockTurns),
+                ratio: steeringRatio,
+                wheelbase,
+                offset: { operator: "*", left: side, right: pivot },
+              }),
+            },
+          ],
     ),
   };
 }

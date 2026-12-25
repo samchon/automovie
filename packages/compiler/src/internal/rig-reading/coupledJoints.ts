@@ -1,8 +1,4 @@
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
-
 import type { IModelSource } from "./IModelSource";
-
-const couplingLeaders = AutoMovieGeometryAffordanceAdmissionOperations.couplingLeaders;
 
 /**
  * Name each joint of a model that a coupling reads or moves.
@@ -11,12 +7,9 @@ const couplingLeaders = AutoMovieGeometryAffordanceAdmissionOperations.couplingL
  * other one, whose value would be free without it.
  */
 export function coupledJoints(
-  { affordances, statedRig }: Pick<IModelSource, "affordances" | "statedRig">,
+  { statedRig }: Pick<IModelSource, "statedRig">,
 ): ReadonlySet<string> {
   const coupled: Set<string> = new Set();
-  for (const { id, follows } of affordances)
-    if (follows !== undefined)
-      for (const leader of couplingLeaders(follows)) coupled.add(id).add(leader);
   for (const tie of statedRig?.couplings ?? []) {
     if (tie.type === "table" || tie.type === "rod")
       coupled.add(tie.leader.of).add(tie.follower.of);

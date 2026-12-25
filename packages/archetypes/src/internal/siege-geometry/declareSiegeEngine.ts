@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import type { ISiegeEngineProps } from "./ISiegeEngineProps";
 import { SIEGE_ENGINE_COLORS } from "./SIEGE_ENGINE_COLORS";
 
@@ -541,7 +542,6 @@ export function declareSiegeEngine(
               reverse: reach,
               carries: ["counterweight"],
               rides: "arm",
-              follows: { type: "ratio", id: "arm", ratio: -1 },
             },
           ] satisfies IAutoMovieModelDeclaration.INode<
             IAutoMovieModelJoint<AutoMovieArchetypeSiegeEngine.Affordance>,
@@ -630,6 +630,8 @@ export function declareSiegeEngine(
     })),
     rig: {
       couplings: [
+        // The box hangs plumb however the arm turns.
+        ...(boxed ? [geared<Dimension>("counterweight", "arm", -1)] : []),
         {
           type: "sum",
           id: "releaseCatch",

@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { PACKING_TOOLS_COLORS } from "./PACKING_TOOLS_COLORS";
 import { TAPE_DISPENSER_BUILD } from "./TAPE_DISPENSER_BUILD";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
@@ -410,16 +411,6 @@ export function createPackingTapeDispenser(
         kind: "hinge",
         endless: true,
         at: { ...shaft(0, hubY, 0), facing: spin },
-        // The tape passes both at one speed and turns them opposite ways.
-        follows: {
-          type: "ratio",
-          id: "roller",
-          ratio: {
-            operator: "/",
-            left: negative(rollerDiameter),
-            right: rollDiameter,
-          },
-        },
         carries: ["roll", "hub"],
       },
     ],
@@ -444,6 +435,14 @@ export function createPackingTapeDispenser(
       },
     ],
     rig: {
+      couplings: [
+        // The tape passes both at one speed and turns them opposite ways.
+        geared<Dimension>("tapeRoll", "roller", {
+          operator: "/",
+          left: negative(rollerDiameter),
+          right: rollDiameter,
+        }),
+      ],
       channels: [
         { id: "unwound", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
       ],

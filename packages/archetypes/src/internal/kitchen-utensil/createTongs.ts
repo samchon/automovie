@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
@@ -176,7 +177,6 @@ export function createTongs(
           offset: { x: scaled(-1, bend), y },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        follows: { type: "ratio", id: "leftArm", ratio: 1 },
         carries: ["armRight", "tipRight"],
         rides: null,
       },
@@ -206,6 +206,7 @@ export function createTongs(
       tipFace(-1),
     ]),
     rig: {
+      couplings: [geared<Dimension>("rightArm", "leftArm")],
       symmetries: sidesAlike([
         ["leftArm", "rightArm"],
         ["leftTip", "rightTip"],

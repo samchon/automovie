@@ -1,6 +1,6 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
-import { couplingLeaders } from "../articulated-rig/couplingLeaders";
+import { lawLeaders } from "../articulated-rig/lawLeaders";
 import type { IModelContents } from "./IModelContents";
 
 export function modelDrivers(
@@ -10,13 +10,11 @@ export function modelDrivers(
   for (const joint of record.joints) edges.set(joint.id, new Set());
   for (const joint of record.joints)
     if (joint.parent) edges.get(joint.parent)!.add(joint.id);
-  for (const { id, follows } of record.affordances) {
-    if (!follows) continue;
-    for (const leader of couplingLeaders(follows)) {
-      edges.get(leader)?.add(id);
-      if (follows.reversible) edges.get(id)?.add(leader);
+  for (const law of record.laws)
+    for (const leader of lawLeaders(law)) {
+      edges.get(leader)?.add(law.id);
+      if (law.reversible) edges.get(law.id)?.add(leader);
     }
-  }
   return Object.fromEntries(
     record.joints.map((joint) => {
       const ids: Set<string> = new Set([joint.id]);

@@ -7,7 +7,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryAffordanceAdmissionOperations: [
     "ARTICULATION_KINDS",
     "affordanceTravelRange",
-    "couplingTerms",
   ],
   AutoMovieGeometryAnimationChannelsOperations: [
     "SCENE_CHANNELS",

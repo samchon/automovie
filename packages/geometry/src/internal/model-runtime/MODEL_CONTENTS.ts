@@ -14,7 +14,7 @@ export const MODEL_CONTENTS: {
   jointMoment,
   jointResistance: (record) => ({
     ...jointMoment(record),
-    affordances: record.model.affordances.map(({ id, follows, frame }) => ({ id, frame, ...(follows && { follows }) })),
+    affordances: record.model.affordances.map(({ id, frame }) => ({ id, frame })),
   }),
   moment: ({ moments }) => ({ moments }),
   restExtent: ({ model }) => ({ parts: model.parts.map((
@@ -31,14 +31,11 @@ function jointMoment(record: IModelRecord): IModelContents["jointMoment"] {
 }
 
 function drive(
-  { links, model }: IModelRecord
+  { laws, links, model }: IModelRecord
 ): Omit<IModelContents.IDrive, "joints"> {
   return {
     links,
     partIds: model.parts.map(({ id }) => id),
-    affordances: model.affordances.map(({ id, follows }) => ({
-      id,
-      ...(follows && { follows }),
-    })),
+    laws: laws ?? [],
   };
 }

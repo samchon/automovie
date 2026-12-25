@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
@@ -18,6 +19,9 @@ export interface IHelicopterPieces {
 
   /** What moves them. */
   joints: Node<IAutoMovieModelJoint<AutoMovieArchetypeHelicopter.Affordance>>[];
+
+  /** What ties those of them that go with another one. */
+  couplings: Node<IAutoMovieModelCoupling>[];
 
   /** Where a person holds or meets them. */
   sites: Node<IAutoMovieModelSite<AutoMovieArchetypeHelicopter.Affordance>>[];

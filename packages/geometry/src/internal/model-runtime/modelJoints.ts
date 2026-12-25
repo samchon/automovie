@@ -13,6 +13,7 @@ import type {
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { jointTraits } from "../affordance-admission/jointTraits";
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { compose } from "../rigid-transforms/transform";
 import { axis } from "../rigid-transforms/transform/axis";
 import { inverse, rotateVector } from "../rotation/quaternion";
@@ -25,6 +26,7 @@ import type { IModelPiece } from "./IModelPiece";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
 import { bendIndex } from "./bendIndex";
+import { followedJoints } from "./followedJoints";
 import { invertFrame } from "./invertFrame";
 import { jointBeam } from "./jointBeam";
 import { jointMoves } from "./jointMoves";
@@ -32,6 +34,7 @@ import { makeBends } from "./makeBends";
 import { makeFormedSites } from "./makeFormedSites";
 import { makeTravels } from "./makeTravels";
 import { modelCouplings } from "./modelCouplings";
+import { modelFormings } from "./modelFormings";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
 import { rangeFromRest } from "./rangeFromRest";
@@ -54,6 +57,10 @@ export function modelJoints(
   drives: Map<string, ILineDrive>;
   /** What the made joints follow. */
   ties: readonly IAutoMovieRigCoupling[];
+  /** The couplings that the model states, in the forms of a rig. */
+  couplings: readonly IAutoMovieRigCoupling[];
+  /** How a pose sets each joint that follows others. */
+  laws: IJointLaw[];
   /** The joints left out, each with its finding. */
   left: ReadonlyMap<string, LeftOut["cause"]>;
 } {
@@ -78,6 +85,13 @@ export function modelJoints(
         owners.set(name, joint.id);
       });
   }
+  /** Coordinates that are no joint declared here. */
+  const rigged: ReadonlySet<string> = new Set([
+    ...[...(input.rig?.channels ?? []), ...(input.rig?.shares ?? [])].map(({ id }) => id),
+    ...(input.formings?.length ? modelFormings(input.formings).channels.map(({ id }) => id) : []),
+    ...[...layout.placed].flatMap(([name, { nested }]) => (nested?.joints ?? []).map(({ id }) => JSON.stringify([name, id]))),
+  ]);
+  const led: ReadonlySet<string> = followedJoints(input, rigged);
   /** The pieces that each joint carries, once every owner is known. */
   let carried: Map<string, string[]> | undefined;
   const riders: Map<string, string> = new Map();
@@ -99,9 +113,8 @@ export function modelJoints(
   }
   for (const [part, id] of owners) if (left.has(id)) owners.delete(part);
   const drives: Map<string, ILineDrive> = new Map();
-  if (input.joints.some((j) => j.kind !== "ball" && j.follows))
-    modelCouplings(layout, owners, joints, affordances, drives, left, issues);
-  return { joints, affordances, owners, riders, frames, drives, ties, left };
+  const { laws, couplings } = modelCouplings(layout, owners, joints, affordances, drives, left, rigged, issues);
+  return { joints, affordances, owners, riders, frames, drives, ties, couplings, laws, left };
 
   function add(rows: readonly IMadeJoint[], path: IMadeJoint["path"]): boolean {
     const taken: string | undefined = rows.map(({ id }) => id).find((id) =>
@@ -262,7 +275,7 @@ export function modelJoints(
       ball("abduction", side, joint.abduction);
       ball("twist", y, joint.twist);
     } else {
-      const { at, carries, rides, travel: stop, reverse: back, follows, beam, ...spec } = joint;
+      const { at, carries, rides, travel: stop, reverse: back, beam, ...spec } = joint;
       const { turns, way: direction } = jointTraits(joint);
       const linear: boolean = !turns;
       if (joint.axis && !length(joint.axis))
@@ -277,7 +290,7 @@ export function modelJoints(
       });
       // What rolls on goes round without end, so a whole turn is no stop.
       const rolling: boolean = joint.rollingRadius !== undefined && !linear && travel === 360;
-      const range: [number, number] | null = rolling || (travel === undefined && (joint.endless || !!follows))
+      const range: [number, number] | null = rolling || (travel === undefined && (joint.endless || led.has(id)))
         ? null
         : [minimum ?? 0, maximum ?? 0];
       axes.push({

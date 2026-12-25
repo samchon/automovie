@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { IAutoMovieModelPlaceDrive } from "./IAutoMovieModelPlaceDrive";
 import type { IAutoMovieModelPlaceFrame } from "./IAutoMovieModelPlaceFrame";
-import type { IAutoMovieModelTransmission } from "./IAutoMovieModelTransmission";
 
 /**
  * A joint that moves parts of a compiled model. What others move it by touches it at its
@@ -36,15 +35,6 @@ export interface IAutoMovieModelPlaceJoint<
    * empty, the articulation moves no geometry.
    */
   parts?: string[];
-
-  /**
-   * Another articulation of the same model whose travel sets this one's, such
-   * as a car's road wheels steering with its steering wheel. This travel is
-   * `ratio` times the leader's, or the piecewise-linear `table` function of it.
-   * A state names the leader, or a follower whose coupling permits `reversible`
-   * driving. Absent, the articulation is set on its own.
-   */
-  follows?: IAutoMovieModelTransmission;
 
   /**
    * A `hinge`'s limb as a beam along its `+X`, which a sway travel bends in the

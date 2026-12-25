@@ -8,7 +8,6 @@ import type {
 
 import { MODEL_AFFORDANCE_FIELD } from "./MODEL_AFFORDANCE_FIELD";
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
-import { MODEL_COUPLING_FIELD } from "./MODEL_COUPLING_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
 import { modelAxesField } from "./modelAxesField";
@@ -62,7 +61,6 @@ export const MODEL_JOINT_FIELD: ModelField.IRecord<IAutoMovieModelJoint> = {
     outline: { list: modelAxesField("m") },
     travel: TRAVEL,
     reverse: TRAVEL,
-    follows: MODEL_COUPLING_FIELD,
     carries: MODEL_PLACE.parts,
     rides: MODEL_PLACE.contact,
     beam: {

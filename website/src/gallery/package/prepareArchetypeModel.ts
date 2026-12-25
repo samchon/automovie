@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelPlace,
   IAutoMovieModelPoseSample,
+  IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -41,6 +42,8 @@ export function prepareArchetypeModel(
     if (scene === null) return { success: false, value: null, errors, warnings };
     const reader = read(session.model.prepare(publication, { tables: ["pose"], sites: [] }));
     if (reader === null) return { success: false, value: null, errors, warnings };
+    const freedoms = read(session.model.product(publication, { type: "freedoms" }));
+    const rig = read(session.model.product(publication, { type: "statedRig" }));
     const { model } = publication;
     const value: prepareArchetypeModel.IModel = {
       ...scene,
@@ -51,6 +54,8 @@ export function prepareArchetypeModel(
       properties: model.properties,
       provenance: model.provenance,
       affordances: model.affordances,
+      freedoms: freedoms ?? {},
+      couplings: rig?.couplings ?? [],
     };
     return errors.length === 0
       ? { success: true, value, warnings }
@@ -70,6 +75,12 @@ export namespace prepareArchetypeModel {
     readonly properties: IAutoMovieCompiledModel["properties"];
     readonly provenance: IAutoMovieCompiledModel["provenance"];
     affordances: IAutoMovieModelPlace[];
+
+    /** How many coordinates of each joint a pose may choose. */
+    readonly freedoms: IAutoMovieModelProducts["freedoms"];
+
+    /** What ties its joints to each other. */
+    readonly couplings: NonNullable<IAutoMovieModelProducts.IStatedRig["couplings"]>;
   }
 
   /** Every coordinate of each named joint, in the order of the joint's axes. */

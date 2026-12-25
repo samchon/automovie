@@ -13,7 +13,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { renameLeaders } from "../articulated-rig/renameLeaders";
+import { renameLaw } from "../articulated-rig/renameLaw";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, of } from "../rigid-transforms/transform";
@@ -207,15 +207,17 @@ export function placeAssembly(
       };
       if (own.kind === undefined) rig.affordances.push({ ...own, ...placed });
       else {
-        const { follows: followed, parts: driven, ...joint } = own;
-        const follows = followed && renameLeaders(followed, contactId);
+        const { parts: driven, ...joint } = own;
         rig.affordances.push({
           ...joint,
           ...placed,
           ...(driven && { parts: driven.flatMap(partId) }),
-          ...(follows && { follows }),
         });
       }
+    }
+    for (const law of child.laws ?? []) {
+      const own = renameLaw(law, contactId);
+      if (own) rig.laws.push(own);
     }
     for (const contact of child.contacts) {
       const id = contactId(contact.id);

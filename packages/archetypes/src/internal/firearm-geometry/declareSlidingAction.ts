@@ -81,6 +81,6 @@ export function declareSlidingAction(
               },
             ],
           }
-        : undefined,
+        : { couplings: block.couplings },
   };
 }

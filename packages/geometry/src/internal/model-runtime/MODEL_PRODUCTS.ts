@@ -46,7 +46,7 @@ export const MODEL_PRODUCTS: {
       .map(({ id }) => id);
   },
   joints: ({ joints }) => joints,
-  freedoms: ({ joints, model }) => modelFreedoms(joints, model.affordances),
+  freedoms: ({ joints, laws }) => modelFreedoms(joints, laws ?? []),
   lines: ({ model }) => model.spans,
   beams: ({ model }) => model.stems,
   friction,

@@ -8,6 +8,7 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { VALVE_COLORS } from "./VALVE_COLORS";
 import { VALVE_MODELS } from "./VALVE_MODELS";
 import { VALVE_UNITS } from "./VALVE_UNITS";
@@ -346,15 +347,13 @@ export function createValve(
           offset: { y: body },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        follows: {
-          type: "ratio",
-          id: "wheel",
-          ratio: { operator: "/", left: lead, right: 360 },
-        },
         carries: ["gate"],
         rides: null,
       },
     ]),
+    rig: {
+      couplings: [geared<Dimension>("gate", "wheel", { operator: "/", left: lead, right: 360 })],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

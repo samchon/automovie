@@ -18,7 +18,7 @@ describe("What a rig cannot carry of a model", (): void => {
   test("is named once for each kind of statement, as a warning", (): void => {
     const found = modelLosses(modelSource({
       affordances: [
-        contact("dial", { follows: { type: "ratio", id: "shaft", ratio: 2, reversible: false } }),
+        contact("dial", {}),
         contact("latch", { travel: 30 }),
         contact("bolt", { travel: 2 }),
         contact("rail", { symmetry: "half" }),

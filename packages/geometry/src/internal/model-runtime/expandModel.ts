@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
+  IAutoMovieModelCoupling,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelRepeat,
@@ -17,6 +18,7 @@ import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
 import { MODEL_FIT_FIELD } from "../model-fields/MODEL_FIT_FIELD";
 import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
 import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
+import { MODEL_COUPLING_FIELD } from "../model-fields/MODEL_COUPLING_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
 import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
 import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
@@ -67,6 +69,8 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   )
     for (const [i, node] of (input[field] ?? []).entries())
       paths.set(node, [field, input.indices?.[field]?.[i] ?? i]);
+  for (const [i, node] of (input.rig?.couplings ?? []).entries())
+    paths.set(node, ["rig", "couplings", i]);
   const path = (node: object): Path => paths.get(node) ?? [];
   if (!input.repeats?.length)
     return { model: input, frame: () => undefined, path };
@@ -155,6 +159,11 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     input.joints,
     MODEL_JOINT_FIELD,
   );
+  const couplings: IAutoMovieModelCoupling[] = (input.rig?.couplings ?? []).flatMap(
+    (node): readonly IAutoMovieModelCoupling[] =>
+      isCopied(node) ? externals<IAutoMovieModelRepeat.ICoupling>([node], MODEL_COUPLING_FIELD) : [node],
+  );
+  const copied: IAutoMovieModelRepeat.ICoupling[] = [];
   for (const link of input.connections) {
     const child = modelPartName(link.child.part);
     const row = child === null ? undefined : owners.get(child);
@@ -177,8 +186,11 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         contact(joint, MODEL_JOINT_FIELD, joints, row, k, [...row.path, "joints", n], failed);
       for (const [n, site] of (row.spec.sites ?? []).entries())
         contact(site, MODEL_SITE_FIELD, sites, row, k, [...row.path, "sites", n], failed);
+      for (const [n, coupling] of (row.spec.couplings ?? []).entries())
+        contact(coupling, MODEL_COUPLING_FIELD, copied, row, k, [...row.path, "couplings", n], failed);
     }
   }
+  couplings.push(...copied);
   const origin = input.origin &&
     external(input.origin, MODEL_ANCHOR_FIELD, ["origin"]);
   const { origin: _origin, ...rest } = input;
@@ -200,6 +212,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       ...(input.lights && { lights: externals(input.lights, MODEL_LIGHT_FIELD) }),
       ...(input.outputs && { outputs: externals(input.outputs, MODEL_OUTPUT_FIELD) }),
       ...(origin && { origin }),
+      ...(couplings.length && { rig: { ...input.rig, couplings } }),
     },
     frame(node, resolve) {
       const value = frames.get(node);
@@ -388,4 +401,9 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         : k;
     }
   }
+}
+
+/** Whether a repeat may state this coupling too, so its names are read by the one table of both. */
+function isCopied(coupling: IAutoMovieModelCoupling): coupling is IAutoMovieModelRepeat.ICoupling {
+  return Object.hasOwn(MODEL_COUPLING_FIELD.types, coupling.type);
 }

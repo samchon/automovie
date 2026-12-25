@@ -12,6 +12,7 @@ import { sum } from "../authored-measures/sum";
 import type { AircraftLength } from "./AircraftLength";
 import type { IAircraftPieces } from "./IAircraftPieces";
 import { sitting } from "../contact-surfaces/sitting";
+import { stroked } from "../rig-ties/stroked";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 type Outline = IAutoMovieModelDeclaration.IBind<
@@ -366,9 +367,6 @@ export function declareAircraftCabin(props: {
         },
         travel: yoke.pull,
         reverse: yoke.push,
-        ...(side === "right"
-          ? { follows: { type: "stroke", id: "leftColumn" } }
-          : {}),
         carries: [`${side}-column`],
         rides: null,
       },
@@ -381,9 +379,6 @@ export function declareAircraftCabin(props: {
         },
         travel: yoke.turn,
         reverse: yoke.turn,
-        ...(side === "right"
-          ? { follows: { type: "stroke", id: "leftYoke" } }
-          : {}),
         carries: wheelParts,
         rides: `${side}Column`,
       },
@@ -433,9 +428,6 @@ export function declareAircraftCabin(props: {
       },
       travel: pedals.travel,
       reverse: pedals.travel,
-      ...(foot === "right"
-        ? { follows: { type: "stroke", id: "leftPedal" } }
-        : {}),
       carries: SIDES.map(({ side }) => `${side}-seat-${foot}-pedal`),
       rides: null,
     });
@@ -514,5 +506,15 @@ export function declareAircraftCabin(props: {
       rides: null,
     },
   );
-  return { parts, connections, joints, sites };
+  return {
+    parts,
+    connections,
+    joints,
+    couplings: [
+      stroked<Dimension>("rightColumn", "leftColumn"),
+      stroked<Dimension>("rightYoke", "leftYoke"),
+      stroked<Dimension>("rightPedal", "leftPedal"),
+    ],
+    sites,
+  };
 }

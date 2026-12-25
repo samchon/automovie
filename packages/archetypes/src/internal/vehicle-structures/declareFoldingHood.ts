@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
+  IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
@@ -8,6 +9,7 @@ import type {
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { geared } from "../rig-ties/geared";
 import type { IFoldingHoodJoint } from "./IFoldingHoodJoint";
 
 type Node<T, D extends string> = IAutoMovieModelDeclaration.INode<T, D>;
@@ -43,8 +45,9 @@ export function declareFoldingHood<D extends string>(
   parts: Node<IAutoMovieModelElement, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
   joints: Node<IFoldingHoodJoint, D>[];
+  couplings: Node<IAutoMovieModelCoupling, D>[];
 } {
-  if (hood === undefined) return { parts: [], connections: [], joints: [] };
+  if (hood === undefined) return { parts: [], connections: [], joints: [], couplings: [] };
   const gore: number = hood.cover / GORES.length;
   const cloth: number = hood.cloth ?? CLOTH;
   return {
@@ -75,8 +78,8 @@ export function declareFoldingHood<D extends string>(
         carries: ["hoodMiddle"],
         rides: null,
         travel: gore,
-        follows: { type: "ratio", id: "hood", ratio: 0.5 },
       },
     ],
+    couplings: [geared<D>("hoodFold", "hood", 0.5)],
   };
 }

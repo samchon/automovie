@@ -60,10 +60,12 @@ export function createUmbrellaArchetype(
   const hinge = { part: null, offset: { z: hub } } as const;
   const joined = (of: string) =>
     ({ part: of, align: ROOT, offset: { y: crank } }) as const;
-  const follows = (k: number): IFollows =>
-    open
-      ? { type: "line", id: "runner", line: `stretcher-${k}` }
-      : { type: "loop", id: "runner", point: joined(`rib-${k}`), against: { part: `lug-${k}` } };
+  const held = (k: number): Node<IAutoMovieModelCoupling> => {
+    const pair = { id: `stretcher-${k}`, leader: { of: "runner" }, follower: { of: `rib${k}` } };
+    return open
+      ? { type: "line", ...pair, line: `stretcher-${k}` }
+      : { type: "linkage", ...pair, point: joined(`rib-${k}`), against: { part: `lug-${k}` } };
+  };
   return {
     type: "model",
     location: params.location,
@@ -301,9 +303,10 @@ export function createUmbrellaArchetype(
         ...(open ? {} : { travel: opening }),
         carries: [`rib-${k}`],
         rides: null,
-        follows: follows(k),
       })),
     ],
+    // Each stretcher keeps its length, so the runner lays its rib in or out.
+    rig: { couplings: order.map(held) },
     relations: [{ type: "apart", things: ["runner"], from: ["handle"] }],
     sites: touching([
       {
@@ -341,5 +344,5 @@ export function createUmbrellaArchetype(
  */
 const LINED_UP: number = 1e-5;
 
-type IFollows = IAutoMovieModelDeclaration.INode<IAutoMovieModelCoupling, UmbrellaDimension>;
-type IPlace = IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, UmbrellaDimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, UmbrellaDimension>;
+type IPlace = Node<IAutoMovieModelAnchor>;

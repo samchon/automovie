@@ -1,6 +1,6 @@
 import type { IAutoMovieModelReader } from "@automovie/interface";
 
-import { couplingLeaders } from "../articulated-rig/couplingLeaders";
+import { lawLeaders } from "../articulated-rig/lawLeaders";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { IRelationThing } from "./IRelationThing";
 
@@ -57,9 +57,7 @@ export function relationStates(
 
   /** The joints that move a joint and follow none. */
   function leaders(id: string): readonly string[] {
-    const follows = record.model.affordances.find(
-      (site) => site.id === id,
-    )?.follows;
-    return follows ? couplingLeaders(follows).flatMap(leaders) : [id];
+    const law = record.laws?.find((law) => law.id === id);
+    return law ? lawLeaders(law).flatMap(leaders) : [id];
   }
 }

@@ -10,6 +10,8 @@ import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { geared } from "../rig-ties/geared";
+import { stroked } from "../rig-ties/stroked";
 import { DRUM_KIT_BUILD } from "./DRUM_KIT_BUILD";
 import { DRUM_KIT_COLORS } from "./DRUM_KIT_COLORS";
 import { DRUM_UNITS } from "./DRUM_UNITS";
@@ -584,7 +586,6 @@ export function createDrumKitArchetype(
         id: "kickBeater",
         kind: "hinge",
         at: { part: null, offset: axle, facing: TOE_DOWN },
-        follows: { type: "ratio", id: "kickPedal", ratio: strike.gearing },
         carries: ["beaterRod", "beaterHead"],
         rides: null,
       },
@@ -598,7 +599,6 @@ export function createDrumKitArchetype(
         },
         // The whole press shuts the cymbals.
         travel: quantity<Dimension>("hiHatGap"),
-        follows: { type: "stroke", id: "hiHatPedal" },
         carries: ["hiHat", "hiHatBell", "hiHatNut", "hiHatRod"],
         rides: null,
       },
@@ -664,6 +664,10 @@ export function createDrumKitArchetype(
       })),
     ]),
     rig: {
+      couplings: [
+        geared<Dimension>("kickBeater", "kickPedal", strike.gearing),
+        stroked<Dimension>("hiHatRod", "hiHatPedal"),
+      ],
       coordinates: hung.map(({ tilt }) => ({
         coordinate: { of: tilt },
         ...cymbal.felt,

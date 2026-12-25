@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { IRONING_BOARD_BUILD } from "./IRONING_BOARD_BUILD";
 import { IRONING_SET_COLORS } from "./IRONING_SET_COLORS";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
@@ -240,17 +241,6 @@ export function createIroningBoard(
           point: { part: "outerTop" },
           plane: { part: null, offset: { y: scaled(form.folded, diameter) } },
         },
-        follows: {
-          type: "loop",
-          id: "boardHeight",
-          point: { part: "outerTop" },
-          against: {
-            part: "top",
-            axes: "model",
-            offset: { y: scaled(-0.5, sum<Dimension>(thickness, diameter)) },
-          },
-          along: { x: 0, y: 1, z: 0 },
-        },
         carries: [
           "outerLegLeft",
           "outerLegRight",
@@ -268,7 +258,6 @@ export function createIroningBoard(
           offset: { y: pin, z: middle },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        follows: { type: "ratio", id: "outerFrame", ratio: 2 },
         carries: ["innerLegLeft", "innerLegRight", "innerTop", "innerFoot"],
         rides: "outerFrame",
       },
@@ -304,6 +293,24 @@ export function createIroningBoard(
         depth: rest,
       },
     ]),
+    rig: {
+      couplings: [
+        {
+          type: "linkage",
+          id: "outerRest",
+          leader: { of: "boardHeight" },
+          follower: { of: "outerFrame" },
+          point: { part: "outerTop" },
+          against: {
+            part: "top",
+            axes: "model",
+            offset: { y: scaled(-0.5, sum<Dimension>(thickness, diameter)) },
+          },
+          along: { x: 0, y: 1, z: 0 },
+        },
+        geared<Dimension>("innerFrame", "outerFrame", 2),
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

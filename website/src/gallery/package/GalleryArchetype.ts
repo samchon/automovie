@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelProducts,
   IAutoMovieModelSource,
-  IAutoMovieModelTransmission,
   IAutoMovieResult,
+  IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
@@ -161,12 +161,14 @@ export namespace GalleryArchetype {
       : { success: false, value, errors, warnings };
   }
 
-  /** The names of the joints that set a follower, which are several where it adds up their travels. */
-  function leadersOf(follows: IAutoMovieModelTransmission): string {
-    const ids: readonly string[] = follows.type === "sum"
-      ? follows.terms.flatMap(({ id, times }): string[] => (times === undefined ? [id] : [id, times]))
-      : [follows.id];
-    return [...new Set(ids)].join(", ");
+  /** The joint that follows by a coupling, with the names of those that lead it, which are several where it adds up their travels. */
+  function followed(coupling: IAutoMovieRigCoupling): [string, string][] {
+    if (coupling.type === "table") return [[coupling.follower.of, coupling.leader.of]];
+    const [first, ...others] = coupling.type === "sum" ? coupling.terms : [];
+    if (first === undefined || others.length === 0) return [];
+    const ids: readonly string[] = others.flatMap(({ coordinate, times }): string[] =>
+      times === undefined ? [coordinate.of] : [coordinate.of, times.of]);
+    return [[first.coordinate.of, [...new Set(ids)].join(", ")]];
   }
 
   /**
@@ -178,9 +180,7 @@ export namespace GalleryArchetype {
    */
   function jointsOf(model: GalleryCatalogue.Model): IGalleryView.IJoint[] {
     const leaders: ReadonlyMap<string, string> = new Map(
-      model.affordances.flatMap(({ id, follows }): [string, string][] =>
-        follows === undefined ? [] : [[id, leadersOf(follows)]],
-      ),
+      model.couplings.flatMap(followed).reverse().filter(([id]) => !model.freedoms[id]),
     );
     return model.reader.joints.flatMap(
       ({ id, kind, axes }: IAutoMovieModelProducts.IJoint): IGalleryView.IJoint[] => {

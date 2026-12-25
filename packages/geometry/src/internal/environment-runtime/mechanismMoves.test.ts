@@ -26,7 +26,7 @@ function hoist(couplings: readonly IAutoMovieEnvironmentCoupling[]) {
       affordances: [{ id: "deck", extent: null, width: 1, depth: 0.8, frame: { translation: { x: 0, y: 1, z: 0 }, rotation, scale } }] },
     joints: [{ id: "leaf", parent: null, kind: "slider", rest: { translation: { x: 0, y: 0, z: 0 }, rotation, scale }, parts: [],
       axes: [{ channel: "travel", unit: "m", direction: { x: 1, y: 0, z: 0 }, range: [0, 0.5] }] }],
-    fixed: [], solids: {},
+    fixed: [], laws: [], solids: {},
   } as unknown as IEnvironmentInput.IModel;
   const models: IEnvironmentInput["models"] = { next: new Map() };
   for (const owner of ["hoist", "gate"]) pathNode(models, placedModelPath(owner, model)).value = box;
@@ -46,11 +46,11 @@ function hoist(couplings: readonly IAutoMovieEnvironmentCoupling[]) {
 
 /** The gate opens with the leaf of the car, while that stands at the upper stop. */
 const opens: IAutoMovieEnvironmentCoupling = {
-  thing: ["gate"], joint: "leaf",
-  follows: { type: "sum", terms: [{
-    type: "table", id: { thing: ["hoist", "stops", "high"], joint: "cab" }, times: { thing: ["hoist", "cab"], joint: "leaf" },
-    table: [{ leader: -0.2, follower: 0 }, { leader: 0, follower: 1 }, { leader: 0.2, follower: 0 }],
-  }] },
+  type: "sum", range: { least: 0, most: 0 },
+  terms: [{ coordinate: { thing: ["gate"], joint: "leaf" }, factor: 1 }, {
+    coordinate: { thing: ["hoist", "stops", "high"], joint: "cab" }, times: { thing: ["hoist", "cab"], joint: "leaf" }, factor: -1,
+    table: { rows: [{ at: -0.2, value: 0 }, { at: 0, value: 1 }, { at: 0.2, value: 0 }] },
+  }],
 };
 
 test("a joint of a place follows those of other things there by the law of a model", (): void => {
@@ -81,12 +81,17 @@ test("a state that names a follower or no joint is told, and nothing else moves"
 
 test("a coupling that cannot hold is told at its place, and the others stay", (): void => {
   const leaf = { thing: ["hoist", "cab"], joint: "leaf" };
+  const gate = { thing: ["gate"], joint: "leaf" };
+  const goes = (
+    follower: IAutoMovieEnvironmentCoupling.IJoint, leader: IAutoMovieEnvironmentCoupling.IJoint, ratio: number = 1,
+  ): IAutoMovieEnvironmentCoupling =>
+    ({ type: "sum", terms: [{ coordinate: follower, factor: 1 }, { coordinate: leader, factor: -ratio }], range: { least: 0, most: 0 } });
   const { faults, moves } = hoist([
-    { thing: ["gate"], joint: "wing", follows: { type: "ratio", id: leaf, ratio: 1 } },
-    { thing: ["gate"], joint: "leaf", follows: { type: "ratio", id: { thing: ["gone"], joint: "leaf" }, ratio: 1 } },
-    { thing: ["gate"], joint: "leaf", follows: { type: "ratio", id: leaf, ratio: 1 } },
-    { ...leaf, follows: { type: "ratio", id: { thing: ["gate"], joint: "leaf" }, ratio: 1 } },
-    { thing: ["gate"], joint: "leaf", follows: { type: "ratio", id: leaf, ratio: 0.5 } },
+    goes({ thing: ["gate"], joint: "wing" }, leaf),
+    goes(gate, { thing: ["gone"], joint: "leaf" }),
+    goes(gate, leaf),
+    goes(leaf, gate),
+    goes(gate, leaf, 0.5),
   ]);
   assert.deepEqual(faults.map(({ segments }) => segments), [0, 1, 3, 4].map((i) => ["couplings", i]));
   assert.deepEqual(faults[0]!.feasible, { kind: "alternatives", values: ["leaf"] });

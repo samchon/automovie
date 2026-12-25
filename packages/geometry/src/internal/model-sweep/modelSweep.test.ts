@@ -11,7 +11,7 @@ import { modelReader } from "../model-runtime/modelReader";
 import { identity } from "../rigid-transforms/transform/identity";
 import { assembleTestModel } from "../test/model/assembleTestModel";
 
-function reader(input: Pick<IModelInput, "parts" | "connections" | "joints">): IAutoMovieModelReader {
+function reader(input: Pick<IModelInput, "parts" | "connections" | "joints" | "rig">): IAutoMovieModelReader {
   return modelReader(assembleTestModel({
     id: "test", family: "case", name: "case", stands: false, dimensions: {},
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
@@ -197,8 +197,9 @@ test("a follower that waits for its leader is met where its table has begun to m
     parts: [{ id: "lower", shape: CUBE }, { id: "upper", shape: CUBE }],
     connections: ["lower", "upper"].map((id, i) => ({ parent: { part: null, offset: { y: 2 * i - 1 } }, child: { part: id } })),
     joints: [{ id: "drive", kind: "slider", at: { part: null }, travel: 4, carries: ["lower"] },
-      { id: "late", kind: "slider", at: { part: null }, travel: 2, carries: ["upper"], follows: {
-        type: "pickup", id: "drive", point: { part: "lower" }, against: { part: "upper", offset: { x: 2 } } } }],
+      { id: "late", kind: "slider", at: { part: null }, travel: 2, carries: ["upper"] }],
+    rig: { couplings: [{ type: "pickup", id: "wait", leader: { of: "drive" }, follower: { of: "late" },
+      point: { part: "lower" }, against: { part: "upper", offset: { x: 2 } } }] },
   });
   const hit = r.read(run(0, 4, block(2.5, 1, 0)));
   assert.ok(hit.success);
