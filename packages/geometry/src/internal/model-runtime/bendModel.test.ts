@@ -465,10 +465,10 @@ describe("bendModel", (): void => {
     const lastBranch = midWrap.hinges.filter((h) => h.rows.at(-1)!.follower < 0);
     const sumFirst: number = firstBranch.reduce((s, h) => s + h.travel, 0);
     const sumLast: number = lastBranch.reduce((s, h) => s + h.travel, 0);
-    // 16 equal links hold link 8 ([8/16, 9/16], midpoint 8.5/16) -> 191.25 deg and 168.75 deg.
-    assert.ok(Math.abs(sumFirst - (8.5 / 16) * 360) < 1e-3, `first branch ${sumFirst}`);
-    assert.ok(Math.abs(sumLast - (7.5 / 16) * 360) < 1e-3, `last branch ${sumLast}`);
-    assert.ok(Math.abs(sumFirst + sumLast - 360) < 1e-3);
+    // 17 links ([1/32, 1/16, ..., 1/16, 1/32]) hold link 8 ([15/32, 17/32], midpoint 0.5) -> exact 180 deg each.
+    assert.ok(Math.abs(sumFirst - 180) < 1e-6, `first branch ${sumFirst}`);
+    assert.ok(Math.abs(sumLast - 180) < 1e-6, `last branch ${sumLast}`);
+    assert.ok(Math.abs(sumFirst + sumLast - 360) < 1e-6);
 
     // 5. Invalid wrap combinations are refused.
     for (const wrong of [
@@ -742,7 +742,7 @@ describe("bendModel", (): void => {
         bar,
         linearForms(bar),
       );
-      assert.equal(bent.hinges.length, 15);
+      assert.equal(bent.hinges.length, 16);
       const totalTurn: number = bent.hinges.reduce(
         (sum, h) => sum + h.travel,
         0,
@@ -755,6 +755,198 @@ describe("bendModel", (): void => {
         Math.abs(totalTurn - 360) < 1e-2,
         `expected total turn near 360 deg for ${JSON.stringify(wrap)}, got ${totalTurn}`,
       );
+    }
+  });
+
+  test("complete circular and oval wraps close posed endpoints and track the requested contour for both held ends", (): void => {
+    const poseWrap = (
+      length: number,
+      wrap: IAutoMovieModelBend.IWrap,
+      steps: number,
+      halvings: number,
+      held: "first" | "last",
+    ) => {
+      const bar = {
+        type: "path",
+        radius: 0.001,
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: length, y: 0, z: 0 },
+        ],
+      } as const;
+      const input: IModelInput = {
+        id: `wrap-${held}-${steps}`,
+        name: `wrap-${held}-${steps}`,
+        family: "test",
+        dimensions: {},
+        provenance: { models: {}, bands: {}, figures: {}, units: {} },
+        parts: [{ id: "bar", shape: bar }],
+        connections: [],
+        joints: [],
+        bends: [
+          {
+            id: "loop",
+            part: "bar",
+            length,
+            about: { x: 0, y: 0, z: 1 },
+            wrap,
+            longest: length / steps,
+            halvings,
+            held,
+            by: { coordinate: { of: "closed" }, full: 1 },
+          },
+        ],
+        rig: {
+          channels: [
+            { id: "closed", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
+          ],
+        },
+        sites: [
+          { id: "start", at: { part: "bar", align: { x: "min" }, offset: { x: 0.001, y: 0, z: 0 } } },
+          { id: "end", at: { part: "bar", align: { x: "max" }, offset: { x: -0.001, y: 0, z: 0 } } },
+        ],
+        lines: [],
+        materials: [],
+        images: [],
+        fragments: [],
+        physics: null,
+        stands: false,
+      };
+      const record = assembleTestModel(input);
+      const reader = modelReader(record, {
+        tables: ["pose"],
+        sites: ["start", "end"],
+      });
+      const closed = reader.read({ type: "pose", state: { closed: [1] } });
+      assert.ok(closed.success);
+      const start = closed.value.affordances.find((a) => a.id === "start")!.frame.translation;
+      const end = closed.value.affordances.find((a) => a.id === "end")!.frame.translation;
+      const gap: number = Math.hypot(
+        end.x - start.x,
+        end.y - start.y,
+        end.z - start.z,
+      );
+      const samplePoints: IAutoMovieVector3[] = [];
+      for (const part of closed.value.parts) {
+        if (part.geometry.type === "mesh") {
+          const mesh = posedMesh(part, part.geometry.mesh);
+          let sx: number = 0;
+          let sy: number = 0;
+          let sz: number = 0;
+          const count: number = mesh.positions.length / 3;
+          for (let k: number = 0; k < mesh.positions.length; k += 3) {
+            sx += mesh.positions[k]!;
+            sy += mesh.positions[k + 1]!;
+            sz += mesh.positions[k + 2]!;
+          }
+          samplePoints.push({ x: sx / count, y: sy / count, z: sz / count });
+        } else {
+          assert.ok(part.transform !== undefined);
+          samplePoints.push(part.transform.translation);
+        }
+      }
+      const bent: IBentPart = bendModel(
+        input.bends![0]!,
+        bar,
+        linearForms(bar),
+      );
+      const totalTurn: number = bent.hinges.reduce((sum, h) => sum + h.travel, 0);
+      return { gap, start, end, samplePoints, totalTurn, hinges: bent.hinges };
+    };
+
+    // 1. Complete 1 m circle (diameter 1/pi, thickness 0) at 16 steps and coarse 4 steps, both held ends.
+    const diameter: number = 1 / Math.PI;
+    const radius: number = 0.5 * diameter;
+    for (const [steps, halvings] of [
+      [16, 4],
+      [4, 2],
+    ] as const) {
+      const rIn: number = (0.5 / steps) / Math.tan(Math.PI / steps);
+      const maxRadialError: number = 2 * (radius - rIn) + 0.002;
+      for (const held of ["first", "last"] as const) {
+        const res = poseWrap(
+          1,
+          { along: diameter, across: diameter, thickness: 0 },
+          steps,
+          halvings,
+          held,
+        );
+        assert.equal(res.hinges.length, steps);
+        assert.ok(
+          Math.abs(res.totalTurn - 360) < 1e-9,
+          `${held} ${steps}-step total turn ${res.totalTurn}`,
+        );
+        assert.ok(
+          res.gap < 1e-12,
+          `${held} ${steps}-step circular wrap left endpoint gap ${res.gap} m`,
+        );
+        const centerX: number = held === "first" ? 0 : 1;
+        const centerY: number = -radius;
+        for (let i: number = 0; i < res.samplePoints.length; ++i) {
+          const pt: IAutoMovieVector3 = res.samplePoints[i]!;
+          const radial: number = Math.hypot(pt.x - centerX, pt.y - centerY);
+          assert.ok(
+            Math.abs(radial - radius) < maxRadialError,
+            `${held} ${steps}-step link ${i} radial ${radial} vs ${radius} (limit ${maxRadialError})`,
+          );
+          if (i > 0 && i < res.samplePoints.length - 1) {
+            const polyRadial: number = Math.hypot(pt.x - centerX, pt.y + rIn);
+            assert.ok(
+              Math.abs(polyRadial - rIn) < 1e-4,
+              `${held} ${steps}-step interior link ${i} polygon radial ${polyRadial} vs ${rIn}`,
+            );
+          }
+        }
+      }
+    }
+
+    // 2. Complete 0.32 x 0.16 oval (thickness 0) at 32 steps, both held ends.
+    const along: number = 0.32;
+    const across: number = 0.16;
+    const semiA: number = 0.5 * along;
+    const semiB: number = 0.5 * across;
+    const ovalPerimeter: number = (() => {
+      const n: number = 360;
+      const dPhi: number = (2 * Math.PI) / n;
+      let sum: number = 0;
+      for (let i: number = 0; i < n; ++i) {
+        const p0: number = i * dPhi;
+        const pm: number = (i + 0.5) * dPhi;
+        const p1: number = (i + 1) * dPhi;
+        const s = (p: number): number =>
+          Math.hypot(semiA * Math.cos(p), semiB * Math.sin(p));
+        sum += (dPhi / 6) * (s(p0) + 4 * s(pm) + s(p1));
+      }
+      return sum;
+    })();
+    for (const held of ["first", "last"] as const) {
+      const res = poseWrap(
+        ovalPerimeter,
+        { along, across, thickness: 0 },
+        32,
+        5,
+        held,
+      );
+      assert.equal(res.hinges.length, 32);
+      assert.ok(
+        Math.abs(res.totalTurn - 360) < 1e-6,
+        `${held} oval total turn ${res.totalTurn}`,
+      );
+      assert.ok(
+        res.gap < 1e-6,
+        `${held} oval wrap left endpoint gap ${res.gap} m`,
+      );
+      const centerX: number = held === "first" ? 0 : ovalPerimeter;
+      const centerY: number = -semiB;
+      for (const pt of res.samplePoints) {
+        const u: number = (pt.x - centerX) / semiA;
+        const v: number = (pt.y - centerY) / semiB;
+        const normErr: number = Math.abs(Math.hypot(u, v) - 1);
+        assert.ok(
+          normErr < 0.02,
+          `${held} oval link centroid normalized error ${normErr}`,
+        );
+      }
     }
   });
 });

@@ -120,12 +120,18 @@ export function bendModel(
       1,
       Math.ceil(length / step - weldDistance(length / step)),
     );
-    for (let i: number = 0; i < parts; ++i) {
-      const near: number = begin + (length * i) / parts;
-      const next: number = begin + (length * (i + 1)) / parts;
+    const intervals: readonly (readonly [number, number])[] = bendingIntervals(
+      begin,
+      length,
+      parts,
+      wrap !== undefined,
+      wrap !== undefined,
+    );
+    for (let i: number = 0; i < intervals.length; ++i) {
+      const [near, next] = intervals[i]!;
       const cut: readonly [number, number] = [
         i === 0 ? 0 : near,
-        i === parts - 1 ? total : next,
+        i === intervals.length - 1 ? total : next,
       ];
       for (const course of courses) {
         forms.push(course.cut(cut[0], cut[1]));
@@ -133,13 +139,20 @@ export function bendModel(
       }
       links.push({
         start: near - begin,
-        bends: length / parts,
+        bends: next - near,
         from: centerAt(near),
         to: centerAt(next),
       });
     }
   } else {
-    /** Where the cell begins, metres after the bending length does. */
+    /** Where each cell begins, metres after the bending length does. */
+    const courseRuns: {
+      readonly course: ICellCourse;
+      readonly start: number;
+      readonly first: number;
+      readonly bends: number;
+      readonly parts: number;
+    }[] = [];
     let start: number = -begin;
     for (const course of courses) {
       const first: number = Math.max(0, -start);
@@ -147,19 +160,46 @@ export function bendModel(
       const parts: number = bends > weldDistance(length)
         ? Math.max(1, Math.ceil(bends / step - weldDistance(length / step)))
         : 0;
+      courseRuns.push({ course, start, first, bends, parts });
+      start += course.length;
+    }
+    const firstBending: number = courseRuns.findIndex(({ parts }) => parts > 0);
+    let lastBending: number = -1;
+    for (let idx: number = courseRuns.length - 1; idx >= 0; --idx) {
+      if (courseRuns[idx]!.parts > 0) {
+        lastBending = idx;
+        break;
+      }
+    }
+    for (let idx: number = 0; idx < courseRuns.length; ++idx) {
+      const { course, start: courseStart, first, bends, parts } = courseRuns[idx]!;
       if (parts === 0) {
         forms.push(course.cut(0, course.length));
         spans.push({ from: course.from, to: course.to, link: Math.max(0, links.length - 1) });
+        continue;
       }
-      for (let i: number = 0; i < parts; ++i) {
-        const near: number = first + bends * i / parts;
-        const next: number = first + bends * (i + 1) / parts;
-        const cut: readonly [number, number] = [i === 0 ? 0 : near, i === parts - 1 ? course.length : next];
+      const intervals: readonly (readonly [number, number])[] = bendingIntervals(
+        first,
+        bends,
+        parts,
+        wrap !== undefined && idx === firstBending,
+        wrap !== undefined && idx === lastBending,
+      );
+      for (let i: number = 0; i < intervals.length; ++i) {
+        const [near, next] = intervals[i]!;
+        const cut: readonly [number, number] = [
+          i === 0 ? 0 : near,
+          i === intervals.length - 1 ? course.length : next,
+        ];
         forms.push(course.cut(...cut));
         spans.push({ from: course.at(cut[0]), to: course.at(cut[1]), link: links.length });
-        links.push({ start: start + near, bends: bends / parts, from: course.at(near), to: course.at(next) });
+        links.push({
+          start: courseStart + near,
+          bends: next - near,
+          from: course.at(near),
+          to: course.at(next),
+        });
       }
-      start += course.length;
     }
   }
   const points: readonly IAutoMovieVector3[] = [links[0]!.from, ...links.map(({ to }) => to)];
@@ -251,6 +291,47 @@ export function bendModel(
       rows: [...rows].sort((a, b) => a.leader - b.leader),
     };
   }
+}
+
+/**
+ * Divide `[first, first + bends]` into link intervals `[near, next]`.
+ * Wrap bends split the seam link into half-length links at the start and end of the
+ * bending course so closed contours meet cleanly without repeating the first link heading.
+ */
+function bendingIntervals(
+  first: number,
+  bends: number,
+  parts: number,
+  halfStart: boolean,
+  halfEnd: boolean,
+): readonly (readonly [number, number])[] {
+  if (!halfStart && !halfEnd) {
+    const out: (readonly [number, number])[] = [];
+    for (let i: number = 0; i < parts; ++i)
+      out.push([
+        first + (bends * i) / parts,
+        first + (bends * (i + 1)) / parts,
+      ]);
+    return out;
+  }
+  const weights: number[] = [];
+  if (halfStart) weights.push(0.5);
+  const full: number = halfStart && halfEnd ? Math.max(0, parts - 1) : parts;
+  for (let i: number = 0; i < full; ++i) weights.push(1);
+  if (halfEnd) weights.push(0.5);
+  const totalWeight: number = weights.reduce((sum, w) => sum + w, 0);
+  const out: (readonly [number, number])[] = [];
+  let acc: number = 0;
+  for (let i: number = 0; i < weights.length; ++i) {
+    const near: number = first + (bends * acc) / totalWeight;
+    acc += weights[i]!;
+    const next: number =
+      i === weights.length - 1
+        ? first + bends
+        : first + (bends * acc) / totalWeight;
+    out.push([near, next]);
+  }
+  return out;
 }
 
 /** Rows on each side of rest that say how the held first end turns. The turn is a smooth function of the bend. */
