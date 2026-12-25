@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call path keeps a film-owned table of subject families: `src/internal/binding/IBinding.ts:33` (`"human" | "skin" | ...`) and `DRAWN` in `src/internal/binding/projectStaging.ts:14`, which `projectStaging.ts:65` reads. A new drawable family needs a code change. Repair: take the drawable families from the declaration registry that `install` receives.
+`IBinding.Subject` (`src/internal/binding/IBinding.ts`) derives its model-source targets from `IAutoMovieCompilerModel.ISource`, and `projectStaging.ts` filters out only the six non-model structural declaration kinds (`rig`, `environment`, `staging`, `scene`, `shot`, `sequence`). Neither file names any body, action, or object family; any new drawable declaration family plays on unchanged code (asserted in `src/internal/binding/projectShot.test.ts`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The path has constants without origin: `QUATERNION_NLERP_DOT_THRESHOLD = 0.9995` (`src/internal/camera/preparePlacement.ts:38`), `PERIOD = 1 / 24` (`src/internal/attention/measureStagedAttention.ts:29`), the `1e-12` antipode limits (`src/internal/camera/blendAround.ts:40` and `:108`), and the sound constants listed under `renderProductionSound`. Repair: state each constant's origin, unit and range, and what the function returns at it. The install path was not read exhaustively, so more may remain.
+The camera, attention and sound constants on the `install` path state their works, origins, units, ranges and limit behavior: `QUATERNION_NLERP_DOT_THRESHOLD` (Shoemake 1985, `src/internal/camera/preparePlacement.ts`), `PERIOD` and `PERIOD_STEP_EPSILON` (`src/internal/attention/measureStagedAttention.ts`), `ANTIPODE_SINE_LIMIT` (Shoemake 1985 & Rodrigues, `src/internal/camera/blendAround.ts`), and the sound constants under `renderProductionSound` (Cooley-Tukey FFT, `SPEECH_EDGE_SECONDS`, `OPEN_UNIT_BOUND`, `RING`, `NYQUIST_SAFETY_RATIO`, `SILENCE_PEAK_FLOOR`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

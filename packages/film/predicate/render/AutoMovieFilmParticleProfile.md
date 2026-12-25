@@ -8,9 +8,9 @@ A fixed disc profile used when an effect recipe states none; it reads no subject
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The radii 0.28 and 0.5 (`src/internal/particle-profile/PARTICLE_PROFILE.ts:5-6`) state no origin. Repair: document 0.5 as the half extent and the source or choice behind 0.28.
+`src/internal/particle-profile/PARTICLE_PROFILE.ts` documents `0.5` as the unit quad half-extent (maximum inscribed disc radius) and `0.28` as the chosen 56% soft-rim core radius in dimensionless quad-extent shares for any positive particle size.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -68,9 +68,9 @@ Only the resolved camera, the recipe's turn declaration and each particle's posi
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Camera-facing and velocity-aligned (axial) billboarding at `src/internal/particle-profile/prepareParticlePlacement.ts` names no method or work. Repair: add `@reference` to the billboarding work it follows.
+Screen-aligned and velocity-aligned axial billboarding cite Akenine-Möller, Haines and Hoffman, "Real-Time Rendering" at `src/internal/particle-profile/prepareParticlePlacement.ts`, and document the degenerate `side === 0` fallback to the unstretched camera-facing basis.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -88,9 +88,9 @@ Only the recipe's `profile` or `shape` mesh decides the profile; no particle kin
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The projected area uses "Cauchy's formula" (`src/internal/particle-profile/readParticleProfile.ts`) without the work, and applies the closed convex quarter to every closed shape. Repair: cite the work and state what a closed non-convex shape yields.
+Mean projected area cites Cauchy (1841) at `src/internal/particle-profile/readParticleProfile.ts`, and documents that closed non-convex meshes use the same `area / 4` formula (multiplicity-weighted mean projected area, an upper bound on the occluded silhouette area).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -108,9 +108,9 @@ Only the camera, the particles, the declared profile and turn, and the queried p
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Discs are composed by the product of `1 - opacity` (`src/internal/particle-profile/prepareParticleTransmittance.ts`), the alpha "over" law, and placed by billboarding, with neither work named. Repair: add `@reference` for both (Porter and Duff 1984 for the composition).
+Disc composition cites Porter and Duff (1984) for multiplicative `1 - alpha` transmittance and Akenine-Möller, Haines and Hoffman, "Real-Time Rendering" for billboarded particle discs at `src/internal/particle-profile/prepareParticleTransmittance.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

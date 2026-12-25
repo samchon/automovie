@@ -9,6 +9,24 @@ import type { ILateTail } from "./ILateTail";
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
+ * Minimum feedback-delay-network order (16 delay lines, unit: count, doubled to
+ * the next power of two >= `2 * (channels + 1)`): meets Jot & Chaigne's and
+ * Smith's 8-16-line floor for dense modal overlap without metallic ringing
+ * while supplying orthogonal Hadamard entry and exit rows up to 7.1 surround
+ * across rooms from small booths (~0.35 m mean free path) to concert halls.
+ */
+const MINIMUM_DELAY_LINES: number = 16;
+
+/**
+ * Dimensionless delay-length span ratio (`4:1`, geometrically spaced from
+ * `0.5 * free` to `2 * free` around the room's mean free path `free = 4V / (cS)`
+ * in samples): covers one octave below to one octave above the mean reflection
+ * interval before pairwise-coprime rounding so modes distribute smoothly across
+ * all rooms whose mean free path exceeds ~1 ms (~0.35 m).
+ */
+const DELAY_SPAN_RATIO: number = 4;
+
+/**
  * Prepare the late reverberation of one room and one sample clock.
  *
  * Sixteen delays or more feed each other through a matrix that keeps the energy, and
@@ -25,6 +43,8 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  *
  * @reference [Jot and Chaigne, "Digital Delay Networks for Designing Artificial Reverberators"](https://www.aes.org/e-lib/browse.cfm?elib=5663):
  *   the network and its filters.
+ * @reference [Smith, "Physical Audio Signal Processing"](https://ccrma.stanford.edu/~jos/pasp/Feedback_Delay_Networks_FDN.html):
+ *   16-line Hadamard FDN order and mutually prime delay lengths spanning the mean free path.
  * @param reverberationSeconds Time until the level has fallen by 60 dB.
  * @param bands The same time of each band, by rising frequency. Absent, one time
  *   for all tones.
@@ -42,13 +62,15 @@ export function prepareLateTail(
   const free: number = freeSeconds * sampleRate;
   // A power of two for the fast Hadamard transform, whose rows give each
   // channel its own signs at both ends.
-  let count: number = 16;
+  let count: number = MINIMUM_DELAY_LINES;
   while (count < 2 * (channels + 1)) count *= 2;
   const invSqrt: number = 1 / Math.sqrt(count);
   const lengths: Int32Array = new Int32Array(count);
   for (let i: number = 0; i < count; ++i) {
     // From half to twice the mean, in equal ratios.
-    const wanted: number = Math.round(free * powBinary64(4, i / (count - 1) - 0.5));
+    const wanted: number = Math.round(
+      free * powBinary64(DELAY_SPAN_RATIO, i / (count - 1) - 0.5),
+    );
     let length: number = Math.max(wanted, (i > 0 ? lengths[i - 1]! : 0) + 1);
     let coprime: boolean = false;
     while (!coprime) {

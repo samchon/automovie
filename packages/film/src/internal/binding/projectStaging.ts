@@ -10,15 +10,15 @@ import type { IBinding } from "./IBinding";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
 
-/** Every family of declaration whose picture a body can have. */
-const DRAWN: { readonly [Family in IBinding.Subject]: true } =
-  {
-    human: true,
-    skin: true,
-    model: true,
-    "supplied-model": true,
-    dressing: true,
-  };
+/** Structural non-model declaration kinds that carry no body picture. */
+const STRUCTURAL: Readonly<Record<string, true>> = {
+  rig: true,
+  environment: true,
+  staging: true,
+  scene: true,
+  shot: true,
+  sequence: true,
+};
 
 /**
  * Read the bodies of a staging as the subjects of a shot.
@@ -58,9 +58,11 @@ export function projectStaging(
 }
 
 function isDrawn(
-  rig: { readonly type: string; readonly target?: string }
+  rig: { readonly type: string; readonly target?: string },
 ): rig is IAutoMovieCompilerReference<IBinding.Subject> {
-  return rig.type === "reference" &&
+  return (
+    rig.type === "reference" &&
     rig.target !== undefined &&
-    rig.target in DRAWN;
+    !(rig.target in STRUCTURAL)
+  );
 }

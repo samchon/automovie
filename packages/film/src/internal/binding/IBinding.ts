@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerSelection,
+  IAutoMovieDeclaration,
   IAutoMovieShot,
   IAutoMovieShotBound,
   IAutoMovieStagingBody,
@@ -29,8 +31,11 @@ export interface IBinding {
 }
 
 export namespace IBinding {
-  /** Every family of declaration that draws a body. */
-  export type Subject = "human" | "skin" | "model" | "supplied-model" | "dressing";
+  /** Every model-source declaration target accepted by {@link IAutoMovieCompilerModel}. */
+  export type Subject = Extract<
+    IAutoMovieCompilerModel.ISource,
+    IAutoMovieCompilerSelection<IAutoMovieDeclaration["type"]>
+  >["target"];
 
   /** A scene from which a later one goes on. */
   export interface IEarlier {

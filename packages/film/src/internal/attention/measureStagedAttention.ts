@@ -25,8 +25,20 @@ import { fastestLink } from "../staged/fastestLink";
 import { looseSpeed } from "../staged/looseSpeed";
 import { stillSpans } from "../staged/stillSpans";
 
-/** Seconds between two samples: a frame at the 24 frames per second of the omitted `relativeSpeed`. */
+/**
+ * Sample cadence in seconds (`1 / 24 s`, reciprocal of the SMPTE/DCI 24 Hz
+ * cinema frame rate), matched to the default `relativeSpeed = 24 / 1080`
+ * (one pixel per 24 fps frame on a 1080-line picture height) across any
+ * positive finite interval.
+ */
 const PERIOD: number = 1 / 24;
+
+/**
+ * Dimensionless step-count rounding guard (`1e-6` frames) preventing binary64
+ * division residue from adding an extra sample when `(end - start) / PERIOD`
+ * is an exact integer; every free span still takes at least one step.
+ */
+const PERIOD_STEP_EPSILON: number = 1e-6;
 
 interface IAttentionFreeTask {
   readonly free: IAutoMovieMotionInterval;
@@ -202,7 +214,7 @@ export function measureStagedAttention(
         }
         const count: number = Math.max(
           1,
-          Math.ceil((free.end - free.start) / PERIOD - 1e-6),
+          Math.ceil((free.end - free.start) / PERIOD - PERIOD_STEP_EPSILON),
         );
         const speeds: Float64Array = new Float64Array(count + 1);
         for (let i: number = 0; i <= count; ++i) {

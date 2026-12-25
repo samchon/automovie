@@ -2,11 +2,10 @@ import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerSelection,
+  IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-import type { IBinding } from "./IBinding";
-
-export function findScope<T extends "shot" | "scene" | "staging" | "environment" | IBinding.Subject>(
+export function findScope<T extends IAutoMovieDeclaration["type"]>(
   context: IAutoMovieCompilerQueryContext,
   target: T,
   use: { readonly type: T | "reference"; readonly id: string; readonly scope?: readonly IAutoMovieCompilerOwner[] },

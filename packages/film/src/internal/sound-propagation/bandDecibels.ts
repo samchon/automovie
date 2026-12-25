@@ -1,6 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /**
+ * Linear gain floor (`1e-10`, dimensionless amplitude ratio = `-200 dB`), well
+ * below 24-bit PCM dynamic range (`144 dB`), preventing `-Infinity` in log-
+ * magnitude cepstral filtering for any non-negative linear band gain.
+ */
+const MINIMUM_BAND_GAIN: number = 1e-10;
+
+/**
  * Prepare the level in decibels at any frequency from the levels of bands.
  *
  * It is interpolated over the logarithm of the frequency between two centres and
@@ -15,7 +22,8 @@ export function bandDecibels(
   // A band without any sound left lies 200 dB down.
   const levels: number[] = bands.map(
     ({ gain }): number =>
-      (20 * AutoMovieGeometryMath.log(Math.max(gain, 1e-10))) / Math.LN10,
+      (20 * AutoMovieGeometryMath.log(Math.max(gain, MINIMUM_BAND_GAIN))) /
+      Math.LN10,
   );
   return (hz: number): number => {
     const place: number = AutoMovieGeometryMath.log(hz) / Math.LN2;

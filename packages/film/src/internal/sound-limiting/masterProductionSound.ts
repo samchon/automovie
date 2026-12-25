@@ -23,6 +23,14 @@ import { measureTruePeakFrames } from "./measureTruePeakFrames";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
+/**
+ * Dimensionless multiplicative headroom factor (`1 + 1e-5`, `+0.000087 dB`)
+ * absorbing float64-to-float32 quantization error when checking whether a
+ * linearly scaled mix peak stays strictly under `ceiling` so the look-ahead
+ * true-peak limiter can be bypassed without overshooting `ceilingDbtp`.
+ */
+const LIMITER_BYPASS_MARGIN: number = 1 + 1e-5;
+
 /** Maximum gain-correction passes before returning the closest master. */
 const MAX_MASTER_ITERATIONS: number = 32;
 
@@ -86,7 +94,7 @@ export function masterProductionSound(
       const factor: number = powBinary64(10, gain / 20);
       for (let index: number = 0; index < mix.length; ++index)
         pcm[index] = mix[index]! * factor;
-      if (factor * mixTruePeak * (1 + 1e-5) <= ceiling) {
+      if (factor * mixTruePeak * LIMITER_BYPASS_MARGIN <= ceiling) {
         limiterGainDb = 0;
         finalPeak = factor * mixTruePeak;
       } else {

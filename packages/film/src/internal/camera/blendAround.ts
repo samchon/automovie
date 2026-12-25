@@ -10,6 +10,15 @@ import type {
 } from "@automovie/interface";
 
 /**
+ * Dimensionless sine limit (`1e-12`, ~2e-7 arcsec) below which two oppositely
+ * directed unit vectors (`dot < 0`) are treated as antipodal so the cross-
+ * product axis stays well-conditioned above binary64 unit roundoff (`2^-52`).
+ * At or below this limit {@link blendAround} returns `null` because no unique
+ * shortest great-circle arc or minimal aligning rotation exists.
+ */
+const ANTIPODE_SINE_LIMIT: number = 1e-12;
+
+/**
  * Blend two camera poses around a region centre.
  *
  * Blends the unit direction from the centre to the camera along the shorter
@@ -18,6 +27,11 @@ import type {
  * orientations. Returns null when either camera coincides with the centre, the
  * two directions from the centre are opposite, or the centre does not lie in
  * front of both cameras.
+ *
+ * @reference [Shoemake, "Animating Rotation with Quaternion Curves"](https://doi.org/10.1145/325334.325242):
+ *   spherical linear interpolation of base camera roll
+ * @reference [Rodrigues' rotation formula](https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula):
+ *   great-circle rotation of the unit orbit direction
  */
 export function blendAround(
   left: IAutoMovieResolvedCamera,
@@ -37,7 +51,7 @@ export function blendAround(
   const dot: number = Math.max(-1, Math.min(1, v.dot(u0, u1)));
   const cross: IAutoMovieVector3 = v.cross(u0, u1);
   const sinA: number = v.length(cross);
-  if (dot < 0 && sinA <= 1e-12) return null;
+  if (dot < 0 && sinA <= ANTIPODE_SINE_LIMIT) return null;
   let direction: IAutoMovieVector3;
   if (sinA === 0) {
     direction = u0;
@@ -105,7 +119,7 @@ export function blendAround(
   const alignCross: IAutoMovieVector3 = v.cross(current, target);
   const alignDot: number = v.dot(current, target);
   const alignSin: number = v.length(alignCross);
-  if (alignDot < 0 && alignSin <= 1e-12) return null;
+  if (alignDot < 0 && alignSin <= ANTIPODE_SINE_LIMIT) return null;
   const rotation: IAutoMovieQuaternion =
     alignSin === 0
       ? base

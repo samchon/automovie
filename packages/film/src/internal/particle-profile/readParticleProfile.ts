@@ -12,7 +12,13 @@ import { PARTICLE_PROFILE } from "./PARTICLE_PROFILE";
  * its attitudes.
  *
  * That mean is a quarter of the area of a closed convex surface, by Cauchy's
- * formula, and half of the area of an open sheet.
+ * surface-area formula, and half of the area of an open sheet. Any closed mesh
+ * (zero open boundary edges) takes the same `area / 4` formula: for a closed
+ * non-convex surface that equals the multiplicity-weighted mean projected area
+ * (an upper bound on the occluded silhouette area).
+ *
+ * @reference [Cauchy (1841), "Note sur divers théorèmes relatifs à la rectification des courbes et à la quadrature des surfaces"](https://en.wikipedia.org/wiki/Cauchy%27s_surface_area_formula):
+ *   mean projected area of a closed convex surface is one quarter of its surface area
  */
 export function readParticleProfile(
   particle: Pick<IAutoMovieEffectRecipe.IParticle, "profile" | "shape">,

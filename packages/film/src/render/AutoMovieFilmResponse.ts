@@ -201,8 +201,8 @@ export namespace AutoMovieFilmResponse {
    * @param props The frame's second, the frame rate, the optics and the field
    *   of view.
    * @returns `samples` samples in drawing order.
-   * @throws Error when the optics has no `samples`, or `fps` or `fovY` is out
-   *   of range.
+   * @throws Error when the optics has no `samples`, `samples` is not a safe
+   *   integer of at least 2, or `fps` or `fovY` is out of range.
    */
   export function planAutoMovieFilmSamples(
     props: IAutoMoviePlanFilmSamples.IProps,
@@ -210,9 +210,17 @@ export namespace AutoMovieFilmResponse {
     const count: number | undefined = props.optics.samples;
     if (count === undefined)
       throw new Error("planAutoMovieFilmSamples: the optics set no samples.");
-    if (props.fps <= 0)
+    if (!Number.isSafeInteger(count) || count < 2)
+      throw new Error(
+        "planAutoMovieFilmSamples: samples must be an integer of at least 2.",
+      );
+    if (!Number.isFinite(props.fps) || props.fps <= 0)
       throw new Error("planAutoMovieFilmSamples: fps must be above zero.");
-    if (props.fovY <= 0 || props.fovY >= 180)
+    if (
+      !Number.isFinite(props.fovY) ||
+      props.fovY <= 0 ||
+      props.fovY >= 180
+    )
       throw new Error("planAutoMovieFilmSamples: fovY must be within (0, 180).");
 
     const interval: number =
@@ -447,11 +455,14 @@ export namespace AutoMovieFilmResponse {
    * `count`, the lower one on a tie, so `k → a × k mod count` is a permutation.
    */
   function coprimeNear(count: number, target: number): number {
+    if (!Number.isSafeInteger(count) || count < 1)
+      throw new RangeError("coprimeNear: count must be a positive integer.");
     const centre: number = Math.min(count, Math.max(1, Math.round(target)));
-    for (let offset: number = 0;; ++offset)
+    for (let offset: number = 0; offset < count; ++offset)
       for (const candidate of [centre - offset, centre + offset])
         if (candidate >= 1 && candidate <= count && gcd(candidate, count) === 1)
           return candidate;
+    return 1;
   }
 
   /*

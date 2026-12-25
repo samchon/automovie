@@ -17,7 +17,18 @@ const OPEN: IAutoMovieSoundAbsorption = {
   bands: [{ hz: 1000, absorption: 1 }],
 };
 
-/** Take the faces that close a room of a building as those by which it sounds. */
+/**
+ * Take the faces that close a room of a building as those by which it sounds.
+ *
+ * Composite openings take the area-weighted mean absorption of their filled
+ * parts and uncovered open share, with octave-band absorption interpolated over
+ * log frequency between declared band centres.
+ *
+ * @reference [Sabine (1922), "Collected Papers on Acoustics"](https://archive.org/details/collectedpaperso00sabi):
+ *   area-weighted mean absorption of composite room surfaces
+ * @reference [Kuttruff, "Room Acoustics"](https://doi.org/10.1201/9781315372150):
+ *   band-wise room surface absorption interpolated over log frequency
+ */
 export function soundRoomFaces(
   faces: readonly IAutoMovieEnvironmentRoomFace[],
   absorptionOf: (

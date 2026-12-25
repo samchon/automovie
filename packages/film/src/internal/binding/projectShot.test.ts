@@ -25,6 +25,7 @@ const door = { path: ["gate", "door"], iterations: [2] };
 const staging = { type: "staging", id: "work", tolerance, bodies: [
   { id: "first", rig: { type: "reference", target: "model", id: "shared" } },
   { id: "second", rig: { type: "rig", id: "own" } },
+  { id: "bareRig", rig: { type: "reference", target: "rig", id: "namedRig" } },
   { id: "third", rig: { type: "reference", target: "environment", id: "court" }, replaces: door },
   { id: "floor", rig: { type: "reference", target: "environment", id: "court" } },
 ] };
@@ -36,6 +37,24 @@ test("a body of a staging with a pictured declaration has a model", (): void => 
   assert.deepEqual(result.models, [{ id: "first", selection: { target: "model", id: "shared", scope: [] } }]);
   assert.deepEqual(result.staging, { selection: { target: "staging", id: "work", scope: [] }, tolerance,
     replaces: new Map([["third", door]]), grounds: new Set(["floor"]) });
+});
+
+test("any non-structural model reference target projects without a film-owned family table", (): void => {
+  const novelStaging = {
+    type: "staging",
+    id: "work",
+    tolerance,
+    bodies: [
+      { id: "supplied", rig: { type: "reference", target: "supplied-model", id: "prop" } },
+      { id: "future", rig: { type: "reference", target: "future-family", id: "widget" } },
+    ],
+  };
+  const { value: result } = project([shot, staged, novelStaging, { type: "environment", id: "court" }]);
+  assert.ok(result);
+  assert.deepEqual(result.models, [
+    { id: "supplied", selection: { target: "supplied-model", id: "prop", scope: [] } },
+    { id: "future", selection: { target: "future-family", id: "widget", scope: [] } },
+  ]);
 });
 
 /** A scene with the staging `work` that goes on from another one after a second. */

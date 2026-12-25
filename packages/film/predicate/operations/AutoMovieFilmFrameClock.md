@@ -8,9 +8,9 @@ The result comes only from the declared frame rate (a number or a numerator/deno
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-A number is turned into a rate by a bounded continued-fraction search (as FFmpeg `av_d2q`) that names neither the method nor the work. `MAXIMUM_VIDEO_RATE_TERM` (`src/internal/production-clock/MAXIMUM_VIDEO_RATE_TERM.ts:5`, 1_001_000) states no origin, and `src/internal/production-clock/numericRate.ts:19-25` uses unexplained `+ 3`, `+ 53` and `61`. Repair: add an `@reference` to the FFmpeg routine at `numericRate.ts`, and state the origin, unit and range of these four numbers.
+A positive numeric rate is scaled by IEEE 754-2019 binary64 decomposition (`BINARY64_SIGNIFICAND_BITS = 53`, `FIXED_POINT_SCALE_BITS = 61`, guard `MAXIMUM_NUMERIC_RATE_FPS = 2^31 + 2`) and reduced by continued-fraction convergents and semiconvergents (Khinchin, "Continued Fractions") under `MAXIMUM_VIDEO_RATE_TERM` (`1000 * 1001`) then `MAXIMUM_AVRATIONAL_TERM` (`2^31 - 1`), all cited and documented at `src/internal/production-clock/{numericRate,boundedRate,MAXIMUM_VIDEO_RATE_TERM}.ts`; rates outside the range or reducing to zero return a clock refusal.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

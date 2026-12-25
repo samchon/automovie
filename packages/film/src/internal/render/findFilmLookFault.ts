@@ -3,7 +3,27 @@ import type {
   IAutoMovieFilmOptics,
 } from "@automovie/interface";
 
-/** The first thing in a look that keeps it from being drawn, or null. */
+/**
+ * Largest 1D curve table length per channel (`65_536 = 2^16` entries, 768 KiB
+ * as 3-channel float32), matching the Adobe `.cube` 1D LUT maximum size.
+ */
+const MAX_CURVE_SIZE: number = 65_536;
+
+/**
+ * Largest 3D lattice edge length (`256` entries per axis, `256^3` texels =
+ * 256 MiB as RGBA32F), matching the Adobe `.cube` 3D LUT maximum size and
+ * staying within WebGL 2.0 `MAX_3D_TEXTURE_SIZE`.
+ */
+const MAX_LATTICE_SIZE: number = 256;
+
+/**
+ * The first thing in a look that keeps it from being drawn, or null.
+ *
+ * Out-of-range table sizes return a descriptive fault string.
+ *
+ * @reference [Adobe Cube LUT Specification 1.0](https://web.archive.org/web/20220220033515/https://wwwimages2.adobe.com/content/dam/acom/en/products/speedgrade/cc/pdfs/cube-lut-specification-1.0.pdf):
+ *   1D (2..65536) and 3D (2..256) look-up table dimension limits
+ */
 export function findFilmLookFault(look: IAutoMovieFilmLook): string | null {
   if (look.input !== "picture") {
     const { minimum, maximum }: IAutoMovieFilmLook.IStops = look.input;
@@ -13,8 +33,8 @@ export function findFilmLookFault(look: IAutoMovieFilmLook): string | null {
   if (look.curves === undefined && look.lattice === undefined)
     return "The look has neither curves nor a lattice";
   for (const [name, table, largest] of [
-    ["curves", look.curves, 65_536],
-    ["lattice", look.lattice, 256],
+    ["curves", look.curves, MAX_CURVE_SIZE],
+    ["lattice", look.lattice, MAX_LATTICE_SIZE],
   ] as const) {
     if (table === undefined) continue;
     const { size, values }: IAutoMovieFilmLook.ITable = table;

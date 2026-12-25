@@ -7,6 +7,44 @@ import { assertRasterInput } from "./assertRasterInput";
 
 const clamp = AutoMovieGeometryMath.clamp;
 
+/**
+ * Short-time DFT window length in samples (`256`, yielding `128` positive
+ * frequency bins `1..128` for audio inspection rasters).
+ */
+const STFT_WINDOW_SIZE: number = 256;
+
+/**
+ * Symmetric Hann window period in samples (`STFT_WINDOW_SIZE - 1 = 255`),
+ * placing exact zeros at endpoints `tap = 0` and `tap = 255`.
+ */
+const HANN_PERIOD_SAMPLES: number = STFT_WINDOW_SIZE - 1;
+
+/**
+ * Coherent-gain normalization divisor in samples (`STFT_WINDOW_SIZE / 2 = 128`,
+ * the asymptotic coherent sum `(N - 1) / 2` of the 256-point Hann window),
+ * scaling a full-scale sinusoid's DFT magnitude into `[0, 1]`.
+ */
+const HANN_COHERENT_DIVISOR: number = STFT_WINDOW_SIZE / 2;
+
+/**
+ * Normalized linear DFT magnitude floor (`1e-7`, dimensionless = `-140 dB`)
+ * preventing `log(0)` on silent windows.
+ */
+const MAGNITUDE_FLOOR: number = 1e-7;
+
+/**
+ * Display dynamic range in decibels (`100 dB`, mapping `[-100 dB, 0 dB]` to
+ * `[0, 1]`, spanning full 16-bit PCM dynamic range `96.3 dB`).
+ */
+const DYNAMIC_RANGE_DB: number = 100;
+
+/**
+ * Render a Hann-windowed short-time Fourier transform (STFT) magnitude
+ * spectrogram as an RGBA8 inspection raster.
+ *
+ * @reference [Harris (1978), "On the Use of Windows for Harmonic Analysis with the Discrete Fourier Transform"](https://doi.org/10.1109/PROC.1978.10837):
+ *   symmetric Hann window and short-time DFT magnitude spectrum
+ */
 export function soundSpectrogram(
   pcm: Float32Array<ArrayBufferLike>,
   width: number = AutoMovieFilmProductionSoundEvidenceRasters.spectrogram
@@ -18,7 +56,7 @@ export function soundSpectrogram(
   assertRasterInput(pcm, width, height, "spectrogram", channels);
   const rgba: Uint8Array<ArrayBuffer> = new Uint8Array(width * height * 4);
   const frames: number = pcm.length / channels;
-  const windowSize: number = 256;
+  const windowSize: number = STFT_WINDOW_SIZE;
   const halfWindow: number = windowSize / 2;
   // Every nonempty column includes its center tap. The first and last
   // columns therefore bound all tap offsets the raster will use.
@@ -30,7 +68,10 @@ export function soundSpectrogram(
   for (let tap: number = 0; tap < windowLength; ++tap)
     window[tap] =
       0.5 -
-      0.5 * AutoMovieGeometryMath.cos((2 * Math.PI * (firstOffset + tap)) / 255);
+      0.5 *
+        AutoMovieGeometryMath.cos(
+          (2 * Math.PI * (firstOffset + tap)) / HANN_PERIOD_SAMPLES,
+        );
   const phases: ([cosine: Float64Array, sine: Float64Array] | undefined)[] =
     new Array(129);
   const weightedBuffer: Float64Array = new Float64Array(windowLength);
@@ -90,11 +131,13 @@ export function soundSpectrogram(
         level = clamp(
           ((20 *
             AutoMovieGeometryMath.log(
-              AutoMovieGeometryMath.hypot(real, imaginary) / 128 + 1e-7,
+              AutoMovieGeometryMath.hypot(real, imaginary) /
+                HANN_COHERENT_DIVISOR +
+                MAGNITUDE_FLOOR,
             )) /
             Math.LN10 +
-            100) /
-            100,
+            DYNAMIC_RANGE_DB) /
+            DYNAMIC_RANGE_DB,
           0,
           1,
         );

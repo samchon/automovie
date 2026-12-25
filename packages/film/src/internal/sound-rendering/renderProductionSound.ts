@@ -41,7 +41,13 @@ import { settleSoundPlan } from "./settleSoundPlan";
 import { silentEvents } from "./silentEvents";
 import { standInCue } from "./standInCue";
 
-/** Fade in seconds at an edge of a line that declares none there. */
+/**
+ * Default anti-click edge fade in seconds (`0.005 s` = `5 ms`) applied when a
+ * dialogue line declares no edge fade: standard broadcast/DAW edit de-click
+ * ramp long enough to suppress step-discontinuity clicks above ~200 Hz while
+ * remaining shorter than stop-consonant bursts (~10-20 ms) across sample rates
+ * `>= 1 kHz`.
+ */
 const SPEECH_EDGE_SECONDS: number = 0.005;
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;

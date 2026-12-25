@@ -8,9 +8,9 @@ Only the building room's face records (outlines, openings, holes, materials) and
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Openings take the area-weighted mean of their parts' absorption, interpolated over log frequency (`src/internal/early-reflections/soundRoomFaces.ts`), with no method or work named. Repair: add `@reference` to the area-weighted mean absorption of room acoustics (Sabine) there.
+Composite opening absorption cites Sabine (1922) for area-weighted mean absorption and Kuttruff, "Room Acoustics" for octave-band log-frequency interpolation at `src/internal/early-reflections/soundRoomFaces.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

@@ -34,7 +34,15 @@ import { prepareSingle } from "./prepareSingle";
 import { regionCentre } from "./regionCentre";
 import { regionPoints } from "./regionPoints";
 
-/** Shortest-arc dot threshold above which quaternion interpolation uses nlerp. */
+/**
+ * Dimensionless shortest-arc dot-product threshold (`cos(1.81 deg) = 0.9995`,
+ * full rotation <= 3.62 deg) above which {@link slerpQuaternion} switches from
+ * spherical linear interpolation to normalized linear interpolation (nlerp) to
+ * avoid dividing by a near-zero `sin(theta)` across all unit quaternions.
+ *
+ * @reference [Shoemake, "Animating Rotation with Quaternion Curves"](https://doi.org/10.1145/325334.325242):
+ *   shortest-arc spherical linear interpolation of unit quaternions with small-angle linear fallback
+ */
 const QUATERNION_NLERP_DOT_THRESHOLD: number = 0.9995;
 
 /**

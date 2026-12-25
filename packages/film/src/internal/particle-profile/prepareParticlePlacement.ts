@@ -17,7 +17,11 @@ import type {
  * A particle with a rotation of its own keeps it. One that stands along its way
  * has its Y axis on its velocity and its face turned about that axis toward the
  * camera, and is longer by the way of `stretch` seconds. Any other faces the
- * camera, and so does one that stands still or flies along the sight line.
+ * camera, and so does one that stands still or flies along the sight line
+ * (`side === 0`, falling back to the unstretched camera-facing basis).
+ *
+ * @reference [Akenine-Möller, Haines and Hoffman, "Real-Time Rendering"](https://www.realtimerendering.com/):
+ *   screen-aligned and velocity-aligned axial billboarding
  */
 export function prepareParticlePlacement(
   camera: IAutoMovieResolvedCamera,

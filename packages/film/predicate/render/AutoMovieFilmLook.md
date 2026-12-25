@@ -28,9 +28,9 @@ Only the declared look decides the message.
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The largest table sizes 65_536 (curves) and 256 (lattice) at `src/internal/render/findFilmLookFault.ts:16-17` state no origin. Repair: state where each limit comes from (for example the texture extent or memory it bounds).
+The maximum table dimensions `MAX_CURVE_SIZE = 65_536` (1D curves) and `MAX_LATTICE_SIZE = 256` (3D lattice) cite the Adobe Cube LUT Specification 1.0 and document their GPU/memory bounds at `src/internal/render/findFilmLookFault.ts`; out-of-range sizes return a descriptive fault string.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

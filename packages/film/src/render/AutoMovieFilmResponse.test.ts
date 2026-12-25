@@ -88,7 +88,7 @@ test("planFilmSamples gives each frame's samples a lens point and eye offset whe
     );
   }
 
-  for (const count of [7, 16]) {
+  for (const count of [2, 7, 16]) {
     const identity: number[] = Array.from(
       { length: count },
       (_: unknown, index: number): number => index,
@@ -114,6 +114,47 @@ test("planFilmSamples gives each frame's samples a lens point and eye offset whe
         sample.eye !== null &&
         Math.hypot(sample.eye.x, sample.eye.y) <= radius * (1 + 1e-12),
     ), "every eye lies on the aperture");
+
+  assert.throws(
+    (): unknown =>
+      AutoMovieFilmResponse.planAutoMovieFilmSamples({
+        seconds: 2,
+        fps: 24,
+        fovY: 40,
+        optics: { ev100: 10, toneMapping: "none" },
+      }),
+    /no samples/,
+  );
+  for (const badSamples of [0, -1, Number.NaN, 1, 1.5, Number.POSITIVE_INFINITY])
+    assert.throws(
+      (): unknown => plan(badSamples, { lens }),
+      /integer of at least 2/,
+      `refuses samples=${String(badSamples)}`,
+    );
+  for (const badFps of [0, -24, Number.NaN, Number.POSITIVE_INFINITY])
+    assert.throws(
+      (): unknown =>
+        AutoMovieFilmResponse.planAutoMovieFilmSamples({
+          seconds: 2,
+          fps: badFps,
+          fovY: 40,
+          optics: { ev100: 10, toneMapping: "none", samples: 4, lens },
+        }),
+      /fps/,
+      `refuses fps=${String(badFps)}`,
+    );
+  for (const badFov of [0, 180, -10, Number.NaN, Number.POSITIVE_INFINITY])
+    assert.throws(
+      (): unknown =>
+        AutoMovieFilmResponse.planAutoMovieFilmSamples({
+          seconds: 2,
+          fps: 24,
+          fovY: badFov,
+          optics: { ev100: 10, toneMapping: "none", samples: 4, lens },
+        }),
+      /fovY/,
+      `refuses fovY=${String(badFov)}`,
+    );
 });
 
 type Rgb = [number, number, number];

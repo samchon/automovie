@@ -28,9 +28,9 @@ Only the declared fog, the depth and the ray length decide the share; no subject
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-A medium follows Beer and Lambert, which is named, but the density-only squared exponential law at `src/internal/lighting/sceneFogTransmittance.ts:23-24` names no work (it is the three.js `FogExp2` law). Repair: add `@reference` to that shader there.
+A medium follows the Beer-Lambert law along the ray, and a density-only fog follows three.js `FogExp2` (`exp(-(density * depth)^2)`), both cited with `@reference` at `src/internal/lighting/sceneFogTransmittance.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

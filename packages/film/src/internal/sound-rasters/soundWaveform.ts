@@ -5,6 +5,19 @@ import { setPixel } from "../sound-limiting/setPixel";
 import { assertRasterInput } from "./assertRasterInput";
 import { rasterBackground } from "./rasterBackground";
 
+/**
+ * Visualization design choice: top and bottom edge margin in pixels (`2 px`) so
+ * full-scale `±1.0` peaks stay visibly clear of the raster border for any
+ * `height >= 1` (clamped at zero when `height < 4`).
+ */
+const EDGE_MARGIN_PIXELS: number = 2;
+
+/**
+ * Visualization design choice: 8-bit sRGB `[R, G, B]` trace colour (`75, 222,
+ * 190`, high-contrast teal on the dark waveform inspection background).
+ */
+const TRACE_RGB: readonly [number, number, number] = [75, 222, 190];
+
 export function soundWaveform(
   pcm: Float32Array<ArrayBufferLike>,
   width: number = AutoMovieFilmProductionSoundEvidenceRasters.waveform.width,
@@ -30,13 +43,15 @@ export function soundWaveform(
       ++at
     )
       amplitude = Math.max(amplitude, Math.abs(pcm[at]!));
-    const radius: number = Math.round(amplitude * Math.max(0, height / 2 - 2));
+    const radius: number = Math.round(
+      amplitude * Math.max(0, height / 2 - EDGE_MARGIN_PIXELS),
+    );
     for (
       let y: number = Math.max(0, middle - radius);
       y <= Math.min(height - 1, middle + radius);
       ++y
     )
-      setPixel(rgba, width, x, y, 75, 222, 190);
+      setPixel(rgba, width, x, y, TRACE_RGB[0], TRACE_RGB[1], TRACE_RGB[2]);
   }
   return { width, height, rgba };
 }

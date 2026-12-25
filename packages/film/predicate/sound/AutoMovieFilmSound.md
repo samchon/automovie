@@ -8,9 +8,9 @@ Only the samples, the sample rate and the declared room's size, surfaces and abs
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Jot and Chaigne, the mean free path and Eyring are cited, but the 16 delay lines and their half-to-twice length spread (`src/internal/interior-acoustics/prepareLateTail.ts:45`) state no origin. Repair: state where both numbers come from and the room sizes they hold for.
+Jot and Chaigne (1991), Smith ("Physical Audio Signal Processing" — FDN order and mean free path) and Eyring are cited at `src/internal/interior-acoustics/prepareLateTail.ts`, documenting `MINIMUM_DELAY_LINES = 16` and the `4:1` (`0.5x..2x`) mean-free-path spread with their units and valid room sizes (`>= ~0.35 m` mean free path).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -48,9 +48,9 @@ Only the frame levels and the caller's range decide the activity. No action, bod
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The defaults `closedBelowDb = 27` and `openAboveDb = 3` (`src/internal/sound-mixing/dialogueActivity.ts:20`) and the silence floor `1e-7` (`:32`) state no origin. Repair: state each with its unit and the material it holds for.
+`src/internal/sound-mixing/dialogueActivity.ts` cites ITU-R BS.1770-5 (`ABSOLUTE_GATE_POWER = 1e-7` = `-70 dBFS`, `RELATIVE_GATE_POWER_RATIO = 0.1` = `-10 dB`, returning all zeros below gate) and ANSI/ASA S3.5-1997 SII (`DEFAULT_CLOSED_BELOW_DB = 27 dB`, `DEFAULT_OPEN_ABOVE_DB = 3 dB`, 30 dB speech dynamic range over normalized speech).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -68,9 +68,9 @@ Only the source and listener positions, the declared propagation profile and ref
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The second distance law `1 / (1 + coefficient * metres^2)` (`src/internal/sound-propagation/levelAtDistance.ts:18`) names no work, and the decibel floor `1e-10` (`bandDecibels.ts:18`) states no origin. Repair: name or remove the law and state the floor.
+Inverse-distance attenuation cites Steam Audio, the bounded quadratic law `1 / (1 + coefficient * metres^2)` cites OpenGL 2.1 section 2.14.1 at `src/internal/sound-propagation/levelAtDistance.ts`, and `MINIMUM_BAND_GAIN = 1e-10` (`-200 dB`) is documented with its unit and range at `src/internal/sound-propagation/bandDecibels.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -108,9 +108,9 @@ Only the mix, its sample rate and the declared loudness policy decide the master
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The limiter constants are explained, but the silence peak `1e-5` (`src/internal/sound-limiting/analyzeProductionSound.ts:48` and `:111`), the pass rule `errorFrames <= 1` (`:111`) and the margin `1 + 1e-5` (`masterProductionSound.ts:89`) state no origin. Repair: state each with its unit.
+The limiter constants are documented alongside `SILENCE_PEAK_FLOOR = 1e-5` (`-100 dBFS`) and `MAX_EVENT_ALIGNMENT_FRAMES = 1` video frame at `src/internal/sound-limiting/analyzeProductionSound.ts`, and `LIMITER_BYPASS_MARGIN = 1 + 1e-5` (`+0.000087 dB` float32 headroom) at `src/internal/sound-limiting/masterProductionSound.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -148,9 +148,9 @@ Only the two caller series, the frame rate and the tolerance decide the lag; the
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The normalized cross-correlation names no work, and the constant-series limit `1e-24` (`src/internal/lip-sync/standardizeSeries.ts:12`) states no origin. Repair: add the reference and state the limit against the series' unit.
+Normalized cross-correlation cites Lewis (1995) and the A/V sync window cites ITU-R BT.1359-1 at `src/internal/lip-sync/measureLipSyncLag.ts`, and `CONSTANT_VARIANCE_LIMIT = 1e-24` (squared dimensionless share units, returning `null` / `"inconclusive"`) is documented at `src/internal/lip-sync/standardizeSeries.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -228,9 +228,9 @@ Only the samples, the picture size and the channel count decide the raster. No a
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-A Hann-windowed short-time Fourier transform is drawn with the window period 255, the divisor 128, the floor `1e-7` and a 100 dB range (`src/internal/sound-rasters/soundSpectrogram.ts:31-33` and `:90-99`), with no work named and no origin stated. Repair: name the method and state each constant.
+The Hann-windowed short-time DFT cites Harris (1978) at `src/internal/sound-rasters/soundSpectrogram.ts`, with `STFT_WINDOW_SIZE = 256` samples, `HANN_PERIOD_SAMPLES = 255` samples, `HANN_COHERENT_DIVISOR = 128` samples, `MAGNITUDE_FLOOR = 1e-7` (`-140 dB`) and `DYNAMIC_RANGE_DB = 100 dB` documented with units and ranges.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -248,9 +248,9 @@ Only the samples, the picture size and the channel count decide the raster. No a
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The 2 px edge margin (`src/internal/sound-rasters/soundWaveform.ts:33`) and the trace colour `75, 222, 190` (`:39`) state no origin. Repair: state them as design choices with their unit.
+`EDGE_MARGIN_PIXELS = 2 px` and `TRACE_RGB = [75, 222, 190]` (8-bit sRGB) are documented as visualization design choices with their units at `src/internal/sound-rasters/soundWaveform.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -288,9 +288,9 @@ Only the declared plan and the given dialogue and cue samples decide the mix. Co
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Constants without origin: `SPEECH_EDGE_SECONDS = 0.005` (`src/internal/sound-rendering/renderProductionSound.ts:45`), noise bound `0.999999` (`seededNoise.ts:11`), `RING = 8192` samples with no sizes it holds for (`src/internal/sound-spectrum/filterMinimumPhase.ts:67`), the `0.499` Nyquist clamp (`src/internal/sound-rendering/filterSound.ts:24`) and the silence peak `1e-5` (`src/internal/sound-limiting/analyzeProductionSound.ts:48`); the radix-2 FFT names no work. Repair: state each and add the reference.
+The radix-2 FFT cites Cooley and Tukey (1965) at `src/internal/sound-spectrum/prepareFourier.ts`, and `SPEECH_EDGE_SECONDS = 0.005 s` (`renderProductionSound.ts`), `OPEN_UNIT_BOUND = 0.999999` (`seededNoise.ts`), `RING = 8192` samples (`filterMinimumPhase.ts`), `NYQUIST_SAFETY_RATIO = 0.499` (`filterSound.ts`) and `SILENCE_PEAK_FLOOR = 1e-5` (`analyzeProductionSound.ts`) each state origin, unit and range.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

@@ -8,7 +8,7 @@ Only the camera intent (f-number, focus, focus pull), the camera position and fo
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-A focus pull uses CSS-style cubic Bezier easing by bisection (`src/internal/camera/prepareShotEasing.ts:9`) and the named curves of `packages/geometry/src/internal/keyframes/motion-sampling/prepareEase.ts:15`, neither naming a work. Repair: add `@reference` to CSS Easing Functions and the source of the named curves at those two places.
+`src/internal/camera/prepareShotEasing.ts` now cites W3C CSS Easing Functions Level 1 for cubic Bezier easing by monotonic bisection, but the named curves in `packages/geometry/src/internal/keyframes/motion-sampling/prepareEase.ts:15` (owned by `@automovie/geometry`) still name no work. Repair: add `@reference` for the named curves at the geometry owner.
 
 - satisfied: false
 
@@ -88,15 +88,15 @@ Only the optics, the frame rate, the vertical field of view and the frame second
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Sampling cites Hammersley, Shirley and Chiu (1997) and Cook et al. (1984), but a sample count of 0, a negative count or NaN never returns: the loop `for (let offset = 0;; ++offset)` of `coprimeNear` (`src/render/AutoMovieFilmResponse.ts:449-455`) finds no candidate, and only `undefined` is refused. Repair: refuse a count that is not an integer of at least 2 (the `IAutoMovieFilmOptics.samples` minimum) before the loop.
+Sampling cites Hammersley, Shirley and Chiu (1997) and Cook et al. (1984); `planAutoMovieFilmSamples` (`src/render/AutoMovieFilmResponse.ts`) refuses missing `samples`, any `samples` that is not a safe integer `>= 2` (matching `IAutoMovieFilmOptics.samples`), and non-finite or out-of-range `fps`/`fovY`, while `coprimeNear` bounds its search to `offset < count`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/render/AutoMovieFilmResponse.test.ts` varies counts 7, 16 and 64 with a lens, a shutter and both, but asserts none of the three thrown refusals. Repair: assert them, and the refused sample counts once guarded.
+`src/render/AutoMovieFilmResponse.test.ts` varies counts 2, 7, 16 and 64 with a lens, a shutter and both, and asserts all thrown refusals for missing `samples`, invalid `samples` (`0`, `-1`, `NaN`, `1`, `1.5`, `Infinity`), and out-of-range/non-finite `fps` and `fovY`.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieFilmResponse.ts#AutoMovieFilmResponse.respondAutoMovieFilmColor
 
