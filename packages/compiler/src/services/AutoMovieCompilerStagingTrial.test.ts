@@ -141,7 +141,13 @@ function mirrors(one: ITrialReader, other: ITrialReader, body: string, count: nu
 }
 
 function hoovesStand(reader: ITrialReader, withers: number): void {
-  for (const { side, sign } of TRIAL_SIDES) for (const [place, z] of [["Fore", 0.4065], ["Hind", -0.4065]] as const) {
+  // In the square stance (all coordinates 0, trunk at y = 0.7 * withers), the hooves already rest
+  // on the floor at their zero-coordinate limb positions: fore arm (-46.5 deg) + pastern (+32.6 deg)
+  // and hind thigh (+25 deg) + gaskin (-35 deg) + pastern (+32.6 deg).
+  const rad = (degrees: number): number => (degrees * Math.PI) / 180;
+  const foreZ: number = 0.4065 - 0.189 * Math.sin(rad(46.5)) + 0.114 * Math.sin(rad(32.6));
+  const hindZ: number = -0.4065 + 0.221 * Math.sin(rad(25)) - 0.237 * Math.sin(rad(35)) + 0.113 * Math.sin(rad(32.6));
+  for (const { side, sign } of TRIAL_SIDES) for (const [place, z] of [["Fore", foreZ], ["Hind", hindZ]] as const) {
     const [rests] = restsOnGround(reader, `${side}${place}Stands`, "horse", `${side}${place}Hoof`);
     assert.ok(rests !== undefined);
     near(rests.x, sign * 0.105 * withers, NEAR, `${side}${place} stands under its limb`);
