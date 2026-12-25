@@ -14,6 +14,7 @@ import { rolledAt } from "../contact-resting/rolledAt";
 import { activeAt } from "../frame-moving/activeAt";
 import { readPose } from "../frame-moving/readPose";
 import { followDelays } from "../frame-owners/followDelays";
+import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ILocked } from "../joint-keeping/ILocked";
 import type { IStated } from "../joint-keeping/IStated";
 import { holdLocks } from "../joint-keeping/holdLocks";
@@ -391,7 +392,9 @@ function expandCarriedOpen(
 /**
  * Keep a carrying relation in `solvePose` rows whenever its carried body is read by another
  * active statement, an explicit solid statement, or a global clearance pair that lies within
- * clearance margin at `near` or `guess`, so moving the bearer moves the carried body only when needed.
+ * clearance margin at `near` or `guess` — except when the paired link rides rigidly inside the
+ * carrier's `holder.on` subtree (e.g., fingers closing on a held object in the same hand), where
+ * moving `holder.on` or its ancestors shifts both identically.
  */
 function carriedRows(
   passes: ITimed["passes"],
@@ -404,15 +407,101 @@ function carriedRows(
   guess: IAutoMovieResolvedPose | null,
 ): Int32Array {
   if (carried.size === 0) return new Int32Array(0);
+  const ridesOnBearerSubtree = (
+    carriedBody: number,
+    otherBody: number,
+    otherLocalLink: number,
+    strict: boolean = false,
+  ): boolean => {
+    if (otherBody < 0 || otherLocalLink < 0) return false;
+    const seen: Set<number> = new Set();
+    let at: number = carriedBody;
+    while (at >= 0 && !seen.has(at)) {
+      seen.add(at);
+      const info = carried.get(at);
+      if (info === undefined) return false;
+      const { holder: bearer, on: holderLink } = info.holder;
+      if (bearer < 0) return false;
+      if (otherBody === bearer) {
+        const bearerLink = staging.bodies[bearer]!.rig.links[holderLink];
+        if (bearerLink === undefined) return false;
+        return strict
+          ? otherLocalLink > holderLink && otherLocalLink <= bearerLink.last
+          : otherLocalLink >= holderLink && otherLocalLink <= bearerLink.last;
+      }
+      at = bearer;
+    }
+    return false;
+  };
+  const isBearerSubtreeRelativeGoal = (
+    resolved: ITimed["staging"]["statements"][number],
+    readStmt: ITimed["reads"]["statements"][number],
+    carriedBody: number,
+  ): boolean => {
+    const { statement, sets } = resolved;
+    if (
+      statement.type !== "goal" ||
+      statement.roots !== undefined ||
+      statement.aim.type !== "measure" ||
+      (statement.aim.measure.type !== "clearance" &&
+        statement.aim.measure.type !== "inside") ||
+      sets.length < 2
+    )
+      return false;
+    const isBearerOfCarried = (body: number): boolean => {
+      const seen: Set<number> = new Set();
+      let at: number = carriedBody;
+      while (at >= 0 && !seen.has(at)) {
+        seen.add(at);
+        const info = carried.get(at);
+        if (info === undefined) return false;
+        if (info.holder.holder === body) return true;
+        at = info.holder.holder;
+      }
+      return false;
+    };
+    for (const { body, coordinates } of readStmt.may) {
+      if (body === carriedBody) {
+        if (coordinates.length > 0) return false;
+        continue;
+      }
+      if (!isBearerOfCarried(body)) return false;
+      const rig = staging.bodies[body]!.rig;
+      for (let k: number = 0; k < coordinates.length; ++k) {
+        const coord = rig.coordinates[coordinates[k]!];
+        if (
+          coord === undefined ||
+          !ridesOnBearerSubtree(carriedBody, body, coord.link, true)
+        )
+          return false;
+      }
+    }
+    for (let s: number = 0; s < 2; ++s) {
+      for (const part of sets[s]!.parts) {
+        if (part.body === carriedBody) continue;
+        const links = linksOfPart(staging.bodies[part.body]!.rig, part);
+        if (links.length === 0) return false;
+        for (let k: number = 0; k < links.length; ++k) {
+          if (!ridesOnBearerSubtree(carriedBody, part.body, links[k]!))
+            return false;
+        }
+      }
+    }
+    return true;
+  };
+
   const coupled: Set<number> = new Set();
   for (let i: number = 0; i < active.length; ++i) {
     const statement: number = active[i]!;
     const resolved = staging.statements[statement]!;
     if (resolved.rank === null && resolved.statement.type !== "coupling")
       continue;
-    for (const { body } of reads.statements[statement]!.unknowns) {
+    const readStmt = reads.statements[statement]!;
+    for (const { body } of readStmt.unknowns) {
       const info = carried.get(body);
-      if (info !== undefined && info.relation !== statement) coupled.add(body);
+      if (info === undefined || info.relation === statement) continue;
+      if (isBearerSubtreeRelativeGoal(resolved, readStmt, body)) continue;
+      coupled.add(body);
     }
   }
   if (solids !== null && solids.solids.pairs.length > 0) {
@@ -429,6 +518,8 @@ function carriedRows(
       readonly pair: AutoMoviePhysicsClearanceReading.IProps["pairs"][number];
       readonly a: number;
       readonly b: number;
+      readonly coupleA: boolean;
+      readonly coupleB: boolean;
     }[] = [];
     for (const { pair, statement } of solids.solids.pairs) {
       const a: number = bodyOfLink(pair.a);
@@ -436,16 +527,24 @@ function carriedRows(
       const aCarried: boolean = carried.has(a);
       const bCarried: boolean = carried.has(b);
       if (!aCarried && !bCarried) continue;
+      const localA: number = a >= 0 ? pair.a - first[a]! : -1;
+      const localB: number = b >= 0 ? pair.b - first[b]! : -1;
+      const coupleA: boolean =
+        aCarried && !ridesOnBearerSubtree(a, b, localB);
+      const coupleB: boolean =
+        bCarried && !ridesOnBearerSubtree(b, a, localA);
+      if (!coupleA && !coupleB) continue;
       if (statement !== null) {
-        if (aCarried) coupled.add(a);
-        if (bCarried) coupled.add(b);
+        if (coupleA) coupled.add(a);
+        if (coupleB) coupled.add(b);
       } else {
-        globalCandidates.push({ pair, a, b });
+        globalCandidates.push({ pair, a, b, coupleA, coupleB });
       }
     }
     if (globalCandidates.length > 0) {
       const unresolved = globalCandidates.filter(
-        ({ a, b }) => (carried.has(a) && !coupled.has(a)) || (carried.has(b) && !coupled.has(b)),
+        ({ a, b, coupleA, coupleB }) =>
+          (coupleA && !coupled.has(a)) || (coupleB && !coupled.has(b)),
       );
       if (unresolved.length > 0) {
         const nearLimit: number =
@@ -484,8 +583,8 @@ function carriedRows(
               testable.push(candidate);
             } else {
               // Conservatively couple if either solid body could not be placed for clearance reading.
-              if (carried.has(candidate.a)) coupled.add(candidate.a);
-              if (carried.has(candidate.b)) coupled.add(candidate.b);
+              if (candidate.coupleA) coupled.add(candidate.a);
+              if (candidate.coupleB) coupled.add(candidate.b);
             }
           }
           if (testable.length > 0) {
@@ -497,22 +596,22 @@ function carriedRows(
             });
             for (let i: number = 0; i < testable.length; ++i) {
               const reading = readings.value[i] ?? null;
-              const { pair, a, b } = testable[i]!;
+              const { pair, a, b, coupleA, coupleB } = testable[i]!;
               const cutoff: number = pair.gap + nearLimit;
               if (
                 reading !== null &&
                 (reading.exact ? reading.distance <= cutoff : reading.distance < cutoff)
               ) {
-                if (carried.has(a)) coupled.add(a);
-                if (carried.has(b)) coupled.add(b);
+                if (coupleA) coupled.add(a);
+                if (coupleB) coupled.add(b);
               }
             }
           }
           for (let i: number = remaining.length - 1; i >= 0; --i) {
-            const { a, b } = remaining[i]!;
+            const { a, b, coupleA, coupleB } = remaining[i]!;
             if (
-              (!carried.has(a) || coupled.has(a)) &&
-              (!carried.has(b) || coupled.has(b))
+              (!coupleA || coupled.has(a)) &&
+              (!coupleB || coupled.has(b))
             )
               remaining.splice(i, 1);
           }

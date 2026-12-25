@@ -858,4 +858,229 @@ describe("solidsAt", (): void => {
     assert.ok(Math.abs(payloadPos.x - 0.2) <= 0.005, `payload.x=${payloadPos.x}`);
     assert.ok(Math.abs(payloadPos.y - 2) <= 0.005, `payload.y=${payloadPos.y}`);
   });
+
+  test("descendant finger closing on a carried ball stays in order.carried while an external obstacle still couples it", (): void => {
+    const carrierRig: IAutoMovieRig = {
+      type: "rig",
+      id: "hand-carrier",
+      materials: [{ id: "skin", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "base", mass: null, solids: [] },
+        { id: "arm", mass: null, solids: [] },
+        { id: "hand", mass: null, solids: [] },
+        {
+          id: "finger",
+          mass: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "pad",
+              material: "skin",
+              radius: 0.01,
+              transform: { position: { x: 0.07, y: 0, z: 0 }, rotation: STILL },
+            },
+          ],
+        },
+      ],
+      joints: [
+        {
+          id: "arm",
+          parent: "base",
+          child: "arm",
+          frame: { position: ORIGIN, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }],
+          },
+        },
+        {
+          id: "hand",
+          parent: "arm",
+          child: "hand",
+          frame: { position: { x: 0.2, y: 0, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "bend", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -45, most: 45 }, rest: 0 }],
+          },
+        },
+        {
+          id: "finger",
+          parent: "hand",
+          child: "finger",
+          frame: { position: { x: 0.05, y: 0, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: 0, most: 90 }, rest: 0 }],
+          },
+        },
+      ],
+      sites: [
+        {
+          id: "palm",
+          on: { type: "link", id: "hand", frame: { position: { x: 0.05, y: 0.04, z: 0 }, rotation: STILL } },
+          surface: { type: "point" },
+        },
+      ],
+    };
+    const ballRig: IAutoMovieRig = {
+      type: "rig",
+      id: "ball",
+      materials: [{ id: "hide", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        {
+          id: "ball",
+          mass: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "hull",
+              material: "hide",
+              radius: 0.04,
+              transform: { position: ORIGIN, rotation: STILL },
+            },
+          ],
+        },
+      ],
+      sites: [{ id: "middle", on: { type: "link", id: "ball", frame: { position: ORIGIN, rotation: STILL } }, surface: { type: "point" } }],
+    };
+    const wallRig: IAutoMovieRig = {
+      type: "rig",
+      id: "wall",
+      materials: [{ id: "hide", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        {
+          id: "wall",
+          mass: null,
+          solids: [
+            {
+              kind: "box",
+              id: "block",
+              material: "hide",
+              halfExtents: { x: 0.05, y: 0.2, z: 0.2 },
+              transform: { position: ORIGIN, rotation: STILL },
+            },
+          ],
+        },
+      ],
+    };
+
+    const runCase = (withExternalObstacle: boolean) => {
+      const staging: IAutoMovieStaging = {
+        type: "staging",
+        id: withExternalObstacle ? "carried-finger-plus-wall" : "carried-finger-only",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: 0, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "end" },
+        bodies: [
+          { id: "carrier", rig: carrierRig, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
+          { id: "ball", rig: ballRig, start: { in: { type: "world" }, place: { position: { x: 0.25, y: 0.04, z: 0 }, rotation: STILL } } },
+          ...(withExternalObstacle
+            ? [{ id: "wall", rig: wallRig, fixed: true, start: { in: { type: "world" as const }, place: { position: { x: 0.35, y: 0.04, z: 0 }, rotation: STILL } } }]
+            : []),
+        ],
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "end", at: { type: "second", second: 1 } },
+          {
+            type: "relation",
+            id: "holds",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "end" } },
+            a: { type: "body", body: "ball", frame: "middle" },
+            b: { type: "body", body: "carrier", frame: "palm" },
+            meet: "frames",
+            lead: 0,
+          },
+          {
+            type: "meeting",
+            id: "solid",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "end" } },
+            a: { bodies: ["carrier"], only: [{ body: "carrier", part: "finger" }] },
+            b: { bodies: ["ball"] },
+            law: { type: "solid", depth: 0 },
+          },
+          ...(withExternalObstacle
+            ? [{
+                type: "meeting" as const,
+                id: "wallSolid",
+                during: { type: "interval" as const, from: { type: "instant" as const, id: "start" }, to: { type: "instant" as const, id: "end" } },
+                a: { bodies: ["ball"] },
+                b: { bodies: ["wall"] },
+                law: { type: "solid" as const, depth: 0 },
+              }]
+            : []),
+          {
+            type: "goal",
+            id: "closes",
+            when: { type: "moment", at: { type: "instant", id: "end" } },
+            by: [{ body: "carrier", of: "finger", axis: "flexion" }],
+            aim: {
+              type: "measure",
+              measure: {
+                type: "clearance",
+                a: { bodies: ["carrier"], only: [{ body: "carrier", part: "finger" }] },
+                b: { bodies: ["ball"] },
+              },
+              within: { most: 0 },
+              tolerance: 0.001,
+            },
+          },
+        ],
+      };
+
+      const basePasses = bindPasses();
+      let ballEnteredSolvePose: boolean = false;
+      let armEnteredSolvePose: boolean = false;
+      const spyPasses = {
+        ...basePasses,
+        solvePose: (
+          unit: string,
+          asked: Parameters<typeof basePasses.solvePose>[1],
+        ) => {
+          if (asked.part.unknowns.some((u) => u.body === 1))
+            ballEnteredSolvePose = true;
+          const carrierUnknown = asked.part.unknowns.find((u) => u.body === 0);
+          if (carrierUnknown && (carrierUnknown.coordinates.includes(0) || carrierUnknown.coordinates.includes(1)))
+            armEnteredSolvePose = true;
+          return basePasses.solvePose(unit, asked);
+        },
+      };
+      const opened = readDeclaration({
+        passes: spyPasses,
+        staging,
+        rig: () => {
+          throw new Error("unexpected reference");
+        },
+      });
+      assert.ok(opened.success, JSON.stringify(opened));
+      const laid = layWays({ passes: spyPasses, ...opened.value });
+      assert.ok(laid.success, JSON.stringify(laid));
+      const state = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
+      const timed = setTimes({ passes: spyPasses, ...opened.value, ways: laid.value, state });
+      assert.ok(timed.success, JSON.stringify(timed));
+      const base = layBase(timed.value);
+      assert.ok(base.success, JSON.stringify(base));
+      const knot = solveSecond(timed.value, {
+        unit: staging.id,
+        second: 1,
+        pieces: base.value.pieces,
+        open: [{ body: 0, root: false, coordinates: Int32Array.from([0, 1, 2]) }],
+        stated: () => false,
+        solved: [],
+      });
+      assert.ok(knot.success, JSON.stringify(knot));
+      return { knot: knot.value, ballEnteredSolvePose, armEnteredSolvePose };
+    };
+
+    const fingerOnly = runCase(false);
+    assert.equal(fingerOnly.ballEnteredSolvePose, false, "ball carried on hand must stay reduced in order.carried for descendant finger closing");
+    assert.equal(fingerOnly.armEnteredSolvePose, false, "arm/hand ancestors must not couple into descendant finger closing");
+    const carrierPose = fingerOnly.knot.pose.bodies.find(({ body }) => body === 0)!;
+    assert.equal(carrierPose.values[0], 0, "arm joint must stay still");
+    assert.equal(carrierPose.values[1], 0, "hand joint must stay still");
+    assert.ok(carrierPose.values[2]! > 10, `finger must close toward the ball (got ${carrierPose.values[2]})`);
+
+    const withWall = runCase(true);
+    assert.equal(withWall.ballEnteredSolvePose, true, "external wall solid meeting must still couple carried ball into solvePose");
+  });
 });
