@@ -112,7 +112,8 @@ export namespace AutoMovieArchetypeEscalator {
    *   `railOffset` outside the steps' edges at the `handrail` height, along the lower
    *   horizontal run of steps. Each is a handle a hand grips in a power grip
    *   round its specified diameter, framed at the run's middle with `+Y` up and `+X` along
-   *   `+Z`, the run's length long; any turn about it is the same grasp.
+   *   `+Z`, the run's length long. Its panel stands below it, so the hand closes
+   *   from above.
    * - `step0`, `step1` and so on: the tops of the steps, numbered from the lower
    *   comb along the way they climb, each one step `pitch` deep. A rider stands
    *   on one and is carried. At rest the first ones climb and the last ones hang

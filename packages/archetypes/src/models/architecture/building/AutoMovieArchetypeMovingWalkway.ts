@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
    *   `railOffset` outside the band's edges at the `handrail` height. Each
    *   is a handle the band's `length` long that a hand grips in a power grip
    *   round its specified diameter, framed at the middle with `+Y` up and `+X` along `+Z`;
-   *   any turn about it is the same grasp.
+   *   its panel stands below it, so the hand closes from above.
    */
   export type Affordance =
     | "entryLanding"

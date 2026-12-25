@@ -337,7 +337,6 @@ export function createEscalatorArchetype(
                   length: pitch,
                   radius: railDiameter / 2,
                 },
-                holds: { turnX: { type: "open" } },
               }) as const,
           ),
         ],
@@ -357,7 +356,6 @@ export function createEscalatorArchetype(
         ([side]) =>
           ({
             id: `${side}Handrail`,
-            symmetry: "round",
             at: {
               part: `${side}lowerRail`,
               axes: "model",
