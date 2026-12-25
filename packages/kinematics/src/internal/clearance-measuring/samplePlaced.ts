@@ -80,7 +80,7 @@ export function samplePlaced(
     }));
   }
 
-  // Conservative-advancement adaptive sampling between curve knots.
+  // Conservative-advancement adaptive sampling between curve knots, scheduled per pair.
   const borders: readonly number[] = [
     ...new Set([
       interval.start,
@@ -90,80 +90,97 @@ export function samplePlaced(
   ];
   // Bracket a crossing within a quarter of a picture without losing the midpoint.
   const step: number = AutoMovieGeometryMotionSampling.FRAME_STEP / 4;
-  const sampledSeconds: number[] = [];
-  const sampledRows: number[][] = pairs.map(() => []);
+  const pairSeconds: number[][] = pairs.map(() => []);
+  const pairDistances: number[][] = pairs.map(() => []);
+  const nextTime: Float64Array = new Float64Array(pairs.length);
 
-  const evalAt = (second: number): readonly (number | null)[] | null => {
-    const open: number[] = [];
-    for (let p: number = 0; p < asked.length; ++p)
-      if (missing[p] === null) open.push(p);
-    if (open.length === 0) return null;
+  const evalDue = (second: number, due: readonly number[]): (number | null)[] => {
     place(second, places);
     const read = AutoMoviePhysicsClearanceReading.read({
       bodies,
       places,
-      pairs: open.map((pair) => asked[pair]!),
+      pairs: due.map((pair) => asked[pair]!),
       near: 0,
     });
     if (!read.success)
       for (const { reason, segments } of read.errors)
-        missing[open[Number(segments[1])]!] = reason;
-    const row: (number | null)[] = new Array(pairs.length).fill(null);
+        missing[due[Number(segments[1])]!] = reason;
+    const dists: (number | null)[] = new Array(due.length).fill(null);
     for (let n: number = 0; n < read.value.length; ++n) {
+      const p: number = due[n]!;
       const one = read.value[n];
-      if (one !== null) row[open[n]!] = one.distance;
+      const dist: number | null = one !== null ? one.distance : null;
+      dists[n] = dist;
+      pairSeconds[p]!.push(second);
+      pairDistances[p]!.push(dist ?? 0);
     }
-    sampledSeconds.push(second);
-    for (let p: number = 0; p < pairs.length; ++p)
-      sampledRows[p]!.push(row[p] ?? 0);
-    return row;
+    return dists;
   };
 
   for (let b: number = 0; b < borders.length - 1; ++b) {
     const from: number = borders[b]!;
     const to: number = borders[b + 1]!;
     const middle: number = from + (to - from) / 2;
-    let t: number = from;
-    while (t < to) {
-      const row = b > 0 && t === from && sampledSeconds.length > 0 && sampledSeconds[sampledSeconds.length - 1] === t
-        ? sampledRows.map((r) => r[r.length - 1]!)
-        : evalAt(t);
-      if (row === null) break;
-      // Compute conservative safe step across all open pairs.
-      const until: number = t < middle ? middle : to;
-      let safeDt: number = until - t;
+    for (let p: number = 0; p < pairs.length; ++p)
+      nextTime[p] = missing[p] === null ? from : to;
+    for (;;) {
+      let t: number = Infinity;
       for (let p: number = 0; p < pairs.length; ++p) {
         if (missing[p] !== null) continue;
-        const dist: number | null = row[p] ?? null;
+        const candidate: number = nextTime[p]!;
+        if (candidate < to && candidate < t) t = candidate;
+      }
+      if (!(t < to)) break;
+      const due: number[] = [];
+      for (let p: number = 0; p < pairs.length; ++p)
+        if (missing[p] === null && nextTime[p]! <= t) due.push(p);
+      if (due.length === 0) break;
+      const dists: (number | null)[] = evalDue(t, due);
+      const until: number = t < middle ? middle : to;
+      for (let n: number = 0; n < due.length; ++n) {
+        const p: number = due[n]!;
+        if (missing[p] !== null) {
+          nextTime[p] = to;
+          continue;
+        }
+        const dist: number | null = dists[n] ?? null;
+        let safeDt: number = until - t;
         if (dist === null) {
           safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
-          continue;
+        } else {
+          const clearance: number = dist - asked[p]!.gap;
+          if (clearance <= 0) {
+            safeDt = Math.min(safeDt, step);
+          } else {
+            const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
+            if (speedSum > 0) {
+              if (!(speedSum < Infinity)) {
+                safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
+              } else {
+                const dt: number = Math.max(step, clearance / speedSum);
+                if (dt < safeDt) safeDt = dt;
+              }
+            }
+          }
         }
-        const clearance: number = dist - asked[p]!.gap;
-        if (clearance <= 0) {
-          safeDt = Math.min(safeDt, step);
-          continue;
-        }
-        const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
-        if (speedSum <= 0) continue;
-        if (!(speedSum < Infinity)) {
-          safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
-          continue;
-        }
-        const dt: number = Math.max(step, clearance / speedSum);
-        if (dt < safeDt) safeDt = dt;
+        const candidate: number = t + safeDt;
+        nextTime[p] = candidate > t && candidate < until ? candidate : until;
       }
-      const nextT: number = t + safeDt;
-      t = nextT > t && nextT < until ? nextT : until;
     }
   }
-  if (sampledSeconds.length === 0 || sampledSeconds[sampledSeconds.length - 1] !== interval.end)
-    evalAt(interval.end);
+  const tailDue: number[] = [];
+  for (let p: number = 0; p < pairs.length; ++p) {
+    if (missing[p] !== null) continue;
+    const secs: number[] = pairSeconds[p]!;
+    if (secs.length === 0 || secs[secs.length - 1] !== interval.end)
+      tailDue.push(p);
+  }
+  if (tailDue.length > 0) evalDue(interval.end, tailDue);
 
   return pairs.map((pair, number) => ({
     pair,
     missing: missing[number]!,
-    seconds: sampledSeconds,
-    distances: Float64Array.from(sampledRows[number]!),
+    seconds: pairSeconds[number]!,
+    distances: Float64Array.from(pairDistances[number]!),
   }));
 }

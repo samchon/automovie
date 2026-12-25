@@ -14,6 +14,7 @@ import { sinkContacts } from "../contact-resting/sinkContacts";
 import { leadAround } from "../edge-passing/leadAround";
 import { liftOverEdges } from "../edge-passing/liftOverEdges";
 import { measureClearance } from "../edge-passing/measureClearance";
+import { needsSolids } from "../edge-passing/needsSolids";
 import { prepareSolids } from "../edge-passing/prepareSolids";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { tellAt } from "../finding-placing/tellAt";
@@ -158,9 +159,10 @@ export function playSteps(
       movement,
     );
   }
-  prepareSolids(timed).findings.forEach((finding) =>
-    timed.passes.tell(finding),
-  );
+  if (needsSolids(timed.staging))
+    prepareSolids(timed).findings.forEach((finding) =>
+      timed.passes.tell(finding),
+    );
   // The ways so far tell what pushes the bodies until their own step measures it again, and tells it then.
   const begin: IBegin = {
     timed,

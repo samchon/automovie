@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IKeptGap } from "../edge-passing/IKeptGap";
+import { needsSolids } from "../edge-passing/needsSolids";
 import { prepareSolids } from "../edge-passing/prepareSolids";
 import { activeAt } from "../frame-moving/activeAt";
 import { linksOfPart } from "../frame-owners/linksOfPart";
@@ -31,12 +32,14 @@ export function solidsAt(
   gaps: readonly IKeptGap[],
 ): SolidsAt {
   const { passes, staging, schedule, steps } = timed;
+  const skipSolids: boolean = gaps.length === 0 && !needsSolids(staging);
   let bound: {
     readonly first: Int32Array;
     readonly bodies: AutoMovieKinematicsClearanceMeasuring.IPrepared["bodies"];
     readonly reader: AutoMovieKinematicsClearanceMeasuring.IReader | null;
   } | null = null;
   return (second, side, open) => {
+    if (skipSolids) return null;
     const moves: ReadonlySet<number> = new Set(
       open.filter(({ root, coordinates }) => root || coordinates.length > 0).map(
         ({ body }) => body,

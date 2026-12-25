@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -28,7 +31,21 @@ export function measureBoundedSupport(
   const about: Vector = { ...V.mean(corners), y: height };
   const length: number = Math.max(...corners.map((corner) => V.distance(corner, about))) ||
     1;
-  const reach = searchBoundedLoad(question, about, length, OPEN * length);
+  const search = searchBoundedLoad(question, about, length, OPEN * length);
+  const searched: { readonly x: number; readonly z: number; readonly found: ReturnType<typeof search> }[] = [];
+  const reach = (x: number, z: number): ReturnType<typeof search> => {
+    for (let i: number = 0; i < searched.length; ++i) {
+      const prior = searched[i]!;
+      if (
+        Math.abs(prior.x - x) <= DIRECTION_SAME &&
+        Math.abs(prior.z - z) <= DIRECTION_SAME
+      )
+        return prior.found;
+    }
+    const found = search(x, z);
+    searched.push({ x, z, found });
+    return found;
+  };
 
   const places: ILoadPlace[] = [];
   let ways: readonly (readonly [x: number, z: number, most: number])[] = [
@@ -37,7 +54,8 @@ export function measureBoundedSupport(
     [-1, 0, -Infinity],
     [0, -1, -Infinity],
   ];
-  for (;;) {
+  let region: ILoadRegion = { bears: false, sides: [], corners: [] };
+  for (let round: number = 0; round < MAX_ROUNDS; ++round) {
     const known: number = places.length;
     for (const [x, z, most] of ways) {
       const { type, place } = reach(x, z);
@@ -46,10 +64,19 @@ export function measureBoundedSupport(
       if (
         most === -Infinity ||
         x * place.x + z * place.z - most > Math.max(tolerance, near, ROUNDING * Math.abs(most))
-      )
-        places.push(place);
+      ) {
+        let duplicate: boolean = false;
+        for (let i: number = 0; i < places.length; ++i) {
+          const other: ILoadPlace = places[i]!;
+          if (AutoMovieGeometryMath.hypot(other.x - place.x, other.z - place.z) <= near) {
+            duplicate = true;
+            break;
+          }
+        }
+        if (!duplicate || places.length === 0) places.push(place);
+      }
     }
-    const region: ILoadRegion = boundLoadPlaces(places, near);
+    region = boundLoadPlaces(places, near);
     if (places.length > known) {
       ways = region.sides.map(({ x, z, most }) => [x, z, most]);
       continue;
@@ -67,6 +94,7 @@ export function measureBoundedSupport(
         .map(({ x, z, most }) => ({ x, z, most: most + x * about.x + z * about.z })),
     };
   }
+  return undefined;
 }
 
 /**
@@ -77,3 +105,9 @@ const OPEN: number = 1e3;
 
 /** Part of a distance by which the program may round it. */
 const ROUNDING: number = 1e-6;
+
+/** Direction component difference below which two unit search normals are identical. */
+const DIRECTION_SAME: number = 1e-12;
+
+/** Maximum cutting-plane refinement rounds before reporting a stalled search. */
+const MAX_ROUNDS: number = 64;

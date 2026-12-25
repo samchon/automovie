@@ -45,27 +45,44 @@ export function measureClearances(
     last?.pieces ?? null,
     pieces,
   );
-  const known: Map<string, AutoMovieKinematicsClearanceMeasuring.IMeasured[]> = new Map();
+  const knownNumeric: Map<number, AutoMovieKinematicsClearanceMeasuring.IMeasured[]> = new Map();
+  const knownFallback: Map<string, AutoMovieKinematicsClearanceMeasuring.IMeasured[]> = new Map();
   for (const one of last?.measured ?? []) {
-    const key: string = nameOf(one.clearance);
-    known.set(key, [...(known.get(key) ?? []), one]);
+    const { a, b } = one.clearance;
+    const packed: number = packPair(a.body, a.link, b.body, b.link);
+    if (packed >= 0) {
+      let bucket = knownNumeric.get(packed);
+      if (bucket === undefined) {
+        bucket = [];
+        knownNumeric.set(packed, bucket);
+      }
+      bucket.push(one);
+    } else {
+      const key: string = nameOf(one.clearance);
+      let bucket = knownFallback.get(key);
+      if (bucket === undefined) {
+        bucket = [];
+        knownFallback.set(key, bucket);
+      }
+      bucket.push(one);
+    }
   }
 
   const measured: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [];
   for (const interval of times) {
-    const covers = (
-      spans: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[],
-    ): ReadonlySet<number> =>
-      new Set(
-        spans.filter((one) => one.interval.start <= interval.start && interval.end <= one.interval.end).map(
-          ({ body }) => body,
-        ),
-      );
-    const [own, open]: readonly ReadonlySet<number>[] = [
-      covers(moving),
-      covers(later),
-    ];
-    if (own!.size === 0) continue;
+    const own: Set<number> = new Set();
+    for (let i: number = 0; i < moving.length; ++i) {
+      const one = moving[i]!;
+      if (one.interval.start <= interval.start && interval.end <= one.interval.end)
+        own.add(one.body);
+    }
+    if (own.size === 0) continue;
+    const open: Set<number> = new Set();
+    for (let i: number = 0; i < later.length; ++i) {
+      const one = later[i]!;
+      if (one.interval.start <= interval.start && interval.end <= one.interval.end)
+        open.add(one.body);
+    }
     const { lawOf, units }: IPairTable.IDuring = during(interval);
     const asked: { readonly a: ISolidUnit; readonly b: ISolidUnit; readonly law: IPairLaw }[] = [];
     const add = (
@@ -80,38 +97,83 @@ export function measureClearances(
         yields: law.yields,
       });
     };
+    const unitBodies: Set<number> = new Set();
+    for (let i: number = 0; i < units.length; ++i) unitBodies.add(units[i]!.body);
     const distance: ReturnType<typeof boundLinks> = boundLinks(
       motion,
-      [...new Set(units.map(({ body }) => body))],
+      [...unitBodies],
       interval,
     );
-    const taken: Set<string> = new Set();
-    for (const [index, a] of units.entries())
-      for (const b of units.slice(index + 1)) {
-        if (
-          (!own!.has(a.body) &&
-          !own!.has(b.body)) ||
-          open!.has(a.body) ||
-          open!.has(b.body)
-        )
-          continue;
+    const takenNumeric: Map<number, { readonly statement: number; readonly gap: number }[]> = new Map();
+    const takenFallback: Set<string> = new Set();
+    const nUnits: number = units.length;
+    for (let i: number = 0; i < nUnits; ++i) {
+      const a: ISolidUnit = units[i]!;
+      if (open.has(a.body)) continue;
+      const aOwn: boolean = own.has(a.body);
+      const aUnmoved: boolean = !isMoved(a.body, a.link);
+      for (let j: number = i + 1; j < nUnits; ++j) {
+        const b: ISolidUnit = units[j]!;
+        if ((!aOwn && !own.has(b.body)) || open.has(b.body)) continue;
         const law: IPairLaw | string | null = lawOf(a, b);
         // Where nobody states a distance the report says so. There is nothing to keep here.
         if (law === null || typeof law === "string") continue;
         if (
-          wasAsked(a.body, b.body, interval) &&
-          !isMoved(a.body, a.link) &&
-          !isMoved(b.body, b.link)
+          aUnmoved &&
+          !isMoved(b.body, b.link) &&
+          wasAsked(a.body, b.body, interval)
         ) {
-          const key: string = nameOf(pairOf(a, b, law));
-          const before: readonly IKnown[] = (known.get(key) ?? []).flatMap(
-            ({ clearance }) => clip(clearance, interval),
-          );
-          if (before.length > 0) {
-            // Units of one link with one gap were found together.
-            if (!taken.has(key)) for (const one of before) add(a, b, law, one);
-            taken.add(key);
-            continue;
+          const packed: number = packPair(a.body, a.link, b.body, b.link);
+          let entries: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[] | undefined;
+          let fallbackKey: string = "";
+          if (packed >= 0) {
+            entries = knownNumeric.get(packed);
+          } else {
+            fallbackKey = nameOf(pairOf(a, b, law));
+            entries = knownFallback.get(fallbackKey);
+          }
+          if (entries !== undefined) {
+            const before: IKnown[] = [];
+            for (let k: number = 0; k < entries.length; ++k) {
+              const c = entries[k]!.clearance;
+              if (
+                packed >= 0 &&
+                (c.statement !== law.statement || !Object.is(c.gap, law.gap))
+              )
+                continue;
+              const clipped = clip(c, interval);
+              for (let m: number = 0; m < clipped.length; ++m) before.push(clipped[m]!);
+            }
+            if (before.length > 0) {
+              // Units of one link with one gap were found together.
+              let alreadyTaken: boolean = false;
+              if (packed >= 0) {
+                let list = takenNumeric.get(packed);
+                if (list !== undefined) {
+                  for (let k: number = 0; k < list.length; ++k) {
+                    const entry = list[k]!;
+                    if (entry.statement === law.statement && Object.is(entry.gap, law.gap)) {
+                      alreadyTaken = true;
+                      break;
+                    }
+                  }
+                } else {
+                  list = [];
+                  takenNumeric.set(packed, list);
+                }
+                if (!alreadyTaken) {
+                  list.push({ statement: law.statement, gap: law.gap });
+                  for (let m: number = 0; m < before.length; ++m) add(a, b, law, before[m]!);
+                }
+              } else {
+                alreadyTaken = takenFallback.has(fallbackKey);
+                if (!alreadyTaken) {
+                  takenFallback.add(fallbackKey);
+                  for (let m: number = 0; m < before.length; ++m) add(a, b, law, before[m]!);
+                }
+              }
+              continue;
+            }
           }
         }
         const least: number = distance(a.body, a.link, b.body, b.link);
@@ -119,6 +181,7 @@ export function measureClearances(
           add(a, b, law, { interval, answer: "clear", least, worst: null, missing: null });
         else asked.push({ a, b, law });
       }
+    }
     if (asked.length === 0) continue;
     const near: readonly ISolidUnit[] = [
       ...new Set(asked.flatMap(({ a, b }) => [a, b])),
@@ -185,10 +248,22 @@ function pairOf(
   };
 }
 
+/** Pack `(aBody, aLink, bBody, bLink)` into one 48-bit safe integer, or `-1` if out of range. */
+function packPair(aBody: number, aLink: number, bBody: number, bLink: number): number {
+  if (
+    aBody < 0 || aBody >= 4096 ||
+    aLink < 0 || aLink >= 4096 ||
+    bBody < 0 || bBody >= 4096 ||
+    bLink < 0 || bLink >= 4096
+  )
+    return -1;
+  return ((aBody * 4096 + aLink) * 4096 + bBody) * 4096 + bLink;
+}
+
 function nameOf(
   { a, b, gap, statement }: Pick<IAutoMovieResolvedClearance, "a" | "b" | "gap" | "statement">,
 ): string {
-  return [a.body, a.link, b.body, b.link, statement, gap].join(" ");
+  return `${a.body} ${a.link} ${b.body} ${b.link} ${statement} ${gap}`;
 }
 
 /** The part of an earlier answer inside a time, if they share more than a border. */

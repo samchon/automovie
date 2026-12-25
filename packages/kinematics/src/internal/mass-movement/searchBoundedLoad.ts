@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySparseQuadratic as Quadratic,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { lengthOf } from "../least-work/lengthOf";
@@ -6,7 +9,7 @@ import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILoadPlace } from "./ILoadPlace";
 import type { IMassRow } from "./IMassRow";
 import type { IMassSolution } from "./IMassSolution";
-import { solveMassProgram } from "./solveMassProgram";
+import { compressMassColumns } from "./compressMassColumns";
 import { stateContactRows } from "./stateContactRows";
 
 /**
@@ -97,17 +100,58 @@ export function searchBoundedLoad(
     });
   }
 
+  // Prepare the sparse QP pattern and numeric factorization once for all search directions.
+  const count: number = units.length;
+  const entries: [number, number, number][] = [];
+  const lower: number[] = [];
+  const upper: number[] = [];
+  for (let index: number = 0; index < rows.length; ++index) {
+    const row: IMassRow = rows[index]!;
+    for (const [unknown, factor] of row.on)
+      entries.push([index, unknown, (factor * units[unknown]!) / row.unit]);
+    lower.push(row.lower / row.unit);
+    upper.push(row.upper / row.unit);
+  }
+  const hessian: Quadratic.IMatrix = compressMassColumns(
+    count,
+    count,
+    units.map((_, unknown) => [unknown, unknown, 0]),
+  );
+  const constraints: Quadratic.IMatrix = compressMassColumns(
+    rows.length,
+    count,
+    entries,
+  );
+  const prepared: Quadratic.IPrepared = Quadratic.prepare({ hessian, constraints });
+  const linear: number[] = new Array<number>(count).fill(0);
+
   return (x, z) => {
-    const { type, values }: IMassSolution = solveMassProgram(
-      { units, rows },
-      units.map((_, unknown) => (unknown === 0 ? -x : unknown === 1 ? -z : 0)),
-    );
-    if (type !== "solved") return { type, place: { x: 0, z: 0, bearers: [] } };
+    linear[0] = -x;
+    linear[1] = -z;
+    const result: Quadratic.IResult = prepared.solve({
+      hessian,
+      linear,
+      constraints,
+      lower,
+      upper,
+    });
+    if (!result.success) {
+      const type: IMassSolution["type"] = result.errors.some(
+        ({ quadraticStatus }) => quadraticStatus === "infeasible",
+      )
+        ? "none"
+        : "stalled";
+      return { type, place: { x: 0, z: 0, bearers: [] } };
+    }
+    const raw: readonly number[] = result.value.x;
+    const values: Float64Array = new Float64Array(count);
+    for (let unknown: number = 0; unknown < count; ++unknown)
+      values[unknown] = raw[unknown]! * units[unknown]!;
     const bearers: readonly number[] = contacts.flatMap((_, contact) =>
       (corners.some((one) => one.contact === contact && lengthOf([0, 1, 2].map((
         axis,
       ) => values[one.first + axis]!)) > LOADED * size) ? [contact] : []));
-    return { type, place: { x: values[0]!, z: values[1]!, bearers } };
+    return { type: "solved", place: { x: values[0]!, z: values[1]!, bearers } };
   };
 }
 

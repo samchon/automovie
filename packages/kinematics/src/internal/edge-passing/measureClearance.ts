@@ -7,6 +7,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { laterStretches } from "../leg-solving/laterStretches";
 import { stretchesOf } from "../leg-solving/stretchesOf";
+import { needsSolids } from "./needsSolids";
 import { prepareSolids } from "./prepareSolids";
 
 /**
@@ -38,6 +39,8 @@ export function measureClearance(
   const later: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = step === null
     ? []
     : laterStretches(timed, step);
+  if (!needsSolids(staging))
+    return { success: true, value: { pieces, moving, later, measured: [] } };
   const measured = passes.measureClearances(staging.staging.id, {
     staging,
     schedule,
