@@ -8,7 +8,14 @@ import type {
 import type { IPreparedFluidEmitter } from "./IPreparedFluidEmitter";
 import { jitterFluidDropDirection } from "./jitterFluidDropDirection";
 
-/** Append every living drop of one emitter in the order of their births. */
+/**
+ * Append every living drop of one emitter in the order of their births.
+ *
+ * Each drop follows uniform-gravity ballistic projectile kinematics
+ * `r(age) = r_0 + v_0 * age + (1/2) * g * age²` (Meriam & Kraige, *Engineering
+ * Mechanics: Dynamics*, 8th ed., ch. 2), which rescales identically under
+ * length and time unit changes.
+ */
 export function emitFluidDrops(
   emitter: IPreparedFluidEmitter,
   state: IAutoMovieFluidState,

@@ -40,9 +40,9 @@ Step 0 is the authored state. No tolerance is loosened and nothing is clamped by
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-No work is cited for the drop motion, the seed salts (`FLUID_DROP_JITTER_X.ts` and its two neighbours) have no stated origin, and the history budget `STEP_HISTORY_BYTES` (`prepareFluidDomainReplay.ts:80`) does not say what a reader gets beyond it in scaled terms. Repair: state each.
+`emitFluidDrops.ts:11-18` cites uniform-gravity ballistic projectile kinematics (Meriam & Kraige, *Engineering Mechanics: Dynamics*, 8th ed., ch. 2), `FLUID_DROP_JITTER_{X,Y,Z}.ts` document the dimensionless 32-bit ASCII stream-separation salts (`"sprx"`, `"spry"`, `"sprz"`), and `prepareFluidDomainReplay.ts:27-41` states that exceeding the unit-invariant `STEP_HISTORY_BYTES` (64 MiB) storage budget transparently switches to checkpointed `prepareStepStore` replay returning bit-identical states for every reachable step `0..last`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

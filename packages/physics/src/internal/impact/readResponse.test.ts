@@ -53,4 +53,12 @@ describe("The answer of a pair", (): void => {
     assert.equal(res.value.pressed, null);
     assert.ok(res.warnings?.some(({ kind }) => kind === "missing"));
   });
+
+  test("compliant contact with restitution below 1/32 reports the linear-dashpot floor warning", (): void => {
+    const soft: IAutoMovieRigMaterial = { ...WOOD, restitution: 0 };
+    const res = AutoMoviePhysicsImpact.respond({ a: soft, b: { ...STEEL, restitution: 0 } });
+    assert.equal(res.success, true);
+    assert.equal(res.value.restitution, 0);
+    assert.ok(res.warnings?.some(({ kind, reason }) => kind === "missing" && reason.includes("1/32")));
+  });
 });

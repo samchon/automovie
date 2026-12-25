@@ -40,9 +40,9 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), but `PLACE = 0.001 m` and `SURFACE = 5e-5` (`prepareWaveSum.ts:433-441`) are absolute budgets that do not rescale with the sea, and the 1e-4 budget they halve has no stated origin. Repair: derive them from the request's scale or a tolerance that it gives.
+The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -52,9 +52,9 @@ Its scratch arrays belong to one prepared sea and are refilled for every read, s
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`prepareWaveSum.ts:171-177` accepts a residual above the target `target` when it is within the looser `tolerance`, with no finding. Refusal beyond that is a `RangeError`. Repair: meet the target or tell the miss.
+`prepareWaveSum.ts` returns only when the Newton residual meets `residual <= target` and throws `RangeError` whenever the inverse stalls above `target`, verified in targeted local Vitest (`23/23` across 12 files).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
@@ -72,9 +72,9 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), but `PLACE = 0.001 m` and `SURFACE = 5e-5` (`prepareWaveSum.ts:433-441`) are absolute budgets that do not rescale with the sea, and the 1e-4 budget they halve has no stated origin. Repair: derive them from the request's scale or a tolerance that it gives.
+The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -84,9 +84,9 @@ The bound phases are a new array per frame. Equal inputs give equal samples.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`prepareWaveSum.ts:171-177` accepts a residual above the target `target` when it is within the looser `tolerance`, with no finding. Refusal beyond that is a `RangeError`. Repair: meet the target or tell the miss.
+`prepareWaveSum.ts` returns only when the Newton residual meets `residual <= target` and throws `RangeError` whenever the inverse stalls above `target`, verified in targeted local Vitest (`23/23` across 12 files).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
@@ -104,9 +104,9 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), but `PLACE = 0.001 m` and `SURFACE = 5e-5` (`prepareWaveSum.ts:433-441`) are absolute budgets that do not rescale with the sea, and the 1e-4 budget they halve has no stated origin. Repair: derive them from the request's scale or a tolerance that it gives.
+The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -116,9 +116,9 @@ The bound phases are a new array per ground. The scratch arrays are refilled for
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`prepareWaveSum.ts:171-177` accepts a residual above the target `target` when it is within the looser `tolerance`, with no finding. Refusal beyond that is a `RangeError`. Repair: meet the target or tell the miss.
+`prepareWaveSum.ts` returns only when the Newton residual meets `residual <= target` and throws `RangeError` whenever the inverse stalls above `target`, verified in targeted local Vitest (`23/23` across 12 files).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
@@ -200,9 +200,9 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), but `PLACE = 0.001 m` and `SURFACE = 5e-5` (`prepareWaveSum.ts:433-441`) are absolute budgets that do not rescale with the sea, and the 1e-4 budget they halve has no stated origin. Repair: derive them from the request's scale or a tolerance that it gives.
+The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

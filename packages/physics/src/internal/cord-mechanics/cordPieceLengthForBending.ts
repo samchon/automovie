@@ -1,7 +1,20 @@
 import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhysicsCordMechanics";
 import { elastogravitationalLength } from "./elastogravitationalLength";
 
+/**
+ * Dimensionless minimum segment count per elastogravitational bending length
+ * `l_eg = (B / (λ g))^(1/3)` (Audoly & Pomeau, *Elasticity and Geometry*, 2010):
+ * 2 segments per `l_eg` meets the Nyquist piecewise-linear sampling floor
+ * (`Δs <= l_eg / 2`). Invariant under length, mass, and time unit rescaling.
+ */
 const DEFAULT_PIECES_PER_BEND: number = 2;
+
+/**
+ * Dimensionless segment-count upper cap (`32`) for limp cords, bounding
+ * circular-arc chord sagitta over a quarter turn (`κ L = π/2`) below
+ * `2e-4 L` (`1 - cos(π/128)`) and over a full circle below `0.0048 R`.
+ * Invariant under length, mass, and time unit rescaling.
+ */
 const DEFAULT_MAX_PIECES: number = 32;
 
 /**

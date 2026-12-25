@@ -93,5 +93,10 @@ export function prepareImpactBody(
   };
 }
 
-/** Kilograms of a body of which no mass is known. Against something that nothing moves every mass gives the same speeds. */
+/**
+ * SI unit-mass stand-in (`1 kg`) substituted only when a body's link declares
+ * neither mass nor volume-bearing solids; always reported via a `"missing"`
+ * finding above. Against kinematic obstacles the post-impact velocity outcome
+ * is independent of mass.
+ */
 const UNKNOWN: number = 1;

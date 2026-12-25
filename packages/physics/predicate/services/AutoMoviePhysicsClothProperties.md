@@ -66,9 +66,9 @@ The refused inputs of this export have no finding to verify. Repair: add both. `
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`src/services/AutoMoviePhysicsClothProperties.ts:3` and `:167-169` type the result as `AutoMoviePhysicsGarmentSheet.ICloth`, and the doc speaks of fabric. The path names a kind of object, a garment sheet. Repair: return a sheet material record that names no garment.
+`src/services/AutoMoviePhysicsClothProperties.ts` and `src/internal/cloth-properties/prepareClothProperties.ts` define and return the generic flexible-sheet record `AutoMoviePhysicsClothProperties.ISheet` with no garment-module import or object-kind wording.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 

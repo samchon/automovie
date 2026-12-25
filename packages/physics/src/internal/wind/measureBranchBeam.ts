@@ -46,6 +46,11 @@ export function measureBranchBeam(
       swings = false;
       tell(name, value, unit, "a value above zero", "It follows each gust at once.");
     }
+  // Dimensionless default normal-flow drag coefficient C_D = 1 for a circular
+  // cylinder / bluff rod in the subcritical Reynolds regime (10^3 <= Re <= 10^5;
+  // Munson, Okiishi, Huebsch & Rothmayer, Fundamentals of Fluid Mechanics, 7th ed.,
+  // ch. 9, Fig. 9.21; Hoerner, Fluid-Dynamic Drag, 1965, ch. 3). Invariant under
+  // length, mass, and time unit rescaling.
   let { leaves, drag: coefficient = 1 } = beam;
   if (!(leaves >= 0)) {
     tell("leaves", leaves, "m²", "an area of zero or more", "It carries no leaves.");

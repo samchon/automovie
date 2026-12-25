@@ -6,12 +6,20 @@ import { STILL } from "./STILL";
 import { pushTogether } from "./pushTogether";
 
 /**
- * Greatest number of rounds. Behind that a rebound of one half has a thousandth of its speed left, and
- * a push has gone through a row of ten bodies.
+ * Dimensionless simultaneous-impact round cap (`10`, Smith et al., ACM TOG
+ * 31(4), 2012). Ten rounds reduce a 0.5-restitution rebound below `2^-10 < 1e-3`
+ * and propagate impulses across a 10-body chain. When exhausted with approach
+ * still above `ENDED`, stops all touches together and returns the remaining
+ * approach share so `resolveImpact` reports an `"undecided"` finding. Invariant
+ * under length, mass, and time unit rescaling.
  */
 const ROUNDS: number = 10;
 
-/** Share of the speeds there up to which an approach counts as ended: a millimetre on each metre. */
+/**
+ * Dimensionless residual approach-speed ratio (`1e-3`) below which closing
+ * motion counts as resolved (`0.1%` of local contact velocity scale). Invariant
+ * under unit rescaling.
+ */
 const ENDED: number = 1 / 1_000;
 
 /**
@@ -47,6 +55,7 @@ export function resolveRounds(
   system: IImpactSystem,
   contacts: readonly IImpactContact[],
   pushes: Float64Array,
+  residual?: { max: number },
 ): number {
   const { speeds, scales } = system;
   const nearing = ({ row }: IImpactContact, at: Float64Array): boolean => at[row] <
@@ -65,7 +74,7 @@ export function resolveRounds(
       }),
     );
     if (aims.length === 0) return 0;
-    let found: IImpactPush = pushTogether(system, aims);
+    let found: IImpactPush = pushTogether(system, aims, residual);
     for (;;) {
       const { speeds: after } = found;
       const driven: readonly IImpactContact[] = contacts.filter(
@@ -76,7 +85,7 @@ export function resolveRounds(
       // Each pass takes in one touch more at least, so it ends.
       if (!driven.length) break;
       aims.push(...driven.map((contact) => ({ contact, aim: 0, fixed: null })));
-      found = pushTogether(system, aims);
+      found = pushTogether(system, aims, residual);
     }
     const { pushes: stopped } = found;
     const springs = ({ contact }: IImpactAim): boolean =>
@@ -88,6 +97,7 @@ export function resolveRounds(
       found = pushTogether(
         system,
         aims.map((one) => (springs(one) ? { ...one, fixed: share * stopped[one.contact.row] } : one)),
+        residual,
       );
     }
     add(found);
@@ -96,6 +106,7 @@ export function resolveRounds(
     add(pushTogether(
       system,
       contacts.map((contact) => ({ contact, aim: 0, fixed: null })),
+      residual,
     ));
   const rest: number = Math.max(
     ...contacts.map(({ row }) => (scales[row] > 0 ? -speeds[row] / scales[row] : 0)),

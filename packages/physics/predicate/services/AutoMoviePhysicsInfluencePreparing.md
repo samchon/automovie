@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The stream shear cites NREL (`prepareStream.ts:15`), but the constants of the force fitting, jump finding and turn finding (`fitForces.ts`, `findTurn.ts`) and `SETTLES = 1/4` (`prepareFluidLaw.ts:24`) name no law or work. Repair: give each an origin and unit, and what is returned when its budget ends.
+The stream shear cites NREL (`prepareStream.ts:15`), `fitForces.ts:10-37` cites Burden & Faires (9th ed., ch. 3.4 & ch. 4.1) for cubic Hermite fitting and optimal `ε_mach^(1/3)` finite-difference step (`STEP = 1/8192 s`) with `SIGN_SHORTEST = 1/4096 s`, `MAX_SIGN_SPLITS = 64`, `MAX_DEPTH = 10` returning `IForceFit.miss` on budget exhaustion, `findTurn.ts:3-18` cites Brent (1973, ch. 5), and `prepareFluidLaw.ts:20-26` cites Rao (*Mechanical Vibrations*, 6th ed., ch. 2) for dimensionless `SETTLES = 1/4` (`ζ = 0.25`, `exp(-δ) ≈ 0.20`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

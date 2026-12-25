@@ -101,4 +101,134 @@ describe("Parts that move by their own mechanics", (): void => {
     assert.ok(Math.abs(k0 + u * (k1 + u * (k2 + u * k3)) - 0.1) < 0.002);
     assert.ok(loads.some((load) => load.body === 1));
   });
+
+  test("rescales rigid bodies, cords, sheets, and strands consistently under length, mass, and time units", (): void => {
+    const run = (sL: number, sM: number, sT: number) => {
+      const span = { start: 0, end: 0.5 * sT };
+      const gScale: number = sL / (sT * sT);
+      const flat = (kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve => ({
+        kind,
+        width: values.length as 1 | 3 | 4,
+        times: Float64Array.of(span.start, span.end),
+        coefficients: Float64Array.from(values.flatMap((v) => [v, 0, 0, 0])),
+      });
+      const tol = { distance: 0.001 * sL, angle: 0.1, time: 0.001 * sT };
+      const gravity = { x: 0, y: -9.81 * gScale, z: 0 };
+
+      // 1. Rigid body falling freely.
+      const rigidSolid = { kind: "box" as const, id: "cube", material: "wood", halfExtents: { x: 0.1 * sL, y: 0.1 * sL, z: 0.1 * sL }, transform: { position: zero, rotation: still } };
+      const iVal: number = 0.01 * sM * sL * sL;
+      const rigidRes = simulate({
+        interval: span,
+        gravity,
+        tolerance: tol,
+        bodies: [{
+          body: 0, loose: [], pieces: null,
+          shape: [{ second: 0, centre: zero, inertia: Float64Array.of(iVal, iVal, iVal, 0, 0, 0), inner: zero }],
+          rig: rig({ links: [{ id: "root", mass: { mass: sM, centre: zero, moments: { x: iVal, y: iVal, z: iVal }, products: zero }, solids: [rigidSolid] }], materials: [{ id: "wood", friction: 0.5, restitution: 0 }] }),
+        }],
+        start: [{ part: { body: 0, link: null, loose: null }, places: Float64Array.of(0, 2 * sL, 0, 0, 0, 0, 1), speeds: new Float64Array(6), rest: null, memory: new Float64Array(0) }],
+      });
+      const rigidPlace = rigidRes.pieces[0]?.place;
+      assert.ok(rigidPlace);
+      const lastIdx: number = rigidPlace.times.length - 2;
+      const dt: number = span.end - (rigidPlace.times[lastIdx] ?? 0);
+      const [c0 = 0, c1 = 0, c2 = 0, c3 = 0] = rigidPlace.coefficients.subarray(4 * (3 * lastIdx + 1), 4 * (3 * lastIdx + 1) + 4);
+      const rigidY: number = c0 + dt * (c1 + dt * (c2 + dt * c3));
+
+      // 2. Cord swinging from horizontal rest under scaled gravity.
+      const cordRest = Float64Array.from({ length: 15 }, (_, idx) => (idx % 3 === 0 ? (idx / 12) * sL : 0));
+      const cordWorld = Float64Array.from(cordRest, (v, idx) => (idx % 3 === 1 ? v + 3 * sL : v));
+      const cordRes = simulate({
+        interval: span,
+        gravity,
+        tolerance: tol,
+        bodies: [{
+          body: 0, loose: [0], shape: [],
+          rig: rig({
+            links: [{ id: "root", mass: null, solids: [] }],
+            materials: [{ id: "hemp" }],
+            loose: [{
+              type: "cord", id: "rope", closed: false, radius: 0.01 * sL, density: 0.2 * (sM / sL),
+              stretch: null, bend: 0, twist: 0, material: "hemp", damping: 0,
+              rest: cordRest,
+              fixed: [{ link: "root", points: Uint32Array.of(0) }],
+            }],
+          }),
+          pieces: { body: 0, interval: span, holder: -1, place: flat("place", [0, 3 * sL, 0]), attitude: flat("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+        }],
+        start: [{ part: { body: 0, link: null, loose: 0 }, places: cordWorld, speeds: new Float64Array(15), rest: null, memory: new Float64Array(0) }],
+      });
+      const cordEnd = cordRes.loose[0]?.[0]?.places.slice(-3);
+      assert.ok(cordEnd);
+
+      // 3. Sheet swinging from horizontal rest pinned at one edge.
+      const sheetRest = Float64Array.of(0, 0, 0, sL, 0, 0, 0, 0, sL, sL, 0, sL);
+      const sheetWorld = Float64Array.from(sheetRest, (v, idx) => (idx % 3 === 1 ? v + 3 * sL : v));
+      const sheetRes = simulate({
+        interval: span,
+        gravity,
+        tolerance: tol,
+        bodies: [{
+          body: 0, loose: [0], shape: [],
+          rig: rig({
+            links: [{ id: "root", mass: null, solids: [] }],
+            materials: [{ id: "linen" }],
+            loose: [{
+              type: "sheet", id: "cloth", triangles: Uint32Array.of(0, 1, 2, 2, 1, 3),
+              thickness: 0.001 * sL, density: 0.2 * (sM / (sL * sL)),
+              stretch: 5000 * (sM / (sT * sT)), shear: 2500 * (sM / (sT * sT)), bend: 1e-5 * (sM * sL * sL / (sT * sT)),
+              material: "linen", damping: 0,
+              rest: sheetRest,
+              fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
+            }],
+          }),
+          pieces: { body: 0, interval: span, holder: -1, place: flat("place", [0, 3 * sL, 0]), attitude: flat("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+        }],
+        start: [{ part: { body: 0, link: null, loose: 0 }, places: sheetWorld, speeds: new Float64Array(12), rest: null, memory: new Float64Array(0) }],
+      });
+      const sheetEnd = sheetRes.loose[0]?.[0]?.places.slice(-3);
+      assert.ok(sheetEnd);
+
+      // 4. Strand tethering a free rigid body to a world anchor.
+      const strandRes = simulate({
+        interval: span,
+        gravity,
+        tolerance: tol,
+        bodies: [{
+          body: 0, loose: [], pieces: null, shape: [],
+          rig: rig({ links: [{ id: "root", mass: { mass: sM, centre: zero, moments: { x: iVal, y: iVal, z: iVal }, products: zero }, solids: [] }], materials: [] }),
+        }],
+        led: [{ body: 9, link: 0, solid: null, material: null, move: { place: flat("place", [0, 0, 0]), attitude: flat("attitude", [0, 0, 0, 1]) } }],
+        strands: [{
+          statement: 3, during: span,
+          a: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+          b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+          over: [], length: flat("scalar", [1 * sL]), breaks: null,
+        }],
+        start: [{ part: { body: 0, link: null, loose: null }, places: Float64Array.of(1 * sL, 0, 0, 0, 0, 0, 1), speeds: new Float64Array(6), rest: null, memory: new Float64Array(0) }],
+      });
+      const strandPlace = strandRes.pieces[0]?.place;
+      assert.ok(strandPlace);
+      const sLast: number = strandPlace.times.length - 2;
+      const sDt: number = span.end - (strandPlace.times[sLast] ?? 0);
+      const [sx0 = 0, sx1 = 0, sx2 = 0, sx3 = 0] = strandPlace.coefficients.subarray(4 * (3 * sLast), 4 * (3 * sLast) + 4);
+      const [sy0 = 0, sy1 = 0, sy2 = 0, sy3 = 0] = strandPlace.coefficients.subarray(4 * (3 * sLast + 1), 4 * (3 * sLast + 1) + 4);
+      return {
+        rigidY: rigidY / sL,
+        cordY: (cordEnd[1] ?? NaN) / sL,
+        sheetY: (sheetEnd[1] ?? NaN) / sL,
+        strandX: (sx0 + sDt * (sx1 + sDt * (sx2 + sDt * sx3))) / sL,
+        strandY: (sy0 + sDt * (sy1 + sDt * (sy2 + sDt * sy3))) / sL,
+      };
+    };
+
+    const base = run(1, 1, 1);
+    const scaled = run(2, 5, 2);
+    assert.ok(Math.abs(scaled.rigidY - base.rigidY) < 1e-3, `rigidY ${scaled.rigidY} vs ${base.rigidY}`);
+    assert.ok(Math.abs(scaled.cordY - base.cordY) < 2e-2, `cordY ${scaled.cordY} vs ${base.cordY}`);
+    assert.ok(Math.abs(scaled.sheetY - base.sheetY) < 2e-2, `sheetY ${scaled.sheetY} vs ${base.sheetY}`);
+    assert.ok(Math.abs(scaled.strandX - base.strandX) < 5e-2, `strandX ${scaled.strandX} vs ${base.strandX}`);
+    assert.ok(Math.abs(scaled.strandY - base.strandY) < 5e-2, `strandY ${scaled.strandY} vs ${base.strandY}`);
+  });
 });

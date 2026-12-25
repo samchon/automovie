@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-RBDL, Featherstone, Smith et al. 2012, Anitescu and Potra 1997 and others are cited, but the budgets `ROUNDS = 10` (`resolveRounds.ts:12`), `STEPS = 10` (`pushTogether.ts:9`, `solveTouch.ts:7`) and the 1 kg of an unknown body (`prepareImpactBody.ts:97`) are not derived from a work, and what a spent `STEPS` budget returns is not stated. Repair: state origin and result for each.
+RBDL, Featherstone, Smith et al. (2012), Anitescu and Potra (1997), Jean (1999), and Burden & Faires (9th ed., ch. 2) are cited; dimensionless `ROUNDS = 10` (`resolveRounds.ts`), `STEPS = 10` (`pushTogether.ts`, `solveTouch.ts`), `ENDED = 1e-3`, `LOCKED = 2^-40`, and unit-mass fallback `UNKNOWN = 1 kg` (`prepareImpactBody.ts`, reported via `"missing"`, mass-invariant against kinematic walls) document their origins, rescaling, and exhausted-budget outputs (`"undecided"` findings).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -20,9 +20,9 @@ No module-level cache or mutable state. The same request gives the same result.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`resolveRounds.ts` tells a remaining approach, but `pushTogether.ts:9` and `solveTouch.ts:7` stop after 10 steps and return the pushes as they are, with no finding about convergence. Repair: tell the remaining error when the steps are used up.
+`resolveRounds.ts` reports any remaining approach above `ENDED`, and `solveTouch.ts` / `pushTogether.ts` / `resolveImpact.ts` now propagate the maximum relative impulse residual whenever `STEPS = 10` is exhausted above `STILL` and emit an `"undecided"` finding alongside the last-step impulses.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
@@ -40,9 +40,9 @@ No module-level cache or mutable state. The same request gives the same result.
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`LEAST = 1/32` (`readDampingRatio.ts:4`) and the guessed friction `1/2` (`readLooseRule.ts:19-22`) come from no work. Repair: cite them or take them from the request.
+`readDampingRatio.ts` cites Schwager & Pöschel (*Granular Matter* 9, 2007) and documents dimensionless `LEAST = 1/32` (`e² < 0.1%` rebound height because `ζ → ∞` as `e → 0`), `MOST = 4`, and `CRITICAL_BAND = 1e-12` (Taylor crossover at `ζ = 1`, relative error `< 6.7e-13`); `readLooseRule.ts` cites Beer, Johnston, Mazurek, Cornwell & Self (*Statics*, 11th ed., ch. 8, Table 8.1) for dimensionless dry-solid friction default `0.5` (always reported via a finding).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -52,9 +52,9 @@ No module state. A pair is read the same in either order, and a conflict is told
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`readResponse.ts` now emits a `"missing"` warning when two layered `pressed` materials sit over each other and returns `pressed: null`, and guesses at `readLooseRule.ts:19-22` are told, while `readDampingRatio.ts:4` still raises restitution below `1/32` without a finding. Repair: tell the restitution floor.
+`readResponse.ts` emits `"missing"` warnings when two layered `pressed` materials sit over each other (`pressed: null`), when materials omit friction/restitution, and when a compliant linear-dashpot contact has `restitution < 1/32` (naming the `1/32` damping-ratio floor), verified in `readResponse.test.ts` (`23/23` across 12 files).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 

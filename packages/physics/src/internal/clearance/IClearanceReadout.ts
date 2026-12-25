@@ -10,4 +10,6 @@ export interface IClearanceReadout {
   readonly normal: IAutoMovieVector3;
   readonly pointA: IAutoMovieVector3;
   readonly pointB: IAutoMovieVector3;
+  /** Whether a surface-distance bracket or refinement cap ended with `near < far`. */
+  exhausted?: boolean;
 }

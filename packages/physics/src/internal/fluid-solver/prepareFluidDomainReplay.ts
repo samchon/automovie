@@ -33,6 +33,13 @@ interface IBakedFluidStep {
  * from there on, and the state tells by its own `step` which one it is. A step below
  * zero gives the authored state, and one between two steps the earlier of them.
  *
+ * Storage uses a unit-invariant byte budget (`STEP_HISTORY_BYTES`, 64 MiB):
+ * when `(maxSteps + 1) * stateBytes <= STEP_HISTORY_BYTES`, every step is
+ * pre-baked for O(1) lookup; beyond that byte budget, replay transparently
+ * falls back to checkpointed `prepareStepStore`, returning the bit-identical
+ * `IAutoMovieFluidState` for every reachable step `0..last`, independent of
+ * length, mass, or time units.
+ *
  * When no custom checkpoint history budget or stride is requested and the full
  * trajectory fits inside the default history byte budget, all reachable steps
  * are pre-baked during preparation so playback performs no PDE stepping.

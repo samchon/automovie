@@ -20,9 +20,9 @@ The workspaces are reset for each pair and cached per call only. The module-leve
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`src/internal/clearance/readClearances.ts` now refuses non-finite `places` and `NaN`/negative `near` distances with named findings (returning `null` readings for affected links), `readSurfaceDistance.ts` brackets thin through-cuts down to `edge`, and inexact bounds are marked with `exact: false`, but exhausted refinement still ends without a finding. Repair: tell a spent refinement budget.
+`src/internal/clearance/readClearances.ts` refuses non-finite `places` and `NaN`/negative `near` distances with named findings (returning `null` readings for affected links), `readSurfaceDistance.ts` brackets thin through-cuts down to `edge` and sets `out.exhausted = true` when any bracket, refinement, or `moveOut` budget ends with `near < far`, and `readClearances.ts` emits a `"undecided"` warning alongside `exact: false` whenever refinement exhausts its budget.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 

@@ -3,10 +3,19 @@ import type { IImpactContact } from "./IImpactContact";
 import { STILL } from "./STILL";
 import { solveDiskFriction } from "./solveDiskFriction";
 
-/** Greatest number of steps for the push of a touch that slides. */
+/**
+ * Dimensionless Newton/bisection iteration cap (`10`, Burden & Faires,
+ * *Numerical Analysis*, 9th ed., ch. 2) for a single sliding contact's normal
+ * impulse root. If exhausted before `|Δp| <= STILL * p`, returns the last
+ * iterate and records the relative residual in `residual` when provided.
+ * Invariant under length, mass, and time unit rescaling.
+ */
 const STEPS: number = 10;
 
-/** Part of the mobility along the normal below which sticking leaves none. */
+/**
+ * Dimensionless mobility ratio floor (`2^-40`) below which tangential sticking
+ * leaves negligible normal mobility. Invariant under unit rescaling.
+ */
 const LOCKED: number = 1 / 1_099_511_627_776;
 
 /**
@@ -27,6 +36,7 @@ export function solveTouch(
   speeds: readonly [number, number, number],
   aim: number,
   fixed: number | null,
+  residual?: { max: number },
 ): [number, number, number] {
   const lack: number = speeds[0] - aim;
   if (fixed === null && lack >= 0) return [0, 0, 0];
@@ -103,8 +113,15 @@ export function solveTouch(
     if (!(next > low &&
       next < high))
       next = high === Infinity ? 2 * push : (low + high) / 2;
-    const settled: boolean = Math.abs(next - push) <= STILL * push;
+    const stepDiff: number = Math.abs(next - push);
+    const settled: boolean = stepDiff <= STILL * push;
     push = next;
-    if (settled || step === STEPS) return write(push, rub(push).push);
+    if (settled || step === STEPS) {
+      if (!settled && residual) {
+        const rel: number = push > 0 ? stepDiff / push : stepDiff;
+        if (rel > residual.max) residual.max = rel;
+      }
+      return write(push, rub(push).push);
+    }
   }
 }

@@ -7,16 +7,34 @@ import type { IForceFit } from "./IForceFit";
 import { findCrossing } from "./findCrossing";
 import { findTurn } from "./findTurn";
 
-/** Seconds between two readings for a rate: about the cube root of rounding. */
+/**
+ * Finite-difference derivative offset (`1/8192 s ≈ 1.22e-4 s`), near the
+ * binary64 optimal step `ε_mach^(1/3) ≈ 6e-6` for second-order three-point
+ * one-sided differences (Burden & Faires, *Numerical Analysis*, 9th ed., ch. 4.1).
+ * Fixed film-second offset; scales only inside the caller's span when clamped.
+ */
 const STEP: number = 1 / 8192;
 
-/** Minimum span floor for sign-crossing isolation, seconds. */
+/**
+ * Fixed film-second span floor (`1/4096 s`) for sign-crossing isolation so
+ * degenerate tangent zeros terminate deterministically; any unmet error is
+ * returned in `IForceFit.miss` and reported by `measureInfluence`.
+ */
 const SIGN_SHORTEST: number = 1 / 4096;
 
-/** Maximum sign-crossing splits inside one initial knot span. */
+/**
+ * Dimensionless cap (`64`) on sign-crossing splits inside one initial knot
+ * span; if exhausted, remaining crossings are refined under `MAX_DEPTH` and any
+ * residual above tolerance is returned in `IForceFit.miss`.
+ */
 const MAX_SIGN_SPLITS: number = 64;
 
-/** Maximum adaptive subdivision depth per smooth span (bounds discontinuities without frame-rate coupling). */
+/**
+ * Dimensionless adaptive binary subdivision depth cap (`10`, up to `2^10 = 1024`
+ * Hermite pieces per span, Burden & Faires, 9th ed., ch. 3.4). When exhausted
+ * before error falls below tolerance, the best cubic piece is kept and the
+ * worst miss is returned in `IForceFit.miss` for finding emission.
+ */
 const MAX_DEPTH: number = 10;
 
 /**

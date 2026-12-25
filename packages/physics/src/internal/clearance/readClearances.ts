@@ -152,21 +152,34 @@ export function readClearances({
     [...solids.values()].flat(),
   );
   const ball: IClearanceReadout = createClearanceReadout();
-  if (errors.length > 0)
-    return { success: false, value: pairs.map((
+  const warnings: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+  if (errors.length > 0) {
+    const value: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[] = pairs.map((
+      pair,
+      number,
+    ) => (lost.has(number) ? null : read(pair, number)));
+    return warnings.length === 0
+      ? { success: false, value, errors }
+      : { success: false, value, errors, warnings };
+  }
+  const value: readonly AutoMoviePhysicsClearanceReading.IReading[] = pairs.map((
     pair,
     number,
-  ) => (lost.has(number) ? null : read(pair))), errors };
-  return { success: true, value: pairs.map(read) };
+  ) => read(pair, number));
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 
   function read(
     { type, a, b, gap }: AutoMoviePhysicsClearanceReading.IProps["pairs"][number],
+    number: number,
   ): AutoMoviePhysicsClearanceReading.IReading {
     const safeNear: number | undefined = nearInvalid ? undefined : near;
     const within: number = safeNear === undefined ? Infinity : gap + safeNear;
     // Reset call-local ball scratch before each pair so no prior witness can leak.
     ball.near = Infinity;
     ball.far = Infinity;
+    ball.exhausted = false;
     ball.pointA.x = 0;
     ball.pointA.y = 0;
     ball.pointA.z = 0;
@@ -197,10 +210,23 @@ export function readClearances({
       pointA.y) * normal.y +
       (pointB.z -
       pointA.z) * normal.z;
+    const exact: boolean = best.far - best.near <= spreads.get(a)! + spreads.get(b)! + 4 * Number.EPSILON * Math.abs(best.near);
+    if (best.exhausted && !exact)
+      warnings.push({
+        ...clearanceFinding(producer, {
+          kind: "undecided",
+          segments: ["pairs", number],
+          value: best.far - best.near,
+          expected: "Surface clearance refinement converged within the touch band",
+          reason: `Pair ${number} exhausted its surface-distance refinement budget with an uncertainty gap of ${(best.far - best.near).toPrecision(4)} m.`,
+          fix: "Subdivide the intersecting mesh faces or query with an explicit tolerance.",
+        }),
+        severity: "warning",
+      });
     return {
       distance: apart,
       // Adding a spread and taking it away again may round.
-      exact: best.far - best.near <= spreads.get(a)! + spreads.get(b)! + 4 * Number.EPSILON * Math.abs(best.near),
+      exact,
       pointA: { ...pointA },
       pointB: { ...pointB },
       normal: { ...normal },

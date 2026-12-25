@@ -10,8 +10,10 @@ import { checkedWavePhase } from "./checkedWavePhase";
 /**
  * Bind admitted waves into the Eulerian, Lagrangian and ground readers.
  *
- * The inverse finds a rest coordinate within `PLACE` metres and the phase of
- * the highest wavenumber within `PHASE` radians, scaled by the Jacobian's lower eigenvalue bound `1 - steepness`.
+ * The inverse finds a rest coordinate within `PLACE_RATIO * seaScale` and the
+ * phase of the highest wavenumber within `PHASE` radians, scaled by the
+ * Jacobian's lower eigenvalue bound `1 - steepness`. All tolerances scale
+ * linearly with the sea's length scale `seaScale`.
  */
 export function prepareWaveSum(
   level: number,
@@ -50,8 +52,17 @@ export function prepareWaveSum(
   }
   // Tessendorf, eqs. 29–30. A rest-position error d changes each phase
   // by at most |k| d, which can move the normal even for sub-millimetre d.
+  // Scale position and height tolerances with the sea's vertical crest height
+  // (`crest`, always > 0 for admitted waves) so all tolerances rescale linearly
+  // with length units without being inflated by flat ultra-long wavelengths.
   const least: number = 1 - steepness;
-  const tolerance: number = least * Math.min(PLACE, PHASE / maximumWavenumber);
+  const seaScale: number = crest > 0
+    ? crest
+    : maximumWavenumber > 0
+      ? 1 / maximumWavenumber
+      : 1;
+  const tolerance: number = least *
+    Math.min(PLACE_RATIO * seaScale, PHASE / maximumWavenumber);
   // A rest-coordinate error d moves height by at most slope*d. The unit
   // normal changes by at most k*(slope + steepness)*d / least, from the
   // changes to the vertical gradient and the horizontal Jacobian.
@@ -61,8 +72,8 @@ export function prepareWaveSum(
   );
   const target: number = Math.min(
     tolerance,
-    (least * SURFACE) / slope,
-    (least * least * SURFACE) / (slope + steepness) / maximumWavenumber,
+    (least * (SURFACE_RATIO * seaScale)) / slope,
+    (least * least * SURFACE_RATIO) / (slope + steepness) / maximumWavenumber,
   );
   const displaced: readonly number[] = waves.flatMap((wave, i) =>
     wave.shiftX === 0 && wave.shiftZ === 0 ? [] : [i],
@@ -167,12 +178,6 @@ export function prepareWaveSum(
             }
           }
         }
-      }
-      // At extreme scales the next coordinate may not be representable.
-      // The film-resolution bound still applies to the last accepted iterate.
-      if (residual <= tolerance) {
-        horizontal(offset, phases);
-        return offset;
       }
       break;
     }
@@ -430,12 +435,23 @@ export function prepareWaveSum(
   };
 }
 
-/** Metres that a rest coordinate may miss. */
-const PLACE: number = 0.001;
+/**
+ * Dimensionless rest-coordinate tolerance ratio (`1e-3`) multiplied by the
+ * sea's characteristic crest height `seaScale = crest`, rescaling linearly
+ * with length units.
+ */
+const PLACE_RATIO: number = 1e-3;
 
-/** Radians that the phase of the shortest wave may miss: half a degree. */
+/**
+ * Dimensionless phase tolerance (`π / 360` rad = 0.5°) for the shortest wave,
+ * rescaling the coordinate bound as `PHASE / k_max` linearly with length units.
+ */
 const PHASE: number = Math.PI / 360;
 
-/** Half the staged surface budget of 1e-4 metres and 1e-4 in unit normal,
- * leaving the other half for writing the mesh in single precision. */
-const SURFACE: number = 0.00005;
+/**
+ * Dimensionless half of the `1e-4` binary32-staged surface error budget
+ * (leaving the other half for single-precision mesh export): height error is
+ * bounded by `SURFACE_RATIO * seaScale` and unit-normal error by `SURFACE_RATIO`.
+ * Rescales linearly in height and invariantly in unit normal under length-unit changes.
+ */
+const SURFACE_RATIO: number = 5e-5;

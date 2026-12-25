@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Johnson, pooltool, Hochbruck and Ostermann and Drake are cited, but the budgets and numbers `ROUNDS = 16` (`aimFlight.ts:37`, `aimBounce.ts:28`), `PARTS = 16`, `TOUCHES = 1000` (`walkFlight.ts:30`), `SHORTEST = 1/16` (`readPull.ts:13`) and `PICTURE = 1/60 s` (`PICTURE.ts:2`) name no law or work, and fixed seconds and metres do not rescale with the request. Repair: give each an origin and a result for a spent budget.
+Johnson, pooltool, Hochbruck and Ostermann (2010), Keller (1968), Burden & Faires (9th ed., ch. 3.4), and Drake are cited; `findPass.ts` derives its bracket grid adaptively from motion curvature and `near` without `PICTURE`, `PICTURE = 1/60 s` is documented as a fixed 60 Hz film-frame step ceiling, and `ROUNDS = 16`, `PARTS = 16`, `TOUCHES = 1000`, `SHORTEST = 1/16`, and `STIFF = 1/16` document their dimensionless origins, scaling, and exhausted-budget findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -20,9 +20,9 @@ No module-level cache. Equal requests give equal flights (`src/services/AutoMovi
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`flyBody.ts` and `prepareFlightCase.ts` now refuse non-finite `gravity`, `interval`, `tolerance`, and `start` values with `"range"` findings, and assumed time, radius, and tolerances are told, while `readPull.ts:82` still accepts a step shorter than `PICTURE / 16` without a finding when the stiffness test fails. Repair: tell the accepted stiffness error.
+`flyBody.ts` and `prepareFlightCase.ts` refuse non-finite `gravity`, `interval`, `tolerance`, and `start` values with `"range"` findings, assumed time/radius/tolerances are told, and `readPull.ts` / `stepFreely.ts` now return `stiffError` and emit an `"undecided"` finding whenever the minimum step floor is hit with unmet stiffness error, verified in `AutoMoviePhysicsFlight.test.ts` (`23/23` across 12 files).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 

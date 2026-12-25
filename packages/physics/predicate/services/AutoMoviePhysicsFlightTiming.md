@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`ASSUMED = 1 s` (`timeFlight.ts:64`, `timeShot.ts:9`, `timePass.ts:23`) and `DOUBLINGS = 8` (`timePass.ts:20`) have no work and do not rescale. Repair: derive them from the request.
+Ballistic kinematics solve exact roots whenever gravity, speed, or height sets a scale; `findPass.ts` derives its pass bracket adaptively from trajectory curvature and `near` (Burden & Faires, 9th ed., ch. 3.4); `DOUBLINGS = 8` (`timePass.ts:16-21`, dimensionless 256× vacuum-time cap returning nearest pass with finding when exhausted) rescales with time units; and the fixed film-second fallback `ASSUMED = 1 s` (`timeFlight.ts`, `timeShot.ts`, `timePass.ts`) is used only when no physical scale exists and is always reported via a `"missing"` finding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

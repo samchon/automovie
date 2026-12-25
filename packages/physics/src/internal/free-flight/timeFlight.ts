@@ -60,5 +60,9 @@ export function timeFlight(
   return answerWith({ least: 0, most: Infinity, prefers }, report.findings);
 }
 
-/** Seconds of a flight of which nothing tells how long it lasts. A guess, which the finding names. */
+/**
+ * Fixed film-second fallback (`1 s`) used only when no place, end second, or
+ * height+gravity sets a physical time scale; always reported via a `"missing"`
+ * finding in `report.tell`.
+ */
 const ASSUMED: number = 1;

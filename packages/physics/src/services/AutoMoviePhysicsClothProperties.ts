@@ -1,12 +1,34 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import type { AutoMoviePhysicsGarmentSheet } from "../garment/AutoMoviePhysicsGarmentSheet";
 import { clothBendingLength } from "../internal/cloth-properties/clothBendingLength";
 import { clothFlexuralRigidity } from "../internal/cloth-properties/clothFlexuralRigidity";
 import { prepareClothProperties } from "../internal/cloth-properties/prepareClothProperties";
 
-/** Resolve general sheet cloth thickness and flexural rigidity from explicit material properties. */
+/** Resolve general flexible sheet thickness and flexural rigidity from explicit material properties. */
 export namespace AutoMoviePhysicsClothProperties {
+  /** Resolved mechanical properties of a flexible thin sheet. */
+  export interface ISheet {
+    /** Material identifier. */
+    readonly id: string;
+
+    /** Full thickness, m. */
+    readonly thickness: number;
+
+    /** Extensional stiffness along the primary material axis, N/m, or `null` for inextensible. */
+    readonly warp: number | null;
+
+    /** Extensional stiffness along the orthogonal material axis, N/m, or `null` for inextensible. */
+    readonly weft: number | null;
+
+    /** In-plane shear stiffness, N/m, or `null` for unshearable. */
+    readonly shear: number | null;
+
+    /** Flexural rigidity per unit width, N·m. */
+    readonly bending: number;
+
+    /** Kelvin-Voigt retardation time, s. Absent, omitted. */
+    readonly damping?: number;
+  }
   /** Explicit inputs for Peirce's flexural rigidity law `B = density * gravity * bendingLength^3`. */
   export interface IRigidityProps {
     /**
@@ -158,18 +180,16 @@ export namespace AutoMoviePhysicsClothProperties {
   }
 
   /**
-   * Resolve a sheet cloth record from explicit material properties, reporting
-   * named `missing` findings when required thickness or bending inputs are
-   * omitted and `range` findings for any out-of-range explicit values.
-   * Optional `warp`, `weft`, and `shear` default to `null` (inextensible /
-   * unshearable) and optional `damping` is omitted when unstated.
+   * Resolve a flexible sheet material record from explicit physical properties,
+   * reporting named `missing` findings when required thickness or bending
+   * inputs are omitted and `range` findings for any out-of-range explicit
+   * values. Optional `warp`, `weft`, and `shear` default to `null`
+   * (inextensible / unshearable) and optional `damping` is omitted when
+   * unstated.
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieStagingResult<
-    AutoMoviePhysicsGarmentSheet.ICloth,
-    AutoMoviePhysicsGarmentSheet.ICloth
-  > {
+  ): IAutoMovieStagingResult<ISheet, ISheet> {
     return prepareClothProperties(props);
   }
 }

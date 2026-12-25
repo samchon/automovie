@@ -5,7 +5,11 @@ import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlig
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { IFlightTime } from "./IFlightTime";
 
-/** Seconds of a flight that nothing pulls and whose speed nobody stated. A guess, which the finding names. */
+/**
+ * Fixed film-second fallback (`1 s`) used only when neither gravity nor an
+ * initial speed sets a physical time scale; always reported via a `"missing"`
+ * finding in `report.tell`.
+ */
 const ASSUMED: number = 1;
 
 /**

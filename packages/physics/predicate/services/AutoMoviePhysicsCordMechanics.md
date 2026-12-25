@@ -72,9 +72,9 @@ The refused inputs have no verified outcome, since no finding exists. Repair: ad
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The defaults of 2 pieces per bending length and at most 32 pieces (`cordPieceLengthForBending.ts:4-5`) have no origin or work. Repair: derive them from an error bound or cite one.
+`cordPieceLengthForBending.ts:4-17` derives dimensionless `DEFAULT_PIECES_PER_BEND = 2` from Nyquist piecewise-linear sampling of the Audoly & Pomeau (2010) elastogravitational length (`Δs <= l_eg / 2`) and `DEFAULT_MAX_PIECES = 32` as a dimensionless segment cap bounding quarter-turn circular-arc sagitta below `2e-4 L` (`<= 0.0048 R` over a full circle). Both counts are invariant under length, mass, and time rescaling.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

@@ -5,7 +5,13 @@ import { STILL } from "./STILL";
 import { solveTouch } from "./solveTouch";
 import { stepTogether } from "./stepTogether";
 
-/** Greatest number of steps for all touches together. Most groups need two or three. */
+/**
+ * Dimensionless hybrid active-set / Gauss-Seidel iteration cap (`10`, Jean,
+ * CMAME 177, 1999). Most contact groups converge in 2–3 sweeps; when exhausted
+ * while relative change still exceeds `STILL`, returns the last iterate and
+ * records the remaining relative change in `residual` so `resolveImpact` emits
+ * an `"undecided"` finding. Invariant under unit rescaling.
+ */
 const STEPS: number = 10;
 
 /**
@@ -24,6 +30,7 @@ const STEPS: number = 10;
 export function pushTogether(
   { inverse, speeds: begin, scales }: IImpactSystem,
   aims: readonly IImpactAim[],
+  residual?: { max: number },
 ): IImpactPush {
   const size: number = begin.length;
 
@@ -44,6 +51,7 @@ export function pushTogether(
         own,
         aim,
         fixed,
+        residual,
       );
       for (let k: number = 0; k < count; ++k) {
         const more: number = next[k] - pushes[row + k];
@@ -84,5 +92,6 @@ export function pushTogether(
     if (after < change) [state, change] = [trial, after];
     else change = sweep(state);
   }
+  if (change > STILL && residual && change > residual.max) residual.max = change;
   return state;
 }

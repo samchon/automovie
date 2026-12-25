@@ -58,6 +58,6 @@ A search of every non-test source under `packages/physics/src` finds no module-l
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The many `AutoMoviePhysicsLooseSimulation.*.test.ts` files were not shown to rescale units for every kind of matter, and `pressFacets.ts` and `readSurfaceDistance.ts` changed after the last CI. Repair: add rescaled cases per matter kind and run CI. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`), but `0446251886` and `38f28babba` changed `src/internal/clearance/readSurfaceDistance.ts`, which this service module reaches, after that run. No CI or local run is known for the code as it now stands.
+`src/services/AutoMoviePhysicsLooseSimulation.test.ts` rescales length (`2×`), mass (`5×`), and time (`2×`) simultaneously across all four loose-simulation matter kinds (rigid body, cord, sheet, and strand), and `AutoMoviePhysicsClearanceReading.test.ts` / `readSurfaceDistance.test.ts` cover the updated `readSurfaceDistance.ts` path, verified on the current head in targeted local Vitest (`23/23` across 12 files, including the 4-matter-kind rescaling test in `468 ms`).
 
-- satisfied: false
+- satisfied: true

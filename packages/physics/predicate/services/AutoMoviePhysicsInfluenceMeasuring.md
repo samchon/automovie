@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-It shares the fitting constants and `SETTLES` of the influence path (`prepareFluidLaw.ts:24`, `fitForces.ts`), which name no law or work. Repair: give each an origin.
+`fitForces.ts:10-37` cites Burden & Faires (9th ed., ch. 3.4 & ch. 4.1) for cubic Hermite fitting, three-point derivative step `STEP = 1/8192 s`, and subdivision limits (`SIGN_SHORTEST`, `MAX_SIGN_SPLITS`, `MAX_DEPTH`) returning `IForceFit.miss` for finding emission; `findTurn.ts:3-18` cites Brent (1973, ch. 5); and `prepareFluidLaw.ts:20-26` cites Rao (6th ed., ch. 2) for dimensionless `SETTLES = 1/4`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

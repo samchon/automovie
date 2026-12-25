@@ -1,6 +1,5 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import type { AutoMoviePhysicsGarmentSheet } from "../../garment/AutoMoviePhysicsGarmentSheet";
 import type { AutoMoviePhysicsClothProperties } from "../../services/AutoMoviePhysicsClothProperties";
 import { answerWith } from "../findings/answerWith";
 import { createFindingReport } from "../findings/createFindingReport";
@@ -26,8 +25,8 @@ import { clothFlexuralRigidity } from "./clothFlexuralRigidity";
 export function prepareClothProperties(
   props: AutoMoviePhysicsClothProperties.IProps,
 ): IAutoMovieStagingResult<
-  AutoMoviePhysicsGarmentSheet.ICloth,
-  AutoMoviePhysicsGarmentSheet.ICloth
+  AutoMoviePhysicsClothProperties.ISheet,
+  AutoMoviePhysicsClothProperties.ISheet
 > {
   const report: IFindingReport = createFindingReport(
     "AutoMoviePhysicsClothProperties.prepare",
@@ -54,7 +53,7 @@ export function prepareClothProperties(
   const shear: number | null = resolveStretch(id, "shear", props.shear, report);
   const damping: number | undefined = resolveDamping(id, props.damping, report);
 
-  const cloth: AutoMoviePhysicsGarmentSheet.ICloth = {
+  const sheet: AutoMoviePhysicsClothProperties.ISheet = {
     id,
     thickness,
     warp,
@@ -63,7 +62,7 @@ export function prepareClothProperties(
     bending,
     ...(damping === undefined ? {} : { damping }),
   };
-  return answerWith(cloth, report.findings);
+  return answerWith(sheet, report.findings);
 }
 
 function resolveThickness(

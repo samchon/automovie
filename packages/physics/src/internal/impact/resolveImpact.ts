@@ -27,6 +27,7 @@ import { pushImpactRow } from "./pushImpactRow";
 import { readImpactAfter } from "./readImpactAfter";
 import { readImpactTouch } from "./readImpactTouch";
 import { resolveRounds } from "./resolveRounds";
+import { STILL } from "./STILL";
 import { spanTouch } from "./spanTouch";
 import { tellImpact } from "./tellImpact";
 import { writeImpactRows } from "./writeImpactRows";
@@ -142,14 +143,21 @@ export function resolveImpact(
     const group: readonly IImpactContact[] = contacts.filter(({ row }) =>
       rows[row].some(({ body }) => prepared[body] && labels[body] === label),
     );
+    const residual: { max: number } = { max: 0 };
     const rest: number = group.length
-      ? resolveRounds(system, group, amounts)
+      ? resolveRounds(system, group, amounts, residual)
       : 0;
     if (rest > 0)
       told.push(tellImpact(
         "undecided", rest, "Touches that part, or stay together",
         `The touches of the bodies around body ${label} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last step. They go on with the speeds of that step.`,
         "Give one of the bodies between them no rebound, or join those that move as one.",
+      ));
+    else if (residual.max > STILL)
+      told.push(tellImpact(
+        "undecided", residual.max, "Contact pushes converged within solver tolerance",
+        `The coupled contact solve around body ${label} reached its step cap with relative impulse change ${residual.max.toPrecision(4)} still above ${STILL}. The impulses of the last step are returned.`,
+        "Reduce simultaneous friction coupling or relax redundant constraints.",
       ));
   }
   for (const [held, push] of given.entries()) {

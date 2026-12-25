@@ -2,16 +2,31 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geome
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IFlightPass } from "./IFlightPass";
-import { PICTURE } from "./PICTURE";
 
-/** Steps from the line between two pictures to the nearest second. */
+/** Newton refinement steps from the secant minimum of a span to the nearest second. */
 const STEPS: number = 2;
+
+/**
+ * Dimensionless initial partition count (`16`) over `[from, to]`, independent of
+ * frame rate so the bracket grid rescales identically under time-unit changes.
+ */
+const INITIAL_PARTS: number = 16;
+
+/**
+ * Dimensionless maximum binary refinement depth (`12`, up to `2^12 = 4096`
+ * sub-intervals per initial span) when subdividing spans whose cubic-Hermite
+ * chord deviation exceeds `near`.
+ */
+const MAX_DEPTH: number = 12;
 
 /**
  * Find where a moving place is nearest to a wanted one.
  *
- * Both are read at each picture. Between two of them the nearest second is that of the straight line, and is
- * then corrected by the speed there.
+ * The interval `[from, to]` is split at any interior knots of `wanted` and at
+ * least `INITIAL_PARTS` uniform spans, then adaptively bisected wherever the
+ * cubic-Hermite midpoint deviation from the straight chord exceeds `near`
+ * (Burden & Faires, *Numerical Analysis*, 9th ed., ch. 3.4). On each leaf span,
+ * the secant minimum is refined by `STEPS` velocity-projection steps.
  *
  * @param read Write place and speed of what moves, six numbers.
  * @param near Metres that count as met.
@@ -44,39 +59,77 @@ export function findPass(
       speed: [own[3] - pace[0], own[4] - pace[1], own[5] - pace[2]],
     };
   };
-  const count: number = Math.max(1, Math.ceil((to - from) / PICTURE));
   let before: IPassing = measure(from);
   let nearest: IPassing = before;
   let first: IPassing | null = null;
   let [away, open]: [boolean, boolean] = [before.distance > near, true];
-  for (let step: number = 1; step <= count && to > from; ++step) {
-    const next: IPassing = measure(
-      step === count ? to : from + ((to - from) * step) / count,
-    );
-    const way: readonly number[] = next.offset.map(
-      (one, axis) => one - before.offset[axis],
+  if (!(to > from)) return { first, nearest };
+
+  const marks: number[] = [];
+  for (let i: number = 1; i <= INITIAL_PARTS; ++i)
+    marks.push(i === INITIAL_PARTS ? to : from + ((to - from) * i) / INITIAL_PARTS);
+  for (let i: number = 0; i < wanted.times.length; ++i) {
+    const t: number = wanted.times[i]!;
+    if (t > from && t < to) marks.push(t);
+  }
+  marks.sort((a, b) => a - b);
+
+  const inspectLeaf = (left: IPassing, right: IPassing): void => {
+    const way: readonly number[] = right.offset.map(
+      (one, axis) => one - left.offset[axis],
     );
     const square: number = dot(way, way);
     const clamp = (second: number): number => Math.min(
-      next.second,
-      Math.max(before.second, second),
+      right.second,
+      Math.max(left.second, second),
     );
-    let best: IPassing = before.distance <= next.distance ? before : next;
+    let best: IPassing = left.distance <= right.distance ? left : right;
     let second: number = square === 0
       ? best.second
-      : before.second - ((next.second - before.second) * dot(before.offset, way)) / square;
+      : left.second - ((right.second - left.second) * dot(left.offset, way)) / square;
     for (let round: number = 0; round <= STEPS; ++round) {
       const now: IPassing = measure(clamp(second));
       if (now.distance < best.distance) best = now;
-      const pace: number = dot(now.speed, now.speed);
-      if (pace === 0) break;
-      second = now.second - dot(now.offset, now.speed) / pace;
+      const paceSq: number = dot(now.speed, now.speed);
+      if (paceSq === 0) break;
+      second = now.second - dot(now.offset, now.speed) / paceSq;
     }
     if (best.distance < nearest.distance) nearest = best;
     if (open && away && best.distance <= near && (!first || best.distance < first.distance))
       first = best;
     else if (first) open = false;
-    away ||= next.distance > near;
+    away ||= right.distance > near;
+  };
+
+  const inspectSpan = (left: IPassing, right: IPassing, depth: number): void => {
+    const dt: number = right.second - left.second;
+    if (depth < MAX_DEPTH && dt > 0 && near > 0) {
+      // Cubic Hermite midpoint deviation from the straight chord plus velocity-turn sagitta.
+      let bendSq: number = 0;
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const chord: number = right.offset[axis]! - left.offset[axis]!;
+        const avgRate: number = 0.5 * (left.speed[axis]! + right.speed[axis]!) * dt;
+        const turn: number = 0.125 * (right.speed[axis]! - left.speed[axis]!) * dt;
+        const err: number = Math.abs(chord - avgRate) + Math.abs(turn);
+        bendSq += err * err;
+      }
+      if (bendSq > near * near) {
+        const midSecond: number = 0.5 * (left.second + right.second);
+        if (midSecond > left.second && midSecond < right.second) {
+          const mid: IPassing = measure(midSecond);
+          inspectSpan(left, mid, depth + 1);
+          inspectSpan(mid, right, depth + 1);
+          return;
+        }
+      }
+    }
+    inspectLeaf(left, right);
+  };
+
+  for (const mark of marks) {
+    if (mark <= before.second) continue;
+    const next: IPassing = measure(mark);
+    inspectSpan(before, next, 0);
     before = next;
   }
   return { first, nearest };

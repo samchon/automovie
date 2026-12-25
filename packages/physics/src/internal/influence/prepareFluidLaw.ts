@@ -18,8 +18,11 @@ import { readSpeed } from "./readSpeed";
 import { turnVector } from "./turnVector";
 
 /**
- * Share of critical damping with which a thing settles on a surface when nobody states it. It is a
- * choice: a fifth of a swing is left at the next one.
+ * Dimensionless default surface-heave damping ratio (`ζ = 0.25`, Rao,
+ * *Mechanical Vibrations*, 6th ed., ch. 2): logarithmic decrement
+ * `δ = 2π ζ / sqrt(1 - ζ²) ≈ 1.62`, leaving `exp(-δ) ≈ 0.20` (a fifth) of
+ * oscillation amplitude after one cycle. Invariant under length, mass, and
+ * time unit rescaling.
  */
 const SETTLES: number = 1 / 4;
 

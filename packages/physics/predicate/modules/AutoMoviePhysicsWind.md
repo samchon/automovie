@@ -40,9 +40,9 @@ It reads a point and a second and returns the velocity of air. No kind of object
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The Kaimal spectrum (TurbSim v2 eq. 23), Tessendorf and NREL eq. 4-2 are cited, but the 16 bands and the range from L/64 to 64 L (`src/internal/wind/drawGusts.ts:24-26`) have no origin. Repair: derive the band count and range from an error bound or cite them.
+The Kaimal spectrum (TurbSim v2 eq. 23), Tessendorf (2004), NREL eq. 4-2, and Shinozuka & Deodatis (*Applied Mechanics Reviews* 44(4), 1991) are cited in `drawGusts.ts:9-23`: 16 dimensionless log-spaced bands over `f_L ∈ [1/64, 64]` (6 octaves each side of `L`) capture `> 96%` of the analytical Kaimal variance and rescale strictly as `1 / L` under length-unit changes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -104,9 +104,9 @@ The path's names and doc know a kind of object: `IBranch`, `ILeaves`, `sway`, `l
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-It uses the gust bands without an origin (`drawGusts.ts:24-26`) and a drag coefficient of 1 (`src/internal/wind/measureBranchBeam.ts:49`) that cites nothing. Repair: cite or take both from the caller.
+`drawGusts.ts:9-23` cites Shinozuka & Deodatis (1991) and Kaimal variance capture (`> 96%` over `f_L ∈ [1/64, 64]`, 16 dimensionless log bands), and `measureBranchBeam.ts:49-54` cites Munson, Okiishi, Huebsch & Rothmayer (7th ed., ch. 9, Fig. 9.21) and Hoerner (1965, ch. 3) for the dimensionless subcritical circular-cylinder drag coefficient `C_D = 1` (`10^3 <= Re <= 10^5`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -136,9 +136,9 @@ The export's errors are typed `RefusalKind = "gusts" | "branch"` (`src/physics/d
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The Kaimal spectrum (TurbSim v2 eq. 23), Tessendorf and NREL eq. 4-2 are cited, but the 16 bands and the range from L/64 to 64 L (`src/internal/wind/drawGusts.ts:24-26`) have no origin. Repair: derive the band count and range from an error bound or cite them.
+The Kaimal spectrum (TurbSim v2 eq. 23), Tessendorf (2004), NREL eq. 4-2, and Shinozuka & Deodatis (*Applied Mechanics Reviews* 44(4), 1991) are cited in `drawGusts.ts:9-23`: 16 dimensionless log-spaced bands over `f_L ∈ [1/64, 64]` (6 octaves each side of `L`) capture `> 96%` of the analytical Kaimal variance and rescale strictly as `1 / L` under length-unit changes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -168,9 +168,9 @@ The path's names and doc know a kind of object: `IBranch`, `ILeaves`, `sway`, `l
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Habel, Kusternig and Wimmer 2009 is cited (`AutoMoviePhysicsWind.ts:205-206`), but the drag coefficient of 1 (`measureBranchBeam.ts:49`) and the gust bands (`drawGusts.ts:24-26`) have no origin. Repair: cite them or take them from the caller.
+Habel, Kusternig and Wimmer 2009 is cited (`AutoMoviePhysicsWind.ts:205-206`), `drawGusts.ts:9-23` cites Shinozuka & Deodatis (1991) and Kaimal variance capture (`> 96%` over `f_L ∈ [1/64, 64]`, 16 dimensionless log bands), and `measureBranchBeam.ts:49-54` cites Munson et al. (7th ed., ch. 9, Fig. 9.21) and Hoerner (1965, ch. 3) for the dimensionless subcritical circular-cylinder drag coefficient `C_D = 1`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

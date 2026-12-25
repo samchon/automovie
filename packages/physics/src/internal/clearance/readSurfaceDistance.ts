@@ -341,8 +341,10 @@ export function readSurfaceDistance(
       // are bracketed without stepping over the interior chord.
       let step: number = 2 * corners.reach;
       let bracketed: boolean = witnessed;
+      let bracketExhausted: boolean = false;
       if (!bracketed) {
-        for (let iter: number = 0; iter < 40 && step >= edge; ++iter) {
+        let iter: number = 0;
+        for (; iter < 40 && step >= edge; ++iter) {
           const outcome: "stop" | "miss" | "hit" = tryProbe(step);
           if (outcome === "stop") break;
           if (outcome === "hit") {
@@ -351,16 +353,22 @@ export function readSurfaceDistance(
           }
           step *= 0.5;
         }
+        if (!bracketed && iter === 40 && step >= edge) bracketExhausted = true;
       }
       // Phase 2: once an interior witness is bracketed, refine locally to the deepest point.
+      let refineExhausted: boolean = false;
       if (bracketed) {
         let refine: number = step;
-        for (let iter: number = 0; iter < 16 && refine >= edge; ++iter) {
+        let iter: number = 0;
+        for (; iter < 16 && refine >= edge; ++iter) {
           const outcome: "stop" | "miss" | "hit" = tryProbe(refine);
           if (outcome === "stop") break;
           if (outcome === "miss") refine *= 0.5;
         }
+        if (iter === 16 && refine >= edge) refineExhausted = true;
       }
+      if ((bracketExhausted || refineExhausted) && out.far - spread - out.near > edge)
+        out.exhausted = true;
     }
   }
   // The corners of B in the volume of A. A line or a triangle has none, with a radius no more than was read.
@@ -535,7 +543,10 @@ export function readSurfaceDistance(
         out.near = Math.min(depth, Math.max(out.near, free - shift));
         return;
       }
-      if (!(shift <= last)) return;
+      if (!(shift <= last)) {
+        if (depth - out.near > edge) out.exhausted = true;
+        return;
+      }
     }
   }
 }

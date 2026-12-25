@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-hpp-core is cited for the margin (`proveOverTime.ts:25`), but `LOOP_SHARE = 0.1` (`proveClearance.ts:275`) and `SLACK = 0.001 m` (`:23`) state no origin, and the fixed metre does not rescale. Repair: state where both come from.
+hpp-core is cited for the margin (`proveOverTime.ts:25`), `SLACK = 0.001 m` (`proveClearance.ts:23-27`) is the fixed-metre fallback from `dynamics/SKILL.md#contact-and-clearance` (Drake `MultibodyPlantConfig::penetration_allowance`, always reported via a `"range"` finding when substituted), `RESOLUTION = 2^-20` is a dimensionless domain-halving fallback (also reported via `"range"`), `LOOP_SHARE = 0.1` (`proveClearance.ts:289-294`) is a dimensionless 10% share of caller `slack` rescaling linearly with length, and exhausting `props.most` returns `type: "undecided"` with unproven `spans` and `reason`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
