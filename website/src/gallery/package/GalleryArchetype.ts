@@ -1,5 +1,6 @@
 import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type {
+  IAutoMovieAffordanceCoupling,
   IAutoMovieCompiledModel,
   IAutoMovieError,
   IAutoMovieModelBand,
@@ -145,10 +146,10 @@ export namespace GalleryArchetype {
         ),
 
         affordances: rest.affordances.map(
-          ({ id, kind, label }): IGalleryView.IAffordance => ({
-            id,
-            kind: label ?? kind ?? null,
-            color: `#${AutoMovieGeometryAffordanceMarks.color(kind).toString(16).padStart(6, "0")}`,
+          (place): IGalleryView.IAffordance => ({
+            id: place.id,
+            kind: place.kind === undefined ? null : place.label ?? place.kind,
+            color: `#${AutoMovieGeometryAffordanceMarks.color(place.kind).toString(16).padStart(6, "0")}`,
           }),
         ),
         joints: [...joints],
@@ -158,6 +159,14 @@ export namespace GalleryArchetype {
     return errors.length === 0
       ? { success: true, value, warnings }
       : { success: false, value, errors, warnings };
+  }
+
+  /** The names of the joints that set a follower, which are several where it adds up their travels. */
+  function leadersOf(follows: IAutoMovieAffordanceCoupling): string {
+    const ids: readonly string[] = follows.type === "sum"
+      ? follows.terms.flatMap(({ id, times }): string[] => (times === undefined ? [id] : [id, times]))
+      : [follows.id];
+    return [...new Set(ids)].join(", ");
   }
 
   /**
@@ -170,7 +179,7 @@ export namespace GalleryArchetype {
   function jointsOf(model: GalleryCatalogue.Model): IGalleryView.IJoint[] {
     const leaders: ReadonlyMap<string, string> = new Map(
       model.affordances.flatMap(({ id, follows }): [string, string][] =>
-        follows === undefined ? [] : [[id, follows.id]],
+        follows === undefined ? [] : [[id, leadersOf(follows)]],
       ),
     );
     return model.reader.joints.flatMap(

@@ -64,7 +64,7 @@ export namespace IGalleryView {
     /** How it moves, such as `hinge` or `ball`. */
     kind: string;
 
-    /** The joint that sets it; null for a joint the visitor moves. */
+    /** The joint that sets it, or several with a comma between them; null for a joint the visitor moves. */
     follows: string | null;
 
     /** The axes the visitor moves it about or along; empty for a follower. */
