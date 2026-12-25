@@ -50,4 +50,25 @@ describe("Staged case stage equality", (): void => {
     };
     assert.equal(runStagedCasesBucket.sameStage(omitted, explicitNested), false);
   });
+
+  test("distinguishes sparse array holes from dense undefined elements and declines extra/symbol/non-enumerable keys", (): void => {
+    const holey: unknown[] = new Array(1);
+    const denseUndefined: unknown[] = [undefined];
+    const withHole = { ...baseStage(), statements: holey } as unknown as IStagedCase.IStage;
+    const withDense = { ...baseStage(), statements: denseUndefined } as unknown as IStagedCase.IStage;
+    assert.equal(runStagedCasesBucket.sameStage(withHole, withDense), false);
+    assert.equal(runStagedCasesBucket.sameStage(withHole, { ...baseStage(), statements: new Array(1) } as unknown as IStagedCase.IStage), false);
+
+    const extraArray = Object.assign([], { tag: "extra" });
+    const withExtraArray = { ...baseStage(), statements: extraArray } as unknown as IStagedCase.IStage;
+    assert.equal(runStagedCasesBucket.sameStage({ ...baseStage(), statements: [] }, withExtraArray), false);
+
+    const hidden = { ...baseStage() };
+    Object.defineProperty(hidden, "secret", { value: 1, enumerable: false });
+    assert.equal(runStagedCasesBucket.sameStage(baseStage(), hidden), false);
+
+    const sym = Symbol("k");
+    const withSym = { ...baseStage(), [sym]: 1 } as IStagedCase.IStage;
+    assert.equal(runStagedCasesBucket.sameStage(baseStage(), withSym), false);
+  });
 });

@@ -71,27 +71,27 @@ export namespace runStagedCasesBucket {
   export const BUCKETS: number = 12;
 
   /**
-   * Exact structural equality of two compiled case stages, preserving `-0` vs `+0` (`Object.is`)
-   * and exact own keys (never conflating own `undefined` properties with omitted keys), while
-   * checking small fields first to short-circuit without serializing statements.
+   * Exact structural equality of two compiled case stages, preserving `-0` vs `+0` (`Object.is`),
+   * exact own keys via `Reflect.ownKeys` (never conflating own `undefined` properties, sparse
+   * array holes, extra own array keys, symbol keys, or non-enumerable keys), while checking small
+   * fields first to short-circuit without serializing statements.
    */
   export function sameStage(a: IStagedCase.IStage, b: IStagedCase.IStage): boolean {
     if (Object.is(a, b)) return true;
     if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
-    const leftKeys: readonly string[] = Object.keys(a);
-    const rightKeys: readonly string[] = Object.keys(b);
+    const leftKeys: readonly (string | symbol)[] = Reflect.ownKeys(a);
+    const rightKeys: readonly (string | symbol)[] = Reflect.ownKeys(b);
     if (leftKeys.length !== rightKeys.length) return false;
-    const left = a as Readonly<Record<string, unknown>>;
-    const right = b as Readonly<Record<string, unknown>>;
     for (const key of PRIORITY_KEYS) {
-      const hasLeft: boolean = Object.prototype.hasOwnProperty.call(left, key);
-      const hasRight: boolean = Object.prototype.hasOwnProperty.call(right, key);
-      if (hasLeft !== hasRight) return false;
-      if (hasLeft && !sameData(left[key], right[key])) return false;
+      const leftDesc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(a, key);
+      const rightDesc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(b, key);
+      if ((leftDesc === undefined) !== (rightDesc === undefined)) return false;
+      if (leftDesc !== undefined && !samePlainDescriptor(leftDesc, rightDesc)) return false;
     }
     for (const key of leftKeys) {
+      if (typeof key === "symbol") return false;
       if (PRIORITY_KEYS.includes(key)) continue;
-      if (!Object.prototype.hasOwnProperty.call(right, key) || !sameData(left[key], right[key])) return false;
+      if (!samePlainDescriptor(Object.getOwnPropertyDescriptor(a, key), Object.getOwnPropertyDescriptor(b, key))) return false;
     }
     return true;
   }
@@ -99,18 +99,33 @@ export namespace runStagedCasesBucket {
 
 const PRIORITY_KEYS: readonly string[] = ["seconds", "misses", "declarations", "bodies", "report", "statements"];
 
-/** Exact structural equality on plain stage data using `Object.is` for numbers and exact own keys. */
+/** Compare two own data descriptors on a plain object, declining deduplication on accessors or non-enumerable keys. */
+function samePlainDescriptor(left: PropertyDescriptor | undefined, right: PropertyDescriptor | undefined): boolean {
+  if (left === undefined || right === undefined) return false;
+  if (!left.enumerable || !right.enumerable) return false;
+  if ("get" in left || "set" in left || "get" in right || "set" in right) return false;
+  if (left.configurable !== right.configurable || left.writable !== right.writable) return false;
+  return sameData(left.value, right.value);
+}
+
+/** Exact structural equality on plain stage data using `Object.is` for numbers and `Reflect.ownKeys` for objects/arrays. */
 function sameData(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-    for (let index: number = 0; index < a.length; ++index)
-      if (!sameData(a[index], b[index])) return false;
+    const leftKeys: readonly (string | symbol)[] = Reflect.ownKeys(a);
+    const rightKeys: readonly (string | symbol)[] = Reflect.ownKeys(b);
+    // Decline deduplication on sparse arrays, extra own array keys, or symbol keys.
+    if (leftKeys.length !== a.length + 1 || rightKeys.length !== b.length + 1) return false;
+    for (let index: number = 0; index < a.length; ++index) {
+      if (!samePlainDescriptor(Object.getOwnPropertyDescriptor(a, index), Object.getOwnPropertyDescriptor(b, index))) return false;
+    }
     return true;
   }
   if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
     if (!ArrayBuffer.isView(a) || !ArrayBuffer.isView(b) || a.byteLength !== b.byteLength || a.constructor !== b.constructor) return false;
+    if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
     const left = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
     const right = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
     for (let index: number = 0; index < left.length; ++index)
@@ -118,13 +133,12 @@ function sameData(a: unknown, b: unknown): boolean {
     return true;
   }
   if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
-  const leftKeys: readonly string[] = Object.keys(a);
-  const rightKeys: readonly string[] = Object.keys(b);
+  const leftKeys: readonly (string | symbol)[] = Reflect.ownKeys(a);
+  const rightKeys: readonly (string | symbol)[] = Reflect.ownKeys(b);
   if (leftKeys.length !== rightKeys.length) return false;
-  const left = a as Readonly<Record<string, unknown>>;
-  const right = b as Readonly<Record<string, unknown>>;
   for (const key of leftKeys) {
-    if (!Object.prototype.hasOwnProperty.call(right, key) || !sameData(left[key], right[key])) return false;
+    if (typeof key === "symbol") return false;
+    if (!samePlainDescriptor(Object.getOwnPropertyDescriptor(a, key), Object.getOwnPropertyDescriptor(b, key))) return false;
   }
   return true;
 }
