@@ -31,7 +31,7 @@ const SIDES = ["left", "right"] as const;
  */
 export function shirtCollar(
   params: Pick<
-    Shirt.IParams,
+    Shirt.IDraft,
     "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments" | "plies" | "button"
   >,
   collar: Shirt.ICollar,

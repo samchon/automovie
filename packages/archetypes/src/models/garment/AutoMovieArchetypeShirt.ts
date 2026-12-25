@@ -11,8 +11,9 @@ import { SIMON_COLLAR } from "../../internal/garment-shirt/SIMON_COLLAR";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 
 /**
- * Open-front shirt with set-in sleeves, drafted as FreeSewing's shirt on its body block.
- * All lengths are in metres.
+ * Shirt, closed T-shirt, or sleeveless vest drafted on FreeSewing's body block.
+ * Set `closed: true` for a sewn-front T-shirt or pullover, and `sleeveless: true` for a
+ * sleeveless vest (open buttoned or closed pullover). All lengths are in metres.
  */
 export namespace AutoMovieArchetypeShirt {
   /**
@@ -46,10 +47,14 @@ export namespace AutoMovieArchetypeShirt {
     readonly cuff: number;
   }
 
-  /** Measurements on one side of the body. */
-  export interface ISide {
+  /** Shoulder measure of one side alone, for a sleeveless garment. */
+  export interface IShoulder {
     /** Centre line to shoulder tip. */
     readonly shoulder: number;
+  }
+
+  /** Measurements on one side of a sleeved garment. */
+  export interface ISide extends IShoulder {
     /** Measured upper arm circumference. */
     readonly arm: number;
     /**
@@ -199,10 +204,14 @@ export namespace AutoMovieArchetypeShirt {
     readonly pocketMouth: number;
   }
 
-  /** Positive cut dimensions. Without a right side it mirrors the left. */
+  /** Positive cut dimensions of an open-front sleeved shirt. Without a right side it mirrors the left. */
   export interface IParams {
     readonly left: ISide;
     readonly right?: ISide;
+    /** Sew both fronts together down the centre front, as a T-shirt or pullover. Absent or false: open front. */
+    readonly closed?: false;
+    /** Omit both sleeves and cuffs, leaving open armholes, as a sleeveless vest. Absent or false: set-in sleeves. */
+    readonly sleeveless?: false;
     /** Absent: the neckline stays open, without a collar. */
     readonly collar?: ICollar;
     /**
@@ -304,25 +313,71 @@ export namespace AutoMovieArchetypeShirt {
   }
 
   /**
-   * Declare a shirt whose buttons its dressing leaves open or fastens.
+   * Closed-front sleeved shirt (such as a short- or long-sleeved T-shirt): both fronts are
+   * sewn together down the centre, with no front buttons or cuff buttons.
+   */
+  export interface IClosed extends Omit<IParams, "closed" | "stations"> {
+    readonly closed: true;
+    /** Ignored on a closed front. */
+    readonly stations?: readonly number[];
+  }
+
+  /**
+   * Sleeveless torso (vest, waistcoat, or tank top): both sleeves and cuffs are omitted,
+   * leaving open armholes. Set `closed: true` for a pullover vest, or omit/false with
+   * `stations` for a buttoned vest.
+   */
+  export interface ISleeveless
+    extends Omit<
+      IParams,
+      | "left"
+      | "right"
+      | "closed"
+      | "sleeveless"
+      | "band"
+      | "cuffFabric"
+      | "allowance"
+      | "stations"
+    > {
+    readonly sleeveless: true;
+    /** Sew both fronts together down the centre front. Absent or false: open front with buttons at `stations`. */
+    readonly closed?: boolean;
+    readonly left: IShoulder;
+    readonly right?: IShoulder;
+    readonly allowance: Omit<IAllowance, "cuff"> & { readonly cuff?: number };
+    /** Default depth of a hem band if `hemFabric` is stated without `hemBand`. */
+    readonly band?: number;
+    readonly cuffFabric?: undefined;
+    /** Button heights above the hem on an open front; omitted on a closed vest. */
+    readonly stations?: readonly number[];
+  }
+
+  /** Any shirt, closed T-shirt, or sleeveless vest. */
+  export type IDraft = IParams | IClosed | ISleeveless;
+
+  /**
+   * Declare a shirt, closed T-shirt, or sleeveless vest.
    *
    * Each quarter of the torso takes its own chest, and both faces of a side move
-   * alike from there to the waist and the hem. The two halves of a sleeve have
-   * one cap between them, as long as the armhole it is set in.
+   * alike from there to the waist and the hem. On sleeved cuts, the two halves of a sleeve
+   * have one cap between them, as long as the armhole it is set in. On sleeveless cuts, the
+   * armholes remain open rims. On closed cuts, both fronts are sewn together with no front
+   * or cuff buttons.
    *
-   * A support places the shirt by the point midway between its shoulder tips.
+   * A support places the garment by the point midway between its shoulder tips.
    *
-   * Hands find the sites `leftCuffEdge`, `rightCuffEdge`, `leftCuffButton` and
-   * `rightCuffButton`, `button0` and so on up the left front, one for each station, with a
-   * collar `collarLeft`, `collarRight`, `collarBack` and `topButton`, and with a chest pocket
-   * `pocketOpeningLeft`. At each site of a button lies the button itself.
+   * Hands find `leftCuffEdge` and `rightCuffEdge` (plus `leftCuffButton` and `rightCuffButton`
+   * on open sleeved shirts), or `leftArmhole` and `rightArmhole` when sleeveless; `button0`
+   * and so on up the left front on open cuts; with a collar `collarLeft`, `collarRight`,
+   * `collarBack` and `topButton`; and with a chest pocket `pocketOpeningLeft`. At each site
+   * of a button lies the button itself.
    *
-   * @param params The wearer's measures with the shirt's signed ease.
-   * @returns The shirt pieces, seam constraints and closures for the cut.
+   * @param params The wearer's measures with the garment's signed ease.
+   * @returns The pieces, seam constraints and closures for the cut.
    */
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
-    params: IParams,
+    params: IDraft,
   ): IAutoMovieGarmentDeclaration {
     return declareShirt(location, params);
   }

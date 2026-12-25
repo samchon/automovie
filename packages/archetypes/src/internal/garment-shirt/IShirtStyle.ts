@@ -29,6 +29,15 @@ export interface IShirtStyle {
   /** Both facings are sewn together, so that the front does not open. */
   readonly closed?: true;
 
+  /** Both sleeves and cuffs are omitted, leaving open armholes. */
+  readonly sleeveless?: true;
+
+  /**
+   * The bottom of the torso is sewn to another part (such as the skirt of a dress) rather
+   * than left open as a hem. Bottom runs are named `waist` without an `hem` opening.
+   */
+  readonly attachedWaist?: true;
+
   /**
    * The button stands lap, each past the centre front by the width of its facing.
    * Under a `stand` the neckline runs on level over the lap. Under a `lapel` it comes

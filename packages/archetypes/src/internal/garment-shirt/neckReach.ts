@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
  * the torso and out to the shoulder.
  */
 export function neckReach(
-  params: Pick<Shirt.IParams, "left" | "right" | "torso">,
+  params: Pick<Shirt.IDraft, "left" | "right" | "torso">,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   return (["left", "right"] as const).map((side) => ({
     id: `${side}.neckReach`,

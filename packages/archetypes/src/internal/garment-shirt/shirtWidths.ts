@@ -29,7 +29,7 @@ const FACES = ["front", "back"] as const;
  *   than the waist, its one level
  */
 export function shirtWidths(
-  params: Shirt.IParams,
+  params: Shirt.IDraft,
   side: "left" | "right",
 ): readonly Figure[] {
   const quarter = {

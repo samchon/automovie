@@ -4,7 +4,7 @@ import { hemBandDepth } from "./hemBandDepth";
 
 /** The levels of a torso's side seam from the underarm down to the hem or hem band. */
 export function sideLevels(
-  params: Pick<Shirt.IParams, "torso" | "depth" | "levels" | "band" | "hemBand" | "hemFabric">,
+  params: Pick<Shirt.IDraft, "torso" | "depth" | "levels" | "band" | "hemBand" | "hemFabric">,
 ): readonly ISideLevel[] {
   const { torso, depth, levels } = params;
   const bottom: number = hemBandDepth(params);

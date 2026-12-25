@@ -22,7 +22,7 @@ import { shirtBlock } from "./shirtBlock";
  *   straight up to the neck
  */
 export function shirtNeck(
-  params: Shirt.IParams,
+  params: Shirt.IDraft,
   shoulder: number,
   face: "front" | "back",
   lap: number = 0,
