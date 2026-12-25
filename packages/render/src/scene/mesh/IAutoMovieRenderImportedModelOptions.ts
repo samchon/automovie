@@ -1,3 +1,4 @@
+import type { IAutoMovieSkinRig } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderExpressionTarget } from "../skeletal/IAutoMovieRenderExpressionTarget";
@@ -6,8 +7,8 @@ import type { IAutoMovieRenderExpressionTarget } from "../skeletal/IAutoMovieRen
  * Runtime adapter for an already-loaded `three.js`/VRM/glTF object.
  *
  * The loader stays with the host application. The viewer only needs a root
- * object, a map of its bones and optional expression sinks to drive imported
- * assets through the same path as generated automovie models.
+ * object, a map of its bones and optional rig and expression sinks to drive
+ * imported assets through the same path as generated automovie models.
  */
 export interface IAutoMovieRenderImportedModelOptions {
   /**
@@ -21,6 +22,13 @@ export interface IAutoMovieRenderImportedModelOptions {
   bones?: BoneMapInput;
 
   /**
+   * The rig that the imported object's bones and rest pose follow, so staged
+   * bodies whose rest pose differs (for example, A-pose on T-pose) retarget
+   * cleanly through `bindStagedBody`.
+   */
+  rig?: IAutoMovieSkinRig;
+
+  /**
    * Returns a loaded object's node index in its file, for the record of its
    * nodes. Three.js `GLTFLoader` keeps it as
    * `gltf.parser.associations.get(object)?.nodes`.
@@ -29,7 +37,6 @@ export interface IAutoMovieRenderImportedModelOptions {
 
   /** Optional expression sinks such as a VRM expression manager. */
   expressionTargets?: readonly IAutoMovieRenderExpressionTarget[];
-
 }
 
 /**

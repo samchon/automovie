@@ -10,13 +10,14 @@ import { wrapImportedObject } from "./wrapImportedObject";
  * Wrap an imported runtime object as an {@link IAutoMovieRenderModelObject}.
  *
  * The loader stays with the host application. The wrapper keeps the caller's
- * root transform apart and passes the bones, the expression targets and the frame
- * hook through, so imported assets take the pose path of generated models, a tail
- * or a boom as an arm does. Every node of the file is a part, addressed by its
- * path of names, so a joint can carry the lid of an imported box.
+ * root transform apart and passes the bones, the optional rig and the
+ * expression targets through, so imported assets take the pose path of
+ * generated models—including rest-pose differences such as A-pose on T-pose, a
+ * tail or a boom as an arm does. Every node of the file is a part, addressed by
+ * its path of names, so a joint can carry the lid of an imported box.
  *
- * @param options The loaded object, its bones and the optional
- *   expression targets and frame hook.
+ * @param options The loaded object, its bones and the optional rig and
+ *   expression targets.
  * @returns The wrapped model object.
  */
 export function buildImportedModel(
@@ -35,6 +36,7 @@ export function buildImportedModel(
         node ? [[bone, node] as const] : [],
       ),
     ),
+    ...(options.rig === undefined ? {} : { rig: options.rig }),
     parts: new Map(
       Array.from(nodes, (
         [path, node]: [string, IAutoMovieRenderImportedNode],

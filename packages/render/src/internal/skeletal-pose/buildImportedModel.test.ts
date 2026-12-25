@@ -1,3 +1,4 @@
+import type { IAutoMovieSkinRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -47,5 +48,30 @@ describe("buildImportedModel", (): void => {
     assert.deepEqual([lid.parent, lid.index, lid.materials], ["box", 7, ["wood", ""]]);
     assert.deepEqual(lid.rest.translation, { x: 0, y: 1, z: 0 });
     assert.deepEqual([model.importedNodes!.get("box")!.parent, model.importedNodes!.get("box")!.index, model.importedNodes!.get("box")!.materials], [null, null, null]);
+  });
+
+  test("passes an optional skin rig through for rest-pose retargeting and omits it when absent", (): void => {
+    const rig: IAutoMovieSkinRig = {
+      rig: {
+        type: "rig",
+        id: "imported-arm",
+        links: [{ id: "root", mass: null, solids: [] }],
+        joints: [],
+      },
+      root: {
+        position: { x: 0, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+    const withRig: IAutoMovieRenderModelObject = buildImportedModel({
+      object: new THREE.Group(),
+      rig,
+    });
+    assert.equal(withRig.rig, rig);
+    const withoutRig: IAutoMovieRenderModelObject = buildImportedModel({
+      object: new THREE.Group(),
+    });
+    assert.equal(withoutRig.rig, undefined);
+    assert.equal("rig" in withoutRig, false);
   });
 });
