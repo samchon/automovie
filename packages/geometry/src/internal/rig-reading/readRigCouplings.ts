@@ -11,6 +11,7 @@ import type {
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
+import { boundSum } from "../rig-room/boundSum";
 import { boundsOf } from "../rig-room/boundsOf";
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
 import type { IReadingRemedy } from "./IReadingRemedy";
@@ -30,8 +31,12 @@ import { findRigCoordinates } from "./findRigCoordinates";
 import { readRigFrame } from "./readRigFrame";
 import { readRigTie } from "./readRigTie";
 import { refuseName } from "./refuseName";
-import { spanRows } from "./spanRows";
-import { spanTerm } from "./spanTerm";
+
+/** A coupling that gives one coordinate its value by a law of its own. */
+type IRigLaw =
+  | IAutoMovieResolvedRig.ITable
+  | IAutoMovieResolvedRig.IRod
+  | IAutoMovieResolvedRig.ISwing;
 
 /** Find what all couplings name and test that some pose can meet each of them. */
 export function readRigCouplings(
@@ -98,27 +103,29 @@ export function readRigCouplings(
     return "while" in coupling ? coupling.while : undefined;
   }
 
-  /** Refuse a law of which the follower can take no value. */
+  /** Refuse a law of which the follower can take no value, nor one on the side that a one way leaves open. */
   function meet(
     segments: ReadingPath,
     field: string,
-    coupling: IAutoMovieResolvedRig.IRod | IAutoMovieResolvedRig.ISwing,
+    coupling: IRigLaw,
   ): void {
     // What counts from the value that it finds can lie anywhere.
     if (coupling.engaged) return;
     const { least, most }: IAutoMovieRigRange = boundLaw(coupling);
     const to: IAutoMovieRigRange = coordinates[coupling.follower]!;
-    if (least > to.most || most < to.least)
+    const way: number = coupling.oneWay?.sign ?? 0;
+    if ((way >= 0 && least > to.most) || (way <= 0 && most < to.least))
       refuse("conflict", [...segments, field], [least, most], `Values that meet the follower's range from ${to.least} to ${to.most}`, "No value of the coupling can be taken.", "Widen the follower's range or correct the coupling.");
   }
 
+  /** Bound what a law gives while it binds, whatever engages it and whichever way it goes. */
   function boundLaw(
-    coupling: IAutoMovieResolvedRig.IRod | IAutoMovieResolvedRig.ISwing,
+    { while: _while, engaged: _engaged, oneWay: _oneWay, ...law }: IRigLaw,
   ): IAutoMovieRigRange {
     return boundsOf(
       layout,
-      coupling,
-      coupling.follower,
+      law,
+      law.follower,
       coordinates.map(({ least }): number => least),
       coordinates.map(({ most }): number => most),
     )!;
@@ -134,7 +141,6 @@ export function readRigCouplings(
     const factors: number[] = [];
     const tables: (IAutoMovieResolvedRig.IRows | null)[] = [];
     const times: number[] = [];
-    let [low, high] = [0, 0];
     checkRange(report, [...segments, "range"], range);
     if (terms.length === 0)
       refuse("missing", [...segments, "terms"], null, "One term at least", "The sum has no term, so it says nothing.", "State its terms, or remove the coupling.");
@@ -168,18 +174,10 @@ export function readRigCouplings(
       ) {
         if (found.includes(number))
           refuse("duplicate", [...place, "coordinate"], coordinate.of, "Each coordinate once", `"${coordinate.of}" stands in the sum already.`, "Add up both factors.");
-        const { least, most }: IAutoMovieRigRange = spanTerm(
-          factor,
-          coordinates[number]!,
-          read,
-          coordinates[other],
-        );
         found.push(number);
         factors.push(factor);
         tables.push(read);
         times.push(other);
-        low += least;
-        high += most;
       }
     });
     const held: number | null = holds === undefined
@@ -188,11 +186,7 @@ export function readRigCouplings(
     if (held !== null && found.includes(held) === false)
       refuse("reference", [...segments, "holds"], holds!.of, "A coordinate of the sum", `"${holds!.of}" is no term of the sum, so the sum bears nothing of it.`, "Name one of the terms.");
     if (report.errors.length > before) return null;
-    if (
-      tie.engaged === undefined && (low > range.most || high < range.least)
-    )
-      refuse("conflict", [...segments, "range"], [range.least, range.most], `A range that meets the possible sums from ${low} to ${high}`, "No pose reaches the range of the sum.", "Widen the range of the sum or those of its coordinates.");
-    return {
+    const sum: IAutoMovieResolvedRig.ISum = {
       type: "sum",
       coordinates: Int32Array.from(found),
       factors: Float64Array.from(factors),
@@ -205,6 +199,15 @@ export function readRigCouplings(
       ...(held === null ? {} : { holds: held }),
       ...tie,
     };
+    const { least, most }: IAutoMovieRigRange = boundSum(
+      sum,
+      (one: number): IAutoMovieRigRange => coordinates[one]!,
+    );
+    if (
+      tie.engaged === undefined && (least > range.most || most < range.least)
+    )
+      refuse("conflict", [...segments, "range"], [range.least, range.most], `A range that meets the possible sums from ${least} to ${most}`, "No pose reaches the range of the sum.", "Widen the range of the sum or those of its coordinates.");
+    return sum;
   }
 
   function readTable(
@@ -241,31 +244,26 @@ export function readRigCouplings(
     if (first === null || second === null) return null;
     follow(segments, index, second, [first]);
     if (rising === false) return null;
-    const [from, to] = [coordinates[first]!, coordinates[second]!];
+    const from: IAutoMovieRigRange = coordinates[first]!;
     if (
       repeats === undefined && (rows[0]!.leader > from.least ||
       rows[rows.length -
       1]!.leader < from.most)
     )
       refuse("range", [...segments, "rows"], [rows[0]!.leader, rows[rows.length - 1]!.leader], `Rows from ${from.least} to ${from.most}, the range of the leader`, "The table does not cover its leader.", "Add the missing rows, or narrow the leader's range.");
-    const read: Float64Array = Float64Array.from(
-      rows.flatMap((row): readonly number[] => [row.leader, row.follower]),
-    );
-    const { least, most }: IAutoMovieRigRange = spanRows(
-      { rows: read, repeats: repeats ?? false },
-      from,
-    );
-    if (tie.engaged === undefined && (least > to.most || most < to.least))
-      refuse("conflict", [...segments, "rows"], [least, most], `Values that meet the follower's range from ${to.least} to ${to.most}`, "No value of the table can be taken.", "Widen the follower's range or correct the rows.");
-    return {
+    const read: IAutoMovieResolvedRig.ITable = {
       type: "table",
       leader: first,
       follower: second,
-      rows: read,
+      rows: Float64Array.from(
+        rows.flatMap((row): readonly number[] => [row.leader, row.follower]),
+      ),
       ...(repeats === undefined ? {} : { repeats }),
       ...(holds === undefined ? {} : { holds }),
       ...tie,
     };
+    meet(segments, "rows", read);
+    return read;
   }
 
   function readRod(

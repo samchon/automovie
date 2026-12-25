@@ -3,6 +3,7 @@ import type {
   IAutoMovieRigSite,
 } from "@automovie/interface";
 
+import { IDENTITY } from "./IDENTITY";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { IRigPart } from "./IRigPart";
@@ -25,7 +26,7 @@ export function readRigFrame(
     return null;
   }
   if (found.kind === "link")
-    return { link: places[found.index]!, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+    return { link: places[found.index]!, transform: IDENTITY };
   const owner: IAutoMovieRigSite.IOwner | null = found.kind === "site"
     ? rig.sites![found.index]!.on
     : null;

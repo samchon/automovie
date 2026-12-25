@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
+import { HALF_TURN } from "./HALF_TURN";
 import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
@@ -83,6 +84,3 @@ export function checkRigHold(
     });
   }
 }
-
-/** Half a turn, degrees. */
-const HALF_TURN: number = 180;

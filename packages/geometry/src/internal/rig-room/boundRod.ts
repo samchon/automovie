@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { asinBinary64 } from "../binary64/binary64Operations";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import type { IRigFollowBounds } from "./IRigFollowBounds";
 import { followRod } from "./followRod";
 
@@ -21,14 +23,13 @@ export function boundRod(
   const { leader, crank, rod, offset, dead } = coupling;
   const at = (value: number): number => followRod(coupling, value).value;
   const inner: number = dead +
-    ((Math.PI + asinBinary64(offset / (rod - crank)) -
-    asinBinary64(offset / (rod + crank))) *
-    180) / Math.PI;
+    (Math.PI + asinBinary64(offset / (rod - crank)) -
+      asinBinary64(offset / (rod + crank))) * RAD2DEG;
   /** The rod leans by no more than this sine, which bounds how fast the slide goes for the crank. */
   const lean: number = (crank + Math.abs(offset)) / rod;
   const steepest: number = least === most
     ? 0
-    : (crank / Math.sqrt((1 - lean) * (1 + lean)) / 180) * Math.PI;
+    : (crank / Math.sqrt((1 - lean) * (1 + lean))) * DEG2RAD;
   if (!(most - least < TURN)) {
     const [far, near]: readonly [number, number] = [at(dead), at(inner)];
     // Each turn that was begun counts whole.

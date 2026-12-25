@@ -1,15 +1,13 @@
 import type {
   IAutoMovieRigFreedom,
   IAutoMovieRigJointBall,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { HALF_TURN } from "./HALF_TURN";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import { ROUNDING } from "./ROUNDING";
 import type { ReadingPath } from "./ReadingPath";
-import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
 import { addFinding } from "./addFinding";
 import { checkBreaking } from "./checkBreaking";
 import { checkCoordinateRings } from "./checkCoordinateRings";
@@ -18,8 +16,8 @@ import { checkFreedom } from "./checkFreedom";
 import { checkNumber } from "./checkNumber";
 import { checkRange } from "./checkRange";
 import { checkRotation } from "./checkRotation";
+import { checkSquare } from "./checkSquare";
 import { checkSwingBorder } from "./checkSwingBorder";
-import { squareTo } from "./squareTo";
 
 /**
  * Test the frames, axes and freedoms of all joints.
@@ -80,22 +78,7 @@ export function checkRigJoints(
     segments: ReadingPath,
     first: number,
   ): void {
-    const straight: boolean = [checkDirection(report, [...segments, "axis"], ball.axis), checkDirection(report, [...segments, "side"], ball.side)].every(
-      Boolean,
-    );
-    const lean: number = V.dot(ball.axis, ball.side);
-    if (straight && Math.abs(lean) > UNIT_TOLERANCE) {
-      const square: IAutoMovieVector3 | null = squareTo(ball.side, ball.axis);
-      addFinding(report, {
-        kind: "range",
-        segments: [...segments, "side"],
-        value: lean,
-        expected: `A direction square to axis within ${UNIT_TOLERANCE}`,
-        reason: `The cosine between axis and side is ${lean}.`,
-        fix: "Take away from side its part along axis.",
-        ...(square === null ? {} : { remedy: { at: [...segments, "side"], to: square } }),
-      });
-    }
+    checkSquare(report, segments, ["axis", ball.axis], ["side", ball.side]);
     (["x", "y", "twist"] as const).forEach((name, axis: number): void =>
       checkOne([...segments, name], ball[name], first < 0 ? -1 : first + axis),
     );
@@ -155,6 +138,3 @@ export function checkRigJoints(
     });
   }
 }
-
-/** Half a turn, the greatest swing, degrees. */
-const HALF_TURN: number = 180;
