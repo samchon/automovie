@@ -160,6 +160,11 @@ export function createSpatula(
         surface: "steel",
       },
     ],
+    // The bent neck lies in the blade's upper half.
+    fits: [
+      { parts: ["handle", "neck"], depth: neckRadius },
+      { parts: ["neck", "blade"], depth: level },
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: level, z: start }, turn: { x: 90 } },

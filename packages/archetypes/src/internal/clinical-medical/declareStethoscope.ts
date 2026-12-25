@@ -164,6 +164,22 @@ export function declareStethoscope(
         color: colors.metal,
       },
     ],
+    // The tubes run into the yoke and into one another, and the springs into their ear tips.
+    fits: [
+      {
+        parts: ["yoke", "stem", "chestStem", "headSpring", ...EARS.flatMap(({ arm, tube }) => [arm, tube])],
+        depth: radius,
+      },
+      ...EARS.map(({ id, tube }) => ({ parts: [id, tube], depth: scaled(0.5, earDiameter) })),
+      {
+        parts: ["chest", "chestStem"],
+        depth: {
+          operator: "max",
+          left: scaled(build.chestStem / 2, tubeDiameter),
+          right: scaled(build.chest.neck / 2 - build.chest.stem, chestDiameter),
+        },
+      },
+    ],
     connections: [
       placeAt("diaphragm", { z: stemLength }),
       placeAt("chest", { y: scaled(heights.disc, chestThickness), z: stemLength }),

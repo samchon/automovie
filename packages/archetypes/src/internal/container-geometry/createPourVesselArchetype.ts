@@ -226,6 +226,11 @@ export function createPourVesselArchetype(
       ...(contents?.parts ?? []),
       ...(stream?.parts ?? []),
     ],
+    // The handle's stubs start in the wall and end in its axis.
+    fits: [
+      { parts: ["handle", ...MOUNTS.map(({ id }) => `handle-${id}`)], depth: bar },
+      { parts: ["wall", ...MOUNTS.map(({ id }) => `handle-${id}`)], depth: 0.5 * wall },
+    ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
       { parent: { part: "floor", align: { y: "max" } }, child: { part: "wall" } },

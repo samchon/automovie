@@ -158,6 +158,14 @@ export function declareStageFootwear(
         },
       },
     ],
+    // The pull's stays start inside the heel, and it ends in them.
+    fits: [
+      { parts: ["heel", "left-pull-stay", "right-pull-stay"], depth: scaled(0.5, wall) },
+      {
+        parts: ["pull", "left-pull-stay", "right-pull-stay"],
+        depth: { operator: "max", left: stay, right: scaled(0.5, quantity<Dimension>("pullDiameter")) },
+      },
+    ],
     connections: [
       {
         parent: {

@@ -137,6 +137,11 @@ export function createCrutchArchetype(
         color: colors.cuff,
       },
     ],
+    // The handle and the cuff's post start in the shaft's head.
+    fits: [
+      { parts: ["shaft", "cuffPost", "handle"], depth: shaft },
+      { parts: ["cuffPost", "cuff"], depth: cuffSection },
+    ],
     connections: [
       {
         parent: {

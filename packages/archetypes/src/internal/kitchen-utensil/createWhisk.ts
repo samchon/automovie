@@ -129,6 +129,8 @@ export function createWhisk(
       },
     ],
     // A path keeps the model's frame unless a connection gives it its copy's.
+    // The wires are fast in the handle and cross at the crown.
+    fits: [{ parts: ["handle", "wire"], depth: wire }],
     connections: [{ parent: { part: null }, child: { part: "wire" } }],
     sites: touching([
       {

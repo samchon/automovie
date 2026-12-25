@@ -271,6 +271,19 @@ export function declareSword(
     name: CREATE_SWORD_SHAPES_NAMES[params.kind],
     draw,
     parts,
+    fits: [
+      // A curved blade leans back in the guard.
+      ...(shape.curve > 0
+        ? [{
+            parts: ["blade", "guard"],
+            depth: { operator: "/" as const, left: scaled(shape.curve, bladeWidth), right: bladeLength },
+          }]
+        : []),
+      // The bow runs out of the guard and into the pommel.
+      ...(bow === null
+        ? []
+        : [{ parts: ["guard", "bow", "bowEnd", "pommel"], depth: Math.max(bow.radius, 0.5 * guardHeight) }]),
+    ],
     connections,
     relations: [
       { type: "apart", things: ["blade"], from: ["grip", "pommel"] },

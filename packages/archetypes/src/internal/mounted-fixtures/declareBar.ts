@@ -45,6 +45,8 @@ export function declareBar(
     relations: [
       { type: "apart", things: ["support-left"], from: ["support-right"] },
     ],
+    // The supports end in the bar's axis.
+    fits: [{ parts: ["bar", ...ends.map(({ id }) => id)], depth: radius }],
     parts: [
       {
         id: "bar",

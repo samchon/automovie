@@ -138,6 +138,13 @@ export function declareDrinkware(
       ...(contents?.parts ?? []),
       ...fitted.flatMap((each) => each.parts),
     ],
+    // The handle's stubs start in the wall and end in its axis.
+    fits: handled
+      ? [
+          { parts: ["handle", "handle-low", "handle-high"], depth: scaled(0.5, dim("handleDiameter")) },
+          { parts: ["body", "handle-low", "handle-high"], depth: scaled(0.5, wall) },
+        ]
+      : [],
     connections: [
       {
         parent: stemmed ? { part: "stem", align: { y: "max" } } : { part: null },

@@ -57,6 +57,7 @@ export function createDrumstick(
       },
       { id: "bead", shape: { type: "sphere", radius: bead }, color },
     ],
+    fits: [{ parts: ["neck", "bead"], depth: bead }],
     connections: [
       {
         parent: { part: null, offset: { y: length } },

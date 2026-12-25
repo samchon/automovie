@@ -98,6 +98,10 @@ export function createGarmentRackArchetype(
         from: ["foot-left", "foot-right", "rail"],
       },
     ],
+    // The posts stand in the feet, and the rails end in the posts' axes.
+    fits: [
+      { parts: ["post-left", "post-right", "foot-left", "foot-right", "rail", "lower-rail"], depth: postRadius },
+    ],
     parts: [
       ...post("left", postX),
       ...post("right", mul(-1, postX)),

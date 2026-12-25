@@ -123,6 +123,7 @@ export function createAxillaryCrutchArchetype(
         color: colors.pad,
       },
     ],
+    fits: [{ parts: ["shaft", "frontFork", "backFork", "frontRail", "backRail"], depth: radius }],
     connections: [
       {
         parent: { part: null, offset: { y: shaft } },

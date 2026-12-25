@@ -114,6 +114,11 @@ export function createSawhorse(
         }),
       ),
     ],
+    // The legs start in the beam's middle, and the rungs end in the legs' axes.
+    fits: [
+      { parts: ["beam", ...legs.map(({ id: leg }) => leg)], depth: scaled(0.5, quantity<Dimension>("beamDepth")) },
+      { parts: [...legs.map(({ id: leg }) => leg), ...ENDS.map((end) => `rung-${end}`)], depth: legRadius },
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: quantity<Dimension>("height") } },

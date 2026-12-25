@@ -122,6 +122,11 @@ export function createSideDrumArchetype(
       },
     },
     parts: [...drum.parts, ...tension.flatMap((rod) => rod.parts), ...strands],
+    // A rod goes through the rims of both hoops and its lug, which stands in the shell's wall.
+    fits: tension.flatMap(({ parts: [rod, lug] }) => [
+      { parts: ["shellHoop", "shellResonantHoop", rod!.id, lug!.id], depth: scaled(rods!.thick / 2, diameter) },
+      { parts: ["shell", lug!.id], depth: scaled(shell / 2, diameter) },
+    ]),
     connections: [...drum.connections, ...tension.map((rod) => rod.connection)],
     relations: strands.length === 0
       ? []

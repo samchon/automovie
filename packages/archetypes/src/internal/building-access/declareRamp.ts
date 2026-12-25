@@ -175,6 +175,11 @@ export function declareRamp(
       },
       ...parts,
     ],
+    // The runs of a rail and its posts meet in their axes.
+    fits: SIDES.filter(({ side }) => rail === "both" || rail === side).map(({ side }) => ({
+      parts: ["rail-foot", "rail", "rail-top", "post-low", "post-high", "post"].map((bar) => `${bar}-${side}`),
+      depth: radius,
+    })),
     connections: [
       {
         parent: { part: null, offset: { z: run } },

@@ -155,6 +155,8 @@ export function createRakeArchetype(
         density: MATERIAL_DENSITIES.ash,
       },
     ],
+    // A comb's tines are set in the head bar.
+    fits: bladed ? [] : [{ parts: ["head", "tines"], depth: sheet }],
     connections: [
       {
         parent: {

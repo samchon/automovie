@@ -94,6 +94,10 @@ export function declareScenicStandard(
             },
           ] as const)),
     ],
+    // The crossbar goes through the shaft's head.
+    fits: crossbar
+      ? [{ parts: ["shaft", "crossbar"], depth: { operator: "*", left: 0.25, right: { dimension: "crossbarDiameter" } } }]
+      : [],
     connections: [
       { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
       ...(crossbar

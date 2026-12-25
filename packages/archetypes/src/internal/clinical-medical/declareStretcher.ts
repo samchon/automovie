@@ -155,6 +155,18 @@ export function declareStretcher(
         ),
       ]),
     ],
+    // The spreaders and the feet end in the poles' axes, through the canvas's sleeves.
+    fits: [
+      {
+        parts: [
+          ...POLES.flatMap(({ side }) => [`${side}Pole`, `${side}Sleeve`]),
+          ...ENDS.map(({ end }) => `spreader${end}`),
+          ...corners.map(({ id }) => `${id}Foot`),
+        ],
+        depth: radius,
+      },
+      { parts: ["canvas", ...POLES.map(({ side }) => `${side}Sleeve`)], depth: thickness },
+    ],
     connections: [
       placeAt("canvas", { y: canvasLow }, { y: "min" }),
       ...POLES.map(({ side, sign }) =>

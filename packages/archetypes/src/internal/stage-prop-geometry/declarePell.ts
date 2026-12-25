@@ -118,6 +118,15 @@ export function declarePell(
     name: "pell",
     draw,
     parts,
+    // Each brace ends in its foot and in the post's side.
+    fits: params.footing === "ground"
+      ? []
+      : [
+          {
+            parts: ["post", ...SIDES.flatMap(({ name }) => [`foot${name}`, `brace${name}`])],
+            depth: scaled(0.5, brace),
+          },
+        ],
     connections,
     sites: touching([
       {

@@ -72,6 +72,8 @@ export function createPaddleFan(
         color: painted.blade,
       },
     ],
+    // The spine lies in the blade.
+    fits: [{ parts: ["spine", "blade"], depth: scaled(0.5, thickness) }],
     connections: [
       {
         parent: { part: null, offset: { y: center }, turn: { x: 90 } },

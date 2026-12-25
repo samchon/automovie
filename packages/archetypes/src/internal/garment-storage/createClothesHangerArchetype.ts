@@ -110,6 +110,11 @@ export function createClothesHangerArchetype(
     id: params.id ?? "garmentStorage",
     name: "clothes hanger",
     draw: drawGarmentStorage(params, seed),
+    // The bar ends in the shoulders' tips, and the hook starts in their joint.
+    fits: [
+      { parts: ["shoulder-left", "shoulder-right", "trouser-bar"], depth: barY },
+      { parts: ["shoulder-left", "shoulder-right", "hook"], depth: wireRadius },
+    ],
     parts: [
       arm("shoulder-left", 1),
       arm("shoulder-right", -1),

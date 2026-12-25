@@ -33,6 +33,14 @@ export function declareFieldGunWheel(
     id: side === 1 ? "wheel-left" : "wheel-right",
     name: "wheel",
     draw: { family: "fieldGunWheel", units: {} },
+    // The nave goes through the disc, and the spokes cross in its outer half.
+    fits: [
+      { parts: ["disc", "nave-in", "nave-out"], depth: 0.5 * tyre },
+      {
+        parts: ["nave-out", ...Array.from({ length: paired ? spokes / 2 : spokes }, (_, k: number) => `spoke-${k}`)],
+        depth: spoke,
+      },
+    ],
     parts: [
       {
         id: "disc",

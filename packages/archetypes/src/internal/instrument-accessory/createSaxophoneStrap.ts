@@ -116,6 +116,14 @@ export function createSaxophoneStrap(
         surface: "steel",
       },
     ],
+    // The adjuster closes round the loop and the lead, which ends in the hook's wire.
+    fits: [
+      {
+        parts: ["loop", "lead", "adjuster"],
+        depth: scaled(0.5 * Math.max(1, Math.min(adjuster.width, adjuster.height, adjuster.depth)), thick),
+      },
+      { parts: ["lead", "hook"], depth: scaled(hookWire, cord) },
+    ],
     connections: [
       {
         // The loop's top rests on the nape, at the origin.

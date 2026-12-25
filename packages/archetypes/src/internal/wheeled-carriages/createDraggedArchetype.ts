@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -32,6 +33,7 @@ type Site = IAutoMovieModelDeclaration.INode<
 
 interface IForm {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
+  fits?: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
   connections: IAutoMovieModelDeclaration.INode<
     IAutoMovieModelConnection,
     Dimension
@@ -92,6 +94,7 @@ export function createDraggedArchetype(
     ),
     parts: paintSlots(form.parts, { ...DRAGGED_COLORS, ...params.colors }),
     repeats: form.repeats,
+    fits: form.fits,
     connections: form.connections,
     sites: touching([
       ...(form.sites ?? []),
@@ -164,6 +167,17 @@ function declarePlough(): IForm {
     },
   ]);
   return {
+    // The beam and both handles end in the head of the standard.
+    fits: [
+      {
+        parts: ["standard", "beam", ...SIDES.map(({ side }) => `handle-${side}`)],
+        depth: {
+          operator: "max",
+          left: scaled(0.5, quantity<Dimension>("beamDiameter")),
+          right: scaled(0.5, handle),
+        },
+      },
+    ],
     hitch: HEIGHT,
     connections,
     parts: [
@@ -244,6 +258,10 @@ function declareHarrow(tines: AutoMovieArchetypeDragged.ITines): IForm {
     } as const,
   }));
   return {
+    // The tines go through the bars.
+    fits: [
+      { parts: ["frame-bar", ...rows.map(({ id }) => id)], depth: scaled(0.5, quantity<Dimension>("tineDiameter")) },
+    ],
     hitch: HEIGHT,
     connections,
     parts: [

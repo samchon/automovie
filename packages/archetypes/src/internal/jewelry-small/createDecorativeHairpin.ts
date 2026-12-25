@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -112,6 +113,13 @@ export function createDecorativeHairpin(
         },
         color: painted.ornament,
         surface: "glass",
+      },
+    ],
+    // Both prongs start inside the ornament.
+    fits: [
+      {
+        parts: ["ornament", ...PRONGS.map(({ id }) => id)],
+        depth: { operator: "max", left: 0, right: difference(ornament, scaled(0.5, prongSpacing)) },
       },
     ],
     connections: [

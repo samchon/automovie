@@ -80,6 +80,11 @@ export function createEarbud(
         density: build.tip.density,
       },
     ],
+    // The stem ends inside the head, and the tip is seated on it.
+    fits: [
+      { parts: ["stem", "head"], depth: scaled(build.neck, head) },
+      { parts: ["head", "tip"], depth: scaled(Math.max(0, build.tip.depth - build.tip.seat), tip) },
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: center } },

@@ -345,6 +345,12 @@ export function createFaceMaskArchetype(
       ],
     },
     parts,
+    // The pleats, the wire and the loops are sewn to the shell along their middles.
+    fits: [
+      { parts: shell.map(({ id: part }) => part), depth: scaled(0.5 * pleatWidth, thickness) },
+      { parts: ["shell", ...wirePlaces.slice(1).map((_, index) => `noseWire-${index + 1}`)], depth: wireRadius },
+      { parts: ["shell", "loopLeft", "loopRight"], depth: cord },
+    ],
     connections,
     sites: touching(sites),
     rig: {

@@ -117,6 +117,8 @@ export function declareHighChair(
           ]
         : []),
     ],
+    // The legs' round ends lie in the seat.
+    fits: [{ parts: ["seat", ...LEGS.map(([id]) => id)], depth: radius }],
     connections: [
       {
         parent: { part: null, offset: { y: seatHeight } },

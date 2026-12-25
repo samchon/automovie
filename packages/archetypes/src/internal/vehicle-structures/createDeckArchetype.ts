@@ -193,6 +193,11 @@ export function createDeckArchetype(
         }),
       ),
     ],
+    // The stanchions reach the top rail's axis, and the lower rails run through them.
+    fits: sides.map(({ side }) => ({
+      parts: [`stanchion-${side}`, `toprail-${side}`, `rail-${side}`],
+      depth: { operator: "max" as const, left: toprailRadius, right: railRadius },
+    })),
     connections: [
       ...placed.connections,
       ...sides.map(

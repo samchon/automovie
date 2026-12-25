@@ -83,6 +83,11 @@ export function createViolinBow(
         color: paint.hair,
       },
     ],
+    // The stick runs through the frog to the head, in which the hair ends.
+    fits: [
+      { parts: ["stick", "frog", "head"], depth: radius },
+      { parts: ["ribbon", "head"], depth: params.ribbonThickness },
+    ],
     connections: [
       {
         parent: { part: null, offset: { x: frog } },

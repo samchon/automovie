@@ -86,6 +86,8 @@ export function declareFieldGunTube(
         },
       })),
     ],
+    // Each trunnion starts inside the wall, where the breech meets the chase.
+    fits: [{ parts: ["breech", "chase", "trunnion-left", "trunnion-right"], depth: breech - wall }],
     connections: [
       {
         parent: { part: null, offset: { z: -ring }, ...forward },
