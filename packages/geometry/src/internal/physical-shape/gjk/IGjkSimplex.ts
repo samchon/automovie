@@ -3,6 +3,9 @@
  *
  * Up to four points are packed as x, y, z in `points`. As in JoltPhysics 7f019b7
  * (`Jolt/Geometry/GJKClosestPoint.h`), an iteration allocates nothing.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): a simplex in fixed
+ * arrays
  */
 export interface IGjkSimplex {
   points: Float64Array;

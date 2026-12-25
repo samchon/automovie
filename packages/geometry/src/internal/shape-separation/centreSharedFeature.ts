@@ -17,6 +17,8 @@ import { readPolygonMiddle } from "./readPolygonMiddle";
  *
  * Writes what they share to `work.shared`.
  *
+ * @reference [Coal](https://github.com/coal-library/coal): the middle of a shared
+ * feature as the witness
  * @param slack Height below which vertices belong to the supporting feature.
  * @param settled Whether the witness that stands in `work.found` is a point of the shared part,
  *   and not only of the supporting plane.

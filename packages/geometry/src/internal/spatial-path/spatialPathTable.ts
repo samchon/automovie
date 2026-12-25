@@ -18,6 +18,10 @@ import { transportNormal } from "./transportNormal";
 // three.js 7817146 src/extras/core/Curve.js:397-441. Transport the
 // transverse direction by the shortest turn and distribute the closing
 // adjustment by arc distance because the table is not uniformly spaced.
+/**
+ * @reference [three.js](https://github.com/mrdoob/three.js): the frames of a curve and
+ * of its closing
+ */
 export function spatialPathTable(
   path: IAutoMovieMotionSpatialPath,
 ): ISpatialPathTable | null {

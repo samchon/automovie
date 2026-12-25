@@ -5,7 +5,11 @@ import type {
 
 import { turnOfVector } from "../rotation-vector/turnOfVector";
 
-/** Exponential map from an axis-angle vector in radians, of any length, to a unit quaternion. */
+/**
+ * Exponential map from an axis-angle vector in radians, of any length, to a unit quaternion.
+ *
+ * @reference [GNM](https://github.com/google/GNM): the exponential map and its series
+ */
 export function fromAxisAngleVector(
   axisAngle: IAutoMovieVector3,
 ): IAutoMovieQuaternion {

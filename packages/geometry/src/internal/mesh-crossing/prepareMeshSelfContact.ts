@@ -30,6 +30,11 @@ import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
  * pair whose boxes meet is tested by the crossing query's strict predicate,
  * and, within `margin`, by whether the two faces point against each other and
  * lie within that distance (`triangleDistance2`).
+ *
+ * @reference [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh): a hit given
+ * to the caller while it traverses
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the refit of a
+ * moved model
  */
 export function prepareMeshSelfContact(
   mesh: IAutoMovieMesh,

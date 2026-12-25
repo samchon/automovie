@@ -25,6 +25,9 @@ const subtract = AutoMovieGeometryVector3.subtract;
  * A limb whose base lies inside its parent leaves that end open. Texture `u`
  * takes the whole number of wraps nearest the limb's girth in metres, so no seam
  * shows: ProcThreeTree (68fe2ed, `src/grow.js` `limb`, `loops`).
+ *
+ * @reference [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree): the whole
+ * wraps of the bark
  */
 export function meshPlantingWood(
   limbs: readonly IPlantingLimb[],

@@ -15,6 +15,8 @@ import type { IAngleWeightedVertexNormalsResult } from "./IAngleWeightedVertexNo
  *
  * Ported to binary64 from `google/GNM` (`786bc242b0c3`, Apache-2.0,
  * `gnm/prediction/fitter/math.py:205-261`).
+ *
+ * @reference [GNM](https://github.com/google/GNM): the normals weighted by angle
  */
 export function computeAngleWeightedVertexNormals(
   input: IAngleWeightedVertexNormalsInput,

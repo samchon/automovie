@@ -7,6 +7,7 @@
  * nothing. Keys read through an accessor use `prepareFirstAtOrAfter` and
  * `prepareFirstAfter`.
  *
+ * @reference [NumPy](https://github.com/numpy/numpy): what the two sides mean
  * @param keys The nondecreasing keys.
  * @param value The value to place.
  * @param side The side of equal keys the value is placed on.

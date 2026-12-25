@@ -18,6 +18,11 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
  * pair, which Bullet's single-object leaves never hold.
  * https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/src/BulletCollision/BroadphaseCollision/btDbvt.h#L822-L880
  * (zlib)
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the descent of a box
+ * tree against itself
+ * @reference [pbrt-v4](https://github.com/mmp/pbrt-v4): the bounds of an interval
+ * product
  */
 export function visitMeshSelfPairs(
   tree: Pick<IRayHierarchy, "leftChild" | "rightChild" | "first" | "span" | "order">,

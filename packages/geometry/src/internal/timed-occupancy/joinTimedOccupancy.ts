@@ -26,6 +26,9 @@ import { foldConstraintFindings } from "../validation-shared/foldConstraintFindi
  *
  * An item that repeats an earlier id, ends before it starts or has an inverted
  * box is told and left out, and the others are joined.
+ *
+ * @reference [Scalable-CCD](https://github.com/Continuous-Collision-Detection/Scalable-CCD):
+ * the sort and sweep over one list
  */
 export function joinTimedOccupancy(
   items: readonly IAutoMovieTimedOccupancy.IItem[],

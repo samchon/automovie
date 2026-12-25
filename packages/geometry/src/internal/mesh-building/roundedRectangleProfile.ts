@@ -26,6 +26,8 @@ import type { IRoundedRectangleProfile } from "./IRoundedRectangleProfile";
  * construction in two dimensions. Equal angle samples follow EllipseCurve.
  * Exact axis endpoints keep the specified spans at every resolution.
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the construction of its
+ * rounded box in two dimensions
  * @throws Error for invalid dimensions, or when the
  *   sampled corners lose strict convexity at floating-point precision
  *   or lie within the distance a mesh of this size welds.

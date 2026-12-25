@@ -18,6 +18,9 @@ import { createQuadraticConstraintBasis } from "./createQuadraticConstraintBasis
  * original full KKT. Gill and Wong (2014), sections 2-3:
  * https://www.ccom.ucsd.edu/~peg/papers/genqp.pdf; QR follows LAPACK DGEQP3:
  * https://www.netlib.org/lapack/double/dgeqp3.f
+ *
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): the pivoted
+ * decomposition
  */
 export function solveQuadraticWorkingSetStep(
   diagonal: readonly number[],

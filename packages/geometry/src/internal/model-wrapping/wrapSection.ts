@@ -27,6 +27,8 @@ import { sectionSlab } from "./sectionSlab";
  * outline of all their corners within `half` of the plane, across whose hollows the shape is spanned.
  * So does a flat strap, which needs its room over its whole width.
  *
+ * @reference [CGAL](https://github.com/CGAL/cgal): the dual points of halfplanes, their
+ * principle alone
  * @param size The room that the shape keeps from the part, half of what it covers across the plane,
  *   and whether it is flat there.
  */

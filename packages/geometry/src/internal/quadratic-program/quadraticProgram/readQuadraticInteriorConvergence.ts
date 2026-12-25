@@ -7,6 +7,8 @@ import type { IQuadraticProgress } from "./IQuadraticProgress";
  * defaults of Clarabel, except for the full gap and feasibility, which ask for ten times
  * as much: 1e-9 of the scaled problem and not 1e-8.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the terms of
+ * convergence
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
  *

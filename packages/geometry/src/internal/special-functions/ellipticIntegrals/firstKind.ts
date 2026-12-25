@@ -9,6 +9,9 @@ import { polevl } from "./polevl";
  * Compute the complete elliptic integral of the first kind from `m1 = 1 - m`.
  *
  * Port of Cephes `ellpk`. Throws for a negative `m1`.
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): the integral of its Cephes
+ * sources
  */
 export function firstKind(m1: number): number {
   if (m1 < 0) throw new Error(`ellpk: m1 ${m1} is negative`);

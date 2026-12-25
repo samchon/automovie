@@ -12,6 +12,8 @@ import { dot } from "../../vectors/vector3/dot";
  * (`matlab/+subproblem/sp_4.m`, BSD-3-Clause). For a circle that misses the
  * plane, `nearestCirclePlane` gives its least-squares answer.
  *
+ * @reference [IK-Geo](https://github.com/rpiRobotics/ik-geo): the subproblem of a
+ * circle and a plane
  * @param h The plane's unit normal.
  * @param p The point from the axis.
  * @param k The unit axis.

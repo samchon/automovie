@@ -51,6 +51,8 @@ const FAST_MAX: number = powBinary64(2, 450);
  * `GJKClosestPoint.h`, the first support can settle the limit `floor` before the query
  * needs a simplex.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the first support
+ * that settles a limit
  * @param workspaceSlot Holds the buffers that the queries of one reader share.
  */
 export function certifyGjkDistance(

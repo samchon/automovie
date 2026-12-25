@@ -31,6 +31,8 @@ const PARALLEL_SLIP: number = 2 * Math.sqrt(Number.EPSILON);
  * Writes `work.relative`, the normal, the distance without the radii and A's point
  * to `work.found`, and the ways out to `work.ways`, all in A's frame.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the search of the
+ * nearest point by GJK
  * @param within Give up once the pair is proven at least this far apart.
  * @param quick Only prove whether the pair is closer than that, and write no answer.
  * @param margin Metres by which a listed way out may be longer than the shortest.

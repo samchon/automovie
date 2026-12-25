@@ -17,6 +17,8 @@ import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
  * right-hand side adds Mehrotra's correction with Clarabel's first-iteration
  * damping (Goulart and Chen 2024, sections 3.2-3.3).
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the step and the
+ * damping of its first round
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/kktsystem.rs}
  * @see {@link

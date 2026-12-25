@@ -38,6 +38,9 @@ import type { IRegionContactTopology } from "./IRegionContactTopology";
  * The nearest point can lie anywhere on the opposing region. A region
  * prepares its posed search at the first question and shares it across all
  * crossing pairs in this measurement. No search survives a subsequent pose.
+ *
+ * @reference [Open3D](https://github.com/isl-org/Open3D): the connected components of
+ * triangles
  */
 export function prepareRegionContactDepth(
   input: IRegionContactTopology,

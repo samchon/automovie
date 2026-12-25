@@ -16,6 +16,11 @@ import { placePhysicalShapeSupportFrame } from "./placePhysicalShapeSupportFrame
  *
  * Godot's `MinkowskiDiff` fixes both transforms before reading GJK/EPA
  * support, and Jolt's `GetSupportFunction` likewise binds one collider.
+ *
+ * @reference [Godot](https://github.com/godotengine/godot): the placement fixed before
+ * the support is read
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the support bound
+ * once
  */
 export function preparePlaceShapeSupport(
   shape: Pick<IAutoMoviePhysicalShape, "transform">,

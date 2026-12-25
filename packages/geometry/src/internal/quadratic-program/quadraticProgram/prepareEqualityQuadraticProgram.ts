@@ -24,6 +24,8 @@ import { solveQuadraticInterior } from "./solveQuadraticInterior";
  * would. Throws for an inadmissible program, an interval row, or a right-hand
  * side of the wrong length or unrepresentable value.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the update of a
+ * right-hand side
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/data_updating.rs#L150-L162}
  * @see {@link

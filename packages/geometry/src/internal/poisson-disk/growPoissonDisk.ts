@@ -16,6 +16,8 @@ import { preparePoissonGrid } from "./preparePoissonGrid";
  * each point of the pool in turn throws its candidates into the disk of twice the
  * distance about it, and those that keep the distance join the pool. What room
  * that leaves is then filled (`fillPoissonDisk`).
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): the pool of the disk sampling
  */
 export function growPoissonDisk(props: IGrowPoissonDiskProps): void {
   const { min, max, distance, points, draw, count = Infinity } = props;

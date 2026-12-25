@@ -24,6 +24,9 @@ import { refineSubdivisionTopologyStep } from "./refineSubdivisionTopologyStep";
  * smooth, crease and corner masks are the existing subdivision-ring masks.
  * Semantic named loops gain one edge midpoint per loop edge at each level,
  * matching the topology's vertex-before-edge-before-face numbering.
+ *
+ * @reference [OpenSubdiv](https://github.com/PixarAnimationStudios/OpenSubdiv): the
+ * creases and the stencils
  */
 export function refineSubdivisionCage(
   props: IAutoMovieRefineSubdivisionCage.IProps,

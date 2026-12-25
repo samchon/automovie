@@ -8,6 +8,9 @@ const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 /**
  * Prepare direction and reciprocal once for all boxes on this segment.
+ *
+ * @reference [pbrt-v3](https://github.com/mmp/pbrt-v3): the slab test with a prepared
+ * reciprocal
  * @see https://github.com/mmp/pbrt-v3/blob/13d871faae88/src/core/geometry.h#L1401-L1427
  */
 export function prepareBoxRay(

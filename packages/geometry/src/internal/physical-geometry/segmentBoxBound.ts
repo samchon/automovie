@@ -22,6 +22,9 @@ import { intervalGap } from "./intervalGap";
  * candidates whose bound lies below it, as FCL's distance broad phase does
  * (`DynamicAABBTreeCollisionManager::distanceRecurse_`,
  * include/fcl/broadphase/broadphase_dynamic_AABB_tree-inl.h:309-342).
+ *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the distance
+ * between two boxes
  */
 export function segmentBoxBound(
   box: IAutoMoviePhysicalShapeBounds.IResult,

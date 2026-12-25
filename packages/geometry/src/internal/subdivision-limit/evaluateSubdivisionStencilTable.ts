@@ -14,6 +14,8 @@ import type { IAutoMovieSubdivisionStencilTable } from "@automovie/interface";
  * `subdivideSurface`/`evaluateSubdivisionLevel`; this table's fast path stores
  * positions only.
  *
+ * @reference [OpenSubdiv](https://github.com/PixarAnimationStudios/OpenSubdiv): the
+ * sparse stencils
  * @param table Compiled stencil table, only read.
  * @param cagePositions Packed cage XYZ in metres, `3 * cageVertexCount`.
  * @param outPositions Caller buffer for `3 * refinedVertexCount` metres.

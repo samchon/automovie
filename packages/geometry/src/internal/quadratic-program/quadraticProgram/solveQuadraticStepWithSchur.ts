@@ -8,6 +8,8 @@ import type { QuadraticData } from "./QuadraticData";
  * Solve the RHS and apply the current iterate's Schur complement in standard
  * IEEE-754 binary64 arithmetic (Clarabel.rs b6aa042,
  * `src/solver/implementations/default/solver.rs`).
+ *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the step
  */
 export function solveQuadraticStepWithSchur(
   data: QuadraticData,

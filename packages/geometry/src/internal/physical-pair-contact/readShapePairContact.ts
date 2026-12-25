@@ -45,7 +45,12 @@ import { readRoundPair } from "./readRoundPair";
 /** The matrix that is read last. Every reader takes its numbers out before anything else is written. */
 const MATRIX: Float64Array = new Float64Array(9);
 
-/** Read where two placed shapes come nearest, or how they part by the shortest way when they overlap. */
+/**
+ * Read where two placed shapes come nearest, or how they part by the shortest way when they overlap.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the closest points
+ * of two convex cores
+ */
 export function readShapePairContact(
   a: IShapeContact,
   b: IShapeContact,

@@ -15,6 +15,9 @@ import { length } from "./length";
  * a zero operand gives `atan2(0, 0)`, which is `0`.
  *
  * Port of Godot `Vector3::angle_to` (MIT, `core/math/vector3.h`, 8bcb7986fa).
+ *
+ * @reference [Godot](https://github.com/godotengine/godot): the angle from the cross
+ * and the dot product
  */
 export function angleBetween(
   a: IAutoMovieVector3,

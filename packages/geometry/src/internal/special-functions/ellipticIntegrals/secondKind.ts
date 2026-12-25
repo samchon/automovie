@@ -7,6 +7,9 @@ import { polevl } from "./polevl";
  * Compute the complete elliptic integral of the second kind.
  *
  * Port of Cephes `ellpe`. Throws for `m` above 1.
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): the integral of its Cephes
+ * sources
  */
 export function secondKind(m: number): number {
   const x: number = 1 - m;

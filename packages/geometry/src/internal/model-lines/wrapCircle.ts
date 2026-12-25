@@ -15,6 +15,9 @@ import type { ICircleWrap } from "./ICircleWrap";
  * `length_circle` and `is_intersect` of `src/engine/engine_util_misc.c` of
  * `google-deepmind/mujoco@da8449a12f4c`, and changed: a side is a direction, the least
  * sizes are zero instead of a fixed number, and the turn is given in place of the length.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the wrap of a line
+ * round a circle
  */
 export function wrapCircle(
   a: IAutoMovieVector2,

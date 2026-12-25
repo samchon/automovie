@@ -49,6 +49,9 @@ const MATRIX: Float64Array = new Float64Array(9);
  *    segment-vs-solid loops and per-edge closure allocations.
  * 3. Overlapping convex cores fall back to the exact signed wire-vs-solid
  *    reader with inline scalar transforms and segment-point distance.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the closest points
+ * of two convex cores
  */
 export function preparePhysicalShapePairDistance(
   shapeA: IAutoMoviePhysicalShape,
@@ -98,6 +101,8 @@ export function preparePhysicalShapePairDistance(
  *
  * As in `GodotConvexPolygonShape3D::_setup`, one built hull supplies the
  * fixed support data.
+ *
+ * @reference [Godot](https://github.com/godotengine/godot): the hull built once
  */
 function bind(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
   if (shape.kind !== "hull" || shape.hull !== undefined) return shape;
@@ -185,6 +190,9 @@ function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
  * `distanceRecurse` (df2702ca5e703dec, BSD-3-Clause,
  * `include/fcl/broadphase/broadphase_dynamic_AABB_tree-inl.h`). The signed
  * wire bound still applies after a pair penetrates.
+ *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): one least
+ * distance passed through the recursion
  */
 function readShapePairDistance(
   a: IShapeDistance,
@@ -267,6 +275,9 @@ function readShapePairDistance(
  * Returns the exact signed distance (`||v|| - (rA + rB)`), `best` on early
  * separating-axis pruning, or `null` when the convex cores touch/penetrate so
  * the caller falls back to exact signed wire-vs-solid depth.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the closest points
+ * of two convex cores
  */
 function solveConvexPairGjk(
   a: IShapeDistance,

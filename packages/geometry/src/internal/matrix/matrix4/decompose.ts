@@ -20,6 +20,9 @@ import { straightenBasis } from "./straightenBasis";
  * collapsed basis is completed from its surviving directions, or takes the
  * identity rotation when all collapse. A sheared basis has no such parts: its
  * rotation keeps the X axis and the plane of X and Y.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the decomposition of a
+ * matrix
  */
 export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
   const sx: number = hypotBinary64(m[0]!, m[1]!, m[2]!);

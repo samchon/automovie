@@ -11,6 +11,9 @@ import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
  *
  * Complement of three.js `Spherical.setFromCartesianCoords` phi (MIT,
  * `src/math/Spherical.js`).
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the polar angle of its
+ * spherical coordinates
  */
 export function elevation(a: IAutoMovieVector3): number {
   return (atan2Binary64(a.y, hypotBinary64(a.x, a.z)) * 180) / Math.PI;

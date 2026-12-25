@@ -23,6 +23,9 @@ import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
  * sharpness. Patch
  * tags collect their cage face indices and ring tags collect their ordered cage
  * vertex loops.
+ *
+ * @reference [OpenSubdiv](https://github.com/PixarAnimationStudios/OpenSubdiv): the
+ * range of a crease
  */
 export function collectSurfaceRigMetadata(props: {
   readonly network: IAutoMovieSurfaceNetwork;

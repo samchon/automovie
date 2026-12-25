@@ -16,6 +16,7 @@ import type { IPathSpan } from "./IPathSpan";
  * tilt of its first copy for the span before it and that of its last copy for the
  * span behind it.
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the centripetal curve
  * @returns `null` for fewer than two places, or tilts that are not one for each point.
  */
 export function preparePathSpans(

@@ -15,6 +15,11 @@ import { shortestArcBetween } from "./shortestArcBetween";
 // Once the two rays agree only a rotation about the target ray remains.
 // ik-geo a3a1675e1f01ad6f8f15f2cc787fa01472082a11, matlab/+subproblem/sp_1.m:21-27
 // gives the signed angle between the two transverse normals.
+/**
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): the aim
+ * and the pole of its two solvers
+ * @reference [IK-Geo](https://github.com/rpiRobotics/ik-geo): the subproblem
+ */
 export function aimPlane(
   ray: IAutoMovieVector3,
   normal: IAutoMovieVector3,

@@ -19,6 +19,7 @@ const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 const orientSolidChart =
   AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
+/** @reference [Earcut](https://github.com/mapbox/earcut): the test of an ear */
 export function witnessSolidChartTriangle(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],

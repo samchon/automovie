@@ -34,6 +34,9 @@ const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
  * leans by the insertion angle, its +x square to the twig: the frame
  * ProcThreeTree records for a leaf, from its base, its direction and its side
  * (68fe2ed, `src/leaf-transforms.js`, `leafRecorder`).
+ *
+ * @reference [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree): the frame of
+ * a leaf
  */
 export function bearOrgan(props: IBearOrganProps): IAutoMoviePlantingOrganPlace[] {
   const { organ, count, branches }: IBearOrganProps = props;

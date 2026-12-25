@@ -10,6 +10,10 @@ import { limitSubdivisionRingPoint } from "./limitSubdivisionRingPoint";
  * pointing into the sector: OpenSubdiv's average of the two crease edges for
  * one face, and Biermann, Levin and Zorin's mask for more.
  */
+/**
+ * @reference [OpenSubdiv](https://github.com/PixarAnimationStudios/OpenSubdiv): the
+ * tangent across one face
+ */
 export function crossTangent(
   ring: IAutoMovieSubdivisionRing,
   lead: number,

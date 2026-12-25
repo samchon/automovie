@@ -25,7 +25,12 @@ function vecLen(x: number, y: number, z: number): number {
     : Math.sqrt(x * x + y * y + z * z);
 }
 
-/** A starting allocation, following Jolt's triangle workspace size. */
+/**
+ * A starting allocation, following Jolt's triangle workspace size.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the size of the
+ * workspace
+ */
 const INITIAL_FACES: number = 256;
 
 /** Binary64 roundoff in a signed plane distance, relative to its scale. */
@@ -99,7 +104,16 @@ export function physicalShapePenetration(
 /** Dimensionless guard for a barycentric solve's products and division. */
 const BARYCENTRIC_ROUNDOFF: number = 1e-10;
 
-/** Undefined asks for a new simplex. Null requires a separating support plane. */
+/**
+ * Undefined asks for a new simplex. Null requires a separating support plane.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the winding of the
+ * first tetrahedron
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the horizon that
+ * keeps nearly coplanar faces
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the triangle that
+ * holds the projected origin
+ */
 function expand(
   support: (d: IAutoMovieVector3) => IVertex,
   direction: IAutoMovieVector3,
@@ -710,6 +724,10 @@ function reduceTriangle(
 // FCL ae86ecde7880 (`simplexToPolytope4`, BSD-3-Clause) treats a starter
 // face through the origin separately. Let EPA enclose that boundary instead
 // of repeatedly reducing GJK to a face because of cancellation.
+/**
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): a first face
+ * through the origin read apart
+ */
 function originOutsideOutward(
   nx: number,
   ny: number,

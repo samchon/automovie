@@ -17,6 +17,9 @@ import { wrapCircle } from "./wrapCircle";
  * Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Follows `mju_wrap` of
  * `src/engine/engine_util_misc.c` of `google-deepmind/mujoco@da8449a12f4c`. Where both
  * points and the centre lie on one line, a sphere takes the plane of its side.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the wrap of a line
+ * round a sphere or a cylinder
  */
 export function touchRound(
   body: ILineStop.IRound,

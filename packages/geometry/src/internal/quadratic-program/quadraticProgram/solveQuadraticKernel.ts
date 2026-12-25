@@ -16,6 +16,8 @@ import { solveQuadraticInterior } from "./solveQuadraticInterior";
  * 10 insufficient progress. Zero variables return a negative status with `NaN`
  * diagnostics. Only status 1 yields usable geometry.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the order of the
+ * solve
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/solver.rs}
  */

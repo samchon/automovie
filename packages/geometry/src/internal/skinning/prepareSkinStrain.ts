@@ -22,6 +22,9 @@ import { transportSkinFrame } from "./transportSkinFrame";
  * Offsets that a pose adds to the rest shape belong to the shape the surface is
  * fitted to, so the fit does not take them back. The stretch is still limited
  * against the rest shape itself.
+ *
+ * @reference [libigl](https://github.com/libigl/libigl): the rigid energy and its
+ * cotangent weights
  */
 export function prepareSkinStrain(
   mesh: IAutoMovieMesh,

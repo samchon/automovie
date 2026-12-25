@@ -4,6 +4,9 @@
  * (`(vC - vB) x (vA - vB)`) and float32 normalization, achieving 0-ULP parity
  * across Render in-place rest rewrites, fresh scene preparation, and glTF
  * export without requiring Three `BufferGeometry`.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the normals of a geometry
+ * in its order
  */
 export function deriveAreaWeightedNormals32(
   positions: ArrayLike<number>,

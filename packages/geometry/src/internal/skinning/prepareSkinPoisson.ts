@@ -26,6 +26,9 @@ export function prepareSkinPoisson(
    * References: Y. Notay, "An aggregation-based algebraic multigrid method",
    * ETNA 37, 2010, 123-146; PyAMG at d2afa8f2, `aggregation/aggregate.py`
    * (pairwise aggregation), `multilevel.py` (V cycle) and `krylov/_cg.py`.
+   *
+   * @reference [PyAMG](https://github.com/pyamg/pyamg): the pairwise aggregation, the
+   * cycle and the conjugate gradients
    */
   interface ILevel {
     start: Int32Array;

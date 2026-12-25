@@ -22,6 +22,10 @@ import { swapMeshOrdinals } from "./swapMeshOrdinals";
  * TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
  * THIS SOFTWARE.
  */
+/**
+ * @reference [quickselect](https://github.com/mourner/quickselect): the selection of
+ * the nth entry
+ */
 export function partitionMeshOrdinals(
   order: Int32Array,
   nth: number,

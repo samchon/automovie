@@ -20,6 +20,9 @@ import { separateFromHalfSpace } from "./separateFromHalfSpace";
  * (`google-deepmind/mujoco@da8449a1`, Apache-2.0,
  * `src/engine/engine_collision_driver.c:546-553`). The nearest of a pair's
  * shapes speaks for it.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): which pairs of one
+ * body are left out
  */
 export function prepareSeparationSet(
   props: ISeparationSet.IProps,

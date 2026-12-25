@@ -14,6 +14,8 @@ import { separateRoundCores } from "./separateRoundCores";
  * as in Coal (`coal-library/coal@dfe836c3e2`, BSD-3-Clause,
  * `include/coal/narrowphase/narrowphase.h:440-834`).
  *
+ * @reference [Coal](https://github.com/coal-library/coal): the radii applied after the
+ * search of the cores
  * @param placedA Seven numbers a bone: the world place, then the quaternion.
  * @param atA First number of A's bone.
  * @param within Give up once the pair is proven at least this far apart.

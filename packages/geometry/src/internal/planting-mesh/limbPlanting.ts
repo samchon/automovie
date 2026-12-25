@@ -23,6 +23,9 @@ import type { IPlantingLimb } from "./IPlantingLimb";
  * a turn the flat sides would miss by more than the tolerance, a ring stands on
  * both sides of it. A tip that bears other children closes as a round end, so
  * their first rings, no wider than the tip, lie inside it.
+ *
+ * @reference [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree): the limbs
+ * drawn after growth
  */
 export function limbPlanting(
   plant: IAutoMoviePlantingState,

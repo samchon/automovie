@@ -2,6 +2,10 @@ import type { AutoMovieGeometryPhysics } from "../../physics/dynamics/AutoMovieG
 
 // Newton f895949fd4a4 newton/_src/geometry/inertia.py:207-236 and
 // newton/tests/test_inertia.py:165-206. Rotate the symmetry axis to Y.
+/**
+ * @reference [Newton](https://github.com/newton-physics/newton): the mass and the
+ * inertia of a capsule
+ */
 export function capsuleMass(
   radius: number,
   halfLength: number,

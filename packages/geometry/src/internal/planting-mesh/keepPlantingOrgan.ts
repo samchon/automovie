@@ -20,6 +20,9 @@ const seededValue = AutoMovieGeometryMath.seededValue;
  * kept organs grow to hold the covered area: ProcThreeTree (68fe2ed,
  * `src/lod.js` `grids`), which tunes the growth by hand. Here the area itself
  * gives it: areas go by the square of the growth.
+ *
+ * @reference [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree): the leaves
+ * kept at a coarser level
  */
 export function keepPlantingOrgan(
   organ: IAutoMoviePlantingGrownOrgan,

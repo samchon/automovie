@@ -11,6 +11,8 @@ import { measureQuadraticIterate } from "./measureQuadraticIterate";
  * undo objective scaling; infeasibility quantities stay homogeneous. The gap is
  * formed before the two costs round.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the residuals
+ * and the gap
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/residuals.rs}
  * @see {@link

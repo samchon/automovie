@@ -8,6 +8,9 @@
  * Reference: N. Parikh and S. Boyd, https://github.com/cvxgrp/proximal at
  * 736f2c48, `matlab/project_sdc.m` and `matlab/project_soc.m`, the projections
  * on the semidefinite and the second-order cone.
+ *
+ * @reference [proximal](https://github.com/cvxgrp/proximal): the projections on the two
+ * cones
  */
 export function projectSkinInclination(
   residual: Float64Array,

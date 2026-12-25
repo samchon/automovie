@@ -21,6 +21,9 @@ const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 /**
  * Choose and count what a level draws before any buffer exists, as the planning
  * pass of ProcThreeTree's `src/lod.js` `grids` does (68fe2ed).
+ *
+ * @reference [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree): the counting
+ * pass
  */
 export function preparePlantingMesh(
   props: IAutoMovieMeshPlanting.IProps,

@@ -9,8 +9,8 @@ import { rotateVector } from "./quaternion";
  * Orthogonal Lie-algebra frame conjugation (`Ad_B`): map an axis-angle vector
  * from bone-aligned space into world-aligned space via `r_world = B * r_bone`.
  *
- * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
- * `gnm/shape/gnm_xnp.py:1082-1129`.
+ * @reference [GNM](https://github.com/google/GNM): the change of an axis angle's frame,
+ * `gnm/shape/gnm_xnp.py:1082-1129` at 786bc242b0c3 (Apache-2.0)
  */
 export function conjugateAxisAngle(
   basis: IAutoMovieQuaternion,

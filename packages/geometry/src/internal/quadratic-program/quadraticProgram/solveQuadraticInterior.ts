@@ -31,6 +31,8 @@ import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
  * the program with a zero equality and unit nonnegative diagonal; `null`
  * records a failed factorization.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the
+ * predictor-corrector and its end
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/solver.rs}
  * @see {@link

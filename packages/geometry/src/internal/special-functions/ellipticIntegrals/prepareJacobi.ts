@@ -13,6 +13,9 @@ import { MACHEP } from "./MACHEP";
  * Port of Cephes `ellpj`. The arithmetic-geometric mean runs once here, and the
  * returned reader runs only the backward recurrence. Throws for `m` outside [0,
  * 1] or a mean that does not converge in nine terms.
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): the functions of its Cephes
+ * sources
  */
 export function prepareJacobi(
   m: number,

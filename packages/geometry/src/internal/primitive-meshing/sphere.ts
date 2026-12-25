@@ -3,6 +3,7 @@ import type { IAutoMovieTessellation } from "@automovie/interface";
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { circleDirections } from "./circleDirections";
 
+/** @reference [three.js](https://github.com/mrdoob/three.js): the triangles at the poles */
 export function sphere(
   radius: number,
   segments: number,

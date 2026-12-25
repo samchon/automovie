@@ -354,6 +354,9 @@ function prepareSolid(
  * Both cases retain the existing ordered choice of segment endpoint, including
  * flat minima. For a changing displacement on multiple exterior axes, the
  * rounded norm can mask a tie. Leave those to the full feature query.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the endpoint and the
+ * feature of a capsule against a box
  */
 function prepareBoxEndpoint(
   half: IAutoMovieVector3,
@@ -382,6 +385,9 @@ const BOX_AXES: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];
  * adapted from MuJoCo mjraw_CapsuleBox (Apache-2.0, Svetoslav Kolev).
  * Crossing segments use the same greatest-plane minimum as a convex hull.
  * https://github.com/google-deepmind/mujoco/blob/da8449a12f4ced1b41fbb8418b863ef437037957/src/engine/engine_collision_box.c#L200
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the candidates of a
+ * capsule against a box
  */
 function prepareBoxMinimum(
   half: IAutoMovieVector3,

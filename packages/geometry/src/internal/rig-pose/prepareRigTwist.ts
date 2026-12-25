@@ -28,6 +28,8 @@ import { twistAbout } from "./twistAbout";
  * parent is the same projected twist, also ours. SOMA-X reads twice the half twist of the square
  * root of the turn, which falls short of the roll as the swing grows.
  *
+ * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): the twist read from two
+ * aligned links
  * @param rest Frames of the links at rest, as `placeLinks` writes them.
  * @param numberOf The reader of the names of this rig.
  * @returns `null` when the rig lacks a coordinate or a link that it names, or when the follower is
@@ -99,6 +101,8 @@ function between(from: IAutoMovieQuaternion, to: IAutoMovieQuaternion): IAutoMov
  * The twist of SOMA-X, `soma/geometry/transforms.py` `quaternion_twist_angle_xyzw`: four times
  * the half twist of the square root of the turn, which is finite also where the swing is half a
  * turn.
+ *
+ * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): the twist angle
  */
 function rootTwist(axis: IAutoMovieVector3, turn: IAutoMovieQuaternion): number {
   return 4 * atan2Binary64(V.dot(axis, turn), 1 + turn.w);

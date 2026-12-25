@@ -10,6 +10,8 @@ import { segmentShare } from "./segmentShare";
  * `solveClosestSegmentParameters` is the scaled form for unbounded coordinates
  * and nearly parallel spans; this one serves inner loops over meshes and cords.
  *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the closest
+ * points of two segments
  * @param shares Receives the shares along the two segments, each 0 to 1.
  * @returns The squared distance between the two points.
  */

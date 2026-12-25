@@ -7,8 +7,8 @@ import type { IMeshChartPartitionResult } from "./IMeshChartPartitionResult";
  * partition of `[0, faceCount - 1]` with zero duplicate claims and zero
  * unassigned faces.
  *
- * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
- * `gnm/shape/gnm_udim.py:87-127`.
+ * @reference [GNM](https://github.com/google/GNM): the check of a partition into
+ * charts, `gnm/shape/gnm_udim.py:87-127` at 786bc242b0c3 (Apache-2.0)
  */
 export function validateMeshChartPartition(
   faceCount: number,

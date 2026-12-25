@@ -22,7 +22,12 @@ const SLAB_GUARD: number = 4 * Number.EPSILON;
 const SLAB_NEAR_SCALE: number = 1 - SLAB_GUARD;
 const SLAB_FAR_SCALE: number = 1 + SLAB_GUARD;
 
-/** Share leaf tests across visibility, nearest and exhaustive queries. */
+/**
+ * Share leaf tests across visibility, nearest and exhaustive queries.
+ *
+ * @reference [pbrt-v3](https://github.com/mmp/pbrt-v3): the watertight edge functions
+ * of a triangle
+ */
 export function castRayHierarchy(
   tree: IRayHierarchy,
 ): IAutoMovieDetailedMeshRayCaster {

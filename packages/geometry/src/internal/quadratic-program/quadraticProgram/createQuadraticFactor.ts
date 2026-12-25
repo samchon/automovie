@@ -12,6 +12,8 @@ import type { QuadraticData } from "./QuadraticData";
  * Constants keep the Clarabel 0.11.1 defaults. Refinement proves no
  * convergence.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the regularized
+ * factorization and its refinement
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/qdldl/qdldl.rs}
  * @see {@link

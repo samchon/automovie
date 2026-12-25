@@ -22,6 +22,11 @@ import { projectSkinInclination } from "./projectSkinInclination";
  * O. Fercoq and Z. Qu, arXiv:1709.02300, Algorithm 3, for the restarts;
  * SupPy at 8926ae59, `_projection_methods.py` L282-L355, for the simultaneous
  * projection.
+ *
+ * @reference [SupPy](https://github.com/DKFZ-OpenMedPhys/SupPy): the weights of
+ * simultaneous projections
+ * @reference [PositionBasedDynamics](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics):
+ * the strain constraint of a triangle
  */
 export function prepareStretchLimit(
   faces: Int32Array,

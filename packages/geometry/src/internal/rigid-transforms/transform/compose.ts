@@ -12,6 +12,8 @@ import { of } from "./of";
  *
  * Follows `RigidTransform::operator*` of Drake `a09e1934c7`
  * (`math/rigid_transform.h`).
+ *
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): the product
  */
 export function compose(
   parent: IAutoMovieTransform,

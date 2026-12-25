@@ -12,6 +12,8 @@ import type { ICompactMeshVertices } from "./ICompactMeshVertices";
  * Open3D, copyright (c) 2018-2023 www.open3d.org, MIT license.
  * https://github.com/isl-org/Open3D/blob/v0.19.0/LICENSE
  *
+ * @reference [Open3D](https://github.com/isl-org/Open3D): the removal of unused
+ * vertices
  * @param count Number of vertices.
  * @param indices Vertex indices of the triangles; one outside the vertices
  *   throws.

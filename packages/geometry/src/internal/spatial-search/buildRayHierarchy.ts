@@ -18,9 +18,8 @@ const THIRD_MAX_VALUE: number = Number.MAX_VALUE / 3;
  * partitioning when extreme centroid outliers collapse every primitive into one
  * bucket.
  *
- * Source: `mmp/pbrt-v4@20e41fd837` (Apache-2.0),
- * `src/pbrt/cpu/aggregates.cpp:270-355`.
- *
+ * @reference [pbrt-v4](https://github.com/mmp/pbrt-v4): the division by the surface
+ * area heuristic, `src/pbrt/cpu/aggregates.cpp:270-355` at 20e41fd837 (Apache-2.0)
  * @param positions Flat XYZ vertex coordinates.
  * @param indices Three vertex indices per triangle.
  * @param linear Keep all faces in one leaf for a single ray.
