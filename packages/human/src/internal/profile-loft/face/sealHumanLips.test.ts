@@ -142,14 +142,17 @@ describe("sealHumanLips", () => {
     const farLid: IHumanLidOpening = {
       eye: [30, 1560, 120],
       radius: 12,
+      axial: 12,
       half: [15, 5],
       middle: [30, 1560],
       lap: 0.4,
       crease: { height: 4, depth: 0 },
       margin: () => [0, 0, 12],
+      inner: () => [0, 0, 12],
       breadth: () => 10,
       beside: () => 2,
       shell: () => 12,
+      cornea: () => -Infinity,
     };
     const sketchA = drawHumanHead(syntheticHead, [farLid], headCountedMouth);
     const totalFrontSamples: number = sketchA.rows.length * 46;
