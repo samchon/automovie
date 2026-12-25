@@ -1,10 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { SCENIC_BASKET_BUILDS } from "../../../internal/container-geometry/SCENIC_BASKET_BUILDS";
 import { SCENIC_BASKET_COLORS } from "../../../internal/container-geometry/SCENIC_BASKET_COLORS";
 import { createScenicBasketArchetype } from "../../../internal/container-geometry/createScenicBasketArchetype";
-import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
 /** Constructs a lidded coil basket or an open, flared fish basket. */
 export namespace AutoMovieArchetypeScenicBasket {
@@ -131,7 +131,7 @@ export namespace AutoMovieArchetypeScenicBasket {
   export type IParams = ICoilBasket | IFishBasket;
 
   /** Sizes and mass of a coil basket, all of them needed, and its build. */
-  export interface ICoilBasket extends AutoMovieArchetypeScenicContainer.IBase {
+  export interface ICoilBasket extends IScenicContainerInputs {
     kind: "coilBasket";
 
     /**
@@ -150,7 +150,7 @@ export namespace AutoMovieArchetypeScenicBasket {
   }
 
   /** Sizes and mass of a fish basket, all of them needed, and its build. */
-  export interface IFishBasket extends AutoMovieArchetypeScenicContainer.IBase {
+  export interface IFishBasket extends IScenicContainerInputs {
     kind: "woodenFishBasket";
 
     /** What the basket is made to, over {@link BUILDS}. */

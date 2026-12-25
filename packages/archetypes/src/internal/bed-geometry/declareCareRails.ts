@@ -5,15 +5,15 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntilAny } from "../rig-ties/shutUntilAny";
+import type { IBedInputs } from "./IBedInputs";
 import type { ICareRails } from "./ICareRails";
 
-type Dimension = AutoMovieArchetypeBed.Dimension;
+type Dimension = IBedInputs.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
@@ -78,7 +78,7 @@ export function declareCareRails(props: {
     })),
     sites: RAILS.map(
       ([side, sign]): Node<
-        IAutoMovieModelSite<AutoMovieArchetypeBed.CareRail>
+        IAutoMovieModelSite<IBedInputs.CareRail>
       > => ({
         id: `${side}RailGrip`,
         symmetry: "half",

@@ -2,8 +2,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
+import { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
 import { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
@@ -40,13 +44,13 @@ const painted = ({ parts }: IAutoMovieModelDeclaration<string, string>): (string
 
 describe("colors of beds and of what a household holds", () => {
   const made: Readonly<Record<string, IAutoMovieModelDeclaration<string, string>>> = {
-    single: AutoMovieArchetypeBed.create({ kind: "single", ...FURNITURE_INPUTS.bed.single, colors: all(AutoMovieArchetypeBed.COLORS.single) }, 1),
-    double: AutoMovieArchetypeBed.create({ kind: "double", ...FURNITURE_INPUTS.bed.double, colors: all(AutoMovieArchetypeBed.COLORS.double) }, 1),
-    hospital: AutoMovieArchetypeBed.create({ kind: "hospital", ...FURNITURE_INPUTS.bed.hospital, colors: all(AutoMovieArchetypeBed.COLORS.hospital) }, 1),
-    gurney: AutoMovieArchetypeBed.create({ kind: "gurney", ...FURNITURE_INPUTS.bed.gurney, colors: all(AutoMovieArchetypeBed.COLORS.gurney) }, 1),
-    crib: AutoMovieArchetypeBed.create({ kind: "crib", ...FURNITURE_INPUTS.bed.crib, colors: all(AutoMovieArchetypeBed.COLORS.crib) }, 1),
-    bunk: AutoMovieArchetypeBed.create({ kind: "bunk", ...FURNITURE_INPUTS.bed.bunk, colors: all(AutoMovieArchetypeBed.COLORS.bunk) }, 1),
-    raisedBed: AutoMovieArchetypeBed.create({ kind: "single", ...FURNITURE_INPUTS.bed.single, footHeight: 0.1, colors: all(AutoMovieArchetypeBed.COLORS.single) }, 1),
+    single: AutoMovieArchetypePlatformBed.create({ kind: "single", ...FURNITURE_INPUTS.bed.single, colors: all(AutoMovieArchetypePlatformBed.COLORS) }, 1),
+    double: AutoMovieArchetypePlatformBed.create({ kind: "double", ...FURNITURE_INPUTS.bed.double, colors: all(AutoMovieArchetypePlatformBed.COLORS) }, 1),
+    hospital: AutoMovieArchetypeHospitalBed.create({ ...FURNITURE_INPUTS.bed.hospital, colors: all(AutoMovieArchetypeHospitalBed.COLORS) }, 1),
+    gurney: AutoMovieArchetypeGurney.create({ ...FURNITURE_INPUTS.bed.gurney, colors: all(AutoMovieArchetypeGurney.COLORS) }, 1),
+    crib: AutoMovieArchetypeCrib.create({ ...FURNITURE_INPUTS.bed.crib, colors: all(AutoMovieArchetypeCrib.COLORS) }, 1),
+    bunk: AutoMovieArchetypeBunkBed.create({ ...FURNITURE_INPUTS.bed.bunk, colors: all(AutoMovieArchetypeBunkBed.COLORS) }, 1),
+    raisedBed: AutoMovieArchetypePlatformBed.create({ kind: "single", ...FURNITURE_INPUTS.bed.single, footHeight: 0.1, colors: all(AutoMovieArchetypePlatformBed.COLORS) }, 1),
     crate: AutoMovieArchetypeLoad.create({ ...LOAD_INPUTS.crate, load: 20, color: OWN }, 1),
     sack: AutoMovieArchetypeLoad.create({ ...LOAD_INPUTS.sack, color: OWN }, 1),
     beverageCan: AutoMovieArchetypeBeverageSingleUse.create({ kind: "beverageCan", ...AutoMovieArchetypeBeverageSingleUse.REFERENCE.beverageCan, colors: all(AutoMovieArchetypeBeverageSingleUse.CAN_COLORS) }, 1),

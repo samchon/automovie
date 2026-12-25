@@ -1,9 +1,11 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { PEN_COLORS } from "../../../internal/handheld-accessories/PEN_COLORS";
+import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createPenArchetype } from "../../../internal/handheld-accessories/createPenArchetype";
 
@@ -88,4 +90,8 @@ export namespace AutoMovieArchetypePen {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STATIONERY_DRAW_UNITS;
 }

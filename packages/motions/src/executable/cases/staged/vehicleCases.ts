@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCar, AutoMovieArchetypeCart, AutoMovieArchetypeTrebuchet } from "@automovie/archetypes";
+import { AutoMovieArchetypeCar, AutoMovieArchetypeCart, AutoMovieArchetypeSiegeEngine } from "@automovie/archetypes";
 
 import { EXCAVATOR } from "../../../internal/test/staging/EXCAVATOR";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -72,7 +72,7 @@ const WOUND: number = -15 * COCKED;
 
 /** A trebuchet whose arm waits on its pin. */
 function trebuchet(): IPlacedModel {
-  return withJoints(placeModel({ declaration: AutoMovieArchetypeTrebuchet.create({ release: 70, cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, mass: 6000 }, 1), at: ORIGIN, fixed: true }), [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }]);
+  return withJoints(placeModel({ declaration: AutoMovieArchetypeSiegeEngine.create({ kind: "trebuchet", release: 70, cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, mass: 6000 }, 1), at: ORIGIN, fixed: true }), [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }]);
 }
 
 function car(id: string, x: number = 0, z: number = 0): IPlacedModel {

@@ -1,7 +1,16 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
+import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
+import { BED_BUILD } from "../../internal/bed-geometry/BED_BUILD";
+import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
+import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
+import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createBunkBedArchetype } from "../../internal/bed-geometry/createBunkBedArchetype";
-import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
 /** Constructs two stacked mattress surfaces with upper guards and a ladder. */
 export namespace AutoMovieArchetypeBunkBed {
@@ -20,7 +29,7 @@ export namespace AutoMovieArchetypeBunkBed {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBunkBed.Affordance,
-    AutoMovieArchetypeBed.Dimension
+    IBedInputs.Dimension
   > {
     return createBunkBedArchetype(params, seed);
   }
@@ -82,7 +91,7 @@ export namespace AutoMovieArchetypeBunkBed {
    * mattress thickness and empty bed mass.
    */
   export interface IParams extends Pick<
-    AutoMovieArchetypeBed.IParams,
+    IBedInputs,
     | "location"
     | "id"
     | "width"
@@ -97,10 +106,33 @@ export namespace AutoMovieArchetypeBunkBed {
     | "sizes"
     | "squeeze"
   > {
-    /** What it is made to, over `AutoMovieArchetypeBed.BUILD.bunk`. */
-    build?: Partial<AutoMovieArchetypeBed.IBunkBuild>;
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
 
-    /** What differs from `AutoMovieArchetypeBed.COLORS.bunk`, as `#rrggbb`. */
-    colors?: Readonly<Partial<AutoMovieArchetypeBed.IColors["bunk"]>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What the bed is made to, metres unless stated. */
+  export type IBuild = IBedInputs.IBunkBuild;
+
+  /** The build where the author states none; an estimate where no source is named. */
+  export const BUILD: Readonly<IBuild> = BED_BUILD.bunk;
+
+  /**
+   * What has a color of its own: the `frame` with its posts and rails, and the
+   * `mattress`.
+   */
+  export type Colored = IBedInputs.Colored;
+
+  /** The authored colors, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = BED_COLORS.bunk;
+
+  /** Metres for lengths and kilograms for the mass. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BED_UNITS;
+
+  /** The published sizes. The author states every size that has none here. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    BED_BANDS.bunk;
 }

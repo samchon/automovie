@@ -6,7 +6,6 @@ import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArc
 import { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
 import { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
-import { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
@@ -35,7 +34,7 @@ describe("colors of containers, masks and clinical equipment", () => {
     coffer: AutoMovieArchetypePlankCoffer.create({ ...SIZE, colors: { planks: [OWN], lid: OWN, hinges: OWN } }),
     coilBasket: AutoMovieArchetypeScenicBasket.create({ ...SIZE, kind: "coilBasket", colors: all(AutoMovieArchetypeScenicBasket.COLORS.coilBasket) }),
     fishBasket: AutoMovieArchetypeScenicBasket.create({ ...SIZE, kind: "woodenFishBasket", colors: { floor: OWN, panels: [OWN] } }),
-    stockpot: AutoMovieArchetypeCookingPot.create({ kind: "stockpot", lid: true, diameter: 0.24, height: 0.15, mass: 2, colors: all(AutoMovieArchetypeVessel.COLORS.stockpot) }),
+    stockpot: AutoMovieArchetypeCookingPot.create({ kind: "stockpot", lid: true, diameter: 0.24, height: 0.15, mass: 2, colors: all(AutoMovieArchetypeCookingPot.COLORS.stockpot) }),
     mask: AutoMovieArchetypeFaceMask.create({ kind: "pleatedSurgical", ...AutoMovieArchetypeFaceMask.REFERENCE.pleatedSurgical, colors: all(AutoMovieArchetypeFaceMask.COLORS.pleatedSurgical) }),
     syringe: AutoMovieArchetypeClinicalMedical.create({ kind: "syringe", ...AutoMovieArchetypeClinicalMedical.REFERENCE.syringe, colors: all(AutoMovieArchetypeClinicalMedical.COLORS.syringe) }),
   };

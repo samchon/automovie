@@ -1,7 +1,9 @@
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
-import { AutoMovieArchetypeStationery } from "../../models/props/equipment/AutoMovieArchetypeStationery";
-import { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
+import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -92,44 +94,31 @@ function portion(
   };
 }
 
-/** An open dish read from a saved recipe: its own size and a floor inside it. */
+/** An open dish of a read model: its own size and a floor inside it. */
 function dish(
-  recipe: { kind: "ashtray"; model: "harris" } | { kind: "bowl"; model: "sunnyDay18" },
-  diameter: number,
+  create: IArchetypeCase["create"],
+  { diameter }: { readonly diameter?: number },
+  floor: number,
 ): IArchetypeCase {
   return {
-    create: () =>
-      AutoMovieArchetypeVessel.create({
-        ...recipe,
-      }),
+    create,
     promises: [
       RESTING,
       measures("x", "diameter"),
       measures("y", "height"),
       {
-        name: "the saved model is the one built",
+        name: "the named model is the one built",
         read: { type: "extent", along: "x" },
-        equals: diameter,
+        equals: diameter!,
         within: 1e-9,
       },
       stands("edge", { read: { type: "dimension", id: "height" } }),
-      stands("inside", AutoMovieArchetypeVessel.WALL),
+      stands("inside", floor),
     ],
   };
 }
 
-/** A saved sheet or pen: the producer's model at the size the recipe states. */
-function stationery(
-  params: AutoMovieArchetypeStationery.IParams,
-  promises: readonly IArchetypePromise[],
-): IArchetypeCase {
-  return {
-    create: () => AutoMovieArchetypeStationery.create(params),
-    promises: [RESTING, ...promises],
-  };
-}
-
-/** The facts of wipes, portions, dishes and saved stationery. */
+/** The facts of wipes, portions, dishes, a sheet of paper and a pen. */
 export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-cleaning-cloth": wiper({
     kind: "cloth",
@@ -170,16 +159,21 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-portion-piece": portion("piece"),
   "dish-portion-morsel": portion("morsel"),
   "dish-vessel-ashtray": dish(
-    { kind: "ashtray", model: "harris" },
-    AutoMovieArchetypeVessel.MODELS.ashtray!.harris.diameter!,
+    () => AutoMovieArchetypeAshtray.create({ model: "harris" }),
+    AutoMovieArchetypeAshtray.MODELS.harris,
+    AutoMovieArchetypeAshtray.BUILD.floor,
   ),
   "dish-vessel-bowl": dish(
-    { kind: "bowl", model: "sunnyDay18" },
-    AutoMovieArchetypeVessel.MODELS.bowl!.sunnyDay18.diameter!,
+    () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18" }),
+    AutoMovieArchetypeBowl.MODELS.sunnyDay18,
+    AutoMovieArchetypeBowl.BUILD.floor,
   ),
-  "dish-stationery-paper": stationery({ ...STATIONERY_INPUTS.paper }, [
-    measures("x", "width"),
-    measures("z", "length"),
-  ]),
-  "dish-stationery-pen": stationery({ ...STATIONERY_INPUTS.pen }, [measures("z", "length")]),
+  "dish-stationery-paper": {
+    create: () => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet" }),
+    promises: [RESTING, measures("x", "width"), measures("z", "length")],
+  },
+  "dish-stationery-pen": {
+    create: () => AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen }),
+    promises: [RESTING, measures("z", "length")],
+  },
 };

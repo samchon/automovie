@@ -5,17 +5,17 @@ import { test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeTrebuchet } from "./AutoMovieArchetypeTrebuchet";
+import { AutoMovieArchetypeSiegeEngine } from "./AutoMovieArchetypeSiegeEngine";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
-const { kind: _kind, ...TREBUCHET_INPUTS } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
+const TREBUCHET_INPUTS = FIREARM_SIEGE_INPUTS.siege.trebuchet;
 
 test("offers the arm, counterweight, pin and winch joints and the pouch and frame sites", (): void => {
   for (const seed of [1, 7]) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeTrebuchet.create(
+        AutoMovieArchetypeSiegeEngine.create(
           { ...TREBUCHET_INPUTS },
           seed,
         ),
@@ -31,7 +31,7 @@ test("offers the arm, counterweight, pin and winch joints and the pouch and fram
 
 test("takes its author's color for the wood, the iron and the cord", (): void => {
   const colors = { wood: "#010203", iron: "#040506", cord: "#070809" } as const;
-  const { parts, lines } = AutoMovieArchetypeTrebuchet.create({
+  const { parts, lines } = AutoMovieArchetypeSiegeEngine.create({
     ...TREBUCHET_INPUTS,
     colors,
   });
@@ -44,7 +44,7 @@ test("takes its author's color for the wood, the iron and the cord", (): void =>
 test("raises the pouch from the cocked arm to the release, and the counterweight's coupled hinge keeps it plumb", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeTrebuchet.create(
+      AutoMovieArchetypeSiegeEngine.create(
         { ...TREBUCHET_INPUTS },
         11,
       ),
@@ -80,7 +80,7 @@ test("raises the pouch from the cocked arm to the release, and the counterweight
 
 test("reports a weightless counterweight and an arm turned past its reach", (): void => {
   const weightless = compiler.model.compile(
-    AutoMovieArchetypeTrebuchet.create({
+    AutoMovieArchetypeSiegeEngine.create({
       ...TREBUCHET_INPUTS,
       counterweight: 0,
     }),
@@ -92,7 +92,7 @@ test("reports a weightless counterweight and an arm turned past its reach", (): 
 
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeTrebuchet.create(
+      AutoMovieArchetypeSiegeEngine.create(
         { ...TREBUCHET_INPUTS },
         11,
       ),

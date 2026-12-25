@@ -3,10 +3,10 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselLid } from "./declareVesselLid";
@@ -35,7 +35,7 @@ export function createCookingPotArchetype(
   params: AutoMovieArchetypeCookingPot.IParams,
   seed?: number,
 ): Model {
-  const build: AutoMovieArchetypeVessel.IPotBuild = {
+  const build: IVesselInputs.IPotBuild = {
     ...VESSEL_BUILDS[params.kind],
     ...params.build,
   };
@@ -91,7 +91,7 @@ export function createCookingPotArchetype(
 
 /** One rod rooted in the wall and running straight out, a grip below the rim. */
 function declareLongHandle(
-  build: AutoMovieArchetypeVessel.IPotBuild,
+  build: IVesselInputs.IPotBuild,
   handle: number,
   color: string,
 ): Handles {
@@ -130,8 +130,8 @@ function declareLongHandle(
 
 /** Two bars along Z, each held off the wall by two arms rooted in it. */
 function declareSideHandles(
-  build: AutoMovieArchetypeVessel.IPotBuild,
-  { bar, stand }: AutoMovieArchetypeVessel.ISideHandles,
+  build: IVesselInputs.IPotBuild,
+  { bar, stand }: IVesselInputs.ISideHandles,
   color: string,
 ): Handles {
   const { wall, grip } = build;

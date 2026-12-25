@@ -1,6 +1,7 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import type { IBedInputs } from "./IBedInputs";
+
 
 /**
  * A loose mattress's sizes by the UK bed size it fits, metres.
@@ -11,8 +12,8 @@ import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArch
  */
 export const MATTRESS_SIZES: Readonly<
   Record<
-    AutoMovieArchetypeBed.Mattress,
-    IAutoMovieModelOption<AutoMovieArchetypeBed.Dimension>
+    IBedInputs.Mattress,
+    IAutoMovieModelOption<IBedInputs.Dimension>
   >
 > = {
   single: { figures: { width: 0.9, length: 1.9 } },

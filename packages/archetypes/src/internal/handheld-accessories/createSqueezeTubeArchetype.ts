@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
-import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import { SQUEEZE_TUBE_COLORS } from "./SQUEEZE_TUBE_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
@@ -13,7 +13,7 @@ export function createSqueezeTubeArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSqueezeTube.Affordance,
-  AutoMovieArchetypeCareItem.Dimension
+  GroomingPropDrawDimension
 > {
   const colors = { ...SQUEEZE_TUBE_COLORS, ...params.colors };
   const length = { dimension: "length" } as const;

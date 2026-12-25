@@ -1,9 +1,15 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { IVesselInputs } from "../../../internal/container-geometry/IVesselInputs";
+import { VESSEL_BUILDS } from "../../../internal/container-geometry/VESSEL_BUILDS";
+import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLORS";
 import { VESSEL_MODELS } from "../../../internal/container-geometry/VESSEL_MODELS";
+import { VESSEL_UNITS } from "../../../internal/container-geometry/VESSEL_UNITS";
 import { createDishArchetype } from "../../../internal/container-geometry/createDishArchetype";
-import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
 /** Constructs a notched glass ashtray with a supported inner floor. */
 export namespace AutoMovieArchetypeAshtray {
@@ -46,7 +52,7 @@ export namespace AutoMovieArchetypeAshtray {
 
   /** Optional scene ID, a glass model or a specimen's sizes, and build. */
   export interface IParams extends Omit<
-    AutoMovieArchetypeVessel.IKindParams<"ashtray">,
+    IVesselInputs.IKindParams<"ashtray">,
     "kind" | "model" | "lid"
   > {
     /** Selects `nachtmann` or `harris`. A published one needs it without a seed. */
@@ -57,4 +63,26 @@ export namespace AutoMovieArchetypeAshtray {
   export const CHOICES = {
     model: kindsOf<Model>(VESSEL_MODELS.ashtray),
   } as const;
+
+  /** What an ashtray is made to, metres unless stated. */
+  export type IBuild = IVesselInputs.IAshtrayBuild;
+
+  /** The build where the author states none; its sizes are estimates. */
+  export const BUILD: Readonly<IBuild> = VESSEL_BUILDS.ashtray;
+
+  /** The color where the author states none, as `#rrggbb`. */
+  export const COLORS: Readonly<IVesselInputs.IColors["ashtray"]> = VESSEL_COLORS.ashtray;
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    VESSEL_UNITS;
+
+  /**
+   * The recorded sizes and masses.
+   *
+   * @see https://www.galaxus.de/en/s14/product/nachtmann-cigar-cuba-ashtrays-10169053
+   * @see https://www.centrepointstores.com/sa/en/buy-harris-glass-ashtray/p/163634992
+   */
+  export const MODELS: Readonly<Record<Model, IVesselInputs.Figures>> =
+    VESSEL_MODELS.ashtray;
 }

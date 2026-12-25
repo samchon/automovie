@@ -1,10 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { PAPER_COLORS } from "../../../internal/handheld-accessories/PAPER_COLORS";
+import { STATIONERY_DRAW_BANDS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_BANDS";
+import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createPaperArchetype } from "../../../internal/handheld-accessories/createPaperArchetype";
 
@@ -103,4 +107,13 @@ export namespace AutoMovieArchetypePaper {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { format: FORMATS } as const;
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STATIONERY_DRAW_UNITS;
+
+  /** The published size of a folded map. The author states every size of a sheet. */
+  export const BANDS: Readonly<
+    Record<Format, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
+  > = { sheet: STATIONERY_DRAW_BANDS.paper, foldedMap: STATIONERY_DRAW_BANDS.map };
 }

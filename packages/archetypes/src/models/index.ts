@@ -8,7 +8,6 @@ export * from "./gym";
 export * from "./music";
 export * from "./nature";
 export * from "./props";
-export * from "./siege";
 export * from "./sport";
 export * from "./vehicles";
 export * from "./weapons";

@@ -1,9 +1,11 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { BOOK_COLORS } from "../../../internal/handheld-accessories/BOOK_COLORS";
+import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createBookArchetype } from "../../../internal/handheld-accessories/createBookArchetype";
 
@@ -82,4 +84,8 @@ export namespace AutoMovieArchetypeBook {
     leaf: 0.0001,
     mass: 0.25,
   };
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STATIONERY_DRAW_UNITS;
 }

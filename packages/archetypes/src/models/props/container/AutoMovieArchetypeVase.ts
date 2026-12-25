@@ -1,7 +1,15 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
+import type { IVesselInputs } from "../../../internal/container-geometry/IVesselInputs";
+import { VESSEL_BANDS } from "../../../internal/container-geometry/VESSEL_BANDS";
+import { VESSEL_BUILDS } from "../../../internal/container-geometry/VESSEL_BUILDS";
+import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLORS";
+import { VESSEL_UNITS } from "../../../internal/container-geometry/VESSEL_UNITS";
 import { createVaseArchetype } from "../../../internal/container-geometry/createVaseArchetype";
-import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
 
 /** Constructs an upright glass vase with a body grasp and supported interior. */
 export namespace AutoMovieArchetypeVase {
@@ -37,7 +45,24 @@ export namespace AutoMovieArchetypeVase {
 
   /** Optional scene ID, outside sizes, mass and build. */
   export type IParams = Omit<
-    AutoMovieArchetypeVessel.IKindParams<"vase">,
+    IVesselInputs.IKindParams<"vase">,
     "kind" | "model" | "lid"
   >;
+
+  /** What a vase is made to, metres unless stated. */
+  export type IBuild = IVesselInputs.IWellBuild;
+
+  /** The build where the author states none; its sizes are estimates. */
+  export const BUILD: Readonly<IBuild> = VESSEL_BUILDS.vase;
+
+  /** The color where the author states none, as `#rrggbb`. */
+  export const COLORS: Readonly<IVesselInputs.IColors["vase"]> = VESSEL_COLORS.vase;
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    VESSEL_UNITS;
+
+  /** The published height; the author states the rest. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    VESSEL_BANDS.vase;
 }

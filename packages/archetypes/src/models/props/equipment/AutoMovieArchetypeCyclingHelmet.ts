@@ -1,8 +1,10 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { CYCLING_HELMET_COLORS } from "../../../internal/wearable-geometry/CYCLING_HELMET_COLORS";
 import { createCyclingHelmetArchetype } from "../../../internal/wearable-geometry/createCyclingHelmetArchetype";
@@ -70,4 +72,8 @@ export namespace AutoMovieArchetypeCyclingHelmet {
     /** Outline of the flat top over the rim's; 0.12 when omitted. */
     topShare?: number;
   }
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    WORN_PROP_DRAW_UNITS;
 }

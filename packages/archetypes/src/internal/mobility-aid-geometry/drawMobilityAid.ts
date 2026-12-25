@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { CANE_BANDS } from "./CANE_BANDS";
 import type { IMobilityAidInputs } from "./IMobilityAidInputs";
@@ -21,7 +20,7 @@ import { WALKER_HANDLE_HEIGHTS } from "./WALKER_HANDLE_HEIGHTS";
  * @param constraints What else the stated sizes must keep.
  */
 export function drawMobilityAid(
-  kind: AutoMovieArchetypeMobilityAid.Kind,
+  kind: IMobilityAidInputs.Kind,
   params: IMobilityAidInputs,
   seed: number | undefined,
   constraints: readonly IAutoMovieModelConstraint<Dimension>[] = [],
@@ -130,4 +129,4 @@ export function drawMobilityAid(
   };
 }
 
-type Dimension = AutoMovieArchetypeMobilityAid.Dimension;
+type Dimension = IMobilityAidInputs.Dimension;

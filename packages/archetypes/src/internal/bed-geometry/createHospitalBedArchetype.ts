@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -10,6 +9,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_COLORS } from "./BED_COLORS";
+import type { IBedInputs } from "./IBedInputs";
 import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
 import { drawBed } from "./drawBed";
@@ -23,7 +23,7 @@ export function createHospitalBedArchetype(
   AutoMovieArchetypeHospitalBed.Affordance,
   Dimension
 > {
-  const build: AutoMovieArchetypeBed.IHospitalBuild = {
+  const build: IBedInputs.IHospitalBuild = {
     ...BED_BUILD.hospital,
     ...params.build,
   };
@@ -181,6 +181,6 @@ export function createHospitalBedArchetype(
     },
   };
 }
-type Dimension = AutoMovieArchetypeBed.Dimension;
+type Dimension = IBedInputs.Dimension;
 
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

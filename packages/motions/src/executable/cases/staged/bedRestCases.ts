@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBed } from "@automovie/archetypes";
+import { AutoMovieArchetypePlatformBed } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -67,7 +67,7 @@ function rests(name: string, seconds: number, does: companyCase.ICompany["does"]
   return companyCase(name, {
     seconds: LIES + seconds, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2, squeeze: GIVES.mattress }, 1), at: { x: CENTRE, y: 0, z: 0 }, fixed: true }),
+      placeModel({ declaration: AutoMovieArchetypePlatformBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2, squeeze: GIVES.mattress }, 1), at: { x: CENTRE, y: 0, z: 0 }, fixed: true }),
       placeSitter({ id: "a", person, on: { x: EDGE, y: HEIGHT, z: Z }, facing: -90 }),
     ],
     does: () => [lies(stays), rollWay.onSide("right", "lies/aside"), rollWay.level("lies/held", 25), seen.past("hips", "neck", AXES.ahead, "lies/held", { least: limbs.leg(0.377) }), ...does()],

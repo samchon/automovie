@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -15,6 +14,7 @@ import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_COLORS } from "./BED_COLORS";
 import { BED_CORNERS } from "./BED_CORNERS";
+import type { IBedInputs } from "./IBedInputs";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 
@@ -27,7 +27,7 @@ export function createBunkBedArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBunkBed.Affordance,
-  AutoMovieArchetypeBed.Dimension
+  IBedInputs.Dimension
 > {
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
@@ -38,7 +38,7 @@ export function createBunkBedArchetype(
   const gap = { dimension: "gap" } as const;
   const clearance = { dimension: "clearance" } as const;
   const mass = { dimension: "mass" } as const;
-  const build: AutoMovieArchetypeBed.IBunkBuild = {
+  const build: IBedInputs.IBunkBuild = {
     ...BED_BUILD.bunk,
     ...params.build,
   };
@@ -56,7 +56,7 @@ export function createBunkBedArchetype(
     head: string,
     foot: string,
     short: number,
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, IBedInputs.Dimension> => ({
     id: part,
     shape: {
       type: "strut",
@@ -74,13 +74,13 @@ export function createBunkBedArchetype(
 
   // The ladder is flush with the posts' outer faces, clear of both bases.
   const stile = (
-    y: IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBed.Dimension>,
+    y: IAutoMovieModelDeclaration.IBind<number, IBedInputs.Dimension>,
   ) => ({
     part: "post-1",
     align: { y: "min" } as const,
     offset: { x: (POST - RUNG) / 2, y, z: -build.guardGap },
   });
-  const rungs: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension> = {
+  const rungs: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, IBedInputs.Dimension> = {
     parts: ["rung"],
     sites: touching([
       {
@@ -116,7 +116,7 @@ export function createBunkBedArchetype(
       ...BED_CORNERS.map(
         (
           [k],
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, IBedInputs.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
           color: colors.frame,
@@ -125,7 +125,7 @@ export function createBunkBedArchetype(
       ),
       ...["lower", "upper"].flatMap((
         level,
-      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, IBedInputs.Dimension>[] => [
         {
           id: `base-${level}`,
           shape: { type: "box", width, height: BASE, depth: length },
@@ -176,7 +176,7 @@ export function createBunkBedArchetype(
       ...BED_CORNERS.map(
         (
           [k, sx, x, sz, z],
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, IBedInputs.Dimension> => ({
           parent: {
             part: null,
             offset: {
@@ -198,7 +198,7 @@ export function createBunkBedArchetype(
       ...["lower", "upper"].map(
         (
           level,
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, IBedInputs.Dimension> => ({
           parent: { part: `base-${level}`, align: { y: "max" } },
           child: { part: `mattress-${level}`, align: { y: "min" } },
         }),
@@ -233,7 +233,7 @@ export function createBunkBedArchetype(
         depth: length,
       },
       ...declareBedSites("mattress-lower", width, length),
-      ...declareLiftSites<AutoMovieArchetypeBed.Dimension>({
+      ...declareLiftSites<IBedInputs.Dimension>({
         parts: {
           frontLeftGrip: "base-lower",
           frontRightGrip: "base-lower",

@@ -3,15 +3,15 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { sitting } from "../contact-surfaces/sitting";
+import type { IBedInputs } from "./IBedInputs";
 
 /** One sleeping surface and the two outward facing seats on its long edges. */
 export function declareBedSites(
   mattress: string,
   width: IAutoMovieModelDeclaration.IQuantity<"width">,
   length: IAutoMovieModelDeclaration.IQuantity<"length">,
-): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"top" | "leftSide" | "rightSide">, AutoMovieArchetypeBed.Dimension>[] {
+): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"top" | "leftSide" | "rightSide">, IBedInputs.Dimension>[] {
   const half = { operator: "/", left: width, right: 2 } as const;
   return [
     {

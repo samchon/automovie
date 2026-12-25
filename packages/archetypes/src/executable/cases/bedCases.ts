@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
-import { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
@@ -199,9 +198,9 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   ...crib(28, 52 + 3 / 8),
   ...crib(27.375, 51.75),
   ...crib(28.625, 53),
-  "bed-dispatch-single": {
+  "bed-platform-single": {
     create: () =>
-      AutoMovieArchetypeBed.create(
+      AutoMovieArchetypePlatformBed.create(
         { kind: "single", ...FURNITURE_INPUTS.bed.single },
         1,
       ),

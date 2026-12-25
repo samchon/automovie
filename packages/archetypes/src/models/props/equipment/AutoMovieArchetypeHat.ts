@@ -1,12 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { HAT_BUILD } from "../../../internal/hat-style/HAT_BUILD";
 import { HAT_COLORS } from "../../../internal/hat-style/HAT_COLORS";
 import { HAT_STYLES } from "../../../internal/hat-style/HAT_STYLES";
+import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
+import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createHatArchetype } from "../../../internal/wearable-geometry/createHatArchetype";
 
@@ -236,4 +241,13 @@ export namespace AutoMovieArchetypeHat {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { style: STYLES } as const;
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    WORN_PROP_DRAW_UNITS;
+
+  /** The published sizes of a brimmed hat. The author states those of a cap and a beanie. */
+  export const BANDS: Readonly<
+    Record<"brimHat", Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
+  > = { brimHat: WORN_PROP_DRAW_BANDS.hat };
 }

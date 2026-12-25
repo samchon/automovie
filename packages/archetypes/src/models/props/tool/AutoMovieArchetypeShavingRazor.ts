@@ -1,14 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
+import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
+import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
+import type { GroomingPropDrawFigures } from "../../../internal/handheld-accessories/GroomingPropDrawFigures";
 import { SHAVING_RAZOR_BUILD } from "../../../internal/handheld-accessories/SHAVING_RAZOR_BUILD";
 import { SHAVING_RAZOR_COLORS } from "../../../internal/handheld-accessories/SHAVING_RAZOR_COLORS";
 import { createShavingRazorArchetype } from "../../../internal/handheld-accessories/createShavingRazorArchetype";
-import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /** Constructs either Mach3-format razor with a handle grip and upward cartridge. */
 export namespace AutoMovieArchetypeShavingRazor {
@@ -28,7 +31,7 @@ export namespace AutoMovieArchetypeShavingRazor {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShavingRazor.Affordance,
-    AutoMovieArchetypeCareItem.Dimension
+    GroomingPropDrawDimension
   > {
     return createShavingRazorArchetype(params, seed);
   }
@@ -115,4 +118,13 @@ export namespace AutoMovieArchetypeShavingRazor {
   export const CHOICES = {
     model: kindsOf(GROOMING_PROP_DRAW_MODELS.razor),
   } as const;
+
+  /** Metres for lengths, kilograms for the mass and degrees for a turn. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GROOMING_PROP_DRAW_UNITS;
+
+  /** The read razors' lengths and masses. */
+  export const MODELS: Readonly<
+    Record<keyof typeof GROOMING_PROP_DRAW_MODELS.razor, GroomingPropDrawFigures>
+  > = GROOMING_PROP_DRAW_MODELS.razor;
 }

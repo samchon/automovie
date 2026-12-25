@@ -1,13 +1,15 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
+import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { TOOTHBRUSH_BUILD } from "../../../internal/handheld-accessories/TOOTHBRUSH_BUILD";
 import { TOOTHBRUSH_COLORS } from "../../../internal/handheld-accessories/TOOTHBRUSH_COLORS";
 import { createToothbrushArchetype } from "../../../internal/handheld-accessories/createToothbrushArchetype";
-import type { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 
 /** Constructs a toothbrush with an upward bristle contact and a handle grip. */
 export namespace AutoMovieArchetypeToothbrush {
@@ -26,7 +28,7 @@ export namespace AutoMovieArchetypeToothbrush {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeToothbrush.Affordance,
-    AutoMovieArchetypeCareItem.Dimension
+    GroomingPropDrawDimension
   > {
     return createToothbrushArchetype(params, seed);
   }
@@ -95,4 +97,8 @@ export namespace AutoMovieArchetypeToothbrush {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Metres for lengths, kilograms for the mass and degrees for a turn. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GROOMING_PROP_DRAW_UNITS;
 }

@@ -5,20 +5,20 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { roundFace } from "../contact-surfaces/roundFace";
+import type { IVesselInputs } from "./IVesselInputs";
 
 /**
  * The floor, wall, rim and inside every vessel shares. The wall flares straight
  * from the floor to the rim, and notches cut its rim into arcs.
  */
 export function declareVesselWell(
-  build: AutoMovieArchetypeVessel.IWellBuild & {
-    notches?: AutoMovieArchetypeVessel.INotches;
+  build: IVesselInputs.IWellBuild & {
+    notches?: IVesselInputs.INotches;
   },
   color: string,
 ): IVesselWell {
@@ -137,7 +137,7 @@ export function declareVesselWell(
     ),
   };
 }
-type Dimension = AutoMovieArchetypeVessel.Dimension;
+type Dimension = IVesselInputs.Dimension;
 
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 

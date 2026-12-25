@@ -8,7 +8,8 @@ import type {
   IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import type { IBedInputs } from "./IBedInputs";
+
 
 /** Both siderails of a care bed, for the declaration to spread. */
 export interface ICareRails {
@@ -20,11 +21,11 @@ export interface ICareRails {
 
   /** The drop of each panel. */
   joints: Node<
-    IAutoMovieModelJoint<AutoMovieArchetypeBed.CareRail | "lift">
+    IAutoMovieModelJoint<IBedInputs.CareRail | "lift">
   >[];
 
   /** The hold on top of each panel. */
-  sites: Node<IAutoMovieModelSite<AutoMovieArchetypeBed.CareRail>>[];
+  sites: Node<IAutoMovieModelSite<IBedInputs.CareRail>>[];
 
   /** The names of the left panel, each with the right panel's. */
   pairs: readonly (readonly [string, string])[];
@@ -35,6 +36,6 @@ export interface ICareRails {
   /** The catch that holds each raised panel until its release. */
   couplings: Node<IAutoMovieRigCoupling>[];
 }
-type Dimension = AutoMovieArchetypeBed.Dimension;
+type Dimension = IBedInputs.Dimension;
 
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

@@ -1,12 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
+import type { IVesselInputs } from "./IVesselInputs";
 
 /**
  * A plate on the rim with a lip inside the wall and a knob on a stem, which
@@ -15,7 +15,7 @@ import { placeAt } from "../device-parts/placeAt";
  * @param rim Where the plate lies, the vessel's rim when absent.
  */
 export function declareVesselLid(
-  build: AutoMovieArchetypeVessel.ILidBuild,
+  build: IVesselInputs.ILidBuild,
   wall: number,
   colors: Readonly<Record<"lid" | "knob", string>>,
   rim: IAutoMovieModelDeclaration.IBind<number, Dimension> = quantity<Dimension>("height"),

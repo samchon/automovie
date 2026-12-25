@@ -1,10 +1,11 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
+import type { IScenicContainerInputs } from "./IScenicContainerInputs";
+
 
 /** Each scenic container dimension's unit. */
 export const SCENIC_CONTAINER_UNITS: Readonly<
-  Record<AutoMovieArchetypeScenicContainer.Dimension, AutoMovieModelUnit>
+  Record<IScenicContainerInputs.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   depth: "m",

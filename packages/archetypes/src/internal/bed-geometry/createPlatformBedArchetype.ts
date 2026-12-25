@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
@@ -13,10 +12,11 @@ import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_COLORS } from "./BED_COLORS";
+import type { IBedInputs } from "./IBedInputs";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 
-type Dimension = AutoMovieArchetypeBed.Dimension;
+type Dimension = IBedInputs.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
@@ -34,7 +34,7 @@ export function createPlatformBedArchetype(
   AutoMovieArchetypePlatformBed.Affordance,
   Dimension
 > {
-  const build: AutoMovieArchetypeBed.IPlatformBuild = {
+  const build: IBedInputs.IPlatformBuild = {
     ...BED_BUILD[params.kind],
     ...params.build,
   };
@@ -136,7 +136,7 @@ export function createPlatformBedArchetype(
 
 /** Four feet under the base and the two boards that hang along its sides. */
 function declareUnderframe(
-  build: AutoMovieArchetypeBed.IPlatformBuild,
+  build: IBedInputs.IPlatformBuild,
   color: string,
   length: Value,
 ): Node<IAutoMovieModelElement>[] {

@@ -22,23 +22,11 @@ const CORNER: number = Math.SQRT1_2 / 2;
 
 /**
  * A faceted fictional pod: a hollow shell whose front quarter is a hatch hinged
- * at the right, a flat cap and a socket under its base. A `saved` pod has no
- * such socket.
+ * at the right, a flat cap and a socket under its base.
  */
 export function createCargoPodArchetype(
   params: AutoMovieArchetypeCargoPod.IParams,
   seed: number | undefined,
-  saved: true,
-): IAutoMovieModelDeclaration<Exclude<Affordance, "mount">, Dimension>;
-export function createCargoPodArchetype(
-  params: AutoMovieArchetypeCargoPod.IParams,
-  seed: number | undefined,
-  saved: false,
-): IAutoMovieModelDeclaration<Affordance, Dimension>;
-export function createCargoPodArchetype(
-  params: AutoMovieArchetypeCargoPod.IParams,
-  seed: number | undefined,
-  saved: boolean,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const build = { ...CARGO_POD_BUILD, ...params.build };
   const colors = { ...CARGO_POD_COLORS, ...params.colors };
@@ -183,14 +171,7 @@ export function createCargoPodArchetype(
         aperture: handle.thickness,
         length: scaled(length, height),
       },
-      ...(saved
-        ? []
-        : ([
-            {
-              id: "mount",
-              at: { part: null },
-            },
-          ] as const)),
+      { id: "mount", at: { part: null } },
     ]),
     physics: {
       mass: quantity("mass"),

@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -9,6 +8,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { COMB_COLORS } from "./COMB_COLORS";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import { drawCareItem } from "./drawCareItem";
 
 /** A pocket comb with its length along `+Z`, a spine over a row of teeth. */
@@ -100,4 +100,4 @@ export function createCombArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeCareItem.Dimension;
+type Dimension = GroomingPropDrawDimension;

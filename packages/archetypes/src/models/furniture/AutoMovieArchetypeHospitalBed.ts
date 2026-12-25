@@ -1,7 +1,16 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
+import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
+import { BED_BUILD } from "../../internal/bed-geometry/BED_BUILD";
+import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
+import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
+import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createHospitalBedArchetype } from "../../internal/bed-geometry/createHospitalBedArchetype";
-import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
 /** Constructs a hospital bed that rolls, lifts, sits up and drops its rails. */
 export namespace AutoMovieArchetypeHospitalBed {
@@ -23,7 +32,7 @@ export namespace AutoMovieArchetypeHospitalBed {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHospitalBed.Affordance,
-    AutoMovieArchetypeBed.Dimension
+    IBedInputs.Dimension
   > {
     return createHospitalBedArchetype(params, seed);
   }
@@ -59,7 +68,9 @@ export namespace AutoMovieArchetypeHospitalBed {
    *   the grasp repeat after half a turn.
    *
    * - `lift`, `liftStage` and each caster's `Swivel` and `Roll`: the joints under
-   *   the litter, `AutoMovieArchetypeBed.CareJoint`.
+   *   the litter: the lift is positive up, its columns' middle stage follows by half,
+   *   and each caster turns about its upright and rolls about its axle. Casters 1 and
+   *   3 stand on `+X`, 1 and 2 at the foot.
    * - `backrestTurn`: turns the head section up about the mattress's upper crease.
    * - `leftRailDrop`, `rightRailDrop`: let a rail down by its rise, until its top
    *   is level with the mattress. A raised rail is held until the channel
@@ -71,8 +82,8 @@ export namespace AutoMovieArchetypeHospitalBed {
    * `leftRailGrip` or `rightRailGrip`.
    */
   export type Affordance =
-    | AutoMovieArchetypeBed.CareJoint
-    | AutoMovieArchetypeBed.CareRail
+    | IBedInputs.CareJoint
+    | IBedInputs.CareRail
     | "backrestTurn"
     | "leftSide"
     | "rightSide"
@@ -83,7 +94,7 @@ export namespace AutoMovieArchetypeHospitalBed {
    * including litter height, rail rise and empty mass.
    */
   export interface IParams extends Pick<
-    AutoMovieArchetypeBed.IParams,
+    IBedInputs,
     | "location"
     | "id"
     | "width"
@@ -97,10 +108,33 @@ export namespace AutoMovieArchetypeHospitalBed {
     | "sizes"
     | "squeeze"
   > {
-    /** What it is made to, over `AutoMovieArchetypeBed.BUILD.hospital`. */
-    build?: Partial<AutoMovieArchetypeBed.IHospitalBuild>;
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
 
-    /** What differs from `AutoMovieArchetypeBed.COLORS.hospital`, as `#rrggbb`. */
-    colors?: Readonly<Partial<AutoMovieArchetypeBed.IColors["hospital"]>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What the bed is made to, metres unless stated. */
+  export type IBuild = IBedInputs.IHospitalBuild;
+
+  /** The build where the author states none; an estimate where no source is named. */
+  export const BUILD: Readonly<IBuild> = BED_BUILD.hospital;
+
+  /**
+   * What has a color of its own: the `frame` with its posts and rails, the
+   * `mattress`, and the `tyre` of each caster.
+   */
+  export type Colored = IBedInputs.CareColored;
+
+  /** The authored colors, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = BED_COLORS.hospital;
+
+  /** Metres for lengths and kilograms for the mass. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BED_UNITS;
+
+  /** The published sizes. The author states every size that has none here. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    BED_BANDS.hospital;
 }

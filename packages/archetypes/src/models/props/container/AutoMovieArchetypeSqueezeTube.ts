@@ -1,14 +1,19 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
+import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_TUBE_LENGTHS";
+import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
+import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
+import type { GroomingPropDrawFigures } from "../../../internal/handheld-accessories/GroomingPropDrawFigures";
 import { SQUEEZE_TUBE_COLORS } from "../../../internal/handheld-accessories/SQUEEZE_TUBE_COLORS";
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
-import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /** Constructs an Alltub squeeze tube with a body grip and rotating cap. */
 export namespace AutoMovieArchetypeSqueezeTube {
@@ -28,7 +33,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSqueezeTube.Affordance,
-    AutoMovieArchetypeCareItem.Dimension
+    GroomingPropDrawDimension
   > {
     return createSqueezeTubeArchetype(params, seed);
   }
@@ -80,4 +85,18 @@ export namespace AutoMovieArchetypeSqueezeTube {
   export const CHOICES = {
     model: kindsOf(GROOMING_PROP_DRAW_MODELS.tube),
   } as const;
+
+  /** Metres for lengths, kilograms for the mass and degrees for a turn. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GROOMING_PROP_DRAW_UNITS;
+
+  /** Alltub's tubes by their diameter. */
+  export const MODELS: Readonly<
+    Record<keyof typeof GROOMING_PROP_DRAW_MODELS.tube, GroomingPropDrawFigures>
+  > = GROOMING_PROP_DRAW_MODELS.tube;
+
+  /** The lengths each of them is made in, metres. */
+  export const LENGTHS: Readonly<
+    Partial<Record<keyof typeof MODELS, IAutoMovieModelBand>>
+  > = GROOMING_PROP_DRAW_TUBE_LENGTHS;
 }

@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -10,10 +9,11 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import { LIPSTICK_COLORS } from "./LIPSTICK_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
-type Dimension = AutoMovieArchetypeCareItem.Dimension;
+type Dimension = GroomingPropDrawDimension;
 
 /** An estimated turn that brings the bullet out, degrees. */
 const TURN: number = 360;

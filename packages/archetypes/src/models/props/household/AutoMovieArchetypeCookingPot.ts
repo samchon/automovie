@@ -1,12 +1,18 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { IVesselInputs } from "../../../internal/container-geometry/IVesselInputs";
+import { VESSEL_BANDS } from "../../../internal/container-geometry/VESSEL_BANDS";
+import { VESSEL_BUILDS } from "../../../internal/container-geometry/VESSEL_BUILDS";
+import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLORS";
+import { VESSEL_UNITS } from "../../../internal/container-geometry/VESSEL_UNITS";
 import { createCookingPotArchetype } from "../../../internal/container-geometry/createCookingPotArchetype";
 import { createCookingPotLid } from "../../../internal/container-geometry/createCookingPotLid";
-import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
 /** Constructs a steel saucepan or stockpot, open or lidded, with its handles. */
 export namespace AutoMovieArchetypeCookingPot {
@@ -70,11 +76,11 @@ export namespace AutoMovieArchetypeCookingPot {
     /** Thickness of that pot's wall, metres; that of the saucepan's build when absent. */
     wall?: number;
 
-    /** What the lid is made to, over the one of `AutoMovieArchetypeVessel.BUILDS`. */
-    build?: Partial<AutoMovieArchetypeVessel.ILidBuild>;
+    /** What the lid is made to, over the one of {@link BUILDS}. */
+    build?: Partial<ILidBuild>;
 
-    /** What differs from the saucepan's `AutoMovieArchetypeVessel.COLORS`. */
-    colors?: Readonly<Partial<Pick<AutoMovieArchetypeVessel.IPotColors, "lid" | "knob">>>;
+    /** What differs from the saucepan's {@link COLORS}. */
+    colors?: Readonly<Partial<Pick<IColors, "lid" | "knob">>>;
   }
 
   /**
@@ -108,8 +114,8 @@ export namespace AutoMovieArchetypeCookingPot {
 
   /** A pot by its kind: `saucepan` or `stockpot`, its sizes, build and lid. */
   export type IParams =
-    | AutoMovieArchetypeVessel.IKindParams<"saucepan">
-    | AutoMovieArchetypeVessel.IKindParams<"stockpot">;
+    | IVesselInputs.IKindParams<"saucepan">
+    | IVesselInputs.IKindParams<"stockpot">;
 
   /** The two cooking-pot shapes in saucepan then stockpot order. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
@@ -119,4 +125,34 @@ export namespace AutoMovieArchetypeCookingPot {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** A pot's well, handles and lid, metres. */
+  export type IBuild = IVesselInputs.IPotBuild;
+
+  /** A pot's lid, metres. */
+  export type ILidBuild = IVesselInputs.ILidBuild;
+
+  /** The colors of a pot, as `#rrggbb`. */
+  export type IColors = IVesselInputs.IPotColors;
+
+  /** The builds where the author states none; their sizes are estimates. */
+  export const BUILDS: Readonly<Pick<IVesselInputs.IBuilds, Kind>> = {
+    saucepan: VESSEL_BUILDS.saucepan,
+    stockpot: VESSEL_BUILDS.stockpot,
+  };
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<Record<Kind, IColors>> = {
+    saucepan: VESSEL_COLORS.saucepan,
+    stockpot: VESSEL_COLORS.stockpot,
+  };
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    VESSEL_UNITS;
+
+  /** The published sizes of each kind; the author states the mass. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
+  > = { saucepan: VESSEL_BANDS.saucepan, stockpot: VESSEL_BANDS.stockpot };
 }

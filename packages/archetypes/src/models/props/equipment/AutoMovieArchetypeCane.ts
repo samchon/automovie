@@ -1,11 +1,16 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { CANE_BANDS } from "../../../internal/mobility-aid-geometry/CANE_BANDS";
 import { CANE_COLORS } from "../../../internal/mobility-aid-geometry/CANE_COLORS";
+import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
+import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
 import { createCaneArchetype } from "../../../internal/mobility-aid-geometry/createCaneArchetype";
-import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
 /** Declares a walking cane with an offset handle. */
 export namespace AutoMovieArchetypeCane {
@@ -31,7 +36,7 @@ export namespace AutoMovieArchetypeCane {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = AutoMovieArchetypeMobilityAid.Dimension;
+  export type Dimension = IMobilityAidInputs.Dimension;
 
   /**
    * The affordance ids. The cane stands on its tip with the shaft up `+Y` and
@@ -81,4 +86,12 @@ export namespace AutoMovieArchetypeCane {
     /** The shaft's diameter. */
     diameter: number;
   }
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MOBILITY_AID_UNITS;
+
+  /** The published cane's height range and shaft. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    CANE_BANDS;
 }

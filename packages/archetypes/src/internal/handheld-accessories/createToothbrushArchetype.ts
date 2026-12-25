@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -8,11 +7,12 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import { TOOTHBRUSH_BUILD } from "./TOOTHBRUSH_BUILD";
 import { TOOTHBRUSH_COLORS } from "./TOOTHBRUSH_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
-type Dimension = AutoMovieArchetypeCareItem.Dimension;
+type Dimension = GroomingPropDrawDimension;
 
 /**
  * A toothbrush lying along `+Z`: a round handle from its butt and, as wide as

@@ -68,7 +68,6 @@ const VARIANTS: Readonly<
     vambrace: { kind: "vambrace", thickness: 0.0015 },
     greave: { kind: "greave", thickness: 0.0015 },
   },
-  AutoMovieArchetypeBed: byKind(FURNITURE_INPUTS.bed),
   AutoMovieArchetypeBench: { flat: GYM_INPUTS.bench, adjustable: GYM_INPUTS.adjustableBench },
   AutoMovieArchetypeCableMachine: GYM_INPUTS.cableMachine,
   AutoMovieArchetypeExerciseBall: GYM_INPUTS.exerciseBall,
@@ -84,7 +83,6 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeLeverMachine: GYM_INPUTS.leverMachine,
   AutoMovieArchetypeResistanceBand: GYM_INPUTS.resistanceBand,
   AutoMovieArchetypeWeightPlate: { solid: GYM_INPUTS.weightPlate, openings: GYM_INPUTS.gripPlate },
-  AutoMovieArchetypeCareItem: CARE_INPUTS,
   AutoMovieArchetypeGlove: {
     fielder: { kind: "fielder", ...SPORT_INPUTS.fielder },
     catcher: { kind: "catcher", ...SPORT_INPUTS.catcher },
@@ -106,12 +104,15 @@ const VARIANTS: Readonly<
     poleVault: { kind: "poleVault", ...SPORT_INPUTS.poleVault },
   },
   AutoMovieArchetypeLongTool: LONG_TOOL_INPUTS,
-  AutoMovieArchetypeMobilityAid: {
-    cane: MOBILITY_INPUTS.cane,
-    walker: MOBILITY_INPUTS.walker,
-    infusionStand: MOBILITY_INPUTS.infusionStand,
+  AutoMovieArchetypePaper: {
+    sheet: { ...STATIONERY_INPUTS.paper, format: "sheet" },
+    foldedMap: { ...STATIONERY_INPUTS.map, format: "foldedMap" },
   },
   AutoMovieArchetypeParallelBars: GYM_INPUTS.parallel,
+  AutoMovieArchetypePlatformBed: byKind({
+    single: FURNITURE_INPUTS.bed.single,
+    double: FURNITURE_INPUTS.bed.double,
+  }),
   AutoMovieArchetypePullUpBar: GYM_INPUTS.pullUpBar,
   AutoMovieArchetypeExerciseMat: { yoga: { kind: "yoga" }, gym: { kind: "gym" } },
   AutoMovieArchetypeRacket: {
@@ -127,26 +128,15 @@ const VARIANTS: Readonly<
     singleLoop: { drape: "singleLoop" },
     parisKnot: { drape: "parisKnot" },
   },
-  AutoMovieArchetypeScenicContainer: {
-    coilBasket: { kind: "coilBasket", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
-    woodenFishBasket: { kind: "woodenFishBasket", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
-    plankCoffer: { kind: "plankCoffer", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
-    moldedCrate: { kind: "moldedCrate" },
-    cargoPod: { kind: "cargoPod", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
-  },
   AutoMovieArchetypeTool: TOOL_INPUTS,
-  AutoMovieArchetypeWearable: {
-    watch: WEARABLE_INPUTS.watch,
+  AutoMovieArchetypeHat: {
     // By its head and its brim, as its maker measures a hat.
-    hat: {
-      kind: "hat",
+    brimHat: {
       style: "brimHat",
       height: WEARABLE_INPUTS.hat.height,
       thickness: WEARABLE_INPUTS.hat.thickness,
       mass: WEARABLE_INPUTS.hat.mass,
     },
-    spectacles: WEARABLE_INPUTS.spectacles,
-    helmet: WEARABLE_INPUTS.helmet,
   },
   AutoMovieArchetypeInstrument: INSTRUMENT_INPUTS,
   AutoMovieArchetypeMicrophone: MICROPHONE_INPUTS,
@@ -168,7 +158,10 @@ const VARIANTS: Readonly<
     lighter: { kind: "lighter" },
   },
   AutoMovieArchetypeSwitch: MOUNTED_FIXTURE_INPUTS.switch,
-  AutoMovieArchetypeVessel: CONTAINER_INPUTS.vessel,
+  AutoMovieArchetypeCookingPot: {
+    saucepan: CONTAINER_INPUTS.vessel.saucepan,
+    stockpot: CONTAINER_INPUTS.vessel.stockpot,
+  },
   AutoMovieArchetypeMachine: MACHINE_INPUTS,
   AutoMovieArchetypeHolster: {
     holster: { kind: "holster", ...COSTUME_INPUTS.holster },
@@ -251,7 +244,6 @@ const VARIANTS: Readonly<
     kerb: { kind: "kerb" },
     step: { kind: "step", length: 1, mass: 60 },
   },
-  AutoMovieArchetypeStationery: STATIONERY_INPUTS,
   AutoMovieArchetypeCloth: TEXTILE_INPUTS.cloth,
   AutoMovieArchetypeScenicStandard: {
     banner: { kind: "banner", ...TEXTILE_INPUTS.standard },
@@ -298,7 +290,16 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
 const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeAircraft: AIR_INPUTS.aircraft,
   AutoMovieArchetypeAxillaryCrutch: MOBILITY_INPUTS.AxillaryCrutch,
+  AutoMovieArchetypeBunkBed: FURNITURE_INPUTS.bed.bunk,
+  AutoMovieArchetypeCane: MOBILITY_INPUTS.cane,
   AutoMovieArchetypeCanoePaddle: { gripSetback: 0.24 },
+  AutoMovieArchetypeCrib: FURNITURE_INPUTS.bed.crib,
+  AutoMovieArchetypeGurney: FURNITURE_INPUTS.bed.gurney,
+  AutoMovieArchetypeHospitalBed: FURNITURE_INPUTS.bed.hospital,
+  AutoMovieArchetypeLipstick: CARE_INPUTS.lipstick,
+  AutoMovieArchetypeVase: CONTAINER_INPUTS.vessel.vase,
+  AutoMovieArchetypeWalker: MOBILITY_INPUTS.walker,
+  AutoMovieArchetypeWatch: WEARABLE_INPUTS.watch,
   AutoMovieArchetypeCrutch: MOBILITY_INPUTS.Crutch,
   AutoMovieArchetypeCueTable: SPORT_INPUTS.cueTable,
   AutoMovieArchetypeDesktopKeyboard: KEYBOARD_INPUTS.keyboard,

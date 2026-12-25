@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 
 /**
  * The infusion stand's read construction, metres and kilograms: its castors'
@@ -9,7 +9,7 @@ import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment
  *
  * The shapes of a castor and of a hook are estimated: no source measures them.
  */
-export const INFUSION_STAND: Readonly<AutoMovieArchetypeMobilityAid.IStand> = {
+export const INFUSION_STAND: Readonly<AutoMovieArchetypeInfusionStand.IStand> = {
   legs: 5,
   castor: 0.075,
   leg: 0.0337,

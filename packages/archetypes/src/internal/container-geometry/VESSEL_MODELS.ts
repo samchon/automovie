@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import type { IVesselInputs } from "./IVesselInputs";
+
 
 export const VESSEL_MODELS = {
   bowl: {
@@ -13,9 +14,9 @@ export const VESSEL_MODELS = {
 } satisfies Readonly<
   Partial<
     Record<
-      AutoMovieArchetypeVessel.Kind,
+      IVesselInputs.Kind,
       Readonly<
-        Record<string, AutoMovieArchetypeVessel.Figures>
+        Record<string, IVesselInputs.Figures>
       >
     >
   >

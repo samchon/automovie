@@ -2,8 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { CARGO_POD_BUILD } from "../../../internal/container-geometry/CARGO_POD_BUILD";
 import { CARGO_POD_COLORS } from "../../../internal/container-geometry/CARGO_POD_COLORS";
+import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { createCargoPodArchetype } from "../../../internal/container-geometry/createCargoPodArchetype";
-import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
 /**
  * Constructs a hollow faceted cargo pod with a hatch, a supported cap and a lower
@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeCargoPod {
     AutoMovieArchetypeCargoPod.Affordance,
     AutoMovieArchetypeCargoPod.Dimension
   > {
-    return createCargoPodArchetype(params, seed, false);
+    return createCargoPodArchetype(params, seed);
   }
 
   /** Outer width, depth and height, metres, and the whole pod's mass, kilograms. */
@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeCargoPod {
   export const COLORS: Readonly<Record<Colored, string>> = CARGO_POD_COLORS;
 
   /** Outside sizes and mass, all of them needed, optional scene ID and build. */
-  export interface IParams extends AutoMovieArchetypeScenicContainer.IBase {
+  export interface IParams extends IScenicContainerInputs {
     /** What the pod is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

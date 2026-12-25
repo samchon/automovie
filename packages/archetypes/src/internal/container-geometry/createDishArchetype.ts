@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { touching } from "../contact-surfaces/touching";
 import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
@@ -12,36 +11,36 @@ import { drawVessel } from "./drawVessel";
 export function createDishArchetype(
   kind: "bowl",
   params: IVesselInputs & {
-    build?: Partial<AutoMovieArchetypeVessel.IBuilds["bowl"]>;
+    build?: Partial<IVesselInputs.IBuilds["bowl"]>;
   },
   seed?: number,
 ): IAutoMovieModelDeclaration<
   "edge" | "inside" | "body",
-  AutoMovieArchetypeVessel.Dimension
+  IVesselInputs.Dimension
 >;
 
 /** A glass ashtray pinched from below, with notches for cigarettes. */
 export function createDishArchetype(
   kind: "ashtray",
   params: IVesselInputs & {
-    build?: Partial<AutoMovieArchetypeVessel.IBuilds["ashtray"]>;
+    build?: Partial<IVesselInputs.IBuilds["ashtray"]>;
   },
   seed?: number,
 ): IAutoMovieModelDeclaration<
   "edge" | "inside" | "body" | `rest-${number}`,
-  AutoMovieArchetypeVessel.Dimension
+  IVesselInputs.Dimension
 >;
 export function createDishArchetype(
   kind: "bowl" | "ashtray",
   params: IVesselInputs & {
-    build?: Partial<AutoMovieArchetypeVessel.IBuilds["ashtray"]>;
+    build?: Partial<IVesselInputs.IBuilds["ashtray"]>;
   },
   seed?: number,
 ): IAutoMovieModelDeclaration<
   "edge" | "inside" | "body" | `rest-${number}`,
-  AutoMovieArchetypeVessel.Dimension
+  IVesselInputs.Dimension
 > {
-  const build: AutoMovieArchetypeVessel.IDishBuild = {
+  const build: IVesselInputs.IDishBuild = {
     ...VESSEL_BUILDS[kind],
     ...params.build,
   };

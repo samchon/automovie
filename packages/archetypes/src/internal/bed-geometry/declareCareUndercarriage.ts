@@ -7,16 +7,16 @@ import type {
   IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BED_CORNERS } from "./BED_CORNERS";
+import type { IBedInputs } from "./IBedInputs";
 import type { ICareUndercarriage } from "./ICareUndercarriage";
 import type { IDeclareCareUndercarriageProps } from "./IDeclareCareUndercarriageProps";
 
-type Dimension = AutoMovieArchetypeBed.Dimension;
+type Dimension = IBedInputs.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
@@ -209,7 +209,7 @@ export function declareCareUndercarriage(
       },
       ...BED_CORNERS.flatMap(
         ([k, sx, , sz]): Node<
-          IAutoMovieModelJoint<AutoMovieArchetypeBed.CareJoint>
+          IAutoMovieModelJoint<IBedInputs.CareJoint>
         >[] => [
           {
             id: `caster${k}Swivel`,

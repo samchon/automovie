@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import type { IBedInputs } from "./IBedInputs";
+
 
 /** A mattress is mostly foam: an estimate against the other parts. */
 const FOAM: number = 0.3;
 
-const PLATFORM: AutoMovieArchetypeBed.IPlatformBuild = {
+const PLATFORM: IBedInputs.IPlatformBuild = {
   headboardRise: 0.4,
   headboardThickness: 0.04,
   footRadius: 0.03,
@@ -18,7 +19,7 @@ const PLATFORM: AutoMovieArchetypeBed.IPlatformBuild = {
 };
 
 /** The build of each kind, an estimate where no measured or ruled value is named. */
-export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
+export const BED_BUILD: IBedInputs.IBuild = {
   single: PLATFORM,
   double: PLATFORM,
   bunk: {

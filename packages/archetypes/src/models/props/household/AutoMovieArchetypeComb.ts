@@ -1,11 +1,13 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { COMB_COLORS } from "../../../internal/handheld-accessories/COMB_COLORS";
+import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
+import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { createCombArchetype } from "../../../internal/handheld-accessories/createCombArchetype";
-import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /**
  * Constructs a pocket comb with a sideways spine grip and downward working
@@ -29,7 +31,7 @@ export namespace AutoMovieArchetypeComb {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeComb.Affordance,
-    AutoMovieArchetypeCareItem.Dimension
+    GroomingPropDrawDimension
   > {
     return createCombArchetype(params, seed);
   }
@@ -73,4 +75,8 @@ export namespace AutoMovieArchetypeComb {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Metres for lengths, kilograms for the mass and degrees for a turn. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GROOMING_PROP_DRAW_UNITS;
 }

@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import type { IVesselInputs } from "./IVesselInputs";
+
 
 const WELL = { wall: 0.005, floor: 0.005 } as const;
 const POT = { foot: 1, grip: 0.025 } as const;
@@ -14,7 +15,7 @@ const LID = {
  * The build of each vessel. The makers state outside sizes and masses and none
  * of these, so all of them are estimates.
  */
-export const VESSEL_BUILDS: AutoMovieArchetypeVessel.IBuilds = {
+export const VESSEL_BUILDS: IVesselInputs.IBuilds = {
   bowl: {
     ...WELL,
     foot: 0.5,

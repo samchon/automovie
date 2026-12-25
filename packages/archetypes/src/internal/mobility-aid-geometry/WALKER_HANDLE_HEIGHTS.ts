@@ -2,8 +2,8 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
 import { noted } from "../authored-measures/noted";
+import type { IMobilityAidInputs } from "./IMobilityAidInputs";
 import { WALKER_SOURCE } from "./WALKER_SOURCE";
 
 /**
@@ -11,7 +11,7 @@ import { WALKER_SOURCE } from "./WALKER_SOURCE";
  * in for the adult and 25 to 32.25 in for the junior.
  */
 export const WALKER_HANDLE_HEIGHTS: Readonly<
-  Record<AutoMovieArchetypeMobilityAid.Model, IAutoMovieModelBand>
+  Record<IMobilityAidInputs.Model, IAutoMovieModelBand>
 > = {
   adult: AutoMovieArchetypeBand.metres(
     32 * AutoMovieArchetypeUnits.INCH,

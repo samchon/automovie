@@ -1,4 +1,3 @@
-export * from "../siege";
 export * from "./AutoMovieArchetypeArmour";
 export * from "./AutoMovieArchetypeBow";
 export * from "./AutoMovieArchetypeCannon";

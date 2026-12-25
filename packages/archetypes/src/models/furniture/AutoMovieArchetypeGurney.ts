@@ -1,7 +1,16 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
+import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
+import { BED_BUILD } from "../../internal/bed-geometry/BED_BUILD";
+import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
+import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
+import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createGurneyArchetype } from "../../internal/bed-geometry/createGurneyArchetype";
-import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
 /** Constructs a stretcher that rolls and lifts, with long-edge seat frames. */
 export namespace AutoMovieArchetypeGurney {
@@ -19,7 +28,7 @@ export namespace AutoMovieArchetypeGurney {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGurney.Affordance,
-    AutoMovieArchetypeBed.Dimension
+    IBedInputs.Dimension
   > {
     return createGurneyArchetype(params, seed);
   }
@@ -49,7 +58,9 @@ export namespace AutoMovieArchetypeGurney {
    *   the `width` in.
    *
    * - `lift`, `liftStage` and each caster's `Swivel` and `Roll`: the joints under
-   *   the litter, `AutoMovieArchetypeBed.CareJoint`.
+   *   the litter: the lift is positive up, its columns' middle stage follows by half,
+   *   and each caster turns about its upright and rolls about its axle. Casters 1 and
+   *   3 stand on `+X`, 1 and 2 at the foot.
    * - `leftRailGrip`, `rightRailGrip`, `leftRailDrop` and `rightRailDrop`: present where the build has a
    *   `siderail`, as on a hospital bed, with the channels `leftRailRelease` and
    *   `rightRailRelease`.
@@ -61,8 +72,8 @@ export namespace AutoMovieArchetypeGurney {
    * `rightSide`.
    */
   export type Affordance =
-    | AutoMovieArchetypeBed.CareJoint
-    | AutoMovieArchetypeBed.CareRail
+    | IBedInputs.CareJoint
+    | IBedInputs.CareRail
     | "leftSide"
     | "rightSide"
     | "top";
@@ -72,7 +83,7 @@ export namespace AutoMovieArchetypeGurney {
    * including litter height and empty body mass.
    */
   export interface IParams extends Pick<
-    AutoMovieArchetypeBed.IParams,
+    IBedInputs,
     | "location"
     | "id"
     | "width"
@@ -85,10 +96,33 @@ export namespace AutoMovieArchetypeGurney {
     | "sizes"
     | "squeeze"
   > {
-    /** What it is made to, over `AutoMovieArchetypeBed.BUILD.gurney`. */
-    build?: Partial<AutoMovieArchetypeBed.IGurneyBuild>;
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
 
-    /** What differs from `AutoMovieArchetypeBed.COLORS.gurney`, as `#rrggbb`. */
-    colors?: Readonly<Partial<AutoMovieArchetypeBed.IColors["gurney"]>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What the bed is made to, metres unless stated. */
+  export type IBuild = IBedInputs.IGurneyBuild;
+
+  /** The build where the author states none; an estimate where no source is named. */
+  export const BUILD: Readonly<IBuild> = BED_BUILD.gurney;
+
+  /**
+   * What has a color of its own: the `frame` with its posts and rails, the
+   * `mattress`, and the `tyre` of each caster.
+   */
+  export type Colored = IBedInputs.CareColored;
+
+  /** The authored colors, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = BED_COLORS.gurney;
+
+  /** Metres for lengths and kilograms for the mass. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BED_UNITS;
+
+  /** The published sizes. The author states every size that has none here. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    BED_BANDS.gurney;
 }

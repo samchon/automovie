@@ -71,13 +71,10 @@ describe("ArchetypeRegistry", (): void => {
     assert.deepEqual(unregistered, [], "each producer has the ID of its name");
   });
 
-  test("publishes AutoMovieArchetypeBook.REFERENCE on createBook and createStationery.book without weakening required inputs", (): void => {
+  test("publishes AutoMovieArchetypeBook.REFERENCE on createBook without weakening required inputs", (): void => {
     const book = ArchetypeRegistry.get("createBook");
     assert.ok(book !== undefined);
     assert.equal(book.reference, archetypes.AutoMovieArchetypeBook.REFERENCE);
-    const stationery = ArchetypeRegistry.get("createStationery");
-    assert.ok(stationery !== undefined);
-    assert.equal(stationery.producers.book?.reference, archetypes.AutoMovieArchetypeBook.REFERENCE);
     const missing = ArchetypeRegistry.construct(book, {});
     assert.equal(missing.success, false, "construct without reference must still refuse missing required dimensions");
     const built = ArchetypeRegistry.construct(book, book.reference as Record<string, unknown>);

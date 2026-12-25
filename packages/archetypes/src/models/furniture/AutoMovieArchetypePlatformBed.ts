@@ -1,8 +1,17 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
+import { BED_BUILD } from "../../internal/bed-geometry/BED_BUILD";
+import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
+import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
+import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createPlatformBedArchetype } from "../../internal/bed-geometry/createPlatformBedArchetype";
-import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
 /** Constructs raised single and double beds with a headboard. */
 export namespace AutoMovieArchetypePlatformBed {
@@ -20,7 +29,7 @@ export namespace AutoMovieArchetypePlatformBed {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePlatformBed.Affordance,
-    AutoMovieArchetypeBed.Dimension
+    IBedInputs.Dimension
   > {
     return createPlatformBedArchetype(params, seed);
   }
@@ -75,17 +84,17 @@ export namespace AutoMovieArchetypePlatformBed {
 
   /** Required bed size and optional scene ID and fixed band dimensions. */
   export interface IParams extends Pick<
-    AutoMovieArchetypeBed.IParams,
+    IBedInputs,
     "location" | "id" | "sizes" | "squeeze" | Dimension
   > {
     /** Selects the single or double platform width and mass interval. */
     kind: Kind;
 
-    /** What it is made to, over `AutoMovieArchetypeBed.BUILD`'s of its kind. */
-    build?: Partial<AutoMovieArchetypeBed.IPlatformBuild>;
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
 
-    /** What differs from `AutoMovieArchetypeBed.COLORS`'s of its kind, as `#rrggbb`. */
-    colors?: Readonly<Partial<AutoMovieArchetypeBed.IColors[Kind]>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Platform size selectors admitted by `create`. */
@@ -96,4 +105,28 @@ export namespace AutoMovieArchetypePlatformBed {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** What a platform bed is made to, metres unless stated. */
+  export type IBuild = IBedInputs.IPlatformBuild;
+
+  /** The build where the author states none; its sizes are estimates. */
+  export const BUILD: Readonly<IBuild> = BED_BUILD.single;
+
+  /** What has a color of its own: the `frame` with its headboard, and the `mattress`. */
+  export type Colored = IBedInputs.Colored;
+
+  /** The authored colors, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = BED_COLORS.single;
+
+  /** Metres for lengths and kilograms for the mass. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BED_UNITS;
+
+  /**
+   * The published sizes of each kind. The author states every size that has none
+   * here, and any height above the floor.
+   */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
+  > = { single: BED_BANDS.single, double: BED_BANDS.double };
 }

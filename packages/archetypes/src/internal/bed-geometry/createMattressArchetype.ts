@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
 import { scaled } from "../authored-measures/scaled";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import type { IBedInputs } from "./IBedInputs";
 import { MATTRESS_COLOR } from "./MATTRESS_COLOR";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
@@ -16,13 +16,13 @@ export function createMattressArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMattress.Affordance,
-  AutoMovieArchetypeBed.Dimension
+  IBedInputs.Dimension
 > {
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
   const mass = { dimension: "mass" } as const;
-  const lift = bentByShare<AutoMovieArchetypeBed.Dimension>({
+  const lift = bentByShare<IBedInputs.Dimension>({
     name: "footLift",
     part: "mattress",
     about: { x: 1, y: 0, z: 0 },

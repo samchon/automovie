@@ -2,6 +2,7 @@ import { PALETTE_SIZES } from "../../internal/handheld-accessories/PALETTE_SIZES
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { WRIST_INPUTS } from "./internal/WRIST_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
+import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { AutoMovieArchetypeCostumeCuirass } from "../../models/weapons/AutoMovieArchetypeCostumeCuirass";
 import { AutoMovieArchetypeCostumeGauntlet } from "../../models/weapons/AutoMovieArchetypeCostumeGauntlet";
@@ -9,12 +10,10 @@ import { AutoMovieArchetypeCostumeGreave } from "../../models/weapons/AutoMovieA
 import { AutoMovieArchetypeCostumeHelmet } from "../../models/weapons/AutoMovieArchetypeCostumeHelmet";
 import { AutoMovieArchetypeCostumeMail } from "../../models/weapons/AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "../../models/weapons/AutoMovieArchetypeCostumeVambrace";
-import { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
 import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
 import { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
 import { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
-import { AutoMovieArchetypeWearable } from "../../models/props/equipment/AutoMovieArchetypeWearable";
 import { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
 import { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
 import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
@@ -838,16 +837,16 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "personal-care-item-comb": {
-    create: () => AutoMovieArchetypeCareItem.create({ ...CARE_INPUTS.comb }, 1),
+  "personal-comb-with-its-length-ahead": {
+    create: () => AutoMovieArchetypeComb.create({ ...CARE_INPUTS.comb }, 1),
     promises: [
       spans("z", "length"),
       spans("y", "width"),
       spans("x", "thickness"),
     ],
   },
-  "personal-wearable-watch": {
-    create: () => AutoMovieArchetypeWearable.create({ ...WEARABLE_INPUTS.watch }, 1),
+  "personal-watch-with-its-dial-up": {
+    create: () => AutoMovieArchetypeWatch.create({ ...WEARABLE_INPUTS.watch }, 1),
     promises: [
       RESTING,
       {

@@ -5,7 +5,6 @@ import type {
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { noted } from "../authored-measures/noted";
 import { BED_CRIB } from "./BED_CRIB";
 import { BED_CRIB_TOP } from "./BED_CRIB_TOP";
@@ -15,16 +14,17 @@ import { BED_MYDAL } from "./BED_MYDAL";
 import { BED_PRIME } from "./BED_PRIME";
 import { BED_SIDERAIL } from "./BED_SIDERAIL";
 import { BED_SIZES } from "./BED_SIZES";
+import type { IBedInputs } from "./IBedInputs";
 
 /**
- * The band of each published free dimension of createBed, by kind. A size no
+ * The band of each published free dimension of a bed, by kind. A size no
  * source gives is the author's to state and has no band.
  */
 export const BED_BANDS: Readonly<
   Record<
-    AutoMovieArchetypeBed.Kind,
+    IBedInputs.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+      Partial<Record<IBedInputs.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {

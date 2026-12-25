@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeBed, AutoMovieArchetypeCleaning, AutoMovieArchetypeGarmentStorage, AutoMovieArchetypeIroningSet, AutoMovieArchetypeMattress, AutoMovieArchetypeMirror, AutoMovieArchetypePillow,
+  AutoMovieArchetypeCleaning, AutoMovieArchetypeGarmentStorage, AutoMovieArchetypeIroningSet, AutoMovieArchetypeMattress, AutoMovieArchetypeMirror, AutoMovieArchetypePillow, AutoMovieArchetypePlatformBed,
   AutoMovieArchetypeTableware, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWateringCan, AutoMovieArchetypeWindow, AutoMovieArchetypeWindowCovering,
 } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
@@ -152,7 +152,7 @@ function makesBed(): IStagedCase {
     seconds: 0.3 + 0.9 + 0.2 + 0.7 + 0.5 + 1.4 + 0.8 + 0.2 + 0.7 + 1 + 0.8 + 0.8,
     boxes: [softThing.cloth({ id: "cover", width: 0.7, length: 0.7, matter: "blanket", at: { x: 0, y: BED + 0.001, z: 0.9 }, sites: { leftHem: [7, 0], rightHem: [1, 0], middle: [4, 4] } })],
     things: () => [
-      lying(AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: BED, thickness: 0.2, mass: 45, squeeze: GIVES.mattress }, 1), { at: { x: 0, y: 0, z: 0.82 }, facing: 90, fixed: true }),
+      lying(AutoMovieArchetypePlatformBed.create({ location: here(), id: "bed", kind: "single", height: BED, thickness: 0.2, mass: 45, squeeze: GIVES.mattress }, 1), { at: { x: 0, y: 0, z: 0.82 }, facing: 90, fixed: true }),
       lying(AutoMovieArchetypePillow.create({ location: here(), id: "pillow", kind: "bed", ...AutoMovieArchetypePillow.REFERENCE.bed, squeeze: GIVES.pillow }), { at: { x: 0, y: BED + 0.002, z: 0.8 }, facing: 180 }),
     ],
     does: () => [

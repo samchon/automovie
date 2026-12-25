@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { PLANK_COFFER_BUILD } from "../../../internal/container-geometry/PLANK_COFFER_BUILD";
 import { PLANK_COFFER_COLORS } from "../../../internal/container-geometry/PLANK_COFFER_COLORS";
 import { createPlankCofferArchetype } from "../../../internal/container-geometry/createPlankCofferArchetype";
-import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
 /** Constructs a hollow plank coffer with a hinged lid that things rest on. */
 export namespace AutoMovieArchetypePlankCoffer {
@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypePlankCoffer {
   export const COLORS: Readonly<IColors> = PLANK_COFFER_COLORS;
 
   /** Outside sizes and mass, all of them needed, optional scene ID and build. */
-  export interface IParams extends AutoMovieArchetypeScenicContainer.IBase {
+  export interface IParams extends IScenicContainerInputs {
     /** What the coffer is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

@@ -1,9 +1,10 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import type { IVesselInputs } from "./IVesselInputs";
+
 
 export const VESSEL_UNITS: Readonly<
-  Record<AutoMovieArchetypeVessel.Dimension, AutoMovieModelUnit>
+  Record<IVesselInputs.Dimension, AutoMovieModelUnit>
 > = {
   diameter: "m",
   height: "m",

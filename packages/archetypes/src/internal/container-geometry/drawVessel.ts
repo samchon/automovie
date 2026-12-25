@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { figureOptions } from "../authored-measures/figureOptions";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -18,7 +17,7 @@ import { VESSEL_UNITS } from "./VESSEL_UNITS";
  * where no published band exists. A specimen of any kind states all its own.
  */
 export function drawVessel(
-  kind: AutoMovieArchetypeVessel.Kind,
+  kind: IVesselInputs.Kind,
   params: IVesselInputs,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
@@ -88,4 +87,4 @@ export function drawVessel(
   };
 }
 
-type Dimension = AutoMovieArchetypeVessel.Dimension;
+type Dimension = IVesselInputs.Dimension;

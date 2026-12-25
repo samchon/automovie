@@ -1,5 +1,4 @@
 export * from "./AutoMovieArchetypeBarrel";
-export * from "./AutoMovieArchetypeBed";
 export * from "./AutoMovieArchetypeBookcase";
 export * from "./AutoMovieArchetypeBunkBed";
 export * from "./AutoMovieArchetypeConsole";

@@ -1,16 +1,23 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
+import { MOBILITY_AID_MODELS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_MODELS";
+import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
 import { ROLLATOR_BUILD as ROLLATOR_MADE } from "../../../internal/mobility-aid-geometry/ROLLATOR_BUILD";
 import { ROLLATOR_COLORS as ROLLATOR_PAINT } from "../../../internal/mobility-aid-geometry/ROLLATOR_COLORS";
+import { WALKER_BANDS } from "../../../internal/mobility-aid-geometry/WALKER_BANDS";
 import { WALKER_FRAME_BUILD } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_BUILD";
 import { WALKER_FRAME_COLORS } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_COLORS";
+import { WALKER_HANDLE_HEIGHTS } from "../../../internal/mobility-aid-geometry/WALKER_HANDLE_HEIGHTS";
 import { createRollatorArchetype } from "../../../internal/mobility-aid-geometry/createRollatorArchetype";
 import { createWalkerArchetype } from "../../../internal/mobility-aid-geometry/createWalkerArchetype";
-import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
 /** Declares a walking frame that folds, or a four-wheeled rollator. */
 export namespace AutoMovieArchetypeWalker {
@@ -59,7 +66,7 @@ export namespace AutoMovieArchetypeWalker {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = AutoMovieArchetypeMobilityAid.Dimension;
+  export type Dimension = IMobilityAidInputs.Dimension;
 
   /**
    * The affordance ids. The frame stands on four legs with its open back toward
@@ -159,7 +166,7 @@ export namespace AutoMovieArchetypeWalker {
   export interface IPublishedParams extends IFrameParams {
     sizes?: "published";
     height?: number;
-    model?: AutoMovieArchetypeMobilityAid.Model;
+    model?: Model;
   }
 
   /** A frame of the author's sizes. */
@@ -317,4 +324,33 @@ export namespace AutoMovieArchetypeWalker {
       rollator: true,
     }),
   } as const;
+
+  /**
+   * The frames read: Drive Medical's deluxe two-button folding walker, `adult`
+   * (10210-1, 10210-4ASM) and `junior` (10211-4ASM).
+   */
+  export type Model = IMobilityAidInputs.Model;
+
+  /**
+   * Each model whole: the adult walker 7.5 lb and the junior 7 lb, the sheet's
+   * weights in the order of its item rows
+   * (https://shop.drivemedical.com/us/en/products/mobility/walkers/push-button/deluxe-folding-walker-two-button-with-5-wheels/p/10210-1/downloadPdf).
+   */
+  export const MODELS: Readonly<Record<Model, IMobilityAidInputs.Figures>> =
+    MOBILITY_AID_MODELS.walker;
+
+  /**
+   * Each model's own handle height range, metres: the sheet's 32 to 39 in for the
+   * adult and 25 to 32.25 in for the junior.
+   */
+  export const HANDLE_HEIGHTS: Readonly<Record<Model, IAutoMovieModelBand>> =
+    WALKER_HANDLE_HEIGHTS;
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MOBILITY_AID_UNITS;
+
+  /** The published frame's dimensions, beside its model's height and mass. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    WALKER_BANDS;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBed } from "@automovie/archetypes";
+import { AutoMovieArchetypePlatformBed } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -54,7 +54,7 @@ const SURFACE: IAutoMovieFrameReference = onPart("bed", "top");
 
 /** A single bed 0.9 m wide, whose head end looks to `-Z` until it is turned. */
 function bed(place: { readonly x: number; readonly y: number; readonly z: number }, facing: number = 0): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2, squeeze: GIVES.mattress }, 1), { at: place, facing, fixed: true });
+  return inHand.lying(AutoMovieArchetypePlatformBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2, squeeze: GIVES.mattress }, 1), { at: place, facing, fixed: true });
 }
 
 /** The sleeper sits up while the legs go over the right edge, blinks there for a while, and stands up. */

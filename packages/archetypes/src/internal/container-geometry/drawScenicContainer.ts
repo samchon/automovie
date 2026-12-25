@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import type { IScenicContainerInputs } from "./IScenicContainerInputs";
 import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
 
@@ -10,12 +10,12 @@ import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
  * the published one unless its `sizes` are a specimen's.
  */
 export function drawScenicContainer(
-  kind: AutoMovieArchetypeScenicContainer.Kind,
-  params: AutoMovieArchetypeScenicContainer.IBase & {
+  kind: IScenicContainerInputs.Kind,
+  params: IScenicContainerInputs & {
     sizes?: "published" | "specimen";
   },
   seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeScenicContainer.Dimension> {
+): IAutoMovieModelDraw<IScenicContainerInputs.Dimension> {
   return {
     family: "scenicContainer",
     units: SCENIC_CONTAINER_UNITS,

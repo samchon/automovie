@@ -1,9 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
+import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { WATCH_COLORS } from "../../../internal/wearable-geometry/WATCH_COLORS";
 import { createWatchArchetype } from "../../../internal/wearable-geometry/createWatchArchetype";
@@ -214,4 +219,12 @@ export namespace AutoMovieArchetypeWatch {
   export type IParams = (IFlat | IWorn) &
     (ICrowned | IUncrowned) &
     (IHanded | IUnhanded);
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    WORN_PROP_DRAW_UNITS;
+
+  /** The published watch's case and mass. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    WORN_PROP_DRAW_BANDS.watch;
 }

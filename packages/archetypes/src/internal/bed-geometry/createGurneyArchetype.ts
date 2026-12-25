@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -9,6 +8,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_COLORS } from "./BED_COLORS";
+import type { IBedInputs } from "./IBedInputs";
 import { declareBedSites } from "./declareBedSites";
 import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
@@ -19,7 +19,7 @@ export function createGurneyArchetype(
   params: AutoMovieArchetypeGurney.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGurney.Affordance, Dimension> {
-  const build: AutoMovieArchetypeBed.IGurneyBuild = {
+  const build: IBedInputs.IGurneyBuild = {
     ...BED_BUILD.gurney,
     ...params.build,
   };
@@ -106,4 +106,4 @@ export function createGurneyArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeBed.Dimension;
+type Dimension = IBedInputs.Dimension;

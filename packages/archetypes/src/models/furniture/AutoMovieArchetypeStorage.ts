@@ -14,14 +14,16 @@ import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
 
-/** Declares furniture to store things in, by its name or by its parts. */
+/**
+ * Declares furniture to store things in, by its name or by parts that an author
+ * states, such as a cupboard with one door on a base board.
+ */
 export namespace AutoMovieArchetypeStorage {
   /**
    * Declare a wardrobe, chest, filing cabinet, locker or bookcase, or a piece of
    * storage of the author's own parts.
    *
-   * The selected producer uses the same draw namespace as the saved recipe. All
-   * variants expose `push` and `top` in the model's floor-based frame.
+   * Every piece has `push` and `top` in the model's floor-based frame.
    *
    * @example
    *   const cabinet = AutoMovieArchetypeStorage.create({
@@ -67,7 +69,7 @@ export namespace AutoMovieArchetypeStorage {
     return createStorageArchetype(params, seed);
   }
 
-  /** Maps each saved kind to its current authoring factory. */
+  /** The family that builds each named kind. */
   export interface IProducers {
     /** The hinged factory accepting the `wardrobe` options. */
     wardrobe: (
@@ -116,8 +118,8 @@ export namespace AutoMovieArchetypeStorage {
   }
 
   /**
-   * Maps each saved kind to the existing named producer function. Call the
-   * selected factory with that producer's params.
+   * The `create` of the family that builds each named kind, which takes that
+   * family's params.
    */
   export const PRODUCERS: Readonly<IProducers> = {
     get wardrobe(): IProducers["wardrobe"] {
@@ -249,7 +251,7 @@ export namespace AutoMovieArchetypeStorage {
    */
   export type Colored = "case" | "front" | "lining" | "slides" | "pulls";
 
-  /** Lists the saved kind values accepted by `create`. */
+  /** The named kinds that `create` accepts. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     wardrobe: true,
     chest: true,
@@ -259,7 +261,7 @@ export namespace AutoMovieArchetypeStorage {
   });
 
   /**
-   * Contact names used across all saved storage kinds.
+   * The contact names of all pieces of storage.
    *
    * All kinds expose the `+X` side `push` surface and the upper `top` surface.
    * Wardrobes expose `leftDoor` on the `+X` hinge edge, `rightDoor` on the `-X`
@@ -345,7 +347,7 @@ export namespace AutoMovieArchetypeStorage {
     STORAGE_UNITS;
 
   /**
-   * Catalogue choices by saved storage kind.
+   * The catalogue choices of each named kind.
    *
    * Wardrobes select a Blum CLIP top hinge angle. Chests select an Accuride
    * 3832E drawer slide length. Lockers select a Lyon body width and depth in
@@ -423,7 +425,7 @@ export namespace AutoMovieArchetypeStorage {
     Record<Dimension, number>
   > {
     readonly location?: IAutoMovieCompilerLocation;
-    /** Chooses the saved construction, catalogue and applicable dimensions. */
+    /** Chooses the parts, the catalogue and the sizes that apply. */
     kind: K;
 
     /** Never present: the kind states the parts. */

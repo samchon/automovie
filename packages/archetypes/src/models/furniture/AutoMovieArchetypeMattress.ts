@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createMattressArchetype } from "../../internal/bed-geometry/createMattressArchetype";
-import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
 /** Constructs a loose mattress with a UK catalogue footprint. */
 export namespace AutoMovieArchetypeMattress {
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeMattress {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMattress.Affordance,
-    AutoMovieArchetypeBed.Dimension
+    IBedInputs.Dimension
   > {
     return createMattressArchetype(params, seed);
   }
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeMattress {
    * does so from 0 to 1, while the rest lies. Absent, the mattress is stiff.
    */
   export type IParams = Pick<
-    AutoMovieArchetypeBed.IMattressParams,
+    IBedInputs,
     | "location"
     | "id"
     | "size"
@@ -69,6 +69,10 @@ export namespace AutoMovieArchetypeMattress {
     | "thickness"
     | "mass"
     | "squeeze"
-    | "color"
-  > & { readonly footLift?: number };
+  > & {
+    readonly footLift?: number;
+
+    /** Color of the ticking, as `#rrggbb`. */
+    color?: string;
+  };
 }

@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
 import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
@@ -213,7 +215,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-platform-on-feet": {
     create: () =>
-      AutoMovieArchetypeBed.create(
+      AutoMovieArchetypePlatformBed.create(
         {
           kind: "single",
           ...FURNITURE_INPUTS.bed.single,
@@ -255,7 +257,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-platform-nearer-the-floor-than-a-hand": {
     create: () =>
-      AutoMovieArchetypeBed.create(
+      AutoMovieArchetypePlatformBed.create(
         {
           kind: "single",
           ...FURNITURE_INPUTS.bed.single,
@@ -267,7 +269,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-platform-that-nobody-lifts": {
     create: () =>
-      AutoMovieArchetypeBed.create(
+      AutoMovieArchetypePlatformBed.create(
         {
           kind: "single",
           ...FURNITURE_INPUTS.bed.single,
@@ -280,9 +282,8 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-bunk-lifts": {
     create: () =>
-      AutoMovieArchetypeBed.create(
+      AutoMovieArchetypeBunkBed.create(
         {
-          kind: "bunk",
           ...FURNITURE_INPUTS.bed.bunk,
         },
         1,
@@ -305,9 +306,8 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-crib-lifts": {
     create: () =>
-      AutoMovieArchetypeBed.create(
+      AutoMovieArchetypeCrib.create(
         {
-          kind: "crib",
           ...FURNITURE_INPUTS.bed.crib,
         },
         1,
@@ -322,11 +322,10 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-crib-without-platform-feet": {
     create: () =>
-      AutoMovieArchetypeBed.create(
+      AutoMovieArchetypeCrib.create(
         {
-          kind: "crib",
           ...FURNITURE_INPUTS.bed.crib,
-          footHeight: 0.1,
+          ...{ footHeight: 0.1 },
         },
         1,
       ),

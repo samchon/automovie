@@ -18,7 +18,6 @@ import { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArc
 import { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
 import { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
 import { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
-import { AutoMovieArchetypeTrebuchet } from "../../models/siege/AutoMovieArchetypeTrebuchet";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
@@ -1043,15 +1042,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "implement-trebuchet": {
-    create: () => {
-      const { kind: _kind, ...trebuchet } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
-      return AutoMovieArchetypeTrebuchet.create(
-        {
-          ...trebuchet,
-        },
-        1,
-      );
-    },
+    create: () => AutoMovieArchetypeSiegeEngine.create({ ...FIREARM_SIEGE_INPUTS.siege.trebuchet }, 1),
     promises: [
       {
         name: "the trebuchet stands on its base",

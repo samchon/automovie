@@ -8,7 +8,8 @@ import type {
   IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import type { IBedInputs } from "./IBedInputs";
+
 
 /** The undercarriage of a care bed, for the declaration to spread. */
 export interface ICareUndercarriage {
@@ -22,7 +23,7 @@ export interface ICareUndercarriage {
   connections: Node<IAutoMovieModelConnection>[];
 
   /** The lift, its middle stage and each caster's swivel and roll. */
-  joints: Node<IAutoMovieModelJoint<AutoMovieArchetypeBed.CareJoint>>[];
+  joints: Node<IAutoMovieModelJoint<IBedInputs.CareJoint>>[];
 
   /** The brake. */
   channels: IAutoMovieRigChannel[];
@@ -30,6 +31,6 @@ export interface ICareUndercarriage {
   /** What the brake holds on each caster. */
   couplings: Node<IAutoMovieRigCoupling>[];
 }
-type Dimension = AutoMovieArchetypeBed.Dimension;
+type Dimension = IBedInputs.Dimension;
 
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

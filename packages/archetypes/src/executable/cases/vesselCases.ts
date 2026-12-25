@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
+import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
+import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -45,9 +48,9 @@ const crosses = (
 });
 
 const pot = (
-  change: Partial<AutoMovieArchetypeVessel.IKindParams<"stockpot">>,
+  change: Partial<Extract<AutoMovieArchetypeCookingPot.IParams, { kind: "stockpot" }>>,
 ) =>
-  AutoMovieArchetypeVessel.create({
+  AutoMovieArchetypeCookingPot.create({
     ...OWN,
     kind: "stockpot",
     diameter: 0.3,
@@ -60,9 +63,8 @@ const pot = (
 export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   "vessel-bowl-specimen": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
+      AutoMovieArchetypeBowl.create({
         ...OWN,
-        kind: "bowl",
         diameter: 0.24,
         height: 0.1,
         mass: 0.8,
@@ -80,8 +82,7 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-ashtray-notched": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
-        kind: "ashtray",
+      AutoMovieArchetypeAshtray.create({
         model: "nachtmann",
       }),
     promises: [
@@ -117,9 +118,8 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-ashtray-specimen": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
+      AutoMovieArchetypeAshtray.create({
         ...OWN,
-        kind: "ashtray",
         diameter: 0.14,
         height: 0.045,
         mass: 0.6,
@@ -176,7 +176,7 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-saucepan-specimen": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
+      AutoMovieArchetypeCookingPot.create({
         ...OWN,
         kind: "saucepan",
         diameter: 0.2,
@@ -200,9 +200,8 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-vase-specimen": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
+      AutoMovieArchetypeVase.create({
         ...OWN,
-        kind: "vase",
         diameter: 0.09,
         height: 0.21,
         mass: 0.5,

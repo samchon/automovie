@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
@@ -6,7 +7,9 @@ import type {
 import { STATIONERY_DRAW_MODELS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLIPBOARD_COLORS } from "../../../internal/handheld-accessories/CLIPBOARD_COLORS";
+import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
+import type { StationeryDrawFigures } from "../../../internal/handheld-accessories/StationeryDrawFigures";
 import type { StationeryDrawModel } from "../../../internal/handheld-accessories/StationeryDrawModel";
 import { createClipboardArchetype } from "../../../internal/handheld-accessories/createClipboardArchetype";
 
@@ -105,4 +108,12 @@ export namespace AutoMovieArchetypeClipboard {
   export const CHOICES = {
     model: kindsOf<StationeryDrawModel>(STATIONERY_DRAW_MODELS.clipboard),
   } as const;
+
+  /** Esselte's boards with their shared A4 size and their own masses. */
+  export const MODELS: Readonly<Record<StationeryDrawModel, StationeryDrawFigures>> =
+    STATIONERY_DRAW_MODELS.clipboard;
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STATIONERY_DRAW_UNITS;
 }

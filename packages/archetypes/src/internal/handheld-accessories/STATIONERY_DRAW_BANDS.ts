@@ -6,7 +6,7 @@ import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { StationeryDrawKind } from "./StationeryDrawKind";
 
 /**
- * Free dimensions by saved kind. Clipboard geometry and mass come from the
+ * Free dimensions by kind. Clipboard geometry and mass come from the
  * catalogue.
  */
 export const STATIONERY_DRAW_BANDS: Readonly<
