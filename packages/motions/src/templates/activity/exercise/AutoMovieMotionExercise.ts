@@ -20,6 +20,8 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { armBends } from "../../../internal/whole-body/armBends";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
+import { bendsOf } from "../../../internal/whole-body/bendsOf";
+import { standsOn } from "../../../internal/whole-body/standsOn";
 import { timed } from "../../../internal/whole-body/timed";
 import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
@@ -110,12 +112,59 @@ export namespace AutoMovieMotionExercise {
     const { location } = props;
     return act(props, ({ body, kind, side = "right", count, alternates = false, loads = {}, stood = at("begin"), ground = underFeet(body, stood), on, seconds }) => {
       const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
-      const { contacts, balanced, ...course } = does(exerciseBody({
+      const { contacts, balanced, repeat, ...course } = does(exerciseBody({
         body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
       }));
-      const positions = timed(course.positions, seconds);
-      const [first, ...others] = strokesOf(body, positions, loads);
       const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => loads[hand] ?? []))];
+      const closes = SIDES.flatMap((hand) => (loads[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...AutoMovieMotionGrip.closes({ body, side: hand, on: loads[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: STILL / 3, closes: (2 * STILL) / 3, lasts: null })]));
+      if (repeat !== undefined && seconds === undefined) {
+        const who = { body, stood };
+        const { hipsAt, massOver, chestAt, trunkAt } = standsOn(who);
+        const { before, beforeContacts, balanced: beforeBalanced, period, count: passes, pass, passContacts, after: tail, afterContacts } = repeat;
+        const passPositions: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = pass.map(({ name, share, over, bears, hips, leans, chest = bears === undefined && leans === undefined ? hips : null, feet = [], bends }) => {
+          const lean: number | null = leans !== undefined ? leans : bears === undefined || chest !== null ? null : 0;
+          const placed = hips ?? (bears === undefined ? null : OPEN_HIPS);
+          return {
+            name,
+            share,
+            root: placed === null ? null : hipsAt(placed, over),
+            named: [...(bears === undefined ? [] : [massOver(bears, weights)]), ...(chest === null ? [] : [chestAt(chest, over)]), ...(lean === null ? [] : [trunkAt(lean)]), ...feet],
+            bends: bends === undefined ? [] : bendsOf(body, bends),
+          };
+        });
+        const entries: readonly (readonly [moment: string, inner: string, pose: IExerciseCourse.IPose])[] = [
+          ...before.map(({ name, arrives: _a, ...pose }) => [name, `goes/${name}`, pose] as const),
+          ...Array.from({ length: passes }, (_, index) => pass.map((one) => [one.at(index + 1), `reps/way/${one.name}${index}`, one] as const)).flat(),
+          ...tail.map(({ name, arrives: _a, ...pose }) => [name, `closes/${name}`, pose] as const),
+        ];
+        const [first, ...others] = strokesOf(body, entries.map(([, inner, pose]) => ({ pose, arrives: at(inner) })), loads);
+        const [firstTail, ...otherTail] = beatsOf(who, tail, "begin", weights);
+        return {
+          moments: [
+            after("still", at("way/goes/still"), 0),
+            ...entries.map(([name, inner]) => after(name, at(`way/${inner}`), 0)),
+            after("end", at("way/closes/end"), 0),
+          ],
+          way: [
+            AutoMovieMotionPassage.course({
+              id: "goes", location, from: at("begin"), beats: [beat("still", STILL), ...beatsOf(who, before, "still", weights)],
+              contacts: beforeContacts.filter(({ from, to }) => from !== to), balanced: beforeBalanced.map((span) => ({ ...span, bodies: [bodyOf.id(body), ...weights] })),
+            }),
+            AutoMovieMotionPassage.repeat({
+              id: "reps", location, from: at("goes/ready"), period: { least: period, most: period }, count: passes,
+              parts: [{ id: "body", phase: 0, positions: passPositions, contacts: passContacts, joints: [] }],
+            }),
+            AutoMovieMotionPassage.course({
+              id: "closes", location, from: at("reps/end"), beats: [firstTail!, ...otherTail],
+              contacts: afterContacts.filter(({ from, to }) => from !== to), balanced: [],
+            }),
+            AutoMovieMotionGesture.gesture({ id: "arms", location, from: at("goes/still"), strokes: [first!, ...others], aims: [], returns: [], stance: UNSTATED }),
+            ...closes,
+          ],
+        };
+      }
+      const positions = timed(course.positions, seconds);
+      const [first, ...others] = strokesOf(body, positions.map(({ name, arrives: _a, ...pose }) => ({ pose, arrives: at(`goes/${name}`) })), loads);
       return {
         moments: [...["still", ...positions.map(({ name }) => name)].map((name) => after(name, at(`way/goes/${name}`), 0)), after("end", at("way/goes/end"), 0)],
         way: [
@@ -125,7 +174,7 @@ export namespace AutoMovieMotionExercise {
             contacts: contacts.filter(({ from, to }) => from !== to), balanced: balanced.map((span) => ({ ...span, bodies: [bodyOf.id(body), ...weights] })),
           }),
           AutoMovieMotionGesture.gesture({ id: "arms", location, from: at("goes/still"), strokes: [first!, ...others], aims: [], returns: [], stance: UNSTATED }),
-          ...SIDES.flatMap((hand) => (loads[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...AutoMovieMotionGrip.closes({ body, side: hand, on: loads[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: STILL / 3, closes: (2 * STILL) / 3, lasts: null })])),
+          ...closes,
         ],
       };
     });
@@ -133,9 +182,13 @@ export namespace AutoMovieMotionExercise {
 }
 
 /** What both hands do at each position. */
-function strokesOf(body: IAutoMovieMotionBody, positions: readonly IExerciseCourse.IPosition[], loads: NonNullable<AutoMovieMotionExercise.IOnGround["loads"]>): readonly AutoMovieMotionGesture.IStroke[] {
+function strokesOf(
+  body: IAutoMovieMotionBody,
+  positions: readonly { readonly pose: IExerciseCourse.IPose; readonly arrives: IAutoMovieInstantReference }[],
+  loads: NonNullable<AutoMovieMotionExercise.IOnGround["loads"]>,
+): readonly AutoMovieMotionGesture.IStroke[] {
   const kept: Record<AutoMovieBodySide, IFingers> = { left: {}, right: {} };
-  return positions.map(({ name, arms, hands = {}, meets = [] }) => {
+  return positions.map(({ pose: { arms, hands = {}, meets = [] }, arrives }) => {
     const shown = SIDES.map((side) => {
       const hand: IExerciseCourse.IHand = hands[side] ?? { fingers: {}, arm: arms };
       // A hand keeps its fingers until a position changes them, and those round a weight all the time.
@@ -143,7 +196,7 @@ function strokesOf(body: IAutoMovieMotionBody, positions: readonly IExerciseCour
       return { side, at: hand.at, arm: hand.at === undefined ? hand.arm : undefined, fingers: kept[side] };
     });
     return {
-      arrives: at(`goes/${name}`), lasts: 0, shakes: [],
+      arrives, lasts: 0, shakes: [],
       places: [
         ...shown.flatMap(({ side, at: place }) => (place === undefined ? [] : [{ end: onPart(body, `${side}Palm`), target: AutoMovieMotionGrip.placeFor({ ...place, body, side }), hold: NEARLY, stance: UNSTATED }])),
         ...meets.map(([end, target, hold]) => ({ end: onPart(body, end), target, hold, stance: UNSTATED })),
@@ -163,6 +216,9 @@ const KINDS: Readonly<Record<AutoMovieMotionExercise.Kind | AutoMovieMotionExerc
 
 /** Seconds of standing before the first position sets out. */
 const STILL: number = 0.3;
+
+/** Hips that face ahead, wherever they are. */
+const OPEN_HIPS = { x: null, y: null, z: null } as const;
 
 /** A hand in the air says the same within ten degrees. */
 const TEN = bounded(10);

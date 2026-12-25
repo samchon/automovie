@@ -1,8 +1,21 @@
+import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
+
+/** Finds a nested statement by id along a chain of groups. */
+function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]): IAutoMovieStagingStatement {
+  let current: IAutoMovieStagingStatement = group;
+  for (const id of path) {
+    assert.ok(current.type === "group", `expected group before ${id}`);
+    const next: IAutoMovieStagingStatement | undefined = current.statements.find((statement) => statement.id === id);
+    assert.ok(next !== undefined, `missing statement ${id}`);
+    current = next;
+  }
+  return current;
+}
 
 /** Seconds for which the foot waits on the floor before its second step, a second after the first one. */
 const waits = (air?: number, stepAir?: number): number => {
@@ -22,4 +35,26 @@ test("a foot is in the air for the stated seconds, for the whole dance or for on
   near(waits(), 0.75);
   near(waits(0.2), 0.8);
   near(waits(0.2, 0.4), 0.6);
+});
+
+test("sway lowers periodic beats to a cycle while keeping every beat and up moment", (): void => {
+  const lateral = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, count: 8, aside: 0.05, sinks: 0.02 });
+  const lateralCycle = findStatement(lateral, "way", "sways", "way", "pass");
+  assert.ok(lateralCycle.type === "cycle");
+  assert.deepEqual(lateralCycle.period, { least: 1, most: 1 });
+  assert.deepEqual(lateralCycle.until, { type: "passes", count: 3 });
+  for (const name of ["still", "beat1", "up1", "beat8", "up8", "stood", "end"] as const) {
+    assert.ok(lateral.statements.some((statement) => statement.type === "instant" && statement.id === name), `missing ${name}`);
+  }
+
+  const vertical = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, count: 8, sinks: 0.03 });
+  const verticalCycle = findStatement(vertical, "way", "sways", "way", "pass");
+  assert.ok(verticalCycle.type === "cycle");
+  assert.deepEqual(verticalCycle.period, { least: 0.5, most: 0.5 });
+  assert.deepEqual(verticalCycle.until, { type: "passes", count: 7 });
+
+  const still = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, count: 8 });
+  const stillWay = findStatement(still, "way");
+  assert.ok(stillWay.type === "group");
+  assert.deepEqual(stillWay.statements.map(({ id }) => id), ["stands"]);
 });

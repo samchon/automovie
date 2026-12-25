@@ -1,5 +1,10 @@
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { act } from "../../../internal/statement/act";
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -17,6 +22,7 @@ import type { sized } from "../../../internal/whole-body/sized";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
@@ -171,20 +177,92 @@ export namespace AutoMovieMotionDance {
    *
    * @returns The act with the moments `beat1` and so on, `up1` and so on half a beat later, and `stood`.
    */
-  export function sway({ body, stood: stoodAt, opens, seconds, count, aside = 0, sinks = 0, free = [], ...start }: ISway): IAutoMovieStagingGroup {
-    const { placed, touches } = floorOf(body, "leg", stoodAt ?? start.from);
-    const hips = (x: number, rises: number) => ({ root: placed({ x }, rises) });
-    return AutoMovieMotionPassage.course({
-      ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
-      beats: [
-        beat("still", opens / 2, { ...hips(0, 0), sets: "begin" }),
-        ...Array.from({ length: count }, (_, index) => {
-          const x: number = index % 2 === 0 ? aside : -aside;
-          return [beat(`beat${index + 1}`, index === 0 ? opens / 2 : seconds / 2, hips(x, -sinks)), beat(`up${index + 1}`, seconds / 2, hips(aside === 0 || index === count - 1 ? 0 : 0.2 * x, 0))];
-        }).flat(),
-        beat("stood", 0.4, hips(0, 0)),
-      ],
-      contacts: SIDES.flatMap((side) => FOOT_PARTS.filter((part) => !free.includes(`${side}${part}`)).map((part) => touches(side, part, {}, { from: "begin", to: null, sets: null }))),
+  export function sway(props: ISway): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ body, stood: stoodAt, opens, seconds, count, aside = 0, sinks = 0, free = [] }) => {
+      const stood: IAutoMovieInstantReference = stoodAt ?? at("begin");
+      const { placed, touches } = floorOf(body, "leg", stood);
+      const ends = SIDES.flatMap((side) => FOOT_PARTS.filter((part) => !free.includes(`${side}${part}`)).map((part) => {
+        const { from: _from, to: _to, sets: _sets, ...join } = touches(side, part, {}, { from: "begin", to: null, sets: null });
+        return join;
+      }));
+      const [firstEnd, ...otherEnds] = ends;
+      const moments: readonly StatementDraft[] = [
+        after("still", at("begin"), opens / 2),
+        ...Array.from({ length: count }, (_, index) => [
+          after(`beat${index + 1}`, at("begin"), opens + index * seconds),
+          after(`up${index + 1}`, at("begin"), opens + (index + 0.5) * seconds),
+        ]).flat(),
+        after("stood", at(`up${count}`), 0.4),
+        after("end", at("stood"), 0),
+      ];
+      const stillPose = { root: placed({}, 0), named: [], joints: [], free: [] };
+      const bearing: readonly StatementDraft[] = firstEnd === undefined ? [] : [
+        AutoMovieMotionContact.bear({
+          id: "stands",
+          location,
+          from: at("begin"),
+          lasts: null,
+          balanced: [bodyOf.id(body)],
+          pose: aside === 0 && sinks === 0 ? stillPose : UNSTATED,
+          ends: [firstEnd, ...otherEnds],
+        }),
+      ];
+      if (aside === 0 && sinks === 0) return { moments, way: bearing };
+      const fullCycles: number = aside === 0 ? Math.max(0, count - 1) : Math.floor((count - 1) / 2);
+      const period: number = aside === 0 ? seconds : 2 * seconds;
+      const cyclePositions: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = aside === 0
+        ? [
+          { name: "rise", share: 0.5, root: placed({}, 0), named: [], bends: [] },
+          { name: "dip", share: 1, root: placed({}, -sinks), named: [], bends: [] },
+        ]
+        : [
+          { name: "riseOdd", share: 0.25, root: placed({ x: 0.2 * aside }, 0), named: [], bends: [] },
+          { name: "dipEven", share: 0.5, root: placed({ x: -aside }, -sinks), named: [], bends: [] },
+          { name: "riseEven", share: 0.75, root: placed({ x: -0.2 * aside }, 0), named: [], bends: [] },
+          { name: "dipOdd", share: 1, root: placed({ x: aside }, -sinks), named: [], bends: [] },
+        ];
+      const tailBeats: readonly [AutoMovieMotionPassage.ICourse.IBeat, ...AutoMovieMotionPassage.ICourse.IBeat[]] = aside !== 0 && count % 2 === 0
+        ? [
+          beat("riseTail", seconds / 2, { root: placed({ x: 0.2 * aside }, 0), sets: "begin" }),
+          beat("dipTail", seconds / 2, { root: placed({ x: -aside }, -sinks) }),
+          beat("upTail", seconds / 2, { root: placed({}, 0) }),
+          beat("stood", 0.4, { root: placed({}, 0) }),
+        ]
+        : [
+          beat("upTail", seconds / 2, { root: placed({}, 0), sets: "begin" }),
+          beat("stood", 0.4, { root: placed({}, 0) }),
+        ];
+      return {
+        moments,
+        way: [
+          ...bearing,
+          AutoMovieMotionPassage.course({
+            id: "enters",
+            location,
+            from: at("begin"),
+            balanced: [],
+            contacts: [],
+            beats: [beat("still", opens / 2, { root: placed({}, 0), sets: "begin" }), beat("beat1", opens / 2, { root: placed({ x: aside }, -sinks) })],
+          }),
+          ...(fullCycles === 0 ? [] : [AutoMovieMotionPassage.repeat({
+            id: "sways",
+            location,
+            from: at("enters/beat1"),
+            period: { least: period, most: period },
+            count: fullCycles,
+            parts: [{ id: "hips", phase: 0, contacts: [], joints: [], positions: cyclePositions }],
+          })]),
+          AutoMovieMotionPassage.course({
+            id: "closes",
+            location,
+            from: at(fullCycles === 0 ? "enters/beat1" : "sways/end"),
+            balanced: [],
+            contacts: [],
+            beats: tailBeats,
+          }),
+        ],
+      };
     });
   }
 

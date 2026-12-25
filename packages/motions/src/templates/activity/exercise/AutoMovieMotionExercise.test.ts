@@ -1,4 +1,5 @@
-import type { AutoMovieBodySide } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -8,6 +9,18 @@ import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AutoMovieMotionExercise } from "./AutoMovieMotionExercise";
+
+/** Finds a nested statement by id along a chain of groups. */
+function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]): IAutoMovieStagingStatement {
+  let current: IAutoMovieStagingStatement = group;
+  for (const id of path) {
+    assert.ok(current.type === "group", `expected group before ${id}`);
+    const next: IAutoMovieStagingStatement | undefined = current.statements.find((statement) => statement.id === id);
+    assert.ok(next !== undefined, `missing statement ${id}`);
+    current = next;
+  }
+  return current;
+}
 
 describe("Exercises by their names", (): void => {
   test("a lunge needs a side alone, and both sides are mirror images", (): void => {
@@ -19,5 +32,25 @@ describe("Exercises by their names", (): void => {
     assertMirrored({ left: does("left"), right: does("right") }, [
       ["set/low1", "a", (side) => `${side}Heel`], ["set/low1", "a", (side) => `${otherOf(side)}ToePads`], ["set/low2", "a", (side) => `${otherOf(side)}ToePads`],
     ]);
+  });
+
+  test("uniform standing repetitions lower into a passage repeat cycle with every rep moment preserved", (): void => {
+    const curl = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", count: 3 });
+    const cycle = findStatement(curl, "way", "reps", "way", "pass");
+    assert.ok(cycle.type === "cycle");
+    assert.deepEqual(cycle.until, { type: "passes", count: 3 });
+    for (const name of ["still", "ready", "effort1", "held1", "back1", "rest1", "effort3", "back3", "stood", "end"] as const) {
+      assert.ok(curl.statements.some((statement) => statement.type === "instant" && statement.id === name), `missing ${name}`);
+    }
+
+    const calf = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "calfRaise", count: 2 });
+    const calfCycle = findStatement(calf, "way", "reps", "way", "pass");
+    assert.ok(calfCycle.type === "cycle");
+    assert.ok(calfCycle.members[0]!.statements.some((statement) => statement.type === "relation"));
+
+    const overridden = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", seconds: { effort1: 1.5 } });
+    const overriddenWay = findStatement(overridden, "way");
+    assert.ok(overriddenWay.type === "group");
+    assert.equal(overriddenWay.statements.some((statement) => statement.id === "reps"), false);
   });
 });

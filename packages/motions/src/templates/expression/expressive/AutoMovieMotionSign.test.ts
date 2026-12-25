@@ -85,4 +85,31 @@ describe("Signs by their names", (): void => {
         && bound.most === 0),
     );
   });
+
+  test("lowers repeated periodic signs (count > 1) to reach repeat and posture groove cycles", (): void => {
+    const wave = AutoMovieMotionSign.give({ id: "waves", from: STAGE_START, body: "a", side: "right", sign: "wave" });
+    const waveCycle = findStatement(wave, "way", "sways", "way", "pass");
+    assert.ok(waveCycle.type === "cycle");
+    assert.deepEqual(waveCycle.until, { type: "passes", count: 3 });
+    assert.deepEqual(waveCycle.period, { least: 0.38, most: 0.38 });
+
+    const beckon = AutoMovieMotionSign.give({ id: "beckons", from: STAGE_START, body: "a", side: "right", sign: "beckon" });
+    const beckonReach = findStatement(beckon, "way", "sways", "way", "pass");
+    const beckonFingers = findStatement(beckon, "way", "fingers", "way", "pass");
+    assert.ok(beckonReach.type === "cycle");
+    assert.ok(beckonFingers.type === "cycle");
+    assert.deepEqual(beckonFingers.until, { type: "passes", count: 2 });
+
+    const nodSteady = AutoMovieMotionSign.give({ id: "nods", from: STAGE_START, body: "a", side: "right", sign: "nod", times: { count: 3, keep: 1 } });
+    const nodCycle = findStatement(nodSteady, "way", "bends", "way", "pass");
+    assert.ok(nodCycle.type === "cycle");
+    assert.deepEqual(nodCycle.until, { type: "passes", count: 3 });
+
+    const cut = AutoMovieMotionSign.give({ id: "cuts", from: STAGE_START, body: "a", side: "right", sign: "cutTake" });
+    const cutCycle = findStatement(cut, "way", "sways", "way", "pass");
+    assert.ok(cutCycle.type === "cycle");
+    assert.deepEqual(cutCycle.until, { type: "passes", count: 2 });
+    const cutTail = findStatement(cut, "way", "tail");
+    assert.equal(cutTail.type, "group");
+  });
 });

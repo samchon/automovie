@@ -1,3 +1,5 @@
+import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import { SIDES } from "../whole-body/SIDES";
 import type { IExerciseCourse } from "./IExerciseCourse";
@@ -19,6 +21,40 @@ export function repeatedExercise(p: exerciseBody.IBody, { tempo: [out, stop, bac
   /** When the foot or the heel that comes up is down. A foot is up from the start on, a heel in the effort alone. */
   const spans: readonly (readonly [from: string, to: string | null, sets: string | null])[] = lifts?.since === "ready" ? [["begin", "still", null], ["stood", null, rested(last)]]
     : [["begin", "ready", null], ...times.map((n) => [`back${n}`, n === last ? null : rested(n), stop === 0 ? `effort${n}` : `held${n}`] as const)];
+  const period: number = out + stop + back + pause;
+  const canRepeat: boolean = period > 0 && !(lifts?.since === "effort" && pause === 0);
+  const allParts: readonly string[] = SIDES.flatMap((foot) => FOOT_PARTS.map((part) => `${foot}${part}`));
+  const repeat: IExerciseCourse.IRepeat | undefined = !canRepeat ? undefined : {
+    before: [...(way?.positions ?? []), { ...start, name: "ready", arrives: 0.8 }],
+    beforeContacts: way !== null ? [...way.contacts, ...way.on(null)] : allParts.map((part): AutoMovieMotionPassage.ICourse.IContact =>
+      lifts?.parts.includes(part)
+        ? p.footing(part, {}, { from: "begin", to: lifts.since === "ready" ? "still" : "ready", sets: null })
+        : p.footing(part, {}, { from: "begin", to: null, sets: null })),
+    balanced: [{ from: way === null ? "begin" : "stance", to: null }],
+    period,
+    count: last,
+    pass: [
+      ...passes.map((pose, index): IExerciseCourse.IPassPosition => ({ ...pose, name: `passesx${index}`, at: (n) => `passes${n}x${index}`, share: ((index + 1) * goes) / period })),
+      { ...effort, name: "effort", at: (n) => `effort${n}`, share: out / period },
+      ...(stop === 0 ? [] : [{ ...effort, name: "held", at: (n: number) => `held${n}`, share: (out + stop) / period }]),
+      ...returns.map((pose, index): IExerciseCourse.IPassPosition => ({ ...pose, name: `returnsx${index}`, at: (n) => `returns${n}x${index}`, share: (out + stop + (index + 1) * comes) / period })),
+      { ...start, name: "back", at: (n) => `back${n}`, share: (out + stop + back) / period },
+      ...(pause === 0 ? [] : [{ ...start, name: "rest", at: (n: number) => `rest${n}`, share: 1 }]),
+    ],
+    passContacts: way !== null || lifts?.since !== "effort" ? [] : allParts
+      .filter((part) => lifts.parts.includes(part))
+      .map((part): AutoMovieMotionReach.IRepeat.ITouch => {
+        const { from: _from, to: _to, sets: _sets, ...join } = p.footing(part, {}, { from: "begin", to: null, sets: null });
+        return { ...join, from: (out + stop + back) / period, to: 1, sets: (out + stop) / period };
+      }),
+    after: [{ ...STANDS, name: "stood", arrives: 0.8 }],
+    afterContacts: way !== null || lifts === undefined ? [] : allParts
+      .filter((part) => lifts.parts.includes(part))
+      .map((part): AutoMovieMotionPassage.ICourse.IContact =>
+        lifts.since === "ready"
+          ? p.footing(part, {}, { from: "stood", to: null, sets: "begin" })
+          : p.footing(part, {}, { from: "begin", to: null, sets: null })),
+  };
   return {
     positions: [
       ...(way?.positions ?? []), { ...start, name: "ready", arrives: 0.8 },
@@ -28,9 +64,10 @@ export function repeatedExercise(p: exerciseBody.IBody, { tempo: [out, stop, bac
       ]),
       { ...STANDS, name: "stood", arrives: 0.8 },
     ],
-    contacts: way !== null ? [...way.contacts, ...way.on(null)] : SIDES.flatMap((foot) => FOOT_PARTS.map((part) => `${foot}${part}`)).flatMap((part) =>
+    contacts: way !== null ? [...way.contacts, ...way.on(null)] : allParts.flatMap((part) =>
       lifts?.parts.includes(part) ? spans.map(([from, to, sets]) => p.footing(part, {}, { from, to, sets })) : [p.footing(part, {}, { from: "begin", to: null, sets: null })]),
     balanced: [{ from: way === null ? "begin" : "stance", to: null }],
+    ...(repeat === undefined ? {} : { repeat }),
   };
 }
 export namespace repeatedExercise {
