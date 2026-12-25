@@ -26,28 +26,35 @@ export function refineRecoveryLeastSquares<
   Evaluation extends { readonly cost: number },
   Step,
   Interruption = never,
+  Model extends IRecoveryLeastSquaresModel<Step> = IRecoveryLeastSquaresModel<Step>,
 >(
   initial: State,
   measured: Evaluation,
-  problem: IRecoveryLeastSquaresProblem<State, Evaluation, Step, Interruption>,
+  problem: Omit<
+    IRecoveryLeastSquaresProblem<State, Evaluation, Step, Interruption>,
+    "factor"
+  > & {
+    readonly factor: (state: State, evaluation: Evaluation) => Model;
+  },
   maxIterations: number,
   rules: IRecoveryLeastSquaresRules,
-): IRecoveryLeastSquaresFit<State, Evaluation, Interruption> {
+): IRecoveryLeastSquaresFit<State, Evaluation, Interruption, Model> {
   let state: State = initial;
   let evaluation: Evaluation = measured;
-  let model: IRecoveryLeastSquaresModel<Step> | null = null;
+  let model: Model | null = null;
   let damping: number = rules.damping;
   let rejection: number = 2;
   let iterations: number = 0;
   let acceptedSteps: number = 0;
   let defined: boolean = true;
   function end(
-    termination: IRecoveryLeastSquaresFit<State, Evaluation, Interruption>["termination"],
+    termination: IRecoveryLeastSquaresFit<State, Evaluation, Interruption, Model>["termination"],
     interruption: Interruption | null = null,
-  ): IRecoveryLeastSquaresFit<State, Evaluation, Interruption> {
+  ): IRecoveryLeastSquaresFit<State, Evaluation, Interruption, Model> {
     return {
       state,
       evaluation,
+      model,
       termination,
       iterations,
       acceptedSteps,

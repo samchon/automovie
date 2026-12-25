@@ -42,11 +42,12 @@ export function extractRecoveryImageFeatures(
   const { rgb8, width, height } = view;
   const { firstSigma, intervals, contrast, edgeRatio } = RECOVERY_SCALE_SPACE_RULES;
   // ITU-R BT.601 fixed-point luminance weights.
-  const grey: Float64Array = Float64Array.from(
-    { length: width * height },
-    (_: unknown, at: number): number =>
-      (19595 * rgb8[3 * at]! + 38470 * rgb8[3 * at + 1]! + 7471 * rgb8[3 * at + 2]!) / (65536 * 255),
-  );
+  const pixelCount: number = width * height;
+  const grey: Float64Array = new Float64Array(pixelCount);
+  const denom: number = 65536 * 255;
+  for (let at: number = 0, p: number = 0; at < pixelCount; at++, p += 3)
+    grey[at] =
+      (19595 * rgb8[p]! + 38470 * rgb8[p + 1]! + 7471 * rgb8[p + 2]!) / denom;
   const candidates: ICandidate[] = [];
   let rawResponses: number = 0;
   for (const octave of createRecoveryImageOctaves(grey, width, height)) {
@@ -95,16 +96,155 @@ export function extractRecoveryImageFeatures(
       }
     }
   }
-  // Adaptive non-maximal suppression of Brown, Szeliski and Winder.
-  for (const candidate of candidates) {
-    const threshold: number = candidate.response / policy.suppressionRobustness;
-    for (const other of candidates)
-      if (other.response > threshold)
-        candidate.radiusSquared = Math.min(
-          candidate.radiusSquared,
-          (candidate.x * candidate.spacing - other.x * other.spacing) ** 2 +
-            (candidate.y * candidate.spacing - other.y * other.spacing) ** 2,
+  // Adaptive non-maximal suppression of Brown, Szeliski and Winder in O(N log N)
+  // via descending-response incremental 2D spatial grid (bit-identical radiusSquared).
+  const candidateCount: number = candidates.length;
+  if (candidateCount > 0) {
+    const px: Float64Array = new Float64Array(candidateCount);
+    const py: Float64Array = new Float64Array(candidateCount);
+    const order: Int32Array = new Int32Array(candidateCount);
+    let minX: number = Infinity;
+    let minY: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxY: number = -Infinity;
+    for (let i: number = 0; i < candidateCount; i++) {
+      const c: ICandidate = candidates[i]!;
+      const x: number = c.x * c.spacing;
+      const y: number = c.y * c.spacing;
+      px[i] = x;
+      py[i] = y;
+      order[i] = i;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    order.sort(
+      (a: number, b: number): number =>
+        candidates[b]!.response - candidates[a]!.response,
+    );
+    const spanX: number = maxX - minX;
+    const spanY: number = maxY - minY;
+    const spanMax: number = spanX > spanY ? spanX : spanY;
+    const gridDim: number = Math.min(
+      64,
+      Math.max(4, Math.ceil(Math.sqrt(candidateCount))),
+    );
+    const cellSize: number = spanMax > 0 ? spanMax / gridDim : 1;
+    const invCell: number = 1 / cellSize;
+    const gridW: number =
+      spanMax > 0
+        ? Math.min(64, Math.max(1, Math.floor(spanX * invCell) + 1))
+        : 1;
+    const gridH: number =
+      spanMax > 0
+        ? Math.min(64, Math.max(1, Math.floor(spanY * invCell) + 1))
+        : 1;
+    const head: Int32Array = new Int32Array(gridW * gridH).fill(-1);
+    const next: Int32Array = new Int32Array(candidateCount).fill(-1);
+    const maxRing: number = gridW > gridH ? gridW : gridH;
+    const robustness: number = policy.suppressionRobustness;
+
+    let inserted: number = 0;
+    for (let i: number = 0; i < candidateCount; i++) {
+      const idx: number = order[i]!;
+      const candidate: ICandidate = candidates[idx]!;
+      const threshold: number = candidate.response / robustness;
+      while (
+        inserted < candidateCount &&
+        candidates[order[inserted]!]!.response > threshold
+      ) {
+        const insIdx: number = order[inserted]!;
+        const gx: number = Math.min(
+          gridW - 1,
+          Math.max(0, Math.floor((px[insIdx]! - minX) * invCell)),
         );
+        const gy: number = Math.min(
+          gridH - 1,
+          Math.max(0, Math.floor((py[insIdx]! - minY) * invCell)),
+        );
+        const cell: number = gy * gridW + gx;
+        next[insIdx] = head[cell]!;
+        head[cell] = insIdx;
+        inserted++;
+      }
+      if (inserted === 0) continue;
+      const qx: number = px[idx]!;
+      const qy: number = py[idx]!;
+      let bestSq: number = Infinity;
+      if (inserted <= 32 || spanMax === 0) {
+        for (let j: number = 0; j < inserted; j++) {
+          const otherIdx: number = order[j]!;
+          const dx: number = qx - px[otherIdx]!;
+          const dy: number = qy - py[otherIdx]!;
+          const dSq: number = dx * dx + dy * dy;
+          if (dSq < bestSq) bestSq = dSq;
+        }
+      } else {
+        const cx: number = Math.min(
+          gridW - 1,
+          Math.max(0, Math.floor((qx - minX) * invCell)),
+        );
+        const cy: number = Math.min(
+          gridH - 1,
+          Math.max(0, Math.floor((qy - minY) * invCell)),
+        );
+        const scanCell = (gx: number, gy: number): void => {
+          let node: number = head[gy * gridW + gx]!;
+          while (node !== -1) {
+            const dx: number = qx - px[node]!;
+            const dy: number = qy - py[node]!;
+            const dSq: number = dx * dx + dy * dy;
+            if (dSq < bestSq) bestSq = dSq;
+            node = next[node]!;
+          }
+        };
+        for (let ring: number = 0; ring <= maxRing; ring++) {
+          if (ring === 0) {
+            scanCell(cx, cy);
+            continue;
+          }
+          const x0: number = cx - ring;
+          const x1: number = cx + ring;
+          const y0: number = cy - ring;
+          const y1: number = cy + ring;
+          if (x0 < 0 && x1 >= gridW && y0 < 0 && y1 >= gridH) break;
+          const distLeft: number =
+            x0 >= 0 ? Math.max(0, qx - (minX + (x0 + 1) * cellSize)) : Infinity;
+          const distRight: number =
+            x1 < gridW ? Math.max(0, minX + x1 * cellSize - qx) : Infinity;
+          const distBottom: number =
+            y0 >= 0 ? Math.max(0, qy - (minY + (y0 + 1) * cellSize)) : Infinity;
+          const distTop: number =
+            y1 < gridH ? Math.max(0, minY + y1 * cellSize - qy) : Infinity;
+          const minEdge: number = Math.min(
+            distLeft,
+            distRight,
+            distBottom,
+            distTop,
+          );
+          if (minEdge * minEdge >= bestSq) break;
+
+          const clampedX0: number = Math.max(0, x0);
+          const clampedX1: number = Math.min(gridW - 1, x1);
+          if (y0 >= 0)
+            for (let gx: number = clampedX0; gx <= clampedX1; gx++)
+              scanCell(gx, y0);
+          if (y1 < gridH)
+            for (let gx: number = clampedX0; gx <= clampedX1; gx++)
+              scanCell(gx, y1);
+          const innerY0: number = Math.max(0, y0 + 1);
+          const innerY1: number = Math.min(gridH - 1, y1 - 1);
+          if (x0 >= 0)
+            for (let gy: number = innerY0; gy <= innerY1; gy++)
+              scanCell(x0, gy);
+          if (x1 < gridW)
+            for (let gy: number = innerY0; gy <= innerY1; gy++)
+              scanCell(x1, gy);
+        }
+      }
+      candidate.radiusSquared = bestSq;
+    }
   }
   candidates.sort(
     (a: ICandidate, b: ICandidate): number =>

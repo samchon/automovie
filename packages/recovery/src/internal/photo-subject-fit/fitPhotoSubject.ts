@@ -104,7 +104,12 @@ export function fitPhotoSubject(
     return { success: false, value: null, errors };
   }
   const compared: IPhotoFitProblem = problem;
-  const fit: IRecoveryLeastSquaresFit<IPhotoFitState, IPhotoFitEvaluation> = refineRecoveryLeastSquares(
+  const fit: IRecoveryLeastSquaresFit<
+    IPhotoFitState,
+    IPhotoFitEvaluation,
+    never,
+    IPhotoFitDesign
+  > = refineRecoveryLeastSquares(
     start,
     measured,
     {
@@ -121,13 +126,13 @@ export function fitPhotoSubject(
     compared.iterations ?? MAX_ITERATIONS,
     RECOVERY_LEAST_SQUARES_RULES,
   );
-  const { state, evaluation, termination, iterations } = fit;
+  const { state, evaluation, model: factored, termination, iterations } = fit;
   const value: IPhotoSubjectFit = {
     values: [...state.values],
     parameters: describePhotoFit(
       compared.model.parameters,
       state.values,
-      factorPhotoFit(compared, state, evaluation),
+      factored ?? factorPhotoFit(compared, state, evaluation),
     ),
     cameras: [...state.cameras],
     residuals: listPhotoFitResiduals(compared, evaluation),

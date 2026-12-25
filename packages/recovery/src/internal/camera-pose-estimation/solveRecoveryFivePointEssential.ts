@@ -77,20 +77,35 @@ function solveChart(
   basis: readonly (readonly number[])[],
   found: number[][],
 ): boolean {
-  const equations: number[][] = createEssentialEquations(basis);
-  const reduced = reduceRows(
-    equations.map((row: number[]): number[] => row.slice()),
-  );
+  const equations: Float64Array = createEssentialEquations(basis);
+  const reduced = reduceRows(equations.slice());
   if (reduced === null) return false;
   // The rows of x²z and x², of y²z and y², and of xyz and xy differ by a factor
   // z in their leading terms, which subtraction removes.
   const pairs: number[][][] = [4, 6, 8].map((at: number): number[][] => {
-    const upper: number[] = reduced.rows[at]!.slice(10),
-      lower: number[] = reduced.rows[at + 1]!.slice(10);
+    const uOff: number = at * 20 + 10;
+    const lOff: number = (at + 1) * 20 + 10;
+    const rows: Float64Array = reduced.rows;
     return [
-      [upper[2]!, upper[1]! - lower[2]!, upper[0]! - lower[1]!, -lower[0]!],
-      [upper[5]!, upper[4]! - lower[5]!, upper[3]! - lower[4]!, -lower[3]!],
-      [upper[9]!, upper[8]! - lower[9]!, upper[7]! - lower[8]!, upper[6]! - lower[7]!, -lower[6]!],
+      [
+        rows[uOff + 2]!,
+        rows[uOff + 1]! - rows[lOff + 2]!,
+        rows[uOff]! - rows[lOff + 1]!,
+        -rows[lOff]!,
+      ],
+      [
+        rows[uOff + 5]!,
+        rows[uOff + 4]! - rows[lOff + 5]!,
+        rows[uOff + 3]! - rows[lOff + 4]!,
+        -rows[lOff + 3]!,
+      ],
+      [
+        rows[uOff + 9]!,
+        rows[uOff + 8]! - rows[lOff + 9]!,
+        rows[uOff + 7]! - rows[lOff + 8]!,
+        rows[uOff + 6]! - rows[lOff + 7]!,
+        -rows[lOff + 6]!,
+      ],
     ];
   });
   const [p, q, r]: number[][][] = pairs;
@@ -156,163 +171,377 @@ function solveChart(
   return clean;
 }
 
-/** The ten cubic equations over the monomials of `MONOMIALS`. */
+/** The ten cubic equations over `MONOMIALS`, stored as a flat 10x20 `Float64Array`. */
 function createEssentialEquations(
   basis: readonly (readonly number[])[],
-): number[][] {
-  const entry = (row: number, column: number): number[] => basis.map(
-    (matrix: readonly number[]): number => matrix[3 * row + column]!,
-  );
-  const square: number[][] = [];
-  for (let i: number = 0; i < 3; i++)
-    for (let j: number = 0; j < 3; j++)
-      square.push(
-        addPowers([0, 1, 2].map((k: number): [number[], number] => [multiplyTerms(LINEAR, LINEAR, QUADRATIC, entry(i, k), entry(j, k)), 1])),
-      );
-  const trace: number[] = addPowers([
-    [square[0]!, 1],
-    [square[4]!, 1],
-    [square[8]!, 1],
-  ]);
-  const equations: number[][] = [];
-  for (let i: number = 0; i < 3; i++)
-    for (let j: number = 0; j < 3; j++)
-      equations.push(
-        addPowers([
-          ...[0, 1, 2].map((k: number): [number[], number] => [multiplyTerms(QUADRATIC, LINEAR, MONOMIALS, square[3 * i + k]!, entry(k, j)), 2]),
-          [multiplyTerms(QUADRATIC, LINEAR, MONOMIALS, trace, entry(i, j)), -1],
-        ]),
-      );
-  equations.push(
-    addPowers(
-      [0, 1, 2].map((k: number): [number[], number] => {
-        const a: number = (k + 1) % 3,
-          b: number = (k + 2) % 3;
-        const minor: number[] = addPowers([
-          [multiplyTerms(LINEAR, LINEAR, QUADRATIC, entry(1, a), entry(2, b)), 1],
-          [multiplyTerms(LINEAR, LINEAR, QUADRATIC, entry(1, b), entry(2, a)), -1],
-        ]);
-        return [multiplyTerms(QUADRATIC, LINEAR, MONOMIALS, minor, entry(0, k)), 1];
-      }),
-    ),
-  );
+): Float64Array {
+  const b0: readonly number[] = basis[0]!;
+  const b1: readonly number[] = basis[1]!;
+  const b2: readonly number[] = basis[2]!;
+  const b3: readonly number[] = basis[3]!;
+  // Flat 9x4 table of linear coefficients for E[row, col].
+  const entries: Float64Array = new Float64Array(36);
+  for (let idx: number = 0; idx < 9; idx++) {
+    const off: number = idx * 4;
+    entries[off] = b0[idx]!;
+    entries[off + 1] = b1[idx]!;
+    entries[off + 2] = b2[idx]!;
+    entries[off + 3] = b3[idx]!;
+  }
+
+  // Flat 9x10 table of quadratic coefficients for (E E^T)[i, j].
+  const square: Float64Array = new Float64Array(90);
+  for (let i: number = 0; i < 3; i++) {
+    for (let j: number = 0; j < 3; j++) {
+      const dstOff: number = (3 * i + j) * 10;
+      for (let k: number = 0; k < 3; k++) {
+        const aOff: number = (3 * i + k) * 4;
+        const bOff: number = (3 * j + k) * 4;
+        for (let u: number = 0; u < 4; u++) {
+          const av: number = entries[aOff + u]!;
+          const rowMap: number = u * 4;
+          for (let v: number = 0; v < 4; v++) {
+            const target: number = LIN_LIN_TO_QUAD[rowMap + v]!;
+            square[dstOff + target] =
+              square[dstOff + target]! + av * entries[bOff + v]!;
+          }
+        }
+      }
+    }
+  }
+
+  // trace(E E^T) = square[0] + square[4] + square[8].
+  const trace: Float64Array = new Float64Array(10);
+  for (let q: number = 0; q < 10; q++)
+    trace[q] = square[q]! + square[40 + q]! + square[80 + q]!;
+
+  // Ten cubic equations over the 20 monomials (flat 10x20).
+  const equations: Float64Array = new Float64Array(200);
+  for (let i: number = 0; i < 3; i++) {
+    for (let j: number = 0; j < 3; j++) {
+      const eqOff: number = (3 * i + j) * 20;
+      for (let k: number = 0; k < 3; k++) {
+        const qOff: number = (3 * i + k) * 10;
+        const eOff: number = (3 * k + j) * 4;
+        for (let u: number = 0; u < 10; u++) {
+          const qv: number = 2 * square[qOff + u]!;
+          const rowMap: number = u * 4;
+          for (let v: number = 0; v < 4; v++) {
+            const target: number = QUAD_LIN_TO_MONO[rowMap + v]!;
+            equations[eqOff + target] =
+              equations[eqOff + target]! + qv * entries[eOff + v]!;
+          }
+        }
+      }
+      const eijOff: number = (3 * i + j) * 4;
+      for (let u: number = 0; u < 10; u++) {
+        const tv: number = trace[u]!;
+        const rowMap: number = u * 4;
+        for (let v: number = 0; v < 4; v++) {
+          const target: number = QUAD_LIN_TO_MONO[rowMap + v]!;
+          equations[eqOff + target] =
+            equations[eqOff + target]! - tv * entries[eijOff + v]!;
+        }
+      }
+    }
+  }
+
+  // Tenth equation: det(E) = 0.
+  const minor: Float64Array = new Float64Array(10);
+  const detOff: number = 180;
+  for (let k: number = 0; k < 3; k++) {
+    const a: number = (k + 1) % 3;
+    const b: number = (k + 2) % 3;
+    minor.fill(0);
+    const e1aOff: number = (3 + a) * 4;
+    const e2bOff: number = (6 + b) * 4;
+    const e1bOff: number = (3 + b) * 4;
+    const e2aOff: number = (6 + a) * 4;
+    for (let u: number = 0; u < 4; u++) {
+      const a1: number = entries[e1aOff + u]!;
+      const b1: number = entries[e1bOff + u]!;
+      const rowMap: number = u * 4;
+      for (let v: number = 0; v < 4; v++) {
+        const target: number = LIN_LIN_TO_QUAD[rowMap + v]!;
+        minor[target] =
+          minor[target]! + a1 * entries[e2bOff + v]! - b1 * entries[e2aOff + v]!;
+      }
+    }
+    const e0kOff: number = k * 4;
+    for (let u: number = 0; u < 10; u++) {
+      const mv: number = minor[u]!;
+      const rowMap: number = u * 4;
+      for (let v: number = 0; v < 4; v++) {
+        const target: number = QUAD_LIN_TO_MONO[rowMap + v]!;
+        equations[detOff + target] =
+          equations[detOff + target]! + mv * entries[e0kOff + v]!;
+      }
+    }
+  }
   return equations;
 }
 
-/** Newton steps on all equations while they lower the residual. */
+/** Newton steps on all equations while they lower the residual (bounded iterations). */
 function polish(
-  equations: readonly (readonly number[])[],
+  equations: Float64Array,
   start: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple | null {
-  const { cross, dot } = AutoMovieGeometrySolidVector;
-  let point: AutoMovieVector3Tuple = start,
-    left: number[] = evaluate(point),
-    size: number = Math.hypot(...left);
-  function evaluate(at: AutoMovieVector3Tuple): number[] {
-    const values: number[] = MONOMIALS.map(
-      ([i, j, k]: readonly [number, number, number]): number => at[0] ** i * at[1] ** j * at[2] ** k,
-    );
-    return equations.map((row: readonly number[]): number =>
-      row.reduce(
-        (sum: number, value: number, m: number): number => sum + value * values[m]!,
-        0,
-      ),
-    );
+  const vals: Float64Array = new Float64Array(20);
+  const dxVals: Float64Array = new Float64Array(20);
+  const dyVals: Float64Array = new Float64Array(20);
+  const dzVals: Float64Array = new Float64Array(20);
+  let left: Float64Array = new Float64Array(10);
+  let after: Float64Array = new Float64Array(10);
+  const j0: Float64Array = new Float64Array(10);
+  const j1: Float64Array = new Float64Array(10);
+  const j2: Float64Array = new Float64Array(10);
+
+  function evaluateInto(x: number, y: number, z: number, out: Float64Array): number {
+    const x2: number = x * x;
+    const y2: number = y * y;
+    const z2: number = z * z;
+    const xy: number = x * y;
+    const xz: number = x * z;
+    const yz: number = y * z;
+    vals[0] = x2 * x;
+    vals[1] = y2 * y;
+    vals[2] = x2 * y;
+    vals[3] = x * y2;
+    vals[4] = x2 * z;
+    vals[5] = x2;
+    vals[6] = y2 * z;
+    vals[7] = y2;
+    vals[8] = xy * z;
+    vals[9] = xy;
+    vals[10] = x * z2;
+    vals[11] = xz;
+    vals[12] = x;
+    vals[13] = y * z2;
+    vals[14] = yz;
+    vals[15] = y;
+    vals[16] = z2 * z;
+    vals[17] = z2;
+    vals[18] = z;
+    vals[19] = 1;
+    let sumSq: number = 0;
+    for (let r: number = 0; r < 10; r++) {
+      const off: number = r * 20;
+      let acc: number = 0;
+      for (let m: number = 0; m < 20; m++) acc += equations[off + m]! * vals[m]!;
+      out[r] = acc;
+      sumSq += acc * acc;
+    }
+    return Math.sqrt(sumSq);
   }
+
+  let px: number = start[0];
+  let py: number = start[1];
+  let pz: number = start[2];
+  let size: number = evaluateInto(px, py, pz, left);
   if (!(size < Infinity)) return null;
-  for (;;) {
-    const slopes: number[][] = [0, 1, 2].map((axis: number): number[] =>
-      MONOMIALS.map((powers: readonly [number, number, number]): number => {
-        if (powers[axis] === 0) return 0;
-        return powers.reduce(
-          (product: number, power: number, k: number): number => product * point[k]! ** (k === axis ? power - 1 : power),
-          powers[axis]!,
-        );
-      }),
-    );
-    const jacobian: number[][] = slopes.map((slope: number[]): number[] =>
-      equations.map((row: readonly number[]): number =>
-        row.reduce(
-          (sum: number, value: number, m: number): number => sum + value * slope[m]!,
-          0,
-        ),
-      ),
-    );
-    const normal: AutoMovieVector3Tuple[] = jacobian.map(
-      (a: number[]): AutoMovieVector3Tuple => jacobian.map((
-        b: number[],
-      ): number => a.reduce((
-        sum: number,
-        value: number,
-        i: number,
-      ): number => sum + value * b[i]!, 0)) as AutoMovieVector3Tuple,
-    );
-    const right: number[] = jacobian.map((a: number[]): number =>
-      a.reduce(
-        (sum: number, value: number, i: number): number => sum + value * left[i]!,
-        0,
-      ),
-    );
-    const columns: AutoMovieVector3Tuple[] = [
-      cross(normal[1]!, normal[2]!),
-      cross(normal[2]!, normal[0]!),
-      cross(normal[0]!, normal[1]!),
-    ];
-    const determinant: number = dot(normal[0]!, columns[0]!);
+
+  for (let iter: number = 0; iter < MAX_POLISH_ITERATIONS; iter++) {
+    const x2: number = px * px;
+    const y2: number = py * py;
+    const z2: number = pz * pz;
+    const xy: number = px * py;
+    const xz: number = px * pz;
+    const yz: number = py * pz;
+    const twoX: number = 2 * px;
+    const twoY: number = 2 * py;
+    const twoZ: number = 2 * pz;
+
+    // d/dx of MONOMIALS
+    dxVals[0] = 3 * x2;
+    dxVals[1] = 0;
+    dxVals[2] = twoX * py;
+    dxVals[3] = y2;
+    dxVals[4] = twoX * pz;
+    dxVals[5] = twoX;
+    dxVals[6] = 0;
+    dxVals[7] = 0;
+    dxVals[8] = yz;
+    dxVals[9] = py;
+    dxVals[10] = z2;
+    dxVals[11] = pz;
+    dxVals[12] = 1;
+    dxVals[13] = 0;
+    dxVals[14] = 0;
+    dxVals[15] = 0;
+    dxVals[16] = 0;
+    dxVals[17] = 0;
+    dxVals[18] = 0;
+    dxVals[19] = 0;
+
+    // d/dy of MONOMIALS
+    dyVals[0] = 0;
+    dyVals[1] = 3 * y2;
+    dyVals[2] = x2;
+    dyVals[3] = px * twoY;
+    dyVals[4] = 0;
+    dyVals[5] = 0;
+    dyVals[6] = twoY * pz;
+    dyVals[7] = twoY;
+    dyVals[8] = xz;
+    dyVals[9] = px;
+    dyVals[10] = 0;
+    dyVals[11] = 0;
+    dyVals[12] = 0;
+    dyVals[13] = z2;
+    dyVals[14] = pz;
+    dyVals[15] = 1;
+    dyVals[16] = 0;
+    dyVals[17] = 0;
+    dyVals[18] = 0;
+    dyVals[19] = 0;
+
+    // d/dz of MONOMIALS
+    dzVals[0] = 0;
+    dzVals[1] = 0;
+    dzVals[2] = 0;
+    dzVals[3] = 0;
+    dzVals[4] = x2;
+    dzVals[5] = 0;
+    dzVals[6] = y2;
+    dzVals[7] = 0;
+    dzVals[8] = xy;
+    dzVals[9] = 0;
+    dzVals[10] = px * twoZ;
+    dzVals[11] = px;
+    dzVals[12] = 0;
+    dzVals[13] = py * twoZ;
+    dzVals[14] = py;
+    dzVals[15] = 0;
+    dzVals[16] = 3 * z2;
+    dzVals[17] = twoZ;
+    dzVals[18] = 1;
+    dzVals[19] = 0;
+
+    let n00: number = 0;
+    let n01: number = 0;
+    let n02: number = 0;
+    let n11: number = 0;
+    let n12: number = 0;
+    let n22: number = 0;
+    let r0: number = 0;
+    let r1: number = 0;
+    let r2: number = 0;
+    for (let row: number = 0; row < 10; row++) {
+      const off: number = row * 20;
+      let a0: number = 0;
+      let a1: number = 0;
+      let a2: number = 0;
+      for (let m: number = 0; m < 20; m++) {
+        const eq: number = equations[off + m]!;
+        a0 += eq * dxVals[m]!;
+        a1 += eq * dyVals[m]!;
+        a2 += eq * dzVals[m]!;
+      }
+      j0[row] = a0;
+      j1[row] = a1;
+      j2[row] = a2;
+      n00 += a0 * a0;
+      n01 += a0 * a1;
+      n02 += a0 * a2;
+      n11 += a1 * a1;
+      n12 += a1 * a2;
+      n22 += a2 * a2;
+      const lv: number = left[row]!;
+      r0 += a0 * lv;
+      r1 += a1 * lv;
+      r2 += a2 * lv;
+    }
+
+    // Cofactors of symmetric 3x3 normal matrix N.
+    const c00: number = n11 * n22 - n12 * n12;
+    const c01: number = n02 * n12 - n01 * n22;
+    const c02: number = n01 * n12 - n02 * n11;
+    const c11: number = n00 * n22 - n02 * n02;
+    const c12: number = n01 * n02 - n00 * n12;
+    const c22: number = n00 * n11 - n01 * n01;
+    const determinant: number = n00 * c00 + n01 * c01 + n02 * c02;
     if (determinant === 0) break;
-    const next: AutoMovieVector3Tuple = point.map(
-      (value: number, k: number): number => value - (columns[0]![k]! * right[0]! + columns[1]![k]! * right[1]! + columns[2]![k]! * right[2]!) / determinant,
-    ) as AutoMovieVector3Tuple;
-    const after: number[] = evaluate(next);
-    const length: number = Math.hypot(...after);
+
+    const nx: number = px - (c00 * r0 + c01 * r1 + c02 * r2) / determinant;
+    const ny: number = py - (c01 * r0 + c11 * r1 + c12 * r2) / determinant;
+    const nz: number = pz - (c02 * r0 + c12 * r1 + c22 * r2) / determinant;
+    const length: number = evaluateInto(nx, ny, nz, after);
     if (!(length < size)) break;
-    point = next;
+    px = nx;
+    py = ny;
+    pz = nz;
+    const tmp: Float64Array = left;
     left = after;
+    after = tmp;
     size = length;
   }
   // The entries of the matrix have the size of the point, and the equations are
   // cubic in them. A double root keeps the square root of the rounding.
-  return size <= Math.sqrt(Number.EPSILON) * (1 + dot(point, point)) ** 1.5
-    ? point
+  const normSq: number = px * px + py * py + pz * pz;
+  return size <= Math.sqrt(Number.EPSILON) * (1 + normSq) ** 1.5
+    ? [px, py, pz]
     : null;
 }
 
 /**
- * Gauss-Jordan elimination of the first ten columns; null when one has no pivot.
+ * In-place Gauss-Jordan elimination of the first ten columns on a flat 10x20
+ * `Float64Array`; returns `null` when any column has no pivot.
  *
  * A pivot at rounding is kept so well-behaved roots in the same chart survive,
  * while `conditioned` becomes `false` whenever any pivot falls below `1e-6` of
  * the overall matrix scale so the caller covers the remaining projective charts.
  */
 function reduceRows(
-  rows: number[][],
-): { readonly rows: number[][]; readonly conditioned: boolean } | null {
+  rows: Float64Array,
+): { readonly rows: Float64Array; readonly conditioned: boolean } | null {
   let maxScale: number = 0;
-  for (let k: number = 0; k < 10; k++)
-    for (let i: number = 0; i < 10; i++)
-      maxScale = Math.max(maxScale, Math.abs(rows[i]![k]!));
+  for (let i: number = 0; i < 10; i++) {
+    const off: number = i * 20;
+    for (let k: number = 0; k < 10; k++) {
+      const mag: number = Math.abs(rows[off + k]!);
+      if (mag > maxScale) maxScale = mag;
+    }
+  }
   let conditioned: boolean = true;
   for (let k: number = 0; k < 10; k++) {
     let pivot: number = k;
-    for (let i: number = k + 1; i < 10; i++)
-      if (Math.abs(rows[i]![k]!) > Math.abs(rows[pivot]![k]!)) pivot = i;
-    [rows[k], rows[pivot]] = [rows[pivot]!, rows[k]!];
-    const lead: number = rows[k]![k]!;
+    let pivotMag: number = Math.abs(rows[k * 20 + k]!);
+    for (let i: number = k + 1; i < 10; i++) {
+      const mag: number = Math.abs(rows[i * 20 + k]!);
+      if (mag > pivotMag) {
+        pivotMag = mag;
+        pivot = i;
+      }
+    }
+    const kOff: number = k * 20;
+    if (pivot !== k) {
+      const pOff: number = pivot * 20;
+      for (let j: number = k; j < 20; j++) {
+        const tmp: number = rows[kOff + j]!;
+        rows[kOff + j] = rows[pOff + j]!;
+        rows[pOff + j] = tmp;
+      }
+    }
+    const lead: number = rows[kOff + k]!;
     if (lead === 0) return null;
     if (Math.abs(lead) < 1e-6 * maxScale) conditioned = false;
-    rows[k] = rows[k]!.map((value: number): number => value / lead);
-    rows.forEach((row: number[], i: number): void => {
-      if (i === k) return;
-      const factor: number = row[k]!;
-      for (let j: number = k; j < 20; j++)
-        row[j] = row[j]! - factor * rows[k]![j]!;
-    });
+    const invLead: number = 1 / lead;
+    rows[kOff + k] = 1;
+    for (let j: number = k + 1; j < 20; j++)
+      rows[kOff + j] = rows[kOff + j]! * invLead;
+    for (let i: number = 0; i < 10; i++) {
+      if (i === k) continue;
+      const iOff: number = i * 20;
+      const factor: number = rows[iOff + k]!;
+      if (factor === 0) continue;
+      rows[iOff + k] = 0;
+      for (let j: number = k + 1; j < 20; j++)
+        rows[iOff + j] = rows[iOff + j]! - factor * rows[kOff + j]!;
+    }
   }
-  return rows.every((row: number[]): boolean =>
-    row.every((value: number): boolean => Math.abs(value) < Infinity),
-  )
-    ? { rows, conditioned }
-    : null;
+  for (let i: number = 0; i < 200; i++)
+    if (!(Math.abs(rows[i]!) < Infinity)) return null;
+  return { rows, conditioned };
 }
 
 /** Real roots of a polynomial with coefficients in increasing power. */
@@ -337,51 +566,26 @@ function findRealRoots(powers: readonly number[]): number[] {
   );
 }
 
-/** The product of two polynomials given over lists of monomials. */
-function multiplyTerms(
-  left: readonly (readonly [number, number, number])[],
-  right: readonly (readonly [number, number, number])[],
-  target: readonly (readonly [number, number, number])[],
-  a: readonly number[],
-  b: readonly number[],
-): number[] {
-  const product: number[] = new Array<number>(target.length).fill(0);
-  left.forEach((u: readonly [number, number, number], i: number): void =>
-    right.forEach((v: readonly [number, number, number], j: number): void => {
-      const at: number = target.findIndex(
-        (w: readonly [number, number, number]): boolean =>
-          w.every(
-            (power: number, k: number): boolean => power === u[k]! + v[k]!,
-          ),
-      );
-      product[at] = product[at]! + a[i]! * b[j]!;
-    }),
-  );
-  return product;
-}
-
 function multiplyPowers(a: readonly number[], b: readonly number[]): number[] {
   const product: number[] = new Array<number>(a.length + b.length - 1).fill(0);
-  a.forEach((x: number, i: number): void =>
-    b.forEach((y: number, j: number): void => {
-      product[i + j] = product[i + j]! + x * y;
-    }),
-  );
+  for (let i: number = 0; i < a.length; i++) {
+    const x: number = a[i]!;
+    for (let j: number = 0; j < b.length; j++)
+      product[i + j] = product[i + j]! + x * b[j]!;
+  }
   return product;
 }
 
 function addPowers(
   parts: readonly (readonly [readonly number[], number])[],
 ): number[] {
-  const sum: number[] = new Array<number>(Math.max(...parts.map((
-    [values],
-  ): number => values.length))).fill(
-    0,
-  );
+  let maxLen: number = 0;
+  for (const [values] of parts)
+    if (values.length > maxLen) maxLen = values.length;
+  const sum: number[] = new Array<number>(maxLen).fill(0);
   for (const [values, factor] of parts)
-    values.forEach((value: number, i: number): void => {
-      sum[i] = sum[i]! + factor * value;
-    });
+    for (let i: number = 0; i < values.length; i++)
+      sum[i] = sum[i]! + factor * values[i]!;
   return sum;
 }
 
@@ -396,6 +600,9 @@ function minorPowers(
     [multiplyPowers(b, c), -1],
   ]);
 }
+
+/** Explicit iteration budget for Newton root polishing. */
+const MAX_POLISH_ITERATIONS: number = 32;
 
 const LINEAR: readonly (readonly [number, number, number])[] = [
   [1, 0, 0],
@@ -441,3 +648,32 @@ const MONOMIALS: readonly (readonly [number, number, number])[] = [
   [0, 0, 1],
   [0, 0, 0],
 ];
+
+function buildProductMap(
+  left: readonly (readonly [number, number, number])[],
+  right: readonly (readonly [number, number, number])[],
+  target: readonly (readonly [number, number, number])[],
+): Int8Array {
+  const map: Int8Array = new Int8Array(left.length * right.length);
+  for (let i: number = 0; i < left.length; i++) {
+    const u: readonly [number, number, number] = left[i]!;
+    for (let j: number = 0; j < right.length; j++) {
+      const v: readonly [number, number, number] = right[j]!;
+      const p0: number = u[0] + v[0];
+      const p1: number = u[1] + v[1];
+      const p2: number = u[2] + v[2];
+      map[i * right.length + j] = target.findIndex(
+        (w: readonly [number, number, number]): boolean =>
+          w[0] === p0 && w[1] === p1 && w[2] === p2,
+      );
+    }
+  }
+  return map;
+}
+
+const LIN_LIN_TO_QUAD: Int8Array = buildProductMap(LINEAR, LINEAR, QUADRATIC);
+const QUAD_LIN_TO_MONO: Int8Array = buildProductMap(
+  QUADRATIC,
+  LINEAR,
+  MONOMIALS,
+);

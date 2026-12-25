@@ -3,12 +3,19 @@ export interface IRecoveryLeastSquaresFit<
   State,
   Evaluation,
   Interruption = never,
+  Model = unknown,
 > {
   /** Last accepted state. */
   readonly state: State;
 
   /** Measurement of that state. */
   readonly evaluation: Evaluation;
+
+  /**
+   * Last factored model valid at the returned `state`, or `null` when
+   * termination occurred immediately after accepting a step or before factoring.
+   */
+  readonly model?: Model | null;
 
   /**
    * Why the refinement ended. `gradient`, `step` and `cost` are convergence.
