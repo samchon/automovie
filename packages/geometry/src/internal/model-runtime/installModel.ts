@@ -88,9 +88,11 @@ export function installModel(
   type Target = Published | { lookup: Lookup } | { supplied: Asset };
   // A computed product takes what it reads as input and nothing else, so models that are
   // alike in that share one answer, whether they are asked by name or by publication.
-  const computed = registry.register<IContentAsk, ReturnType<typeof contentProduct>, Finding>(
+  type Computation = IContentAsk & { readonly digest: string };
+  const computed = registry.register<Computation, ReturnType<typeof contentProduct>, Finding>(
     {
       name: "model.contentProduct",
+      key: ({ digest, demand }) => ({ digest, demand }),
       execute: (context, { input }) =>
         modelAttempt("model.product", (issues) =>
           context.service("model." + input.type, (ask: IContentAsk) => contentProduct(ask, issues), input),
@@ -352,7 +354,7 @@ export function installModel(
   ): Relative<ReturnType<typeof contentProduct>> {
     // The table of contents pairs each type with what it reads.
     return computed(context, {
-      input: { type: demand.type, content, demand } as IContentAsk,
+      input: { type: demand.type, content, demand, digest: context.digest(content) } as Computation,
     });
   }
   // A publication holds the kept record itself, so content projections compute
@@ -439,14 +441,8 @@ export function installModel(
         // and return a detached copy so caller mutation cannot corrupt the cached record.
         if (!("record" in target))
           return projection(context, { input: { target, demand } });
-        if (isContentDemand(demand)) {
-          const content = contents(context, {
-            input: { record: target.record, type: demand.type },
-          });
-          return content.success
-            ? compute(context, content.value, demand)
-            : content;
-        }
+        if (isContentDemand(demand))
+          return compute(context, MODEL_CONTENTS[demand.type](target.record), demand);
         return modelAttempt("model.product", (issues) =>
           structuredClone(modelProduct(target.record, demand, issues)),
         );
