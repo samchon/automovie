@@ -201,23 +201,35 @@ export function prepareStagedLayers(
       surface.triangles.some(({ mesh }): boolean => isSkinnedMesh(mesh));
     if (!hasSkin) return [buildRigidLayer(id, link, material, positions, normals, indices, read)];
 
-    const anchored: ReturnType<typeof anchorLayerVertices> = anchorLayerVertices(
+    // Assign each output triangle to its carrier using its interior centroid so
+    // welded seam vertices shared by two meshes never misassign a triangle.
+    const triCount: number = Math.floor(indices.length / 3);
+    const centroids: Float64Array = new Float64Array(triCount * 3);
+    for (let t: number = 0; t < triCount; ++t) {
+      const i0: number = indices[3 * t]! * 3;
+      const i1: number = indices[3 * t + 1]! * 3;
+      const i2: number = indices[3 * t + 2]! * 3;
+      centroids[3 * t] = (positions[i0]! + positions[i1]! + positions[i2]!) / 3;
+      centroids[3 * t + 1] = (positions[i0 + 1]! + positions[i1 + 1]! + positions[i2 + 1]!) / 3;
+      centroids[3 * t + 2] = (positions[i0 + 2]! + positions[i1 + 2]! + positions[i2 + 2]!) / 3;
+    }
+    const triAnchors: ReturnType<typeof anchorLayerVertices> = anchorLayerVertices(
       surface.positions,
       surface.indices,
       surface.triangles,
-      positions,
+      centroids,
     );
     const rigidTriangles: number[] = [];
     const skinnedGroups: Map<THREE.SkinnedMesh, { toMesh: THREE.Matrix4; tris: number[] }> = new Map();
-    for (let t: number = 0; t + 2 < indices.length; t += 3) {
-      const anchor: { readonly triangle: ILinkSurfaceTriangle } = anchored[indices[t]!]!;
-      if (isSkinnedMesh(anchor.triangle.mesh)) {
-        const entry = skinnedGroups.get(anchor.triangle.mesh);
+    for (let t: number = 0; t < triCount; ++t) {
+      const hit: { readonly triangle: ILinkSurfaceTriangle } = triAnchors[t]!;
+      if (isSkinnedMesh(hit.triangle.mesh)) {
+        const entry = skinnedGroups.get(hit.triangle.mesh);
         if (entry === undefined)
-          skinnedGroups.set(anchor.triangle.mesh, { toMesh: anchor.triangle.toMesh, tris: [t] });
-        else entry.tris.push(t);
+          skinnedGroups.set(hit.triangle.mesh, { toMesh: hit.triangle.toMesh, tris: [3 * t] });
+        else entry.tris.push(3 * t);
       } else {
-        rigidTriangles.push(t);
+        rigidTriangles.push(3 * t);
       }
     }
 
@@ -242,6 +254,27 @@ export function prepareStagedLayers(
     for (const [carrier, { toMesh, tris }] of skinnedGroups) {
       const compact = compactLayerSlice(positions, normals, indices, tris);
       const count: number = compact.sourceVertices.length;
+      // Anchor every vertex of this carrier slice against ONLY this carrier's
+      // triangles so welded boundary vertices always index this carrier's skin.
+      const carrierTriangles: ILinkSurfaceTriangle[] = [];
+      const carrierIndices: number[] = [];
+      for (let st: number = 0; st < surface.triangles.length; ++st) {
+        const tri: ILinkSurfaceTriangle = surface.triangles[st]!;
+        if (tri.mesh !== carrier) continue;
+        carrierTriangles.push(tri);
+        carrierIndices.push(
+          surface.indices[3 * st]!,
+          surface.indices[3 * st + 1]!,
+          surface.indices[3 * st + 2]!,
+        );
+      }
+      const sliceAnchored: ReturnType<typeof anchorLayerVertices> =
+        anchorLayerVertices(
+          surface.positions,
+          carrierIndices,
+          carrierTriangles,
+          compact.positions,
+        );
       const basePos: Float32Array<ArrayBuffer> = new Float32Array(count * 3);
       const baseOffset: Float32Array<ArrayBuffer> = new Float32Array(count * 3);
       const point: THREE.Vector3 = new THREE.Vector3();
@@ -262,7 +295,7 @@ export function prepareStagedLayers(
         baseOffset[3 * i] = offset.x;
         baseOffset[3 * i + 1] = offset.y;
         baseOffset[3 * i + 2] = offset.z;
-        const hit = anchored[src]!;
+        const hit = sliceAnchored[i]!;
         carrierAnchors[i] = {
           corners: hit.triangle.corners,
           shares: hit.shares,

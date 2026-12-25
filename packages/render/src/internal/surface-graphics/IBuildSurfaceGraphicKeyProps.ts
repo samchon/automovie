@@ -70,9 +70,10 @@ export interface IBuildSurfaceGraphicKeyProps {
   feed: (layer: IAutoMovieSurfaceGraphicLayerFeed) => THREE.Texture;
 
   /**
-   * Receives each feed layer's mesh, in layer order.
+   * Receives each feed layer's mounted meshes (one per carrier or crowd batch),
+   * in layer order.
    */
-  feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
+  feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][];
 
   /**
    * Receives every geometry, material and text picture made.

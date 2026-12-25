@@ -12,12 +12,12 @@ const red: IAutoMovieColor = { r: 1, g: 0, b: 0, a: null, hex: null };
 interface IBuilt {
   group: THREE.Group;
   owned: { dispose(): void }[];
-  feeds: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
+  feeds: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][];
 }
 
 function build(graphic: IAutoMovieSurfaceGraphic, image: THREE.Texture, outline?: { x: number; z: number }[]): IBuilt {
   const owned: { dispose(): void }[] = [];
-  const feeds: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
+  const feeds: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][] = [];
   const result: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({
     graphic,
     path: "$input.graphic",
@@ -143,7 +143,7 @@ describe("buildSurfaceGraphicKey", (): void => {
       { emission: { kind: "emissive", luminance: 1 }, background: null, layers: [{ kind: "feed", camera: "cam", pixels: 64, x: 0, y: 0, width: 1, height: 1 }] },
       wide,
     );
-    assert.deepEqual(feeds, [group.children[1]]);
+    assert.deepEqual(feeds, [[group.children[1]]]);
     assert.deepEqual(Array.from(meshAt(group, 1).geometry.getAttribute("uv").array), [0, 1, 0, 0, 1, 0, 1, 1]);
     assert.equal(meshAt(group, 2).material.map, null);
   });

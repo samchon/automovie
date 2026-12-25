@@ -297,4 +297,65 @@ describe("prepare", (): void => {
     assert.deepEqual(readDrawFaults(foreignRoot!).map(({ code }): string => code), ["graphic-flat"]);
     foreignMounted.dispose();
   });
+
+  test("swaps and decodes every feed mesh across multiple crowd batches during renderFeeds", async (): Promise<void> => {
+    function makeBatch(offsetX: number): THREE.InstancedMesh {
+      const geo: THREE.PlaneGeometry = new THREE.PlaneGeometry(4, 2, 1, 1);
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, 1, 0);
+      const cCount: number = geo.getAttribute("position").count;
+      geo.setAttribute("automovieRows", new THREE.BufferAttribute(new Uint16Array(cCount * 4), 4));
+      geo.setAttribute(
+        "automovieShares",
+        new THREE.BufferAttribute(Float32Array.from({ length: cCount * 4 }, (_, i): number => (i % 4 === 0 ? 1 : 0)), 4),
+      );
+      const batch: THREE.InstancedMesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), 1);
+      batch.setMatrixAt(0, new THREE.Matrix4().makeTranslation(offsetX, 0, 0));
+      batch.instanceMatrix.needsUpdate = true;
+      batch.userData.automovieSlots = [0];
+      bindFormationClip(batch, createFormationClipLiteral());
+      return batch;
+    }
+    const batchA: THREE.InstancedMesh = makeBatch(0);
+    const batchB: THREE.InstancedMesh = makeBatch(3);
+    const [props, prop] = setup(
+      [{ time: 0, graphic: fed }],
+      kiosk(2),
+      new Map<string, THREE.Object3D>([["batchA", batchA], ["batchB", batchB]]),
+    );
+    const graphics: IAutoMovieRenderSurfaceGraphicsObject = await mounted(props);
+    graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: fed }] });
+    const feedMeshes: THREE.Mesh[] = keyGroups(prop)[0]!.children.filter(
+      (child): child is THREE.Mesh =>
+        child instanceof THREE.Mesh &&
+        child.material instanceof THREE.MeshBasicMaterial &&
+        child.material.map !== null,
+    );
+    assert.equal(feedMeshes.length, 2);
+    const originalMaterials: THREE.Material[] = feedMeshes.map((mesh): THREE.Material => mesh.material as THREE.Material);
+    assert.notEqual(originalMaterials[0], originalMaterials[1]);
+    // Both cloned feed materials carry the surface-feed decode patch.
+    for (const mat of originalMaterials)
+      assert.match(mat.customProgramCacheKey(), /surface-feed/u);
+
+    let seenDuringRender: THREE.Material[] = [];
+    const host: IAutoMovieRenderFilmResponseRenderer = renderer((): void => {
+      seenDuringRender = feedMeshes.map((mesh): THREE.Material => mesh.material as THREE.Material);
+    });
+    graphics.renderFeeds(host, new THREE.Scene(), (id: string): THREE.Camera | undefined =>
+      id === "lobby" ? new THREE.PerspectiveCamera() : undefined,
+    );
+    assert.equal(seenDuringRender.length, 2);
+    // Neither batch renders with the live feed target while rendering into that target.
+    for (const [i, activeMat] of seenDuringRender.entries()) {
+      assert.notEqual(activeMat, originalMaterials[i]);
+      assert.equal((activeMat as THREE.MeshBasicMaterial).map, null);
+    }
+    // Both original materials are restored after renderFeeds.
+    assert.deepEqual(
+      feedMeshes.map((mesh): THREE.Material => mesh.material as THREE.Material),
+      originalMaterials,
+    );
+    graphics.dispose();
+  });
 });

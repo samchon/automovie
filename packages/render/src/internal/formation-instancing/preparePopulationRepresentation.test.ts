@@ -238,4 +238,100 @@ describe("preparePopulationRepresentation", (): void => {
       }
     }
   });
+
+  test("baking a loaded model with loose parts and driven materials leaks no children and mutates no borrowed state", (): void => {
+    const tube: IAutoMovieModel = { ...createSkinnedTubeModel(), id: runtimeModel };
+    const loaded: IAutoMovieRenderModelObject = buildSceneModel(tube);
+    loaded.object.updateMatrixWorld(true);
+    const drivenMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
+      color: 0x336699,
+      opacity: 0.75,
+    });
+    const priorColorHex: number = drivenMat.color.getHex();
+    const priorOpacity: number = drivenMat.opacity;
+    const partId: string = tube.parts[0]!.id;
+    const partObj: THREE.Object3D = loaded.parts.get(partId)!;
+    const borrowed: IAutoMovieRenderModelObject = {
+      ...loaded,
+      outputs: [
+        {
+          from: { type: "coordinate", coordinate: "spine" },
+          to: { type: "material", material: "paint", property: "opacity" },
+          curve: { points: [{ at: 0, value: 0.1 }, { at: 1, value: 0.2 }] },
+        } as unknown as NonNullable<IAutoMovieRenderModelObject["outputs"]>[number],
+      ],
+      materials: new Map([
+        [
+          "paint",
+          {
+            stated: tube.materials[0]!,
+            drawn: [drivenMat],
+          },
+        ],
+      ]),
+    };
+    const { staged, motion } = foldStagedTube();
+    const looseRig = {
+      ...staged.rig,
+      rig: {
+        ...staged.rig.rig,
+        loose: [
+          {
+            type: "cord" as const,
+            id: partId,
+            parts: [partId],
+            rest: Float32Array.of(0, 0, 0, 0, 1, 0),
+            radius: 0.05,
+            bend: 0,
+            closed: false,
+            ends: "open" as const,
+          },
+        ],
+      },
+    };
+    const priorChildCount: number = borrowed.object.children.length;
+    const cycles = new Map([
+      [
+        runtimeModel,
+        [
+          {
+            ...motion,
+            name: "fold",
+            shown: { ...staged, rig: looseRig as unknown as typeof staged.rig },
+            samples: 4,
+          },
+        ],
+      ],
+    ]);
+    const built = preparePopulationRepresentation(
+      {
+        population,
+        models: new Map([[runtimeModel, tube]]),
+        prototypeObjects: new Map([[runtimeModel, borrowed]]),
+        cycles,
+      },
+      base,
+      0,
+      new Map(),
+    );
+    assert.ok(built.success);
+    try {
+      assert.equal(borrowed.object.children.length, priorChildCount);
+      assert.equal(
+        borrowed.object.children.some((child): boolean => child.name.endsWith("#loose")),
+        false,
+      );
+      assert.equal(partObj.visible, true);
+      assert.equal(partObj.userData.automovieLooseHidden, undefined);
+      assert.equal(drivenMat.color.getHex(), priorColorHex);
+      assert.equal(drivenMat.opacity, priorOpacity);
+    } finally {
+      const tier: IFormationTierRepresentation = built.value.get("full")!;
+      tier.geometry.dispose();
+      for (const material of tier.materials) material.dispose();
+      for (const { texture } of tier.cycle?.takes.values() ?? []) texture.dispose();
+      tier.shadows?.dispose();
+      drivenMat.dispose();
+    }
+  });
 });

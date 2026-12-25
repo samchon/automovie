@@ -3,7 +3,7 @@ import type * as THREE from "three";
 import type { IFilmResponseStage } from "../film-compositing/IFilmResponseStage";
 
 /**
- * One feed layer's render target, its stand-in material and its mounted mesh.
+ * One feed layer's render target, its stand-in material and its mounted meshes.
  */
 export interface ISurfaceGraphicFeed {
   /**
@@ -22,12 +22,13 @@ export interface ISurfaceGraphicFeed {
   camera: string;
 
   /**
-   * The feed layer's mesh, wearing one material at a time.
+   * Every mounted mesh drawing this feed layer (one per carrier or crowd batch),
+   * each wearing one material at a time.
    */
-  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+  meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
 
   /**
-   * The key group holding the mesh, visible while its key is in force.
+   * The key group holding the meshes, visible while its key is in force.
    */
   group: THREE.Group;
 

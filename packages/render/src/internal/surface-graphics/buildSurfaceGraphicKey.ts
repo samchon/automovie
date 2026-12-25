@@ -74,6 +74,10 @@ export function buildSurfaceGraphicKey(
   const { graphic, width, depth, owned }: typeof props = props;
   const group: THREE.Group = new THREE.Group();
   const fed: Set<THREE.Mesh> = new Set();
+  const feedLists: Map<
+    ISurfaceGraphicMesh,
+    THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]
+  > = new Map();
 
   const face: ISurfaceGraphicMesh = surfaceGraphicMesh(
     createSurfaceGraphicQuad(width, depth, SURFACE_GRAPHIC_FULL_BOX),
@@ -138,7 +142,9 @@ export function buildSurfaceGraphicKey(
               owned,
             );
     if (layer.kind === "feed") {
-      props.feeds?.push(drawn);
+      const list: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [drawn];
+      props.feeds?.push(list);
+      feedLists.set(drawn, list);
       fed.add(drawn);
     }
     drawn.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + index;
@@ -204,16 +210,19 @@ export function buildSurfaceGraphicKey(
         if (carried !== null) {
           if (!replaced) {
             group.remove(child);
+            if (isFeed) {
+              const list:
+                | THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]
+                | undefined = feedLists.get(child);
+              if (list !== undefined) list.length = 0;
+            }
             replaced = true;
           }
           if (owned.indexOf(clipped) < 0 && carried.layers.some((m) => m.geometry === clipped))
             owned.push(clipped);
           for (const layerMesh of carried.layers) {
             group.add(layerMesh);
-            if (isFeed && reliefIndex === 0 && props.feeds !== undefined) {
-              const feedAt: number = props.feeds.indexOf(child);
-              if (feedAt >= 0) props.feeds[feedAt] = layerMesh;
-            }
+            if (isFeed) feedLists.get(child)?.push(layerMesh);
           }
           carriedSeals.push(...carried.seals);
         } else if (reliefIndex === 0) {

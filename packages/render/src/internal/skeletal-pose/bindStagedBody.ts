@@ -49,13 +49,15 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
  *
  * @param target The model. `doubles` are second nodes of links, which move as the first ones.
  *   `plain` leaves its skins as their links alone move them, for whoever reads only the links and
- *   the weights.
+ *   the weights. `linksOnly` moves only the link nodes and rig places, skipping loose parts,
+ *   waves, layers, light placement and driven outputs, for baking link transforms without
+ *   mutating a borrowed model.
  * @param own Takes what is made here and has to be released with the model.
  */
 export function bindStagedBody(
   target:
     & Pick<IAutoMovieRenderModelObject, "object" | "bones" | "rig" | "parts" | "outputs" | "materials" | "lights" | "expressionTargets">
-    & { readonly doubles?: ReadonlyMap<string, THREE.Object3D>; readonly plain?: boolean },
+    & { readonly doubles?: ReadonlyMap<string, THREE.Object3D>; readonly plain?: boolean; readonly linksOnly?: boolean },
   { rig: staged, joints = [] }: IAutoMovieRenderBody,
   own?: (resource: IOwnedResource) => void,
 ): IAutoMovieRenderBodyBinding {
@@ -86,7 +88,7 @@ export function bindStagedBody(
     rigidOf(root),
     whole.values(Float64Array.from(rig.coordinates, ({ rest }): number => rest)),
   );
-  placeLights(target, rig, still, nodes);
+  if (!target.linksOnly) placeLights(target, rig, still, nodes);
   const place: ReturnType<typeof prepareStagedNodes> = prepareStagedNodes(
     object,
     nodes,
@@ -94,12 +96,20 @@ export function bindStagedBody(
     drawn ? join(still, drawn.poser.rest.frames) : still,
   );
   const stand: (frames: Float64Array) => void = bindRigPlaces(object, rig);
-  const outputs: IRigOutputs = prepareRigOutputs(target, drawn?.poser ?? readerOf(rig), own);
-  outputs.rest();
-  const skins: IModelSkinDrawing | null = drawn && !target.plain ? readModelSkins(object) : null;
-  const wave: ReturnType<typeof prepareStagedWaves> = prepareStagedWaves(target, still, own);
-  const cover: ReturnType<typeof prepareStagedLayers> = prepareStagedLayers(target, rig, still, nodes, own);
-  const matter: ILooseParts = prepareLooseParts(target, rig, root, own);
+  const outputs: IRigOutputs = target.linksOnly
+    ? { shown: new Set(), rest: (): void => undefined, write: (): void => undefined }
+    : prepareRigOutputs(target, drawn?.poser ?? readerOf(rig), own);
+  if (!target.linksOnly) outputs.rest();
+  const skins: IModelSkinDrawing | null = drawn && !target.plain && !target.linksOnly ? readModelSkins(object) : null;
+  const wave: ReturnType<typeof prepareStagedWaves> = target.linksOnly
+    ? (): null => null
+    : prepareStagedWaves(target, still, own);
+  const cover: ReturnType<typeof prepareStagedLayers> = target.linksOnly
+    ? (): null => null
+    : prepareStagedLayers(target, rig, still, nodes, own);
+  const matter: ILooseParts = target.linksOnly
+    ? { learn: (): void => undefined, write: (): void => undefined }
+    : prepareLooseParts(target, rig, root, own);
 
   /** @param play Draws the skins from solved tracks. Without it they are solved for the sample. */
   function write(sample: IAutoMovieStagedSampleBody, play?: () => void): void {

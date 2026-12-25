@@ -64,6 +64,21 @@ export function flattenInstancedObject(
       RIG_PLACES,
     );
     const priorRigPlaces: IRigPlaces | undefined = root[RIG_PLACES];
+    const priorChildren: ReadonlySet<THREE.Object3D> = new Set(root.children);
+    const priorVisibility: Map<
+      THREE.Object3D,
+      { readonly visible: boolean; readonly hasHiddenMark: boolean; readonly hiddenMark: unknown }
+    > = new Map();
+    root.traverse((node: THREE.Object3D): void => {
+      priorVisibility.set(node, {
+        visible: node.visible,
+        hasHiddenMark: Object.prototype.hasOwnProperty.call(
+          node.userData,
+          "automovieLooseHidden",
+        ),
+        hiddenMark: node.userData.automovieLooseHidden,
+      });
+    });
     const atRest: ReturnType<typeof prepareRestReading> =
       prepareRestReading(root);
     try {
@@ -81,6 +96,18 @@ export function flattenInstancedObject(
       flattened.value.geometry.dispose();
       throw error;
     } finally {
+      for (const child of [...root.children])
+        if (!priorChildren.has(child)) {
+          child.removeFromParent();
+          if ("geometry" in child && child.geometry instanceof THREE.BufferGeometry)
+            child.geometry.dispose();
+        }
+      for (const [node, state] of priorVisibility) {
+        node.visible = state.visible;
+        if (state.hasHiddenMark)
+          node.userData.automovieLooseHidden = state.hiddenMark;
+        else delete node.userData.automovieLooseHidden;
+      }
       root.position.copy(position);
       root.quaternion.copy(quaternion);
       root.scale.copy(scale);
