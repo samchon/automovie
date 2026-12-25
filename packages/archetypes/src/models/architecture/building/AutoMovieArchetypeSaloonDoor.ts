@@ -154,4 +154,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
   export const CHOICES = {
     size: kindsOf<Opening>(SALOON_DOOR_OPENINGS),
   } as const;
+
+  /** Reference floor clearance and mass in metres and kilograms. */
+  export const REFERENCE = { gap: 0.4572, mass: 8 } as const;
 }

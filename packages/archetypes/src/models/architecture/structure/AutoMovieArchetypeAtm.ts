@@ -235,4 +235,7 @@ export namespace AutoMovieArchetypeAtm {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = ATM_COLORS;
+
+  /** Reference empty mass in kilograms. */
+  export const REFERENCE = { mass: 325 } as const;
 }

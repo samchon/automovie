@@ -108,4 +108,7 @@ export namespace AutoMovieArchetypeBathtub {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
+
+  /** Reference well depth in metres. */
+  export const REFERENCE = { wellDepth: 0.28 } as const;
 }

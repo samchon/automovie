@@ -507,4 +507,16 @@ export namespace AutoMovieArchetypeCannon {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    fieldGun: { recoil: 1.6 },
+    navalGun: {
+      frontWheelDiameter: 0.4826,
+      wheelDiameter: 0.4064,
+      recoil: 2.7432,
+    },
+    mortar: {},
+    swivelGun: { length: 1, mass: 45 },
+  } as const;
 }

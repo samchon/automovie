@@ -439,4 +439,19 @@ export namespace AutoMovieArchetypeHandgun {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { frame: FRAMES } as const;
+
+  /** Reference measurements for each frame, in metres and kilograms. */
+  export const REFERENCE = {
+    fullSize: { model: "g17", triggerTravel: 0.0125, gripDepth: 0.052 },
+    compact: { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
+    revolver: { model: "saa75", triggerTravel: 0.0125, gripDepth: 0.05 },
+    flintlock: {
+      model: "lightDragoon",
+      triggerReach: 0.072,
+      triggerTravel: 0.0125,
+      gripDepth: 0.05,
+      mass: 1.16,
+      ball: 0.0135,
+    },
+  } as const;
 }

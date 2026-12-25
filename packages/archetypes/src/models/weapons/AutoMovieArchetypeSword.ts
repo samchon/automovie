@@ -225,4 +225,44 @@ export namespace AutoMovieArchetypeSword {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    longsword: {},
+    armingSword: {},
+    sabre: {
+      bladeLength: 0.835,
+      bladeWidth: 0.036,
+      hiltLength: 0.135,
+      balance: 0.14,
+    },
+    katana: {
+      bladeLength: 0.72,
+      bladeWidth: 0.031,
+      hiltLength: 0.265,
+      balance: 0.12,
+      mass: 1.05,
+    },
+    rapier: {
+      bladeLength: 1.04,
+      bladeWidth: 0.025,
+      hiltLength: 0.16,
+      balance: 0.1,
+      mass: 1,
+    },
+    dagger: {
+      bladeLength: 0.33,
+      bladeWidth: 0.022,
+      hiltLength: 0.145,
+      balance: 0.015,
+      mass: 0.35,
+    },
+    knife: {
+      bladeLength: 0.178,
+      bladeWidth: 0.031,
+      hiltLength: 0.1236,
+      balance: 0.01,
+      mass: 0.32,
+    },
+  } as const;
 }

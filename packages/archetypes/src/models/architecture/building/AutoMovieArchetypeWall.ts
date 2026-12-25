@@ -180,4 +180,10 @@ export namespace AutoMovieArchetypeWall {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    full: { height: 2.5, length: 2.4384, thickness: 0.2, mass: 1250 },
+    low: { height: 0.8, length: 2, thickness: 0.3, mass: 600 },
+  } as const;
 }

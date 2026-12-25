@@ -133,4 +133,16 @@ export namespace AutoMovieArchetypeWashbasin {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
+
+  /** Reference installation measurements in metres and kilograms. */
+  export const REFERENCE = {
+    mass: 16,
+    rim: 0.865,
+    floorThickness: 0.015,
+    tapDiameter: 0.04,
+    spoutDiameter: 0.02,
+    leverWidth: 0.015,
+    leverHeight: 0.012,
+    leverDepth: 0.09,
+  } as const;
 }

@@ -83,4 +83,7 @@ export namespace AutoMovieArchetypeLampPost {
     /** Colors in place of the authored ones, by part. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 32 } as const;
 }

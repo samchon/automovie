@@ -373,4 +373,15 @@ export namespace AutoMovieArchetypeProjectile {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    ball: { diameter: 0.0176, mass: 0.0324 },
+    arrow: { model: "westminster", pinch: 0.03, dragCoefficient: 1.5 },
+    bolt: { model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03 },
+    roundShot: { model: "sixPounder" },
+    grenade: { fuzeRadius: 0.015 },
+    cartridge: { diameter: 0.0165 },
+    stone: {},
+  } as const;
 }

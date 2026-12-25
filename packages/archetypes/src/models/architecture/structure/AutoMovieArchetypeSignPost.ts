@@ -133,4 +133,7 @@ export namespace AutoMovieArchetypeSignPost {
   export const CHOICES = {
     model: kindsOf<Model>(STREET_FIXTURE_MODELS.signPost),
   } as const;
+
+  /** Reference sign blank thickness and mass in metres and kilograms. */
+  export const REFERENCE = { blankThickness: 0.003, mass: 12 } as const;
 }

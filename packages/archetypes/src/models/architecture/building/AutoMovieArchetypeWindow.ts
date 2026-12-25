@@ -191,4 +191,29 @@ export namespace AutoMovieArchetypeWindow {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres, kilograms and degrees. */
+  export const REFERENCE = {
+    casement: {
+      width: 0.9,
+      height: 1.05,
+      sillHeight: 0.914,
+      mass: 40,
+      swing: 90,
+    },
+    hung: {
+      width: 0.9,
+      height: 1.05,
+      sillHeight: 0.914,
+      mass: 40,
+      travel: 0.4,
+    },
+    sliding: {
+      width: 0.9,
+      height: 1.05,
+      sillHeight: 0.914,
+      mass: 40,
+      travel: 0.25,
+    },
+  } as const;
 }

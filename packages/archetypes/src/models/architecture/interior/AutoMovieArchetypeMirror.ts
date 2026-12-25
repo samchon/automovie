@@ -204,4 +204,10 @@ export namespace AutoMovieArchetypeMirror {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    wall: { bottom: 1.016, mass: 9 },
+    cheval: { panel: 0.03, foot: 0.04, mass: 10 },
+  } as const;
 }

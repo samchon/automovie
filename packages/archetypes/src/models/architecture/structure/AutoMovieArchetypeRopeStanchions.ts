@@ -94,4 +94,15 @@ export namespace AutoMovieArchetypeRopeStanchions {
     /** Colors in place of the authored ones, by part. */
     colors?: Readonly<Partial<Record<"base" | "post" | "rope", string>>>;
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 1.8288,
+    height: 1.016,
+    post: 0.06985,
+    base: 0.3683,
+    ropeDiameter: 0.0381,
+    plate: 0.03,
+    mass: 20,
+  } as const;
 }

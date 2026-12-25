@@ -147,4 +147,7 @@ export namespace AutoMovieArchetypeRamp {
    */
   export const BANDS: Readonly<Record<"slope" | "rise", IAutoMovieModelBand>> =
     RAMP_BANDS;
+
+  /** Reference width and mass in metres and kilograms. */
+  export const REFERENCE = { width: 1, mass: 300 } as const;
 }

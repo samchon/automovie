@@ -96,4 +96,7 @@ export namespace AutoMovieArchetypeFireHydrant {
     /** Colors in place of the authored ones, by part. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Reference barrel diameter and mass in metres and kilograms. */
+  export const REFERENCE = { diameter: 0.22, mass: 120 } as const;
 }

@@ -208,4 +208,11 @@ export namespace AutoMovieArchetypeBoard {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    whiteboard: { mass: 18 },
+    blackboard: { mount: 0.8, mass: 24 },
+    noticeBoard: { mount: 1.2, mass: 8 },
+  } as const;
 }

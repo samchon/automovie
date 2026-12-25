@@ -168,4 +168,7 @@ export namespace AutoMovieArchetypePayStation {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = PAY_STATION_COLORS;
+
+  /** Reference empty mass in kilograms. */
+  export const REFERENCE = { mass: 75 } as const;
 }

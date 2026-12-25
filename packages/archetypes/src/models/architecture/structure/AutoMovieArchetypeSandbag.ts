@@ -90,4 +90,7 @@ export namespace AutoMovieArchetypeSandbag {
     /** Colors in place of the authored ones, by part. */
     colors?: Readonly<Partial<Record<"bag", string>>>;
   }
+
+  /** Reference filled mass in kilograms. */
+  export const REFERENCE = { mass: 18 } as const;
 }

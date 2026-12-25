@@ -148,4 +148,19 @@ export namespace AutoMovieArchetypeToilet {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
+
+  /** Reference installation measurements in metres and kilograms. */
+  export const REFERENCE = {
+    width: 0.37,
+    mass: 38,
+    ring: 0.025,
+    lid: 0.02,
+    openingWidth: 0.22,
+    openingDepth: 0.29,
+    wellDepth: 0.2,
+    floorWidth: 0.12,
+    floorDepth: 0.16,
+    footWidth: 0.24,
+    footDepth: 0.34,
+  } as const;
 }

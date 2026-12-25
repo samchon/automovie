@@ -151,4 +151,10 @@ export namespace AutoMovieArchetypeKerb {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    kerb: {},
+    step: { length: 1, mass: 60 },
+  } as const;
 }

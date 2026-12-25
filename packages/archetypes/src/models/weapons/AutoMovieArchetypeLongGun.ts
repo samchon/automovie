@@ -413,4 +413,18 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    carbine: { lengthOfPull: 0.28, sightHeight: 0.06604 },
+    shotgun: { travel: 0.09, sightHeight: 0.02, mass: 3.18 },
+    musket: {
+      lengthOfPull: 0.34,
+      sightHeight: 0.02,
+      mass: 4.54,
+      ball: 0.0175006,
+    },
+    rifle: { model: "kar98k", lengthOfPull: 0.33, sightHeight: 0.02 },
+    leverAction: { sightHeight: 0.02 },
+  } as const;
 }

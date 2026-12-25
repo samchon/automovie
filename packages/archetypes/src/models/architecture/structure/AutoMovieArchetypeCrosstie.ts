@@ -85,4 +85,7 @@ export namespace AutoMovieArchetypeCrosstie {
     /** Colors in place of the authored ones, by part. */
     colors?: Readonly<Partial<Record<"tie", string>>>;
   }
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 90 } as const;
 }

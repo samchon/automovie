@@ -285,4 +285,7 @@ export namespace AutoMovieArchetypeVendingMachine {
   export const CHOICES = {
     model: kindsOf<Model>(SERVICE_CABINET_MODELS.vendingMachine),
   } as const;
+
+  /** Reference empty mass in kilograms. */
+  export const REFERENCE = { mass: 300 } as const;
 }

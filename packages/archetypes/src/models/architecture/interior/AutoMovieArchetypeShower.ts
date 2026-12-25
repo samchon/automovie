@@ -165,4 +165,23 @@ export namespace AutoMovieArchetypeShower {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
+
+  /** Reference installation measurements in metres and kilograms. */
+  export const REFERENCE = {
+    threshold: 0.013,
+    wallHeight: 2,
+    wall: 0.05,
+    seatThickness: 0.03,
+    seatGap: 0.075,
+    mass: 85,
+    valveRadius: 0.03,
+    valveProjection: 0.04,
+    sprayHeight: 1.9,
+    sprayReach: 0.15,
+    headRadius: 0.06,
+    headThickness: 0.03,
+    armRadius: 0.01,
+    drainRadius: 0.05,
+    drainRise: 0.002,
+  } as const;
 }

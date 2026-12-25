@@ -154,4 +154,13 @@ export namespace AutoMovieArchetypeMovingWalkway {
   /** The dimensions' bands. */
   export const BANDS: Readonly<Record<Exclude<Dimension, "mass">, IAutoMovieModelBand>> =
     MOVING_WALKWAY_BANDS;
+
+  /** Reference installation measurements in metres and kilograms. */
+  export const REFERENCE = {
+    mass: 7500,
+    plate: 0.05,
+    landing: 1,
+    railOffset: 0.1,
+    railDiameter: 0.08,
+  } as const;
 }

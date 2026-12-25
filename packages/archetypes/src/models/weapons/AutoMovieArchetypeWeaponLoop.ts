@@ -178,4 +178,23 @@ export namespace AutoMovieArchetypeWeaponLoop {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    belt: {
+      length: 0.032,
+      wall: 0.008,
+      strap: 0.08,
+      strapWidth: 0.04,
+      mass: 0.085,
+    },
+    back: {
+      aperture: 0.08,
+      length: 0.3,
+      wall: 0.008,
+      strap: 0.2,
+      strapWidth: 0.04,
+      mass: 0.35,
+    },
+  } as const;
 }

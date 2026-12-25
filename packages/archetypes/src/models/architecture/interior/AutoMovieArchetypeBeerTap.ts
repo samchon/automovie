@@ -134,4 +134,14 @@ export namespace AutoMovieArchetypeBeerTap {
   /** The published figure of each dimension that the drawings give. */
   export const BANDS: Readonly<Record<Published, IAutoMovieModelValue>> =
     BEER_TAP_BANDS;
+
+  /** Reference installation measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    plate: 0.01,
+    bodyWidth: 0.025,
+    studWidth: 0.01,
+    headWidth: 0.305,
+    pull: 40,
+    mass: 5,
+  } as const;
 }

@@ -507,4 +507,16 @@ export namespace AutoMovieArchetypeArmour {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres. */
+  export const REFERENCE = {
+    openHelmet: { thickness: 0.002 },
+    closedHelmet: { thickness: 0.002 },
+    brimmedHelmet: { thickness: 0.002 },
+    cuirass: {},
+    mail: { depth: 0.28 },
+    gauntlet: { thickness: 0.0015 },
+    vambrace: { thickness: 0.0015 },
+    greave: { thickness: 0.0015 },
+  } as const;
 }

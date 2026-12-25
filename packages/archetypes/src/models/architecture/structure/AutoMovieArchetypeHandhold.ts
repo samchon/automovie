@@ -189,4 +189,10 @@ export namespace AutoMovieArchetypeHandhold {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    pole: { mass: 3 },
+    strap: { run: 0.4, tape: 0.02 },
+  } as const;
 }

@@ -140,4 +140,7 @@ export namespace AutoMovieArchetypeTrafficCone {
   export const CHOICES = {
     model: kindsOf<Model>(STREET_FIXTURE_MODELS.trafficCone),
   } as const;
+
+  /** Reference base plate thickness in metres. */
+  export const REFERENCE = { baseHeight: 0.025 } as const;
 }

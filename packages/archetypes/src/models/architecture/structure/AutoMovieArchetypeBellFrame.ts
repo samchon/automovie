@@ -138,4 +138,22 @@ export namespace AutoMovieArchetypeBellFrame {
   /** Model lengths are metres, turns are degrees and mass is kilograms. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BELL_FRAME_UNITS;
+
+  /** Reference measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    width: 1.55,
+    depth: 1.3,
+    height: 2.75,
+    postWidth: 0.14,
+    roofRise: 0.4,
+    plinthHeight: 0.22,
+    stepDepth: 0.38,
+    bellDiameter: 0.81,
+    bellHeight: 0.65,
+    bellWall: 0.02,
+    bellTravel: 40,
+    clapperLength: 0.714,
+    clapperTravel: 28,
+    mass: 155,
+  } as const;
 }

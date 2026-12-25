@@ -60,4 +60,16 @@ export namespace AutoMovieArchetypeCrowdBarrier {
     /** Colors in place of the authored ones, by part. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 2.286,
+    height: 1.0922,
+    tube: 0.0381,
+    spacing: 0.1016,
+    foot: 0.6,
+    bottomRail: 0.15,
+    picket: 0.016,
+    mass: 13,
+  } as const;
 }

@@ -105,4 +105,18 @@ export namespace AutoMovieArchetypeKitchenSink {
     /** A unique scene identifier; `sink` when absent. */
     id?: string;
   }
+
+  /** Reference installation measurements in metres and kilograms. */
+  export const REFERENCE = {
+    mass: 45,
+    floorThickness: 0.0015,
+    worktop: 0.04,
+    panel: 0.018,
+    knee: 0.05,
+    tapDiameter: 0.04,
+    spoutDiameter: 0.02,
+    leverWidth: 0.015,
+    leverHeight: 0.012,
+    leverDepth: 0.09,
+  } as const;
 }
