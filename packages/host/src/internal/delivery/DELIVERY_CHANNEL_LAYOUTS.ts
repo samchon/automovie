@@ -1,9 +1,7 @@
 /**
- * The channels of each layout that FFmpeg prints by a name of its own. It prints any
- * other layout with the names of its channels.
- *
- * @reference https://github.com/FFmpeg/FFmpeg/blob/140fd653aed8cad774f991ba083e2d01e86420c7/libavutil/channel_layout.c
- *   `channel_layout_map`, with the masks of `channel_layout.h` beside it
+ * Channel expansion for each named multichannel audio layout printed by the
+ * media encoder's stream probe; any other layout already lists its channel
+ * names directly.
  */
 export const DELIVERY_CHANNEL_LAYOUTS: Readonly<Record<string, string>> = {
   mono: "FC",

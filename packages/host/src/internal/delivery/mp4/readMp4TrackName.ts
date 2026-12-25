@@ -2,14 +2,13 @@ import type { IMp4Box } from "./IMp4Box";
 import { readMp4OnlyChild } from "./readMp4OnlyChild";
 
 /**
- * Read the name of a track, which FFmpeg writes from the `title` of its stream:
- * the whole payload of a `name` box in the track's `udta`, as UTF-8.
+ * Read the name of a track from the payload of a `name` box in the track's
+ * `udta` container, decoded as UTF-8.
  *
- * User data is free, and QuickTime can end it with four zero bytes that are no
- * box, so the boxes are walked only as far as whole headers go.
+ * User data is free-form, and QuickTime can end it with four zero bytes that
+ * are not a box, so the boxes are walked only as far as whole headers go.
  *
  * @returns The name, or undefined when the track has none.
- * @reference FFmpeg, `mov_write_track_udta_tag` and `mov_write_track_metadata` in `libavformat/movenc.c` at n7.1 (LGPL-2.1-or-later): the title of a stream is the `name` of its track. https://github.com/FFmpeg/FFmpeg
  */
 export function readMp4TrackName(
   movie: Buffer,

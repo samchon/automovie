@@ -1,7 +1,5 @@
 /**
- * The term bound FFmpeg's `av_parse_video_rate` passes to its rational
- * approximation: the largest numerator or denominator a parsed rate keeps.
- *
- * @reference [FFmpeg](https://github.com/FFmpeg/FFmpeg): the bound
+ * The primary term bound for rational video frame-rate approximation: the
+ * largest numerator or denominator kept before falling back to 32-bit bounds.
  */
 export const MAXIMUM_VIDEO_RATE_TERM: bigint = 1_001_000n;

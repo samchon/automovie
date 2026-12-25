@@ -8,11 +8,9 @@ import { MAXIMUM_AVRATIONAL_TERM } from "./MAXIMUM_AVRATIONAL_TERM";
 import { MAXIMUM_VIDEO_RATE_TERM } from "./MAXIMUM_VIDEO_RATE_TERM";
 import { boundedRate } from "./boundedRate";
 
-// FFmpeg libavutil/parseutils.c av_parse_video_rate and rational.c av_d2q.
-// Keep the encoder's fixed-point conversion before bounded reduction.
 /**
- * @reference [FFmpeg](https://github.com/FFmpeg/FFmpeg): how a rate becomes a bounded
- * fraction, its principle alone
+ * Convert a positive numeric frame rate to a bounded rational fraction using
+ * fixed-point scaling followed by continued-fraction reduction.
  */
 export function numericRate(
   fps: number,
@@ -39,10 +37,10 @@ export function numericRate(
     "clock",
     ["framesPerSecond"],
     fps,
-    "A positive FFmpeg video rate",
+    "A positive rational video rate",
     excessive
-      ? "The rate exceeds FFmpeg's range."
-      : "The rate has no positive FFmpeg representation.",
+      ? "The rate exceeds the supported encoder range."
+      : "The rate has no positive rational representation.",
     "Choose a positive finite frame rate in the encoder range.",
   );
 }

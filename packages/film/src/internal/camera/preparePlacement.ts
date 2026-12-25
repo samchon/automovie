@@ -39,11 +39,6 @@ import { regionPoints } from "./regionPoints";
  * Keys that make no way hold the camera at the first of them, and a key without a
  * place takes that of the nearest key before it, or else after it. Null remains
  * where no key has a place.
- *
- * @reference [OpenSceneGraph](https://github.com/openscenegraph/OpenSceneGraph): the
- * timing of a path's segments, its principle alone
- * @reference [Blender](https://github.com/blender/blender): world poses blended at one
- * instant, its principle alone
  */
 export function preparePlacement(
   placement: IBinding["shot"]["placement"],
@@ -201,11 +196,7 @@ export function preparePlacement(
     }
     return around;
   });
-  // OpenSceneGraph 8cead3e3340e src/osg/AnimationPath.cpp:27–84 and
-  // include/osg/AnimationPath:84–90 give non-looping segment timing.
-  // Blender a9adc6870907 source/blender/blenkernel/intern/constraint.cc:6796–6838
-  // blends world poses evaluated at one instant. For rigid poses see
-  // blenlib/intern/math_matrix_c.cc:2258–2289 and tests/BLI_math_matrix_test.cc:19–56.
+  // Non-looping segment timing; world poses are evaluated at one instant and blended as rigid poses.
   return conclude<IPlacementReader | null>((sample, parents, place) => {
     const regions: IRegions = regionsAt(sample);
     const { from, to, share }: IKeySegment = track(sample.filmSecond, sample.side);

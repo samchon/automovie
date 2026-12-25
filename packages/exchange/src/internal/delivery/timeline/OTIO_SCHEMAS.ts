@@ -4,9 +4,8 @@ import type { IOtioVersion } from "./IOtioVersion";
  * The schemas that the writer knows, each with its versions from the newest to the
  * oldest. A reader decides by these numbers, not by a release of the library.
  *
- * @reference AcademySoftwareFoundation/OpenTimelineIO 363d71e8a9 (Apache-2.0),
- *   `src/opentimelineio/CORE_VERSION_MAP.cpp` for the versions and
- *   `src/opentimelineio/typeRegistry.cpp` for the change from Clip 2 to Clip 1.
+ * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
+ * schema versions and Clip lowering
  */
 export const OTIO_SCHEMAS: Readonly<Record<string, readonly IOtioVersion[]>> = {
   Clip: [

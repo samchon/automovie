@@ -12,13 +12,7 @@ import type { IAutoMovieJointRig } from "../../motion/IAutoMovieJointRig";
  * equally well, each node keeps the joint on which those that read it agree. Every
  * node that claims a joint is listed in node order.
  *
- * Generalized from `_match_count`, `_match_counts` and
- * `create_human_bone_mapping` in `human_bone_mapper.py` of saturday06's
- * VRM-Addon-for-Blender at a10784be18. MIT License, Copyright (c) 2018 iCyP,
- * Copyright (c) 2022 saturday06. Its fallback that guesses bones from the shape of
- * the hierarchy is left out.
- *
- * @reference [VRM Add-on for Blender](https://github.com/saturday06/VRM-Addon-for-Blender):
+ * @reference [VRM Add-on](https://github.com/saturday06/VRM-Addon-for-Blender):
  * the count of matching names
  * @param names Each node's name, or null for a node that cannot be a joint.
  * @param parents Each node's parent index, an acyclic forest.

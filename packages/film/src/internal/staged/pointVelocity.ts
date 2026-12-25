@@ -17,10 +17,7 @@ import { linkFrame } from "./linkFrame";
  * velocity with the way from the origin to the point. The sample states the
  * turning velocity in degrees per second.
  *
- * @reference MuJoCo da8449a12f4ced1b41fbb8418b863ef437037957 (Apache-2.0),
- *   src/engine/engine_core_util.c, `mj_objectVelocity`, lines 1437 to 1490: the
- *   velocity of an object is moved from the origin to its own place. The formula
- *   is taken and no code.
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): rigid-body point velocity transferred from the link origin
  * @returns Null when the sample was read without rates.
  */
 export function pointVelocity(

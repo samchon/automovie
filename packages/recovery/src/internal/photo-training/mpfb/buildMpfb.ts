@@ -9,9 +9,9 @@ import { readMpfbGeometry } from "./readMpfbGeometry";
 /**
  * Compile each filename into a product of piecewise-linear basis weights.
  *
- * MPFB2's CC0 macro.json supplies the knots. The tensor product is also
- * described by Anny's phenotype_blendshape_weights (naver/anny, 8f35dc2d).
- * Only the varying axes and the fixed factors of the design contribute. No Blender objects are constructed.
+ * Macro knot tables supply the piecewise-linear segments, and only the varying
+ * axes and fixed factors of the design contribute. Geometry is evaluated
+ * directly as vertex arrays without constructing host-tool objects.
  *
  * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the knots of its
  * macro targets and the rounding and the cutoff of weights

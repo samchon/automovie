@@ -3,17 +3,16 @@ import type { IAutoMovieAuditEncodedPresentationProbe } from "@automovie/interfa
 import { readFfmpegText } from "../ffmpeg/readFfmpegText";
 
 /**
- * Read what FFmpeg lists of its first input's streams, under the names FFprobe
- * uses: codec, raster, pixel format and colour of a picture, rate and channels
- * of a sound. The listing has no exact times, so none is returned.
+ * Read the first input's stream descriptions from the media encoder's stderr
+ * listing: codec, raster, pixel format and colour of a picture, rate and
+ * channels of a sound. The listing has no exact times, so none is returned.
  *
- * FFmpeg writes the colour as `matrix/primaries/transfer`, or as one name when
- * the three have the same H.273 value.
+ * Colour metadata is written as `matrix/primaries/transfer`, or as one name
+ * when the three have the same H.273 value.
  *
  * @param log Complete stderr of a successful run.
  * @returns The streams in the order of their indices.
  * @throws When the log lists no input stream or skips an index.
- * @reference FFmpeg, `libavcodec/avcodec.c`, `avcodec_string`.
  */
 export function readDeliveryStreams(log: string): IDeliveryStream[] {
   const lines: string[] = readFfmpegText(log).split(/\r?\n/u);

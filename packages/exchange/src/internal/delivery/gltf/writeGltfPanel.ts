@@ -13,7 +13,8 @@ import type { IGltfAsset } from "./IGltfAsset";
  * @param color Linear RGB in the recipient's domain.
  * @param strong Whether the recipient reads the emissive strength.
  * @returns The mesh index, or `null` when the file has no room for the panel.
- * @reference https://github.com/KhronosGroup/glTF/tree/f6925ecaa292418b810369de31949e898e81a467/extensions/2.0/Khronos/KHR_materials_emissive_strength
+ * @reference [glTF KHR_materials_emissive_strength](https://github.com/KhronosGroup/glTF):
+ * emissive strength extension
  */
 export function writeGltfPanel(
   asset: IGltfAsset,

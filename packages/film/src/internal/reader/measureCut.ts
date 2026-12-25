@@ -9,8 +9,8 @@ import type { ICutView } from "./ICutView";
 /**
  * How one camera sees two subjects.
  *
- * @reference [VisibilityAwareToricCamera](https://github.com/hehao98/VisibilityAwareToricCamera/blob/719145deed4cbefe25ba3010f0e438b155329549/Assets/Scripts/ToricSpace/Toric.cs#L203-L246): side about the line of two subjects
- * @reference [CamOn](https://github.com/paoloburelli/camon/blob/1b0778088b77e90cebdbdf86e46242be6b048eda/Assets/CamOn/Properties/RelativePosition.cs#L58-L106): order by intervals across the picture
+ * @reference [VisibilityAwareToricCamera](https://github.com/hehao98/VisibilityAwareToricCamera): side about the line of two subjects
+ * @reference [CamOn](https://github.com/paoloburelli/camon): order by intervals across the picture
  */
 function arrangement(
   { camera, subjects, tolerance }: ICutView,
