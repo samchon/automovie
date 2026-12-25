@@ -14,8 +14,8 @@ import type { ISampledPair } from "./ISampledPair";
  * Read the distances of placed units over an interval.
  *
  * When `maxSpeed` bounds are available, uses conservative advancement (`dt = (d - gap) / (vA + vB)`)
- * to step across wide clear spans without polling at 30 Hz, falling back to `FRAME_STEP`
- * whenever any pair approaches its gap or has an unbounded articulated chain.
+ * to step across wide clear spans. Read unbounded chains once per picture while clear
+ * and bracket crossings of a known gap to a quarter of a picture.
  *
  * @param pairs Pairs whose units all have a known way.
  * @param gapOf Metres from which on a lower bound of the distance is enough.
@@ -88,7 +88,8 @@ export function samplePlaced(
       interval.end,
     ]),
   ];
-  const step: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
+  // Bracket a crossing within a quarter of a picture without losing the midpoint.
+  const step: number = AutoMovieGeometryMotionSampling.FRAME_STEP / 4;
   const sampledSeconds: number[] = [];
   const sampledRows: number[][] = pairs.map(() => []);
 
@@ -121,6 +122,7 @@ export function samplePlaced(
   for (let b: number = 0; b < borders.length - 1; ++b) {
     const from: number = borders[b]!;
     const to: number = borders[b + 1]!;
+    const middle: number = from + (to - from) / 2;
     let t: number = from;
     while (t < to) {
       const row = b > 0 && t === from && sampledSeconds.length > 0 && sampledSeconds[sampledSeconds.length - 1] === t
@@ -128,12 +130,13 @@ export function samplePlaced(
         : evalAt(t);
       if (row === null) break;
       // Compute conservative safe step across all open pairs.
-      let safeDt: number = to - t;
+      const until: number = t < middle ? middle : to;
+      let safeDt: number = until - t;
       for (let p: number = 0; p < pairs.length; ++p) {
         if (missing[p] !== null) continue;
         const dist: number | null = row[p] ?? null;
         if (dist === null) {
-          safeDt = Math.min(safeDt, step);
+          safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
           continue;
         }
         const clearance: number = dist - asked[p]!.gap;
@@ -143,15 +146,15 @@ export function samplePlaced(
         }
         const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
         if (speedSum <= 0) continue;
-        if (!Number.isFinite(speedSum)) {
-          safeDt = Math.min(safeDt, step);
+        if (!(speedSum < Infinity)) {
+          safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
           continue;
         }
         const dt: number = Math.max(step, clearance / speedSum);
         if (dt < safeDt) safeDt = dt;
       }
       const nextT: number = t + safeDt;
-      t = nextT >= to - 1e-9 ? to : nextT;
+      t = nextT > t && nextT < until ? nextT : until;
     }
   }
   if (sampledSeconds.length === 0 || sampledSeconds[sampledSeconds.length - 1] !== interval.end)

@@ -18,9 +18,6 @@ const HALVINGS: number = 3;
 /** Least distance of a new second from both sides, as a share of the time between them. */
 const ROOM: number = 1 / 4;
 
-/** Least relative worst-miss drop required to justify another halving round. */
-const PROGRESS: number = 0.05;
-
 /**
  * Divide the times between solved seconds in which something is still missed.
  *
@@ -42,7 +39,6 @@ export function halveSpan(
   work: ISpanWork,
   violations: readonly IViolation[],
   ids: readonly string[],
-  weightOf: (violation: IViolation) => number = (violation) => violation.remains.value,
 ): IHalving {
   // Mostly the first and the last solve stand at the ends themselves.
   const solved: readonly number[] = [
@@ -52,50 +48,33 @@ export function halveSpan(
       work.span.interval.end,
     ]),
   ];
-  const mendable: readonly {
-    readonly violation: IViolation;
-    readonly gap: IAutoMovieMotionInterval;
-  }[] = violations.flatMap((violation) => {
-    const gap: IAutoMovieMotionInterval | null =
-      gapAround(solved, violation.worst) ?? gapBeside(solved, violation);
-    return gap !== null && isMended(work, violation, gap)
-      ? [{ violation, gap }]
-      : [];
-  });
-  let worstMiss: number = 0;
-  for (const { violation } of mendable) {
-    const miss: number = weightOf(violation);
-    if (miss > worstMiss) worstMiss = miss;
-  }
-  const stalled: boolean =
-    work.worstMiss !== undefined &&
-    work.halved.length > 0 &&
-    worstMiss > 0 &&
-    worstMiss >= (1 - PROGRESS) * work.worstMiss;
   const halved: IAutoMovieMotionInterval[] = [];
   const seconds: number[] = [];
   const ended: IAutoMovieStagingReportRound[] = [];
-  for (const { violation, gap } of mendable) {
+  for (const violation of violations) {
+    const gap: IAutoMovieMotionInterval | null =
+      gapAround(solved, violation.worst) ?? gapBeside(solved, violation);
+    if (gap === null || !isMended(work, violation, gap)) continue;
     const { start, end } = gap;
     const divided: number = work.halved.filter(
       (one) => one.start <= start && end <= one.end,
     ).length;
-    if (divided >= HALVINGS || stalled) {
+    // A jump can keep its height while the interval containing it shrinks.
+    const room: number = ROOM * (end - start);
+    const second: number = Math.min(end - room, Math.max(start + room, violation.worst));
+    if (divided >= HALVINGS || second <= start || second >= end) {
       ended.push({
         work: "refinement",
         bodies: Array.from(violation.bodies, (body) => ids[body]!),
         interval: gap,
-        rounds: stalled ? Math.max(1, divided) : HALVINGS,
+        rounds: divided,
         remains: violation.remains,
       });
       continue;
     }
     if (halved.some((one) => one.start === start)) continue;
-    const room: number = ROOM * (end - start);
     halved.push(gap);
-    seconds.push(
-      Math.min(end - room, Math.max(start + room, violation.worst)),
-    );
+    seconds.push(second);
   }
   return {
     work: seconds.length === 0
@@ -104,7 +83,6 @@ export function halveSpan(
           ...work,
           halved: [...work.halved, ...halved],
           between: [...work.between, ...seconds].sort((a, b) => a - b),
-          worstMiss,
         },
     ended,
   };

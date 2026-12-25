@@ -112,8 +112,12 @@ describe("A round surface that rolls", (): void => {
               return there;
             });
           },
-          turnOf: (of: string, second: number, side: "left" | "right" = "left"): number =>
-            at(({ coordinates: curves }) => curves[coordinates.findIndex((one) => one.of === of)]!, 1, second, side)[0]!,
+          turnOf: (of: string, second: number, side: "left" | "right" = "left"): number => {
+            const index: number = coordinates.findIndex((one) => one.of === of);
+            const base: IAutoMovieResolvedPieces = pieces.find(({ body }) => body === 1)!;
+            const still: number = base.coordinates[index] === null ? base.still[index]! : 0;
+            return still + at(({ coordinates: curves }) => curves[index]!, 1, second, side)[0]!;
+          },
           placeAt: (second: number): IAutoMovieVector3 => {
             const [x, y, z] = at(({ place: curve }) => curve, 3, second);
             return { x: x!, y: y!, z: z! };

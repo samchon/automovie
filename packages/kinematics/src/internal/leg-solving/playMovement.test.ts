@@ -76,7 +76,9 @@ describe("The movement as it is played", (): void => {
       for (const movement of [laid, again, valueOf(playMovement(timed, again))])
         for (const second of [1, 2, 3]) {
           const [turn, way] = cartAt(timed, movement, second);
-          near(turn, degrees(way), slack, `the turn at ${second} s`);
+          // After release the wheel keeps the middle speed of the eased 2 m path.
+          const distance: number = second <= 2 ? way : 1 + (second - 2) * (1.5 * 2 / 4);
+          near(turn, degrees(distance), slack, `the turn at ${second} s`);
         }
       assert.deepEqual(again.slips, []);
     });

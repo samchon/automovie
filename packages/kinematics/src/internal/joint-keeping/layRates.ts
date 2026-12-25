@@ -9,6 +9,7 @@ import type {
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
 import { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import { overwriteCurve } from "../curve-writing/overwriteCurve";
+import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { rampAt } from "../root-carrying/rampAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
@@ -78,7 +79,8 @@ export function layRates(
     );
     const written: IAutoMovieStagedCurve = overwriteCurve({
       kind: "scalar",
-      before,
+      // A constant base is stored in still, but must resume behind the run.
+      before: before ?? (until < life.end ? standCurve("scalar", values, life) : null),
       curve,
       values,
       time: { start: time.start, end: until },

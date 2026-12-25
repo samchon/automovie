@@ -51,7 +51,7 @@ const nears = (most: number): IAutoMovieStaging =>
       }],
     },
     {
-      type: "goal", id: "nears", when: { type: "moment", at: atMoment("met") },
+      type: "goal", id: "nears", when: { type: "moment", at: atMoment("met") }, roots: ["box"],
       aim: { type: "measure", measure: { type: "distance", from: onBody("cart"), to: onBody("box") }, within: { most } },
     },
   ]);

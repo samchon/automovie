@@ -39,12 +39,12 @@ export function holdLocks(
     const times: readonly IAutoMovieMotionInterval[] = resolved.statement.while === undefined
       ? [whole]
       : (opened.get(statement) ?? []);
-    const bodies: ReadonlySet<number> = new Set(
-      resolved.coordinates.map(({ body }) => body),
-    );
+    // The remaining references are read by the predicate alone.
+    const named = resolved.coordinates.slice(0, resolved.statement.coordinates.length);
+    const bodies: ReadonlySet<number> = new Set(named.map(({ body }) => body));
     return [...bodies].flatMap((body) => {
       const { from, to } = staging.bodies[body]!;
-      const coordinates: readonly number[] = resolved.coordinates.filter((
+      const coordinates: readonly number[] = named.filter((
         use,
       ) => use.body === body).flatMap(
         (use) => Array.from(use.coordinates),

@@ -74,7 +74,7 @@ export function tieFreedoms(
     .map((coordinate: number): Float64Array => {
       const way: Float64Array = new Float64Array(values.length);
       way[coordinate] = 1;
-      for (const [follower, row] of given) way[follower] = -row[coordinate]!;
+      for (const [follower, row] of given) way[follower] = 0 - row[coordinate]!;
       return way;
     });
 }

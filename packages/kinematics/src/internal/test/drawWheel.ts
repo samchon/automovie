@@ -27,7 +27,7 @@ export function drawWheel({ kind, radius, offset = ORIGIN, rolls = true }: drawW
     }],
     sites: [{
       id: "tread", on: { type: "link", id: "wheel", frame: { position: offset, rotation: { x: 0, y: -half, z: 0, w: half } } },
-      surface: { type: "solid", solid: "tyre" }, ...(rolls ? { rolls: { x: 1, y: 0, z: 0 } } : {}),
+      surface: { type: "solid", solid: "tyre" }, material: "rubber", ...(rolls ? { rolls: { x: 1, y: 0, z: 0 } } : {}),
     }],
   };
 }

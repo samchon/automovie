@@ -358,7 +358,8 @@ describe("The support of a movement at single seconds", (): void => {
       mass: point(1, { x: 0.3, y: 0, z: 0 }), joint: { motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, at: { x: 0, y: 0.8, z: 0 } },
     }];
     const read: readonly IRead[] = readAll(stand(chain(links, 0.3, 0.8), [[0, 20]], 4e-6));
-    assert.equal(read.length, 2);
+    // A moving interval includes its midpoint even when shorter than one frame.
+    assert.deepEqual(read.map(({ second }) => second), [0, 2e-6, 4e-6]);
     // The arm turns by nothing in that time, and its mass lies 0.3 of 11 kilograms aside.
     for (const { reserve } of read) assert.ok(Math.abs(reserve - (0.3 - 0.3 / 11)) < 5e-3, `${reserve}`);
   });

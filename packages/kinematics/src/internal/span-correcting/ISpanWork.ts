@@ -45,7 +45,4 @@ export interface ISpanWork {
    * their seconds alone, because every one of them was met there. Absent, it was solved.
    */
   readonly copied?: boolean;
-
-  /** Worst violation magnitude seen in the previous check of this span, for strict-progress stopping. */
-  readonly worstMiss?: number;
 }

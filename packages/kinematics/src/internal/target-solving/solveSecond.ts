@@ -105,6 +105,12 @@ export function solveSecond(
   const counted: Int32Array = Int32Array.from(
     activeAt(timed.staging, seconds, second),
   ).filter((statement) => rated === undefined || countsOnSide(timed, statement, second, rated));
+  // A relation ending alone sets the common rate with its arriving keys.
+  // Keep reading the movement below from the right so rateSides can restore its jump.
+  const arrives: boolean = rated === undefined && side === "right" &&
+    counted.some((number) => timed.staging.statements[number]!.statement.type === "relation" &&
+      !countsOnSide(timed, number, second, "right")) &&
+    counted.every((number) => countsOnSide(timed, number, second, "left"));
   const followed: ITimed = followDelays(
     timed,
     pieces,
@@ -177,7 +183,7 @@ export function solveSecond(
       reads,
       unit: props.unit,
       second,
-      side,
+      side: arrives ? "left" : side,
       seconds,
       order: props.needed === undefined
         ? order.value

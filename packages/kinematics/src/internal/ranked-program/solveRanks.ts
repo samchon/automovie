@@ -142,6 +142,7 @@ export function solveRanks(
   const atBounds: Int32Array[] = [];
   const missed: Float64Array[] = ranks.map((
     { matrix, lower, upper },
+    rank: number,
   ): Float64Array => {
     const held: number[] = [];
     const answer: Float64Array = lower.map((
@@ -152,8 +153,10 @@ export function solveRanks(
       let value: number = 0;
       for (let column: number = 0; column < size; ++column)
         value += matrix[size * row + column]! * step[column]!;
-      // An open bound gives no number on the right side, and no value is at it.
+      // Preserve the active set and its pressures. Undoing the row scaling can
+      // move a dot product inside a bound by roundoff. Include coincident bounds too.
       if (
+        (stopped === "settled" && state.status[ends[rank]! + row] !== 0) ||
         value <= least + 1e-9 * Math.max(1, Math.abs(least)) || value >= most - 1e-9 * Math.max(1, Math.abs(most))
       )
         held.push(row);

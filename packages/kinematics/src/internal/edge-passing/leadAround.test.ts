@@ -49,7 +49,7 @@ const GANTRY: IAutoMovieRig = {
 
 const CLEAR: IAutoMovieStagingStatement = {
   type: "meeting", id: "apart", during: spanOf(atMoment("begin"), atMoment("end")),
-  a: { bodies: ["gantry"] }, b: { bodies: ["post"] }, law: { type: "clear" },
+  a: { bodies: ["gantry"] }, b: { bodies: ["post"] }, law: { type: "clear", margin: GAP },
 };
 
 /** The pad is led from -1 m to a place past or at a post that stands at the origin. */

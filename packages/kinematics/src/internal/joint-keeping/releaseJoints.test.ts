@@ -26,6 +26,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
@@ -228,17 +229,25 @@ describe("A release", (): void => {
         bodies: [placeBody("crane", CRANE)],
         statements: [
           ...seconds.map((second) => momentAt(`${second}`, second)),
+          baseOf("stays", "crane", spanOf(atMoment("0"), atMoment("4")), [], {
+            root: { keys: [{ at: atMoment("0"), place: TRIAL_ORIGIN }] },
+          }),
           release("falls", "1", "2"),
         ],
       },
       (read) => {
+        const rootsReleased = freeSpans(read);
+        assert.deepEqual(
+          rootsReleased.map(({ from, to }) => [read.schedule.seconds[from], read.schedule.seconds[to]]),
+          [[1, 2]],
+        );
         const requests: ITimed["requests"] = [
           {
-            members: [...releasedMembers(read), ...freeSpans(read)],
+            members: [...releasedMembers(read), ...rootsReleased],
             leaders: new Int32Array(0),
             readers: new Int32Array(0),
-            from: 1,
-            to: 2,
+            from: rootsReleased[0]!.from,
+            to: rootsReleased[0]!.to,
           },
         ];
         const timed: ITimed = { ...read, requests };
@@ -419,8 +428,9 @@ describe("A hold on a cord", (): void => {
     assert.equal(hold.closes, 0.5);
     // The place on a cord has no axes, and the relation asks for no turn.
     assert.equal(hold.rows!.length, 0);
-    assert.ok(hold.a.type === "link" && hold.b.type === "along");
-    const { at } = hold.b;
+    // The simulation states the moving end in the axes of its second end.
+    assert.ok(hold.a.type === "along" && hold.b.type === "link");
+    const { at } = hold.a;
     const own: Float64Array = new Float64Array(1);
     for (const [second, metres] of [[0, 1], [4, 0.2]] as const) {
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(at, second, second === 0 ? "right" : "left", own);

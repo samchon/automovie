@@ -60,6 +60,7 @@ export function followBase(
   const half: number = Math.floor(limit / 2);
   let state: IPoseState = start;
   let rounds: number = 0;
+  let followed: boolean = false;
   if (parts > 1) {
     // Adaptive homotopy continuation: double step size on easy direct steps, halve back to 1/parts on bends.
     const minStep: number = 1 / parts;
@@ -79,6 +80,7 @@ export function followBase(
       const here: IPoseState = readState(problem, state.pose, spared);
       const tried = tryDirect(problem, here, half - rounds, spared);
       rounds += tried.rounds;
+      followed = tried.state !== null;
       if (tried.state !== null) {
         ({ state } = tried);
         progress = nextProgress;
@@ -100,8 +102,9 @@ export function followBase(
   }
 
   const last: IPoseState = readState(problem, state.pose);
-  // The way back to a near target is one matrix as well, but only from where the parts have led.
-  if (parts > 1) {
+  // Retry the direct solve only after a direct step succeeded. Otherwise
+  // the same conflicting wishes can consume every round before ranks count.
+  if (followed) {
     const tried = tryDirect(problem, last, limit - rounds);
     rounds += tried.rounds;
     if (tried.state !== null)

@@ -266,9 +266,15 @@ export function layMassTrack(
 
   function pull(key: number, place: Vector): Vector {
     const own: readonly IMassWant[] = wanted[key]!;
-    return own.length
-      ? only((level ? raiseMassPlace : pullMassPlace)(complete(key, place), own))
-      : place;
+    if (!own.length) return place;
+    if (level) return only(raiseMassPlace(complete(key, place), own));
+    // A lean already follows the level part of a slanted wish. Project from the
+    // preceding anchor so the height still to be raised does not move it twice.
+    const slanted: boolean = own.some(({ along }) =>
+      along.some(({ direction: { y } }) => Math.abs(y) > ASIDE),
+    );
+    const before: Vector = slanted && leadAt(key) ? goes[origin] ?? place : place;
+    return only(pullMassPlace(complete(key, before), own));
   }
 
   /** Bring the place before a key to what is wanted there, and then to where it is borne. */
@@ -709,13 +715,13 @@ export function layMassTrack(
       arrives[last] ? V.subtract(arrives[last]!, ends) : null,
       (rate, node, sign) => timeOf(rate, node.second, V.add(node.place, liftAt(node.second, sign)), sign),
       (second, node, rate, sign, chord) => {
-        if (level) return chord;
         const key: number = keyAt(second);
+        // A lean already carries the mass through the change of supports. Ease
+        // only its offset here, without leaving a second turn just before the change.
+        if (level || leanOf(key)) return chord;
         const lift: Vector = V.add(lifts[key - first]!, carriedAt(key, second, "right").place);
         const place: Vector = V.addScaled(V.add(node.place, lift), rate, (sign * Math.abs(second - node.second)) / 3);
-        const found = leanOf(key)
-          ? null
-          : regionsAt(key, second, "right", { ...place, y: guessHeight(second) }, true);
+        const found = regionsAt(key, second, "right", { ...place, y: guessHeight(second) }, true);
         const { x, z } = clampMassPlace(place, found ? [found] : [], "wished", close);
         return V.subtract({ x, y: 0, z }, lift);
       },

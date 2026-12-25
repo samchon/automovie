@@ -14,13 +14,15 @@ import { standBodies } from "../internal/test/standBodies";
 import { AutoMovieKinematicsLoadReading } from "./AutoMovieKinematicsLoadReading";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 
-const on = (body: number, link: number = 0): IAutoMovieResolvedFrame => ({
+// The torso and both pairs of legs put the line of weight here along Z.
+const centre: number = (40 * 0.5 + 160 + 50 * 1.3 - 50 * 0.3) / 480;
+const on = (body: number): IAutoMovieResolvedFrame => ({
   type: "fixed",
   body,
-  link,
+  link: 0,
   site: -1,
   transform: {
-    position: { x: 0, y: 0, z: 0 },
+    position: { x: body === 0 ? 1 : 0, y: 0, z: centre },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   },
 });
