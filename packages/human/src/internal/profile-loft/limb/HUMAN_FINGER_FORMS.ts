@@ -8,7 +8,7 @@ const NAIL: IHumanDigitForm.INail = { from: 0.48, to: 0.93, breadth: 0.665 };
 /** A finger as long past its last joint and as thick as published means say, turned by the arch of the hand. */
 const finger = (name: string, roll: number, girth: number, along: number): IHumanDigitForm => formHumanDigit(HUMAN_FINGER_FORM, {
   joints: ["leftHand", ...["Proximal", "Intermediate", "Distal"].map((joint) => `left${name}${joint}`)],
-  roll, girth, tip: { along, side: 0, front: -0.05 }, nail: NAIL,
+  roll, girth, tip: { along, side: 0, front: -0.05 }, nail: NAIL, ring: 2,
 });
 
 /**
@@ -30,6 +30,7 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
     roll: 74.2,
     tip: { along: 0.866, side: 0, front: -0.1652 },
     nail: { from: 0.45, to: 0.875, breadth: 0.7 },
+    ring: 3,
     skin: {
       stations: [
         { place: 0, girth: { handCircumference: 0.683 }, ratio: 1.006, square: 0, side: -0.365, front: -0.651 },

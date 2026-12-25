@@ -229,6 +229,11 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           indexFingerLength: { type: "measure", sign: "positive", optional: true },
           ringFingerLength: { type: "measure", sign: "positive", optional: true },
           littleFingerLength: { type: "measure", sign: "positive", optional: true },
+          thumbGirth: { type: "measure", sign: "positive", optional: true },
+          indexFingerGirth: { type: "measure", sign: "positive", optional: true },
+          middleFingerGirth: { type: "measure", sign: "positive", optional: true },
+          ringFingerGirth: { type: "measure", sign: "positive", optional: true },
+          littleFingerGirth: { type: "measure", sign: "positive", optional: true },
         }), optional: true,
       },
       feet: {

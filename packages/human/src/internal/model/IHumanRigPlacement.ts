@@ -1,6 +1,8 @@
 import type {
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanFingerGirths,
   IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanPair,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanCanonicalBind } from "../../skeleton/rig/AutoMovieHumanCanonicalBind";
@@ -21,6 +23,9 @@ export interface IHumanRigPlacement {
     IAutoMovieHumanHeadIdentity,
     "length" | "cephalicIndex" | "circumference"
   >;
+
+  /** The girths that were taken of single fingers. */
+  readonly fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths>;
 
   /** The joints and the planes of the feet, placed from every measure that bears on them. */
   readonly anatomy: AutoMovieHumanCanonicalBind.IOutput;

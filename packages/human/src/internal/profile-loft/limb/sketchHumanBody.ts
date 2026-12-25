@@ -1,8 +1,11 @@
 import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanFingerGirths, IAutoMovieHumanPair,
+} from "@automovie/interface";
 
 import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { matchHumanSides } from "../matchHumanSides";
 import { nameHumanRightParts } from "../nameHumanRightParts";
 import { noteHumanGirths } from "../noteHumanGirths";
 import { readHumanJoint } from "../readHumanJoint";
@@ -73,23 +76,25 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
  * which the other one is bare, so they cross at a small angle and no groove shows.
  *
  * Every limb is drawn as a left one. Where the joints of the right side are no
- * reflections of the left ones, its limbs are drawn once more in the mirror, and
+ * reflections of the left ones, or its fingers have other girths, its limbs are drawn once more in the mirror, and
  * each half of the trunk follows the thigh of its own side.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward. `leftShoulder` is the clavicle's joint with the breastbone.
  * @param head The head on the person.
  * @param notes Takes what the body does not reach.
+ * @param fingers The girths that were taken of single fingers.
  * @returns All parts by name, with a right limb that differs as `<name>.right`. The root of the head lies on the trunk's skin.
  */
 export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures,
     HumanLimbTape | "highHipCircumference" | "hipBreadth" | "buttockDepth" | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleHeight" | "stature">,
-  head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [],
+  head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
 ): Readonly<Record<string, IHumanSkinSketch>> {
   const at = (names: readonly string[], own: typeof joints = joints): AutoMovieVector3Tuple[] => names.map((name) => readHumanJoint(own, name));
   const [hips, neckRoot, atlas]: AutoMovieVector3Tuple[] = at(["hips", "neck", "atlas"]);
   const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips!, neckRoot!), placeHumanNeckMiddle(neckRoot!, atlas!)];
-  const mirror: typeof joints | null = reflectHumanJoints(joints);
+  // Joints that match their reflection serve both sides.
+  const mirror: typeof joints | null = reflectHumanJoints(joints) ?? (matchHumanSides(fingers.left, fingers.right) ? null : joints);
   /** Each side with the notes on its limbs. */
   const sides: readonly { readonly own: typeof joints; readonly told: IAutoMovieConstructionDiagnostic[] }[] =
     [joints, ...(mirror ? [mirror] : [])].map((own) => ({ own, told: [] }));
@@ -132,7 +137,7 @@ export function sketchHumanBody(
   const limbs: readonly Readonly<Record<string, IHumanSkinSketch>>[] = sides.map(({ own, told }, side) => {
     const [, leg]: IHip = laid[side]!;
     const arm: IHumanLimbTube = arms[side]!;
-    const { palm, digits } = sketchHumanHand(own, body, told);
+    const { palm, digits } = sketchHumanHand(own, body, told, side ? fingers.right : fingers.left);
     const ankle: IHumanLimbTube = { ...leg, reach: HUMAN_ANKLE_REACH, girdle: body.ankleCircumference / (2 * Math.PI) };
     const { sole, parts } = sketchHumanFoot(own, body, ankle, told);
     notes.push(...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)));

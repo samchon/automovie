@@ -1,6 +1,7 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieFigureBone,
+  IAutoMovieHumanFingerGirths,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -11,7 +12,7 @@ import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 
 /** Native bind points and drawing dimensions in forward/up/left metres. */
 export function humanCanonicalBodyDimensions(
-  { measures, head, anatomy }: IHumanRigPlacement,
+  { measures, head, fingers, anatomy }: IHumanRigPlacement,
   scale: number,
 ): IBind[] {
   function girth(millimetres: number): number {
@@ -19,7 +20,9 @@ export function humanCanonicalBodyDimensions(
   }
   const headRadius: number = girth(head.circumference);
   const wristRadius = girth(measures.wristCircumference);
-  const digits = humanCanonicalBodyDigitRadii(measures.sex, measures.handCircumference);
+  const digitsOf = (girths: IAutoMovieHumanFingerGirths): Readonly<Record<string, number>> =>
+    humanCanonicalBodyDigitRadii(measures.sex, measures.handCircumference, girths);
+  const digits = { left: digitsOf(fingers.left), right: digitsOf(fingers.right) };
   const sections: Record<string, IAutoMovieFigureBone.ISection> = {
     head: {
       breadth: head.length * head.cephalicIndex / 1e5,
@@ -72,7 +75,7 @@ export function humanCanonicalBodyDimensions(
     if (toe !== null)
       return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! *
         scale;
-    return digits[part]!;
+    return digits[bone.startsWith("right") ? "right" : "left"][part]!;
   }
   return anatomy.bones.map(
     (b): IBind => ({

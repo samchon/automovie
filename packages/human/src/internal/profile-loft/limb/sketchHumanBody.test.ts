@@ -98,6 +98,19 @@ test("a right limb of its own is drawn from its own joints", (): void => {
   assert.deepEqual(own!.trunk, same!.trunk);
 });
 
+test("a ring finger with a girth of its own is drawn on its own hand alone", (): void => {
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F1_PARAMETERS);
+  const [even, uneven, both]: Readonly<Record<string, ISketch>>[] = [
+    { left: {}, right: {} }, { left: {}, right: { ringFingerGirth: 62 } }, { left: { ringFingerGirth: 62 }, right: { ringFingerGirth: 62 } },
+  ].map((fingers) => sketchHumanBody(JOINTS, body, HEAD, [], fingers));
+  assert.deepEqual(uneven!.ring, even!.ring);
+  assert.deepEqual(uneven!["index.right"], even!.index);
+  assert.notDeepEqual(uneven!["ring.right"], even!.ring);
+  // Equal hands need one drawing.
+  assert.ok(Object.keys(both!).every((name) => !name.endsWith(".right")));
+  assert.deepEqual(both!.ring, uneven!["ring.right"]);
+});
+
 test("a missing joint is refused", (): void => {
   for (const name of ["leftLowerArm", "leftRingDistal", "leftToe4Proximal"]) {
     const { [name]: _, ...rest } = JOINTS;

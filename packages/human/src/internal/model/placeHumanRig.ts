@@ -5,6 +5,7 @@ import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyA
 import type { IHumanBodyDefinition } from "../body-anatomy/body-anatomy/IHumanBodyDefinition";
 import { humanBodySourcesCreate } from "../body-anatomy/body-sources/humanBodySourcesCreate";
 import { humanCanonicalBindFromSources } from "../canonical-body/canonical-bind/humanCanonicalBindFromSources";
+import { readHumanFingerGirths } from "../digit/readHumanFingerGirths";
 import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { humanFinding } from "./humanFinding";
 
@@ -57,6 +58,7 @@ export function placeHumanRig(
       value: {
         measures: definition.measures,
         head: { length, cephalicIndex, circumference },
+        fingers: readHumanFingerGirths(extremities),
         anatomy: humanCanonicalBindFromSources(sources),
       },
     };

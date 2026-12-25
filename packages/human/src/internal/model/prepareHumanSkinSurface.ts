@@ -11,6 +11,7 @@ import type {
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanBoneEnds } from "../body-correctives/humanBoneEnds";
+import { readHumanFingerGirths } from "../digit/readHumanFingerGirths";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
@@ -65,6 +66,7 @@ export function prepareHumanSkinSurface(
       joints,
       measures,
       head,
+      readHumanFingerGirths(input.parameters.extremities),
     );
     // The lining of the mouth fits the person's own teeth and tongue.
     const mouth: IAutoMovieConstructionDiagnostic[] = [];
