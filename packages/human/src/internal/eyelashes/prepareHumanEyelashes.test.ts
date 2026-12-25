@@ -228,6 +228,7 @@ test("each lid carries its own lashes on its skin, which curl away from the fiss
       const away: number = row.row === "upper" ? 1 : -1;
       assert.equal(row.roots.length, Math.round(1000 * row.span * HUMAN_LASH_LAW[row.row].perMm));
       const leans: number[] = [];
+      let unconstrainedShafts: number = 0;
       row.roots.forEach((root: IHumanLashRoot, order: number): void => {
         assert.equal(root.order, order);
         const way: AutoMovieVector3Tuple[] = shaft(set, shafts, lash++);
@@ -239,22 +240,35 @@ test("each lid carries its own lashes on its skin, which curl away from the fiss
           assert.ok(nclose(on![k]!, corners.reduce((sum: number, corner: AutoMovieVector3Tuple, c: number): number =>
             sum + root.weights[c]! * corner[k]!, 0), 1e-15));
         assert.ok(away * on![1] > 0, `${set.side} ${row.row} ${order}`);
-        // Every piece goes out from the ball, and where the lid does not look aside the angle
-        // from straight ahead grows evenly along the shaft.
-        const shares: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number =>
-          p.reduce((sum: number, value: number, axis: number): number =>
-            sum + (value - way[k]![axis]!) * (on![axis]! - row.eye[axis]!), 0) / distance(p, way[k]!) / distance(on!, row.eye));
-        assert.ok(shares.every((share: number): boolean => share > 0.6), `${set.side} ${row.row} ${order}`);
+        // Every piece goes out from the ball at or above the clearance cone (0.62) with exact
+        // segment length. Unconstrained segments grow evenly in rise angle; constrained ones lie
+        // directly on the clearance cone.
+        const segLen: number = root.length / set.segments;
+        const shares: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number => {
+          const len: number = distance(p, way[k]!);
+          assert.ok(nclose(len, segLen, 1e-9), `${set.side} ${row.row} ${order} seg ${k}`);
+          return p.reduce((sum: number, value: number, axis: number): number =>
+            sum + (value - way[k]![axis]!) * (on![axis]! - row.eye[axis]!), 0) / len / distance(on!, row.eye);
+        });
+        assert.ok(shares.every((share: number): boolean => share >= 0.62 - 1e-9), `${set.side} ${row.row} ${order}`);
         const rises: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number =>
           Math.atan2(away * (p[1] - way[k]![1]), p[0] - way[k]![0]));
-        const step: number = rises[1]! - rises[0]!;
-        if (shares.every((share: number): boolean => share > 0.65)) {
-          assert.ok(step > 0);
-          for (let k: number = 2; k < rises.length; ++k)
-            assert.ok(nclose(rises[k]! - rises[k - 1]!, step, 1e-9), `${set.side} ${row.row} ${order}`);
+        const free: boolean[] = shares.map((share: number): boolean => share > 0.62 + 1e-6);
+        for (let k: number = 0; k < shares.length; ++k)
+          if (!free[k])
+            assert.ok(nclose(shares[k]!, 0.62, 1e-9), `${set.side} ${row.row} ${order} cone ${k}: ${shares[k]}`);
+        let expectedStep: number | undefined;
+        for (let k: number = 1; k < rises.length; ++k) {
+          if (!free[k] || !free[k - 1]) continue;
+          const diff: number = rises[k]! - rises[k - 1]!;
+          assert.ok(diff > 0, `${set.side} ${row.row} ${order} rise ${k}: ${diff}`);
+          if (expectedStep === undefined) expectedStep = diff;
+          else assert.ok(nclose(diff, expectedStep, 1e-9), `${set.side} ${row.row} ${order} uniform ${k}`);
         }
+        if (free.every(Boolean)) ++unconstrainedShafts;
         leans.push(lateral * (way.at(-1)![2] - on![2]) / root.length);
       });
+      assert.ok(unconstrainedShafts > 0, `${set.side} ${row.row} has unconstrained lashes`);
       const tenth: number = Math.floor(leans.length / 10);
       assert.ok(leans.slice(0, tenth).every((lean: number): boolean => lean < 0));
       assert.ok(leans.slice(-tenth).every((lean: number): boolean => lean > 0));

@@ -379,3 +379,122 @@ test("the same generator grows a mane on a non-human neck shell", (): void => {
   }
   assert.ok(fallingToSide > maneCount * 0.8, `expected mane to fall to one side, got ${fallingToSide}/${maneCount}`);
 });
+
+test("spherical lock grid matches full-scan lock placement and tie ordering on cell boundaries", (): void => {
+  // Place follicles on exact 1/8 grid boundaries and symmetric equidistant rings around (0, 1, 0)
+  // so multiple locks tie at equal distance and sit on exact `hypot` separation thresholds.
+  const step: number = 0.125;
+  const diag: number = Math.SQRT2 * step;
+  const dirs: readonly AutoMovieVector3Tuple[] = [
+    // Four equidistant cardinal locks at distance sqrt(2 - 2*sqrt(1 - step^2)) from pole (0, 1, 0)
+    [step, Math.sqrt(1 - step * step), 0],
+    [-step, Math.sqrt(1 - step * step), 0],
+    [0, Math.sqrt(1 - step * step), step],
+    [0, Math.sqrt(1 - step * step), -step],
+    // Four equidistant diagonal locks sitting on exact cell corners (+/-1/8, y, +/-1/8)
+    [step, Math.sqrt(1 - 2 * step * step), step],
+    [-step, Math.sqrt(1 - 2 * step * step), step],
+    [step, Math.sqrt(1 - 2 * step * step), -step],
+    [-step, Math.sqrt(1 - 2 * step * step), -step],
+    // Boundary probe at exact chord `diag` from lock 0 along x/z
+    [step, Math.sqrt(1 - 2 * step * step), 0],
+    // Pole follicle equidistant from all 4 cardinal locks (must pick lowest index 0 on ties)
+    [0, 1, 0],
+  ];
+  const count: number = dirs.length;
+  const positions: Float64Array = new Float64Array(3 * count);
+  const normals: Float64Array = new Float64Array(3 * count);
+  dirs.forEach((d: AutoMovieVector3Tuple, i: number): void => {
+    const len: number = Math.hypot(d[0], d[1], d[2]);
+    const ux: number = d[0] / len;
+    const uy: number = d[1] / len;
+    const uz: number = d[2] / len;
+    normals.set([ux, uy, uz], 3 * i);
+    positions.set([CENTRE[0] + RADIUS * ux, CENTRE[1] + RADIUS * uy, CENTRE[2] + RADIUS * uz], 3 * i);
+  });
+  const roots: IHumanPickedHairRoots = {
+    count,
+    positions,
+    normals,
+    edges: new Float64Array(count).fill(0.02),
+    keys: Uint32Array.from({ length: count }, (_: unknown, i: number): number => Math.imul(i + 1, 0x9e3779b1)),
+    stands: new Float64Array(count).fill(1),
+  };
+  // Set width so `apart = width / RADIUS` equals exact `diag` (testing exact hypot boundary).
+  const widthMm: number = diag * RADIUS * 1000;
+  const design: IAutoMovieHumanHairDesign = {
+    parts: [],
+    ties: [],
+    hem: null,
+    loose: 0,
+    locks: [
+      {
+        name: "crown",
+        side: "one",
+        row: false,
+        root: { bearing: 0, elevation: 90 },
+        path: [{ bearing: 0, elevation: 20, off: 5 }],
+        length: 1,
+        rise: 20,
+        hold: 0.1,
+        turn: 0,
+        width: widthMm,
+        gather: 0.5,
+        stagger: 0,
+        weight: 1,
+        tie: null,
+        rope: null,
+      },
+    ],
+  };
+  const length: number = 0.12;
+  const pts: number = countHumanHairDesignPoints(design, length, null);
+  const strands: IHumanHairStrands = growHumanHairDesign(
+    design, { centre: CENTRE, height: RADIUS }, shell, body, roots, pts, length, null,
+  );
+  // Reference full-scan lock placement using exact Math.hypot < apart.
+  const unitDirs: AutoMovieVector3Tuple[] = dirs.map((d: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+    const len: number = Math.hypot(d[0], d[1], d[2]);
+    return [d[0] / len, d[1] / len, d[2] / len];
+  });
+  const apart: number = (widthMm / 1000) / RADIUS;
+  const placed: AutoMovieVector3Tuple[] = [];
+  for (let i: number = 0; i < count; ++i) {
+    const at: AutoMovieVector3Tuple = unitDirs[i]!;
+    if (placed.some((p: AutoMovieVector3Tuple): boolean =>
+      Math.hypot(at[0] - p[0], at[1] - p[1], at[2] - p[2]) < apart)) continue;
+    placed.push(at);
+  }
+  // Every follicle's nearest lock index `of[i]` must match exact lexicographic (hypot, index) full scan.
+  for (let i: number = 0; i < count; ++i) {
+    const at: AutoMovieVector3Tuple = unitDirs[i]!;
+    let bestIndex: number = 0;
+    let bestDist: number = Infinity;
+    for (let l: number = 0; l < placed.length; ++l) {
+      const p: AutoMovieVector3Tuple = placed[l]!;
+      const d: number = Math.hypot(at[0] - p[0], at[1] - p[1], at[2] - p[2]);
+      if (d < bestDist || (d === bestDist && l < bestIndex)) {
+        bestDist = d;
+        bestIndex = l;
+      }
+    }
+    assert.equal(strands.locks!.of[i], bestIndex, `follicle ${i} lock mismatch`);
+  }
+  // Incremental `prior` continuation must be bit-identical to full growth.
+  const firstHalf: IHumanPickedHairRoots = {
+    count: count - 2,
+    positions: positions.subarray(0, 3 * (count - 2)),
+    normals: normals.subarray(0, 3 * (count - 2)),
+    edges: roots.edges.subarray(0, count - 2),
+    keys: roots.keys.subarray(0, count - 2),
+    stands: roots.stands.subarray(0, count - 2),
+  };
+  const partial: IHumanHairStrands = growHumanHairDesign(
+    design, { centre: CENTRE, height: RADIUS }, shell, body, firstHalf, pts, length, null,
+  );
+  const resumed: IHumanHairStrands = growHumanHairDesign(
+    design, { centre: CENTRE, height: RADIUS }, shell, body, roots, pts, length, null, undefined, partial,
+  );
+  assert.deepEqual(resumed.positions, strands.positions);
+  assert.deepEqual(resumed.locks!.of, strands.locks!.of);
+});

@@ -142,6 +142,37 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
       positions: Float32Array.from(positions, (v: number): number => 2 * v),
       normals: null,
     };
-    assert.equal(measureHumanFaceCompression(positions, indices, [driven, huge]).active, false);
+    const ignored: IHumanFaceCompression = measureHumanFaceCompression(positions, indices, [driven, huge]);
+    assert.equal(ignored.active, false);
+    assert.equal(ignored.hasExpressions, false);
+
+    // Direct targets that only translate or stretch mark hasExpressions=true with zero strain
+    // so callers never fall back to fixed anatomical wrinkle zones.
+    const translate: IAutoMovieMeshMorphTarget = {
+      name: "shiftOnly",
+      positions: Float32Array.from({ length: positions.length }, (_: unknown, i: number): number => i % 3 === 0 ? 0.005 : 0),
+      normals: null,
+    };
+    const stretch: IAutoMovieMeshMorphTarget = makeCompressionTarget(positions, 0, -0.12);
+    const nonCompressing: IHumanFaceCompression = measureHumanFaceCompression(positions, indices, [translate, stretch]);
+    assert.equal(nonCompressing.hasExpressions, true);
+    assert.equal(nonCompressing.active, false);
+    assert.ok(nonCompressing.strain.every((s: number): boolean => s === 0));
+  });
+
+  test("is strictly sign-invariant when the principal compression axis flips sign", (): void => {
+    const normal: readonly number[] = [0, 0, 1];
+    const samples: readonly (readonly [readonly number[], readonly number[]])[] = [
+      [[0.012, -0.007, 0.003], [1, 0, 0]],
+      [[-0.021, 0.014, 0.005], [0.6, 0.8, 0]],
+      [[0.003, 0.019, -0.002], [0.3, -0.95, 0.08]],
+    ];
+    for (const [pt, axis] of samples) {
+      const pos: number = evaluateHumanCompressionWrinkles(pt, normal, 0.85, axis, 0.9, 1337);
+      const neg: number = evaluateHumanCompressionWrinkles(
+        pt, normal, 0.85, [-axis[0]!, -axis[1]!, -axis[2]!], 0.9, 1337,
+      );
+      assert.equal(pos, neg);
+    }
   });
 });

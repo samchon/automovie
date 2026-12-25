@@ -681,7 +681,7 @@ function drawSkin(
   ) => number) | null = null;
   if (face !== null) {
     const poreScale: number = texel > PORE ? 0 : grown;
-    const height: ReturnType<typeof prepareHumanSkinRelief> | null = compression.active
+    const height: ReturnType<typeof prepareHumanSkinRelief> | null = compression.hasExpressions
       ? null
       : prepareHumanSkinRelief(face, finish.wrinkles, seed, poreScale);
     const micro: IHumanMicroRelief = prepareHumanMicroRelief(texel, seed);

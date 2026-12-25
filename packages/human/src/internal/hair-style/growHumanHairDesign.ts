@@ -124,7 +124,6 @@ export function growHumanHairDesign(
     const lead: IHumanHairLead = blendHumanHairGuides(guides, at, sides, chanceOf(i));
     if (lead.row) continue;
     const apart: number = lead.width / Math.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
-    const apartSq: number = apart * apart;
     const span: number = Math.ceil(apart / LOCK_CELL);
     const cx: number = cellCoord(at[0]!);
     const cy: number = cellCoord(at[1]!);
@@ -137,10 +136,7 @@ export function growHumanHairDesign(
           for (let b: number = 0; b < bucket.length; ++b) {
             const lock: ILock = locks[bucket[b]!]!;
             if (!meets(lock, sides, lead)) continue;
-            const d0: number = at[0]! - lock.lead.root[0]!;
-            const d1: number = at[1]! - lock.lead.root[1]!;
-            const d2: number = at[2]! - lock.lead.root[2]!;
-            if (d0 * d0 + d1 * d1 + d2 * d2 < apartSq) {
+            if (Math.hypot(at[0]! - lock.lead.root[0]!, at[1]! - lock.lead.root[1]!, at[2]! - lock.lead.root[2]!) < apart) {
               close = true;
               break;
             }
@@ -238,6 +234,7 @@ export function growHumanHairDesign(
     const lead: IHumanHairLead = blendHumanHairGuides(guides, at, side, chanceOf(i));
     const near: { readonly lock: ILock; readonly index: number; readonly distance: number; readonly along: number }[] = [];
     let least: number = Infinity;
+    let leastIndex: number = Infinity;
     if (lead.row) {
       const rowIndex: number | undefined = rowLocks.get(lead);
       if (rowIndex !== undefined) {
@@ -274,11 +271,12 @@ export function growHumanHairDesign(
                 const d1: number = at[1]! - lock.lead.root[1]!;
                 const d2: number = at[2]! - lock.lead.root[2]!;
                 const distance: number = Math.hypot(d0, d1, d2);
-                if (near.length === 4 && distance >= least) continue;
+                if (near.length === 4 && (distance > least || (distance === least && index >= leastIndex))) continue;
                 near.push({ lock, index, distance, along: 0 });
                 near.sort((a, b): number => a.distance - b.distance || a.index - b.index);
                 if (near.length > 4) near.length = 4;
                 least = near[near.length - 1]!.distance;
+                leastIndex = near[near.length - 1]!.index;
               }
             }
           }
@@ -291,7 +289,7 @@ export function growHumanHairDesign(
           if (cy + r < LOCK_GRID - 1) nextBound = Math.min(nextBound, (-1 + (cy + r + 1) * LOCK_CELL) - at[1]!);
           if (cz - r > 0) nextBound = Math.min(nextBound, at[2]! - (-1 + (cz - r) * LOCK_CELL));
           if (cz + r < LOCK_GRID - 1) nextBound = Math.min(nextBound, (-1 + (cz + r + 1) * LOCK_CELL) - at[2]!);
-          if (least <= nextBound) break;
+          if (least < nextBound) break;
         }
       }
     }
@@ -411,8 +409,8 @@ export function growHumanHairDesign(
         }
         // Slow bends of the lock and of the hair, and hair over hair.
         const swing: number = (tail === null ? 1 : 0.35) * Math.min(1, whole / 0.12) * t * (
-          SWING * lock.swing * Math.sin(2 * Math.PI * 1.4 * t + lock.phase) +
-          (loose ? 0.0018 : 0.0014) * Math.sin(5.5 * t + spin)
+          SWING * lock.swing * AutoMovieGeometryMath.sin(2 * Math.PI * 1.4 * t + lock.phase) +
+          (loose ? 0.0018 : 0.0014) * AutoMovieGeometryMath.sin(5.5 * t + spin)
         );
         const out: number = Math.hypot(place[0]!, place[2]!) || 1;
         const distance: number = Math.hypot(place[0]!, place[1]!, place[2]!) || 1;

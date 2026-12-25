@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /**
  * Evaluate compression-driven skin wrinkle height at a surface point, metres.
@@ -44,26 +44,27 @@ export function evaluateHumanCompressionWrinkles(
   dy /= dNorm;
   dz /= dNorm;
 
-  // Tangent running along the crease ridge (perpendicular to compression and normal).
-  const tx: number = ny * dz - nz * dy;
-  const ty: number = nz * dx - nx * dz;
-  const tz: number = nx * dy - ny * dx;
-
   const px: number = point[0]!;
   const py: number = point[1]!;
   const pz: number = point[2]!;
-  const u: number = px * dx + py * dy + pz * dz;
-  const v: number = px * tx + py * ty + pz * tz;
 
-  // Gentle organic wander along the crease and natural breaks along its length.
-  const shift: number = hashScalar(seed) * WAVELENGTH;
-  const warp: number = WARP * (valueNoise3(px * 65, py * 65, pz * 65, seed ^ 0x2c1b3c6d) - 0.5);
-  const alongFade: number = 0.55 + 0.45 * valueNoise2(u * 120, v * 35, seed ^ 0x51a7d3e9);
+  // Apply 3D position-space seed offsets and organic spatial warp before projecting onto `d`
+  // so flipping the undirected principal axis (`axis -> -axis`) negates `u` cleanly and keeps
+  // the even crease profile bit-for-bit sign-invariant across shared mesh edges.
+  const s1x: number = hashScalar(seed) * WAVELENGTH;
+  const s1y: number = hashScalar(seed ^ 0x1b873593) * WAVELENGTH;
+  const s1z: number = hashScalar(seed ^ 0x85ebca6b) * WAVELENGTH;
+  const wx: number = WARP * (valueNoise3(px * 65, py * 65, pz * 65, seed ^ 0x2c1b3c6d) - 0.5);
+  const wy: number = WARP * (valueNoise3(px * 65 + 11.3, py * 65, pz * 65, seed ^ 0x2c1b3c6d) - 0.5);
+  const wz: number = WARP * (valueNoise3(px * 65, py * 65 + 17.7, pz * 65, seed ^ 0x2c1b3c6d) - 0.5);
+  const u1: number = (px + s1x + wx) * dx + (py + s1y + wy) * dy + (pz + s1z + wz) * dz;
+  const u2: number = (px + 0.5 * s1x - 0.6 * wx) * dx + (py + 0.5 * s1y - 0.6 * wy) * dy + (pz + 0.5 * s1z - 0.6 * wz) * dz;
+  const alongFade: number = 0.55 + 0.45 * valueNoise3(px * 45, py * 45, pz * 45, seed ^ 0x51a7d3e9);
 
   // Primary buckle creases at WAVELENGTH spacing plus finer secondary folds at half wavelength.
-  const primary: number = creaseProfile(u + shift + warp, WAVELENGTH, VALLEY_WIDTH);
+  const primary: number = creaseProfile(u1, WAVELENGTH, VALLEY_WIDTH);
   const secondary: number = 0.28 * creaseProfile(
-    u + 0.5 * shift - 0.6 * warp,
+    u2,
     0.55 * WAVELENGTH,
     0.6 * VALLEY_WIDTH,
   );
@@ -72,26 +73,13 @@ export function evaluateHumanCompressionWrinkles(
   return depth * envelope * (primary + secondary);
 }
 
-/** Narrow Gaussian valley between softer raised shoulders. */
+/** Narrow Gaussian valley between softer raised shoulders, strictly even in `coord`. */
 function creaseProfile(coord: number, wavelength: number, width: number): number {
-  const phase: number = coord / wavelength;
+  const phase: number = Math.abs(coord) / wavelength;
   const dist: number = (phase - Math.round(phase)) * wavelength;
   const u: number = dist / width;
   const us: number = dist / (SHOULDER_SCALE * width);
-  return SHOULDER_ROLL * Math.exp(-us * us) - Math.exp(-u * u);
-}
-
-/** Deterministic 2D value noise in [0, 1]. */
-function valueNoise2(x: number, y: number, seed: number): number {
-  const ix: number = Math.floor(x);
-  const iy: number = Math.floor(y);
-  const fx: number = U.smoothstep(x - ix);
-  const fy: number = U.smoothstep(y - iy);
-  const a: number = hashInt(ix, iy, 0, seed);
-  const b: number = hashInt(ix + 1, iy, 0, seed);
-  const c: number = hashInt(ix, iy + 1, 0, seed);
-  const d: number = hashInt(ix + 1, iy + 1, 0, seed);
-  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+  return SHOULDER_ROLL * AutoMovieGeometryMath.exp(-us * us) - AutoMovieGeometryMath.exp(-u * u);
 }
 
 /** Deterministic 3D value noise in [0, 1]. */

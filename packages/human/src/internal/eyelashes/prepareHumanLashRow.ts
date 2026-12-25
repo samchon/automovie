@@ -42,7 +42,7 @@ export function prepareHumanLashRow(
   law: IHumanLashLaw,
   seed: number,
 ): IHumanLashRow | null {
-  const { clamp, pow }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
+  const { clamp, pow, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   const { positions }: typeof surface = surface;
   const { ranks, perMm, active, length, diameter, angle, angleSpread, curl }: IHumanLashLaw.IRow = law[row];
   const lateral: number = side === "right" ? 1 : -1;
@@ -105,7 +105,7 @@ export function prepareHumanLashRow(
       0.1 * normal() +
       0.105 * Math.sin(51 * s);
     const lean: number = angle + angleSpread * normal();
-    const turn: number = Math.max(0.05, curl * (0.55 + 0.45 * Math.sin(Math.PI * s)) + 0.17 * normal());
+    const turn: number = Math.max(0.05, curl * (0.55 + 0.45 * sin(Math.PI * s)) + 0.17 * normal());
     const thick: number = clamp(
       diameter + 0.000011 * normal(),
       0.000035,

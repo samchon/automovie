@@ -228,18 +228,21 @@ export function prepareHumanHairMount(
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      mesh?.removeFromParent();
-      strands?.dispose();
-      mesh = undefined;
       const failures: unknown[] = [];
-      try { undress(); } catch (error) { failures.push(error); }
-      for (const cut of [shown, staged]) {
-        try { release(cut); } catch (error) { failures.push(error); }
+      try {
+        mesh?.removeFromParent();
+        try { strands?.dispose(); } catch (error) { failures.push(error); }
+        mesh = undefined;
+        try { undress(); } catch (error) { failures.push(error); }
+        for (const cut of [shown, staged]) {
+          try { release(cut); } catch (error) { failures.push(error); }
+        }
+        try { materials.dispose(); } catch (error) { failures.push(error); }
+      } finally {
+        shown = null;
+        staged = null;
+        surface = null;
       }
-      shown = null;
-      staged = null;
-      surface = null;
-      try { materials.dispose(); } catch (error) { failures.push(error); }
       if (failures.length !== 0)
         throw new AggregateError(failures, "Scalp resource disposal failed.");
     },

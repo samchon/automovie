@@ -30,7 +30,7 @@ export function measureHumanFaceCompression(
   const strain: Float32Array = new Float32Array(vertexCount);
   const axis: Float32Array = new Float32Array(3 * vertexCount);
   if (targets === undefined || targets.length === 0 || indices.length === 0)
-    return { strain, axis, active: false };
+    return { strain, axis, active: false, hasExpressions: false };
 
   const triangleCount: number = indices.length / 3;
   const disp: Float64Array = new Float64Array(3 * vertexCount);
@@ -58,6 +58,7 @@ export function measureHumanFaceCompression(
   const movedVerts: number[] = [];
   let stamp: number = 0;
   let anyActive: boolean = false;
+  let hasExpressions: boolean = false;
 
   for (let ti: number = 0; ti < targets.length; ++ti) {
     const target: IAutoMovieMeshMorphTarget = targets[ti]!;
@@ -79,6 +80,7 @@ export function measureHumanFaceCompression(
     }
     if (maxDispSq < MIN_DISPLACEMENT * MIN_DISPLACEMENT || maxDispSq > MAX_DISPLACEMENT * MAX_DISPLACEMENT)
       continue;
+    hasExpressions = true;
 
     ++stamp;
     movedVerts.length = 0;
@@ -222,7 +224,7 @@ export function measureHumanFaceCompression(
     }
   }
 
-  if (!anyActive) return { strain, axis, active: false };
+  if (!anyActive) return { strain, axis, active: false, hasExpressions };
 
   // Normalize vertex compression axes and apply one gentle neighbour smooth to strain.
   for (let v: number = 0; v < vertexCount; ++v) {
@@ -265,7 +267,7 @@ export function measureHumanFaceCompression(
     const deg: number = neighborCount[v]!;
     strain[v] = deg > 0 ? 0.65 * own + 0.35 * (neighborSum[v]! / deg) : own;
   }
-  return { strain, axis, active: true };
+  return { strain, axis, active: true, hasExpressions };
 }
 
 /** Physiological compressive strain onset below which skin stays smooth (2 percent shortening). */
