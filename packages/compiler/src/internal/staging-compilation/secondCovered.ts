@@ -19,9 +19,9 @@ export function secondCovered(
   const whole: number = last.metres + wayIn(last, last.end);
   const goal: number = metresAt(covered, from) + metres;
   if (goal > whole + near) return null;
-  const step: ICoveredWay.IStep = covered.find(
+  const step: ICoveredWay.IStep = (covered.find(
     (one) => goal <= one.metres + wayIn(one, one.end),
-  ) ?? covered.find((one) => whole <= one.metres + wayIn(one, one.end))!;
+  ) ?? covered.find((one) => whole <= one.metres + wayIn(one, one.end)))!;
   const { start, end, speeds: [first, then] } = step;
   // The root of an even change of speed, in the form that divides by no small difference.
   const left: number = Math.max(0, Math.min(goal, whole) - step.metres);
