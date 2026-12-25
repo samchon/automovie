@@ -7,6 +7,7 @@ import { RANKED_LIMITS } from "./RANKED_LIMITS";
 import { leastDistance } from "./leastDistance";
 import { loadStructuredRanks } from "./loadStructuredRanks";
 import { measurePressures } from "./measurePressures";
+import { partitionRankComponents } from "./partitionRankComponents";
 import { serveRank } from "./serveRank";
 import { settleRows } from "./settleRows";
 
@@ -38,154 +39,20 @@ export function solveStructuredRanks(
   for (let c: number = 0; c < size; ++c)
     invSqrtWeights[c] = 1 / Math.sqrt(weights[c]!);
 
-  // Union-find over unknowns + global per-rank norms + per-row first/last non-zero column.
-  const parent: Int32Array = new Int32Array(size);
-  for (let c: number = 0; c < size; ++c) parent[c] = c;
-  const find = (x: number): number => {
-    let root: number = x;
-    while (parent[root] !== root) root = parent[root]!;
-    let cur: number = x;
-    while (parent[cur] !== root) {
-      const next: number = parent[cur]!;
-      parent[cur] = root;
-      cur = next;
-    }
-    return root;
-  };
-  let unionCount: number = 0;
-  const unionCols = (a: number, b: number): void => {
-    const ra: number = find(a);
-    const rb: number = find(b);
-    if (ra !== rb) {
-      parent[rb] = ra;
-      ++unionCount;
-    }
-  };
-
-  const origFirst: Int32Array = new Int32Array(totalRowCount);
-  const origLast: Int32Array = new Int32Array(totalRowCount);
-  const rankScales: Float64Array = new Float64Array(rankCount);
-  const lineScratch: Float64Array = new Float64Array(size);
-  const lineTouched: number[] = [];
-
-  for (let rank: number = 0; rank < rankCount; ++rank) {
-    const spec: IStructuredRank = ranks[rank]!;
-    const start: number = ends[rank]!;
-    let maxNorm: number = 0;
-
-    if (spec.kind === "room") {
-      for (let u: number = 0; u < size; ++u) {
-        const gRow: number = start + u;
-        origFirst[gRow] = u;
-        origLast[gRow] = u;
-        const val: number = invSqrtWeights[u]!;
-        if (val > maxNorm) maxNorm = val;
-      }
-      for (let l: number = 0; l < spec.lines.length; ++l) {
-        const gRow: number = start + size + l;
-        const terms = spec.lines[l]!;
-        lineTouched.length = 0;
-        for (let t: number = 0; t < terms.length; ++t) {
-          const [u, share] = terms[t]!;
-          if (lineScratch[u] === 0) lineTouched.push(u);
-          lineScratch[u] = lineScratch[u]! + share;
-        }
-        let firstNz: number = size;
-        let lastNz: number = -1;
-        let peak: number = 0;
-        for (let t: number = 0; t < lineTouched.length; ++t) {
-          const u: number = lineTouched[t]!;
-          const raw: number = lineScratch[u]!;
-          if (raw === 0) continue;
-          if (u < firstNz) firstNz = u;
-          if (u > lastNz) lastNz = u;
-          const absVal: number = Math.abs(raw * invSqrtWeights[u]!);
-          if (absVal > peak) peak = absVal;
-        }
-        origFirst[gRow] = firstNz;
-        origLast[gRow] = lastNz;
-        if (firstNz <= lastNz && peak > 0) {
-          let sumSq: number = 0;
-          for (let t: number = 0; t < lineTouched.length; ++t) {
-            const u: number = lineTouched[t]!;
-            const raw: number = lineScratch[u]!;
-            if (raw === 0) continue;
-            if (u !== firstNz) unionCols(firstNz, u);
-            const ratio: number = (raw * invSqrtWeights[u]!) / peak;
-            sumSq += ratio * ratio;
-          }
-          const norm: number = peak * Math.sqrt(sumSq);
-          if (norm > maxNorm) maxNorm = norm;
-        }
-        for (let t: number = 0; t < lineTouched.length; ++t)
-          lineScratch[lineTouched[t]!] = 0;
-      }
-    } else {
-      const shares: Float64Array | null = spec.weights;
-      const rowCount: number = spec.lower.length;
-      for (let row: number = 0; row < rowCount; ++row) {
-        const gRow: number = start + row;
-        const share: number = shares ? Math.sqrt(shares[row]!) : 1;
-        const src: Float64Array =
-          spec.kind === "rows" ? spec.rows[row]! : spec.matrix;
-        const offset: number = spec.kind === "rows" ? 0 : size * row;
-        let firstNz: number = size;
-        let lastNz: number = -1;
-        let peak: number = 0;
-        for (let c: number = 0; c < size; ++c) {
-          const raw: number = src[offset + c]!;
-          if (raw === 0) continue;
-          if (firstNz === size) firstNz = c;
-          else unionCols(firstNz, c);
-          lastNz = c;
-          if (share !== 0) {
-            const absVal: number = Math.abs(
-              share * (raw * invSqrtWeights[c]!),
-            );
-            if (absVal > peak) peak = absVal;
-          }
-        }
-        origFirst[gRow] = firstNz;
-        origLast[gRow] = lastNz;
-        if (share !== 0 && peak > 0) {
-          let sumSq: number = 0;
-          for (let c: number = firstNz; c <= lastNz; ++c) {
-            const raw: number = src[offset + c]!;
-            if (raw === 0) continue;
-            const ratio: number =
-              (share * (raw * invSqrtWeights[c]!)) / peak;
-            sumSq += ratio * ratio;
-          }
-          const norm: number = peak * Math.sqrt(sumSq);
-          if (norm > maxNorm) maxNorm = norm;
-        }
-      }
-    }
-    rankScales[rank] = maxNorm > 0 ? 1 / maxNorm : 1;
-  }
+  const {
+    single,
+    components: compColsList,
+    colToComp,
+    colToLocal,
+    origFirst,
+    origLast,
+    rankScales,
+  } = partitionRankComponents(size, ranks, invSqrtWeights, ends);
 
   // Single coupled component: solve directly without component gather/scatter.
-  if (unionCount === size - 1)
+  if (single)
     return solveSingleComponent(props, ends, origFirst, origLast);
 
-  // Partition unknowns into independent components in strict ascending column order.
-  const rootToComp: Map<number, number> = new Map();
-  const compColsList: number[][] = [];
-  const colToComp: Int32Array = new Int32Array(size);
-  const colToLocal: Int32Array = new Int32Array(size);
-  for (let c: number = 0; c < size; ++c) {
-    const root: number = find(c);
-    let compId: number | undefined = rootToComp.get(root);
-    if (compId === undefined) {
-      compId = compColsList.length;
-      rootToComp.set(root, compId);
-      compColsList.push([]);
-    }
-    const cols: number[] = compColsList[compId]!;
-    colToComp[c] = compId;
-    colToLocal[c] = cols.length;
-    cols.push(c);
-  }
   const compCount: number = compColsList.length;
 
   // Assign every non-zero row to its unique component, preserving ascending row order per rank.
@@ -206,7 +73,7 @@ export function solveStructuredRanks(
   // Detect trivial singleton components (single unknown, only rank-0 diagonal box bound holding 0).
   const activeComps: IActiveComponent[] = [];
   for (let compId: number = 0; compId < compCount; ++compId) {
-    const cols: number[] = compColsList[compId]!;
+    const cols: readonly number[] = compColsList[compId]!;
     const byRank: number[][] = compRankRows[compId]!;
     let totalCompRows: number = 0;
     for (let r: number = 0; r < rankCount; ++r) totalCompRows += byRank[r]!.length;

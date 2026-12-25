@@ -78,14 +78,17 @@ describe("prepareBalance and factorRows block-diagonal splitting guards", (): vo
       }
 
       const count: number = blocks * blockSize;
-      // Assemble reference dense Gram matrix.
+      // Assemble reference dense Gram matrix using the same invWeight arithmetic as prepareBalance.
+      const invWeights: Float64Array = Float64Array.from(weights, (w, u) =>
+        free[u] === 1 ? 1 / w : 0,
+      );
       const denseGram: Float64Array = new Float64Array(count * count);
       for (let i: number = 0; i < count; ++i) {
         for (let j: number = 0; j <= i; ++j) {
           let sum: number = 0;
           for (let u: number = 0; u < width; ++u)
             if (free[u] === 1)
-              sum += (rows[i]![u]! * rows[j]![u]!) / weights[u]!;
+              sum += rows[j]![u]! * (rows[i]![u]! * invWeights[u]!);
           denseGram[count * i + j] = sum;
           denseGram[count * j + i] = sum;
         }

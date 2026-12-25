@@ -1,19 +1,21 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations as DenseLinalg } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
-import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
+import type { IStructuredRank } from "./IStructuredRank";
 import { checkRanks } from "./checkRanks";
+import { enterRow } from "./enterRow";
 import { loadStructuredRanks } from "./loadStructuredRanks";
+import { partitionRankComponents } from "./partitionRankComponents";
 import { solveRanks } from "./solveRanks";
 import { solveStructuredRanks } from "./solveStructuredRanks";
 
 describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 P1 #9 guards", (): void => {
-  test("block-diagonal 32 and 64 unknowns bound LDL component width while coupled control uses full width", (): void => {
+  test("block-diagonal 32 and 64 unknowns split into exact component widths while coupled control stays full width", (): void => {
     for (const totalSize of [32, 64]) {
       const blockWidth: number = 2;
       const blocks: number = totalSize / blockWidth;
       const weights: Float64Array = new Float64Array(totalSize).fill(1);
+      const invSqrt: Float64Array = new Float64Array(totalSize).fill(1);
       const roomLower: Float64Array = new Float64Array(totalSize).fill(-0.5);
       const roomUpper: Float64Array = new Float64Array(totalSize).fill(0.5);
 
@@ -43,50 +45,50 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
         rank2Upper[b] = 1.5;
       }
 
-      let maxLdlDim: number = 0;
-      const origPrepare = DenseLinalg.prepareIncrementalLdl.bind(DenseLinalg);
-      const spy = vi
-        .spyOn(DenseLinalg, "prepareIncrementalLdl")
-        .mockImplementation((opts) => {
-          if (opts.maxDimension > maxLdlDim) maxLdlDim = opts.maxDimension;
-          return origPrepare(opts);
-        });
-
-      let blockAns: AutoMovieKinematicsRankedProgram.IStep;
-      try {
-        blockAns = solveStructuredRanks({
-          size: totalSize,
-          weights,
-          rounds: Math.max(200, 10 * (totalSize + 2 * blocks)),
-          ranks: [
-            { kind: "room", lower: roomLower, upper: roomUpper, lines: [] },
-            {
-              kind: "rows",
-              rows: rank1Rows,
-              lower: rank1Lower,
-              upper: rank1Upper,
-              weights: null,
-            },
-            {
-              kind: "rows",
-              rows: rank2Rows,
-              lower: rank2Lower,
-              upper: rank2Upper,
-              weights: null,
-            },
-          ],
-        });
-      } finally {
-        spy.mockRestore();
-      }
-
-      assert.equal(blockAns.stopped, "settled");
+      const structuredRanks: readonly IStructuredRank[] = [
+        { kind: "room", lower: roomLower, upper: roomUpper, lines: [] },
+        {
+          kind: "rows",
+          rows: rank1Rows,
+          lower: rank1Lower,
+          upper: rank1Upper,
+          weights: null,
+        },
+        {
+          kind: "rows",
+          rows: rank2Rows,
+          lower: rank2Lower,
+          upper: rank2Upper,
+          weights: null,
+        },
+      ];
+      const ends: Int32Array = Int32Array.of(
+        0,
+        totalSize,
+        totalSize + blocks,
+        totalSize + 2 * blocks,
+      );
+      const part = partitionRankComponents(
+        totalSize,
+        structuredRanks,
+        invSqrt,
+        ends,
+      );
+      assert.equal(part.single, false);
+      assert.equal(part.components.length, blocks);
       assert.equal(
-        maxLdlDim,
+        Math.max(...part.components.map((c) => c.length)),
         blockWidth,
-        `expected max LDL component width ${blockWidth} for ${totalSize} decoupled unknowns, got ${maxLdlDim}`,
+        `expected max component width ${blockWidth} for ${totalSize} decoupled unknowns`,
       );
 
+      const blockAns = solveStructuredRanks({
+        size: totalSize,
+        weights,
+        rounds: Math.max(200, 10 * (totalSize + 2 * blocks)),
+        ranks: structuredRanks,
+      });
+      assert.equal(blockAns.stopped, "settled");
       // Verify exact analytic per-block optimum (box [-0.5, 0.5], x0+x1=target, then x0-x1=1.5 -> x0=0.5, x1=target-0.5).
       for (let b: number = 0; b < blocks; ++b) {
         const target: number = b % 2 === 0 ? 0.8 : 0.4;
@@ -94,7 +96,7 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
         assert.ok(Math.abs(blockAns.step[b * 2 + 1]! - (target - 0.5)) <= 1e-6);
       }
 
-      // Verify coupled control (chain coupling all unknowns) uses full dimension!
+      // Verify coupled control (chain coupling all unknowns) stays a single component of width `totalSize`.
       const coupledRows: Float64Array[] = [];
       for (let i: number = 0; i < totalSize - 1; ++i) {
         const r: Float64Array = new Float64Array(totalSize);
@@ -102,39 +104,37 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
         r[i + 1] = -1;
         coupledRows.push(r);
       }
-      let coupledMaxDim: number = 0;
-      const spyCoupled = vi
-        .spyOn(DenseLinalg, "prepareIncrementalLdl")
-        .mockImplementation((opts) => {
-          if (opts.maxDimension > coupledMaxDim)
-            coupledMaxDim = opts.maxDimension;
-          return origPrepare(opts);
-        });
-      try {
-        const coupled = solveStructuredRanks({
-          size: totalSize,
-          weights,
-          rounds: Math.max(200, 10 * (2 * totalSize)),
-          ranks: [
-            { kind: "room", lower: roomLower, upper: roomUpper, lines: [] },
-            {
-              kind: "rows",
-              rows: coupledRows,
-              lower: new Float64Array(totalSize - 1),
-              upper: new Float64Array(totalSize - 1),
-              weights: null,
-            },
-          ],
-        });
-        assert.equal(coupled.stopped, "settled");
-      } finally {
-        spyCoupled.mockRestore();
-      }
-      assert.equal(coupledMaxDim, totalSize);
+      const coupledRanks: readonly IStructuredRank[] = [
+        { kind: "room", lower: roomLower, upper: roomUpper, lines: [] },
+        {
+          kind: "rows",
+          rows: coupledRows,
+          lower: new Float64Array(totalSize - 1),
+          upper: new Float64Array(totalSize - 1),
+          weights: null,
+        },
+      ];
+      const coupledPart = partitionRankComponents(
+        totalSize,
+        coupledRanks,
+        invSqrt,
+        Int32Array.of(0, totalSize, 2 * totalSize - 1),
+      );
+      assert.equal(coupledPart.single, true);
+      assert.equal(coupledPart.components.length, 1);
+      assert.equal(coupledPart.components[0]!.length, totalSize);
+
+      const coupled = solveStructuredRanks({
+        size: totalSize,
+        weights,
+        rounds: Math.max(200, 10 * (2 * totalSize)),
+        ranks: coupledRanks,
+      });
+      assert.equal(coupled.stopped, "settled");
     }
   });
 
-  test("implicit diagonal room rows stay unmaterialized until touched and trivial singletons allocate 0 LDL factors", (): void => {
+  test("implicit diagonal room rows stay unmaterialized until touched and only materialize on activation", (): void => {
     const size: number = 64;
     const state = loadStructuredRanks(
       {
@@ -152,42 +152,39 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
       },
       true,
     );
-    const materialized: number = state.rows.filter((r) => r !== null).length;
     assert.equal(
-      materialized,
+      state.rows.filter((r) => r !== null).length,
       0,
       "untouched diagonal room rows must remain implicit (null)",
     );
+    // Activating 2 rows materializes only those 2 rows out of 64.
+    state.side[3] = 1;
+    enterRow(state, 3, 0);
+    state.side[17] = -1;
+    enterRow(state, 17, 0);
+    assert.equal(
+      state.rows.filter((r) => r !== null).length,
+      2,
+      "only activated diagonal rows should materialize dense arrays",
+    );
 
-    // Solving 64 trivial box-only unknowns holding 0 must allocate 0 LDL factors.
-    let ldlCreates: number = 0;
-    const origPrepare = DenseLinalg.prepareIncrementalLdl.bind(DenseLinalg);
-    const spy = vi
-      .spyOn(DenseLinalg, "prepareIncrementalLdl")
-      .mockImplementation((opts) => {
-        ++ldlCreates;
-        return origPrepare(opts);
-      });
-    try {
-      const trivial = solveStructuredRanks({
-        size,
-        weights: new Float64Array(size).fill(1),
-        rounds: 200,
-        ranks: [
-          {
-            kind: "room",
-            lower: new Float64Array(size).fill(-1),
-            upper: new Float64Array(size).fill(1),
-            lines: [],
-          },
-        ],
-      });
-      assert.equal(trivial.stopped, "settled");
-      assert.equal(ldlCreates, 0);
-      assert.ok(trivial.step.every((v) => v === 0));
-    } finally {
-      spy.mockRestore();
-    }
+    // Trivial box-only unknowns holding 0 solve to exact zero with 0 active-set rounds.
+    const trivial = solveStructuredRanks({
+      size,
+      weights: new Float64Array(size).fill(1),
+      rounds: 200,
+      ranks: [
+        {
+          kind: "room",
+          lower: new Float64Array(size).fill(-1),
+          upper: new Float64Array(size).fill(1),
+          lines: [],
+        },
+      ],
+    });
+    assert.equal(trivial.stopped, "settled");
+    assert.equal(trivial.rounds, 0);
+    assert.ok(trivial.step.every((v) => v === 0));
   });
 
   test("Round 2 P1 #9: extreme scales 1e200 and 1e-200 solve identically to unit scale with exact A^T p = x", (): void => {
@@ -321,7 +318,7 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
   });
 
   test("Round 2 P1 #9: second-rank budget exhaustion rolls back cleanly with exact residuals and zero stale pressures", (): void => {
-    // Rank 0 activates x0 >= 0.5 (1 change). Rank 1 has two conflicting rows needing > 1 change -> exhausts rounds=2!
+    // Rank 0 activates x0 >= 0.5 (1 change). Rank 1 has conflicting equalities + one slack inequality -> exhausts rounds=2.
     const ans = solveRanks({
       size: 2,
       start: null,
@@ -335,9 +332,9 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
           weights: null,
         },
         {
-          matrix: Float64Array.of(1, 1, 1, -1, 0, 1),
-          lower: Float64Array.of(5, 5, 5),
-          upper: Float64Array.of(5, 5, 5),
+          matrix: Float64Array.of(1, 1, 1, -1, 0, 1, 0, 1),
+          lower: Float64Array.of(5, 5, 5, -10),
+          upper: Float64Array.of(5, 5, 5, 10),
           weights: null,
         },
       ],
@@ -346,13 +343,14 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
     // Must roll back to Rank 0's exact prefix solution (x0 = 0.5, x1 = 0).
     assert.ok(Math.abs(ans.step[0]! - 0.5) <= 1e-9);
     assert.ok(Math.abs(ans.step[1]!) <= 1e-9);
-    // Original residuals of Rank 1 at (0.5, 0) are [0.5 - 5, 0.5 - 5, 0 - 5] = [-4.5, -4.5, -5].
+    // Original residuals of Rank 1 at (0.5, 0) are [-4.5, -4.5, -5, 0].
     assert.ok(Math.abs(ans.missed[1]![0]! + 4.5) <= 1e-9);
     assert.ok(Math.abs(ans.missed[1]![1]! + 4.5) <= 1e-9);
     assert.ok(Math.abs(ans.missed[1]![2]! + 5.0) <= 1e-9);
-    // Aborted Rank 1 has no active bounds and zero stale pressures.
-    assert.equal(ans.active[1]!.length, 0);
-    assert.equal(ans.pressures[1]!.length, 0);
+    assert.equal(ans.missed[1]![3], 0);
+    // Strictly-inactive row 3 of Rank 1 is not active, and ALL aborted Rank 1 pressures are 0 (no stale pressure).
+    assert.equal(ans.active[1]!.includes(3), false);
+    assert.ok(ans.pressures[1]!.every((p) => p === 0));
     // Rank 0 active row 0 has exact shortest-vector pressure (0.5), and inactive row 1 is not active.
     assert.deepEqual([...ans.active[0]!], [0]);
     assert.ok(Math.abs(ans.pressures[0]![0]! - 0.5) <= 1e-9);

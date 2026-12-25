@@ -416,7 +416,9 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.equal(reused.success, true, label);
       assert.equal(independent.success, true, label);
       assert.equal(reused.value >= 0, independent.value >= 0, label);
-      if (independent.value < 0)
+      if (independent.value === -Infinity)
+        assert.equal(reused.value, -Infinity, label);
+      else if (independent.value < 0)
         assert.ok(Math.abs(reused.value - independent.value) <= 1e-12, label);
     }
   });
