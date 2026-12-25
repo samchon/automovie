@@ -448,7 +448,7 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       // Round 2 P1 #10: editing the shared `wheel` itself runs 1 new rim form and 3 assemblies across both warmed carts.
       const biggerWheel: IAutoMovieModelDeclaration = {
         ...wheel,
-        parts: [{ id: "rim", shape: { type: "cylinder", radius: 0.55, height: 0.25 } }],
+        parts: [{ id: "rim", shape: { type: "cylinder", radius: 1.0, height: 0.8 } }],
       };
       assert.ok(compiler.update(biggerWheel).success);
       assert.ok(fresh.update(biggerWheel).success);

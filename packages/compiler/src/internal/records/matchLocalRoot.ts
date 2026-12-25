@@ -29,26 +29,32 @@ export function matchLocalRoot(
   const existing: IRoot | undefined = base.roots.get(key);
   if (existing !== undefined && existing.clean && matchesRoot(existing, local))
     return existing;
-  for (const over of base.overlays.values()) {
-    const overlaid: IRoot | undefined = over.roots.get(key);
-    if (
-      overlaid !== undefined &&
-      overlaid !== existing &&
-      overlaid.clean &&
-      matchesRoot(overlaid, local)
-    )
-      return overlaid;
+  // Walk existing overlays along `bound` so repeated `site.local` with unrelated bound
+  // roots finds the exact live overlay `IRoot` laid on top of `bound`.
+  let afterBound: IForest | undefined = base;
+  for (const root of bound) {
+    const at: IRoot | undefined = afterBound.roots.get(root.key);
+    if (at === root) continue;
+    afterBound = afterBound.overlays.get(root.content);
+    if (afterBound === undefined) break;
   }
-  if (current !== undefined && current !== base) {
-    const cur: IRoot | undefined = current.roots.get(key);
-    if (
-      cur !== undefined &&
-      cur !== existing &&
-      cur.clean &&
-      matchesRoot(cur, local)
-    )
-      return cur;
-    for (const over of current.overlays.values()) {
+  const searchForests: readonly (IForest | undefined)[] =
+    afterBound !== undefined && afterBound !== base
+      ? [afterBound, base, current]
+      : [base, current];
+  for (const forest of searchForests) {
+    if (forest === undefined) continue;
+    if (forest !== base) {
+      const cur: IRoot | undefined = forest.roots.get(key);
+      if (
+        cur !== undefined &&
+        cur !== existing &&
+        cur.clean &&
+        matchesRoot(cur, local)
+      )
+        return cur;
+    }
+    for (const over of forest.overlays.values()) {
       const overlaid: IRoot | undefined = over.roots.get(key);
       if (
         overlaid !== undefined &&

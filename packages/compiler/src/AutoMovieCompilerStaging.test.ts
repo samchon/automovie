@@ -385,7 +385,16 @@ describe("Stagings of a session", (): void => {
         });
         const res = read(db, (context) => direct(context, { staging: stage }));
         assert.ok(res.success);
-        return res.value;
+        // Normalize absent `location: undefined` on unlocated statements to match public `locateCompilation`.
+        return {
+          ...res.value,
+          report: {
+            ...res.value.report,
+            statements: res.value.report.statements.map(({ location, ...rest }) =>
+              location === undefined ? rest : { ...rest, location },
+            ),
+          },
+        };
       } finally {
         db.close();
       }
