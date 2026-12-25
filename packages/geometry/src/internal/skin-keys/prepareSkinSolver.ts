@@ -9,7 +9,7 @@ import type { ISkinSolver } from "./ISkinSolver";
 import type { ISkinSource } from "./ISkinSource";
 import type { ISolvedSkin } from "./ISolvedSkin";
 import { SKIN_TURN_STEPS } from "./SKIN_TURN_STEPS";
-import { sameResolvedBones } from "./sameResolvedBones";
+import { prepareRestingLinks } from "./prepareRestingLinks";
 
 const NO_VERTICES: Int32Array = new Int32Array(0);
 const NO_TURNS: Float32Array = new Float32Array(0);
@@ -19,13 +19,21 @@ const NO_SHIFTS: Float64Array = new Float64Array(0);
  * Prepare the solver of the surfaces of one skin.
  *
  * It takes a pose to what is drawn there: the displacements of the correctives, then the contact
- * and the strain that start from them. Each is prepared at the first pose that needs it. A skin at
- * rest whose targets rest too keeps its shape to the bit, because the contact holds what already
- * touches at rest. Only a strain can move it there.
+ * and the strain that start from them. Each is prepared at the first pose that needs it.
+ *
+ * Where the links that the skin names stand to each other as at rest and every target rests,
+ * the skin keeps its shape and nothing is asked. Its blend is one rigid motion there. Then no edge
+ * differs from its rest, so the strain finds nothing to fit, no fold sets in, and the contact
+ * holds what already touches at rest.
  */
 export function prepareSkinSolver({ mesh, rest, reach, index }: ISkinSource): ISkinSolver {
   const correctives: IAutoMovieMeshSkinCorrectives | undefined = mesh.skin?.correctives;
   const size: number = mesh.positions.length;
+  const isResting = prepareRestingLinks(rest, [
+    ...(mesh.skin?.joints ?? []),
+    ...(mesh.contact?.carriers ?? []),
+    ...(correctives?.folds ?? []).flatMap(({ swings }) => swings.flatMap(({ bone, parent }) => [bone, parent])),
+  ]);
   const presses: boolean = mesh.contact !== undefined || mesh.skin?.strain !== undefined;
   let correct: ReturnType<typeof prepareSkinOffsets> | undefined;
   let press: AutoMovieGeometryImplicitSkinning.IProjectMeshContact | undefined;
@@ -51,8 +59,8 @@ export function prepareSkinSolver({ mesh, rest, reach, index }: ISkinSource): IS
   return { solve, light };
 
   function solve({ bones, driven, resolved }: ISkinRequest): ISolvedSkin {
-    const resting: boolean = sameResolvedBones(rest, bones);
-    if (resting && strain === undefined && resolved.every((weight) => weight === 0)) return still;
+    const resting: boolean = isResting(bones);
+    if (resting && resolved.every((weight) => weight === 0)) return still;
     const offsets: Float64Array | undefined =
       correctives === undefined || resting
         ? undefined
