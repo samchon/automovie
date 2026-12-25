@@ -206,13 +206,14 @@ export function contourLoftComposition(
 
   const divided: Map<number, Set<number>> = new Map();
   const leaves: Map<number, Map<number, ILoftCell>> = new Map();
-  /** Cells whose middle looks too far from the surface. */
-  const passed: Map<number, Map<number, ILoftCell>> = new Map();
+  /** Cells whose middle looks too far from the surface (codes only, without retaining pruned trees). */
+  const passed: Map<number, Set<number>> = new Map();
   for (let size = span; size >= 1; size /= 2) {
     divided.set(size, new Set());
     leaves.set(size, new Map());
-    passed.set(size, new Map());
+    passed.set(size, new Set());
   }
+  const slopeScratch: Float64Array = new Float64Array(3);
   (function divide(
     around: ILoftComposition,
     x: number,
@@ -225,7 +226,7 @@ export function contourLoftComposition(
     const reach: number = 1.5 * size * unit;
     const centre: ILoftComposition.IReading | null = read(around, x + size / 2, y + size / 2, z + size / 2, reach);
     if (!centre || Math.abs(centre.distance) > reach) {
-      passed.get(size)!.set(code(x, y, z), { corner: [x, y, z], size, near: around });
+      passed.get(size)!.add(code(x, y, z));
       return;
     }
     // Queries in the cell and beside it look two sizes far.
@@ -238,14 +239,19 @@ export function contourLoftComposition(
       if (Math.abs(weight) > LIGHT) finest = Math.min(finest, part.solid.detail);
     let split: boolean = size * unit > COARSE.flat * finest || x < from0;
     if (!split && size > 1) {
-      const facing: number[] = slope(centre);
+      slopeInto(centre, slopeScratch);
+      const fx: number = slopeScratch[0]!;
+      const fy: number = slopeScratch[1]!;
+      const fz: number = slopeScratch[2]!;
       // A gap or a wall thinner than the cell may lie between its edges. The
       // distances at the corners then leave the plane through the centre.
       for (let k = 0; k < 8 && !split && size * unit > COARSE.parting * finest; ++k) {
-        const [dx, dy, dz]: number[] = [k & 1 ? size : 0, k & 2 ? size : 0, k & 4 ? size : 0];
+        const dx: number = k & 1 ? size : 0;
+        const dy: number = k & 2 ? size : 0;
+        const dz: number = k & 4 ? size : 0;
         const level: number = centre.distance
-          + unit * (facing[0]! * (dx! - size / 2) + facing[1]! * (dy! - size / 2) + facing[2]! * (dz! - size / 2));
-        const actual: number = height(near, x + dx!, y + dy!, z + dz!, size);
+          + unit * (fx * (dx - size / 2) + fy * (dy - size / 2) + fz * (dz - size / 2));
+        const actual: number = height(near, x + dx, y + dy, z + dz, size);
         split = Math.abs(actual - level) > PLANE * size * unit
           && Math.min(Math.abs(actual), Math.abs(centre.distance)) < PLANE * size * unit;
       }
@@ -256,7 +262,7 @@ export function contourLoftComposition(
           from[(axis + 2) % 3]! += k & 2 ? size : 0;
           const mark: number[] | null = crossing(near, from[0]!, from[1]!, from[2]!, axis, size);
           if (!mark) continue;
-          const turn: number = facing[0]! * mark[3]! + facing[1]! * mark[4]! + facing[2]! * mark[5]!;
+          const turn: number = fx * mark[3]! + fy * mark[4]! + fz * mark[5]!;
           // Where two sheets meet, cells shrink two octaves further to keep
           // them apart.
           split = turn < TURN.bent &&
@@ -299,13 +305,19 @@ export function contourLoftComposition(
   };
   /** Bring a vertex onto the surface along its gradient. */
   const land = (id: number): ILoftComposition.IReading => {
+    const o: number = 3 * id;
     for (let step = 1;; ++step) {
       const reading: ILoftComposition.IReading = look(id);
-      const n: number[] = slope(reading);
-      for (let a = 0; a < 3; ++a) {
-        positions[3 * id + a]! -= reading.distance * n[a]!;
-        normals[3 * id + a] = n[a]!;
-      }
+      slopeInto(reading, slopeScratch);
+      const nx: number = slopeScratch[0]!;
+      const ny: number = slopeScratch[1]!;
+      const nz: number = slopeScratch[2]!;
+      positions[o] = positions[o]! - reading.distance * nx;
+      positions[o + 1] = positions[o + 1]! - reading.distance * ny;
+      positions[o + 2] = positions[o + 2]! - reading.distance * nz;
+      normals[o] = nx;
+      normals[o + 1] = ny;
+      normals[o + 2] = nz;
       // A blend is no exact distance, so one step may fall short.
       if (step === STEPS || Math.abs(reading.distance) < LANDED * unit)
         return reading;
@@ -374,7 +386,19 @@ export function contourLoftComposition(
         if (other < size) continue;
         const spot: number = place(at, other);
         let cell: ILoftCell | undefined = leaves.get(other)!.get(spot);
-        if (!cell && (cell = passed.get(other)!.get(spot))) {
+        if (!cell && passed.get(other)!.has(spot)) {
+          passed.get(other)!.delete(spot);
+          const pz: number = spot % wide;
+          const py: number = Math.floor(spot / wide) % wide;
+          const px: number = Math.floor(spot / (wide * wide));
+          const cx: number = origin[0]! + unit * (px + other / 2);
+          const cy: number = origin[1]! + unit * (py + other / 2);
+          const cz: number = origin[2]! + unit * (pz + other / 2);
+          cell = {
+            corner: [px, py, pz],
+            size: other,
+            near: pruneLoftComposition(tree, cx, cy, cz, BESIDE * other * unit, 2 * other * unit) ?? tree,
+          };
           leaves.get(other)!.set(spot, cell);
           open.push(cell);
         }
@@ -458,43 +482,97 @@ export function contourLoftComposition(
   };
   reflect();
 
-  // Vertices even out along the surface, those on a crease only along it.
-  const neighbors: Set<number>[] = reaches.map(() => new Set());
-  for (const face of faces)
-    face.forEach((id, i) => {
-      const next: number = face[(i + 1) % face.length]!;
-      neighbors[id]?.add(next);
-      neighbors[next]?.add(id);
-    });
+  // Build compact CSR neighbor rows for the unreflected vertices.
+  const degBound: Int32Array = new Int32Array(count);
+  for (let f: number = 0; f < faces.length; ++f) {
+    const face: number[] = faces[f]!;
+    const len: number = face.length;
+    for (let i: number = 0; i < len; ++i) {
+      const a: number = face[i]!;
+      const b: number = face[(i + 1) % len]!;
+      if (a < count) degBound[a] = degBound[a]! + 1;
+      if (b < count) degBound[b] = degBound[b]! + 1;
+    }
+  }
+  const nbrOffsets: Int32Array = new Int32Array(count + 1);
+  for (let id: number = 0; id < count; ++id)
+    nbrOffsets[id + 1] = nbrOffsets[id]! + degBound[id]!;
+  const nbrRaw: Int32Array = new Int32Array(nbrOffsets[count]!);
+  const nbrLen: Int32Array = new Int32Array(count);
+  for (let f: number = 0; f < faces.length; ++f) {
+    const face: number[] = faces[f]!;
+    const len: number = face.length;
+    for (let i: number = 0; i < len; ++i) {
+      const a: number = face[i]!;
+      const b: number = face[(i + 1) % len]!;
+      if (a < count) {
+        const start: number = nbrOffsets[a]!;
+        const end: number = start + nbrLen[a]!;
+        let dup: boolean = false;
+        for (let k: number = start; k < end; ++k) if (nbrRaw[k] === b) { dup = true; break; }
+        if (!dup) { nbrRaw[end] = b; nbrLen[a] = nbrLen[a]! + 1; }
+      }
+      if (b < count) {
+        const start: number = nbrOffsets[b]!;
+        const end: number = start + nbrLen[b]!;
+        let dup: boolean = false;
+        for (let k: number = start; k < end; ++k) if (nbrRaw[k] === a) { dup = true; break; }
+        if (!dup) { nbrRaw[end] = a; nbrLen[b] = nbrLen[b]! + 1; }
+      }
+    }
+  }
   let landed: ILoftComposition.IReading[] = [];
+  const moves: Float64Array = new Float64Array(3 * count);
   for (let round = 0; round < ROUNDS; ++round) {
-    const moves: Float64Array = new Float64Array(3 * count);
-    neighbors.forEach((ring, id) => {
-      const n: number[] = [0, 1, 2].map((a) => normals[3 * id + a]!);
-      const d: number[] = [0, 0, 0];
+    for (let id: number = 0; id < count; ++id) {
+      const start: number = nbrOffsets[id]!;
+      const ringSize: number = nbrLen[id]!;
+      const o: number = 3 * id;
+      const px: number = positions[o]!;
+      const py: number = positions[o + 1]!;
+      const pz: number = positions[o + 2]!;
+      const nx: number = normals[o]!;
+      const ny: number = normals[o + 1]!;
+      const nz: number = normals[o + 2]!;
+      let dx: number = 0;
+      let dy: number = 0;
+      let dz: number = 0;
       let least: number = 1;
-      let bend: number[] = n;
-      for (const other of ring) {
-        const m: number[] = [0, 1, 2].map((a) => normals[3 * other + a]!);
-        const facing: number = n[0]! * m[0]! + n[1]! * m[1]! + n[2]! * m[2]!;
-        if (facing < least) [least, bend] = [facing, m];
-        for (let a = 0; a < 3; ++a)
-          d[a]! += (positions[3 * other + a]! - positions[3 * id + a]!) / ring.size;
+      let bx: number = nx;
+      let by: number = ny;
+      let bz: number = nz;
+      const invRing: number = ringSize > 0 ? 1 / ringSize : 0;
+      for (let k: number = start; k < start + ringSize; ++k) {
+        const mo: number = 3 * nbrRaw[k]!;
+        const mx: number = normals[mo]!;
+        const my: number = normals[mo + 1]!;
+        const mz: number = normals[mo + 2]!;
+        const facingDot: number = nx * mx + ny * my + nz * mz;
+        if (facingDot < least) {
+          least = facingDot;
+          bx = mx;
+          by = my;
+          bz = mz;
+        }
+        dx += (positions[mo]! - px) * invRing;
+        dy += (positions[mo + 1]! - py) * invRing;
+        dz += (positions[mo + 2]! - pz) * invRing;
       }
       if (creased[id]) {
-        const t: number[] = [
-          n[1]! * bend[2]! - n[2]! * bend[1]!,
-          n[2]! * bend[0]! - n[0]! * bend[2]!,
-          n[0]! * bend[1]! - n[1]! * bend[0]!,
-        ];
-        const share: number = (d[0]! * t[0]! + d[1]! * t[1]! + d[2]! * t[2]!) / (t[0]! ** 2 + t[1]! ** 2 + t[2]! ** 2 || 1);
-        for (let a = 0; a < 3; ++a) moves[3 * id + a] = share * t[a]! / 2;
+        const tx: number = ny * bz - nz * by;
+        const ty: number = nz * bx - nx * bz;
+        const tz: number = nx * by - ny * bx;
+        const share: number = (dx * tx + dy * ty + dz * tz) / (tx * tx + ty * ty + tz * tz || 1);
+        moves[o] = share * tx / 2;
+        moves[o + 1] = share * ty / 2;
+        moves[o + 2] = share * tz / 2;
       } else {
-        const rise: number = d[0]! * n[0]! + d[1]! * n[1]! + d[2]! * n[2]!;
-        for (let a = 0; a < 3; ++a)
-          moves[3 * id + a] = (d[a]! - rise * n[a]!) / 2;
+        const rise: number = dx * nx + dy * ny + dz * nz;
+        moves[o] = (dx - rise * nx) / 2;
+        moves[o + 1] = (dy - rise * ny) / 2;
+        moves[o + 2] = (dz - rise * nz) / 2;
       }
-    });
+    }
     for (let i = 0; i < moves.length; ++i) positions[i]! += moves[i]!;
     landed = reaches.map((_, id) => land(id));
     reflect();
@@ -503,37 +581,53 @@ export function contourLoftComposition(
     const met: Map<number, number[]> = new Map();
     for (let id = 0; id < reaches.length; ++id) {
       if (!creased[id]) continue;
-      const here: number[] = [0, 1, 2].map((a) => positions[3 * id + a]!);
-      const planes: number[][] = [id, ...neighbors[id]!].map((other) =>
-        [0, 1, 2].map((a) => positions[3 * other + a]!).concat(
-          [0, 1, 2].map((a) => normals[3 * other + a]!),
-        ),
-      );
+      const o: number = 3 * id;
+      const here: number[] = [positions[o]!, positions[o + 1]!, positions[o + 2]!];
+      const start: number = nbrOffsets[id]!;
+      const ringSize: number = nbrLen[id]!;
+      const planes: number[][] = [
+        [positions[o]!, positions[o + 1]!, positions[o + 2]!, normals[o]!, normals[o + 1]!, normals[o + 2]!],
+      ];
+      for (let k: number = start; k < start + ringSize; ++k) {
+        const mo: number = 3 * nbrRaw[k]!;
+        planes.push([
+          positions[mo]!, positions[mo + 1]!, positions[mo + 2]!,
+          normals[mo]!, normals[mo + 1]!, normals[mo + 2]!,
+        ]);
+      }
       const step: number[] = meet(planes, here, SPRING * planes.length);
       // Sheets that run almost along each other meet nowhere near.
       const far: number = hypotBinary64(step[0]!, step[1]!, step[2]!) / (reaches[id]! / 4);
-      met.set(
-        id,
-        here.map((v, a) => v + step[a]! / Math.max(1, far)),
-      );
+      const div: number = Math.max(1, far);
+      met.set(id, [here[0]! + step[0]! / div, here[1]! + step[1]! / div, here[2]! + step[2]! / div]);
     }
-    for (const [id, place] of met)
-      for (let a = 0; a < 3; ++a)
-      positions[3 * id +
-      a] = place[a]!;
+    for (const [id, place] of met) {
+      const o: number = 3 * id;
+      positions[o] = place[0]!;
+      positions[o + 1] = place[1]!;
+      positions[o + 2] = place[2]!;
+    }
     reflect();
   }
-  unfoldLoftFaces({
-    positions,
-    normals,
-    faces,
-    neighbors,
-    creased,
-    land: (id) => {
-      landed[id] = land(id);
-    },
-    reflect,
-  });
+  if (findTurnedLoftFaces({ positions, normals, faces }).length > 0) {
+    const neighbors: Set<number>[] = Array.from({ length: count }, (_, id) => {
+      const set: Set<number> = new Set();
+      const start: number = nbrOffsets[id]!;
+      for (let k: number = start; k < start + nbrLen[id]!; ++k) set.add(nbrRaw[k]!);
+      return set;
+    });
+    unfoldLoftFaces({
+      positions,
+      normals,
+      faces,
+      neighbors,
+      creased,
+      land: (id) => {
+        landed[id] = land(id);
+      },
+      reflect,
+    });
+  }
 
   const owners: number[] = [];
   const charts: number[] = [];
@@ -576,8 +670,23 @@ export function contourLoftComposition(
     faces,
   });
   // Parts of one name stand at several places, and one solid may stand under several names.
-  const placeOf = ({ name, solid, frame }: ILoftComposition.IPart): number =>
-    placed.findIndex((other) => other.name === name && other.solid === solid && other.frame === frame);
+  const placedBySolid: Map<ILoftComposition.IPart["solid"], number[]> = new Map();
+  for (let i: number = 0; i < placed.length; ++i) {
+    const solid = placed[i]!.solid;
+    const bucket: number[] | undefined = placedBySolid.get(solid);
+    if (bucket === undefined) placedBySolid.set(solid, [i]);
+    else bucket.push(i);
+  }
+  const placeOf = ({ name, solid, frame }: ILoftComposition.IPart): number => {
+    const bucket: number[] | undefined = placedBySolid.get(solid);
+    if (bucket !== undefined)
+      for (let i: number = 0; i < bucket.length; ++i) {
+        const idx: number = bucket[i]!;
+        const other: ILoftComposition.IPart = placed[idx]!;
+        if (other.name === name && other.frame === frame) return idx;
+      }
+    return -1;
+  };
   for (const { part, reading } of shaped) own(placeOf(part), reading);
   // A reflected vertex lies at the same place of the reflected part. A part
   // that is its own reflection has another place there.
@@ -633,23 +742,23 @@ export function contourLoftComposition(
 
   // A quad splits where its two triangles face the surface best.
   const facing = (a: number, b: number, c: number): number => {
-    const [u, v] = [b, c].map((id) =>
-      [0, 1, 2].map((k) => positions[3 * id + k]! - positions[3 * a + k]!),
-    ) as [number[], number[]];
-    const w: number[] = [
-      u[1]! * v[2]! - u[2]! * v[1]!,
-      u[2]! * v[0]! - u[0]! * v[2]!,
-      u[0]! * v[1]! - u[1]! * v[0]!,
-    ];
-    const size: number = hypotBinary64(w[0]!, w[1]!, w[2]!) || Infinity;
-    return [a, b, c].reduce(
-      (least, id) =>
-        Math.min(
-          least,
-          [0, 1, 2].reduce((sum, k) => sum + w[k]! * normals[3 * id + k]!, 0) / size,
-        ),
-      1,
-    );
+    const oa: number = 3 * a;
+    const ob: number = 3 * b;
+    const oc: number = 3 * c;
+    const ux: number = positions[ob]! - positions[oa]!;
+    const uy: number = positions[ob + 1]! - positions[oa + 1]!;
+    const uz: number = positions[ob + 2]! - positions[oa + 2]!;
+    const vx: number = positions[oc]! - positions[oa]!;
+    const vy: number = positions[oc + 1]! - positions[oa + 1]!;
+    const vz: number = positions[oc + 2]! - positions[oa + 2]!;
+    const wx: number = uy * vz - uz * vy;
+    const wy: number = uz * vx - ux * vz;
+    const wz: number = ux * vy - uy * vx;
+    const size: number = hypotBinary64(wx, wy, wz) || Infinity;
+    const da: number = (wx * normals[oa]! + wy * normals[oa + 1]! + wz * normals[oa + 2]!) / size;
+    const db: number = (wx * normals[ob]! + wy * normals[ob + 1]! + wz * normals[ob + 2]!) / size;
+    const dc: number = (wx * normals[oc]! + wy * normals[oc + 1]! + wz * normals[oc + 2]!) / size;
+    return Math.min(1, da, db, dc);
   };
   // Two quads along one line of the octree may lie between the same two cells.
   // Only one of them splits from the one cell to the other.
@@ -765,9 +874,29 @@ function meet(planes: number[][], from: number[], spring: number): number[] {
 }
 
 function slope(reading: ILoftComposition.IReading): number[] {
-  const n: number[] = [0, 0, 0];
-  for (const { weight, reading: { normal } } of reading.parts)
-    for (let a = 0; a < 3; ++a) n[a]! += weight * normal[a]!;
-  const size: number = hypotBinary64(n[0]!, n[1]!, n[2]!) || 1;
-  return n.map((x) => x / size);
+  let nx: number = 0;
+  let ny: number = 0;
+  let nz: number = 0;
+  for (const { weight, reading: { normal } } of reading.parts) {
+    nx += weight * normal[0]!;
+    ny += weight * normal[1]!;
+    nz += weight * normal[2]!;
+  }
+  const size: number = hypotBinary64(nx, ny, nz) || 1;
+  return [nx / size, ny / size, nz / size];
+}
+
+function slopeInto(reading: ILoftComposition.IReading, out: Float64Array): void {
+  let nx: number = 0;
+  let ny: number = 0;
+  let nz: number = 0;
+  for (const { weight, reading: { normal } } of reading.parts) {
+    nx += weight * normal[0]!;
+    ny += weight * normal[1]!;
+    nz += weight * normal[2]!;
+  }
+  const size: number = hypotBinary64(nx, ny, nz) || 1;
+  out[0] = nx / size;
+  out[1] = ny / size;
+  out[2] = nz / size;
 }

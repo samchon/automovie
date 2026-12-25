@@ -18,84 +18,149 @@ const shared: Float64Array = new Float64Array(3);
  * every point has a reading.
  */
 export function readLoftSolid(
-  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle">, x: number, y: number, z: number,
+  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "leaves" | "reach">,
+  x: number,
+  y: number,
+  z: number,
   limit: number = Infinity,
 ): ILoftSolidReading | null {
-  const { solid, root, middle } = part;
+  const { solid, root, middle, leaves, reach: prunedReach } = part;
   if (root === null)
     return { distance: -Infinity, normal: [0, 0, 0], vertices: [0, 0, 0], shares: [1, 0, 0] };
-  const { positions, normals, triangles, nodes } = solid;
   // The curved surface stands off its triangles by the rise at most.
   const reach: number = Math.max(0, limit) + solid.rise;
-  let nearest: number = -1;
   let best: number = reach * reach;
+  // Early root AABB reject: strictly outside root AABB implies winding === 0 and no nearby triangle.
+  if (limit < Infinity && reach > 0 && boundLoftSolid(solid, 0, x, y, z) >= best)
+    return null;
+  const { positions, normals, triangles, nodes } = solid;
+  let nearest: number = -1;
   let s1: number = 0;
   let s2: number = 0;
-  let top: number = 1;
-  stack[0] = root;
-  least[0] = 0;
-  while (top > 0) {
-    if (least[--top]! >= best) continue;
-    const node: number = stack[top]!;
-    const first: number = nodes[2 * node]!;
-    const second: number = nodes[2 * node + 1]!;
-    if (second > 0) {
-      const one: number = boundLoftSolid(solid, first, x, y, z);
-      const two: number = boundLoftSolid(solid, second, x, y, z);
-      // The closer child comes next. Its answer often rules out the other.
-      const near: boolean = one < two;
-      stack[top] = near ? second : first;
-      least[top++] = near ? two : one;
-      stack[top] = near ? first : second;
-      least[top++] = near ? one : two;
-      continue;
+  const canUseLeaves: boolean =
+    limit < Infinity &&
+    leaves !== undefined &&
+    middle !== undefined &&
+    prunedReach !== undefined &&
+    prunedReach >= reach &&
+    (x - middle.x) ** 2 + (y - middle.y) ** 2 + (z - middle.z) ** 2 <=
+      (prunedReach - reach) ** 2;
+  if (canUseLeaves) {
+    for (let i: number = 0; i < leaves!.length; ++i) {
+      const leaf: number = leaves![i]!;
+      if (boundLoftSolid(solid, leaf, x, y, z) >= best) continue;
+      const first: number = nodes[2 * leaf]!;
+      const end: number = first - nodes[2 * leaf + 1]!;
+      for (let k: number = first; k < end; ++k) {
+        measure(solid, k, x, y, z);
+        if (shared[0]! >= best) continue;
+        best = shared[0]!;
+        nearest = k;
+        s1 = shared[1]!;
+        s2 = shared[2]!;
+      }
     }
-    for (let k = first; k < first - second; ++k) {
-      measure(solid, k, x, y, z);
-      if (shared[0]! >= best) continue;
-      best = shared[0]!;
-      nearest = k;
-      s1 = shared[1]!;
-      s2 = shared[2]!;
+  } else {
+    const rootDist: number = boundLoftSolid(solid, root, x, y, z);
+    if (rootDist < best) {
+      let top: number = 1;
+      stack[0] = root;
+      least[0] = rootDist;
+      while (top > 0) {
+        if (least[--top]! >= best) continue;
+        const node: number = stack[top]!;
+        const first: number = nodes[2 * node]!;
+        const second: number = nodes[2 * node + 1]!;
+        if (second > 0) {
+          const one: number = boundLoftSolid(solid, first, x, y, z);
+          const two: number = boundLoftSolid(solid, second, x, y, z);
+          // The closer child comes next. Its answer often rules out the other.
+          if (one < two) {
+            if (two < best) {
+              stack[top] = second;
+              least[top++] = two;
+            }
+            if (one < best) {
+              stack[top] = first;
+              least[top++] = one;
+            }
+          } else {
+            if (one < best) {
+              stack[top] = first;
+              least[top++] = one;
+            }
+            if (two < best) {
+              stack[top] = second;
+              least[top++] = two;
+            }
+          }
+          continue;
+        }
+        const end: number = first - second;
+        for (let k: number = first; k < end; ++k) {
+          measure(solid, k, x, y, z);
+          if (shared[0]! >= best) continue;
+          best = shared[0]!;
+          nearest = k;
+          s1 = shared[1]!;
+          s2 = shared[2]!;
+        }
+      }
     }
   }
   // No passage lies between the point and a middle closer than every triangle.
-  const turns: number = middle && (middle.x - x) ** 2 + (middle.y - y) ** 2 + (middle.z - z) ** 2 < best * (1 - 1e-12)
-    ? middle.turns
-    : windLoftSolid(part, x, y, z);
-  if (nearest < 0) return turns > 0 ? readLoftSolid(part, x, y, z) : null;
-  const vertices: [number, number, number] =
-    [
-      triangles[3 * nearest]!,
-      triangles[3 * nearest + 1]!,
-      triangles[3 * nearest + 2]!,
-    ];
-  const shares: [number, number, number] = [1 - s1 - s2, s1, s2];
-  const normal: [number, number, number] = [0, 0, 0];
-  const foot: [number, number, number] = [0, 0, 0];
-  let heights: number = 0;
-  for (let i = 0; i < 3; ++i) {
-    const v: number = 3 * vertices[i]!;
-    const w: number = shares[i]!;
-    for (let a = 0; a < 3; ++a) {
-      normal[a]! += w * normals[v + a]!;
-      foot[a]! += w * positions[v + a]!;
-      heights += w * normals[v + a]! * positions[v + a]!;
-    }
-  }
+  const turns: number =
+    middle &&
+    (middle.x - x) ** 2 + (middle.y - y) ** 2 + (middle.z - z) ** 2 <
+      best * (1 - 1e-12)
+      ? middle.turns
+      : windLoftSolid(part, x, y, z);
+  if (nearest < 0)
+    return turns > 0 ? readLoftSolid({ solid, root: 0, middle }, x, y, z) : null;
+  const v0: number = triangles[3 * nearest]!;
+  const v1: number = triangles[3 * nearest + 1]!;
+  const v2: number = triangles[3 * nearest + 2]!;
+  const w0: number = 1 - s1 - s2;
+  const p0: number = 3 * v0;
+  const p1: number = 3 * v1;
+  const p2: number = 3 * v2;
+  const n0x: number = normals[p0]!;
+  const n0y: number = normals[p0 + 1]!;
+  const n0z: number = normals[p0 + 2]!;
+  const n1x: number = normals[p1]!;
+  const n1y: number = normals[p1 + 1]!;
+  const n1z: number = normals[p1 + 2]!;
+  const n2x: number = normals[p2]!;
+  const n2y: number = normals[p2 + 1]!;
+  const n2z: number = normals[p2 + 2]!;
+  const x0: number = positions[p0]!;
+  const y0: number = positions[p0 + 1]!;
+  const z0: number = positions[p0 + 2]!;
+  const x1: number = positions[p1]!;
+  const y1: number = positions[p1 + 1]!;
+  const z1: number = positions[p1 + 2]!;
+  const x2: number = positions[p2]!;
+  const y2: number = positions[p2 + 1]!;
+  const z2: number = positions[p2 + 2]!;
+  const nx: number = w0 * n0x + s1 * n1x + s2 * n2x;
+  const ny: number = w0 * n0y + s1 * n1y + s2 * n2y;
+  const nz: number = w0 * n0z + s1 * n1z + s2 * n2z;
+  const fx: number = w0 * x0 + s1 * x1 + s2 * x2;
+  const fy: number = w0 * y0 + s1 * y1 + s2 * y2;
+  const fz: number = w0 * z0 + s1 * z1 + s2 * z2;
+  const heights: number =
+    w0 * (n0x * x0 + n0y * y0 + n0z * z0) +
+    s1 * (n1x * x1 + n1y * y1 + n1z * z1) +
+    s2 * (n2x * x2 + n2y * y2 + n2z * z2);
   // Half the mean depth under the corners' tangent planes is how far the curved
   // surface rises over the flat triangle.
-  const rise: number = (heights -
-    normal[0] * foot[0] -
-    normal[1] * foot[1] -
-    normal[2] * foot[2]) /
-    2;
+  const rise: number = (heights - nx * fx - ny * fy - nz * fz) / 2;
   const away: number = Math.sqrt(best);
   return {
     distance: (turns > 0 ? -away : away) - rise,
-    normal,
-    vertices,
-    shares,
+    normal: [nx, ny, nz],
+    vertices: [v0, v1, v2],
+    shares: [w0, s1, s2],
   };
 }
 

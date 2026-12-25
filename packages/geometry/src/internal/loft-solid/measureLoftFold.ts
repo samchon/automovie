@@ -23,19 +23,41 @@ const STEPS: number = 30;
  * @reference [The 3D medial axis transform of point clouds](https://github.com/tudelft3d/masbcpp): the shrinking ball and the angles that keep it from the noise of the skin
  */
 export function measureLoftFold(solid: ILoftSolid, vertex: number, limit: number): number {
-  const { positions, normals, rise } = solid;
-  const at = (from: Float64Array, v: number): [number, number, number] => [from[3 * v]!, from[3 * v + 1]!, from[3 * v + 2]!];
-  const [px, py, pz]: [number, number, number] = at(positions, vertex);
-  const [nx, ny, nz]: [number, number, number] = at(normals, vertex);
+  const { positions, normals, rise, bounds } = solid;
+  const o: number = 3 * vertex;
+  const px: number = positions[o]!;
+  const py: number = positions[o + 1]!;
+  const pz: number = positions[o + 2]!;
+  const nx: number = normals[o]!;
+  const ny: number = normals[o + 1]!;
+  const nz: number = normals[o + 2]!;
+  // A fixed exterior point strictly outside the solid's root AABB avoids
+  // full solid-angle summation on every shrinking-ball step.
+  const middle = {
+    x: bounds[3]! + 1 + 0.13 * (bounds[3]! - bounds[0]! + 1),
+    y: bounds[1]! + 0.37 * (bounds[4]! - bounds[1]! + 1),
+    z: bounds[2]! + 0.29 * (bounds[5]! - bounds[2]! + 1),
+    turns: 0,
+  };
+  const query = { solid, root: 0, middle } as const;
   let radius: number = limit;
   for (let step = 0; step < STEPS; ++step) {
-    const reading: ILoftSolidReading | null = readLoftSolid({ solid, root: 0 }, px + radius * nx, py + radius * ny, pz + radius * nz, radius);
+    const reading: ILoftSolidReading | null = readLoftSolid(
+      query,
+      px + radius * nx,
+      py + radius * ny,
+      pz + radius * nz,
+      radius,
+    );
     // The curved skin stands off its triangles by the rise at most.
     if (!reading || reading.distance >= radius - rise) break;
-    const way: [number, number, number] = [-px, -py, -pz];
-    reading.vertices.forEach((v, i) => at(positions, v).forEach((value, axis) => { way[axis]! += reading.shares[i]! * value; }));
-    const square: number = way[0] * way[0] + way[1] * way[1] + way[2] * way[2];
-    const ahead: number = way[0] * nx + way[1] * ny + way[2] * nz;
+    const [v0, v1, v2] = reading.vertices;
+    const [s0, s1, s2] = reading.shares;
+    const wx: number = s0 * positions[3 * v0]! + s1 * positions[3 * v1]! + s2 * positions[3 * v2]! - px;
+    const wy: number = s0 * positions[3 * v0 + 1]! + s1 * positions[3 * v1 + 1]! + s2 * positions[3 * v2 + 1]! - py;
+    const wz: number = s0 * positions[3 * v0 + 2]! + s1 * positions[3 * v1 + 2]! + s2 * positions[3 * v2 + 2]! - pz;
+    const square: number = wx * wx + wy * wy + wz * wz;
+    const ahead: number = wx * nx + wy * ny + wz * nz;
     if (ahead <= 0) break;
     const next: number = square / (2 * ahead);
     if (next >= radius) break;

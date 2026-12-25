@@ -17,6 +17,7 @@ const stack: Int32Array = new Int32Array(128);
 export function crossLoftSolid(
   { positions, triangles, nodes, bounds }: ILoftSolid, root: number,
   fx: number, fy: number, fz: number, tx: number, ty: number, tz: number,
+  leaves?: Int32Array,
 ): number {
   const [dx, dy, dz]: [number, number, number] = [tx - fx, ty - fy, tz - fz];
   const [wx, wy, wz]: [number, number, number] = [
@@ -40,6 +41,61 @@ export function crossLoftSolid(
   const [su, sv]: [number, number] = [along[u]! / long, along[v]! / long];
   const [ix, iy, iz]: [number, number, number] = [1 / dx, 1 / dy, 1 / dz];
   let sum: number = 0;
+  if (leaves !== undefined) {
+    for (let i: number = 0; i < leaves.length; ++i) {
+      const node: number = leaves[i]!;
+      const k6: number = 6 * node;
+      const ax: number = (bounds[k6]! - fx) * ix;
+      const bx: number = (bounds[k6 + 3]! - fx) * ix;
+      const ay: number = (bounds[k6 + 1]! - fy) * iy;
+      const by: number = (bounds[k6 + 4]! - fy) * iy;
+      const az: number = (bounds[k6 + 2]! - fz) * iz;
+      const bz: number = (bounds[k6 + 5]! - fz) * iz;
+      const enter: number = Math.max(
+        0,
+        ax < bx ? ax : bx,
+        ay < by ? ay : by,
+        az < bz ? az : bz,
+      );
+      const leave: number = Math.min(
+        1,
+        ax > bx ? ax : bx,
+        ay > by ? ay : by,
+        az > bz ? az : bz,
+      );
+      if (enter > leave + 1e-12) continue;
+      const first: number = nodes[2 * node]!;
+      const second: number = nodes[2 * node + 1]!;
+      for (let k = 3 * first; k < 3 * (first - second); k += 3) {
+        const a: number = 3 * triangles[k]!;
+        const b: number = 3 * triangles[k + 1]!;
+        const c: number = 3 * triangles[k + 2]!;
+        const ad: number = positions[a + depth]! - od;
+        const bd: number = positions[b + depth]! - od;
+        const cd: number = positions[c + depth]! - od;
+        const au: number = positions[a + u]! - ou - su * ad;
+        const av: number = positions[a + v]! - ov - sv * ad;
+        const bu: number = positions[b + u]! - ou - su * bd;
+        const bv: number = positions[b + v]! - ov - sv * bd;
+        const cu: number = positions[c + u]! - ou - su * cd;
+        const cv: number = positions[c + v]! - ov - sv * cd;
+        const ea: number = bu * cv - bv * cu;
+        const eb: number = cu * av - cv * au;
+        const ec: number = au * bv - av * bu;
+        const side: number = Math.sign(ea || bv - cv || cu - bu);
+        if (
+          side === 0 ||
+          side !== Math.sign(eb || cv - av || au - cu) ||
+          side !== Math.sign(ec || av - bv || bu - au)
+        )
+          continue;
+        const area: number = ea + eb + ec;
+        const share: number = (ea * ad + eb * bd + ec * cd) / area / long;
+        if (share > 0 && share <= 1) sum += long > 0 ? side : -side;
+      }
+    }
+    return sum;
+  }
   let top: number = 0;
   stack[top++] = root;
   while (top > 0) {

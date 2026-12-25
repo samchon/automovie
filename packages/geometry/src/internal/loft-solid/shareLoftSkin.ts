@@ -98,39 +98,117 @@ function partsOf(
   return partsOf(node.children[0]!, [...cutters, ...node.children.slice(1)]);
 }
 
+function worldBoxOf(part: ILoftComposition.IPart): readonly [number, number, number, number, number, number] {
+  const b: Float64Array = part.solid.bounds;
+  if (!part.frame) return [b[0]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!];
+  let minX: number = Infinity;
+  let minY: number = Infinity;
+  let minZ: number = Infinity;
+  let maxX: number = -Infinity;
+  let maxY: number = -Infinity;
+  let maxZ: number = -Infinity;
+  for (let k: number = 0; k < 8; ++k) {
+    const [wx, wy, wz] = leaveLoftFrame(
+      part.frame,
+      b[k & 1 ? 3 : 0]!,
+      b[k & 2 ? 4 : 1]!,
+      b[k & 4 ? 5 : 2]!,
+    );
+    if (wx < minX) minX = wx;
+    if (wx > maxX) maxX = wx;
+    if (wy < minY) minY = wy;
+    if (wy > maxY) maxY = wy;
+    if (wz < minZ) minZ = wz;
+    if (wz > maxZ) maxZ = wz;
+  }
+  return [minX, minY, minZ, maxX, maxY, maxZ];
+}
+
 function settleSkin(
   part: ILoftComposition.IPart, joins: ReadonlyMap<ILoftComposition.IPart, IJoin>, radius: number, cutters: readonly ILoftComposition[],
 ): ISettled {
   const { solid, frame } = part;
   const { positions, normals, charts, period } = solid;
   const count: number = positions.length / 3;
+  const selfBox = worldBoxOf(part);
+  // Pre-filter joins by world-AABB overlap and cache an exterior middle point
+  // per candidate so readLoftSolid uses O(log N) ray crossing instead of full
+  // solid-angle summation.
+  let baseOpen: IBeside = { far: solid.detail, cell: solid.detail, width: 0, fold: 0 };
+  const nearJoins: {
+    readonly other: ILoftComposition.IPart;
+    readonly query: Pick<ILoftComposition.IPart, "solid" | "root" | "middle">;
+    readonly box: readonly [number, number, number, number, number, number];
+    readonly cell: number;
+    readonly width: number;
+    readonly cuts: readonly ILoftComposition[];
+  }[] = [];
+  for (const [other, { width, cutters: cuts }] of joins) {
+    const cell: number = Math.min(solid.detail, other.solid.detail);
+    const span: number = Math.max(cell, width);
+    if (span > baseOpen.far) baseOpen = { far: span, cell, width: 0, fold: 0 };
+    const box = worldBoxOf(other);
+    const reach: number = span + other.solid.rise;
+    if (
+      box[3] + reach < selfBox[0] ||
+      box[0] - reach > selfBox[3] ||
+      box[4] + reach < selfBox[1] ||
+      box[1] - reach > selfBox[4] ||
+      box[5] + reach < selfBox[2] ||
+      box[2] - reach > selfBox[5]
+    )
+      continue;
+    const ob: Float64Array = other.solid.bounds;
+    const middle = {
+      x: ob[3]! + 1 + 0.13 * (ob[3]! - ob[0]! + 1),
+      y: ob[1]! + 0.37 * (ob[4]! - ob[1]! + 1),
+      z: ob[2]! + 0.29 * (ob[5]! - ob[2]! + 1),
+      turns: 0,
+    };
+    nearJoins.push({
+      other,
+      query: { solid: other.solid, root: 0, middle },
+      box,
+      cell,
+      width,
+      cuts,
+    });
+  }
   const others: readonly IBeside[] = Array.from({ length: count }, (_, v): IBeside => {
     const [x, y, z] = leaveLoftFrame(frame, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
     const [nx, ny, nz] = turnLoftFrame(frame, normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
     const isCut = (by: readonly ILoftComposition[]): boolean => by.some((cut) => (readLoftComposition(cut, x, y, z, 1e-6)?.distance ?? 1) < 0);
-    const bare: boolean = isCut(cutters);
+    const bare: boolean = cutters.length > 0 && isCut(cutters);
     let best: IBeside | null = null;
-    let open: IBeside = { far: solid.detail, cell: solid.detail, width: 0, fold: 0 };
     let fold: number = 0;
-    for (const [other, { width, cutters: cuts }] of joins) {
-      const cell: number = Math.min(solid.detail, other.solid.detail);
+    for (let j: number = 0; j < nearJoins.length; ++j) {
+      const { other, query, box, cell, width, cuts } = nearJoins[j]!;
       // Beyond the round of the join and one cell nothing depends on the distance.
       const limit: number = best ? best.far / best.cell * cell : Math.max(cell, width);
+      const reach: number = Math.max(0, limit) + other.solid.rise;
+      if (
+        x < box[0] - reach ||
+        x > box[3] + reach ||
+        y < box[1] - reach ||
+        y > box[4] + reach ||
+        z < box[2] - reach ||
+        z > box[5] + reach
+      )
+        continue;
       const reading: ILoftSolidReading | null = readLoftSolid(
-        { solid: other.solid, root: 0 }, ...enterLoftFrame(other.frame, x, y, z), limit,
+        query, ...enterLoftFrame(other.frame, x, y, z), limit,
       );
       // Two skins of which one is taken away here have no join.
       if (reading && reading.distance < limit) {
-        const joinWidth: number = bare || isCut(cuts) ? 0 : width;
+        const joinWidth: number = bare || (cuts.length > 0 && isCut(cuts)) ? 0 : width;
         if (Math.abs(reading.distance) < joinWidth) fold = Math.max(fold, joinWidth);
         const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
         // Skins facing each other outside or at tangency do not trace one skin.
         if (reading.distance < -1e-6 * cell || nx * ox + ny * oy + nz * oz > 0)
           best = { far: reading.distance, cell, width: joinWidth, fold };
-        else if (!best && limit > open.far) open = { far: limit, cell, width: 0, fold };
-      } else if (!best && limit > open.far) open = { far: limit, cell, width: 0, fold };
+      }
     }
-    return best ? { ...best, fold } : { ...open, fold };
+    return best ? { ...best, fold } : fold > 0 ? { ...baseOpen, fold } : baseOpen;
   });
   // The points that close the ends are the first and the last vertex.
   const last: number = charts[2 * (count - 1)]! - 1;

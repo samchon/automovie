@@ -22,6 +22,13 @@ export namespace ILoftComposition {
      */
     readonly root: number | null;
     /**
+     * Compact list of BVH leaf nodes within `reach` of `middle`, when pruned.
+     * Avoids descending internal BVH nodes for local queries inside the cell.
+     */
+    readonly leaves?: Int32Array;
+    /** Maximum local distance from `middle` for which `leaves` holds all touching triangles. */
+    readonly reach?: number;
+    /**
      * Middle of the place, in the part's own coordinates, and the winding number
      * there. A part that belongs to no place yet has none.
      */
