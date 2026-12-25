@@ -83,12 +83,13 @@ export function prepareHumanImplicitContact(input: {
       { length: mesh.positions.length / 3 },
       (_, v: number): number => v,
     );
+  const positionsF64: Float64Array = Float64Array.from(mesh.positions);
   // The fields need the surface's own normals. The mesh's normals weight each
   // triangle by its area, so they turn with the diagonal that splits a flat
   // face. A corner's angle is the same under every split (Thurmer and Wuthrich
   // 1998, "Computing vertex normals from polygonal facets").
   const normals: Float64Array = Inspection.computeAngleWeightedVertexNormals({
-    vertices: Float64Array.from(mesh.positions),
+    vertices: positionsF64,
     triangles: Uint32Array.from(triangles),
   }).normals;
   const parents: ReadonlyMap<string, string | null> = listLinkParents(rig.rig);
@@ -178,7 +179,7 @@ export function prepareHumanImplicitContact(input: {
   );
 
   const fields: (IAutoMovieImplicitRegion | null)[] = work("contactField", {
-    positions: Float64Array.from(p),
+    positions: positionsF64,
     normals,
   })(fieldTasks);
   const fitted = (
