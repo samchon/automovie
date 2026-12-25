@@ -255,5 +255,20 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
         1e-12,
       ),
     );
+
+    // Extreme-scale overflow and underflow regression (delta = 1e200, kappa = 1e-201).
+    const hugeChord: number = AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+      deviation: 1e200,
+      curvature: 1e-201,
+    });
+    const expectedHuge: number = 2 * Math.sqrt(19) * 1e200;
+    assert.ok(Number.isFinite(hugeChord), `expected finite chord, got ${hugeChord}`);
+    assert.ok(Math.abs(hugeChord - expectedHuge) <= 1e-12 * expectedHuge);
+
+    const tinyChord: number = AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+      deviation: 1e-200,
+      curvature: 1e-200,
+    });
+    assert.ok(nclose(tinyChord, 2 * Math.SQRT2, 1e-12));
   });
 });

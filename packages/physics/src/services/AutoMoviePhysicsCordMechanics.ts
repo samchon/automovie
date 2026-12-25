@@ -166,17 +166,19 @@ export namespace AutoMoviePhysicsCordMechanics {
   }
 
   /**
-   * Upper bound `min(piece / 2, piece^2 * curvature / 8)` on how far polygonal
-   * segments deviate from a curve of maximum curvature `curvature`, m.
+   * Exact circular-arc sagitta `R - √(R² - (piece / 2)²)` (where
+   * `R = 1 / curvature`), bounded above by `piece / 2` when
+   * `piece * curvature >= 2`, measuring how far a polygonal chord deviates from
+   * a curve of maximum curvature `curvature`, m.
    */
   export function chordError(props: IChordErrorProps): number {
     return chordDeviationError(props);
   }
 
   /**
-   * Longest chord length `max(2 * deviation, sqrt(8 * deviation / curvature))`
-   * keeping sagitta deviation at or below `deviation`, m (`Infinity` when
-   * `curvature <= 0`).
+   * Longest exact circular-arc chord `2 √(deviation (2 / curvature - deviation))`
+   * (or `2 * deviation` when `deviation * curvature >= 1`) keeping sagitta
+   * deviation at or below `deviation`, m (`Infinity` when `curvature <= 0`).
    */
   export function pieceLengthForDeviation(props: IChordPieceProps): number {
     return chordPieceForDeviation(props);

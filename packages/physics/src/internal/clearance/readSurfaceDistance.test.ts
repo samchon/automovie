@@ -305,4 +305,67 @@ describe("readSurfaceDistance closed-surface face and edge cuts", (): void => {
       assert.ok(Math.abs(witnessed - out.far) < 1e-12, `flip=${flip}: witnessed=${witnessed} vs far=${out.far}`);
     }
   });
+
+  test("brackets a 5 um thin through-cut (d = 1e-5, chord = sqrt(2)*d) without stepping over the crossing", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [{ parent: -1, line: null, solids: [closedUnitBoxTopAtZero()] }],
+    });
+    assert.ok(prepared.success);
+    const solids = gatherClearanceSolids(prepared.value, 0, 1e-4);
+    const surface: IClearanceSurface = solids[0] as IClearanceSurface;
+    const work = createClearanceWorkspace(solids);
+    const places: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+
+    // Slicing edge x + z = 0.5 - 1e-5: deepest interior point is 5 um inside, interior chord sqrt(2)*1e-5 m.
+    const v0: readonly [number, number, number] = [0.47999, 0, 0.02];
+    const v1: readonly [number, number, number] = [0.57999, 0, -0.08];
+    const v2: readonly [number, number, number] = [0.56, 0.06, 0.04];
+
+    const bary: Float64Array = new Float64Array(3);
+    for (const flip of [false, true] as const) {
+      const vertices: Float64Array = flip
+        ? Float64Array.of(v0[0], v0[1], v0[2], v2[0], v2[1], v2[2], v1[0], v1[1], v1[2])
+        : Float64Array.of(v0[0], v0[1], v0[2], v1[0], v1[1], v1[2], v2[0], v2[1], v2[2]);
+      const tri: IClearanceConvex = {
+        type: "convex",
+        solid: TRIANGLE_SOLID,
+        corners: packTriangle(vertices, 0),
+        spread: 0,
+      };
+      const out = createClearanceReadout();
+      const hit: boolean = readSurfaceDistance("apart", tri, 0, surface, 7, places, 0.05, work, out);
+      assert.equal(hit, true, `flip=${flip}: thin cut must hit`);
+      assert.ok(out.far < -4.5e-6, `flip=${flip}: expected deepest witness near -5e-6, got ${out.far}`);
+      assert.ok(out.far >= -5.0001e-6, `flip=${flip}: depth ${out.far} cannot exceed true -5e-6`);
+
+      AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
+        out.pointA.x,
+        out.pointA.y,
+        out.pointA.z,
+        v0[0],
+        v0[1],
+        v0[2],
+        v1[0],
+        v1[1],
+        v1[2],
+        v2[0],
+        v2[1],
+        v2[2],
+        bary,
+      );
+      const px: number = bary[0]! * v0[0] + bary[1]! * v1[0] + bary[2]! * v2[0];
+      const py: number = bary[0]! * v0[1] + bary[1]! * v1[1] + bary[2]! * v2[1];
+      const pz: number = bary[0]! * v0[2] + bary[1]! * v1[2] + bary[2]! * v2[2];
+      assert.ok(
+        Math.hypot(out.pointA.x - px, out.pointA.y - py, out.pointA.z - pz) < 1e-12,
+        `flip=${flip}: pointA must lie on triangle A`,
+      );
+      const witnessed: number =
+        (out.pointB.x - out.pointA.x) * out.normal.x +
+        (out.pointB.y - out.pointA.y) * out.normal.y +
+        (out.pointB.z - out.pointA.z) * out.normal.z;
+      assert.ok(Math.abs(witnessed - out.far) < 1e-12, `flip=${flip}: witnessed=${witnessed} vs far=${out.far}`);
+      assert.ok(out.near <= out.far + 1e-12, `flip=${flip}: near=${out.near} > far=${out.far}`);
+    }
+  });
 });

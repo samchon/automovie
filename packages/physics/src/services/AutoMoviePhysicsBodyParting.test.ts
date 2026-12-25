@@ -83,4 +83,35 @@ describe("A body that comes apart", (): void => {
     near(scaled.value.momentum, V.create());
     near(scaled.value.moment, V.create());
   });
+
+  test("rejects non-PSD and triangle-inequality-violating inertia tensors on whole or pieces", (): void => {
+    for (const badInertia of [
+      // Eigenvalue -1 along (1, -1, 0) fails 2x2 minor even with identical whole and piece.
+      Float64Array.of(1, 1, 1, 0, 0, 2),
+      // Positive 2x2 minors (0.36) but negative 3x3 determinant (-1.944), eigenvalue -0.6 along (1, 1, -1).
+      Float64Array.of(1, 1, 1, 0.8, 0.8, -0.8),
+      // PSD diagonal but violates rigid-body triangle inequality I_x + I_y >= I_z.
+      Float64Array.of(0, 0, 1, 0, 0, 0),
+    ]) {
+      const invalidWhole: AutoMoviePhysicsBodyParting.IWhole = {
+        mass: 2,
+        centre: V.create(0, 0, 0),
+        inertia: badInertia,
+        linear,
+        angular,
+      };
+      const invalidPiece: AutoMoviePhysicsBodyParting.IPiece = {
+        mass: 2,
+        centre: V.create(0, 0, 0),
+        origin: V.create(0, 0, 0),
+        inertia: badInertia,
+      };
+      const result = AutoMoviePhysicsBodyParting.part({
+        whole: invalidWhole,
+        pieces: [invalidPiece],
+      });
+      assert.equal(result.success, false);
+      assert.ok(result.errors.filter(({ kind }) => kind === "range").length >= 2);
+    }
+  });
 });

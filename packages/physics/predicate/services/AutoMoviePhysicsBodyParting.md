@@ -20,12 +20,12 @@ No module state. Pieces are summed, so their order changes the sums only by roun
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`partBody.ts:35-69` honors an explicit caller `tolerance` (reporting a `"range"` finding on non-positive or non-finite values) and validates finiteness and non-negativity of whole and piece mass, centre, origin, velocity, and inertia before comparing against tolerances.
+`partBody.ts` honors an explicit caller `tolerance` (reporting a `"range"` finding on non-positive or non-finite values) and validates finiteness, non-negativity, positive semidefiniteness (Sylvester's criterion on all 7 principal minors), and the rigid-body triangle inequality (`I_a + I_b >= I_c`) for whole and piece inertias before comparing against tolerances.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsBodyParting.test.ts` has two cases, with no unit rescaling, no tilted axes and no non-finite piece. Repair: add them. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsBodyParting.test.ts` now covers caller tolerance, non-finite/non-PSD/triangle-violating inertia refusal, tilted axes, and length/mass/time rescaling, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

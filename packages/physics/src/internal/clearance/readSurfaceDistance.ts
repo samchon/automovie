@@ -188,6 +188,9 @@ export function readSurfaceDistance(
           sign * spot[6]!,
           way,
         );
+        let refWx: number = way[0]!;
+        let refWy: number = way[1]!;
+        let refWz: number = way[2]!;
         if (rawDist + spread < out.far) {
           out.far = rawDist + spread;
           point[0] = rawX;
@@ -216,10 +219,13 @@ export function readSurfaceDistance(
             sign * spot[6]!,
             way,
           );
+          refWx = way[0]!;
+          refWy = way[1]!;
+          refWz = way[2]!;
           const dot: number =
-            out.normal.x * way[0]! +
-            out.normal.y * way[1]! +
-            out.normal.z * way[2]!;
+            out.normal.x * refWx +
+            out.normal.y * refWy +
+            out.normal.z * refWz;
           if (dot < 0) {
             out.far = rawDist + spread;
             point[0] = rawX;
@@ -228,8 +234,9 @@ export function readSurfaceDistance(
             writeWitness(point, way, radius, rawDist, out);
           }
         }
-        // Refine off-centre triangle through-cuts that miss corners, centroid, and edge midpoints
-        // by projected-gradient stepping strictly inside convex triangle A.
+        // Refine off-centre and thin triangle through-cuts that miss corners, centroid, and edge
+        // midpoints by bracketing an interior crossing down to `edge` along B's inward normal
+        // projected onto convex triangle A, then refining locally to the deepest interior witness.
         if (cut && a.type === "convex" && corners.count === 3) {
           placePoint(places, atA, corners.vertices, 0, point);
           const ax0: number = point[0]!;
@@ -246,16 +253,15 @@ export function readSurfaceDistance(
           let sx: number = out.pointA.x - radius * out.normal.x;
           let sy: number = out.pointA.y - radius * out.normal.y;
           let sz: number = out.pointA.z - radius * out.normal.z;
-          let wx: number = out.normal.x;
-          let wy: number = out.normal.y;
-          let wz: number = out.normal.z;
+          let wx: number = refWx;
+          let wy: number = refWy;
+          let wz: number = refWz;
           const stepTolSq: number = edge * edge;
-          let step: number = 2 * corners.reach;
-          for (let iter: number = 0; iter < 8; ++iter) {
+          const tryProbe = (trialStep: number): "stop" | "miss" | "hit" => {
             AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-              sx + step * wx,
-              sy + step * wy,
-              sz + step * wz,
+              sx + trialStep * wx,
+              sy + trialStep * wy,
+              sz + trialStep * wz,
               ax0,
               ay0,
               az0,
@@ -276,8 +282,7 @@ export function readSurfaceDistance(
             const dx: number = qx - sx;
             const dy: number = qy - sy;
             const dz: number = qz - sz;
-            const movedSq: number = dx * dx + dy * dy + dz * dz;
-            if (!(movedSq > stepTolSq)) break;
+            if (!(dx * dx + dy * dy + dz * dz > stepTolSq)) return "stop";
             turnDirection(
               places,
               atB,
@@ -309,8 +314,31 @@ export function readSurfaceDistance(
               wx = way[0]!;
               wy = way[1]!;
               wz = way[2]!;
+              return "hit";
+            }
+            return "miss";
+          };
+          // Phase 1: halve from `2 * reach` down to `edge` so even micrometre-scale thin cuts
+          // are bracketed without stepping over the interior chord.
+          let step: number = 2 * corners.reach;
+          let bracketed: boolean = false;
+          for (let iter: number = 0; iter < 40 && step >= edge; ++iter) {
+            const outcome: "stop" | "miss" | "hit" = tryProbe(step);
+            if (outcome === "stop") break;
+            if (outcome === "hit") {
+              bracketed = true;
+              break;
             }
             step *= 0.5;
+          }
+          // Phase 2: once an interior witness is bracketed, refine locally to the deepest point.
+          if (bracketed) {
+            let refine: number = step;
+            for (let iter: number = 0; iter < 16 && refine >= edge; ++iter) {
+              const outcome: "stop" | "miss" | "hit" = tryProbe(refine);
+              if (outcome === "stop") break;
+              if (outcome === "miss") refine *= 0.5;
+            }
           }
         }
       }

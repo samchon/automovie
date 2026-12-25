@@ -129,6 +129,25 @@ function isFiniteVec(v: IAutoMovieVector3): boolean {
   return Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
 }
 
+function isSymmetricPsd(
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+  e: number,
+  f: number,
+  eps: number,
+): boolean {
+  if (a < -eps || b < -eps || c < -eps) return false;
+  const mXy: number = a * b - f * f;
+  const mYz: number = b * c - d * d;
+  const mZx: number = c * a - e * e;
+  if (mXy < -eps || mYz < -eps || mZx < -eps) return false;
+  const det: number =
+    a * mYz - f * (f * c - d * e) + e * (f * d - b * e);
+  return det >= -eps;
+}
+
 function isValidInertia(inertia: Float64Array): boolean {
   if (inertia.length < 6) return false;
   for (let k: number = 0; k < 6; ++k) {
@@ -138,7 +157,35 @@ function isValidInertia(inertia: Float64Array): boolean {
   const xx: number = inertia[0]!;
   const yy: number = inertia[1]!;
   const zz: number = inertia[2]!;
-  return xx >= 0 && yy >= 0 && zz >= 0;
+  const yz: number = inertia[3]!;
+  const zx: number = inertia[4]!;
+  const xy: number = inertia[5]!;
+  if (xx < 0 || yy < 0 || zz < 0) return false;
+  const scale: number = Math.max(xx, yy, zz);
+  if (scale === 0) return yz === 0 && zx === 0 && xy === 0;
+  const inv: number = 1 / scale;
+  const a: number = xx * inv;
+  const b: number = yy * inv;
+  const c: number = zz * inv;
+  const d: number = yz * inv;
+  const e: number = zx * inv;
+  const f: number = xy * inv;
+  if (Math.abs(d) > 1 || Math.abs(e) > 1 || Math.abs(f) > 1) return false;
+  const eps: number = 16 * Number.EPSILON;
+  // Require both positive semidefiniteness (Sylvester's criterion on all 7
+  // principal minors) and the rigid-body principal-moment triangle inequality
+  // `I_a + I_b >= I_c` (equivalently `(tr(I)/2) E - I` PSD; Goldstein Ch. 5).
+  if (!isSymmetricPsd(a, b, c, d, e, f, eps)) return false;
+  const halfTrace: number = 0.5 * (a + b + c);
+  return isSymmetricPsd(
+    halfTrace - a,
+    halfTrace - b,
+    halfTrace - c,
+    -d,
+    -e,
+    -f,
+    eps,
+  );
 }
 
 function isValidWhole(whole: AutoMoviePhysicsBodyParting.IWhole): boolean {

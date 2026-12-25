@@ -27,5 +27,7 @@ export function chordPieceForDeviation(
   if (!Number.isFinite(curvature)) return 2 * deviation;
   const ratio: number = deviation * curvature;
   if (ratio >= 1) return 2 * deviation;
-  return 2 * Math.sqrt((deviation * (2 - ratio)) / curvature);
+  // Factor the square root as √(2 - δκ) · (√δ / √κ) so extreme scales
+  // (e.g. δ = 1e200, κ = 1e-201) neither overflow nor underflow prematurely.
+  return 2 * Math.sqrt(2 - ratio) * (Math.sqrt(deviation) / Math.sqrt(curvature));
 }

@@ -8,7 +8,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The distance methods (closest points, projected-gradient refinement) name no work, and `TOUCH = 1e-9` (`readSurfaceDistance.ts:430`) and the 8 refinement steps (`:254`) have no origin. Repair: cite the methods and state what is returned when the 8 steps end.
+The distance methods (closest points, projected-gradient bracket and refinement) name no work, and `TOUCH = 1e-9` (`readSurfaceDistance.ts`) and the bracket/refinement caps have no stated work origin. Repair: cite the methods and state what is returned when refinement ends.
 
 - satisfied: false
 
@@ -20,7 +20,7 @@ The workspaces are reset for each pair and cached per call only. The module-leve
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`src/internal/clearance/readClearances.ts` now refuses non-finite `places` and `NaN`/negative `near` distances with named findings (returning `null` readings for affected links), and marks inexact bounds with `exact: false`, but the 8 refinement steps at `readSurfaceDistance.ts:254` still end without a finding. Repair: tell a spent refinement budget.
+`src/internal/clearance/readClearances.ts` now refuses non-finite `places` and `NaN`/negative `near` distances with named findings (returning `null` readings for affected links), `readSurfaceDistance.ts` brackets thin through-cuts down to `edge`, and inexact bounds are marked with `exact: false`, but exhausted refinement still ends without a finding. Repair: tell a spent refinement budget.
 
 - satisfied: false
 
