@@ -59,6 +59,7 @@ export function createBelt(
   const thickness = quantity("thickness");
   const breadth = quantity("breadth");
   const depth = quantity("depth");
+  const waistRound = quantity("waistRound");
   const half = scaled(0.5, width);
   const west = scaled(-0.5, quantity("length"));
   const frame = scaled(0.5, quantity("length"));
@@ -89,22 +90,40 @@ export function createBelt(
       ...(room === undefined
         ? {}
         : {
-            // Once round the oval's first centerline and on by the lap share of the
-            // second, with half the buckle frame. Author-stated `length` wins over this law.
+            // Exact oval inner perimeter solved by the compiler from the ellipse outline,
+            // plus once round the first centerline and the lap share of the second.
+            // Author-stated `length` wins over the `length` law.
             laws: {
+              waistRound: {
+                type: "solve",
+                measure: {
+                  outline: [
+                    {
+                      center: { x: 0, y: 0 },
+                      radii: {
+                        x: {
+                          operator: "/",
+                          left: { operator: "*", left: scaled(0.5, breadth), right: breadth },
+                          right: waistRound,
+                        },
+                        y: {
+                          operator: "/",
+                          left: { operator: "*", left: scaled(0.5, depth), right: breadth },
+                          right: waistRound,
+                        },
+                      },
+                      from: 0,
+                      to: 360,
+                    },
+                  ],
+                },
+                value: breadth,
+                minimum: sum(breadth, depth),
+                maximum: scaled(Math.PI, sum(breadth, depth)),
+              },
               length: sum(
                 sum(
-                  scaled(
-                    (1 + lap / 360) * Math.PI,
-                    difference(scaled(1.5, sum(breadth, depth)), {
-                      function: "sqrt",
-                      of: {
-                        operator: "*",
-                        left: sum(scaled(1.5, breadth), scaled(0.5, depth)),
-                        right: sum(scaled(0.5, breadth), scaled(1.5, depth)),
-                      },
-                    }),
-                  ),
+                  scaled(1 + lap / 360, waistRound),
                   scaled(Math.PI * (1 + (3 * lap) / 360), thickness),
                 ),
                 scaled(0.5, buckleWidth),
@@ -133,11 +152,14 @@ export function createBelt(
           ? []
           : [
               {
+                // Strap span `east - west = length - buckleWidth + 0.5 * bar * thickness`
+                // must reach at least one full round along the first centerline
+                // `waistRound + pi * thickness`.
                 terms: {
                   length: 1,
                   buckleWidth: -1,
-                  breadth: -0.5 * Math.PI,
-                  depth: -0.5 * Math.PI,
+                  thickness: 0.5 * bar - Math.PI,
+                  waistRound: -1,
                 },
                 minimum: 0,
                 reason: "The strap goes round the waist and through its buckle.",

@@ -149,6 +149,8 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   ...faultyCases(belt, {
     "accessoryWearable-belt-shorter-than-the-waist": [{ waist: 1.2 }, "The strap goes round the waist and through its buckle."],
+    "accessoryWearable-belt-shorter-than-an-eccentric-waist": [{ length: 0.85, buckleWidth: 0.05, waist: { breadth: 0.4, depth: 0.1 } }, "The strap goes round the waist and through its buckle."],
+    "accessoryWearable-belt-shorter-than-the-waist-centerline": [{ length: 0.855, buckleWidth: 0.05, thickness: 0.004, waist: 0.8 }, "The strap goes round the waist and through its buckle."],
     "accessoryWearable-belt-without-strap": [{ length: 0.14 }, "A strap runs between the tongue and the keeper."],
     "accessoryWearable-belt-loop-past-tongue": [{ loop: { behind: 20 } }, "A strap runs between the tongue and the keeper."],
     "accessoryWearable-belt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],

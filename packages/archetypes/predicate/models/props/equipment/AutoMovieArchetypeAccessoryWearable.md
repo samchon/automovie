@@ -8,7 +8,7 @@ The family declares its model and variants through the SDK from `length`, `waist
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the source files it reaches computes mass, support, clearance, fit or placement. `createBelt.ts` declares the oval waist bend via `IAutoMovieModelBend.wrap` (`{ along: breadth, across: depth, thickness }`), the fitted belt length via a declarative `draw.laws.length` expression, and the 3 hand-written constraint rows bound the order and containment of authored sizes for the compiler to check; `goRoundWaist.ts` and `IWaistRound.ts` were removed and all 15 `accessoryWearable-` cases passed locally in `listArchetypeCases.test.ts` with `--maxWorkers=1`.
+No expression in the source files it reaches computes mass, support, clearance, fit or placement. `createBelt.ts` declares the oval waist bend via `IAutoMovieModelBend.wrap` (`{ along: breadth, across: depth, thickness }`), solves the exact inner oval perimeter `waistRound` via `IAutoMovieModelSolve` (`type: "solve"` on the ellipse outline), derives the fitted belt length via `draw.laws.length`, and checks strap span against the first-round centerline `waistRound + pi * thickness` in `draw.constraints`; `goRoundWaist.ts` and `IWaistRound.ts` were removed and all 17 `accessoryWearable-` cases (including the eccentric `0.40 x 0.10 m` oval and circular centerline `0.80 m / 0.855 m` negative cases) pass in `listArchetypeCases.test.ts` with `--maxWorkers=1`.
 
 - satisfied: true
 
