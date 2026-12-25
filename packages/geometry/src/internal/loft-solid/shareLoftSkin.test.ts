@@ -169,3 +169,37 @@ test("a part protruding into a cut-away cavity of a host solid keeps its full sh
   const buried: ReturnType<typeof shares> = shares(withoutCavity, "insert");
   assert.equal(buried[0]!.hold, 0);
 });
+
+test("skips graph construction and Dijkstra on single or AABB-disjoint parts with bit-identical shares", () => {
+  const solo: ILoftComposition.IPart = ball("solo", [0, 0, 0], 10);
+  const far: ILoftComposition.IPart = ball("far", [60, 0, 0], 10);
+  let triReads: number = 0;
+  const rawTriangles: Int32Array = solo.solid.triangles;
+  const trackedSolid = { ...solo.solid };
+  Object.defineProperty(trackedSolid, "triangles", {
+    get(): Int32Array {
+      ++triReads;
+      return rawTriangles;
+    },
+    enumerable: true,
+    configurable: true,
+  });
+  const trackedSolo: ILoftComposition.IPart = { ...solo, solid: trackedSolid };
+
+  // 1. Single part: zero triangle reads, holds === 1, folds === 0.
+  const settledSolo = shareLoftSkin(trackedSolo) as ILoftComposition.IPart;
+  assert.equal(triReads, 0);
+  assert.ok(settledSolo.holds!.every((h) => h === 1));
+  assert.ok(settledSolo.folds!.every((f) => f === 0));
+
+  // 2. Disjoint union with remote part: still zero triangle reads, holds === 1, folds === 0.
+  const settledUnion = shareLoftSkin({
+    type: "union",
+    radius: WIDTH,
+    children: [trackedSolo, far],
+  }) as ILoftComposition.IBlend;
+  const settledPart = settledUnion.children[0] as ILoftComposition.IPart;
+  assert.equal(triReads, 0);
+  assert.ok(settledPart.holds!.every((h) => h === 1));
+  assert.ok(settledPart.folds!.every((f) => f === 0));
+});

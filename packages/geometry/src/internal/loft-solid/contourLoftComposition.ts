@@ -89,6 +89,26 @@ export function contourLoftComposition(
   tree: ILoftComposition,
   symmetric: boolean = false,
 ): ILoftMesh {
+  // Seed an exterior `middle` (turns = 0) on every part that lacks one so
+  // root/revived/fallback winding queries use O(log N) ray crossing instead of
+  // walking the full dipole hierarchy in `sumLoftSolidAngles`.
+  const rooted: ILoftComposition = (function seed(
+    node: ILoftComposition,
+  ): ILoftComposition {
+    if (node.type !== "part")
+      return { ...node, children: node.children.map(seed) };
+    if (node.middle !== undefined) return node;
+    const b: Float64Array = node.solid.bounds;
+    return {
+      ...node,
+      middle: {
+        x: b[3]! + 1 + 0.13 * (b[3]! - b[0]! + 1),
+        y: b[1]! + 0.37 * (b[4]! - b[1]! + 1),
+        z: b[2]! + 0.29 * (b[5]! - b[2]! + 1),
+        turns: 0,
+      },
+    };
+  })(tree);
   const names: string[] = [];
   const placed: ILoftComposition.IPart[] = [];
   const box: number[] = [
@@ -111,7 +131,7 @@ export function contourLoftComposition(
         box[a] = Math.min(box[a]!, v);
         box[a + 3] = Math.max(box[a + 3]!, v);
       });
-  })(tree);
+  })(rooted);
 
   // Cells are cubes at whole multiples of the finest size.
   let span: number = 1;
@@ -277,7 +297,7 @@ export function contourLoftComposition(
       return;
     }
     leaves.get(size)!.set(code(x, y, z), { corner: [x, y, z], size, near });
-  })(tree, 0, 0, 0, span);
+  })(rooted, 0, 0, 0, span);
   const sizes: number[] = [...leaves.keys()].sort((a, b) => a - b);
 
   const positions: number[] = [];
@@ -299,9 +319,9 @@ export function contourLoftComposition(
     const beside: boolean = hypotBinary64(at[0] - x, at[1] - y, at[2] - z) <
       BESIDE / 2 * reaches[id]!;
     // Evening out may carry a vertex on a crease farther than its cell reaches.
-    return readLoftComposition(beside ? near : tree, ...at, reaches[id]!)
+    return readLoftComposition(beside ? near : rooted, ...at, reaches[id]!)
       // Without a limit nothing is too far for an answer.
-      ?? readLoftComposition(tree, ...at) as ILoftComposition.IReading;
+      ?? readLoftComposition(rooted, ...at) as ILoftComposition.IReading;
   };
   /** Bring a vertex onto the surface along its gradient. */
   const land = (id: number): ILoftComposition.IReading => {
@@ -397,7 +417,7 @@ export function contourLoftComposition(
           cell = {
             corner: [px, py, pz],
             size: other,
-            near: pruneLoftComposition(tree, cx, cy, cz, BESIDE * other * unit, 2 * other * unit) ?? tree,
+            near: pruneLoftComposition(rooted, cx, cy, cz, BESIDE * other * unit, 2 * other * unit) ?? rooted,
           };
           leaves.get(other)!.set(spot, cell);
           open.push(cell);

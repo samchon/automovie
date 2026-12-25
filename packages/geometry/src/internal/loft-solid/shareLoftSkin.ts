@@ -174,6 +174,12 @@ function settleSkin(
       cuts,
     });
   }
+  if (nearJoins.length === 0) {
+    return {
+      holds: new Float64Array(count).fill(1),
+      folds: new Float64Array(count),
+    };
+  }
   const others: readonly IBeside[] = Array.from({ length: count }, (_, v): IBeside => {
     const [x, y, z] = leaveLoftFrame(frame, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
     const [nx, ny, nz] = turnLoftFrame(frame, normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
@@ -214,6 +220,20 @@ function settleSkin(
   // The points that close the ends are the first and the last vertex.
   const last: number = charts[2 * (count - 1)]! - 1;
   const [start, end] = [!period && others[0]!.far < 0, !period && others[count - 1]!.far < 0];
+  let anyBuried: boolean = false;
+  let anyFold: boolean = false;
+  for (let v: number = 0; v < count; ++v) {
+    const o: IBeside = others[v]!;
+    if (o.far < -SAME_SKIN * o.cell) anyBuried = true;
+    if (o.fold > 0) anyFold = true;
+    if (anyBuried && anyFold) break;
+  }
+  if (!start && !end && !anyBuried && !anyFold) {
+    return {
+      holds: new Float64Array(count).fill(1),
+      folds: new Float64Array(count),
+    };
+  }
   const closing: boolean[] = Array.from({ length: count }, (_, v) =>
     (start && charts[2 * v]! <= 0) || (end && charts[2 * v]! >= last));
   const links: ReturnType<typeof linkVertices> = linkVertices(solid);

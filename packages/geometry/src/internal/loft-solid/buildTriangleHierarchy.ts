@@ -92,11 +92,13 @@ export function buildTriangleHierarchy(
 function part(
   order: Int32Array, centres: Float64Array, axis: number, from: number, to: number, place: number,
 ): void {
-  let [low, high] = [from, to];
+  let low: number = from;
+  let high: number = to;
   while (low < high) {
     const pivot: number = order[(low + high) >> 1]!;
     const middle: number = centres[3 * pivot + axis]!;
-    let [i, j] = [low, high];
+    let i: number = low;
+    let j: number = high;
     while (i <= j) {
       for (;;) {
         const c: number = centres[3 * order[i]! + axis]!;
