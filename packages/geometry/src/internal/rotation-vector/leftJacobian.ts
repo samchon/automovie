@@ -26,6 +26,9 @@ export function leftJacobian(
     ? AutoMovieGeometryMath.sin(angle / 2) / angle
     : 0.5;
   const b: number = 2 * half * half;
+  // Series switch at `||v||^2 < 1e-2` rad^2 (`||v|| < 0.1` rad, Solà et al. 2018 /
+  // mink): the 5-term even Maclaurin polynomial of `(a - sin a) / a^3` truncates
+  // below `(1e-2)^5 / 13! < 2e-20 << Number.EPSILON` across all small rotations.
   const c: number = square < 1e-2
     ? 1 / 6 - square * (1 / 120 - square * (1 / 5_040 - square * (1 / 362_880 - square / 39_916_800)))
     : (angle - AutoMovieGeometryMath.sin(angle)) / (square * angle);

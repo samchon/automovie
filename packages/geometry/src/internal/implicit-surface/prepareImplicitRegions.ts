@@ -107,7 +107,9 @@ export function prepareImplicitRegions(
   );
 
   // Skin moves little within a neighbourhood, so one certificate can free all of
-  // its vertices from a partner at once.
+  // its vertices from a partner at once. Leaf cluster size (32 vertices,
+  // dimensionless count across any mesh scale) bounds cluster ball radii while
+  // keeping per-cluster certificate checks sub-linear.
   const clusters: (IRegionClusters | undefined)[] = [];
   const CLUSTER_LIMIT: number = 32;
 

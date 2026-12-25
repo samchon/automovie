@@ -145,6 +145,10 @@ export function solveQuadraticInterior(
     while (status === 0) {
       status = readQuadraticInteriorConvergence(reading, false);
       if (status !== 0) break;
+      // Clarabel (Goulart & Chen 2024) numerical-stall restoration guard: restore
+      // the prior iterate (`status = 10`) when residuals worsen after near-machine
+      // complementarity (`100 * Number.EPSILON` with gap < `1e-9`, dimensionless)
+      // or jump by > 100× past `1e-7` (scaled residual norm) on a sub-unit ratio.
       if (
         prior !== undefined &&
         hasPrevious &&
@@ -168,6 +172,7 @@ export function solveQuadraticInterior(
         status = 10;
         break;
       }
+      // Clarabel default maximum interior-point iteration limit (`200`, dimensionless; returns `status = 7`).
       if (iterations === 200) {
         status = 7;
         break;
@@ -261,6 +266,8 @@ export function solveQuadraticInterior(
         status = 9;
         break;
       }
+      // Clarabel fraction-to-boundary damping (`0.99`, dimensionless; Vandenberghe 2010)
+      // and minimum progress step (`1e-4`, dimensionless; returns `status = 10` on stall).
       const length: number =
         0.99 * readQuadraticInteriorStepLength(state, combined, equalities);
       if (length <= 1e-4) {

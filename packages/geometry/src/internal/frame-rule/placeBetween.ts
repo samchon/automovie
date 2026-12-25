@@ -19,6 +19,10 @@ import { relayFrames } from "./relayFrames";
  * `K(B) = trace(B) 1 - B`.
  *
  * @param weights One for each member, 0 or more, not all 0.
+ * @reference Moakher (2002), "Means and Averaging in the Group of Rotations",
+ *   SIAM J. Matrix Anal. Appl. 24(1); Hartley, Trumpf, Dai & Li (2013),
+ *   "Rotation Averaging", IJCV 103 (weighted chordal L2 mean on SO(3) and its
+ *   first-order Lie-algebraic angular velocity map).
  */
 export function placeBetween(
   members: readonly IFramePlace[],

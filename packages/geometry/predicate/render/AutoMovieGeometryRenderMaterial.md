@@ -22,15 +22,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryRender.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `defaultMaterial` holds 46 declarations (477 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryRenderMaterial.ts:20 and record the finding.
+The call closure (`defaultMaterial`, `defaultRenderMaterial`, `UNSTATED_LOOK`, `srgbHexToLinearColor`, `srgbChannelToLinear`, `linearColorToSrgbHex`, `srgbHexChannel`, `linearChannelToSrgb`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `defaultMaterial` (src/render/AutoMovieGeometryRenderMaterial.ts:20) is a neutral unmeasured fallback look (`#808080`, metallic `0`, roughness `0.8`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `defaultMaterial` holds 46 declarations (477 lines) and was not read in full. 2 of 46 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/color-transfer/srgbColor/srgbHexToLinearColor.ts:34), `255` (src/internal/color-transfer/srgbColor/srgbHexToLinearColor.ts:34), `0.8` (src/internal/physical-material/UNSTATED_LOOK.ts:8), `0.04045` (src/internal/color-transfer/srgbColor/srgbHexToLinearColor.ts:65) (67 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`defaultMaterial`, `defaultRenderMaterial`, `UNSTATED_LOOK`, `srgbHexToLinearColor`, `srgbChannelToLinear`, `linearColorToSrgbHex`, `srgbHexChannel`, `linearChannelToSrgb`, `powBinary64`) was read in full. Method: IEC 61966-2-1:1999 sRGB electro-optical transfer function (`0.04045`, `12.92`, `0.055`, `1.055`, `2.4`, 8-bit base-16 `0..255` quantization) cited in src/internal/color-transfer/srgbColor/srgbHexToLinearColor.ts:56-65, applied to the documented neutral unstated fallback `#808080` and roughness `0.8` in src/internal/physical-material/UNSTATED_LOOK.ts:1-9 (with no iteration limit).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

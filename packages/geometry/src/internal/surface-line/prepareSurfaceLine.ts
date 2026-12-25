@@ -19,6 +19,9 @@ import { prepareTriangleLine } from "./prepareTriangleLine";
  * given in the world too.
  *
  * @returns The solid with what was wrong with it, and `null` only where nothing of it is a surface.
+ * @reference Ericson (2004), "Real-Time Collision Detection", §§5.3, 6
+ *   (ray/line intersection preparation over convex hulls, triangle meshes, and
+ *   heightfield terrains).
  */
 export function prepareSurfaceLine(
   solid: IAutoMovieRigSolid,

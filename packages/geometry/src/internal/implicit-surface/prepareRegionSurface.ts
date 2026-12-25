@@ -490,8 +490,12 @@ function prepareTriangleSurface(
       positions: ArrayLike<number>,
       limit: number,
     ): boolean {
+      // Conservative binary64 relative rounding slack (`1e-12`, dimensionless,
+      // matching `weldDistance(1)`) so distance checks in metres never miss a
+      // triangle within `radius + limit` due to floating-point rounding.
+      const ROUNDING_SLACK: number = 1e-12;
       // No point is farther than its distance, so a near triangle decides.
-      if (touches(px, py, pz, positions, (radius + limit) * (1 + 1e-12)))
+      if (touches(px, py, pz, positions, (radius + limit) * (1 + ROUNDING_SLACK)))
         return false;
       const most: number = windingNumber(px, py, pz, positions) +
         radius * windingSlope(px, py, pz, radius) + 2 * WINDING_ERROR;
@@ -502,7 +506,7 @@ function prepareTriangleSurface(
         py,
         pz,
         positions,
-        (radius + limit / scale) * (1 + 1e-12),
+        (radius + limit / scale) * (1 + ROUNDING_SLACK),
       );
     }
 

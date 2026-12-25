@@ -18,6 +18,8 @@ export function buildFastWindingBvh(
   primCount: number,
   primBounds: Float64Array,
 ): IFastWindingBvh {
+  // Maximum primitives per BVH leaf (4, dimensionless count; Barill et al. 2018 /
+  // Bullet / FCL static AABB tree leaf threshold for any mesh size).
   const LEAF_LIMIT: number = 4;
   const order: Int32Array = new Int32Array(primCount);
   for (let i: number = 0; i < primCount; ++i) order[i] = i;

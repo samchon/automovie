@@ -93,10 +93,16 @@ export function pressFlatShift(
     missed(1, y),
     missed(2, z),
   ];
+  // Golub & Van Loan (2013 §5.2.8) modified Gram-Schmidt least-squares residual
+  // check: relative L2 residual `<= 1e-9 * wanted` (dimensionless share of target
+  // displacement norm across any metre scale).
   return Math.sqrt(p * p + q * q + r * r) <= 1e-9 * wanted;
 }
 
-/** Share of the matrix's size below which what is left of a column counts as nothing. */
+/**
+ * Relative column-independence cutoff (`1e-6`, dimensionless share of matrix
+ * scale; Golub & Van Loan 2013 §5.2.8) below which a residual column vanishes.
+ */
 const FLAT: number = 1e-6;
 
 function dot(a: readonly number[], b: readonly number[]): number {

@@ -3,7 +3,12 @@ import { cubicValue } from "./cubicValue";
 
 /**
  * The whole way that a cubic goes between `from` and `to`, forth and back: the sum of
- * the differences between its ends and the places where it turns back.
+ * the differences between its ends and the places where it turns back (total variation
+ * split at stationary points where `p'(u) = 0`).
+ *
+ * @reference Rudin (1976), "Principles of Mathematical Analysis", 3rd ed., §6
+ *   (total variation of piecewise-monotone C^1 functions); Farin (2002), "Curves
+ *   and Surfaces for CAGD", §4.
  */
 export function cubicTravel(
   coefficients: Float64Array,

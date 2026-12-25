@@ -23,6 +23,11 @@ import { packSurfaceGapTriangles } from "./packSurfaceGapTriangles";
  * it is that of the world.
  *
  * @returns The surface with what was wrong with it, and `null` only where nothing of it is a surface.
+ * @reference Ericson (2004), "Real-Time Collision Detection", §§6, 9.5;
+ *   Gilbert, Johnson & Keerthi (1988), "A Fast Procedure for Computing the
+ *   Distance Between Complex Objects in Three-Dimensional Space", IEEE J.
+ *   Robotics and Automation 4(2) (convex separation cores and triangle BVH
+ *   surface-gap preparation).
  */
 export function prepareSurfaceGap(
   source: IAutoMovieRigSolid | ISurfaceGapPoints,

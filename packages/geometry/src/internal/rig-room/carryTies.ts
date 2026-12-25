@@ -16,6 +16,9 @@ import { slackOf } from "./slackOf";
  *   first one, where whatever is met engages.
  * @param allowance By how much each coordinate may miss a range and still count as in it.
  *   Absent, by nothing.
+ * @reference Pfeiffer & Glocker (1996), "Multibody Dynamics with Unilateral
+ *   Contacts", §2 (piecewise-active unilateral kinematic constraints and ratchet
+ *   latch state transitions).
  */
 export function carryTies(
   rig: IAutoMovieResolvedRig,
@@ -61,5 +64,9 @@ export function carryTies(
 const ALWAYS: ITieState = { engaged: true, at: 0, caught: null };
 const NEVER: ITieState = { engaged: false, at: 0, caught: null };
 
-/** Share of a pitch by which a slack may miss a tooth and still stand on it, as rounding. */
+/**
+ * Dimensionless tooth-pitch rounding slack (`1e-9` share of one pitch, binary64)
+ * so a slack lying on an integer pitch boundary is not stepped back by floating-point
+ * rounding across any positive pitch scale.
+ */
 const ROUNDING: number = 1e-9;

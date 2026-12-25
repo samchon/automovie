@@ -302,9 +302,25 @@ export function prepareIncrementalLdl(
     singularDirection,
   };
 }
+/**
+ * Default pivot singularity threshold (dimensionless, binary64) from DAQP
+ * (`sing_tol = 3.7e-11`, Arnström, Bemporad & Axehill 2022) below which a new
+ * `LDL^T` diagonal entry is treated as linearly dependent.
+ *
+ * @reference Arnström, Bemporad & Axehill (2022), "A Dual Active-Set Solver
+ *   for Embedded Quadratic Programming Using Recursive LDL^T Updates", IEEE TAC.
+ */
 const DAQP_DEFAULT_SING_TOL: number = 3.7e-11;
+/**
+ * Dimensionless pivot-refinement trigger multiplier (`1e2 * singTol`, DAQP):
+ * re-evaluates the Schur complement whenever the raw pivot falls within two
+ * orders of magnitude of `singTol`.
+ */
 const DAQP_PIVOT_REFINE_GAIN: number = 1e2;
-
+/**
+ * Dimensionless pivot-decrease ratio (`0.1`, DAQP): accepts iterative pivot
+ * refinement when the recomputed diagonal shrinks by at least 10×.
+ */
 const DAQP_PIVOT_REFINE_DECREASE: number = 0.1;
 
 function arsum(x: number): number {

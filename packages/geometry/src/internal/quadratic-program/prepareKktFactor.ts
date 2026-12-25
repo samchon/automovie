@@ -615,6 +615,9 @@ export function prepareKktFactor(
       let trial: Float64Array = trialBuf;
       let norm: number = initialNorm;
       if (norm === Infinity || norm === -Infinity) return undefined;
+      // Clarabel/Higham (2002 §12) iterative refinement tolerance: mixed absolute
+      // (`1e-12`) + relative (`1e-13 * ||b||_inf`) infinity-norm bound (units of RHS);
+      // up to 10 fast sweeps stopping when residual reduction ratio < 5 (dimensionless).
       const tolerance: number = 1e-12 + 1e-13 * normb;
       for (let pass: number = startPass; !skipFast && pass < 10 && norm > tolerance; pass++) {
         substituteSupernodal(
@@ -653,6 +656,8 @@ export function prepareKktFactor(
         norm = nextNorm;
         if (ratio < 5) break;
       }
+      // Fall back to compensated-residual refinement (up to 4 passes) when fast
+      // sweeps leave residual > `1e-8 * (1 + ||b||_inf)` (Clarabel KKT accuracy floor).
       if (norm > 1e-8 * (1 + normb)) {
         norm = residualCompensated(
           factor,
@@ -842,6 +847,8 @@ export function prepareKktFactor(
         resNormB === -Infinity
       )
         return undefined;
+      // Clarabel/Higham (2002 §12) mixed absolute (`1e-12`) + relative (`1e-13 * ||b||_inf`)
+      // iterative refinement bounds (units of each RHS), up to 10 paired fast sweeps.
       const tolA: number = 1e-12 + 1e-13 * normA;
       const tolB: number = 1e-12 + 1e-13 * normB;
 
@@ -929,6 +936,8 @@ export function prepareKktFactor(
         ++pairedPasses;
       }
 
+      // Escalate to scalar compensated refinement if residual exceeds `1e-8 * (1 + ||b||_inf)`
+      // (Clarabel KKT accuracy floor, units of RHS).
       let finalA: Float64Array | undefined = solA;
       if (!fastDoneA || resNormA > 1e-8 * (1 + normA)) {
         finalA = refinePermuted(
@@ -950,6 +959,7 @@ export function prepareKktFactor(
       }
       for (let at: number = 0; at < size; at++)
         destA[order[at]!] = finalA[at]!;
+      // Escalate RHS B to scalar compensated refinement under the same `1e-8 * (1 + ||b||_inf)` floor.
       let finalB: Float64Array | undefined = solB;
       if (!fastDoneB || resNormB > 1e-8 * (1 + normB)) {
         finalB = refinePermuted(

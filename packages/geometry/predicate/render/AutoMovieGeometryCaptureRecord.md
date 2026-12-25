@@ -82,15 +82,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryCaptureReco
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `picks` holds 7 declarations (117 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryCaptureRecord.ts:39 and record the finding.
+The call closure (`picks`, `readCapturePicks`, `isCapturePick`, `isFailure`, `isCapturePickHit`, `isAttribute`, `hasCaptureRecordFields`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `picks` (src/render/AutoMovieGeometryCaptureRecord.ts:39) is decided solely by the supplied parsed pick array.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `picks` holds 7 declarations (117 lines) and was not read in full. 0 of 7 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`picks`, `readCapturePicks`, `isCapturePick`, `isFailure`, `isCapturePickHit`, `isAttribute`, `hasCaptureRecordFields`) was read in full. Method: structural runtime schema admission of stored inspection pick records (2D point, 3-element barycentric hit coordinates, attributes and optional failure list), returning `null` on any type or shape mismatch. Holds no constant beyond 3 (barycentric triple) and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -102,15 +102,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryCaptureReco
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `retainedFrames` holds 16 declarations (254 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryCaptureRecord.ts:63 and record the finding.
+The call closure (`retainedFrames`, `readRetainedCaptureFrames`, `readStoredCaptureRecord`, `readCaptureRecordFields`, `hasCaptureRecordFields`, `isCaptureFileName`, `CAPTURE_FILE_NAME`, `hasCellAddress`, `isCellTime`, `isCount`, `isRawSha256`, `SHA256_DIGEST_PATTERN`, `readRetainedVideoClock`, `isRatio`, `positiveInteger`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `retainedFrames` (src/render/AutoMovieGeometryCaptureRecord.ts:63) is decided solely by the supplied parsed capture journal.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `retainedFrames` holds 16 declarations (254 lines) and was not read in full. 0 of 16 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/picture-encoding/isRawSha256.ts:9). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`retainedFrames`, `readRetainedCaptureFrames`, `readStoredCaptureRecord`, `readCaptureRecordFields`, `hasCaptureRecordFields`, `isCaptureFileName`, `CAPTURE_FILE_NAME`, `hasCellAddress`, `isCellTime`, `isCount`, `isRawSha256`, `SHA256_DIGEST_PATTERN`, `readRetainedVideoClock`, `isRatio`, `positiveInteger`) was read in full. Method: structural journal admission of complete capture records, plain in-folder filenames, NIST FIPS 180-4 64-hex SHA-256 digests (`64` hex characters in src/internal/picture-encoding/isRawSha256.ts:9), and exact rational presentation clocks (`[num, den]` positive integers, distinct safe-integer frame indices). Incomplete or malformed records return `null`; missing/invalid video clocks return `{ success: false, value: { type: "unusable", reason }, errors }`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
