@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
 
-/** The build of a kit. All of it is authored: none was measured. */
+/** The build of a kit. The sizes are estimates that an author can state over. */
 export const DRUM_KIT_BUILD: AutoMovieArchetypeDrumKit.IBuild = {
   beater: {
     axle: 0.175,

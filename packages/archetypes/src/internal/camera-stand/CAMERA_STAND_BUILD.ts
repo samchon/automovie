@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
 
-/** The build of a camera stand. All of it is authored: none was measured. */
+/** The build of a camera stand. The sizes are estimates that an author can state over. */
 export const CAMERA_STAND_BUILD: AutoMovieArchetypeCameraStand.IBuild = {
   sleeve: 1.2,
   bore: 1.04,

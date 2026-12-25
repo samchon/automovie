@@ -8,13 +8,13 @@ const PIN: IJointedBuild.ILimits = {
 };
 
 /**
- * A sitting frog, in snout-to-vent lengths; no specimen was measured, and every
- * value is a choice that its author may replace. Its hip turns about three
- * axes, its knee flexes and lets the shank turn about its own length, and its
- * ankle is a pin, the least a jumping frog needs in Kargo, Nelson and Rome
+ * A sitting frog, in snout-to-vent lengths. The sizes are estimates that an
+ * author can state over. Its hip turns about three axes, its knee flexes and
+ * lets the shank turn about its own length, and its ankle is a pin, the least a
+ * jumping frog needs in Kargo, Nelson and Rome
  * (2002), Jumping in frogs: assessing the design of the skeletal system by
  * anatomically realistic modeling and forward dynamic simulation, J. Exp. Biol.
- * 205:1683-1702. How far each turns was not found.
+ * 205:1683-1702. How far each turns is an estimate.
  */
 export const FROG_BUILD: AutoMovieArchetypeFrog.IBuild = {
   root: "trunk",

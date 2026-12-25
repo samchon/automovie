@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
 
-/** One authored layout of each desk tool, not measured specimens. */
+/** One desk tool of each kind. The sizes are estimates that an author can state over. */
 export const DESK_TOOLS_REFERENCE: AutoMovieArchetypeDeskTools.IReference = {
   stapler: {
     length: 0.17,

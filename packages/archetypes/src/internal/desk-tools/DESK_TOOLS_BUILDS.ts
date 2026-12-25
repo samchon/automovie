@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
 
-/** The builds of the desk tools. All of it is authored: none was measured. */
+/** The builds of the desk tools. The sizes are estimates that an author can state over. */
 export const DESK_TOOLS_BUILDS: AutoMovieArchetypeDeskTools.IBuilds = {
   stapler: {
     post: 0.08,

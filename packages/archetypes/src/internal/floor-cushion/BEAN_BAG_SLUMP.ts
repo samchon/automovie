@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 
 /**
- * A slumped bag where the author states no profile. Authored; the filling bulges
- * below half height.
+ * A slumped bag where the author states no profile, an estimate. The filling
+ * bulges below half height.
  */
 export const BEAN_BAG_SLUMP: readonly AutoMovieArchetypeFloorCushion.ISlump[] = [
   { up: 0, out: 0.8 },

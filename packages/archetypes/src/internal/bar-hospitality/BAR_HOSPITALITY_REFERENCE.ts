@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 
-/** One authored shaker, its cap, a machine and a tamper, not measured ones. */
+/**
+ * A shaker, its cap, a machine and a tamper. The sizes are estimates that an
+ * author can state over.
+ */
 export const BAR_HOSPITALITY_REFERENCE: AutoMovieArchetypeBarHospitality.IReference =
   {
     cocktailShaker: {

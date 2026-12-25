@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 
-/** The builds of the equipment. All of it is authored: none was measured. */
+/** The builds of the equipment. The sizes are estimates that an author can state over. */
 export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
   stethoscope: {
     chest: {

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
 
-/** The build of a console. All of it is authored: none was measured. */
+/** The build of a console. The sizes are estimates that an author can state over. */
 export const DJ_BUILD: AutoMovieArchetypeDjDeck.IBuild = {
   layout: {
     platter: { x: 0.32, z: -0.1 },

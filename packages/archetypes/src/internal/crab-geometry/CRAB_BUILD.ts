@@ -9,7 +9,7 @@ import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
  * Skeletal adaptations for forwards and sideways walking in three species of
  * decapod crustaceans, Arthropod Structure & Development 37:95-108 (DOI
  * 10.1016/j.asd.2007.06.002). Three joints of the shell's side are one here, and
- * where rest lies within each range is authored: in its middle.
+ * that rest lies in the middle of each range is an estimate.
  */
 const LEG: readonly IJointedBuild.ILimits[] = [
   {
@@ -50,8 +50,8 @@ const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
 
 /**
  * A shore crab, in shell widths. Its shell is 0.82 as long as it is wide, the
- * ratio of Carcinus in section 3.2 of the same paper; no other size was measured,
- * and every value is a choice that its author may replace.
+ * ratio of Carcinus in section 3.2 of the same paper; every other size is an
+ * estimate that an author can state over.
  */
 export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
   bodies: [
@@ -84,7 +84,7 @@ export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
       },
     },
     {
-      // Shut at rest along the fixed finger. How far it opens was not measured.
+      // Shut at rest along the fixed finger. How far it opens is an estimate.
       id: "ClawThumb",
       paired: true,
       rides: "ClawJoint2",

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
 
-/** The making of a controller. All of it is authored: none was measured. */
+/** The making of a controller. The sizes are estimates that an author can state over. */
 export const GAMEPAD_BUILD: AutoMovieArchetypeGamepad.IBuild = {
   trigger: {
     root: { tall: 2 / 3, middle: 0.6 },

@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
 import { BOWED_FORM } from "../stringed-instruments/BOWED_FORM";
 
-/** The build of a cello. All of it is authored: none was measured. */
+/** The build of a cello. The sizes are estimates that an author can state over. */
 export const CELLO_BUILD: AutoMovieArchetypeCello.IBuild = {
   ...BOWED_FORM,
   outline: {

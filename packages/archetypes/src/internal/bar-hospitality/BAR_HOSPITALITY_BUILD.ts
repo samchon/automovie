@@ -11,7 +11,7 @@ const TAMPER: AutoMovieArchetypeBarHospitality.ITamperBuild = {
   ],
 };
 
-/** The authored build of each kind, not a measured one. */
+/** The build of each kind. The sizes are estimates that an author can state over. */
 export const BAR_HOSPITALITY_BUILD: AutoMovieArchetypeBarHospitality.IBuild = {
   cocktailShaker: {
     shoulderTurn: 0.25,

@@ -18,7 +18,7 @@ const PLANT: AutoMovieArchetypeGardenTool.ISeedlingPlugForm = {
 
 const POT: AutoMovieArchetypeGardenTool.INurseryPotForm = { rim: 0.85 };
 
-/** Authored proportions of each garden tool; no product was measured. */
+/** The proportions of each garden tool. They are estimates that an author can state over. */
 export const GARDEN_TOOLS_FORMS: AutoMovieArchetypeGardenTool.IForms = {
   handTrowel: {
     handle: [

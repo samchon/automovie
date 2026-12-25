@@ -1,9 +1,9 @@
 import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
 
 /**
- * Authored layouts of one lump of clay through its stages; nothing was
- * measured. The mass is the same in each, and the sizes are chosen so that the
- * clay fills about the same volume throughout.
+ * One lump of clay through its stages. The sizes are estimates that an author
+ * can state over. The mass is the same in each, and the clay fills about the
+ * same volume throughout.
  */
 export const CLAY_WORKPIECE_REFERENCE: Readonly<
   Record<
