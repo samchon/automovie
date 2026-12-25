@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryMath,
-  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
@@ -29,13 +28,15 @@ import { refuseMass } from "./refuseMass";
  * Follow a frame that turns by cubics through its places and velocities.
  *
  * Each stretch between two knots of the curves above it is adaptively fitted by Hermite cubics
- * up to the film frame step: linear or cubic motions stay a single piece, while curved segments
- * subdivide until interior value, rate and unit-norm checks hold within tolerance (and at most
- * one frame step per piece, where `h^4 / 384` bounds error to ~3e-5 m at 10 rad/s).
+ * derived strictly from the motion and declared staging tolerances: linear or cubic motions stay a
+ * single piece, while curved segments subdivide until interior value, rate and unit-norm checks
+ * hold within `tolerance.distance` and `tolerance.angle` (stopping at `tolerance.time` or
+ * `MAX_DEPTH` halvings).
  *
  * The attitude is `q(t) q(from)*`, and the place is what that turn about the origin of the
  * world leaves over. So a corner at `x` goes to `attitude * x + place`.
  *
+ * @reference [R. L. Burden and J. D. Faires, Numerical Analysis (Brooks/Cole, 9th ed., 2011), Ch. 3.4]: cubic Hermite interpolation error bound governing adaptive bisection.
  * @param turns Whether the contact turns with the frame, or only shifts with its origin.
  */
 export function fitContactWay(
@@ -50,6 +51,9 @@ export function fitContactWay(
   const { tolerance } = staging.staging;
   const distTol: number = 0.1 * tolerance.distance;
   const angleTol: number = 0.05 * AutoMovieGeometryMath.radians(tolerance.angle);
+  // First-order unit-quaternion norm-squared drift `|q|^2 - 1 ≈ 2(|q| - 1)` scaled to `angleTol`.
+  const normSqTol: number = Math.max(64 * Number.EPSILON, 2 * angleTol);
+  const minSpan: number = Math.max(0, tolerance.time);
 
   const read = (
     stretch: IAutoMovieMotionInterval,
@@ -195,8 +199,7 @@ export function fitContactWay(
       }
     }
     const normSq: number = q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3;
-    // Dimensionless 2e-4 squared-norm drift ceiling (~1e-4 norm error) forces subdivision when cubic quaternion leaves unit sphere.
-    if (Math.abs(normSq - 1) > 2e-4) return false;
+    if (Math.abs(normSq - 1) > normSqTol) return false;
     const dot: number =
       q0 * sample.vals[3]! +
       q1 * sample.vals[4]! +
@@ -226,7 +229,6 @@ export function fitContactWay(
     [],
     interval,
   );
-  const frameStep: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
 
   for (const [index, end] of knots.slice(1).entries()) {
     const stretch: IAutoMovieMotionInterval = { start: knots[index]!, end };
@@ -240,6 +242,7 @@ export function fitContactWay(
       s0: ISample,
       t1: number,
       rawS1: ISample,
+      depth: number,
     ): IAutoMovieStagingResult<ISample> => {
       const s1: ISample = alignTo(s0.vals, rawS1);
       const span: number = t1 - t0;
@@ -254,17 +257,17 @@ export function fitContactWay(
           s1.vals[row]!,
           s1.rates[row]!,
         );
-      // 1e-12 s floating-point guard prevents splitting a single frame-step span due to binary64 subtraction drift.
-      if (span <= frameStep + 1e-12) {
+      const mid: number = t0 + span / 2;
+      const canHalve: boolean = mid > t0 && mid < t1;
+      if (!canHalve || span <= minSpan || depth >= MAX_DEPTH) {
         times.push(t1);
         rows.push(...piece);
         return { success: true, value: s1 };
       }
-      const mid: number = 0.5 * (t0 + t1);
       const midRead: IAutoMovieStagingResult<ISample> = sampleAt(stretch, mid);
       if (!midRead.success) return midRead;
       let fits: boolean = fitsSample(piece, span, mid - t0, midRead.value);
-      if (fits && span > 2 * frameStep) {
+      if (fits && (depth === 0 || span > 2 * minSpan)) {
         const q1Read: IAutoMovieStagingResult<ISample> = sampleAt(stretch, t0 + 0.25 * span);
         if (!q1Read.success) return q1Read;
         fits = fitsSample(piece, span, 0.25 * span, q1Read.value);
@@ -279,9 +282,9 @@ export function fitContactWay(
         rows.push(...piece);
         return { success: true, value: s1 };
       }
-      const left: IAutoMovieStagingResult<ISample> = emit(t0, s0, mid, midRead.value);
+      const left: IAutoMovieStagingResult<ISample> = emit(t0, s0, mid, midRead.value, depth + 1);
       if (!left.success) return left;
-      return emit(mid, left.value, t1, rawS1);
+      return emit(mid, left.value, t1, rawS1, depth + 1);
     };
 
     const done: IAutoMovieStagingResult<ISample> = emit(
@@ -289,6 +292,7 @@ export function fitContactWay(
       alignTo(lastVals, startRead.value),
       end,
       endRead.value,
+      0,
     );
     if (!done.success) return done;
     lastVals = done.value.vals;
@@ -330,3 +334,6 @@ export function fitContactWay(
 
 /** Three numbers of the place and four of the attitude, against the second at which a contact was read. */
 const WIDTH: number = 7;
+
+/** Maximum adaptive bisection depth (2^16 sub-intervals per knot span, matching `fitCurve` and `fitTurning`). */
+const MAX_DEPTH: number = 16;

@@ -16,9 +16,9 @@ Held placements and surface frames are computed through frame rules that all cit
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/staged-motion/{writeStagedMotion,writeCurves,admitWriting,coverBody,writeEvents,checkSeams}.ts`): stateless per-call serialization using call-local `CurveList`/`InstantList` deduplication with zero output-frame-rate sampling; isolates every fault (invalid interval or body index in `admitWriting`, gaps/overlaps/missing curves/holder mismatches per body in `coverBody`, non-impact/out-of-range events in `writeEvents`, and unexplained value/rate jumps per body in `checkSeams`) and forwards all `MotionChecking.check` and `turnFrames` findings via `answerWith`. Covered by `AutoMovieKinematicsMotionWriting.test.ts` and `AutoMovieKinematicsMotionWriting.parted.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

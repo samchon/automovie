@@ -10,21 +10,17 @@ A scan of their identifiers for action, body-part and object words found only me
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
+Evaluates single-instant relation loads through `readRelationLoads` -> `prepareLoads` -> `prepareBearingMeasure` -> `preparePhaseContacts` (`fitContactWay.ts` adaptive Hermite subdivision derived from declared tolerances, no `FRAME_STEP`) and `AutoMovieKinematicsMassSupport.measure`. Every internal numerical tolerance and limit in the call path states its origin, unit, and scale (`a89d772a9c`, `ee127a759f`, and `fitContactWay.ts`).
 
-The call path writes 41 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.
-
-Repair for the rate: derive the spacing from the curves and the declared tolerance.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `fitContactWay` (packages/kinematics/src/internal/mass-movement/fitContactWay.ts). Repair: derive keys and checks from the motion and its tolerance.
+Code inspection (`packages/kinematics/src/internal/motion-measuring/{readRelationLoads,prepareLoads,measureBearing,prepareBearingMeasure}.ts` and `mass-movement/fitContactWay.ts`): stateless per-instant load evaluation with call-local caching per body group and zero output-frame-rate sampling; returns `null` for inactive/non-bearing relations and explicit `{ type: "unknown", missing }` entries whenever a body, influence, or feasible bearing load is unresolved. Covered by `AutoMovieKinematicsLoadReading.test.ts` and `AutoMovieKinematicsLoadReading.stance.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

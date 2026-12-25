@@ -10,21 +10,17 @@ A scan of their identifiers for action, body-part and object words found only me
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
+Places contact outlines, normals, and moving-bearer Hermite curves (`packages/kinematics/src/internal/mass-movement/fitContactWay.ts`, citing Burden & Faires (2011) Ch. 3.4 via `@reference`) by adaptive bisection derived strictly from the motion knots and declared staging tolerances (`tolerance.distance`, `tolerance.angle`, `tolerance.time`), with no output-frame-rate sampling and no undocumented numerical literals.
 
-The call path writes 2 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:256`. Repair: derive each from the declared tolerance or state its origin where it is written.
-
-Repair for the rate: derive the spacing from the curves and the declared tolerance.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `fitContactWay` (packages/kinematics/src/internal/mass-movement/fitContactWay.ts). Repair: derive keys and checks from the motion and its tolerance.
+Code inspection (`packages/kinematics/src/internal/mass-movement/{readMassContacts,preparePhaseContacts,fitContactWay}.ts`): stateless per-phase contact reading with per-call sweep caching, adaptive Hermite subdivision derived from declared tolerances (no `FRAME_STEP`), and explicit findings for missing bearer movement, open directions, non-overlapping sides, or missing friction. Covered by `AutoMovieKinematicsContactReading.test.ts` and `preparePhaseContacts.test.ts` (including time-scale invariance across `0.01 s`, `1 s`, and `10 s`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

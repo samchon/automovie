@@ -572,4 +572,82 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
       `expected borne x=0.1, got ${ptRes.value[0]!.at.corners[0]!.x}`,
     );
   });
+
+  test("fitContactWay subdivides rotating bearer identically across sub-frame (0.01 s) and long (10 s) time scales without FRAME_STEP", (): void => {
+    const pieceCounts: number[] = [];
+    for (const duration of [0.01, 1, 10]) {
+      const omega: number = Math.PI / duration; // 180 deg turn over `duration`
+      const floor = slab("floor", square(2), { id: "floor", friction: 0.6 });
+      const box = slab("box", square(0.2), { id: "box", friction: 0.6 });
+      const { staging, schedule } = relateBodies({
+        bodies: [{ rig: floor }, { rig: box }],
+        relations: [{ id: "rot", a: SITE(0, 0), b: SITE(1, 0) }],
+        end: duration,
+      });
+      const resolvedStaging = {
+        ...staging,
+        staging: {
+          ...staging.staging,
+          tolerance: {
+            distance: 1e-4,
+            angle: 0.5,
+            time: 1e-4 * duration,
+          },
+        },
+        statements: staging.statements.map((stmt) =>
+          stmt.statement.type === "relation"
+            ? {
+                ...stmt,
+                statement: {
+                  ...stmt.statement,
+                  hold: { turnX: { type: "held" as const, value: 180 } },
+                },
+              }
+            : stmt,
+        ),
+      };
+      // Build exact-ish 8-segment rotating floor & riding box so fitContactWay must fit curved SO(3) motion.
+      const knots: number[] = Array.from({ length: 9 }, (_, i) => (duration * i) / 8);
+      const rotY = (t: number): readonly [number, number, number, number] => [
+        0,
+        AutoMovieGeometryMath.sin(0.5 * omega * t),
+        0,
+        AutoMovieGeometryMath.cos(0.5 * omega * t),
+      ];
+      const rotVelY = (t: number): readonly [number, number, number, number] => [
+        0,
+        0.5 * omega * AutoMovieGeometryMath.cos(0.5 * omega * t),
+        0,
+        -0.5 * omega * AutoMovieGeometryMath.sin(0.5 * omega * t),
+      ];
+      const pieces: readonly IAutoMovieResolvedPieces[] = [
+        makeSegmentedCurves(0, knots, () => [0, 0, 0], () => [0, 0, 0], rotY, rotVelY),
+        makeSegmentedCurves(1, knots, () => [0, 0, 0], () => [0, 0, 0], rotY, rotVelY),
+      ];
+      const res = AutoMovieKinematicsContactReading.read({
+        staging: resolvedStaging,
+        schedule,
+        pieces,
+        bodies: Int32Array.of(1),
+        phase: 0,
+      });
+      assert.equal(res.success, true, `duration=${duration}`);
+      assert.equal(res.value.length, 1, `duration=${duration}`);
+      const moves = res.value[0]!.moves;
+      assert.ok(moves?.attitude !== null && moves?.attitude !== undefined, `duration=${duration}`);
+      const count: number = moves.attitude.times.length - 1;
+      assert.ok(count >= 8, `duration=${duration}: expected adaptive subdivision, got ${count}`);
+      pieceCounts.push(count);
+    }
+    assert.equal(
+      pieceCounts[0],
+      pieceCounts[1],
+      `sub-frame 0.01 s (${pieceCounts[0]}) must match 1 s (${pieceCounts[1]})`,
+    );
+    assert.equal(
+      pieceCounts[1],
+      pieceCounts[2],
+      `1 s (${pieceCounts[1]}) must match 10 s (${pieceCounts[2]})`,
+    );
+  });
 });
