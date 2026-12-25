@@ -94,14 +94,15 @@ jobs:
             next-website-${{ hashFiles('pnpm-lock.yaml', 'website/next.config.*') }}-
             next-website-
 
-      - name: Export website
+      - id: export
+        name: Export website
         timeout-minutes: 25
         run: pnpm --filter @automovie/website build:export
         env:
           NODE_OPTIONS: --max-old-space-size=8192
 
       - name: Save the Next.js build cache
-        if: ${{ !cancelled() && steps.next-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.export.outcome == 'success' && steps.next-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
