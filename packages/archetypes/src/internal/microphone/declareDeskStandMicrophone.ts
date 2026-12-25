@@ -198,7 +198,7 @@ export function declareDeskStandMicrophone(
         parent: {
           part: "grille",
           align: { y: "min" },
-          offset: { y: half(grilleLength) },
+          offset: { y: scaled(build.bandPlace, grilleLength) },
         },
         child: { part: "grilleBand" },
       },

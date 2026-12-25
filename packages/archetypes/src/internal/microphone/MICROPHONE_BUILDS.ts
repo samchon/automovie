@@ -17,6 +17,7 @@ export const MICROPHONE_BUILDS: AutoMovieArchetypeMicrophone.IBuilds = {
       { at: 1, radius: 0.8 },
     ],
     band: 0.12,
+    bandPlace: 0.5,
     button: [
       { at: 0, radius: 1 },
       { at: 0.75, radius: 1 },

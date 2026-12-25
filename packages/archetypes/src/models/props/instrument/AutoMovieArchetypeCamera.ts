@@ -119,9 +119,11 @@ export namespace AutoMovieArchetypeCamera {
 
     /**
      * The barrel's diameter of the body's height, its glass of the barrel's
-     * diameter and how far the glass lies back, of the barrel's length.
+     * diameter and how far the glass lies back, of the barrel's length. Its middle
+     * stands `x` toward `+X` and `y` up from the body's, of the width and the height;
+     * 0 when absent.
      */
-    lens: { diameter: number; glass: number; set: number };
+    lens: { diameter: number; glass: number; set: number; x?: number; y?: number };
 
     /**
      * The shutter key: the `diameter` of its well, its depth and its stroke, of
@@ -136,8 +138,11 @@ export namespace AutoMovieArchetypeCamera {
       room: number;
     };
 
-    /** The rear screen, of the width and the height. */
-    display: { width: number; height: number };
+    /**
+     * The rear screen, of the width and the height. Its middle stands `x` toward
+     * `+X` and `y` up from the body's; 0 when absent.
+     */
+    display: { width: number; height: number; x?: number; y?: number };
 
     /** The viewfinder's window through the body; null without one. */
     viewfinder: IWindow | null;

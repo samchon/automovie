@@ -45,7 +45,7 @@ export function createWalkerArchetype(
   params: AutoMovieArchetypeWalker.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWalker.Affordance, Dimension> {
-  const { fold } = { ...WALKER_FRAME_BUILD, ...params.build };
+  const { fold, grip: thick } = { ...WALKER_FRAME_BUILD, ...params.build };
   const colors = { ...WALKER_FRAME_COLORS, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
@@ -55,7 +55,11 @@ export function createWalkerArchetype(
   const x = scaled<Dimension>(0.5, difference(quantity("width"), diameter));
   const frontZ = difference<Dimension>(scaled(0.5, depth), wheel);
   const backZ = scaled<Dimension>(-0.5, difference(depth, diameter));
-  const top = difference<Dimension>(quantity("height"), radius);
+  // A grip's top stands at the handle height.
+  const top = difference<Dimension>(
+    quantity("height"),
+    scaled(thick / 2, diameter),
+  );
   const upright = (
     id: string,
     sign: number,
@@ -99,7 +103,7 @@ export function createWalkerArchetype(
           id: grip,
           shape: {
             type: "strut" as const,
-            radius,
+            radius: scaled<Dimension>(thick / 2, diameter),
             from: { part: back, align: { y: "max" as const } },
             to: { part: front, align: { y: "max" as const } },
           },
@@ -176,7 +180,7 @@ export function createWalkerArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         rides: `${side}Fold` as const,
-        aperture: diameter,
+        aperture: scaled<Dimension>(thick, diameter),
         length: difference<Dimension>(frontZ, backZ),
       })),
       {

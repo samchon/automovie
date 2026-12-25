@@ -86,10 +86,17 @@ export namespace AutoMovieArchetypeDrawbridge {
 
   /**
    * The `length` of the leaf from heel to toe and its `width`, the thickness of a
-   * `plank`, the side of a square `beam`, the diameter of the `pin` that it turns
-   * on, metres, and how far it goes up, degrees, 90 at most (`raise`).
+   * `plank`, the width of a `beam` and its height (`beamDepth`, as much as its width
+   * until stated), the diameter of the `pin` that it turns on, metres, and how far it goes up, degrees, 90 at most (`raise`).
    */
-  export type Dimension = "length" | "width" | "plank" | "beam" | "pin" | "raise";
+  export type Dimension =
+    | "length"
+    | "width"
+    | "plank"
+    | "beam"
+    | "beamDepth"
+    | "pin"
+    | "raise";
 
   /** Any size in place of the authored one, and what the author chooses besides. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -140,7 +147,7 @@ export namespace AutoMovieArchetypeDrawbridge {
   export const BUILD: Readonly<IBuild> = DRAWBRIDGE_BUILD;
 
   /** The authored sizes of a drawbridge whose author states none. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> =
+  export const REFERENCE: Readonly<Record<Exclude<Dimension, "beamDepth">, number>> =
     DRAWBRIDGE_REFERENCE;
 
   /** Units recorded in the model's draw provenance. */

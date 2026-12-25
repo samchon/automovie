@@ -26,7 +26,7 @@ export function createMascaraWand(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, give, mascara, build, colors, ...fixed } = params;
-  const { tip, end, root } = { ...MAKEUP_ITEM_BUILDS.mascaraWand, ...build };
+  const { belly: widest, tip, end, root } = { ...MAKEUP_ITEM_BUILDS.mascaraWand, ...build };
   const painted = { ...MAKEUP_ITEM_COLORS, ...colors };
   const wall = quantity<Dimension>("wallThickness");
   const capLength = quantity<Dimension>("capLength");
@@ -37,7 +37,7 @@ export function createMascaraWand(
   const stemRadius = scaled(0.5, quantity<Dimension>("stemDiameter"));
   const brushLength = quantity<Dimension>("brushLength");
   const brushRadius = scaled(0.5, quantity<Dimension>("brushDiameter"));
-  const belly = scaled(0.5, brushLength);
+  const belly = scaled(widest, brushLength);
   const head = {
     type: "loft",
     outer: [

@@ -107,6 +107,7 @@ export function createBellFrameArchetype(
       ],
       undefined,
       {
+        eaves: scaled(1, quantity("postWidth")),
         // The mouth's rim is the point of the bell farthest from its axle.
         mouthDrop: sum(scaled(0.5 * yoke, diameter), height),
         mouthRadius: scaled(0.5 * lip, diameter),

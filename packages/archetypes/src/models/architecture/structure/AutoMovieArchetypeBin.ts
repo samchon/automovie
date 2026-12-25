@@ -64,8 +64,8 @@ export namespace AutoMovieArchetypeBin {
    * The affordance ids:
    *
    * - `lid`: the lid's hinge along the back top edge, its axis along `-X`.
-   * - `face`: the front face, pushed to move the container; a dumpster's is its
-   *   upper half.
+   * - `face`: the front face, pushed to move the container; a dumpster's is what
+   *   stands over its waist.
    * - `mouth`: the mouth under the lid, inside the walls.
    * - `grip`: a wheeled bin's handle behind its back, a bar.
    * - `wheel-left`, `wheel-right`: a wheeled bin's wheels, which roll about `+X`.
@@ -115,7 +115,8 @@ export namespace AutoMovieArchetypeBin {
 
   /**
    * What no sheet gives: the shell's `wall`, the thickness of a wheeled bin's `bar`
-   * and of its `axle`, half the bar's until stated, its `wheelWidth`, a dumpster's `lidThickness` and the outer `pocketWidth` and
+   * and of its `axle`, half the bar's until stated, its `wheelWidth`, the height at which a dumpster's `waist` widens
+   * toward the front, halfway up its front until stated, its `lidThickness` and the outer `pocketWidth` and
    * `pocketHeight` of its fork pockets, metres, and `lidTravel`, how far the lid
    * opens, degrees.
    */
@@ -124,6 +125,7 @@ export namespace AutoMovieArchetypeBin {
     | "bar"
     | "axle"
     | "wheelWidth"
+    | "waist"
     | "lidThickness"
     | "pocketWidth"
     | "pocketHeight"
@@ -172,7 +174,7 @@ export namespace AutoMovieArchetypeBin {
     extends ISharedParams,
       Partial<
         Record<
-          | "wall" | "lidThickness" | "pocketWidth" | "pocketHeight" | "lidTravel"
+          | "wall" | "waist" | "lidThickness" | "pocketWidth" | "pocketHeight" | "lidTravel"
           | "width" | "depth" | "height" | "top" | "baseDepth" | "mass",
           number
         >

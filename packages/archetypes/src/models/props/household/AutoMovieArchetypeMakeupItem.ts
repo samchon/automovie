@@ -225,6 +225,9 @@ export namespace AutoMovieArchetypeMakeupItem {
 
   /** How a mascara wand is made. */
   export interface IWandBuild {
+    /** Where the brush is widest, of its length from the rod. */
+    belly: number;
+
     /** Radius of the brush at its end, of its widest. */
     tip: number;
 

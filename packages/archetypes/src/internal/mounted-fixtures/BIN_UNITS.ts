@@ -12,6 +12,7 @@ export const BIN_UNITS: Readonly<
   top: "m",
   overallDepth: "m",
   baseDepth: "m",
+  waist: "m",
   handle: "m",
   wheel: "m",
   wheelWidth: "m",

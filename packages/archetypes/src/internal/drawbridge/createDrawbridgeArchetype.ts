@@ -35,11 +35,12 @@ export function createDrawbridgeArchetype(
   const width = quantity<Dimension>("width");
   const plank = quantity<Dimension>("plank");
   const beam = quantity<Dimension>("beam");
+  const beamDepth = quantity<Dimension>("beamDepth");
   const pin = quantity<Dimension>("pin");
   const radius = scaled<Dimension>(0.5, pin);
   /** The planks and the beams reach from the round timber to the toe. */
   const run = difference<Dimension>(length, pin);
-  const under = scaled<Dimension>(-1, sum<Dimension>(plank, beam));
+  const under = scaled<Dimension>(-1, sum<Dimension>(plank, beamDepth));
   const side = scaled<Dimension>(0.5, difference<Dimension>(width, beam));
   const axis = { y: scaled<Dimension>(-1, radius), z: radius };
   const beams = [
@@ -64,7 +65,7 @@ export function createDrawbridgeArchetype(
     },
     ...beams.map(([name, x]) => ({
       id: name,
-      size: [beam, beam, run] as const,
+      size: [beam, beamDepth, run] as const,
       on: { part: null, offset: { x, y: scaled<Dimension>(-1, plank), z: pin } },
       by: { y: "max", z: "min" } as const,
       color: colors.beams,
@@ -81,7 +82,9 @@ export function createDrawbridgeArchetype(
         units: DRAWBRIDGE_UNITS,
         seed,
         fixed,
+        laws: { beamDepth: scaled<Dimension>(1, beam) },
         limits: {
+          beamDepth: authoredLimit<Dimension>("m", "The beams have a height."),
           raise: {
             ...authoredLimit<Dimension>("degrees", "The leaf goes up as far as upright."),
             maximum: 90,
@@ -100,7 +103,7 @@ export function createDrawbridgeArchetype(
             reason: "Three beams lie side by side under the planks.",
           },
           {
-            terms: { plank: 1, beam: 1, pin: -0.5 },
+            terms: { plank: 1, beamDepth: 1, pin: -0.5 },
             minimum: 0,
             reason: "The beams meet the timber that the leaf turns on.",
           },

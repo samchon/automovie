@@ -47,7 +47,8 @@ export function declareBellFrame(
   const plinth: Quantity = dim("plinthHeight");
   const step: Quantity = dim("stepDepth");
   const eave: Quantity = difference(height, dim("roofRise"));
-  const overhang: Quantity = sum(scaled(0.5, width), post);
+  const eaves: Quantity = dim("eaves");
+  const overhang: Quantity = sum(scaled(0.5, width), eaves);
   const inner: Quantity = difference(width, scaled(2, post));
   /** A share of the bell's mouth radius. */
   const times = (factor: number): Quantity =>
@@ -185,7 +186,7 @@ export function declareBellFrame(
             { x: overhang, y: 0 },
             { x: 0, y: difference(height, eave) },
           ],
-          depth: sum(depth, scaled(2, post)),
+          depth: sum(depth, scaled(2, eaves)),
         },
       },
       ...([-1, 1] as const).map(

@@ -109,10 +109,11 @@ export namespace AutoMovieArchetypePhone {
     display: { width: number; height: number };
 
     /**
-     * The rear lens: its height, the `diameter` of its opening of the width and
+     * The rear lens: how far its middle stands toward `+X` from the case's, of the
+     * width, 0 when absent, its height, the `diameter` of its opening of the width and
      * its `glass` of that opening.
      */
-    lens: { y: number; diameter: number; glass: number };
+    lens: { x?: number; y: number; diameter: number; glass: number };
 
     /**
      * The receiver: its middle's height, its width and height of the case's and

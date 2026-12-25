@@ -2,7 +2,10 @@ import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
 import { BIN_UNITS } from "./BIN_UNITS";
 import { chooseBinModel } from "./chooseBinModel";
@@ -24,7 +27,17 @@ export function drawDumpster(
       pocketWidth: params.pocketWidth ?? BUILD.pocketWidth,
       pocketHeight: params.pocketHeight ?? BUILD.pocketHeight,
     },
+    laws: {
+      waist: scaled(
+        0.5,
+        difference(
+          quantity<AutoMovieArchetypeBin.Dimension>("height"),
+          quantity("lidThickness"),
+        ),
+      ),
+    },
     limits: {
+      waist: authoredLimit("m", "The body stands on a narrower base."),
       wall: authoredLimit("m", "The body is a shell."),
       lidThickness: authoredLimit("m", "The lid is a sheet."),
       pocketWidth: authoredLimit("m", "A fork pocket has a width."),
@@ -35,6 +48,12 @@ export function drawDumpster(
       },
     },
     constraints: [
+      {
+        terms: { height: 1, lidThickness: -1, waist: -1 },
+        minimum: 0,
+        open: "minimum",
+        reason: "The body widens under its lid.",
+      },
       {
         terms: { width: 1, pocketWidth: -2, wall: -4 },
         minimum: 0,
@@ -73,7 +92,7 @@ export function drawDumpster(
         "width", "depth", "height", "top", "baseDepth", "mass",
       ]),
       parts: foreignSizes(BIN_UNITS, [
-        "width", "depth", "height", "top", "baseDepth", "mass", "wall", "lidThickness", "lidTravel", "pocketWidth", "pocketHeight",
+        "width", "depth", "height", "top", "baseDepth", "mass", "wall", "waist", "lidThickness", "lidTravel", "pocketWidth", "pocketHeight",
       ]),
     },
   };

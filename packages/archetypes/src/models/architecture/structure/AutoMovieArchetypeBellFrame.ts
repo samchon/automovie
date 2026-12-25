@@ -48,6 +48,7 @@ export namespace AutoMovieArchetypeBellFrame {
    */
   export type Dimension =
     | AuthoredDimension
+    | OpenDimension
     | "mouthDrop"
     | "mouthRadius"
     | "mouthReach"
@@ -78,6 +79,12 @@ export namespace AutoMovieArchetypeBellFrame {
     | "clapperLength"
     | "clapperTravel"
     | "mass";
+
+  /**
+   * What an author may state, in metres: `eaves`, how far the roof stands out over
+   * the posts on every side (`postWidth`).
+   */
+  export type OpenDimension = "eaves";
 
   /**
    * The bell's drawn form and its ironwork, as shares of the radius of its mouth,
@@ -119,7 +126,9 @@ export namespace AutoMovieArchetypeBellFrame {
   }
 
   /** Source location, author-supplied dimensions and an optional model id. */
-  export interface IParams extends Record<AuthoredDimension, number> {
+  export interface IParams
+    extends Record<AuthoredDimension, number>,
+      Partial<Record<OpenDimension, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

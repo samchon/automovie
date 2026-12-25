@@ -21,10 +21,10 @@ const POCKETS = [
 ] as const;
 
 /**
- * A front-load dumpster: an open steel body whose upper half reaches forward
+ * A front-load dumpster: an open steel body whose upper part reaches forward
  * over its narrower base, under a lid that slopes from its higher back to its
  * front and is hinged along the back. A sleeve open at both ends lies along each
- * side of that half for the truck's forks.
+ * side of that part for the truck's forks.
  */
 export function declareDumpster(
   params: AutoMovieArchetypeBin.IDumpsterParams,
@@ -48,7 +48,7 @@ export function declareDumpster(
   const front = scaled(0.5, depth);
   const back = scaled(-0.5, depth);
   const foot = sum(back, quantity<Dimension>("baseDepth"));
-  const waist = scaled(0.5, frontTop);
+  const waist = quantity<Dimension>("waist");
   const shell = declareBinShell(
     [
       { x: back, y: backTop },
@@ -129,11 +129,11 @@ export function declareDumpster(
         id: "face",
         at: {
           part: null,
-          offset: { y: scaled(0.75, frontTop), z: front },
+          offset: { y: scaled(0.5, sum(waist, frontTop)), z: front },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         width,
-        depth: waist,
+        depth: difference(frontTop, waist),
       },
       {
         id: "mouth",

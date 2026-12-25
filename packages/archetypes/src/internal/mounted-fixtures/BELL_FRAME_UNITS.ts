@@ -11,6 +11,7 @@ export const BELL_FRAME_UNITS: Readonly<
   height: "m",
   postWidth: "m",
   roofRise: "m",
+  eaves: "m",
   plinthHeight: "m",
   stepDepth: "m",
   bellDiameter: "m",

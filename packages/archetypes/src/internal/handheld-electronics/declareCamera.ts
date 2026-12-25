@@ -41,7 +41,6 @@ export function declareCamera(
   const thickness = quantity<Dimension>("thickness");
   const { display, lens, shutter, viewfinder } = build;
   const grip = scaled(0.5, thickness);
-  const middle = scaled(0.5, height);
   const edge = scaled(-0.5, width);
   const barX = sum(edge, grip);
   const barrel = difference(quantity<Dimension>("depth"), thickness);
@@ -52,12 +51,21 @@ export function declareCamera(
   const travel = scaled(shutter.travel, thickness);
   const well = scaled(shutter.diameter / 2, thickness);
   const mouth = difference(height, sum(keyDepth, scaled(shutter.room, travel)));
+  const lensAt = {
+    x: sum(grip, scaled(lens.x ?? 0, width)),
+    y: scaled(0.5 + (lens.y ?? 0), height),
+    z: grip,
+  };
   const marks = [
     paintedMark<Dimension>(
       "display",
       "body",
       "back",
-      rectangleOutline(scaled(display.width, width), scaled(display.height, height)),
+      // A sheet on the back is seen from behind, so its `+X` is the model's `-X`.
+      rectangleOutline(scaled(display.width, width), scaled(display.height, height), {
+        x: scaled(-(display.x ?? 0), width),
+        y: scaled(display.y ?? 0, height),
+      }),
       colors.display,
     ),
     ...(viewfinder === null
@@ -130,8 +138,8 @@ export function declareCamera(
       placeAt("grip", { x: barX }),
       placeAt("shoulder", { x: sum(edge, thickness) }, { x: "max", y: "min" }),
       placeAt("shutterKey", { x: barX, y: height }, { y: "max" }),
-      placeAt("lens", { x: grip, y: middle, z: grip }, undefined, FORWARD),
-      placeAt("lensGlass", { x: grip, y: middle, z: grip }, undefined, FORWARD),
+      placeAt("lens", lensAt, undefined, FORWARD),
+      placeAt("lensGlass", lensAt, undefined, FORWARD),
       ...marks.map(({ connection }) => connection),
     ],
     joints: [
@@ -189,6 +197,10 @@ export function declareCamera(
         at: {
           part: "body",
           align: { z: "min" },
+          offset: {
+            x: scaled(display.x ?? 0, width),
+            y: scaled(display.y ?? 0, height),
+          },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
         width: scaled(display.width, width),

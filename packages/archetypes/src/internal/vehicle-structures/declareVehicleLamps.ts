@@ -31,9 +31,11 @@ export function declareVehicleLamps(heads: readonly string[], beam: IVehicleBeam
     rest: 0,
     to: { type: "material", material, property: "emission" },
   });
+  const { r, g, b } = beam.color ?? WARM;
+  const glow: Rgb = [r, g, b];
   return {
     materials: [
-      lens(VEHICLE_LENSES.head, [0.8, 0.8, 0.8], [1, 0.95, 0.85]),
+      lens(VEHICLE_LENSES.head, [0.8, 0.8, 0.8], glow),
       lens(VEHICLE_LENSES.tail, [0.35, 0.01, 0.01], [1, 0.02, 0.01]),
       lens(VEHICLE_LENSES.left, [0.6, 0.2, 0.02], [1, 0.35, 0.02]),
       lens(VEHICLE_LENSES.right, [0.6, 0.2, 0.02], [1, 0.35, 0.02]),
@@ -47,7 +49,7 @@ export function declareVehicleLamps(heads: readonly string[], beam: IVehicleBeam
     lights: heads.map((part) => ({
       id: part,
       type: "spot",
-      color: linear([1, 0.95, 0.85], null),
+      color: linear(glow, null),
       intensity: beam.intensity,
       range: beam.range,
       coneAngle: beam.cone,
@@ -73,6 +75,9 @@ export function declareVehicleLamps(heads: readonly string[], beam: IVehicleBeam
     ],
   };
 }
+
+/** Light of a head lamp whose author states none: authored. */
+const WARM = { r: 1, g: 0.95, b: 0.85 } as const;
 
 const CHANNELS = ["headlamps", "tailLamps", "brakeLamps", "indicatorLeft", "indicatorRight"] as const;
 

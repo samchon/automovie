@@ -178,6 +178,9 @@ export namespace AutoMovieArchetypeWalker {
      * to lie behind the other.
      */
     fold: IFold;
+
+    /** Diameter of the hand grips, of the frame's tube. */
+    grip: number;
   }
 
   /** The turn of the left and of the right side. */

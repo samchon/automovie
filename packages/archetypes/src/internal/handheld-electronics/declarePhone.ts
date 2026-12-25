@@ -60,6 +60,7 @@ export function declarePhone(
     { x: 0, y: scaled(earpiece.y - 0.5, height) },
   );
   const lensRadius = scaled(lens.diameter / 2, width);
+  const lensX = scaled(lens.x ?? 0, width);
   const marks = [
     paintedMark<Dimension>(
       "display",
@@ -104,7 +105,7 @@ export function declarePhone(
       extrudedPart("body", deviceOutline(build.corner, { "x-max": key }), frame, colors.frame),
       extrudedPart("glass", deviceOutline(build.corner), plate, colors.glass),
       extrudedPart("back", deviceOutline(build.corner), plate, colors.back, [
-        circleOutline(lensRadius, { x: 0, y: scaled(lens.y - 0.5, height) }),
+        circleOutline(lensRadius, { x: lensX, y: scaled(lens.y - 0.5, height) }),
       ]),
       // Its rim stands clear of the opening's flat sides.
       roundPart("lensGlass", scaled(lens.glass, lensRadius), plate, colors.lens),
@@ -117,7 +118,7 @@ export function declarePhone(
       placeAt("back", { y: middle, z: scaled(-1, plateZ) }),
       placeAt(
         "lensGlass",
-        { y: scaled(lens.y, height), z: difference(plate, face) },
+        { x: lensX, y: scaled(lens.y, height), z: difference(plate, face) },
         undefined,
         { x: -90 },
       ),
@@ -152,7 +153,7 @@ export function declarePhone(
         id: "lens",
         at: {
           part: null,
-          offset: { y: scaled(lens.y, height), z: scaled(-1, face) },
+          offset: { x: lensX, y: scaled(lens.y, height), z: scaled(-1, face) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
       },

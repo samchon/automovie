@@ -254,6 +254,9 @@ export namespace AutoMovieArchetypeMicrophone {
     /** Radius of the band's wire round the grille, of the grille's. */
     band: number;
 
+    /** Where the band lies, of the grille's length from the capsule on. */
+    bandPlace: number;
+
     /**
      * The mute button from the base up.
      *
