@@ -238,7 +238,7 @@ describe("AutoMovieArchetypeFood", (): void => {
     for (const seed of SEEDS) {
       const apple = compileFood({ kind: "apple" }, seed);
       const d = drawFoodDimensions({ kind: "apple" }, seed);
-      near(archetypeExtent(apple.reader, "x").size, d.diameter!, `apple@${seed} diameter`, 1e-6);
+      near(archetypeExtent(apple.reader, "x").size, d.diameter!, `apple@${seed} diameter`);
       near(
         apple.publication.model.affordances.find(({ id }) => id === "grip")!.aperture!,
         d.diameter!,

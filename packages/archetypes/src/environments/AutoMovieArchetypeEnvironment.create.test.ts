@@ -1,4 +1,5 @@
 import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
+import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import { compileEnvironment } from "../internal/test/archetypes/compileEnvironment";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
@@ -9,7 +10,9 @@ import type {
   IAutoMovieEnvironmentContent,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";

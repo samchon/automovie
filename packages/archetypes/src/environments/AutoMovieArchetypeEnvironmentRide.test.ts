@@ -15,7 +15,9 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";

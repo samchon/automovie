@@ -15,7 +15,9 @@ import type {
   IAutoMovieEnvironmentRegion,
   IAutoMovieEnvironmentSpecies,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";

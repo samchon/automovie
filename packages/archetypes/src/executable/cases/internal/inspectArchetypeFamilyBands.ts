@@ -3,6 +3,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { explainArchetypeFaults } from "./explainArchetypeFaults";
+import { inspectArchetypeModel } from "./inspectArchetypeModel";
 import { measureArchetypeBody } from "./measureArchetypeBody";
 
 /**
@@ -42,6 +43,11 @@ export function inspectArchetypeFamilyBands(
             continue;
           }
           bodies.push(measureArchetypeBody(compiler, built.value, family.consumers));
+          findings.push(
+            ...inspectArchetypeModel(compiler, built.value).map(
+              (finding: string): string => `${where}: ${finding}`,
+            ),
+          );
         }
         if (bodies.length === 2 && bodies[0] !== bodies[1]) moves = true;
       }

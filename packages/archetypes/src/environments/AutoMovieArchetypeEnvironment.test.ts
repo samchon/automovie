@@ -12,7 +12,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieRenderInspectionCamera, AutoMovieRenderInspectionRequest, type IAutoMovieRenderDrawView } from "@automovie/render";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS";
 import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";

@@ -5,7 +5,9 @@ import { compileEnvironment } from "../internal/test/archetypes/compileEnvironme
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";

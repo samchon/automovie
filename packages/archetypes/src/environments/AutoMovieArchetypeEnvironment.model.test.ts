@@ -10,7 +10,9 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";

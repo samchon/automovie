@@ -9,7 +9,9 @@ import type {
   IAutoMovieEnvironmentMechanism,
   IAutoMovieError,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";

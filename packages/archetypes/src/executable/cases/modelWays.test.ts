@@ -6,15 +6,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { compileEnvironment } from "../../internal/test/archetypes/compileEnvironment";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { environmentCompiler } from "../../internal/test/archetypes/environmentCompiler";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+
+afterAll((): void => {
+  archetypeFamilyCompiler.close();
+  environmentCompiler.close();
+});
 
 /** What rounding leaves of a placed part, metres. */
 const PLACED = 1e-6;
