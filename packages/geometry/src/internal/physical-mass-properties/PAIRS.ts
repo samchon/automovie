@@ -1,9 +1,4 @@
-/*
- * What two support limbs share when their floor rows are the same.
- */
-/*
- * The immutable cyclic plane order, independent of every input tensor.
- */
+/** The off-diagonal entries of a symmetric 3x3 tensor, in the order each sweep clears them. */
 export const PAIRS: readonly (readonly [number, number])[] = [
   [0, 1],
   [0, 2],

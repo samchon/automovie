@@ -21,6 +21,14 @@ import {
 } from "../vectors/vector3";
 import type { IRoundContact } from "./IRoundContact";
 
+/**
+ * The closed-form contact of two round shapes.
+ *
+ * Where the cores meet, no direction is nearest: crossing axes take their common
+ * perpendicular, turned from the first centre toward the second, and otherwise the
+ * first capsule's local X axis, or the first sphere's, which is perpendicular to
+ * every capsule axis it lies along.
+ */
 export function readRoundPair(
   shapeA: IRoundContact,
   shapeB: IRoundContact,

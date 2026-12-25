@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { physicalHullFlat } from "../../convex-hull/physical-hull/physicalHullFlat";
 import { prepareDeepestHullSegment } from "../../convex-hull/physical-hull/prepareDeepestHullSegment";
@@ -171,7 +172,7 @@ export function prepareShapeLocalQuery(
               const d: number =
                 dSq > 1e-290 && dSq < 1e290
                   ? Math.sqrt(dSq)
-                  : Math.hypot(ux, uy, uz);
+                  : hypotBinary64(ux, uy, uz);
               return d - radius!;
             }
             return (

@@ -59,6 +59,19 @@ describe("preparePhysicalShapeNormal", () => {
       assert.deepEqual(normal({ x: 0.5, y: 0.5 + off, z: 0 }, fallback), { x: 1, y: 0, z: 0 });
   });
 
+  it("borrows the fallback on a hull whose points span no volume", () => {
+    const sheet: IAutoMoviePhysicalShape = {
+      id: "sheet",
+      kind: "hull",
+      material: "solid",
+      transform: POSE,
+      points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+    };
+    const fallback: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+    for (const blend of [0, 0.005])
+      assert.equal(preparePhysicalShapeNormal(sheet, undefined, blend)(POSE)({ x: 0.2, y: 0.2, z: 0 }, fallback), fallback);
+  });
+
   it("balances the two incident box faces on an edge that gives", () => {
     const normal = preparePhysicalShapeNormal(BOX, undefined, 0.005)(POSE);
     const actual: IAutoMovieVector3 = normal(

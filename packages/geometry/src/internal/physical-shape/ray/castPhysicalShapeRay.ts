@@ -31,10 +31,10 @@ export function castPhysicalShapeRay<
     const sample: Sample = read(point);
     const next: number = travelled + sample.distance;
     if (sample.distance <= tolerance || next === travelled) {
-      // Wide enough that the coordinates' rounding stays below 1e-7 of the slope.
+      // The step between the error of a wide difference and the rounding of a narrow one.
       const probe: number = Math.max(
         tolerance,
-        1.4901161193847656e-8 *
+        Math.sqrt(Number.EPSILON) *
           Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)),
       );
       function slope(axis: IAutoMovieVector3): number {

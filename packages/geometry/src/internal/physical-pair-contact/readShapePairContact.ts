@@ -17,7 +17,10 @@ import { segmentBoxBound } from "../physical-geometry/segmentBoxBound";
 import type {
   IPhysicalShapeFrame,
 } from "../physical-shape/frame/IPhysicalShapeFrame";
+import { CONVEX_CORE_REACH } from "../physical-shape/pair/CONVEX_CORE_REACH";
+import type { IConvexCore } from "../physical-shape/pair/IConvexCore";
 import { physicalBoxEdges } from "../physical-shape/pair/physicalBoxEdges";
+import { readConvexCoreVertex } from "../physical-shape/pair/readConvexCoreVertex";
 import type {
   IPhysicalShapePenetration,
 } from "../physical-shape/penetration/IPhysicalShapePenetration";
@@ -31,7 +34,6 @@ import { addScaled, scale, subtract } from "../vectors/vector3";
 import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
 import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
 import { CONTACT_SUPPORT_FRAME } from "./CONTACT_SUPPORT_FRAME";
-import type { IContactConvexCore } from "./IContactConvexCore";
 import type { IContactGjkWorkspace } from "./IContactGjkWorkspace";
 import type { IShapeContact } from "./IShapeContact";
 import { SHAPE_NEAREST_AT } from "./SHAPE_NEAREST_AT";
@@ -39,6 +41,7 @@ import type { ShapeNearestAt } from "./ShapeNearestAt";
 import { createContactGjkWorkspace } from "./createContactGjkWorkspace";
 import { readRoundPair } from "./readRoundPair";
 
+/** Read where two placed shapes come nearest, or how they part by the shortest way when they overlap. */
 export function readShapePairContact(
   a: IShapeContact,
   b: IShapeContact,
@@ -57,8 +60,8 @@ export function readShapePairContact(
 
   let cachedFrameA: IPhysicalShapeFrame | undefined;
   let cachedFrameB: IPhysicalShapeFrame | undefined;
-  const coreA: IContactConvexCore | undefined = a[CONTACT_CONVEX_CORE];
-  const coreB: IContactConvexCore | undefined = b[CONTACT_CONVEX_CORE];
+  const coreA: IConvexCore | undefined = a[CONTACT_CONVEX_CORE];
+  const coreB: IConvexCore | undefined = b[CONTACT_CONVEX_CORE];
 
   // Direct convex-vs-convex GJK closest-point query in A's local frame
   // (JoltPhysics `GJKClosestPoint.h`, 7f019b736a, MIT): solves separated
@@ -101,14 +104,7 @@ export function readShapePairContact(
             : b.place(poseB),
         ),
       );
-      if (deep !== null) {
-        return {
-          distance: -(deep.depth + radiusA + radiusB),
-          normal: deep.normal,
-          pointA: addScaled(deep.pointA, deep.normal, radiusA),
-          pointB: addScaled(deep.pointB, deep.normal, -radiusB),
-        };
-      }
+      if (deep !== null) return widen(deep, radiusA, radiusB);
     }
   }
 
@@ -234,16 +230,23 @@ export function readShapePairContact(
           : placePhysicalShapeSupportFrame(frameB.rotation, frameB.centre),
       ),
     );
-    if (deep !== null) {
-      return {
-        distance: -(deep.depth + radiusA + radiusB),
-        normal: deep.normal,
-        pointA: addScaled(deep.pointA, deep.normal, radiusA),
-        pointB: addScaled(deep.pointB, deep.normal, -radiusB),
-      };
-    }
+    if (deep !== null) return widen(deep, radiusA, radiusB);
   }
   return best!;
+}
+
+/** The contact of two shapes whose cores overlap by `deep`. */
+function widen(
+  deep: IPhysicalShapePenetration,
+  radiusA: number,
+  radiusB: number,
+): IAutoMoviePhysicalShapePairContact {
+  return {
+    distance: -(deep.depth + radiusA + radiusB),
+    normal: deep.normal,
+    pointA: addScaled(deep.pointA, deep.normal, radiusA),
+    pointB: addScaled(deep.pointB, deep.normal, -radiusB),
+  };
 }
 
 type IContactGjkOutcome =
@@ -257,9 +260,12 @@ type IContactGjkOutcome =
 const OVERLAPPING: IContactGjkOutcome = { kind: "overlapping" };
 const FALLBACK: IContactGjkOutcome = { kind: "fallback" };
 
+/** Share of a length that the rounding of a search over the cores reaches. */
+const SEARCH_ROUNDING: number = 1e-14;
+
 function solveConvexPairContact(
-  coreA: IContactConvexCore,
-  coreB: IContactConvexCore,
+  coreA: IConvexCore,
+  coreB: IConvexCore,
   frameA: IPhysicalShapeFrame,
   frameB: IPhysicalShapeFrame,
   radiusA: number,
@@ -298,16 +304,20 @@ function solveConvexPairContact(
   const dcz: number = frameB.centre.z - frameA.centre.z;
   // Guard before rotation multiplication so wide separations cannot overflow binary64.
   if (
-    Math.abs(dcx) >= 1e140 ||
-    Math.abs(dcy) >= 1e140 ||
-    Math.abs(dcz) >= 1e140
+    Math.abs(dcx) >= CONVEX_CORE_REACH ||
+    Math.abs(dcy) >= CONVEX_CORE_REACH ||
+    Math.abs(dcz) >= CONVEX_CORE_REACH
   )
     return FALLBACK;
   const tx: number = a00 * dcx + a10 * dcy + a20 * dcz;
   const ty: number = a01 * dcx + a11 * dcy + a21 * dcz;
   const tz: number = a02 * dcx + a12 * dcy + a22 * dcz;
 
-  if (Math.abs(tx) >= 1e140 || Math.abs(ty) >= 1e140 || Math.abs(tz) >= 1e140)
+  if (
+    Math.abs(tx) >= CONVEX_CORE_REACH ||
+    Math.abs(ty) >= CONVEX_CORE_REACH ||
+    Math.abs(tz) >= CONVEX_CORE_REACH
+  )
     return FALLBACK;
 
   // Relative rotation qRel = conj(qA) * qB -> 3x3 matrix R (maps B-local -> A-local).
@@ -350,100 +360,31 @@ function solveConvexPairContact(
       dz: number,
       out: IHullSegmentVertex,
     ): void {
-    let ax: number = 0;
-    let ay: number = 0;
-    let az: number = 0;
-    let idA: number = 0;
-    if (coreA.kind === "hull") {
-      const coords: Float64Array = coreA.coords;
-      const count: number = coreA.count;
-      let most: number = -Infinity;
-      for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-        const along: number =
-            coords[o]! * dx + coords[o + 1]! * dy + coords[o + 2]! * dz;
-        if (along > most) {
-          most = along;
-          idA = i;
-        }
-      }
-      const base: number = idA * 3;
-      ax = coords[base]!;
-      ay = coords[base + 1]!;
-      az = coords[base + 2]!;
-    } else if (coreA.kind === "box") {
-      const sx: number = dx >= 0 ? 1 : -1;
-      const sy: number = dy >= 0 ? 1 : -1;
-      const sz: number = dz >= 0 ? 1 : -1;
-      ax = sx * coreA.hx;
-      ay = sy * coreA.hy;
-      az = sz * coreA.hz;
-      idA = (sx > 0 ? 1 : 0) | (sy > 0 ? 2 : 0) | (sz > 0 ? 4 : 0);
-    } else if (coreA.kind === "capsule") {
-      if (dy >= 0) {
-        ay = coreA.halfLength;
-        idA = 1;
-      } else {
-        ay = -coreA.halfLength;
-        idA = 0;
-      }
-    }
-
-    const bdx: number = -(r00 * dx + r10 * dy + r20 * dz);
-    const bdy: number = -(r01 * dx + r11 * dy + r21 * dz);
-    const bdz: number = -(r02 * dx + r12 * dy + r22 * dz);
-    let bx: number = 0;
-    let by: number = 0;
-    let bz: number = 0;
-    let idB: number = 0;
-    if (coreB.kind === "hull") {
-      const coords: Float64Array = coreB.coords;
-      const count: number = coreB.count;
-      let most: number = -Infinity;
-      for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-        const along: number =
-            coords[o]! * bdx + coords[o + 1]! * bdy + coords[o + 2]! * bdz;
-        if (along > most) {
-          most = along;
-          idB = i;
-        }
-      }
-      const base: number = idB * 3;
-      bx = coords[base]!;
-      by = coords[base + 1]!;
-      bz = coords[base + 2]!;
-    } else if (coreB.kind === "box") {
-      const sx: number = bdx >= 0 ? 1 : -1;
-      const sy: number = bdy >= 0 ? 1 : -1;
-      const sz: number = bdz >= 0 ? 1 : -1;
-      bx = sx * coreB.hx;
-      by = sy * coreB.hy;
-      bz = sz * coreB.hz;
-      idB = (sx > 0 ? 1 : 0) | (sy > 0 ? 2 : 0) | (sz > 0 ? 4 : 0);
-    } else if (coreB.kind === "capsule") {
-      if (bdy >= 0) {
-        by = coreB.halfLength;
-        idB = 1;
-      } else {
-        by = -coreB.halfLength;
-        idB = 0;
-      }
-    }
-
+    const offset: number = out.slot * 3;
+    const idA: number = readConvexCoreVertex(coreA, dx, dy, dz, aPoints, offset);
+    // Direction -d in B's local frame: R^T * (-d).
+    const idB: number = readConvexCoreVertex(
+      coreB,
+      -(r00 * dx + r10 * dy + r20 * dz),
+      -(r01 * dx + r11 * dy + r21 * dz),
+      -(r02 * dx + r12 * dy + r22 * dz),
+      bPoints,
+      offset,
+    );
+    const bx: number = bPoints[offset]!;
+    const by: number = bPoints[offset + 1]!;
+    const bz: number = bPoints[offset + 2]!;
     const bAx: number = r00 * bx + r01 * by + r02 * bz + tx;
     const bAy: number = r10 * bx + r11 * by + r12 * bz + ty;
     const bAz: number = r20 * bx + r21 * by + r22 * bz + tz;
-    const offset: number = out.slot * 3;
-    aPoints[offset] = ax;
-    aPoints[offset + 1] = ay;
-    aPoints[offset + 2] = az;
     bPoints[offset] = bAx;
     bPoints[offset + 1] = bAy;
     bPoints[offset + 2] = bAz;
     out.vertex = idA;
     out.end = idB;
-    out.w.x = ax - bAx;
-    out.w.y = ay - bAy;
-    out.w.z = az - bAz;
+    out.w.x = aPoints[offset]! - bAx;
+    out.w.y = aPoints[offset + 1]! - bAy;
+    out.w.z = aPoints[offset + 2]! - bAz;
   }
 
   const first: IHullSegmentVertex = supports[0]!;
@@ -521,8 +462,7 @@ function solveConvexPairContact(
     const vz: number = v.z;
     const vv: number = vx * vx + vy * vy + vz * vz;
     if (vv > maxSq) maxSq = vv;
-    const overlapSq: number = 1e-28 * (maxSq > 1e-300 ? maxSq : 1e-300);
-    if (vv <= overlapSq) return OVERLAPPING;
+    if (vv <= SEARCH_ROUNDING * SEARCH_ROUNDING * maxSq) return OVERLAPPING;
 
     let free: number = 0;
     while ((used & (1 << free)) !== 0) ++free;
@@ -535,7 +475,7 @@ function solveConvexPairContact(
 
     const vDotW: number =
         vx * next.w.x + vy * next.w.y + vz * next.w.z;
-    if (vv - vDotW <= 1e-14 * vv)
+    if (vv - vDotW <= SEARCH_ROUNDING * vv)
         return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
 
     let duplicate: boolean = false;

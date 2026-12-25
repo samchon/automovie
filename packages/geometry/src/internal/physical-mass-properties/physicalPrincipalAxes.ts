@@ -3,26 +3,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
 import { PAIRS } from "./PAIRS";
 
+/**
+ * The principal moments and axes of a symmetric 3x3 tensor by Jacobi diagonalization.
+ *
+ * @param source Three rows of three numbers, symmetric, in any one unit.
+ * @returns The ascending principal moments in that unit, and the right-handed rotation
+ *   whose columns are their axes.
+ * @throws Error when every entry is zero.
+ */
 export function physicalPrincipalAxes(
   source: readonly (readonly number[])[],
 ): IAutoMoviePrincipalTensorFrame {
-  /*
-   * The principal moments and axes of a symmetric 3x3 inertia tensor, by a Jacobi
-   * diagonalization of the tensor divided by its largest entry, so the stopping
-   * criterion compares dimensionless numbers at any SI scale.
-   *
-   * The moments come back in ascending order with their axes as a right-handed
-   * rotation from the principal frame to the tensor's frame. The input rows are
-   * modified in place.
-   * @param tensor Three rows of three finite numbers, symmetric, kg m² or any one
-   * unit; modified in place.
-   * @returns The ascending principal moments in the tensor's unit and the
-   * rotation whose columns are their axes.
-   * When every entry is zero.
-   */
   // Jacobi's stopping criterion must compare dimensionless entries rather
   // than mixing a fixed unit-one floor with moments measured in kg m².
   let scale: number = Number.NEGATIVE_INFINITY;
@@ -51,9 +48,9 @@ export function physicalPrincipalAxes(
         continue;
       changed = true;
       const angle: number =
-        0.5 * Math.atan2(2 * off, tensor[q]![q]! - tensor[p]![p]!);
-      const c: number = Math.cos(angle);
-      const s: number = Math.sin(angle);
+        0.5 * atan2Binary64(2 * off, tensor[q]![q]! - tensor[p]![p]!);
+      const c: number = cosBinary64(angle);
+      const s: number = sinBinary64(angle);
       const pp: number = tensor[p]![p]!;
       const qq: number = tensor[q]![q]!;
       const cc: number = c * c;

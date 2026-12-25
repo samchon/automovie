@@ -3,7 +3,7 @@ import type {
   AutoMovieModelMaterial,
 } from "@automovie/interface";
 
-import { physicalMaterial } from "./physicalMaterial";
+import { materialRecord } from "./materialRecord";
 
 /** What a finish sounds as when struck, when its material is known to. */
 export function materialSound(
@@ -11,5 +11,5 @@ export function materialSound(
 ): AutoMovieAcousticMaterial | undefined {
   return material === undefined
     ? undefined
-    : physicalMaterial(material).acoustic;
+    : materialRecord(material).acoustic;
 }

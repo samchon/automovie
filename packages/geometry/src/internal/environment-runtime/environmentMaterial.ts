@@ -5,15 +5,19 @@ import type {
 
 import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
-import { physicalMaterial } from "../physical-material/physicalMaterial";
+import { materialRecord } from "../physical-material/materialRecord";
 
+/**
+ * How a finish is drawn. What neither it nor its material states takes the neutral look,
+ * which `environmentLooks` tells.
+ */
 export function environmentMaterial(
   id: string,
   finish: IAutoMovieEnvironmentFinish,
 ): IAutoMovieMaterial {
   const look = finish.material === undefined
     ? undefined
-    : physicalMaterial(finish.material).appearance;
+    : materialRecord(finish.material).appearance;
   return {
     id,
     name: id,

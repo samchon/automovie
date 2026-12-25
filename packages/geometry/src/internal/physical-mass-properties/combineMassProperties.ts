@@ -5,27 +5,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { physicalPrincipalAxes } from "./physicalPrincipalAxes";
 import { positiveMoments } from "./positiveMoments";
 
+/**
+ * Combine the mass properties of rigid parts by the parallel-axis theorem.
+ *
+ * The principal axes are solved without dimension, so relative precision is kept at any
+ * SI scale.
+ *
+ * @param parts Rigid parts in one common frame, with positive masses and principal
+ *   moments and unit principal rotations.
+ * @returns The mass properties of all parts in that frame, the moments ascending.
+ * @throws Error when there is no part, a part is not as above, or rounding leaves a
+ *   principal moment that is not positive.
+ */
 export function combineMassProperties(
   parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
 ): IAutoMovieCombinePhysicalMassProperties.IPart {
-  /*
-   * Combine rotated inertia tensors using the parallel-axis theorem. A
-   * dimensionless Jacobi solve (`physicalPrincipalAxes`) preserves relative
-   * precision across SI scales. Refuse nonpositive computed principal moments;
-   * component admission does not promise arbitrary-precision arithmetic.
-   * @param parts Rigid parts in one common frame, with positive finite SI masses
-   * and principal moments, finite centres and unit principal rotations within
-   * 1e-6 of unit length.
-   * @returns Fresh aggregate mass properties in that same frame; moments are
-   * ascending.
-   * When parts are empty or invalid, or aggregate arithmetic
-   * produces nonpositive principal moments.
-   */
   if (!parts.length)
     throw new Error("Mass properties require at least one component");
   for (const part of parts) {
@@ -33,7 +33,7 @@ export function combineMassProperties(
       part.mass <= 0 ||
       !positiveMoments(part.inertia) ||
       Math.abs(
-        Math.hypot(
+        hypotBinary64(
           part.inertiaRotation.x,
           part.inertiaRotation.y,
           part.inertiaRotation.z,

@@ -1,8 +1,11 @@
 /**
- * Precomputed local convex core geometry for direct convex-vs-convex GJK
- * contact queries.
+ * The convex core of a shape in its own frame: a round shape without its ball, or a
+ * polytope as it is.
+ *
+ * `gjkReady` tells whether the squares that a search over the core sums stay within
+ * binary64.
  */
-export type IContactConvexCore =
+export type IConvexCore =
   | { readonly kind: "sphere"; readonly gjkReady: boolean }
   | {
       readonly kind: "capsule";

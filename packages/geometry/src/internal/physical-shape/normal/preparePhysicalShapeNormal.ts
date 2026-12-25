@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { expBinary64 } from "../../binary64/binary64Operations/expBinary64";
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { weldDistance } from "../../mesh-topology/weldDistance";
 import {
@@ -32,7 +33,8 @@ import {
  *   metres: the give of the material that the caller lays on the shape. The
  *   normal is then the gradient of the smooth maximum of the face planes. Zero
  *   leaves the edges sharp.
- * @returns The reader. It answers `fallback` where the normal has no direction.
+ * @returns The reader. It answers `fallback` where the normal has no direction, as
+ *   everywhere on a hull whose points span no volume.
  */
 export function preparePhysicalShapeNormal(
   shape: IAutoMoviePhysicalShape,
@@ -91,6 +93,7 @@ export function preparePhysicalShapeNormal(
             offset: shape.halfExtents[plane.axis],
           }),
         );
+  if (planes.length === 0) return () => (_point, fallback) => fallback;
   return (frame) => {
     const centre: IAutoMovieVector3 = centreAt(frame);
     const rotation: IAutoMovieQuaternion = multiplyQuaternion(
@@ -123,7 +126,7 @@ export function preparePhysicalShapeNormal(
       let z: number = 0;
       for (let k: number = 0; k < planes.length; k++) {
         const plane: IPlane = planes[k]!;
-        const weight: number = Math.exp((heights[k]! - top) / blend);
+        const weight: number = expBinary64((heights[k]! - top) / blend);
         x += plane.normal.x * weight;
         y += plane.normal.y * weight;
         z += plane.normal.z * weight;
