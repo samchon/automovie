@@ -10,12 +10,20 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
   const { radius, tube, arc, sides, round, winds } = shape;
   const degrees = arc ? arc.to - arc.from : 360;
   const turns = winds?.turns ?? 1;
-  if (radius <= tube || tube <= 0 || degrees <= 0 || degrees > 360 ||
-    (winds && (degrees !== 360 || winds.length <= 0)) ||
+  if (
+    !(radius > tube) ||
+    !(tube > 0) ||
+    !Number.isFinite(radius) ||
+    !Number.isFinite(tube) ||
+    (arc && (!Number.isFinite(arc.from) || !Number.isFinite(arc.to))) ||
+    !(degrees > 0) ||
+    degrees > 360 ||
+    (winds && (degrees !== 360 || !(winds.length > 0) || !Number.isFinite(winds.length))) ||
     (sides !== undefined &&
       (round ||
       !Number.isSafeInteger(sides) ||
-      sides < 3)))
+      sides < 3))
+  )
     throw new RangeError("A coil takes whole circles and a round or polygonal bar");
   const angle = degrees * (Math.PI / 180);
   const count = shape.segments ??

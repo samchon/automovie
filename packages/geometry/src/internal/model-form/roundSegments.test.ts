@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { modelForms } from "./modelForms";
 import { roundSegments } from "./roundSegments";
+import { torusPlan } from "./torusPlan";
 
 test("a circle takes the fewest quarter splits whose sides stay a millimetre off it and turn twenty degrees", (): void => {
   for (const radius of [0.001, 0.05, 0.1, 0.25, 1, 10]) {
@@ -17,6 +18,12 @@ test("a part of a circle takes no more sides than its own angle needs", (): void
   assert.deepEqual([0, 20, 21, 60, 90].map((degrees) => roundSegments(0.01, degrees)), [1, 1, 2, 3, 5]);
   assert.equal(roundSegments(0, 0), 1);
   assert.throws(() => roundSegments(0, -1), RangeError);
+  // 20 degrees fits one segment when the turn limit is binding, while the next
+  // representable binary64 above 20 degrees exceeds 20 and requires two.
+  const nextAfter20: number = 20 + 16 * Number.EPSILON;
+  assert.ok(nextAfter20 > 20);
+  assert.equal(roundSegments(0.01, 20), 1);
+  assert.equal(roundSegments(0.01, nextAfter20), 2);
   // Without the angle limit a small circle is a square.
   assert.equal(roundSegments(0.002, 360, { turn: 90 }), 4);
 });
@@ -62,4 +69,46 @@ test("rejects unrepresentable radii cleanly before allocating segments", (): voi
   assert.equal(result.success, false);
   assert.equal(result.value, null);
   assert.ok(result.errors.length > 0 && result.errors[0]!.kind === "range");
+});
+
+test("normalizes huge finite arc phase offsets without looping and rejects nonfinite offsets", (): void => {
+  const largeFrom: number = 2 ** 60 + 256;
+  const span: number = 256;
+  const phase: number = ((largeFrom % 90) + 90) % 90;
+  assert.equal(
+    roundSegments(1, span, { from: largeFrom }),
+    roundSegments(1, span, { from: phase }),
+  );
+  const plan = torusPlan({
+    type: "torus",
+    radius: 1,
+    tube: 0.1,
+    arc: { from: largeFrom, to: largeFrom + span },
+  });
+  const reduced = torusPlan({
+    type: "torus",
+    radius: 1,
+    tube: 0.1,
+    arc: { from: phase, to: phase + span },
+  });
+  assert.equal(plan.count, reduced.count);
+  assert.equal(plan.length, reduced.length);
+
+  // Negative large offsets and zero span terminate cleanly.
+  const negFrom: number = -(2 ** 60 + 256);
+  const negPhase: number = ((negFrom % 90) + 90) % 90;
+  assert.equal(
+    roundSegments(1, span, { from: negFrom }),
+    roundSegments(1, span, { from: negPhase }),
+  );
+  assert.equal(roundSegments(1, 0, { from: largeFrom }), 1);
+  assert.equal(roundSegments(1, 0, { from: -45 }), 1);
+
+  for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    assert.throws(() => roundSegments(1, 90, { from: bad }), RangeError);
+    assert.throws(
+      () => torusPlan({ type: "torus", radius: 1, tube: 0.1, arc: { from: bad, to: bad + 90 } }),
+      RangeError,
+    );
+  }
 });

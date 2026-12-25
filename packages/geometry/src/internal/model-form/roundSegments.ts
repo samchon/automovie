@@ -1,4 +1,4 @@
-import { asinBinary64 } from "../binary64/binary64Operations";
+import { asinBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 
 /**
@@ -34,7 +34,8 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
     !Number.isFinite(within) ||
     within <= 0 ||
     !Number.isFinite(turn) ||
-    turn <= 0
+    turn <= 0 ||
+    (from !== undefined && !Number.isFinite(from))
   )
     throw new RangeError("Round arc requires finite positive dimensions");
   const base: number = touch === "face" ? radius + within : radius;
@@ -44,22 +45,36 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
   if (!(chord > 0))
     throw new RangeError("Round arc exceeds representable segment count");
   const multiple: number = degrees === 360 ? 4 : 1;
-  // An angle that the step divides must not gain an edge by rounding.
-  const fewest: number = multiple *
-    Math.max(1, Math.ceil(degrees / (multiple * Math.min(chord, turn)) * (1 - 1e-12)));
+  const limit: number = Math.min(chord, turn);
+  let groups: number = Math.max(1, Math.ceil(degrees / (multiple * limit)));
+  // Step back by one group only if the smaller count strictly satisfies both
+  // the turn limit and the exact sagitta inequality (handles binary64 division
+  // rounding without letting `turn + 1 ULP` slip under the turn limit).
+  if (groups > 1) {
+    const prev: number = (groups - 1) * multiple;
+    const fitsTurn: boolean = degrees <= prev * turn;
+    let fitsChord: boolean = true;
+    if (base > within) {
+      const quarterRad: number = (degrees * Math.PI) / (720 * prev);
+      const s: number = sinBinary64(quarterRad);
+      fitsChord = 2 * base * s * s <= within;
+    }
+    if (fitsTurn && fitsChord) --groups;
+  }
+  const fewest: number = multiple * groups;
   if (!Number.isSafeInteger(fewest) || fewest >= 0xffffffff)
     throw new RangeError("Round arc exceeds representable segment count");
   // An edge that touches the arc meets a quarter direction best with its middle.
   if (from === undefined || touch === "face") return fewest;
+  // Reduce `from` modulo 90 degrees so large finite offsets never lose the +90
+  // increment to floating-point ULP absorption.
+  const phase: number = ((from % 90) + 90) % 90;
   const quarters: number[] = [];
-  for (
-    let at: number = (Math.floor(from / 90) +
-    1) *
-    90;
-    at < from + degrees;
-    at += 90
-  )
-    quarters.push((at - from) / degrees);
+  for (let offset: number = 90 - phase; offset < degrees; offset += 90) {
+    quarters.push(offset / degrees);
+    const next: number = offset + 90;
+    if (!(next > offset)) break;
+  }
   for (let count: number = fewest; count <= 2 * fewest; count += multiple)
     if (
       quarters.every((share: number): boolean => Math.abs(share * count - Math.round(share * count)) <= SHARE)
