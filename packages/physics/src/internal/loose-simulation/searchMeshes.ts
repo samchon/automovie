@@ -1,4 +1,5 @@
 import type { IBoxTree } from "./IBoxTree";
+import type { ICloseCollector } from "./ICloseCollector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseWatch } from "./ILooseWatch";
@@ -15,6 +16,8 @@ import { refitBoxTree } from "./refitBoxTree";
  * tells whether it is, so that each step reads only that.
  *
  * @param slack Those metres.
+ * @param firstClose Optional streaming close collector evaluated on the same `places` to avoid
+ *   re-running `nearestOnFacet` / `nearestShares` immediately after building a fresh watch.
  * @reference Verlet, Computer experiments on classical fluids I, Physical Review 159, 1967: a list of what is near
  *   that serves for several steps.
  */
@@ -23,7 +26,14 @@ export function searchMeshes(
   { crosses, searchCache }: Pick<ILooseMeshSpan, "crosses"> & Partial<Pick<ILooseMeshSpan, "searchCache">>,
   places: Float64Array,
   slack: number,
+  firstClose?: ICloseCollector,
+  ops?: {
+    readonly nearestOnFacet?: typeof nearestOnFacet;
+    readonly nearestShares?: typeof nearestShares;
+  },
 ): Omit<ILooseWatch, "room"> {
+  const readFacet = ops?.nearestOnFacet ?? nearestOnFacet;
+  const readShares = ops?.nearestShares ?? nearestShares;
   const { facets, edges, points } = meshes!;
   const found: Omit<ILooseWatch, "room"> = {
     places: places.slice(),
@@ -107,8 +117,11 @@ export function searchMeshes(
       )
         continue;
       const reach: number = pointReachBase + wide[facet]!;
-      if (nearestOnFacet(places, point, facets, facet, shares) <= reach * reach)
+      const distSq: number = readFacet(places, point, facets, facet, shares);
+      if (distSq <= reach * reach) {
         corners.push(point, facet);
+        if (firstClose !== undefined) firstClose.addCorner(point, facet, distSq, shares);
+      }
     }
   }
   const long: Float64Array = new Float64Array(edgeCount);
@@ -153,8 +166,19 @@ export function searchMeshes(
       const d: number = edges[2 * other + 1]!;
       if (a === c || a === d || bPt === c || bPt === d || !meets(a, c)) continue;
       const reach: number = longEdge + long[other]!;
-      if (reach === Infinity || nearestShares(places, a, bPt, c, d, shares) <= reach * reach)
+      if (reach === Infinity) {
         pairs.push(edge, other);
+        if (firstClose !== undefined) {
+          const distSq: number = readShares(places, a, bPt, c, d, shares);
+          firstClose.addEdge(edge, other, distSq, shares);
+        }
+      } else {
+        const distSq: number = readShares(places, a, bPt, c, d, shares);
+        if (distSq <= reach * reach) {
+          pairs.push(edge, other);
+          if (firstClose !== undefined) firstClose.addEdge(edge, other, distSq, shares);
+        }
+      }
     }
   }
   return {

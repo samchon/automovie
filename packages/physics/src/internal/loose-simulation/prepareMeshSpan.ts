@@ -246,5 +246,6 @@ export function prepareMeshSpan(
       edgeBoxes: new Float64Array(3 * meshes.edges.length),
       pointBoxes: new Float64Array(6 * meshes.points.length),
     },
+    sheetMatterCache: meshes.sheets.map(() => null),
   };
 }

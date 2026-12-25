@@ -32,6 +32,7 @@ export function missMeshes(
   settles: boolean = false,
   allThreadMatters?: readonly (readonly (ILooseThreadMatter | null)[])[],
   scratch?: IMissScratch,
+  allSingleMasks?: readonly (Uint8Array | undefined)[],
 ): number {
   let most: number = 0;
   const present: ILooseStrained = scratch ? scratch.present : createStrained();
@@ -83,8 +84,11 @@ export function missMeshes(
         lags[at + 2] = lag;
       }
     }
-    const single0: ReadonlySet<number> | null = own.single[0]!.length > 0 ? new Set(own.single[0]!) : null;
-    const single1: ReadonlySet<number> | null = own.single[1]!.length > 0 ? new Set(own.single[1]!) : null;
+    const singleMask: Uint8Array | undefined = allSingleMasks?.[number];
+    const single0: ReadonlySet<number> | null =
+      singleMask === undefined && own.single[0]!.length > 0 ? new Set(own.single[0]!) : null;
+    const single1: ReadonlySet<number> | null =
+      singleMask === undefined && own.single[1]!.length > 0 ? new Set(own.single[1]!) : null;
     const cellStrains: Float64Array = strains[number]!.cells;
     for (let cell: number = 0; cell < cellCount; ++cell) {
       const area: number = areas[cell]!;
@@ -102,9 +106,17 @@ export function missMeshes(
       } else {
         if (shear !== 0)
           wanted[at + 2] = shear === null ? 0 : w / (shear * area);
-        if (single0 !== null && single0.has(cell))
+        if (
+          singleMask !== undefined
+            ? (singleMask[cell]! & 1) !== 0
+            : single0 !== null && single0.has(cell)
+        )
           wanted[at] = stretch === null ? 0 : u / (stretch * area);
-        if (single1 !== null && single1.has(cell))
+        if (
+          singleMask !== undefined
+            ? (singleMask[cell]! & 2) !== 0
+            : single1 !== null && single1.has(cell)
+        )
           wanted[at + 1] = across === null ? 0 : v / (across * area);
       }
     }

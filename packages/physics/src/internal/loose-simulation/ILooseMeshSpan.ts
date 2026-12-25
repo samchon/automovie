@@ -5,7 +5,9 @@ import type { ILooseCross } from "./ILooseCross";
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILoosePair } from "./ILoosePair";
+import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseWall } from "./ILooseWall";
+import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
 
 /** What holds for sheets and volumes between two known seconds. */
 export interface ILooseMeshSpan {
@@ -67,6 +69,18 @@ export interface ILooseMeshSpan {
     facetBoxes: Float64Array;
     edgeBoxes: Float64Array;
     pointBoxes: Float64Array;
+  };
+
+  /** Per-sheet prepared thread stiffness/retardation and single-cell masks cached per rest shape. */
+  readonly sheetMatterCache?: ({
+    shape: ILooseSheet;
+    prepared: IPreparedSheetMatter;
+  } | null)[];
+
+  /** Optional instrumentation callbacks for operation-count verification in tests. */
+  readonly matterHooks?: {
+    readonly onThreadBuild?: () => void;
+    readonly onThreadWear?: () => void;
   };
 }
 export namespace ILooseMeshSpan {

@@ -19,6 +19,7 @@ import type { ILooseThreadMatter } from "./ILooseThreadMatter";
 import type { ILooseTouch } from "./ILooseTouch";
 import type { ILooseWatch } from "./ILooseWatch";
 import type { IMissScratch } from "./IMissScratch";
+import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
 import type { ISheetScratch } from "./ISheetScratch";
 import type { IThreadScratch } from "./IThreadScratch";
 import { SERVES } from "./SERVES";
@@ -26,6 +27,7 @@ import { bendSheet } from "./bendSheet";
 import { bounceMeshes } from "./bounceMeshes";
 import { boundLooseLinks } from "./boundLooseLinks";
 import { buildBoxTree } from "./buildBoxTree";
+import { createCloseCollector } from "./createCloseCollector";
 import { createStrained } from "./createStrained";
 import { dampPoints } from "./dampPoints";
 import { driveMeshes } from "./driveMeshes";
@@ -40,6 +42,7 @@ import { meshSweepCost } from "./meshSweepCost";
 import { missMeshes } from "./missMeshes";
 import { moveRigid } from "./moveRigid";
 import { placeLooseLinks } from "./placeLooseLinks";
+import { prepareSheetMatter } from "./prepareSheetMatter";
 import { pressFacets } from "./pressFacets";
 import { pressSolids } from "./pressSolids";
 import { pressVolume } from "./pressVolume";
@@ -49,13 +52,13 @@ import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
-import { readThreadMatter } from "./readThreadMatter";
 import { readWalls } from "./readWalls";
 import { refitBoxTree } from "./refitBoxTree";
 import { resistPasses } from "./resistPasses";
 import { searchMeshes } from "./searchMeshes";
 import { solveSmall } from "./solveSmall";
 import { stickMeshes } from "./stickMeshes";
+import { updateSheetThreadWear } from "./updateSheetThreadWear";
 import { yieldMeshes } from "./yieldMeshes";
 
 /** Empty Float64Array shared by sparse ILooseRoom instances. */
@@ -225,21 +228,32 @@ export function sweepMeshes(
     wanted: EMPTY_F64,
     far: EMPTY_F64,
   };
-  const allThreadMatters: readonly (readonly (ILooseThreadMatter | null)[])[] =
-    meshes!.sheets.map((sheet, number) => {
-      const now = shape.sheets[number]!;
-      const stays: Float64Array = wear.subarray(
-        sheet.wear,
-        sheet.wear + 3 * now.areas.length,
-      );
-      return now.threads.map((thread) =>
-        thread.facets.every((beside) =>
-          beside.every((cell) => sheet.fabrics[cell]!.contraction !== null),
-        )
-          ? null
-          : readThreadMatter(sheet, now, thread, stays),
-      );
-    });
+  const sheetMatterCache = own.sheetMatterCache;
+  const matterHooks = own.matterHooks;
+  const allThreadMatters: (readonly (ILooseThreadMatter | null)[])[] = new Array(
+    meshes!.sheets.length,
+  );
+  const allSingleMasks: Uint8Array[] = new Array(meshes!.sheets.length);
+  for (let number: number = 0; number < meshes!.sheets.length; ++number) {
+    const sheet = meshes!.sheets[number]!;
+    const now = shape.sheets[number]!;
+    const stays: Float64Array = wear.subarray(
+      sheet.wear,
+      sheet.wear + 3 * now.areas.length,
+    );
+    const cached = sheetMatterCache?.[number] ?? null;
+    let prepared: IPreparedSheetMatter;
+    if (cached !== null && cached.shape === now) {
+      prepared = cached.prepared;
+    } else {
+      prepared = prepareSheetMatter(sheet, now, matterHooks?.onThreadBuild);
+      if (sheetMatterCache !== undefined)
+        sheetMatterCache[number] = { shape: now, prepared };
+    }
+    updateSheetThreadWear(sheet, now, prepared, stays, matterHooks?.onThreadWear);
+    allThreadMatters[number] = prepared.matters;
+    allSingleMasks[number] = prepared.singleMask;
+  }
   const strains: readonly ILooseStrain[] = meshes!.sheets.map(
     (sheet, number) => {
       const now = shape.sheets[number]!;
@@ -258,6 +272,7 @@ export function sweepMeshes(
         allThreadMatters[number],
         threadScratch,
         sheetScratch,
+        allSingleMasks[number],
       );
     },
   );
@@ -311,6 +326,7 @@ export function sweepMeshes(
       settles,
       allThreadMatters,
       missScratch,
+      allSingleMasks,
     );
     for (let pass: number = 1; miss > distance && pass < 8 && budget.left > 0; ++pass) {
       const savedPlaces: Float64Array = places.slice();
@@ -342,6 +358,7 @@ export function sweepMeshes(
           allThreadMatters[number],
           threadScratch,
           sheetScratch,
+          allSingleMasks[number],
         );
       }
       const more = holdMeshes(
@@ -367,6 +384,7 @@ export function sweepMeshes(
         settles,
         allThreadMatters,
         missScratch,
+        allSingleMasks,
       );
       if (next > miss) {
         places.set(savedPlaces);
@@ -571,16 +589,39 @@ export function sweepMeshes(
   // all of them while what a point has gone since the search and this way are no more than its slack. It serves for
   // several steps, but never looks farther ahead than a half of an edge on each side. So it holds a few pairs for each
   // edge however fast a point goes.
-  const watch: ILooseWatch = known && measureApart(known.places, before.places) + way <= known.slack
-    ? known
-    : { ...searchMeshes(one, own, before.places, way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance), room };
-  budget.left -= meshSweepCost(
-    meshes!.facets.length,
-    own.pairCount,
-    masses.length - strung,
-    (watch.corners.length + watch.edges.length) / 2,
-  );
-  const close: readonly ILooseClose[] = listClose(run, watch, way);
+  const reuseWatch: boolean =
+    known !== null && measureApart(known.places, before.places) + way <= known.slack;
+  let watch: ILooseWatch;
+  let close: readonly ILooseClose[];
+  if (reuseWatch) {
+    watch = known!;
+    budget.left -= meshSweepCost(
+      meshes!.facets.length,
+      own.pairCount,
+      masses.length - strung,
+      (watch.corners.length + watch.edges.length) / 2,
+    );
+    close = listClose(run, watch, way);
+  } else {
+    const collector = createCloseCollector(run, way);
+    watch = {
+      ...searchMeshes(
+        one,
+        own,
+        before.places,
+        way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance,
+        collector,
+      ),
+      room,
+    };
+    budget.left -= meshSweepCost(
+      meshes!.facets.length,
+      own.pairCount,
+      masses.length - strung,
+      (watch.corners.length + watch.edges.length) / 2,
+    );
+    close = collector.close;
+  }
   meetMeshes(run, close);
   resistPasses(run);
   const { closes, cut } = limitMoves(sweep, close);
@@ -621,7 +662,7 @@ export function sweepMeshes(
   const missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
     strains,
     sizes,
-  }, settles, allThreadMatters, missScratch);
+  }, settles, allThreadMatters, missScratch, allSingleMasks);
   const depth: number = [...run.touches.values()].reduce(
     (most, sum) => Math.max(most, sum.depth),
     0,

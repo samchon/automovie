@@ -10,4 +10,5 @@ export interface IGarmentGapFactories {
   readonly prepareSurface: typeof AutoMovieGeometryMeshSeparationOperations.prepareMeshGapSurface;
   readonly createSignedMeshQuery: typeof AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery;
   readonly createMeshWindingQuery: typeof AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery;
+  readonly locatePointGap?: typeof AutoMovieGeometryMeshSeparationOperations.locatePointMeshGap;
 }

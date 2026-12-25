@@ -13,13 +13,19 @@ import type {
 import type { IGarmentGapFactories } from "./IGarmentGapFactories";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 
-const { locateMeshGap, prepareMeshGapSurface } = AutoMovieGeometryMeshSeparationOperations;
+const {
+  createPointMeshGapProbe,
+  locateMeshGap,
+  locatePointMeshGap,
+  prepareMeshGapSurface,
+} = AutoMovieGeometryMeshSeparationOperations;
 
 const DEFAULT_FACTORIES: IGarmentGapFactories = {
   prepareCrossing: (mesh) => AutoMovieGeometryMeshCrossingQuery.prepare(mesh),
   prepareSurface: prepareMeshGapSurface,
   createSignedMeshQuery: AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery,
   createMeshWindingQuery: AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery,
+  locatePointGap: locatePointMeshGap,
 };
 
 /** Share by which a rim may lie farther than the nearest place and still be that place. */
@@ -36,14 +42,17 @@ export function prepareGarmentGapWith(
   );
   const buildSurface = (mesh: IAutoMovieMesh): ReturnType<typeof prepareMeshGapSurface> =>
     factories.prepareSurface(mesh, "A garment's surface");
-  let surface: ReturnType<typeof surfaceOf> | undefined;
-  let borderSurface: ReturnType<typeof surfaceOf> | null | undefined;
+  const locatePoint = factories.locatePointGap ?? locatePointMeshGap;
+  const pointProbe: AutoMovieGeometryMeshSeparationOperations.IPointMeshGapProbe =
+    createPointMeshGapProbe();
+  let surface: ReturnType<typeof prepareMeshGapSurface> | undefined;
+  let borderSurface: ReturnType<typeof prepareMeshGapSurface> | null | undefined;
   let nearest: ReturnType<typeof prepareGarmentDistance> | undefined;
   let topology: ITopology | undefined;
   const readTopology = (): ITopology => (topology ??= inspectTopology(beneath));
-  const readBeneathSurface = (): ReturnType<typeof surfaceOf> =>
+  const readBeneathSurface = (): ReturnType<typeof prepareMeshGapSurface> =>
     (surface ??= buildSurface(beneath));
-  const readBeneathBorder = (): ReturnType<typeof surfaceOf> | null => {
+  const readBeneathBorder = (): ReturnType<typeof prepareMeshGapSurface> | null => {
     if (borderSurface !== undefined) return borderSurface;
     const rim: IAutoMovieMesh = readTopology().rim;
     borderSurface = rim.indices!.length ? buildSurface(rim) : null;
@@ -107,6 +116,8 @@ export function prepareGarmentGapWith(
           at = point;
         },
         buildSurface,
+        locatePoint,
+        pointProbe,
         readBeneathSurface(),
         readBeneathBorder(),
       );
@@ -142,6 +153,8 @@ export function prepareGarmentGapWith(
         at = point;
       },
       buildSurface,
+      locatePoint,
+      pointProbe,
       readBeneathSurface(),
       readBeneathBorder(),
     );
@@ -161,6 +174,8 @@ export function prepareGarmentGapWith(
         at = nearest;
       },
       buildSurface,
+      locatePoint,
+      pointProbe,
     );
     return {
       distance: depth > 0 ? -depth : 0,
@@ -179,12 +194,6 @@ function meshOf(
     uvs: null,
     skin: null,
   };
-}
-
-function surfaceOf(
-  mesh: IAutoMovieMesh,
-): ReturnType<typeof prepareMeshGapSurface> {
-  return prepareMeshGapSurface(mesh, "A garment's surface");
 }
 
 /** Edges of one surface that pierce the other, and the ends of them that lie on one side of it. */
@@ -246,6 +255,8 @@ function reach(
     nearest: readonly number[],
   ) => void,
   buildSurface: (mesh: IAutoMovieMesh) => ReturnType<typeof prepareMeshGapSurface>,
+  locatePoint: typeof locatePointMeshGap,
+  pointProbe: AutoMovieGeometryMeshSeparationOperations.IPointMeshGapProbe,
   knownSurface?: ReturnType<typeof prepareMeshGapSurface>,
   knownBorder?: ReturnType<typeof prepareMeshGapSurface> | null,
 ): void {
@@ -268,20 +279,15 @@ function reach(
     border = rim.indices!.length ? buildSurface(rim) : null;
   }
   for (const vertex of seen) {
-    const point: number[] = Array.from(
-      positions.slice(3 * vertex, 3 * vertex + 3),
-    );
-    const spot = surfaceOf({
-      positions: [...point, ...point, ...point],
-      indices: [0, 1, 2],
-      normals: null,
-      uvs: null,
-      skin: null,
-    });
-    const { distance, second } = locateMeshGap(spot, surface);
+    const point: [number, number, number] = [
+      positions[3 * vertex]!,
+      positions[3 * vertex + 1]!,
+      positions[3 * vertex + 2]!,
+    ];
+    const { distance, second } = locatePoint(point, surface, pointProbe);
     if (
       border &&
-      locateMeshGap(spot, border).distance <= distance * (1 +
+      locatePoint(point, border, pointProbe).distance <= distance * (1 +
       ROUNDING)
     )
       continue;

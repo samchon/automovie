@@ -4,6 +4,7 @@ import { test } from "vitest";
 import { buildGarmentStartIncident } from "./buildGarmentStartIncident";
 import { clearGarmentStart } from "./clearGarmentStart";
 import type { GarmentPoint } from "./GarmentPoint";
+import { garmentProbe } from "./garmentProbe";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { untangleGarmentStart } from "./untangleGarmentStart";
 
@@ -223,5 +224,139 @@ test("clearGarmentStart with prebuilt incident index preserves exact in-place mu
     for (let k: number = 0; k < 3; ++k) {
       assert.equal(Object.is(withIncident[i]![k], withoutIncident[i]![k]), true);
     }
+  }
+});
+
+test("Rank #3: sparse round 0 dynamic frontier visits later neighbors in the same pass and earlier ones next pass", () => {
+  // Three chained triangles (edge 0.006 <= SPLIT * gap = 0.008 -> maxDepth = 0) sharing vertices 2 and 4:
+  // Face 0: [0, 1, 2], Face 1: [2, 3, 4], Face 2: [4, 5, 6].
+  const faces: number[] = [0, 1, 2, 2, 3, 4, 4, 5, 6];
+  const makePoints = (): (GarmentPoint | null)[] => [
+    [0.0, 0.0, 0.02],
+    [0.0, 0.003, 0.02],
+    [0.006, 0.0, 0.02],
+    [0.006, 0.003, 0.02],
+    [0.012, 0.0, 0.02],
+    [0.012, 0.003, 0.02],
+    [0.018, 0.0, 0.02],
+  ];
+  // Surface pushes face centroids (at z < 0.022) up in +Z, while corners at y = 0 / 0.003 stay clear.
+  const makeChainSurface = (visitedFaces: number[]) => (point: GarmentPoint) => {
+    const isCorner: boolean = point[1] === 0 || point[1] === 0.003;
+    if (!isCorner) {
+      const faceIdx: number = point[0] < 0.005 ? 0 : point[0] < 0.011 ? 1 : 2;
+      if (visitedFaces.length === 0 || visitedFaces[visitedFaces.length - 1] !== faceIdx)
+        visitedFaces.push(faceIdx);
+      const lift: boolean = point[2] < 0.022;
+      return {
+        gap: lift ? -0.002 : 0.05,
+        at: [point[0], point[1], 0.022] as GarmentPoint,
+        normal: [0, 0, 1] as GarmentPoint,
+        out: [0, 0, 1] as GarmentPoint,
+      };
+    }
+    return {
+      gap: 0.05,
+      at: [point[0], point[1], 0] as GarmentPoint,
+      normal: [0, 0, 1] as GarmentPoint,
+      out: [0, 0, 1] as GarmentPoint,
+    };
+  };
+
+  // Forward chain: starting at vertex 0 activates face 0 -> moves vertex 2 -> visits face 1 in SAME round 0
+  // -> moves vertex 4 -> visits face 2 in SAME round 0 (round 0 visits [0, 1, 2], then round 1 rechecks [0, 1, 2]).
+  const forwardVisits: number[] = [];
+  const forwardPoints = makePoints();
+  clearGarmentStart(forwardPoints, faces, [makeChainSurface(forwardVisits)], 0.002, new Set([0]));
+  assert.deepEqual(forwardVisits, [0, 1, 2, 0, 1, 2]);
+
+  // Reverse chain: starting at vertex 6 activates face 2 -> moves vertex 4 -> earlier neighbor face 1 waits for round 1!
+  // Round 0: [2], Round 1: [1, 2], Round 2: [0, 1, 2], Round 3: [0, 1].
+  const reverseVisits: number[] = [];
+  const reversePoints = makePoints();
+  clearGarmentStart(reversePoints, faces, [makeChainSurface(reverseVisits)], 0.002, new Set([6]));
+  assert.deepEqual(reverseVisits, [2, 1, 2, 0, 1, 2, 0, 1]);
+  for (const pt of reversePoints) assert.ok(pt![2] > 0.022);
+});
+
+test("Rank #4: deferred winding skips 100+ smaller negative-sign leaves, resolves a contender once, and matches eager bit-for-bit", () => {
+  const dummyMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+  const runCase = (withContender: boolean) => {
+    let smallNegLeaves: number = 0;
+    let smallNegWindingCalls: number = 0;
+    let contenderWindingCalls: number = 0;
+    // Root centroid is at (0.0833, 0.0833) which establishes existing penetration (distance = 0.05);
+    // all leaves with x > 0.1 || y > 0.1 have negative pseudo-sign with smaller magnitude (0.005 < 0.05).
+    const isSmallNeg = (p: readonly number[]): boolean =>
+      p[0]! > 0.1 || p[1]! > 0.1;
+    // Rightmost depth-4 centroid is at x ~= 0.2396; rightmost depth-5 leaf is at x ~= 0.2448, y ~= 0.0026.
+    const isContender = (p: readonly number[]): boolean =>
+      withContender && p[0]! > 0.243;
+    const dist = prepareGarmentDistance(dummyMesh, false, {
+      createSignedMeshQuery: () =>
+        Object.assign(
+          (point: readonly number[]) => {
+            const isVertex: boolean =
+              (point[0] === 0 && point[1] === 0) ||
+              (point[0] === 0.25 && point[1] === 0) ||
+              (point[0] === 0 && point[1] === 0.25);
+            if (isVertex) {
+              return { point: [point[0]!, point[1]!, -0.02], normal: [0, 0, 1], distance: 0.02, signedDistance: 0.02, triangle: 0, feature: "face" as const, boundary: false };
+            }
+            if (isContender(point)) {
+              return { point: [point[0]!, point[1]!, 0.08], normal: [0, 0, 1], distance: 0.08, signedDistance: -0.08, triangle: 0, feature: "face" as const, boundary: false };
+            }
+            if (isSmallNeg(point)) {
+              ++smallNegLeaves;
+              return { point: [point[0]!, point[1]!, 0.005], normal: [0, 0, 1], distance: 0.005, signedDistance: -0.005, triangle: 0, feature: "face" as const, boundary: false };
+            }
+            return { point: [point[0]!, point[1]!, 0.05], normal: [0, 0, 1], distance: 0.05, signedDistance: -0.05, triangle: 0, feature: "face" as const, boundary: false };
+          },
+          { flat: [] as readonly number[] },
+        ),
+      createMeshWindingQuery: () => (point) => {
+        if (isContender(point)) ++contenderWindingCalls;
+        else if (isSmallNeg(point)) ++smallNegWindingCalls;
+        return { inside: true, winding: 1, surface: false };
+      },
+    });
+    // Triangle of side 0.25 m with gap = 0.004 -> limit = 0.016 -> maxDepth = 5 (1024 leaves).
+    // Pass single round via only = new Set([0]) and check round-0 lifting.
+    const pts: (GarmentPoint | null)[] = [[0, 0, 0], [0.25, 0, 0], [0, 0.25, 0]];
+    // Make vertices stay above surface on round 1 by returning positive gap when z > 0.02.
+    const raw = dist[garmentProbe]!;
+    const wrapped = Object.assign(
+      (p: GarmentPoint) => (p[2] > 0.02 ? { gap: 1, at: p, normal: [0, 0, 1] as GarmentPoint, out: [0, 0, 1] as GarmentPoint } : dist(p)),
+      {
+        [garmentProbe]: (p: GarmentPoint) =>
+          p[2] > 0.02
+            ? { distance: 1, signedDistance: 1, resolveGap: () => 1, resolveOut: () => [0, 0, 1] as GarmentPoint }
+            : raw(p),
+      },
+    );
+    clearGarmentStart(pts, [0, 1, 2], [wrapped], 0.004, new Set([0]));
+    return { smallNegLeaves, smallNegWindingCalls, contenderWindingCalls, pts };
+  };
+
+  const withoutContender = runCase(false);
+  assert.ok(withoutContender.smallNegLeaves >= 100, `expected >= 100 negative-sign leaves, got ${withoutContender.smallNegLeaves}`);
+  assert.equal(withoutContender.smallNegWindingCalls, 0, "smaller negative-sign leaves must trigger 0 winding calls");
+
+  const withContender = runCase(true);
+  assert.ok(withContender.smallNegLeaves >= 100);
+  assert.equal(withContender.smallNegWindingCalls, 0);
+  assert.equal(withContender.contenderWindingCalls, 1, "contender leaf must trigger exactly 1 winding call");
+
+  // Bit-exact parity against eager (non-deferred) nearest on closed box and open sheet.
+  for (const open of [false, true] as const) {
+    const surface = prepareGarmentDistance(box([0, 0, 0], [0.02, 0.02, 0.2]), open);
+    const eager = (p: GarmentPoint) => surface(p);
+    const ptsDeferred: (GarmentPoint | null)[] = [[-0.05, 0.015, 0], [0.05, 0.015, 0], [0.05, 0.015, 0.05]];
+    const ptsEager: (GarmentPoint | null)[] = [[-0.05, 0.015, 0], [0.05, 0.015, 0], [0.05, 0.015, 0.05]];
+    clearGarmentStart(ptsDeferred, [0, 1, 2], [surface], 0.002);
+    clearGarmentStart(ptsEager, [0, 1, 2], [eager], 0.002);
+    for (let i: number = 0; i < ptsDeferred.length; ++i)
+      for (let k: number = 0; k < 3; ++k)
+        assert.equal(Object.is(ptsDeferred[i]![k], ptsEager[i]![k]), true);
   }
 });

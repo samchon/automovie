@@ -372,3 +372,83 @@ test("keeps disconnected far-offset shells closed, snapshots inner buffer, prese
   near(reused(crossingTri).distance, -0.05);
   assert.equal(innerSurfaceBuilds, 1, `expected inner surface to be built once, got ${innerSurfaceBuilds}`);
 });
+
+test("Rank #10: point-to-prepared-mesh probe causes zero one-triangle BVH builds and matches one-triangle locateMeshGap bit-for-bit", (): void => {
+  let oneTriSurfaceBuilds: number = 0;
+  let locatePointCalls: number = 0;
+  const factories: IGarmentGapFactories = {
+    prepareCrossing: (mesh) => AutoMovieGeometryMeshCrossingQuery.prepare(mesh),
+    prepareSurface: (mesh, label) => {
+      if (mesh.indices !== null && mesh.indices.length === 3 && mesh.positions.length === 9) {
+        const p0x = mesh.positions[0];
+        const p0y = mesh.positions[1];
+        const p0z = mesh.positions[2];
+        if (
+          p0x === mesh.positions[3] &&
+          p0y === mesh.positions[4] &&
+          p0z === mesh.positions[5] &&
+          p0x === mesh.positions[6] &&
+          p0y === mesh.positions[7] &&
+          p0z === mesh.positions[8]
+        )
+          ++oneTriSurfaceBuilds;
+      }
+      return AutoMovieGeometryMeshSeparationOperations.prepareMeshGapSurface(mesh, label);
+    },
+    createSignedMeshQuery: AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery,
+    createMeshWindingQuery: AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery,
+    locatePointGap: (point, surface, probe) => {
+      ++locatePointCalls;
+      return AutoMovieGeometryMeshSeparationOperations.locatePointMeshGap(point, surface, probe);
+    },
+  };
+
+  // 1. Crossing sheet overhanging an open inner rim (tests both surface and rim reads).
+  const innerRim = sheet(0.6, () => 0);
+  const outerSlope = sheet(1.0, (x) => -0.1 * (x + 0.05));
+  const measureRim = prepareGarmentGapWith({ inner: innerRim, solid: false }, factories);
+  const resRim = measureRim(outerSlope);
+  assert.equal(oneTriSurfaceBuilds, 0, "must perform zero one-triangle BVH builds");
+  assert.ok(locatePointCalls >= 10, `expected repeated point-gap reads across visited vertices, got ${locatePointCalls}`);
+
+  // Compare against cold one-triangle locateMeshGap on the exact same open-rim geometry.
+  const coldFactories: IGarmentGapFactories = {
+    ...factories,
+    locatePointGap: (point, surface) => {
+      const spot = AutoMovieGeometryMeshSeparationOperations.prepareMeshGapSurface(
+        {
+          positions: [
+            point[0]!, point[1]!, point[2]!,
+            point[0]!, point[1]!, point[2]!,
+            point[0]!, point[1]!, point[2]!,
+          ],
+          indices: [0, 1, 2],
+          normals: null,
+          uvs: null,
+          skin: null,
+        },
+        "cold-spot",
+      );
+      return AutoMovieGeometryMeshSeparationOperations.locateMeshGap(spot, surface);
+    },
+  };
+  const coldRim = prepareGarmentGapWith({ inner: innerRim, solid: false }, coldFactories)(outerSlope);
+  assert.equal(Object.is(resRim.distance, coldRim.distance), true);
+  assert.equal(Object.is(resRim.at.x, coldRim.at.x), true);
+  assert.equal(Object.is(resRim.at.y, coldRim.at.y), true);
+  assert.equal(Object.is(resRim.at.z, coldRim.at.z), true);
+
+  // 2. Buried sheet inside closed box (equidistant corners) and coplanar grazing triangles.
+  oneTriSurfaceBuilds = 0;
+  locatePointCalls = 0;
+  const buriedSheet = sheet(0.4, () => 0.9);
+  const closedBox = box(1);
+  const fastBuried = prepareGarmentGapWith({ inner: closedBox, solid: true }, factories)(buriedSheet);
+  const coldBuried = prepareGarmentGapWith({ inner: closedBox, solid: true }, coldFactories)(buriedSheet);
+  assert.equal(oneTriSurfaceBuilds, 0);
+  assert.equal(locatePointCalls, buriedSheet.positions.length / 3);
+  assert.equal(Object.is(fastBuried.distance, coldBuried.distance), true);
+  assert.equal(Object.is(fastBuried.at.x, coldBuried.at.x), true);
+  assert.equal(Object.is(fastBuried.at.y, coldBuried.at.y), true);
+  assert.equal(Object.is(fastBuried.at.z, coldBuried.at.z), true);
+});

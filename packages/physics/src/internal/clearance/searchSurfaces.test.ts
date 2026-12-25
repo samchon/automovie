@@ -1,3 +1,6 @@
+import {
+  AutoMovieGeometrySurfaceGapOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieRigSolidMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,7 +9,9 @@ import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhys
 import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import { buildSurfaceTree } from "./buildSurfaceTree";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
+import { packTriangle } from "./packTriangle";
 import { prepareClearanceReader } from "./prepareClearanceReader";
+import { searchSurface } from "./searchSurface";
 import { searchSurfaces } from "./searchSurfaces";
 
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -145,5 +150,66 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const reader = prepareClearanceReader(prepared.value);
     const batched = reader.readBatch(pairs, places, 0.5);
     assert.deepEqual(batched[1], direct.value[1]);
+  });
+
+  test("Rank #5: searchSurface caches static obstacle triangles per request, rebuilds on new surface, and preserves exact witnesses", (): void => {
+    // 4-triangle static obstacle mesh (2 symmetric quads at z = 0).
+    const obstacleCorners = Float64Array.of(
+      -1, -1, 0, 0, -1, 0, 0, 1, 0,
+      -1, -1, 0, 0, 1, 0, -1, 1, 0,
+      0, -1, 0, 1, -1, 0, 1, 1, 0,
+      0, -1, 0, 1, 1, 0, 0, 1, 0,
+    );
+    const tree1 = buildSurfaceTree(obstacleCorners);
+    const queryCorners = Float64Array.of(-0.1, -0.1, 0, 0.1, -0.1, 0, 0, 0.1, 0);
+    const queryCore = packTriangle(queryCorners, 0);
+    const work = createClearanceWorkspace([]);
+    let fillCalls: number = 0;
+    const countingFill: typeof AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle = (
+      out,
+      corners,
+      at,
+      floor,
+      deep,
+    ) => {
+      ++fillCalls;
+      AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle(out, corners, at, floor, deep);
+    };
+
+    // Repeated visits across 5 poses (including equidistant tie at x = 0 and overlapping containment at z = 0).
+    const testPoses: readonly Float64Array[] = [
+      Float64Array.of(0, 0, 0.25, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
+      Float64Array.of(-0.5, 0, 0.1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
+      Float64Array.of(0.5, 0, 0.1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
+      Float64Array.of(0, 0, 0.0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
+      Float64Array.of(0, 0, 0.25, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
+    ];
+    for (const places of testPoses) {
+      const distCached = searchSurface(queryCore, 0, tree1, 7, places, 2, -Infinity, work, countingFill);
+      const coldWork = createClearanceWorkspace([]);
+      const distCold = searchSurface(queryCore, 0, tree1, 7, places, 2, -Infinity, coldWork);
+      assert.equal(Object.is(distCached, distCold), true);
+      assert.equal(Object.is(work.found.distance, coldWork.found.distance), true);
+      assert.deepEqual(work.found.pointA, coldWork.found.pointA);
+      assert.deepEqual(work.found.pointB, coldWork.found.pointB);
+      assert.deepEqual(work.found.normal, coldWork.found.normal);
+    }
+    const reached1: number = work.surfaceTriangles.get(tree1)!.filledCount;
+    assert.ok(reached1 >= 1 && reached1 <= 4);
+    assert.equal(fillCalls, reached1, "repeated visits to K unique static triangles must call fill exactly K times");
+
+    // Re-running the entire sequence adds 0 additional fill calls.
+    for (const places of testPoses)
+      searchSurface(queryCore, 0, tree1, 7, places, 2, -Infinity, work, countingFill);
+    assert.equal(fillCalls, reached1);
+
+    // Changed surface (new tree) must rebuild its triangles cleanly.
+    const shiftedCorners = obstacleCorners.map((v, idx) => (idx % 3 === 2 ? v - 0.1 : v));
+    const tree2 = buildSurfaceTree(shiftedCorners);
+    const dist2 = searchSurface(queryCore, 0, tree2, 7, testPoses[0]!, 2, -Infinity, work, countingFill);
+    assert.ok(Math.abs(dist2 - 0.35) < 1e-12);
+    const reached2: number = work.surfaceTriangles.get(tree2)!.filledCount;
+    assert.ok(reached2 >= 1);
+    assert.equal(fillCalls, reached1 + reached2);
   });
 });

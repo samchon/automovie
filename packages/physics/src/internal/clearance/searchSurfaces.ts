@@ -6,6 +6,7 @@ import {
 
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
+import { readSurfaceTriangle } from "./readSurfaceTriangle";
 
 /**
  * Find the two nearest triangles of two surfaces by walking both trees together.
@@ -27,9 +28,10 @@ export function searchSurfaces(
   places: Float64Array,
   within: number,
   touch: number,
-  { separation, triangles: [triangleA, triangleB], found }: IClearanceWorkspace,
+  work: IClearanceWorkspace,
+  fill: typeof AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle = AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle,
 ): number {
-  const { fillSurfaceGapTriangle } = AutoMovieGeometrySurfaceGapOperations;
+  const { separation, found } = work;
   const cornersA: number = SURFACE_TREE_HEADER + 8 * a[0]!;
   const cornersB: number = SURFACE_TREE_HEADER + 8 * b[0]!;
 
@@ -103,16 +105,12 @@ export function searchSurfaces(
     const countA: number = a[fromA + 7]!;
     const countB: number = b[fromB + 7]!;
     if (countA > 0 && countB > 0) {
-      const firstA: number = cornersA + 9 * a[fromA + 6]!;
-      const firstB: number = cornersB + 9 * b[fromB + 6]!;
-      for (let one: number = firstA; one < firstA + 9 * countA; one += 9) {
-        fillSurfaceGapTriangle(triangleA, a, one, null, 0);
-        for (
-          let other: number = firstB;
-          other < firstB + 9 * countB;
-          other += 9
-        ) {
-          fillSurfaceGapTriangle(triangleB, b, other, null, 0);
+      const firstIndexA: number = a[fromA + 6]!;
+      const firstIndexB: number = b[fromB + 6]!;
+      for (let i: number = 0; i < countA; ++i) {
+        const triangleA = readSurfaceTriangle(work, a, cornersA, firstIndexA + i, fill);
+        for (let j: number = 0; j < countB; ++j) {
+          const triangleB = readSurfaceTriangle(work, b, cornersB, firstIndexB + j, fill);
           if (
             Separation.separateCores(
               triangleA,

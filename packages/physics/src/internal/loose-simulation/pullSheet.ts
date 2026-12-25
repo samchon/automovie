@@ -45,6 +45,7 @@ export function pullSheet(
   threadMatters?: readonly (ILooseThreadMatter | null)[],
   threadScratch?: IThreadScratch,
   sheetScratch?: ISheetScratch,
+  singleMask?: Uint8Array,
 ): ILooseStrain {
   const { first, areas, slopes, mesh: { cells: corners } } = shape;
   const { cells, threads } = orders[own.matter]!;
@@ -146,10 +147,17 @@ export function pullSheet(
     const across: boolean = passAcross === 1;
     const singleList: readonly number[] = shape.single[passAcross]!;
     if (singleList.length > 0) {
-      const alone: ReadonlySet<number> = new Set(singleList);
+      const maskBit: number = passAcross === 0 ? 1 : 2;
+      const alone: ReadonlySet<number> | null =
+        singleMask === undefined ? new Set(singleList) : null;
       for (let i: number = 0; i < cells.length; ++i) {
         const cell: number = cells[i]!;
-        if (!alone.has(cell)) continue;
+        if (
+          singleMask !== undefined
+            ? (singleMask[cell]! & maskBit) === 0
+            : !alone!.has(cell)
+        )
+          continue;
         const { contraction, stretch, across: other }: ILooseFabric = own.fabrics[cell]!;
         if (contraction !== null) continue;
         solveOne(cell, passAcross, across ? other : stretch);

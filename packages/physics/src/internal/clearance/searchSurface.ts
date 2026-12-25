@@ -6,6 +6,7 @@ import {
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
+import { readSurfaceTriangle } from "./readSurfaceTriangle";
 
 /**
  * Find the triangle of a surface that is nearest to a convex solid.
@@ -23,8 +24,10 @@ export function searchSurface(
   places: Float64Array,
   within: number,
   touch: number,
-  { separation, triangles: [, triangle], found, point }: IClearanceWorkspace,
+  work: IClearanceWorkspace,
+  fill: typeof AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle = AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle,
 ): number {
+  const { separation, found, point } = work;
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
   const low: [number, number, number] = [Infinity, Infinity, Infinity];
   const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
@@ -44,9 +47,9 @@ export function searchSurface(
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     const count: number = tree[from + 7]!;
     if (count > 0) {
-      const first: number = corners + 9 * tree[from + 6]!;
-      for (let at: number = first; at < first + 9 * count; at += 9) {
-        AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle(triangle, tree, at, null, 0);
+      const firstIndex: number = tree[from + 6]!;
+      for (let i: number = 0; i < count; ++i) {
+        const triangle = readSurfaceTriangle(work, tree, corners, firstIndex + i, fill);
         if (
           Separation.separateCores(core, places, atA, triangle, places, atB, Math.min(within, least), separation, found)
         )
