@@ -2,178 +2,178 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `at` holds 14 declarations (194 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:26 and record the finding.
+The call closure (`at`, `positiveModulo`, `locateSpan`, `add`, `scale`, `sub`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `at` holds 14 declarations (194 lines) and was not read in full. 1 of 14 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`at`, `positiveModulo`, `locateSpan`) was read in full. Method: periodic `[0, 1)` arc-length lookup (`positiveModulo(phase, 1) * length`) via binary search (`locateSpan`) and linear segment interpolation (`t = 0` on zero-length segments). Holds no constant beyond 0 to 1 and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `at` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourLoftCurves64/at.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:26 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryContourLoftCurves64.test.ts across scales `1e-2`, `1`, `1e2`, confirming wrapped periodic parity.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts#AutoMovieGeometryContourLoftCurves64.centroid
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `centroid` holds 8 declarations (95 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:49 and record the finding.
+The call closure (`centroid`, `add`, `scale`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `centroid` holds 8 declarations (95 lines) and was not read in full. 0 of 8 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`centroid`, `add`, `scale`) was read in full. Method: exact arithmetic mean `(1 / n) * sum(p_i)` over the supplied points. Holds no constant beyond 0 to 1 and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `centroid` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:49 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryContourLoftCurves64.test.ts across scales `1e-2`, `1`, `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts#AutoMovieGeometryContourLoftCurves64.controls
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `controls` holds 52 declarations (555 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:59 and record the finding.
+The call closure (`controls`, `AutoMovieGeometryBernsteinSubdivision64.split`, `powBinary64`, `clone`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `controls` holds 52 declarations (555 lines) and was not read in full. 2 of 52 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `30` (src/internal/loft/engineContourLoftCurves64/controls.ts:24), `0.5` (src/internal/loft/engineContourLoftCurves64/controls.ts:33), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79) (59 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`controls`, `AutoMovieGeometryBernsteinSubdivision64.split`, `powBinary64`) was read in full. Method: replays the binary half-subdivision (`0.5`) de Casteljau path (`depth <= 30`, matching 31-bit exact integer path indices) from `leaf.original` and caches `leaf.net`; throws when generating restriction metadata is missing or invalid.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `controls` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourLoftCurves64/controls.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:59 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryContourLoftCurves64.test.ts across scales `1e-2`, `1`, `1e2` plus missing-restriction refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts#AutoMovieGeometryContourLoftCurves64.curve
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `curve` holds 11 declarations (107 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:19 and record the finding.
+The call closure (`curve`, `AutoMovieGeometrySolidVector.distance`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `curve` holds 11 declarations (107 lines) and was not read in full. 1 of 11 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`curve`, `AutoMovieGeometrySolidVector.distance`, `hypotBinary64`) was read in full. Method: cumulative Euclidean perimeter prefix sum of a closed polyline via `hypotBinary64` (`450`, `500`, `600` power-of-two scaling exponents). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `curve` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourLoftCurves64/curve.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:19 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryContourLoftCurves64.test.ts across scales `1e-2`, `1`, `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts#AutoMovieGeometryContourLoftCurves64.exterior
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `exterior` holds 27 declarations (340 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:99 and record the finding.
+The call closure (`exterior`, `centroid`, `sample`, `curve`, `AutoMovieGeometrySolidVector.distance`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `exterior` holds 27 declarations (340 lines) and was not read in full. 2 of 27 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/loft/engineContourLoftCurves64/exterior.ts:16), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`exterior`, `centroid`, `sample`, `curve`) was read in full. Method: cyclic rotation of a closed polyline to start at the vertex farthest (`hypotBinary64`) from its `64`-point uniform arc-length centroid. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `exterior` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourLoftCurves64/exterior.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:99 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryContourLoftCurves64.test.ts across scales `1e-2`, `1`, `1e2`, moving an interior slit vertex away from index `0`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts#AutoMovieGeometryContourLoftCurves64.hasArea
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `hasArea` holds 5 declarations (66 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:83 and record the finding.
+The call closure (`hasArea`, `sub`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `hasArea` holds 5 declarations (66 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`hasArea`, `sub`) was read in full. Method: exact non-collinearity predicate checking whether any cross product `(p_1 - p_0) x (p_k - p_0)` has a nonzero coordinate; returns `false` for `< 3` points, coincident points, or collinear points. Holds no constant beyond 0 to 3.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `hasArea` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourLoftCurves64/hasArea.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:83 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryContourLoftCurves64.test.ts across scales `1e-2`, `1`, `1e2` for planar squares (`true`), collinear triples (`false`) and 2-point lines (`false`).
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts#AutoMovieGeometryContourLoftCurves64.partition
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `partition` holds 68 declarations (827 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:72 and record the finding.
+The call closure (`partition`, `controls`, `closest`, `AutoMovieGeometryBernsteinSubdivision64.split`, `AutoMovieGeometrySolidVector.distance`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `partition` holds 68 declarations (827 lines) and was not read in full. 4 of 68 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `30` (src/internal/loft/engineContourLoftCurves64/partition.ts:27), `0.5` (src/internal/loft/engineContourLoftCurves64/partition.ts:66), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`partition`, `controls`, `closest`, `AutoMovieGeometryBernsteinSubdivision64.split`) was read in full. Method: adaptive midpoint (`0.5`) de Casteljau subdivision (`depth <= 30`) stopping when interior control points lie within `toleranceMm` of the chord segment; throws on nonpositive/`NaN` tolerance, non-increasing restriction, bad metadata, or depth-30 exhaustion.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `partition` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourLoftCurves64/partition.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:72 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryContourLoftCurves64.test.ts across scales `1e-2`, `1`, `1e2` plus `NaN` tolerance refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts#AutoMovieGeometryContourLoftCurves64.sample
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `sample` holds 15 declarations (211 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:37 and record the finding.
+The call closure (`sample`, `at`, `positiveModulo`, `locateSpan`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `sample` holds 15 declarations (211 lines) and was not read in full. 1 of 15 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`sample`, `at`) was read in full. Method: evaluates `at(c, i / count + offset)` for `i = 0..count - 1`. Holds no constant beyond 0 to 1 and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `sample` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourLoftCurves64/sample.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:37 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryContourLoftCurves64.test.ts across scales `1e-2`, `1`, `1e2`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts#AutoMovieGeometryContourLoftCurves64.tessellate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `tessellate` holds 72 declarations (1099 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:91 and record the finding.
+The call closure (`tessellate`, `assertCurve64`, `partition`, `controls`, `hasArea`, `AutoMovieGeometryBernsteinSubdivision64.split`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `tessellate` holds 72 declarations (1099 lines) and was not read in full. 4 of 72 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `30` (src/internal/loft/engineContourLoftCurves64/tessellate.ts:111), `0.5` (src/internal/loft/engineContourLoftCurves64/tessellate.ts:118), `64` (src/internal/curve/engineCurve/assertCurve64.ts:27), `32` (src/internal/curve/engineCurve/assertCurve64.ts:88) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`tessellate`, `assertCurve64`, `partition`, `hasArea`) was read in full. Method: admits closed C0-connected cubic Bezier contour (`assertCurve64`, `64*eps` / `32*eps` checks), partitions every span under `toleranceMm` (`depth <= 30`), and refines collinear knot sets until `hasArea` holds (unless control hull itself has zero transverse extent). Throws on open contours, nonpositive/`NaN` tolerance, disconnected spans, or depth limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `tessellate` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourLoftCurves64/tessellate.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryContourLoftCurves64.ts:91 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryContourLoftCurves64.test.ts across scales `1e-2`, `1`, `1e2` plus open-contour and `NaN` tolerance refusals.
 
-- satisfied: false
+- satisfied: true

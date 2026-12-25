@@ -65,7 +65,7 @@ export function prepareImplicitRegions(
    */
   const CONVERGED: number = 1e-6;
   const { regions, carriers, restBones, pairs, clearance } = input;
-  if (clearance < 0)
+  if (!Number.isFinite(clearance) || clearance < 0)
     throw new Error("Implicit contact needs a nonnegative clearance.");
   const regionCount: number = regions.length;
   const partners: number[][] = Array.from(

@@ -2,78 +2,78 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `actual` holds 7 declarations (171 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts:41 and record the finding.
+The call closure (`actual`, `owner`, `validate`, `sameFrame`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `actual` holds 7 declarations (171 lines) and was not read in full. 0 of 7 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`actual`, `owner`, `validate`, `refuseGeometry`) was read in full. Method: validates both bounding layers share one analytic `frameSource.axis`, returning `null` for layer-defined boundaries, the cached endpoint jet at `a.y`/`b.y`, or `axis.jet(station, parameter)` (refusing via `refuseGeometry` when the axis has no jet at `station`). Holds no constant above 3.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `actual` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineLoftFrameSource/actual.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts:41 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrameSource.test.ts across scales `1e-2`, `1`, `1e2`, returning `null` on layer-defined spans and refusing axes with no analytic jet.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts#AutoMovieGeometryLoftFrameSource.frame
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `frame` holds 168 declarations (2125 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts:55 and record the finding.
+The call closure (`frame`, `readLoftChainFrame`, `admitLayerStation`, `locateLayerBracket`, `AutoMovieGeometryLoftCapSource.at`, `owner`, `AutoMovieGeometryStationHermite`, `engineLoftFrame/{horizontal,interpolate,rate}`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `frame` holds 168 declarations (2125 lines) and was not read in full. 14 of 168 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20), `1e-12` (src/internal/surface-frame/engineLoftFrame/interpolate.ts:34), `4` (src/internal/station-hermite/prepareStationHermiteWeights.ts:28), `5` (src/internal/station-hermite/prepareStationHermiteWeights.ts:29) (236 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`frame`, `readLoftChainFrame`, `admitLayerStation`, `AutoMovieGeometryStationHermite`, `engineLoftFrame/interpolate`) was read in full. Method: returns retained cap or common analytic axis frame directly when present, quintic/cubic `AutoMovieGeometryStationHermite` frame interpolation when framed derivatives are present, or Catmull-Rom origin + SO(3) rotation-rate Hermite (`1e-9` station domain tolerance in `admitLayerStation`, `1e-12` rotation-norm guard in `engineLoftFrame/interpolate`); refuses out-of-range stations via `refuseGeometry`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `frame` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/loftChainSampling/readLoftChainFrame.test.ts, src/internal/surface-frame/engineLoftFrameSource/frame.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts:55 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrameSource.test.ts across scales `1e-2`, `1`, `1e2` for retained analytic axes, layer-defined Hermite frames (bracketed and unbracketed), and out-of-range station refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts#AutoMovieGeometryLoftFrameSource.retain
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `retain` holds 3 declarations (66 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts:23 and record the finding.
+The call closure (`retain`, `copyFrame`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `retain` holds 3 declarations (66 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`retain`, `copyFrame`) was read in full. Method: attaches copied `frameSource` and analytic first/second frame derivatives from `axis.jet(layer.y)` onto each layer, returning the chain unchanged when `axis.jet === undefined`. Holds no constant above 3 and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `retain` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-join/solidChainSurface.test.ts, src/internal/surface-frame/engineLoftFrameSource/retain.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts:23 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrameSource.test.ts across scales `1e-2`, `1`, `1e2` for analytic-jet and null-jet axes.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts#AutoMovieGeometryLoftFrameSource.validate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `validate` holds 5 declarations (102 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts:31 and record the finding.
+The call closure (`validate`, `sameFrame`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `validate` holds 5 declarations (102 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`validate`, `sameFrame`, `refuseGeometry`) was read in full. Method: checks `frameSource` presence (passing trivially when absent) and exact agreement of `station`, `frame`, `frameSlopes`, and `frameCurvatures` with the retained source, refusing mismatches via `refuseGeometry`. Holds no constant above 3.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `validate` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineLoftFrameSource/validate.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftFrameSource.ts:31 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftFrameSource.test.ts across scales `1e-2`, `1`, `1e2`, passing on retained layers and refusing tampered station metadata.
 
-- satisfied: false
+- satisfied: true

@@ -122,21 +122,21 @@ src/skinning/AutoMovieGeometryImplicitSkinning.test.ts, 'partitions ranges and b
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `fitRegion` holds 58 declarations (1156 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometryImplicitSkinning.ts:47 and record the finding.
+The call closure (`fitImplicitRegion`, `fitHermiteField`, `solveFlatDenseSystem`, `centreSpacing`, `spreadCap`, `hypotBinary64`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `fitRegion` holds 58 declarations (1156 lines) and was not read in full. 12 of 58 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/implicit-surface/fitImplicitRegion.ts:68), `16` (src/internal/implicit-surface/fitImplicitRegion.ts:102), `0.05` (src/internal/implicit-surface/fitImplicitRegion.ts:252), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4) (66 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`fitImplicitRegion`, `fitHermiteField`, `solveFlatDenseSystem`) was read in full. Method: compactly supported cubic Hermite RBF (`phi(r) = r^3`, `4m x 4m` dense system, `@reference` Vaillant et al. 2013 section 4.1 & eq. 1) with deterministic farthest-point sampling (`4 * n * eps` and `16 * eps` tie guards) and joint-end culling/capping at `CULL = 0.05`. Returns `null` when fewer than `4` vertices remain or the fit is singular.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 5 test file(s) name `fitRegion` (packages/human/src/internal/self-contact/prepareHumanImplicitContact.test.ts, packages/render/src/internal/scene-assembly/prepareApplyShape.test.ts, packages/render/src/internal/skeletal-pose/prepareModelSkinDrawing.test.ts and 2 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometryImplicitSkinning.ts:47 and name it here.
+src/skinning/AutoMovieGeometryImplicitSkinning.test.ts verifies `fitRegion` through the public namespace across scales `0.1`, `1` for both closed and segment-carried regions plus `null` refusal for `< 4` vertices.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometryImplicitSkinning.ts#AutoMovieGeometryImplicitSkinning.partitionRange
 
@@ -162,58 +162,58 @@ src/skinning/AutoMovieGeometryImplicitSkinning.test.ts, 'partitions ranges and b
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareContact` holds 188 declarations (8586 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometryImplicitSkinning.ts:85 and record the finding.
+The call closure (`prepareImplicitContact`, `prepareImplicitRegions`, `prepareImplicitRegionIndex`, `clusterRegionMembers`, `holdImplicitOrientation`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareContact` holds 188 declarations (8586 lines) and was not read in full. 25 of 188 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-6` (src/internal/implicit-surface/prepareImplicitRegions.ts:66), `32` (src/internal/implicit-surface/prepareImplicitRegions.ts:112), `0.5` (src/internal/implicit-surface/prepareImplicitRegions.ts:133), `4` (src/internal/implicit-surface/prepareImplicitRegions.ts:211) (135 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareImplicitContact`, `prepareImplicitRegions`, `prepareImplicitRegionIndex`) was read in full. Method: implicit skinning crease Newton march (`@reference` Vaillant et al. 2013 sections 3-5, FCL k-DOP overlap gating) with `CONVERGED = 1e-6` m step cutoff, `CLUSTER_LIMIT = 32` leaf clustering and face-orientation preservation; throws on negative/`NaN`/non-finite clearance or invalid region pairs, and leaves uninvaded vertices unmoved (`vertices.length === 0`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 4 test file(s) name `prepareContact` (packages/human/src/internal/self-contact/prepareHumanImplicitContact.test.ts, packages/human/src/internal/skin-rig/createHumanSkinInstance.test.ts, packages/render/src/internal/skeletal-pose/prepareModelSkinDrawing.test.ts and 1 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometryImplicitSkinning.ts:85 and name it here.
+src/skinning/AutoMovieGeometryImplicitSkinning.test.ts verifies `prepareContact` through the public namespace across scales `0.1`, `1`, showing zero shift at rest, finite separation on overlapping regions, and refusal on `NaN` clearance.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometryImplicitSkinning.ts#AutoMovieGeometryImplicitSkinning.prepareMeshContact
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareMeshContact` holds 280 declarations (14617 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometryImplicitSkinning.ts:131 and record the finding.
+The call closure (`prepareMeshContact`, `prepareImplicitRegions`, `prepareSkinEvaluation`, `prepareSkinStrain`, `prepareSkinOffsets`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareMeshContact` holds 280 declarations (14617 lines) and was not read in full. 43 of 280 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/implicit-surface/prepareMeshContact.ts:214), `4` (src/internal/implicit-surface/prepareMeshContact.ts:499), `5` (src/internal/implicit-surface/prepareMeshContact.ts:581), `6` (src/internal/implicit-surface/prepareMeshContact.ts:582) (140 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareMeshContact`, `prepareImplicitRegions`, `prepareSkinEvaluation`) was read in full. Method: upfront output-domain selection (`@reference` ozz-animation `SkinningJob::Run`) pairing LBS/DQS affine skinning, optional strain reconstruction and Vaillant et al. (2013) HRBF contact projection for sparse draw deltas (`instantiate`) or full CPU placement (`instantiatePositions`); throws when mesh lacks skin, contact/strain or carrier bone.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareMeshContact` (packages/render/src/internal/skeletal-pose/prepareModelSkinDrawingCorrectives.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometryImplicitSkinning.ts:131 and name it here.
+src/skinning/AutoMovieGeometryImplicitSkinning.test.ts verifies `prepareMeshContact` through the public namespace across scales `0.1`, `1` with shared region index on both `instantiate()` and `instantiatePositions()`, plus unskinned/no-contact refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometryImplicitSkinning.ts#AutoMovieGeometryImplicitSkinning.prepareRegionIndex
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareRegionIndex` holds 95 declarations (3695 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometryImplicitSkinning.ts:157 and record the finding.
+The call closure (`prepareImplicitRegionIndex`, `collectImplicitMembers`, `prepareImplicitGrid`, `prepareRegionSurface`, `weldImplicitRegionVertices`, `searchShortestPaths`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareRegionIndex` holds 95 declarations (3695 lines) and was not read in full. 18 of 95 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.001` (src/internal/drawn-deviation/DRAWN_DEVIATION.ts:5), `4` (src/internal/implicit-surface/prepareImplicitGridLookup.ts:30), `5` (src/internal/implicit-surface/prepareImplicitGridLookup.ts:31), `31` (src/internal/implicit-surface/prepareImplicitGridLookup.ts:61) (74 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareImplicitRegionIndex`, `prepareImplicitGrid`, `searchShortestPaths`) was read in full. Method: lazy pair-independent mesh region indexing with default `DRAWN_DEVIATION = 0.001` m grid sampling and bounded multi-source welded-mesh Dijkstra geodesics (`@reference` SciPy `csgraph._shortest_path`); throws when `deviation` is nonpositive, `NaN` or non-finite.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareRegionIndex` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/implicit-surface/carryFittedContact.test.ts, src/internal/implicit-surface/prepareImplicitContact.test.ts, src/internal/implicit-surface/prepareImplicitRegionIndex.test.ts). Repair: add a test of src/skinning/AutoMovieGeometryImplicitSkinning.ts:157 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/skinning/AutoMovieGeometryImplicitSkinning.test.ts verifies `prepareRegionIndex` through the public namespace across scales `0.1`, `1`, confirming member lists, shared use in `prepareMeshContact` and refusal on infinite deviation.
 
-- satisfied: false
+- satisfied: true

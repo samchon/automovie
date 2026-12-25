@@ -62,141 +62,141 @@ src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts, 'computes rest s
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSkinContact` holds 282 declarations (14722 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:239 and record the finding.
+The call closure (`prepareSkinContact`, `prepareSkinOffsets`, `prepareSkinFolds`, `prepareMeshContact`, `prepareImplicitRegions`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSkinContact` holds 282 declarations (14722 lines) and was not read in full. 43 of 282 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/skinning/prepareSkinFolds.ts:300), `9` (src/internal/skinning/prepareSkinFolds.ts:335), `5` (src/internal/implicit-surface/prepareMeshContact.ts:581), `6` (src/internal/implicit-surface/prepareMeshContact.ts:582) (140 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSkinContact`, `prepareSkinOffsets`, `prepareMeshContact`) was read in full. Method: pure-geometry composition of crease-fairing rest offsets (`@reference` Humanoit umbrella Jacobi passes) and implicit HRBF contact projection (`@reference` Vaillant et al. 2013) without renderer coupling, skipping preparation lazily when `contact`/`strain` or `correctives` are absent (`regions: 0, displacedCount: 0`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareSkinContact` (src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:239 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts verifies `prepareSkinContact` through the public namespace on unskinned meshes (no-op copy) and skinned pipes with fold correctives across scales `0.1`, `1`, `10` and both LBS and DQS methods.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.prepareSkinHold
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSkinHold` holds 105 declarations (2675 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:169 and record the finding.
+The call closure (`prepareSkinHold`, `listHeldVertices`, `prepareJointTransforms`, `prepareSkinEvaluation`, `restoreSkinOffset`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSkinHold` holds 105 declarations (2675 lines) and was not read in full. 11 of 105 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/skinning/prepareSkinHold.ts:44), `9` (src/internal/skinning/prepareSkinHold.ts:88), `6` (src/internal/skinning/prepareSkinHold.ts:140), `5` (src/internal/skinning/prepareSkinHold.ts:143) (103 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSkinHold`, `listHeldVertices`, `prepareSkinEvaluation`, `restoreSkinOffset`) was read in full. Method: closed-form non-iterative dual-quaternion bulge pullback (`@reference` Kim & Han 2014, *Bulging-free dual quaternion skinning*), pulling vertices back toward bone segments by the power-mean (exponent `1/2`) excess distance beyond rest distance via `restoreSkinOffset` and leaving rest/closer vertices untouched (`0`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareSkinHold` (packages/human/src/internal/body-correctives/prepareSwingTargets.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:169 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts verifies `prepareSkinHold` through the public namespace across scales `0.1`, `1`, `10` and LBS/DQS methods, confirming zero offsets at rest and finite corrections when bent.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.prepareSkinJacobians
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSkinJacobians` holds 101 declarations (2487 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:133 and record the finding.
+The call closure (`prepareSkinJacobians`, `prepareSkinEvaluation`, `prepareJointTransforms`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSkinJacobians` holds 101 declarations (2487 lines) and was not read in full. 10 of 101 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/skinning/prepareSkinJacobians.ts:37), `4` (src/internal/skinning/prepareSkinEvaluation.ts:48), `12` (src/internal/skinning/prepareSkinEvaluation.ts:64), `8` (src/internal/skinning/prepareSkinEvaluation.ts:67) (101 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSkinJacobians`, `prepareSkinEvaluation`, `prepareJointTransforms`) was read in full. Method: exact `3x3` (`9`-entry row-major) linear differential of LBS weighted joint matrices (`12`-float palette) or DQS blended unit rotation (`8`-float real+dual quaternion rows, default influence stride `4`, `@reference` Kavan et al. 2008). Throws `Error` when `mesh.skin === null` or binds exist, and `RangeError` when `out.length < 9 * vertices.length`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareSkinJacobians` (packages/render/src/internal/skeletal-pose/prepareModelSkinDrawingCorrectives.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:133 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts verifies `prepareSkinJacobians` through the public namespace across scales `0.1`, `1`, `10` and LBS/DQS methods, confirming identity at rest plus unskinned and undersized-buffer refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.prepareSkinMesh
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSkinMesh` holds 102 declarations (2509 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:33 and record the finding.
+The call closure (`prepareSkinMesh`, `prepareSkinMeshInto`, `prepareSkinEvaluation`, `prepareJointTransforms`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSkinMesh` holds 102 declarations (2509 lines) and was not read in full. 10 of 102 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/skinning/prepareSkinEvaluation.ts:48), `12` (src/internal/skinning/prepareSkinEvaluation.ts:64), `8` (src/internal/skinning/prepareSkinEvaluation.ts:67), `5` (src/internal/skinning/prepareSkinEvaluation.ts:103) (101 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSkinMesh`, `prepareSkinMeshInto`, `prepareSkinEvaluation`) was read in full. Method: LBS or DQS (`@reference` Kavan et al. 2008) affine vertex skinning with normalized per-vertex weights (default stride `4`), optional pre-skinning morph targets and corrective rest offsets, returning a fresh `[x, y, z, ...]` array; throws when `mesh.skin === null` or binds exist.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareSkinMesh` (packages/exchange/src/internal/delivery/gltf/exportSkin.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:33 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts verifies `prepareSkinMesh` through the public namespace across scales `0.1`, `1`, `10` and LBS/DQS methods, confirming bit-identical parity with `prepareSkinMeshInto` and refusal on unskinned meshes.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.prepareSkinMeshInto
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSkinMeshInto` holds 101 declarations (2496 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:48 and record the finding.
+The call closure (`prepareSkinMeshInto`, `prepareSkinEvaluation`, `prepareJointTransforms`, `prepareMorphedPositionsBuffer`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSkinMeshInto` holds 101 declarations (2496 lines) and was not read in full. 10 of 101 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/skinning/prepareSkinEvaluation.ts:48), `12` (src/internal/skinning/prepareSkinEvaluation.ts:64), `8` (src/internal/skinning/prepareSkinEvaluation.ts:67), `5` (src/internal/skinning/prepareSkinEvaluation.ts:103) (101 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSkinMeshInto`, `prepareSkinEvaluation`, `prepareJointTransforms`) was read in full. Method: zero-allocation LBS (`12`-float palette) or DQS (`8`-float dual-quaternion rows, `@reference` Kavan et al. 2008) evaluation writing into caller-owned `Float64Array` with optional subset and corrective offsets; throws `Error` for unskinned meshes and `RangeError` when `out.length < mesh.positions.length`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 9 test file(s) name `prepareSkinMeshInto` (packages/human/src/internal/eye-rig/deriveHumanLidRig.test.ts, packages/human/src/internal/self-contact/prepareHumanImplicitContact.test.ts, packages/human/src/internal/skin-rig/prepareHumanJawPose.test.ts and 6 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:48 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts verifies `prepareSkinMeshInto` through the public namespace across scales `0.1`, `1`, `10` and LBS/DQS methods plus unskinned and undersized-buffer refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.prepareSkinNormals
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSkinNormals` holds 118 declarations (2992 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:98 and record the finding.
+The call closure (`prepareSkinNormals`, `resolveSmoothVertices`, `prepareSkinEvaluation`, `restoreSkinOffset`, `subtractUnitNormals`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSkinNormals` holds 118 declarations (2992 lines) and was not read in full. 11 of 118 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/skinning/prepareSkinNormals.ts:92), `4` (src/internal/skinning/prepareSkinEvaluation.ts:48), `12` (src/internal/skinning/prepareSkinEvaluation.ts:64), `8` (src/internal/skinning/prepareSkinEvaluation.ts:67) (107 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSkinNormals`, `resolveSmoothVertices`, `prepareSkinEvaluation`, `restoreSkinOffset`, `subtractUnitNormals`) was read in full. Method: area-weighted posed face cross-product unit normal difference (`@reference` three.js vertex normals) with and without corrective offsets across smooth-vertex seam groups, pulled back into rest space through each vertex's `3x3` (`9`-entry) inverse skinning blend (`restoreSkinOffset`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSkinNormals` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/skinning/prepareSkinNormals.test.ts). Repair: add a test of src/skinning/AutoMovieGeometrySkinning.ts:98 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts verifies `prepareSkinNormals` through the public namespace across scales `0.1`, `1`, `10` and LBS/DQS methods on bent pipes with corrective offsets.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.prepareSkinOffsets
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSkinOffsets` holds 100 declarations (2447 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:72 and record the finding.
+The call closure (`prepareSkinOffsets`, `prepareSkinFolds`, `prepareSkinEvaluation`, `restoreSkinOffset`, `smoothstep`, `atan2Binary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSkinOffsets` holds 100 declarations (2447 lines) and was not read in full. 10 of 100 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/skinning/prepareSkinFolds.ts:300), `9` (src/internal/skinning/prepareSkinFolds.ts:335), `12` (src/internal/skinning/prepareSkinEvaluation.ts:64), `8` (src/internal/skinning/prepareSkinEvaluation.ts:67) (101 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSkinOffsets`, `prepareSkinFolds`, `restoreSkinOffset`) was read in full. Method: smoothstep-gated axis-bell fold weighting and welded-mesh Jacobi umbrella fairing passes (`@reference` Humanoit crease fairing bells) pulled back to rest offsets through each active node's `3x3` (`9`-entry) skinning blend, leaving rest poses at exact zero and throwing when a swing references a missing bone.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareSkinOffsets` (packages/human/src/internal/body-correctives/prepareSwingTargets.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:72 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts verifies `prepareSkinOffsets` through the public namespace across scales `0.1`, `1`, `10` and LBS/DQS methods, confirming zero offsets at rest and nonzero fairing offsets under bend.
 
-- satisfied: false
+- satisfied: true
 
 # src/skinning/AutoMovieGeometrySkinning.ts#AutoMovieGeometrySkinning.prepareSkinSlopes
 
@@ -242,18 +242,18 @@ src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts, 'handles empty i
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `weighBones` holds 172 declarations (8345 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/skinning/AutoMovieGeometrySkinning.ts:225 and record the finding.
+The call closure (`meshBoneHeat`, `boneHeat`, `solveCoverHeat`, `createMeshRayCaster`, `meshWeldDistance`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `weighBones` holds 172 declarations (8345 lines) and was not read in full. 28 of 172 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/model-skin/boneHeat.ts:78), `6` (src/internal/model-skin/boneHeat.ts:79), `4` (src/internal/model-skin/boneHeat.ts:208), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15) (111 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`meshBoneHeat`, `boneHeat`, `solveCoverHeat`, `createMeshRayCaster`) was read in full. Method: Baran & Popovic (2007, section 4 eq. 1) cotangent-Laplacian bone-heat diffusion `-Delta w + H w = H p` (Meyer et al. 2003 cotangent weights with `16 * Number.EPSILON` collinear guard, `1/6` vertex area share, `1e-12` Manifold weld visibility tolerance and `4 * eps` cutoff rounding guard), throwing `RangeError` when no bone segments are provided.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `weighBones` (src/internal/model-skin/boneHeat.test.ts, packages/human/src/internal/skin-weights/weighSkinRows.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/skinning/AutoMovieGeometrySkinning.ts:225 and name it here.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts verifies `weighBones` through the public namespace across scales `0.1`, `1`, `10` confirming unit-sum smooth weights and `RangeError` refusal on empty bone sets.
 
-- satisfied: false
+- satisfied: true

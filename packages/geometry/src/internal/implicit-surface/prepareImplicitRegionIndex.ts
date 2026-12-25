@@ -29,7 +29,8 @@ export function prepareImplicitRegionIndex(
   input: IImplicitRegionIndexInput,
 ): IImplicitRegionIndex {
   const { regions, restPositions, vertexRegions, deviation = DRAWN_DEVIATION } = input;
-  if (!(deviation > 0)) throw new Error("A sampled contact field needs a deviation above zero.");
+  if (!Number.isFinite(deviation) || !(deviation > 0))
+    throw new Error("A sampled contact field needs a deviation above zero.");
   const regionCount: number = regions.length;
   const indices: ArrayLike<number> | null | undefined = input.indices;
 

@@ -21,8 +21,12 @@ export function partition(
   toleranceMm: number,
 ): IAutoMovieContourLoftCurves64.ILeaf[] {
   if (
+    !Number.isFinite(toleranceMm) ||
     toleranceMm <= 0 ||
+    !Number.isFinite(leaf.start) ||
+    !Number.isFinite(leaf.end) ||
     leaf.end <= leaf.start ||
+    !Number.isSafeInteger(leaf.depth) ||
     leaf.depth < 0 ||
     (leaf.depth > 30 && leaf.original !== undefined)
   )

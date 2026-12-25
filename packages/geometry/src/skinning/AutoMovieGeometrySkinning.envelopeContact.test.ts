@@ -1,5 +1,11 @@
+import type {
+  IAutoMovieMesh,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 import { describe, expect, it } from "vitest";
 
+import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometrySkinning } from "./AutoMovieGeometrySkinning";
 
 function makePaletteEntry(
@@ -285,5 +291,203 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
         },
       }),
     ).toBeUndefined();
+  });
+
+  it("verifies skin mesh, in-place skinning, Jacobians, offsets, normals, bone hold, heat weighting and contact across scales and methods", () => {
+    const makePipe = (scale: number, method: "linear" | "dual-quaternion"): IAutoMovieMesh => {
+      const rings: number = 5;
+      const sides: number = 6;
+      const positions: number[] = [];
+      const boneIndices: number[] = [];
+      const weights: number[] = [];
+      for (let r: number = 0; r < rings; ++r) {
+        for (let s: number = 0; s < sides; ++s) {
+          const angle: number = (2 * Math.PI * s) / sides;
+          positions.push(
+            0.1 * scale * AutoMovieGeometryMath.sin(angle),
+            0.1 * scale * r,
+            0.1 * scale * AutoMovieGeometryMath.cos(angle),
+          );
+          const upper: number = Math.min(1, Math.max(0, (r - 1) / 2));
+          boneIndices.push(0, 1, 0, 0);
+          weights.push(1 - upper, upper, 0, 0);
+        }
+      }
+      const indices: number[] = [];
+      for (let r: number = 0; r + 1 < rings; ++r) {
+        for (let s: number = 0; s < sides; ++s) {
+          const a: number = r * sides + s;
+          const b: number = r * sides + ((s + 1) % sides);
+          indices.push(a, b, a + sides, b, b + sides, a + sides);
+        }
+      }
+      const moved: number[] = Array.from({ length: 3 * sides }, (_: unknown, i: number): number => sides + i);
+      return {
+        positions,
+        indices,
+        normals: null,
+        uvs: null,
+        skin: {
+          method,
+          joints: ["root", "tip"],
+          boneIndices,
+          weights,
+          correctives: {
+            moved,
+            folds: [
+              {
+                center: { x: 0, y: 0.2 * scale, z: 0 },
+                radius: { x: 0.2 * scale, y: 0.2 * scale, z: 0.2 * scale },
+                plateau: 0.25,
+                share: 0.5,
+                passes: 2,
+                from: 0.1,
+                to: 1.0,
+                swings: [
+                  {
+                    bone: "tip",
+                    parent: "root",
+                    axis: { x: 0, y: 1, z: 0 },
+                    toward: { x: 0, y: 0, z: 1 },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      };
+    };
+
+    const makeBones = (scale: number, bend: number): IAutoMovieResolvedBone[] => {
+      const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+      const q: IAutoMovieQuaternion = {
+        x: AutoMovieGeometryMath.sin(bend / 2),
+        y: 0,
+        z: 0,
+        w: AutoMovieGeometryMath.cos(bend / 2),
+      };
+      return [
+        {
+          bone: "root",
+          localRotation: still,
+          worldPosition: { x: 0, y: 0, z: 0 },
+          worldRotation: still,
+        },
+        {
+          bone: "tip",
+          localRotation: q,
+          worldPosition: { x: 0, y: 0.2 * scale, z: 0 },
+          worldRotation: q,
+        },
+      ];
+    };
+
+    for (const scale of [1e-1, 1, 10]) {
+      for (const method of ["linear", "dual-quaternion"] as const) {
+        const mesh: IAutoMovieMesh = makePipe(scale, method);
+        const rest: IAutoMovieResolvedBone[] = makeBones(scale, 0);
+        const posed: IAutoMovieResolvedBone[] = makeBones(scale, 1.2);
+
+        // prepareSkinMesh & prepareSkinMeshInto agree bit-for-bit
+        const evalAlloc = AutoMovieGeometrySkinning.prepareSkinMesh(mesh, rest);
+        const evalInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, rest);
+        const posedArr: number[] = evalAlloc(posed);
+        const posedBuf: Float64Array = new Float64Array(mesh.positions.length);
+        evalInto(posed, posedBuf);
+        expect(posedArr).toEqual(Array.from(posedBuf));
+
+        // prepareSkinOffsets is zero at rest and nonzero under bend
+        const evalOffsets = AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, rest);
+        const restOff: Float64Array = evalOffsets(rest);
+        expect(restOff.every((v: number): boolean => v === 0)).toBe(true);
+        const bendOff: Float64Array = evalOffsets(posed);
+        expect(bendOff.some((v: number): boolean => Math.abs(v) > 0)).toBe(true);
+
+        // prepareSkinNormals writes finite normal deltas only on listed vertices
+        const listed: Int32Array = new Int32Array([6, 7, 8, 12, 13, 14]);
+        const evalNormals = AutoMovieGeometrySkinning.prepareSkinNormals(mesh, listed, rest);
+        const normOut: Float64Array = new Float64Array(mesh.positions.length).fill(0);
+        evalNormals(posed, bendOff, normOut);
+        for (const v of listed) {
+          expect(Number.isFinite(normOut[3 * v]!)).toBe(true);
+          expect(Number.isFinite(normOut[3 * v + 1]!)).toBe(true);
+          expect(Number.isFinite(normOut[3 * v + 2]!)).toBe(true);
+        }
+
+        // prepareSkinJacobians produces 3x3 identity at rest and valid 9-entry linear maps posed
+        const evalJac = AutoMovieGeometrySkinning.prepareSkinJacobians(mesh, rest);
+        const jacBuf: Float64Array = new Float64Array(9 * listed.length);
+        evalJac(rest, listed, jacBuf);
+        expect(jacBuf[0]).toBeCloseTo(1, 12);
+        expect(jacBuf[4]).toBeCloseTo(1, 12);
+        expect(jacBuf[8]).toBeCloseTo(1, 12);
+        expect(() => evalJac(posed, listed, new Float64Array(3))).toThrow(RangeError);
+
+        // prepareSkinHold writes zero at rest and finite corrections under pose
+        const holdBones: readonly AutoMovieGeometrySkinning.ISkinBone[] = [
+          {
+            joint: "root",
+            pieces: [{ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0.2 * scale, z: 0 } }],
+          },
+          {
+            joint: "tip",
+            pieces: [{ from: { x: 0, y: 0.2 * scale, z: 0 }, to: { x: 0, y: 0.4 * scale, z: 0 } }],
+          },
+        ];
+        const evalHold = AutoMovieGeometrySkinning.prepareSkinHold(mesh, holdBones, rest);
+        const holdRest: Float64Array = new Float64Array(mesh.positions.length);
+        evalHold(rest, holdRest);
+        expect(holdRest.every((v: number): boolean => v === 0)).toBe(true);
+        const holdPosed: Float64Array = new Float64Array(mesh.positions.length);
+        evalHold(posed, holdPosed);
+        expect(holdPosed.every((v: number): boolean => Number.isFinite(v))).toBe(true);
+
+        // prepareSkinContact with correctives evaluates and applies rest offsets
+        const binding = AutoMovieGeometrySkinning.prepareSkinContact({ mesh, rest });
+        expect(binding.hasCorrectives).toBe(true);
+        expect(binding.hasContact).toBe(false);
+        const contactOut: Float32Array = new Float32Array(mesh.positions.length);
+        const summary = binding.evaluate({ bones: posed, outPositions: contactOut });
+        expect(summary.displacedCount).toBe(mesh.skin!.correctives!.moved.length);
+      }
+
+      // weighBones (Baran & Popovic 2007) produces unit-sum bone weights on an outward cylinder and refuses empty bones
+      const cyl: IAutoMovieMesh = makePipe(scale, "linear");
+      const heat = AutoMovieGeometrySkinning.weighBones(
+        { positions: cyl.positions, indices: cyl.indices! },
+        [
+          [[{ x: 0, y: 0, z: 0 }, { x: 0, y: 0.2 * scale, z: 0 }]],
+          [[{ x: 0, y: 0.2 * scale, z: 0 }, { x: 0, y: 0.4 * scale, z: 0 }]],
+        ],
+      );
+      expect(heat.weights.length).toBe(2);
+      const vCount: number = cyl.positions.length / 3;
+      for (let v: number = 0; v < vCount; ++v) {
+        const sum: number = heat.weights[0]![v]! + heat.weights[1]![v]!;
+        expect(sum).toBeCloseTo(1, 5);
+      }
+      expect(() =>
+        AutoMovieGeometrySkinning.weighBones(
+          { positions: cyl.positions, indices: cyl.indices! },
+          [],
+        ),
+      ).toThrow(RangeError);
+    }
+
+    // Refusals for unskinned mesh and undersized output buffer
+    const unskinned: IAutoMovieMesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      indices: [0, 1, 2],
+      normals: null,
+      uvs: null,
+      skin: null,
+    };
+    const oneBone: IAutoMovieResolvedBone[] = makeBones(1, 0).slice(0, 1);
+    expect(() => AutoMovieGeometrySkinning.prepareSkinMesh(unskinned, oneBone)).toThrow();
+    expect(() => AutoMovieGeometrySkinning.prepareSkinMeshInto(unskinned, oneBone)).toThrow();
+    expect(() => AutoMovieGeometrySkinning.prepareSkinJacobians(unskinned, oneBone)).toThrow();
+    const skinned = makePipe(1, "linear");
+    const into = AutoMovieGeometrySkinning.prepareSkinMeshInto(skinned, makeBones(1, 0));
+    expect(() => into(makeBones(1, 0), new Float64Array(3))).toThrow(RangeError);
   });
 });
