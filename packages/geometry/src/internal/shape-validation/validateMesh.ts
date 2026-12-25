@@ -12,8 +12,8 @@ import { validateSkinWidth } from "./validateSkinWidth";
 import { validateTupleBuffer } from "./validateTupleBuffer";
 
 /**
- * Admit tuple/cardinality buffers, dense numeric elements, vertex references,
- * skin bindings (of a skin over parts the packing alone, since its joints are the
+ * Admit the lengths of the buffers, the ranges of colours and relief weights, vertex
+ * references, skin bindings (of a skin over parts the packing alone, since its joints are the
  * owning model's to judge), morph targets and shared welded topology.
  *
  * @param boneNames The links of the rig that the mesh follows.
