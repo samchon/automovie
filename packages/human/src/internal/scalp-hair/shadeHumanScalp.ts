@@ -55,9 +55,10 @@ export function shadeHumanScalp(
       return v;
     },
   );
+  const merged: Uint32Array = Uint32Array.from(indices, (v: number): number => leader[v]!);
   const fit = (field: IHumanHairShade["reach"]): Float64Array => fitHumanVertexField(
     positions,
-    Uint32Array.from(indices, (v: number): number => leader[v]!),
+    merged,
     SPACING,
     (triangle: number, a: number, b: number, c: number): number => {
       const i: number = 3 * indices[3 * triangle]!;
@@ -66,14 +67,23 @@ export function shadeHumanScalp(
       const read = (from: ArrayLike<number>, axis: number): number =>
         a * from[i + axis]! + b * from[j + axis]! + c * from[k + axis]!;
       const [x, y, z]: AutoMovieVector3Tuple = [read(normals, 0), read(normals, 1), read(normals, 2)];
-      const size: number = Math.hypot(x, y, z) || 1;
+      const size: number = AutoMovieGeometryMath.hypot(x, y, z) || 1;
       return field([read(positions, 0), read(positions, 1), read(positions, 2)], [x / size, y / size, z / size]);
     },
   );
-  const dark: Float64Array = fit(
+  const rawDark: Float64Array = fit(
     (point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number => 1 - reach(point, normal),
   );
-  const dyed: Float64Array | null = dye === undefined ? null : fit(dye.cover);
+  const rawDyed: Float64Array | null = dye === undefined ? null : fit(dye.cover);
+  const neighbours: readonly (readonly number[])[] | null = rawDyed === null
+    ? null
+    : buildNeighbours(count, merged);
+  const dark: Float64Array = neighbours === null
+    ? rawDark
+    : softenPartCrease(rawDark, positions, neighbours, PART_SHADOW_BLEND);
+  const dyed: Float64Array | null = rawDyed === null
+    ? null
+    : softenPartCrease(rawDyed, positions, neighbours!, PART_TINT_BLEND);
   const out: number[] = new Array<number>(positions.length);
   for (let i: number = 0; i < out.length; ++i) {
     const v: number = leader[Math.floor(i / 3)]!;
@@ -112,5 +122,85 @@ function sumFaceNormals(
   return out;
 }
 
+/**
+ * Collect unique 1-ring neighbours of every leader vertex across the surface mesh.
+ */
+function buildNeighbours(count: number, indices: Uint32Array): number[][] {
+  const out: number[][] = Array.from({ length: count }, (): number[] => []);
+  const add = (a: number, b: number): void => {
+    if (a === b) return;
+    const list: number[] = out[a]!;
+    if (!list.includes(b)) list.push(b);
+  };
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const a: number = indices[i]!;
+    const b: number = indices[i + 1]!;
+    const c: number = indices[i + 2]!;
+    add(a, b);
+    add(b, a);
+    add(b, c);
+    add(c, b);
+    add(c, a);
+    add(a, c);
+  }
+  return out;
+}
+
+/**
+ * Feather narrow interior part valleys where dense hair surrounds both opposite sides
+ * of a vertex, leaving one-sided hairline boundaries and bare forehead skin untouched.
+ * Two passes close part creases up to two mesh rings wide without bleeding past edges.
+ */
+function softenPartCrease(
+  field: Float64Array,
+  positions: ArrayLike<number>,
+  neighbours: readonly (readonly number[])[],
+  blend: number,
+): Float64Array {
+  let current: Float64Array = field.slice();
+  for (let pass: number = 0; pass < 2; ++pass) {
+    const next: Float64Array = current.slice();
+    for (let v: number = 0; v < current.length; ++v) {
+      const ring: readonly number[] = neighbours[v]!;
+      if (ring.length < 2) continue;
+      const own: number = current[v]!;
+      const px: number = positions[3 * v]!;
+      const py: number = positions[3 * v + 1]!;
+      const pz: number = positions[3 * v + 2]!;
+      let bridge: number = own;
+      for (let i: number = 0; i < ring.length; ++i) {
+        const a: number = ring[i]!;
+        const va: number = current[a]!;
+        if (va <= bridge) continue;
+        const ax: number = positions[3 * a]! - px;
+        const ay: number = positions[3 * a + 1]! - py;
+        const az: number = positions[3 * a + 2]! - pz;
+        const al: number = AutoMovieGeometryMath.hypot(ax, ay, az);
+        if (al < 1e-9) continue;
+        for (let j: number = i + 1; j < ring.length; ++j) {
+          const b: number = ring[j]!;
+          const floor: number = Math.min(va, current[b]!);
+          if (floor <= bridge) continue;
+          const bx: number = positions[3 * b]! - px;
+          const by: number = positions[3 * b + 1]! - py;
+          const bz: number = positions[3 * b + 2]! - pz;
+          const bl: number = AutoMovieGeometryMath.hypot(bx, by, bz);
+          if (bl < 1e-9) continue;
+          if ((ax * bx + ay * by + az * bz) / (al * bl) < -0.5) bridge = floor;
+        }
+      }
+      if (bridge > own) next[v] = own + blend * (bridge - own);
+    }
+    current = next;
+  }
+  return current;
+}
+
 /** Half a cell of the grid that holds the hair, metres. */
 const SPACING: number = 0.0025;
+
+/** Share by which an interior hair part blends toward the coverage flanking both sides. */
+const PART_TINT_BLEND: number = 0.65;
+
+/** Share by which an interior hair part blends toward the shadow flanking both sides. */
+const PART_SHADOW_BLEND: number = 0.55;

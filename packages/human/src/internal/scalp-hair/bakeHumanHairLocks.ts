@@ -76,8 +76,8 @@ export function bakeHumanHairLocks(
       const copies: readonly { readonly aside: number; readonly end: number; readonly taper: number }[] =
         [0, 1, 2, 3].map((copy: number) => ({
           aside: copy === 0 ? 0 : 2 * hash(Math.imul(key, 31) + copy) - 1,
-          end: copy === 0 ? 1 : 1 / (1 - 0.075 * hash(Math.imul(key, 53) + copy)),
-          taper: 0.56 + 0.22 * hash(Math.imul(key, 71) + copy),
+          end: 1 / (1 - (copy === 0 ? 0.05 : 0.14) * hash(Math.imul(key, 53) + copy)),
+          taper: 0.52 + 0.24 * hash(Math.imul(key, 71) + copy),
         }));
       for (let j: number = 1; j < points; ++j) {
         const from: number = base + 3 * (j - 1);
@@ -153,7 +153,7 @@ export function bakeHumanHairLocks(
         const expNeg2: number = AutoMovieGeometryMath.exp(-2 * opacityArg);
         const opacity: number = MOST * (1 - expNeg2) / (1 + expNeg2);
         const inside: number = U.smoothstepBetween(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
-        const shown: number = opacity * inside * (0.19 + 0.81 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.9, 1, t));
+        const shown: number = opacity * inside * (0.34 + 0.66 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.84, 1, t));
         shade[to + 3] = Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[inner]!));
         const cosine: number = over(3, 1);
         const sine: number = over(4, 0);
@@ -161,7 +161,7 @@ export function bakeHumanHairLocks(
         const angle: number = AutoMovieGeometryMath.atan2(sine, cosine) / 2;
         flow[to] = Math.round(127.5 + 127.5 * AutoMovieGeometryMath.cos(angle));
         flow[to + 1] = Math.round(127.5 - 127.5 * AutoMovieGeometryMath.sin(angle));
-        flow[to + 2] = Math.round(255 * Math.min(1, Math.hypot(cosine, sine)));
+        flow[to + 2] = Math.round(255 * Math.min(1, AutoMovieGeometryMath.hypot(cosine, sine)));
         flow[to + 3] = Math.round(255 * over(6, 1));
       }
     }

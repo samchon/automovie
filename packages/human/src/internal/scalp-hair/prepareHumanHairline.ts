@@ -56,7 +56,7 @@ export function prepareHumanHairline(
     const corner: number = clip(pow(axn / 0.78, line.arch));
     const front: number = line.front + offset * (1 -
       corner) - line.corner * corner + recession + retreat +
-      bell * band(axn / 0.16);
+      bell * band(axn / 0.12);
     const anterior: number = front -
       line.peakDepth * band((yn - ear.front - line.peak) / 0.22) * clip((axn - 0.52) / 0.18);
 
