@@ -36,7 +36,9 @@ describe("prepareHumanUnderwearMount", (): void => {
 
   // One body carries the fitted set through every case that leaves it whole.
   beforeAll((): void => {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler({ shared: humanTestSharedStore.store() });
+    const shared = humanTestSharedStore.acquire();
+    releases.push(() => humanTestSharedStore.release());
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler({ shared });
     releases.push(() => compiler.close());
     skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
     const template = AutoMovieRenderPreparedModel.prepare(skin.model);

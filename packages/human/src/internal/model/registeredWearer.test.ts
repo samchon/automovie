@@ -35,7 +35,8 @@ test("a body of a generator of the caller is dressed on the surface that this ge
 });
 
 test("the skin that bears cloth on a moving person leaves the drawn one as far as the dressing states", () => {
-  const compiler = new AutoMovieCompiler({ shared: humanTestSharedStore.store() });
+  const shared = humanTestSharedStore.acquire();
+  const compiler = new AutoMovieCompiler({ shared });
   function read(deviation?: number) {
     const product = compiler.model.product({
       type: "dressing", id: "fit", layers: [], ...(deviation !== undefined && { deviation }),
@@ -54,7 +55,11 @@ test("the skin that bears cloth on a moving person leaves the drawn one as far a
     assert.ok(wide.vertices < usual.vertices, `${wide.vertices} is not below ${usual.vertices}`);
     assert.deepEqual(read(-0.001), { ...usual, told: ["warning"] });
   } finally {
-    compiler.close();
+    try {
+      compiler.close();
+    } finally {
+      humanTestSharedStore.release();
+    }
   }
 });
 

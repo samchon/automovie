@@ -144,26 +144,30 @@ test("a person whose garments cannot be mounted is drawn without them, and the r
 });
 
 test("the sports set follows posed thighs and leaves the hands at waist level alone", async (): Promise<void> => {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ shared: humanTestSharedStore.store() });
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman));
-  const { root, instance: { model: { object: model } } }: IHumanCaptureFigure = figure;
-  const matrix: IHumanCaptureActionScene = buildHumanUnderwearMatrix(figure, garmentShots(figure, ["neutral", "seated", "hip-abduction"]), (
-    prepared: IAutoMovieHumanPreparedSkin,
-    current: IAutoMovieRenderModelInstance,
-    choice: IAutoMovieHumanUnderwear,
-  ) => {
-    const { update, dispose } = prepareHumanUnderwearMount(prepared, current, choice, undefined, compiler);
-    return {
-      dispose,
-      // The mount also draws a pose that it does not cover. No pose here may be one.
-      update: (): void => {
-        const report: ReturnType<typeof update> = update();
-        assert.ok(report.success, describeHumanGarmentCoverage(report));
-      },
-    };
-  }, SET, { mannequin: true });
-  const show = (name: string): Promise<void> => matrix.seek(timeOf(matrix, `${name} | body | front`));
+  const shared = humanTestSharedStore.acquire();
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ shared });
+  let matrix: IHumanCaptureActionScene | undefined;
+  let model: THREE.Object3D | undefined;
   try {
+    const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman));
+    const { root, instance: { model: { object } } }: IHumanCaptureFigure = figure;
+    model = object;
+    matrix = buildHumanUnderwearMatrix(figure, garmentShots(figure, ["neutral", "seated", "hip-abduction"]), (
+      prepared: IAutoMovieHumanPreparedSkin,
+      current: IAutoMovieRenderModelInstance,
+      choice: IAutoMovieHumanUnderwear,
+    ) => {
+      const { update, dispose } = prepareHumanUnderwearMount(prepared, current, choice, undefined, compiler);
+      return {
+        dispose,
+        // The mount also draws a pose that it does not cover. No pose here may be one.
+        update: (): void => {
+          const report: ReturnType<typeof update> = update();
+          assert.ok(report.success, describeHumanGarmentCoverage(report));
+        },
+      };
+    }, SET, { mannequin: true });
+    const show = (name: string): Promise<void> => matrix!.seek(timeOf(matrix!, `${name} | body | front`));
     await show("neutral");
     const shorts: THREE.Object3D | undefined = model.getObjectByName("underwear.boxerBriefs");
     assert.ok(shorts instanceof THREE.Mesh);
@@ -171,7 +175,7 @@ test("the sports set follows posed thighs and leaves the hands at waist level al
     assert.ok(positions.count > 0);
     // Every point of the shorts lies nearer to a hip or a knee than to a hand.
     const joint = (bone: "leftHand" | "rightHand" | "leftUpperLeg" | "rightUpperLeg" | "leftLowerLeg" | "rightLowerLeg"): THREE.Vector3 =>
-      model.worldToLocal(figure.instance.model.bones.get(bone)!.getWorldPosition(new THREE.Vector3()));
+      model!.worldToLocal(figure.instance.model.bones.get(bone)!.getWorldPosition(new THREE.Vector3()));
     const hands: THREE.Vector3[] = [joint("leftHand"), joint("rightHand")];
     const legs: THREE.Vector3[] = [joint("leftUpperLeg"), joint("rightUpperLeg"), joint("leftLowerLeg"), joint("rightLowerLeg")];
     const point: THREE.Vector3 = new THREE.Vector3();
@@ -192,8 +196,15 @@ test("the sports set follows posed thighs and leaves the hands at waist level al
     await show("neutral");
     assert.deepEqual(positions.array, rest);
   } finally {
-    matrix.dispose();
-    compiler.close();
+    try {
+      matrix?.dispose();
+    } finally {
+      try {
+        compiler.close();
+      } finally {
+        humanTestSharedStore.release();
+      }
+    }
   }
   assert.equal(model.getObjectByName("underwear.boxerBriefs"), undefined);
   await assert.rejects(matrix.seek(0), /Disposed garment/u);

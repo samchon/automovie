@@ -7,12 +7,13 @@ import type { IHumanTestPerson } from "../people/IHumanTestPerson";
 import { HUMAN_TEST_MASTER_GENERATOR } from "./HUMAN_TEST_MASTER_GENERATOR";
 import { humanTestSharedStore } from "./humanTestSharedStore";
 
-/** The finished skin that the package delivers for one person, shared via the worker's compiler store. */
+/** The finished skin that the package delivers for one person, shared when a suite holds a store lease. */
 export function prepareHumanMasterSkin(
   person: Pick<IHumanTestPerson, "params">,
 ): IAutoMovieHumanPreparedSkin {
+  const shared = humanTestSharedStore.current();
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
-    shared: humanTestSharedStore.store(),
+    ...(shared && { shared }),
     generators: [HUMAN_TEST_MASTER_GENERATOR],
   });
   try {

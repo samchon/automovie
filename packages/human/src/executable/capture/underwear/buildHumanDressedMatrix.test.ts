@@ -88,11 +88,15 @@ const PROFILE: IHumanAppearanceProfile = {
 let wearer: IAutoMovieHumanPreparedSkin;
 let compiler: AutoMovieCompiler;
 beforeAll((): void => {
-  compiler = new AutoMovieCompiler({ shared: humanTestSharedStore.store() });
+  compiler = new AutoMovieCompiler({ shared: humanTestSharedStore.acquire() });
   wearer = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
 }, 900_000);
 afterAll((): void => {
-  compiler?.close();
+  try {
+    compiler?.close();
+  } finally {
+    humanTestSharedStore.release();
+  }
 });
 
 /**

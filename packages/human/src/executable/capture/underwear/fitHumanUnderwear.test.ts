@@ -16,10 +16,14 @@ const { smallWoman, largeWoman, averageMan } = HUMAN_TEST_PEOPLE;
 
 let compiler: AutoMovieCompiler;
 beforeAll((): void => {
-  compiler = new AutoMovieCompiler({ shared: humanTestSharedStore.store() });
+  compiler = new AutoMovieCompiler({ shared: humanTestSharedStore.acquire() });
 });
 afterAll((): void => {
-  compiler?.close();
+  try {
+    compiler?.close();
+  } finally {
+    humanTestSharedStore.release();
+  }
 });
 
 /**
