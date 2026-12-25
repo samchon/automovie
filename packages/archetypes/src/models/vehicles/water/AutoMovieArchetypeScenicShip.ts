@@ -70,7 +70,29 @@ export namespace AutoMovieArchetypeScenicShip {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = SCENIC_SHIP_REFERENCE;
+  > = {
+    oared: {
+      ...SCENIC_SHIP_REFERENCE.oared,
+      length: 20,
+      beam: 4.4,
+      draft: 0.8,
+      freeboard: 0.65,
+    },
+    squareSail: {
+      ...SCENIC_SHIP_REFERENCE.squareSail,
+      length: 44,
+      beam: 9,
+      draft: 2.4,
+      freeboard: 2.5,
+    },
+    wheelhouse: {
+      ...SCENIC_SHIP_REFERENCE.wheelhouse,
+      length: 19,
+      beam: 5.4,
+      draft: 1.1,
+      freeboard: 1,
+    },
+  };
 
   /**
    * The ship's sizes, metres, but for masses in kilograms, densities in kilograms

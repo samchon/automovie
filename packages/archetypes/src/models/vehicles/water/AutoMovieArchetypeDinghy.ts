@@ -193,8 +193,10 @@ export namespace AutoMovieArchetypeDinghy {
   }
 
   /** The estimated size of each part whose maker publishes none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    DINGHY_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...DINGHY_REFERENCE,
+    mass: 82,
+  };
   /** Units of fixed reference, authored and derived dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DINGHY_UNITS;

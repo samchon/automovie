@@ -117,8 +117,10 @@ export namespace AutoMovieArchetypeHighChair {
   }
 
   /** The sizes a high chair has until its author states others. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    HIGH_CHAIR_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...HIGH_CHAIR_REFERENCE,
+    mass: 7,
+  };
 
   /** The sizes a tray has until its author states others. */
   export const TRAY_REFERENCE: Readonly<Partial<Record<Dimension, number>>> =

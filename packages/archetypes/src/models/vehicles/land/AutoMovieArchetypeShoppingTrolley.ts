@@ -65,4 +65,14 @@ export namespace AutoMovieArchetypeShoppingTrolley {
     AutoMovieArchetypeCart.IParams,
     "location" | "id" | "colors" | "castor" | "rearCastors" | Exclude<Dimension, "wheelDiameter">
   >;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 1.15,
+    width: 0.61,
+    handleHeight: 1,
+    handleSpacing: 0.61,
+    gripDiameter: 0.03,
+    mass: 23,
+  } as const;
 }

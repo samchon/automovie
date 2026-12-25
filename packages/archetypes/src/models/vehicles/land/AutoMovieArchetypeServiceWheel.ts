@@ -33,4 +33,7 @@ export namespace AutoMovieArchetypeServiceWheel {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createWheelServiceWheel(params);
   }
+
+  /** Reference wheel mass in kilograms. */
+  export const REFERENCE = { mass: 18 } as const;
 }

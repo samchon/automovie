@@ -36,4 +36,7 @@ export namespace AutoMovieArchetypeWheelHub {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createWheelServiceHub(params);
   }
+
+  /** Reference hub mass in kilograms. */
+  export const REFERENCE = { mass: 12 } as const;
 }

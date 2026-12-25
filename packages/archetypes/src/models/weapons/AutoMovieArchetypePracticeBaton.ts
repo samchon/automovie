@@ -64,8 +64,10 @@ export namespace AutoMovieArchetypePracticeBaton {
     CLUB_BUILD_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> =
-    CLUB_REFERENCE.baton;
+  export const REFERENCE: Readonly<Record<Shape | "mass", number>> = {
+    ...CLUB_REFERENCE.baton,
+    mass: 0.45,
+  };
 
   /**
    * The affordance ids. The baton stands on its butt along `+Y`:

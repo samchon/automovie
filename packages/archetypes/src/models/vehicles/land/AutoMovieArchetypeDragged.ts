@@ -179,4 +179,19 @@ export namespace AutoMovieArchetypeDragged {
       sledge: true,
     }),
   } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    plough: {
+      width: 0.25,
+      mass: 60,
+      length: 2,
+      height: 0.5,
+      handleSpread: 0.6,
+      handleHeight: 0.9,
+    },
+    harrow: { mass: 50, length: 1.5, height: 0.2, width: 1.2 },
+    log: { mass: 300, length: 4, width: 0.4 },
+    sledge: { bedLength: 1.8, mass: 80, length: 2, width: 0.8, height: 0.3 },
+  } as const;
 }

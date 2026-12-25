@@ -35,4 +35,7 @@ export namespace AutoMovieArchetypeServiceJack {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createWheelServiceJack(params);
   }
+
+  /** Reference jack mass in kilograms. */
+  export const REFERENCE = { mass: 3 } as const;
 }

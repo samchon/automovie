@@ -402,4 +402,26 @@ export namespace AutoMovieArchetypeMotorcycle {
     kind: KINDS,
     feet: kindsOf<Feet>({ pegs: true, board: true }),
   } as const;
+
+  /** Reference frame and contact measurements for each kind, in metres. */
+  export const REFERENCE = {
+    motorcycle: {
+      seatWidth: 0.3,
+      seatDepth: 0.35,
+      gripDiameter: 0.022225,
+      forkRise: 0.2,
+      forkBack: 0.3,
+      pegRadius: 0.012,
+      footrestHeight: 0.34,
+    },
+    scooter: {
+      seatWidth: 0.3,
+      seatDepth: 0.35,
+      gripDiameter: 0.022225,
+      forkRise: 0.2,
+      forkBack: 0.3,
+      model: "pcx125",
+      footrestHeight: 0.275,
+    },
+  } as const;
 }

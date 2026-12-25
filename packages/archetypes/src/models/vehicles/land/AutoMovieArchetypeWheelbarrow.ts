@@ -71,4 +71,11 @@ export namespace AutoMovieArchetypeWheelbarrow {
     AutoMovieArchetypeCart.IParams,
     "location" | "id" | "colors" | Dimension
   >;
+
+  /** Reference handle measurements in metres. */
+  export const REFERENCE = {
+    handleHeight: 0.62,
+    handleSpacing: 0.59,
+    gripDiameter: 0.038,
+  } as const;
 }

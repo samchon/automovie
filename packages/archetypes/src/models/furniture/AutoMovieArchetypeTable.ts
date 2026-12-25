@@ -304,7 +304,17 @@ export namespace AutoMovieArchetypeTable {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = TABLE_REFERENCE;
+  > = {
+    dining: { ...TABLE_REFERENCE.dining, mass: 34 },
+    desk: { ...TABLE_REFERENCE.desk, length: 1.2, mass: 30 },
+    counter: { ...TABLE_REFERENCE.counter, length: 1.8, mass: 65 },
+    coffee: { ...TABLE_REFERENCE.coffee, height: 0.45, mass: 18 },
+    bar: { ...TABLE_REFERENCE.bar, length: 1.8, mass: 79 },
+    serviceCounter: { ...TABLE_REFERENCE.serviceCounter, mass: 90 },
+    workbench: { ...TABLE_REFERENCE.workbench, mass: 50 },
+    pupilDesk: TABLE_REFERENCE.pupilDesk,
+    altar: { ...TABLE_REFERENCE.altar, mass: 145 },
+  };
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;

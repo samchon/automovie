@@ -205,8 +205,18 @@ export namespace AutoMovieArchetypePolearm {
   > = POLEARM_UNITS;
 
   /** What the head's shape measures when the author is silent. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    POLEARM_REFERENCE;
+  export const REFERENCE = {
+    ...POLEARM_REFERENCE,
+    staff: { ...POLEARM_REFERENCE, length: 2.25, diameter: 0.032, mass: 1.4 },
+    spear: { ...POLEARM_REFERENCE, length: 2.5, diameter: 0.02 },
+    lance: {
+      ...POLEARM_REFERENCE,
+      headLength: 0.24,
+      headWidth: 0.015,
+      headMass: 0.18,
+      diameter: 0.035,
+    },
+  } as const;
 
   /**
    * The parameters: the kind, a spear's head, and any free dimension fixed to a

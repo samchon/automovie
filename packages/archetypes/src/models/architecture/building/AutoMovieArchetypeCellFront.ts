@@ -119,6 +119,7 @@ export namespace AutoMovieArchetypeCellFront {
    */
   export const REFERENCE: Readonly<Omit<IParams, "location">> = {
     width: 2 * AutoMovieArchetypeUnits.FOOT + 4 * AutoMovieArchetypeUnits.INCH,
+    mass: 7.5,
   };
 
   /** The published figure of each free dimension. */

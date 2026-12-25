@@ -82,8 +82,12 @@ export namespace AutoMovieArchetypeBar {
    * its wall, the 1-1/2 in (38 mm) of 2010 ADA Standards 609.3, and the authored
    * diameter of a `post`.
    */
-  export const REFERENCE: Readonly<Record<"gap" | "post", number>> =
-    BAR_REFERENCE;
+  export const REFERENCE = {
+    ...BAR_REFERENCE,
+    high: { ...BAR_REFERENCE, mass: 60 },
+    grab: { ...BAR_REFERENCE, mass: 2.5 },
+    rail: { ...BAR_REFERENCE, length: 2, mass: 15 },
+  } as const;
 
   /**
    * The affordance id: `bar`, the whole bar, gripped from above at any site

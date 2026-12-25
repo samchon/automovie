@@ -84,4 +84,9 @@ export namespace AutoMovieArchetypeRowboat {
   export const CHOICES = {
     model: kindsOf<Model>(BOAT_MODELS.rowboat),
   } as const;
+
+  /** Reference specimen draft for the model whose sheet omits it. */
+  export const REFERENCE = {
+    measurements: { whitehall17: { draft: 0.15 } },
+  } as const;
 }

@@ -73,9 +73,12 @@ export namespace AutoMovieArchetypePell {
   export type Footing = "stand" | "ground";
 
   /** What a size of either footing is where the author states none. */
-  export const REFERENCE: Readonly<
-    Record<Footing, Readonly<Partial<Record<Dimension, number>>>>
-  > = PELL_REFERENCE;
+  export const REFERENCE = {
+    ...PELL_REFERENCE,
+    height: 1.83,
+    diameter: 0.2,
+    mass: 43,
+  } as const;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

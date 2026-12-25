@@ -109,6 +109,8 @@ export namespace AutoMovieArchetypeLectern {
   }
 
   /** The sizes a lectern has until its author states others. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    LECTERN_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...LECTERN_REFERENCE,
+    mass: 22.5,
+  };
 }

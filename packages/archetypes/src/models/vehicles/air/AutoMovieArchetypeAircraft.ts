@@ -373,4 +373,38 @@ export namespace AutoMovieArchetypeAircraft {
   /** The Cessna 172S's dimensions and mass band, with their sources. */
   export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand | IAutoMovieModelValue>> =
     AIRCRAFT_BANDS;
+
+  /** Reference airframe proportions and measurements. */
+  export const REFERENCE = {
+    spinnerAheadRatio: 0.3,
+    firewallAheadRatio: 0.18,
+    wingLeadAheadRatio: 0.1,
+    fuselageBottomRatio: 0.25,
+    roofRatio: 0.72,
+    tailBottomRatio: 0.42,
+    tailTopRatio: 0.53,
+    fuselageWidthRatio: 0.1,
+    tailHalfWidthRatio: 0.15,
+    cowlHalfWidthRatio: 0.55,
+    cowlHalfHeight: 0.25,
+    wingThicknessRatio: 0.12,
+    strutChordRatio: 0.3,
+    strutRootRatio: 0.2,
+    strutReachRatio: 0.55,
+    strutRadius: 0.04,
+    tailplaneSpanRatio: 0.42,
+    tailplaneChordRatio: 0.13,
+    tailplaneThicknessRatio: 0.08,
+    finRootRatio: 0.17,
+    finTipRatio: 0.07,
+    finThickness: 0.08,
+    trackRatio: 0.23,
+    mainTyreRadius: 0.22,
+    noseTyreRadius: 0.18,
+    tyreWidth: 0.15,
+    gearLegRadius: 0.03,
+    spinnerRadius: 0.17,
+    bladeChord: 0.12,
+    bladeThickness: 0.03,
+  } as const;
 }

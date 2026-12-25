@@ -33,4 +33,7 @@ export namespace AutoMovieArchetypeLugWrench {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createWheelServiceWrench(params);
   }
+
+  /** Reference wrench mass in kilograms. */
+  export const REFERENCE = { mass: 1.5 } as const;
 }

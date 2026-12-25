@@ -287,6 +287,12 @@ export namespace AutoMovieArchetypeElevator {
   > = ELEVATOR_BANDS;
 
   /** The figure of each other dimension until its author states another. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    ELEVATOR_REFERENCE;
+  export const REFERENCE: Readonly<
+    Partial<Record<Dimension | "wall" | "leaf" | "mass", number>>
+  > = {
+    ...ELEVATOR_REFERENCE,
+    wall: 0.05,
+    leaf: 0.03,
+    mass: 750,
+  };
 }
