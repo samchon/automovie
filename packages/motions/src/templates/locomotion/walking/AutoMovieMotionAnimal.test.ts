@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 import { test } from "vitest";
@@ -6,6 +7,7 @@ import { animalHelpers } from "../../../internal/legged/animalHelpers";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -99,10 +101,13 @@ test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact 
 test("AutoMovieMotionAnimal.does plays through the SDK observing beat order, joins, and mirrored option", (): void => {
   const ground = placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
   const horse = placeHorse({ id: "horse", horse: "cob", at: ORIGIN });
+  const { x, y, z, w } = horse.body.start!.place.rotation;
+  const trunk = shifted(onPart("horse"), undefined, { x: -x, y: -y, z: -z, w });
   const playSpin = (mirrored: boolean) => playActs({
+    seconds: animalHelpers.lasts("spin") + 0.4,
     bodies: [ground, horse.body], declarations: [horse.declaration],
     statements: [AutoMovieMotionAnimal.does({
-      id: "spins", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND,
+      id: "spins", from: STAGE_START, body: "horse", trunk, ground: GROUND,
       size: horse.height, feet: AutoMovieMotionAnimal.FEET, what: "spin", mirrored,
     })],
   });
@@ -111,11 +116,18 @@ test("AutoMovieMotionAnimal.does plays through the SDK observing beat order, joi
   const end: number = plain.second("spins/end");
   assert.ok(end > 0.5, "spin runs through its beats");
   const yawOf = (played: typeof plain, second: number): number => {
-    const { y, w } = played.frame("horse", null, second).rotation;
-    return (2 * Math.atan2(y, w) * 180) / Math.PI;
+    const q0 = played.frame("horse", null, 0).rotation;
+    const q1 = played.frame("horse", null, second).rotation;
+    const { x, y, z, w } = AutoMovieGeometryQuaternion.multiply(q1, { x: -q0.x, y: -q0.y, z: -q0.z, w: q0.w });
+    // World +Z rotated by relative rotation dq (invariant to +/-q double cover).
+    const fwdX: number = 2 * (x * z + w * y);
+    const fwdZ: number = 1 - 2 * (x * x + y * y);
+    return (Math.atan2(fwdX, fwdZ) * 180) / Math.PI;
   };
-  assert.ok(yawOf(plain, end) > 45, "plain spin turns positive yaw");
-  assert.ok(yawOf(mirror, end) < -45, "mirrored spin turns opposite yaw");
+  const plainYaw: number = yawOf(plain, end);
+  const mirrorYaw: number = yawOf(mirror, end);
+  assert.ok(plainYaw > 45, `plain spin turns positive yaw (got ${plainYaw})`);
+  assert.ok(mirrorYaw < -45, `mirrored spin turns opposite yaw (got ${mirrorYaw})`);
   const mid: number = end / 2;
   const l = plain.frame("horse", null, mid, "left").position;
   const r = plain.frame("horse", null, mid).position;
