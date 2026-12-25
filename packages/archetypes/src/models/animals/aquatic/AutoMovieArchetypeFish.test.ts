@@ -40,35 +40,36 @@ function length(model: Fish): number {
 
 describe("AutoMovieArchetypeFish", (): void => {
   test("draws the trout's total length inside the Missouri Department of Conservation's 254 to 381 mm", (): void => {
-    const drawnLength = (seed: number): number =>
-      requireArchetypeFixture(
-        compiler.model.product(
-          AutoMovieArchetypeFish.create({
-            ...CHAIN_INPUTS.fish,
-            length: undefined,
-            // The tail must fit even the smallest draw of 254 mm.
-            peduncle: 0.21,
-          }, seed),
-          { type: "dimensions" },
-        ),
-      ).length!;
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.verify(
+        [
+          {
+            name: "rainbow trout total length",
+            minimum: 0.254,
+            maximum: 0.381,
+            source: "Missouri Department of Conservation, rainbow trout",
+            drawn: (d): number => d.length!,
+            measure: (model: Fish): number => length(model),
+          },
+        ],
         {
-          name: "rainbow trout total length",
-          minimum: 0.254,
-          maximum: 0.381,
-          source: "Missouri Department of Conservation, rainbow trout",
-          measure: drawnLength,
+          draw: (seed: number) =>
+            requireArchetypeFixture(
+              compiler.model.product(
+                AutoMovieArchetypeFish.create({
+                  ...CHAIN_INPUTS.fish,
+                  length: undefined,
+                  // The tail must fit even the smallest draw of 254 mm.
+                  peduncle: 0.21,
+                }, seed),
+                { type: "dimensions" },
+              ),
+            ),
+          produce: (seed: number): Fish => fish(seed),
         },
-      ]),
+      ),
       [],
     );
-    for (const seed of [0, 1, 2])
-      assert.ok(
-        Math.abs(length(fish(seed)) - drawnLength(seed)) <= 1e-9,
-        `seed ${seed} geometry length`,
-      );
   });
 
   test("weighs the trout by FishBase's length-weight relation at its measured length", (): void => {

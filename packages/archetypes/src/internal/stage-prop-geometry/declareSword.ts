@@ -272,11 +272,11 @@ export function declareSword(
     draw,
     parts,
     fits: [
-      // A curved blade leans back in the guard.
+      // A curved blade leans back in the guard, seating no deeper than the guard's height.
       ...(shape.curve > 0
         ? [{
             parts: ["blade", "guard"],
-            depth: { operator: "/" as const, left: scaled(shape.curve, bladeWidth), right: bladeLength },
+            depth: Math.min(shape.curve, guardHeight),
           }]
         : []),
       // The bow runs out of the guard and into the pommel.

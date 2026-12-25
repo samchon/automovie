@@ -26,31 +26,28 @@ describe("AutoMovieArchetypeClipboard", (): void => {
       assert.ok(Math.abs(board.model.properties!.mass - mass) <= 1e-12, model);
     }
     assert.deepEqual(
-      archetypeBandSweep.measure(
+      archetypeBandSweep.verify(
         [
-          { name: "width", minimum: 0.232, maximum: 0.232, source: SOURCE, measure: (d): number => d.width! },
-          { name: "length", minimum: 0.349, maximum: 0.349, source: SOURCE, measure: (d): number => d.length! },
-          { name: "thickness", minimum: 0.003, maximum: 0.003, source: SOURCE, measure: (d): number => d.thickness! },
-          { name: "mass", minimum: 0.168, maximum: 0.19, source: SOURCE, measure: (d): number => d.mass! },
+          { name: "width", minimum: 0.232, maximum: 0.232, source: SOURCE, drawn: (d): number => d.width!, measure: (board: Clipboard): number => archetypeExtent(board.reader, "x").size },
+          { name: "length", minimum: 0.349, maximum: 0.349, source: SOURCE, drawn: (d): number => d.length!, measure: (board: Clipboard): number => archetypeExtent(board.reader, "z").size },
+          // The grip's aperture is the board's thickness, read at the pinch.
+          { name: "thickness", minimum: 0.003, maximum: 0.003, source: SOURCE, drawn: (d): number => d.thickness!, measure: (board: Clipboard): number => stationerySite(board.model, "grip").aperture ?? 0 },
+          { name: "mass", minimum: 0.168, maximum: 0.19, source: SOURCE, drawn: (d): number => d.mass!, measure: (board: Clipboard): number => board.model.properties!.mass },
         ],
-        (seed: number) =>
-          requireArchetypeFixture(
-            compiler.model.product(
-              AutoMovieArchetypeClipboard.create({}, seed),
-              { type: "dimensions" },
+        {
+          draw: (seed: number) =>
+            requireArchetypeFixture(
+              compiler.model.product(
+                AutoMovieArchetypeClipboard.create({}, seed),
+                { type: "dimensions" },
+              ),
             ),
-          ),
+          produce: (seed: number): Clipboard =>
+            prepareStationery(AutoMovieArchetypeClipboard.create({}, seed)),
+        },
       ),
       [],
     );
-    for (const seed of [0, 1, 2]) {
-      const board: Clipboard = prepareStationery(AutoMovieArchetypeClipboard.create({}, seed));
-      const d = board.model.dimensions;
-      assert.ok(Math.abs(archetypeExtent(board.reader, "x").size - d.width!) <= 1e-9, `${seed} width`);
-      assert.ok(Math.abs(archetypeExtent(board.reader, "z").size - d.length!) <= 1e-9, `${seed} length`);
-      assert.ok(Math.abs((stationerySite(board.model, "grip").aperture ?? 0) - d.thickness!) <= 1e-9, `${seed} thickness`);
-      assert.ok(Math.abs(board.model.properties!.mass - d.mass!) <= 1e-12, `${seed} mass`);
-    }
   });
 
   test("lies flat with its pinch across the far edge and its face on top", (): void => {

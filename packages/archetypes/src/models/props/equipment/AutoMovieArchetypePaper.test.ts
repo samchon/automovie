@@ -26,20 +26,24 @@ describe("AutoMovieArchetypePaper", (): void => {
       type Map = ReturnType<typeof map>;
       const map = (seed: number) => prepareStationery(AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.map, format: "foldedMap", mass }, seed));
       assert.deepEqual(
-        archetypeBandSweep.measure(
+        archetypeBandSweep.verify(
           [
-            { name: "width", minimum: 0.11, maximum: 0.11, source: MICHELIN, measure: (d): number => d.width! },
-            { name: "length", minimum: 0.25, maximum: 0.25, source: MICHELIN, measure: (d): number => d.length! },
-            { name: "thickness", minimum: 0.007, maximum: 0.007, source: "measured folded stack", measure: (d): number => d.thickness! },
-            { name: "mass", minimum: mass, maximum: mass, source: "weighed test specimen", measure: (d): number => d.mass! },
+            { name: "width", minimum: 0.11, maximum: 0.11, source: MICHELIN, drawn: (d): number => d.width!, measure: (folded: Map): number => archetypeExtent(folded.reader, "x").size },
+            { name: "length", minimum: 0.25, maximum: 0.25, source: MICHELIN, drawn: (d): number => d.length!, measure: (folded: Map): number => archetypeExtent(folded.reader, "z").size },
+            // The grip's aperture is the folded map's thickness, read at the pinch.
+            { name: "thickness", minimum: 0.007, maximum: 0.007, source: "measured folded stack", drawn: (d): number => d.thickness!, measure: (folded: Map): number => stationerySite(folded.model, "grip").aperture ?? 0 },
+            { name: "mass", minimum: mass, maximum: mass, source: "weighed test specimen", drawn: (d): number => d.mass!, measure: (folded: Map): number => folded.model.properties!.mass },
           ],
-          (seed: number) =>
-            requireArchetypeFixture(
-              compiler.model.product(
-                AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.map, format: "foldedMap", mass }, seed),
-                { type: "dimensions" },
+          {
+            draw: (seed: number) =>
+              requireArchetypeFixture(
+                compiler.model.product(
+                  AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.map, format: "foldedMap", mass }, seed),
+                  { type: "dimensions" },
+                ),
               ),
-            ),
+            produce: map,
+          },
         ),
         [],
       );

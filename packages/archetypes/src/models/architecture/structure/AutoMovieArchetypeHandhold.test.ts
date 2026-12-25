@@ -15,45 +15,47 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 afterAll(() => compiler.close());
 
 test("draws the pole across 49 CFR 38.29's diameters of 1.25 to 1.5 in", (): void => {
-  const drawnDiameter = (seed: number): number =>
-    requireArchetypeFixture(
-      compiler.model.product(
-        AutoMovieArchetypeHandhold.create(
-          { ...BUILDING_INPUTS.pole },
-          seed,
-        ),
-        { type: "dimensions" },
-      ),
-    ).diameter!;
   assert.deepEqual(
-    archetypeBandSweep([
+    archetypeBandSweep.verify(
+      [
+        {
+          name: "pole diameter",
+          minimum: 1.25 * INCH,
+          maximum: 1.5 * INCH,
+          source: "49 CFR 38.29",
+          drawn: (d): number => d.diameter!,
+          measure: (diameter: number): number => diameter,
+        },
+      ],
       {
-        name: "pole diameter",
-        measure: drawnDiameter,
-        minimum: 1.25 * INCH,
-        maximum: 1.5 * INCH,
-        source: "49 CFR 38.29",
+        draw: (seed: number) =>
+          requireArchetypeFixture(
+            compiler.model.product(
+              AutoMovieArchetypeHandhold.create(
+                { ...BUILDING_INPUTS.pole },
+                seed,
+              ),
+              { type: "dimensions" },
+            ),
+          ),
+        produce: (seed: number): number => {
+          const publication = requireArchetypeFixture(
+            compiler.model.compile(
+              AutoMovieArchetypeHandhold.create(
+                { ...BUILDING_INPUTS.pole },
+                seed,
+              ),
+            ),
+          );
+          const reader = requireArchetypeFixture(
+            compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+          );
+          return archetypeExtent(reader, "x").size;
+        },
       },
-    ]),
+    ),
     [],
   );
-  for (const seed of [0, 1, 2]) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeHandhold.create(
-          { ...BUILDING_INPUTS.pole },
-          seed,
-        ),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    assert.ok(
-      Math.abs(archetypeExtent(reader, "x").size - drawnDiameter(seed)) <= 1e-9,
-      `seed ${seed} pole diameter`,
-    );
-  }
 });
 
 test("draws HAPPICH strap drops and masses and reports cross-kind or missing authored inputs", (): void => {

@@ -46,25 +46,17 @@ test("grips a lance behind its centre of mass, so its steel head carries the poi
 });
 
 test("draws catalogued spearheads inside their cited lengths over 200 seeds", (): void => {
-  const dimensionsOf = (seed: number) =>
-    requireArchetypeFixture(
-      compiler.model.product(
-        AutoMovieArchetypePolearm.create(
-          { ...BLADE_PROP_INPUTS.polearm.spear },
-          seed,
-        ),
-        { type: "dimensions" },
-      ),
-    );
   assert.deepEqual(
-    archetypeBandSweep.measure(
+    archetypeBandSweep.verify(
       [
         {
           name: "spear head",
           minimum: 0.362,
           maximum: 0.54,
           source: "catalogued spearheads",
-          measure: (d): number => d.headLength!,
+          drawn: (d): number => d.headLength!,
+          measure: ({ reader }): number =>
+            archetypeExtent(reader, "y", ["head", "socket"]).size,
           tolerance: 1e-6,
         },
         {
@@ -72,34 +64,39 @@ test("draws catalogued spearheads inside their cited lengths over 200 seeds", ()
           minimum: 1.8144,
           maximum: 2.5798,
           source: "published spear mass",
-          measure: (d): number => d.mass!,
+          drawn: (d): number => d.mass!,
+          measure: ({ publication }): number =>
+            publication.model.properties!.mass,
           tolerance: 1e-6,
         },
       ],
-      dimensionsOf,
+      {
+        draw: (seed: number) =>
+          requireArchetypeFixture(
+            compiler.model.product(
+              AutoMovieArchetypePolearm.create(
+                { ...BLADE_PROP_INPUTS.polearm.spear },
+                seed,
+              ),
+              { type: "dimensions" },
+            ),
+          ),
+        produce: (seed: number) => {
+          const publication = requireArchetypeFixture(
+            compiler.model.compile(
+              AutoMovieArchetypePolearm.create(
+                { ...BLADE_PROP_INPUTS.polearm.spear },
+                seed,
+              ),
+            ),
+          );
+          const reader = requireArchetypeFixture(
+            compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+          );
+          return { publication, reader };
+        },
+      },
     ),
     [],
   );
-  for (const seed of [0, 1, 2]) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypePolearm.create(
-          { ...BLADE_PROP_INPUTS.polearm.spear },
-          seed,
-        ),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const d = dimensionsOf(seed);
-    assert.ok(
-      Math.abs(archetypeExtent(reader, "y", ["head", "socket"]).size - d.headLength!) <= 1e-6,
-      `seed ${seed} head`,
-    );
-    assert.ok(
-      Math.abs(publication.model.properties!.mass - d.mass!) <= 1e-6,
-      `seed ${seed} mass`,
-    );
-  }
 });

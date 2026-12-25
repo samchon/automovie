@@ -58,7 +58,15 @@ export function declareJointedBuild<D extends string, Id extends string>(
   const parts: Node<IAutoMovieModelElement, D>[] = [];
   const connections: Node<IAutoMovieModelConnection, D>[] = [];
   const fits: Node<IAutoMovieModelFit, D>[] = [];
-  const bounds: { readonly id: string; readonly min: readonly [number, number, number]; readonly max: readonly [number, number, number] }[] = [];
+  const bounds: {
+    readonly id: string;
+    readonly kind: "body" | "limbRoot" | "limbDistal";
+    readonly link: string | null;
+    readonly rides: string | null;
+    readonly side: 1 | -1 | 0;
+    readonly min: readonly [number, number, number];
+    readonly max: readonly [number, number, number];
+  }[] = [];
   const consecutive = new Set<string>();
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
   const contacts: ILeggedContact<D>[] = [];
@@ -78,6 +86,8 @@ export function declareJointedBuild<D extends string, Id extends string>(
       const id = `${prefix}${body.id}`;
       const { shape, joint } = body;
       const rides = carrier(body, prefix) ?? null;
+      const link: string | null = joint === undefined ? rides : `${prefix}${joint.id}`;
+      const side: 1 | -1 | 0 = body.paired ? (sign > 0 ? 1 : -1) : 0;
       if (shape.type === "rod") {
         parts.push(
           rodPart<D>(
@@ -89,7 +99,13 @@ export function declareJointedBuild<D extends string, Id extends string>(
             true,
           ),
         );
-        bounds.push(rodBounds(id, shape.from, shape.to, shape.radius, sign));
+        bounds.push({
+          ...rodBounds(id, shape.from, shape.to, shape.radius, sign),
+          kind: "body",
+          link,
+          rides,
+          side,
+        });
       } else if (shape.type === "turned") {
         parts.push({
           id,
@@ -112,6 +128,10 @@ export function declareJointedBuild<D extends string, Id extends string>(
         const [ax, ay, az] = [sign * shape.at[0], shape.at[1], shape.at[2]];
         bounds.push({
           id,
+          kind: "body",
+          link,
+          rides,
+          side,
           min: [ax - radius, ay - radius, az + Math.min(...alongs)],
           max: [ax + radius, ay + radius, az + Math.max(...alongs)],
         });
@@ -130,6 +150,10 @@ export function declareJointedBuild<D extends string, Id extends string>(
         const [ax, ay, az] = [sign * shape.at[0], shape.at[1], shape.at[2]];
         bounds.push({
           id,
+          kind: "body",
+          link,
+          rides,
+          side,
           min: [ax - x, ay - y, az - z],
           max: [ax + x, ay + y, az + z],
         });
@@ -192,7 +216,10 @@ export function declareJointedBuild<D extends string, Id extends string>(
         to,
         limits: limb.joints[index] ?? {},
       }));
+      const limbSide: 1 | -1 | 0 = limb.paired ? (sign > 0 ? 1 : -1) : 0;
       bones.forEach(({ part, joint, from, to, limits }, index) => {
+        const boneRides: string | null =
+          index > 0 ? bones[index - 1]!.joint : carrier(limb, prefix) ?? null;
         parts.push({
           id: part,
           color: colorOf(limb),
@@ -207,7 +234,13 @@ export function declareJointedBuild<D extends string, Id extends string>(
               : { round: true }),
           },
         });
-        bounds.push(rodBounds(part, from, to, limb.radius, sign));
+        bounds.push({
+          ...rodBounds(part, from, to, limb.radius, sign),
+          kind: index === 0 ? "limbRoot" : "limbDistal",
+          link: joint,
+          rides: boneRides,
+          side: limbSide,
+        });
         if (index > 0) {
           const previous: string = bones[index - 1]!.part;
           fits.push({ parts: [previous, part], depth: share(2 * limb.radius) });
@@ -221,8 +254,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
           at: { part, align: { y: "min" } },
           lateral,
           carries: [part, ...ridersOf(joint)],
-          rides:
-            index > 0 ? bones[index - 1]!.joint : carrier(limb, prefix) ?? null,
+          rides: boneRides,
         });
       });
       if (limb.foot)
@@ -240,11 +272,17 @@ export function declareJointedBuild<D extends string, Id extends string>(
           chain: bones.map(({ joint }) => joint),
         });
     }
+  // Declare fits only for structurally joined or fused attachments (limb root
+  // seating into its carrying body, body mounted on a bone's joint, or bodies
+  // sharing a link / parent-child body joint). Never waive overlaps between
+  // separate limbs, opposite sides, distal bones and unrelated bodies, or
+  // non-adjacent body segments.
   for (let i = 0; i < bounds.length; i++) {
     const a = bounds[i]!;
     for (let j = i + 1; j < bounds.length; j++) {
       const b = bounds[j]!;
       if (consecutive.has(`${a.id}|${b.id}`)) continue;
+      if (!isStructuralAttachment(a, b)) continue;
       const depth: number = Math.min(
         Math.min(a.max[0], b.max[0]) - Math.max(a.min[0], b.min[0]),
         Math.min(a.max[1], b.max[1]) - Math.max(a.min[1], b.min[1]),
@@ -308,6 +346,31 @@ function axisOf(
   sign: number,
 ): IAutoMovieVector3 {
   return { x, y: sign * y, z: sign * z };
+}
+
+/** Whether two parts share a declared structural attachment rather than an accidental overlap. */
+function isStructuralAttachment(
+  a: {
+    readonly kind: "body" | "limbRoot" | "limbDistal";
+    readonly link: string | null;
+    readonly rides: string | null;
+    readonly side: 1 | -1 | 0;
+  },
+  b: {
+    readonly kind: "body" | "limbRoot" | "limbDistal";
+    readonly link: string | null;
+    readonly rides: string | null;
+    readonly side: 1 | -1 | 0;
+  },
+): boolean {
+  if (a.side !== 0 && b.side !== 0 && a.side !== b.side) return false;
+  if (a.kind === "body" && b.kind === "body")
+    return a.link === b.link || a.rides === b.link || b.rides === a.link;
+  if (a.kind === "limbRoot" && b.kind === "body") return b.link === a.rides;
+  if (b.kind === "limbRoot" && a.kind === "body") return a.link === b.rides;
+  if (a.kind === "body" && b.kind !== "body") return a.rides === b.link;
+  if (b.kind === "body" && a.kind !== "body") return b.rides === a.link;
+  return false;
 }
 
 /** Axis-aligned bounds of a rounded rod or limb bone on the side of `sign`. */

@@ -67,25 +67,17 @@ test("slings the shield from behind its backmost grip or strap", (): void => {
 
 test("draws catalogued bucklers inside their cited diameters and weights over 200 seeds", (): void => {
   const { INCH, OUNCE, POUND } = AutoMovieArchetypeUnits;
-  const dimensionsOf = (seed: number) =>
-    requireArchetypeFixture(
-      compiler.model.product(
-        AutoMovieArchetypeShield.create(
-          { kind: "buckler" },
-          seed,
-        ),
-        { type: "dimensions" },
-      ),
-    );
   assert.deepEqual(
-    archetypeBandSweep.measure(
+    archetypeBandSweep.verify(
       [
         {
           name: "buckler diameter",
           minimum: 17.5 * INCH,
           maximum: 20.75 * INCH,
           source: "Wallace Collection A315, A316",
-          measure: (d): number => d.diameter!,
+          drawn: (d): number => d.diameter!,
+          measure: ({ reader }): number =>
+            archetypeExtent(reader, "y", ["board"]).size,
           tolerance: 1e-6,
         },
         {
@@ -93,34 +85,39 @@ test("draws catalogued bucklers inside their cited diameters and weights over 20
           minimum: 3 * POUND + 7 * OUNCE,
           maximum: 3 * POUND + 13 * OUNCE,
           source: "Wallace Collection A315, A316",
-          measure: (d): number => d.mass!,
+          drawn: (d): number => d.mass!,
+          measure: ({ publication }): number =>
+            publication.model.properties!.mass,
           tolerance: 1e-6,
         },
       ],
-      dimensionsOf,
+      {
+        draw: (seed: number) =>
+          requireArchetypeFixture(
+            compiler.model.product(
+              AutoMovieArchetypeShield.create(
+                { kind: "buckler" },
+                seed,
+              ),
+              { type: "dimensions" },
+            ),
+          ),
+        produce: (seed: number) => {
+          const publication = requireArchetypeFixture(
+            compiler.model.compile(
+              AutoMovieArchetypeShield.create(
+                { kind: "buckler" },
+                seed,
+              ),
+            ),
+          );
+          const reader = requireArchetypeFixture(
+            compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+          );
+          return { publication, reader };
+        },
+      },
     ),
     [],
   );
-  for (const seed of [0, 1, 2]) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeShield.create(
-          { kind: "buckler" },
-          seed,
-        ),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const d = dimensionsOf(seed);
-    assert.ok(
-      Math.abs(archetypeExtent(reader, "y", ["board"]).size - d.diameter!) <= 1e-6,
-      `seed ${seed} diameter`,
-    );
-    assert.ok(
-      Math.abs(publication.model.properties!.mass - d.mass!) <= 1e-6,
-      `seed ${seed} mass`,
-    );
-  }
 });

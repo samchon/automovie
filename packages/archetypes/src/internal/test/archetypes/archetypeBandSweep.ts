@@ -59,6 +59,129 @@ export namespace archetypeBandSweep {
     return findings;
   }
 
+  /**
+   * Sweep all `SEEDS` draws via `draw(seed)` and verify genuine produced 3D
+   * models via `produce(seed)` on every distinct discrete outcome (when at most
+   * `DISCRETE_LIMIT` distinct drawn states occur) and on every row's arg-min,
+   * arg-max, and interior sample seeds `[0, 1, 2]` for continuous bands.
+   *
+   * Both the 200-seed draw pass and the produced-model pass must stay inside
+   * `[minimum, maximum]` and span `COVERAGE`, and each produced measurement
+   * must agree with its drawn value within `row.tolerance` (or `matchTolerance`).
+   */
+  export function verify<Drawn, Produced>(
+    rows: readonly IVerifyRow<Drawn, Produced>[],
+    options: {
+      readonly draw: (seed: number) => Drawn;
+      readonly produce: (seed: number) => Produced;
+      readonly key?: (drawn: Drawn) => string;
+    },
+  ): string[] {
+    if (rows.length === 0) return ["no banded dimension to sweep"];
+    const drawnStats = rows.map((row) => ({
+      row,
+      low: Infinity,
+      high: -Infinity,
+      lowSeed: 0,
+      highSeed: 0,
+    }));
+    const drawnBySeed: Drawn[] = [];
+    const distinct = new Map<string, number>();
+    let discrete: boolean = true;
+    const keyOf = options.key ?? ((value: Drawn): string => JSON.stringify(value));
+    for (let seed: number = 0; seed < SEEDS; ++seed) {
+      const value: Drawn = options.draw(seed);
+      drawnBySeed.push(value);
+      if (discrete) {
+        const key: string = keyOf(value);
+        if (!distinct.has(key)) {
+          distinct.set(key, seed);
+          if (distinct.size > DISCRETE_LIMIT) discrete = false;
+        }
+      }
+      for (const stat of drawnStats) {
+        const observed: number = stat.row.drawn(value);
+        if (observed < stat.low) {
+          stat.low = observed;
+          stat.lowSeed = seed;
+        }
+        if (observed > stat.high) {
+          stat.high = observed;
+          stat.highSeed = seed;
+        }
+      }
+    }
+    const findings: string[] = [];
+    for (const { row, low, high } of drawnStats) {
+      const slack: number =
+        row.tolerance ?? 1e-9 * Math.max(1, Math.abs(row.maximum));
+      if (low < row.minimum - slack || high > row.maximum + slack)
+        findings.push(
+          `${row.name} (drawn): measured ${low} to ${high}, outside ${row.minimum} to ${row.maximum} (${cited(row.source)})`,
+        );
+      else if (
+        row.limit !== true &&
+        row.maximum - row.minimum > 2 * slack &&
+        high - low < COVERAGE * (row.maximum - row.minimum)
+      )
+        findings.push(
+          `${row.name} (drawn): measured ${low} to ${high} covers less than ${COVERAGE} of ${row.minimum} to ${row.maximum} (${cited(row.source)})`,
+        );
+    }
+    const seedsToProduce = new Set<number>([0, 1, 2]);
+    if (discrete) {
+      for (const seed of distinct.values()) seedsToProduce.add(seed);
+    }
+    for (const stat of drawnStats) {
+      seedsToProduce.add(stat.lowSeed);
+      seedsToProduce.add(stat.highSeed);
+    }
+    const producedStats = rows.map((row) => ({
+      row,
+      low: Infinity,
+      high: -Infinity,
+    }));
+    for (const seed of seedsToProduce) {
+      if (seed < 0 || seed >= SEEDS) continue;
+      const produced: Produced = options.produce(seed);
+      const drawn: Drawn = drawnBySeed[seed]!;
+      for (const stat of producedStats) {
+        const { row } = stat;
+        const observed: number = row.measure(produced);
+        stat.low = Math.min(stat.low, observed);
+        stat.high = Math.max(stat.high, observed);
+        const matchSlack: number =
+          row.matchTolerance ??
+          row.tolerance ??
+          1e-9 * Math.max(1, Math.abs(row.maximum));
+        const expected: number = row.drawn(drawn);
+        if (Math.abs(observed - expected) > matchSlack)
+          findings.push(
+            `${row.name}@${seed}: produced ${observed} differs from drawn ${expected} by more than ${matchSlack}`,
+          );
+      }
+    }
+    for (const { row, low, high } of producedStats) {
+      const slack: number =
+        row.tolerance ?? 1e-9 * Math.max(1, Math.abs(row.maximum));
+      if (low < row.minimum - slack || high > row.maximum + slack)
+        findings.push(
+          `${row.name}: measured ${low} to ${high}, outside ${row.minimum} to ${row.maximum} (${cited(row.source)})`,
+        );
+      else if (
+        row.limit !== true &&
+        row.maximum - row.minimum > 2 * slack &&
+        high - low < COVERAGE * (row.maximum - row.minimum)
+      )
+        findings.push(
+          `${row.name}: measured ${low} to ${high} covers less than ${COVERAGE} of ${row.minimum} to ${row.maximum} (${cited(row.source)})`,
+        );
+    }
+    return findings;
+  }
+
+  const DISCRETE_LIMIT: number = 16;
+
   const cited = (source: string | IAutoMovieModelSource): string =>
     typeof source === "string" ? source : JSON.stringify(source);
 
@@ -90,5 +213,14 @@ export namespace archetypeBandSweep {
 
     /** Absolute slack on both ends, for a measure that goes through trigonometry; a billionth of the maximum when absent. */
     tolerance?: number;
+  }
+
+  /** One cited dimension verified across all `SEEDS` draws and produced 3D models. */
+  export interface IVerifyRow<Drawn, Produced> extends IRow<Produced> {
+    /** The drawn value across all `SEEDS` seeds used to locate extrema and distinct outcomes. */
+    drawn(sample: Drawn): number;
+
+    /** Optional slack between produced geometry and drawn value; defaults to `tolerance`. */
+    matchTolerance?: number;
   }
 }

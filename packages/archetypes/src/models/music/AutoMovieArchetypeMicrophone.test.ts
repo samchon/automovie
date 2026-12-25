@@ -56,25 +56,20 @@ test("draws the handheld's measured length, head, tail and weight across their s
   const tail = archetypeRange(published.tail!);
   const mass = archetypeRange(published.mass!);
   assert.deepEqual(
-    archetypeBandSweep.measure(
+    archetypeBandSweep.verify(
       [
-        { name: "length", minimum: length.minimum, maximum: length.maximum, source: length.source, measure: (d): number => d.length! },
-        { name: "head", minimum: head.minimum, maximum: head.maximum, source: head.source, measure: (d): number => d.head! },
-        { name: "tail", minimum: tail.minimum, maximum: tail.maximum, source: tail.source, measure: (d): number => d.tail! },
-        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, measure: (d): number => d.mass! },
+        { name: "length", minimum: length.minimum, maximum: length.maximum, source: length.source, drawn: (d): number => d.length!, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "x").size },
+        { name: "head", minimum: head.minimum, maximum: head.maximum, source: head.source, drawn: (d): number => d.head!, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "y", ["grille"]).size },
+        { name: "tail", minimum: tail.minimum, maximum: tail.maximum, source: tail.source, drawn: (d): number => d.tail!, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "z", ["handle"]).size },
+        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, drawn: (d): number => d.mass!, measure: (microphone: Microphone): number => microphone.model.properties!.mass },
       ],
-      (seed: number) => dimensionsOf("handheld", seed),
+      {
+        draw: (seed: number) => dimensionsOf("handheld", seed),
+        produce: (seed: number): Microphone => sample("handheld", seed),
+      },
     ),
     [],
   );
-  for (const seed of [1, 2, 3]) {
-    const microphone = sample("handheld", seed);
-    const d = dimensionsOf("handheld", seed);
-    near(archetypeExtent(microphone.reader, "x").size, d.length!, `handheld@${seed} length`);
-    near(archetypeExtent(microphone.reader, "y", ["grille"]).size, d.head!, `handheld@${seed} head`);
-    near(archetypeExtent(microphone.reader, "z", ["handle"]).size, d.tail!, `handheld@${seed} tail`);
-    near(microphone.model.properties!.mass, d.mass!, `handheld@${seed} mass`);
-  }
   const result = compiler.model.compile(
     AutoMovieArchetypeMicrophone.create({ kind: "handheld", length: -length.maximum }, 1),
   );
@@ -89,25 +84,20 @@ test("draws the stand's measured lowest and highest clip, boom and weight across
   const boom = archetypeRange(published.boom!);
   const mass = archetypeRange(published.mass!);
   assert.deepEqual(
-    archetypeBandSweep.measure(
+    archetypeBandSweep.verify(
       [
-        { name: "lowest clip", minimum: minHeight.minimum, maximum: minHeight.maximum, source: minHeight.source, measure: (d): number => d.minHeight! },
-        { name: "highest clip", minimum: maxHeight.minimum, maximum: maxHeight.maximum, source: maxHeight.source, measure: (d): number => d.maxHeight! },
-        { name: "boom", minimum: boom.minimum, maximum: boom.maximum, source: boom.source, measure: (d): number => d.boom! },
-        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, measure: (d): number => d.mass! },
+        { name: "lowest clip", minimum: minHeight.minimum, maximum: minHeight.maximum, source: minHeight.source, drawn: (d): number => d.minHeight!, measure: (stand: Microphone): number => clipAt(stand, {}).y },
+        { name: "highest clip", minimum: maxHeight.minimum, maximum: maxHeight.maximum, source: maxHeight.source, drawn: (d): number => d.maxHeight!, measure: (stand: Microphone): number => clipAt(stand, { height: [travelOf(stand)] }).y },
+        { name: "boom", minimum: boom.minimum, maximum: boom.maximum, source: boom.source, drawn: (d): number => d.boom!, measure: (stand: Microphone): number => clipAt(stand, {}).z },
+        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, drawn: (d): number => d.mass!, measure: (stand: Microphone): number => stand.model.properties!.mass },
       ],
-      (seed: number) => dimensionsOf("boomStand", seed),
+      {
+        draw: (seed: number) => dimensionsOf("boomStand", seed),
+        produce: (seed: number): Microphone => sample("boomStand", seed),
+      },
     ),
     [],
   );
-  for (const seed of [1, 2, 3]) {
-    const stand = sample("boomStand", seed);
-    const d = dimensionsOf("boomStand", seed);
-    near(clipAt(stand, {}).y, d.minHeight!, `boomStand@${seed} lowest clip`);
-    near(clipAt(stand, { height: [travelOf(stand)] }).y, d.maxHeight!, `boomStand@${seed} highest clip`);
-    near(clipAt(stand, {}).z, d.boom!, `boomStand@${seed} boom`);
-    near(stand.model.properties!.mass, d.mass!, `boomStand@${seed} mass`);
-  }
 });
 
 function near(actual: number, expected: number, label: string): void {
@@ -347,9 +337,15 @@ test("bends the desk stand gooseneck through its neck hinges, carrying capsule, 
       state: Object.fromEntries(neckJoints.map(({ id, travel }) => [id, [travel! / 2]])),
     }),
   );
+  const partId = (name: string): string => {
+    const found = desk.model.parts.find((candidate) => candidate.name === name);
+    assert.ok(found, name);
+    return found.id;
+  };
   for (const part of ["capsule", "grille", "grilleBand"]) {
-    const before = rest.parts.find(({ id }) => id === part)!.transform!.translation;
-    const after = bent.parts.find(({ id }) => id === part)!.transform!.translation;
+    const id: string = partId(part);
+    const before = rest.parts.find((candidate) => candidate.id === id)!.transform!.translation;
+    const after = bent.parts.find((candidate) => candidate.id === id)!.transform!.translation;
     const moved = Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z);
     assert.ok(moved > 1e-3, `${part} moves with the bent gooseneck (${moved})`);
   }
@@ -359,12 +355,14 @@ test("bends the desk stand gooseneck through its neck hinges, carrying capsule, 
     Math.hypot(bentHead.x - restHead.x, bentHead.y - restHead.y, bentHead.z - restHead.z) > 1e-3,
     "head site moves with the grille",
   );
-  for (const part of ["base", "rubber"])
+  for (const part of ["base", "rubber"]) {
+    const id: string = partId(part);
     assert.deepEqual(
-      bent.parts.find(({ id }) => id === part)!.transform!.translation,
-      rest.parts.find(({ id }) => id === part)!.transform!.translation,
+      bent.parts.find((candidate) => candidate.id === id)!.transform!.translation,
+      rest.parts.find((candidate) => candidate.id === id)!.transform!.translation,
       `${part} stays fixed`,
     );
+  }
 });
 
 test("reports a boom stand overlap that pushes the retracted upper tube below the floor", (): void => {

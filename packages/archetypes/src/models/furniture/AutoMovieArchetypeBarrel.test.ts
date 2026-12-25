@@ -48,33 +48,32 @@ describe("AutoMovieArchetypeBarrel", (): void => {
 
   test("draws the 50 L DIN keg inside KegLand's 381 +/- 2 mm by 600 +/- 3 mm over every seed", (): void => {
     assert.deepEqual(
-      archetypeBandSweep.measure(
+      archetypeBandSweep.verify(
         [
           {
             name: "keg diameter",
             minimum: 0.379,
             maximum: 0.383,
             source: "KegLand 50 L DIN, 381 +/- 2 mm",
-            measure: (d): number => d.diameter!,
+            drawn: (d): number => d.diameter!,
+            measure: (keg: Barrel): number => archetypeExtent(keg.reader, "x").size,
           },
           {
             name: "keg height",
             minimum: 0.597,
             maximum: 0.603,
             source: "KegLand 50 L DIN, 600 +/- 3 mm",
-            measure: (d): number => d.height!,
+            drawn: (d): number => d.height!,
+            measure: (keg: Barrel): number => archetypeExtent(keg.reader, "y").size,
           },
         ],
-        (seed: number) => barrelDimensions("keg", seed),
+        {
+          draw: (seed: number) => barrelDimensions("keg", seed),
+          produce: (seed: number): Barrel => barrel("keg", seed),
+        },
       ),
       [],
     );
-    for (const seed of [0, 1, 2]) {
-      const keg: Barrel = barrel("keg", seed);
-      const d = barrelDimensions("keg", seed);
-      assert.ok(Math.abs(archetypeExtent(keg.reader, "x").size - d.diameter!) <= 1e-9, `${seed} diameter`);
-      assert.ok(Math.abs(archetypeExtent(keg.reader, "y").size - d.height!) <= 1e-9, `${seed} height`);
-    }
   });
 
   test("draws each steel drum 22.5 in across as one of Pipeline Packaging's two drawings, its height with that drawing's weight", (): void => {

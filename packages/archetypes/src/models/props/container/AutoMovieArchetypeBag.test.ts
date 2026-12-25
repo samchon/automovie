@@ -47,30 +47,28 @@ function bagDimensions(kind: Kind, seed: number) {
 describe("AutoMovieArchetypeBag", (): void => {
   test("draws published toolbox and handbag dimensions inside cited maker bands", (): void => {
     assert.deepEqual(
-      archetypeBandSweep.measure(
+      archetypeBandSweep.verify(
         [
-          { name: "toolbox width", minimum: 0.482, maximum: 0.482, source: STANLEY, measure: ({ toolbox }) => toolbox.width! },
-          { name: "toolbox height", minimum: 0.25, maximum: 0.25, source: STANLEY, measure: ({ toolbox }) => toolbox.height! },
-          { name: "toolbox depth", minimum: 0.254, maximum: 0.254, source: STANLEY, measure: ({ toolbox }) => toolbox.depth! },
-          { name: "handbag width", minimum: 0.3, maximum: 0.3, source: LONGCHAMP, measure: ({ handbag }) => handbag.width! },
-          { name: "handbag height", minimum: 0.28, maximum: 0.28, source: LONGCHAMP, measure: ({ handbag }) => handbag.height! },
-          { name: "handbag depth", minimum: 0.2, maximum: 0.2, source: LONGCHAMP, measure: ({ handbag }) => handbag.depth! },
+          { name: "toolbox width", minimum: 0.482, maximum: 0.482, source: STANLEY, drawn: ({ toolbox }) => toolbox.width!, measure: ({ toolbox }) => archetypeExtent(toolbox.reader, "x", ["body"]).size },
+          { name: "toolbox height", minimum: 0.25, maximum: 0.25, source: STANLEY, drawn: ({ toolbox }) => toolbox.height!, measure: ({ toolbox }) => archetypeExtent(toolbox.reader, "y", ["body"]).size },
+          { name: "toolbox depth", minimum: 0.254, maximum: 0.254, source: STANLEY, drawn: ({ toolbox }) => toolbox.depth!, measure: ({ toolbox }) => archetypeExtent(toolbox.reader, "z", ["body"]).size },
+          { name: "handbag width", minimum: 0.3, maximum: 0.3, source: LONGCHAMP, drawn: ({ handbag }) => handbag.width!, measure: ({ handbag }) => archetypeExtent(handbag.reader, "x", ["body"]).size },
+          { name: "handbag height", minimum: 0.28, maximum: 0.28, source: LONGCHAMP, drawn: ({ handbag }) => handbag.height!, measure: ({ handbag }) => archetypeExtent(handbag.reader, "y", ["body"]).size },
+          { name: "handbag depth", minimum: 0.2, maximum: 0.2, source: LONGCHAMP, drawn: ({ handbag }) => handbag.depth!, measure: ({ handbag }) => archetypeExtent(handbag.reader, "z", ["body"]).size },
         ],
-        (seed: number) => ({
-          toolbox: bagDimensions("toolbox", seed),
-          handbag: bagDimensions("handbag", seed),
-        }),
+        {
+          draw: (seed: number) => ({
+            toolbox: bagDimensions("toolbox", seed),
+            handbag: bagDimensions("handbag", seed),
+          }),
+          produce: (seed: number) => ({
+            toolbox: bag("toolbox", seed),
+            handbag: bag("handbag", seed),
+          }),
+        },
       ),
       [],
     );
-    for (const kind of ["toolbox", "handbag"] as const)
-      for (const seed of [0, 1, 2]) {
-        const made = bag(kind, seed);
-        const d = bagDimensions(kind, seed);
-        assert.ok(Math.abs(archetypeExtent(made.reader, "x", ["body"]).size - d.width!) <= 1e-9, `${kind}@${seed} width`);
-        assert.ok(Math.abs(archetypeExtent(made.reader, "y", ["body"]).size - d.height!) <= 1e-9, `${kind}@${seed} height`);
-        assert.ok(Math.abs(archetypeExtent(made.reader, "z", ["body"]).size - d.depth!) <= 1e-9, `${kind}@${seed} depth`);
-      }
   });
 
   test("reports bags missing required authored dimensions or mass", (): void => {

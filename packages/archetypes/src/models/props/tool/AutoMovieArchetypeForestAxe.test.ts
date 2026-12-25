@@ -47,31 +47,63 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
   test("keeps Gränsfors Bruk's Scandinavian Forest Axe inside its cited bands over 200 seeds", (): void => {
     const source: string = "Gränsfors Bruk 430, The Axe Book and Knives and Tools";
     assert.deepEqual(
-      archetypeBandSweep.measure(
+      archetypeBandSweep.verify(
         [
-          { name: "axe length", minimum: 25 * AutoMovieArchetypeUnits.INCH, maximum: 0.65, source, measure: (d): number => d.length! },
-          { name: "head length", minimum: 0.163, maximum: 0.163, source, measure: (d): number => d.headLength! },
-          { name: "edge", minimum: 3.5 * AutoMovieArchetypeUnits.INCH, maximum: 0.09, source, measure: (d): number => d.edge! },
-          { name: "head mass", minimum: 0.9, maximum: 2 * AutoMovieArchetypeUnits.POUND, source, measure: (d): number => d.headMass! },
-          { name: "axe mass", minimum: 1.2, maximum: 1.2, source, measure: (d): number => d.mass! },
+          {
+            name: "axe length",
+            minimum: 25 * AutoMovieArchetypeUnits.INCH,
+            maximum: 0.65,
+            source,
+            drawn: (d): number => d.length!,
+            measure: (tool: Axe): number => archetypeExtent(tool.reader, "y").size,
+          },
+          {
+            name: "head length",
+            minimum: 0.163,
+            maximum: 0.163,
+            source,
+            drawn: (d): number => d.headLength!,
+            measure: (tool: Axe): number => archetypeExtent(tool.reader, "z").size,
+          },
+          {
+            name: "edge",
+            minimum: 3.5 * AutoMovieArchetypeUnits.INCH,
+            maximum: 0.09,
+            source,
+            drawn: (d): number => d.edge!,
+            measure: edgeOf,
+          },
+          {
+            name: "head mass",
+            minimum: 0.9,
+            maximum: 2 * AutoMovieArchetypeUnits.POUND,
+            source,
+            drawn: (d): number => d.headMass!,
+            // From the balance: the head's centre is half the edge up, the handle's halfway between the edge and the top.
+            measure: (tool: Axe): number => {
+              const edge: number = edgeOf(tool);
+              const handle: number = (edge + archetypeExtent(tool.reader, "y").size) / 2;
+              const centre: number | undefined = tool.body.centerOfMass?.y;
+              assert.ok(centre !== undefined, "the axe states its centre of mass");
+              return (tool.body.mass * (handle - centre)) / (handle - edge / 2);
+            },
+          },
+          {
+            name: "axe mass",
+            minimum: 1.2,
+            maximum: 1.2,
+            source,
+            drawn: (d): number => d.mass!,
+            measure: (tool: Axe): number => tool.body.mass,
+          },
         ],
-        (seed: number) => axeDimensions(seed),
+        {
+          draw: (seed: number) => axeDimensions(seed),
+          produce: (seed: number): Axe => axe(seed),
+        },
       ),
       [],
     );
-    for (const seed of [0, 1, 2]) {
-      const tool: Axe = axe(seed);
-      const d = axeDimensions(seed);
-      const edge: number = edgeOf(tool);
-      const handle: number = (edge + archetypeExtent(tool.reader, "y").size) / 2;
-      const centre: number = tool.body.centerOfMass.y;
-      const measuredHeadMass: number = (tool.body.mass * (handle - centre)) / (handle - edge / 2);
-      assert.ok(Math.abs(archetypeExtent(tool.reader, "y").size - d.length!) <= 1e-9, `${seed} length`);
-      assert.ok(Math.abs(archetypeExtent(tool.reader, "z").size - d.headLength!) <= 1e-9, `${seed} headLength`);
-      assert.ok(Math.abs(edge - d.edge!) <= 1e-9, `${seed} edge`);
-      assert.ok(Math.abs(measuredHeadMass - d.headMass!) <= 1e-9, `${seed} headMass`);
-      assert.ok(Math.abs(tool.body.mass - d.mass!) <= 1e-9, `${seed} mass`);
-    }
   });
 
   test("sizes the handle by its hickory's mass, sets the poll flush with its back and the edge a head's length ahead facing +Z", (): void => {

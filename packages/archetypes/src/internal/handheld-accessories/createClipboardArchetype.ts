@@ -36,7 +36,7 @@ export function createClipboardArchetype(
       "clipboard",
       { ...CLIPBOARD_CLIP, ...params.clip, ...size },
       seed,
-      size === undefined ? params.model : "specimen",
+      params.model ?? (size === undefined ? undefined : "specimen"),
     ),
     parts: [
       {
