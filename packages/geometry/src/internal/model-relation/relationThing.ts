@@ -4,8 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { roundSegments } from "../model-form/roundSegments";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { modelSolidCore } from "../model-runtime/modelSolidCore";
+import { circleDirections } from "../primitive-meshing/circleDirections";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { axis } from "../rigid-transforms/transform/axis";
 import { prepareSeparationFace } from "../shape-separation/prepareSeparationFace";
@@ -78,6 +80,14 @@ export function relationThing(
   }
 }
 
+/**
+ * Points whose convex hull is the face of a site.
+ *
+ * A round site takes the corners that a round part of its radius has
+ * (`roundSegments`), so a site and a bar of one radius have one outline. The sides
+ * between them lie at most `DRAWN_DEVIATION` within the circle. The radius beside a
+ * length is that of a bar, and that of an endless joint its arm, so neither is a face.
+ */
 function corners(site: IAutoMovieAffordance): readonly IAutoMovieVector3[] {
   const place = preparePoint({
     position: site.frame.translation,
@@ -85,8 +95,12 @@ function corners(site: IAutoMovieAffordance): readonly IAutoMovieVector3[] {
   });
   const outline = site.extent ?? site.outline;
   if (outline?.length) return outline.map(place);
-  const x: number = (site.width ?? site.length ?? 0) / 2;
-  const z: number = (site.depth ?? 0) / 2;
+  const { radius, width, length, depth } = site;
+  if (radius && !(width ?? length ?? depth) && !site.kind)
+    return circleDirections(roundSegments(radius, 360)).slice(1)
+      .map(([x, z]) => place({ x: radius * x, y: 0, z: radius * z }));
+  const x: number = (width ?? length ?? 0) / 2;
+  const z: number = (depth ?? 0) / 2;
   const across: readonly number[] = x ? [-x, x] : [0];
   const along: readonly number[] = z ? [-z, z] : [0];
   return across.flatMap((a) => along.map((b) => place({ x: a, y: 0, z: b })));

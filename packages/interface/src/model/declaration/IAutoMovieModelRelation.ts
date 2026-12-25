@@ -31,8 +31,10 @@ export namespace IAutoMovieModelRelation {
    * The id of an assembly means all its parts, and the declared id of a repeated
    * part or site all its copies. A part without a collider counts as the convex
    * hull of what it draws. A site counts as the flat face within its outline or
-   * its width and depth, as the line of its length, or as its origin where it has
-   * no size.
+   * its width and depth, as the line of its length, as the disc of its `radius`
+   * where it states no other size, or as its origin where it has none. The disc has
+   * the corners of a round part of that radius, so its edge lies up to a millimetre
+   * within the circle. The radius of a joint is its arm and no disc.
    */
   export type Thing<Id extends string = string> = string | IEnd | ISite<Id>;
 

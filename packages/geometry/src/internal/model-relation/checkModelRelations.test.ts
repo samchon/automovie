@@ -8,7 +8,7 @@ import { assembleTestModel } from "../test/model/assembleTestModel";
 import { checkModelRelations } from "./checkModelRelations";
 
 type Finding = ModelIssues["errors"][number];
-type Layout = Pick<IModelInput, "parts" | "connections"> & Partial<Pick<IModelInput, "joints" | "repeats">>;
+type Layout = Pick<IModelInput, "parts" | "connections"> & Partial<Pick<IModelInput, "joints" | "repeats" | "sites">>;
 
 const box = (id: string, width: number, height: number, depth: number): IModelInput["parts"][number] =>
   ({ id, shape: { type: "box", width, height, depth } });
@@ -109,6 +109,21 @@ describe("checkModelRelations", () => {
     const apart = (distance: number): IAutoMovieModelRelation => ({ type: "apart", things: ["mark"], from: ["cap"], distance });
     assert.deepEqual(findings(marked, [{ type: "on", things: ["mark"], of: "deck" }, apart(0.02 - 1e-9)]), []);
     refused(findings(marked, [apart(0.025)]), 0.005, "mark", "cap");
+  });
+
+  it("takes a round site by its circle and not by its middle", () => {
+    // A disc of 200 mm across on the plate of 400 mm. Beside a length the radius is that of a bar.
+    const disc = (x: number, length?: number): Layout => ({
+      ...post(-0.15, 0),
+      sites: [{ id: "disc", at: { part: "plate", align: { y: "max" }, offset: { x } }, radius: 0.1, ...(length ? { length } : {}) }],
+    });
+    const on = (margin: number): readonly IAutoMovieModelRelation[] => [{ type: "on", things: [{ site: "disc" }], of: "plate", margin }];
+    const apart: readonly IAutoMovieModelRelation[] = [{ type: "apart", things: [{ site: "disc" }], from: ["post"], distance: 0.05 }];
+    assert.deepEqual(findings(disc(0.08), on(0.02 - 1e-9)), []);
+    refused(findings(disc(0.12), on(0)), 0.02, "disc", "over the edge");
+    // The post ends at -0.125 m and the disc at -0.1 m.
+    refused(findings(disc(0), apart), 0.025, "disc", "post");
+    assert.deepEqual(findings(disc(0.12, 0.1), on(0.03 - 1e-9)), []);
   });
 
   it("compares two things at the end of the joint between them", () => {
