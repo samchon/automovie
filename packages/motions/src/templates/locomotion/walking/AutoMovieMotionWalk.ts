@@ -22,6 +22,7 @@ import { beat } from "../../../internal/whole-body/beat";
 import { foothold as treads } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import type { sized } from "../../../internal/whole-body/sized";
+import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -211,6 +212,7 @@ export namespace AutoMovieMotionWalk {
   /** The beats and the contacts of a walk. */
   export function parts({ body: person, stood: stoodAt, steps, by, seconds, still = 0.3, settles, on, hold: holds, toes = 0, lifts = 0.055, passes = 0, loads = LOAD, shared = SHARED, lowers, bobs = 0.02, sinks = 0, leans = 0, arms = { swings: 0.28 }, trunk = arms === null ? null : TRUNK, carries = [] }: IWalk & IStood): IParts {
     const limbs = limbsOf(person);
+    const { hipsOver } = standsOn({ body: person, stood: stoodAt });
     const leg = limbs.leg;
     const { pelvis, chest: shoulders } = trunk ?? { pelvis: 0, chest: 0 };
     const stated: readonly ITread[] | undefined = typeof on === "string" ? [{ part: on }] : on;
@@ -242,8 +244,12 @@ export namespace AutoMovieMotionWalk {
       return stated ?? (goesBack ? BACK : ROLLS);
     };
     /** The hips over a place, with a share of what they sink and turned to the left. Without a height the feet decide it. */
-    const root = (place: Required<IPlace>, lower: number | undefined, sunk: number, aside: number = 0, left: number = 0): IAutoMovieMotionPlacing => ({
-      frame: onPart(person), in: wayFrom(held(onPart(person), stoodAt), { ...place, y: place.y - sunk * sinks }), place: { x: leg(aside), ...(lower === undefined ? {} : { y: leg(lower) }), z: 0 }, facing: normal(place.turn + left), spread: SPREADS.hips,
+    const root = (place: Required<IPlace>, lower: number | undefined, sunk: number, left: number = 0): IAutoMovieMotionPlacing => ({
+      frame: onPart(person), in: wayFrom(held(onPart(person), stoodAt), { ...place, y: place.y - sunk * sinks }), place: { x: 0, ...(lower === undefined ? {} : { y: leg(lower) }), z: 0 }, facing: normal(place.turn + left), spread: SPREADS.hips,
+    });
+    /** Hips facing the way, with only an optional chosen height so the bearing sole decides where they sit. */
+    const facingAt = (place: Required<IPlace>, lower: number | undefined, sunk: number): IAutoMovieMotionPlacing => ({
+      frame: onPart(person), in: wayFrom(held(onPart(person), stoodAt), { ...place, y: place.y - sunk * sinks }), ...(lower === undefined ? {} : { place: { y: leg(lower) } }), facing: normal(place.turn), spread: SPREADS.hips,
     });
     /** The chest, whose place only a lean states and whose turn only one against the legs. */
     const chest = (place: Required<IPlace>, left: number = 0): readonly IAutoMovieMotionPlacing[] => (leans === 0 && shoulders === 0 ? [] : [{
@@ -275,14 +281,14 @@ export namespace AutoMovieMotionWalk {
       const swings: number = ((1 - shared) * own) / 2;
       const [half, higher] = lowers === undefined ? [undefined, undefined] : [lowers / 2, lowers + bobs];
       const bearing: Required<IPlace> = stood(otherOf(side), before)[0];
-      const waiting: Required<IPlace> = between(left, bearing, 0.4);
+      const staysOver = hipsOver({ [`${otherOf(side)}Sole`]: 1 });
       /** The share of the turns of the trunk at the landing, to the left. A person who comes to a stand has none. */
       const twist: number = last && settles === undefined ? 0 : outOf(side) * aheadOf(bearing, to, to.turn);
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
-        beat(`off${index}`, (index === 1 ? loads : shared * own) + waits, index === 1 ? { root: root(left, half, 0.5, -0.04 * outOf(side)), sets: begun } : waits > 0 ? { root: root(waiting, lowers, 1), named: [...hands(side, true), ...straight(waiting)] } : {}),
+        beat(`off${index}`, (index === 1 ? loads : shared * own) + waits, index === 1 ? { root: facingAt(left, half, 0.5), named: [staysOver], sets: begun } : waits > 0 ? { root: facingAt(left, lowers, 1), named: [staysOver, ...hands(side, true), ...straight(left)] } : {}),
         beat(`mid${index}`, swings, { root: root(between(left, comes, 0.5), higher, 1), named: [raised(side, leaves, to, up), ...chest(between(left, comes, 0.5))] }),
-        beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, 0, -twist * pelvis), named: [...chest(comes, twist * shoulders), ...hands(side, last)] }),
+        beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, -twist * pelvis), named: [...chest(comes, twist * shoulders), ...hands(side, last)] }),
       ];
     });
     /** The step with which a foot leaves again, 0 where it stays. */
@@ -524,13 +530,12 @@ export namespace AutoMovieMotionWalk {
   }
 
   /** The steps over a flight of stairs, with the middle of a sole over the middle of each tread, and how the body goes with them. */
-  export function stairs({ count, riser, tread, front, down = false, each = false, first = "right" }: IStairs): Pick<IWalk, "steps" | "by" | "seconds" | "on" | "lowers" | "sinks" | "lifts" | "leans"> {
+  export function stairs({ count, riser, tread, front, down = false, each = false, first = "right" }: IStairs): Pick<IWalk, "steps" | "by" | "seconds" | "on" | "lifts" | "leans"> {
     const treads = Array.from({ length: count }, (_, index) => ({ y: (down ? -1 : 1) * (index + 1) * riser, z: front + (index + 0.5) * tread }));
     const places = each ? treads.flatMap((place) => [place, place]) : [...treads, treads.at(-1)!];
     return {
       steps: places.map((place, index) => ({ ...place, side: (index % 2 === 0) === (first === "left") ? "left" as const : "right" as const })),
-      // Both feet are a riser apart, so a leg does not reach the hips of a person who stands upright over the middle.
-      by: "scene", seconds: 0.85, on: "Sole", lowers: each ? -0.01 : -0.04, sinks: riser / 2, lifts: 0.055, leans: down ? 0 : 0.055,
+      by: "scene", seconds: 0.85, on: "Sole", lifts: 0.055, leans: down ? 0 : 0.055,
     };
   }
 

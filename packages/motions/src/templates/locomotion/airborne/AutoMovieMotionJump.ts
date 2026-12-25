@@ -12,7 +12,6 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
-import { outOf } from "../../../internal/whole-body/outOf";
 import { UP } from "../../../internal/statement/UP";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { AutoMovieMotionWalk } from "../walking/AutoMovieMotionWalk";
@@ -53,7 +52,7 @@ export namespace AutoMovieMotionJump {
    */
   export function jump({ body, id, location, from, until, stood = from, still = STILL, dips = 0.215, sinks = SINKS, pushes = PUSHES, flight, ahead = 0, turns, step, kicks }: IJump): IAutoMovieStagingGroup {
     const { legs } = limbsOf(body);
-    const { hipsAt, chestAt, footRaised, footing } = standsOn({ body, stood });
+    const { hipsAt, hipsOver, chestAt, footRaised, footing } = standsOn({ body, stood });
     const half: number = flight / 2;
     const start: number = step?.z ?? 0;
     const lands: number = start + ahead;
@@ -61,8 +60,9 @@ export namespace AutoMovieMotionJump {
     const [first, ...others] = [
       beat("still", still),
       ...(step === undefined ? [] : [
-        beat("loads", 0.35, { root: hipsAt(legs({ x: 0.065 * outOf(step.free), y: -0.022 })), sets: "still" }),
-        beat("passes", 0.18, { named: [footRaised(otherOf(step.free), legs({ y: 0.11, z: start / 2 }))] }), beat("plants", 0.17, { root: hipsAt(legs({ y: -0.054, z: 0.45 * start })) }),
+        beat("loads", 0.35, { root: hipsAt({ x: null, y: null, z: null }), named: [hipsOver({ [`${step.free}Sole`]: 1 })], sets: "still" }),
+        beat("passes", 0.18, { named: [footRaised(otherOf(step.free), legs({ y: 0.11, z: start / 2 }))] }),
+        beat("plants", 0.17, { root: hipsAt({ x: null, y: null, z: null }), named: [hipsOver({ [`${step.free}ToePads`]: 0.55, [`${bears[0]!}Sole`]: 0.45 })] }),
       ]),
       beat("low", step === undefined ? sinks : 0.14, { root: hipsAt(legs({ y: -dips, z: start - (step === undefined ? 0.8 * dips : 0.054) })), named: [chestAt(legs({ z: start + 0.11 - 0.3 * dips }))], sets: step === undefined ? "still" : null }),
       beat("takeoff", pushes),
