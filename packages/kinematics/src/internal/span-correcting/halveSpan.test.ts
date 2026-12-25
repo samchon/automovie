@@ -93,6 +93,14 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(between("acceleration", 0.75, 1, 1, 0), [0.75]);
     assert.deepEqual(between("acceleration", 1, 1, 1, 0), []);
   });
+
+  test("an interior miss chooses the split ahead of a boundary rate limit in the same time", (): void => {
+    const work: ISpanWork = spanOf([0, 1]);
+    const boundary: AutoMovieKinematicsBaseChecking.IViolation = rateOf("acceleration", 0, 0.25, 0, 0);
+    const interior: IAutoMovieResolvedViolation = { ...missOf(0, 1, 1), worst: 0.5 };
+    assert.deepEqual(halveSpan(work, [boundary, interior], IDS).work.between, [0.5]);
+    assert.deepEqual(halveSpan(work, [interior, boundary], IDS).work.between, [0.5]);
+  });
 });
 
 const IDS: readonly string[] = ["a", "b"];

@@ -31,7 +31,8 @@ const ROOM: number = 1 / 4;
  * next check, if that second has not taken it away.
  *
  * A miss at a solved second adds nothing, because the same solve would answer the same. Only a speed or
- * an acceleration that is too great there belongs to the cubic beside it, so that time is divided.
+ * an acceleration that is too great there belongs to the cubic beside it, so that time is divided when
+ * no miss inside that time already names a second.
  *
  * @param ids The bodies of the staging by their numbers.
  */
@@ -48,12 +49,22 @@ export function halveSpan(
       work.span.interval.end,
     ]),
   ];
-  const halved: IAutoMovieMotionInterval[] = [];
-  const seconds: number[] = [];
+  const chosen: Map<
+    number,
+    {
+      readonly gap: IAutoMovieMotionInterval;
+      readonly second: number;
+      readonly beside: boolean;
+    }
+  > = new Map();
   const ended: IAutoMovieStagingReportRound[] = [];
   for (const violation of violations) {
-    const gap: IAutoMovieMotionInterval | null =
-      gapAround(solved, violation.worst) ?? gapBeside(solved, violation);
+    const around: IAutoMovieMotionInterval | null = gapAround(
+      solved,
+      violation.worst,
+    );
+    const gap: IAutoMovieMotionInterval | null = around ??
+      gapBeside(solved, violation);
     if (gap === null || !isMended(work, violation, gap)) continue;
     const { start, end } = gap;
     const divided: number = work.halved.filter(
@@ -72,10 +83,19 @@ export function halveSpan(
       });
       continue;
     }
-    if (halved.some((one) => one.start === start)) continue;
-    halved.push(gap);
-    seconds.push(second);
+    const beside: boolean = around === null;
+    const existing = chosen.get(start);
+    if (existing !== undefined && (!existing.beside || beside)) continue;
+    chosen.set(start, { gap, second, beside });
   }
+  const halved: readonly IAutoMovieMotionInterval[] = Array.from(
+    chosen.values(),
+    ({ gap }) => gap,
+  );
+  const seconds: readonly number[] = Array.from(
+    chosen.values(),
+    ({ second }) => second,
+  );
   return {
     work: seconds.length === 0
       ? work
