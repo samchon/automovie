@@ -296,19 +296,20 @@ export function addLaws(
    * the movement. A swing starts with a stated jump, so only its end counts.
    */
   function noteJump(
-    work: IAdditionWork, { times, coefficients }: IAutoMovieStagedCurve, weight: number, least: number, movement: IAutoMovieMotionInterval, of: string,
+    work: IAdditionWork, { times, coefficients, repeats }: IAutoMovieStagedCurve, weight: number, least: number, movement: IAutoMovieMotionInterval, of: string,
   ): void {
     const last: number = times.length - 1;
     const begun: number = work.begin > movement.start && work.addition.law.type !== "decay"
       ? Math.abs(coefficients[0]!)
       : 0;
+    const finalRise: number = repeats === undefined ? 0 : (repeats.count - 1) * repeats.rise[0]!;
     const ended: number = work.end < movement.end
       ? Math.abs(
           AutoMovieGeometryCubicPieceOperations.cubicValue(
             coefficients,
             4 * (last - 1),
             times[last]! - times[last - 1]!,
-          ),
+          ) + finalRise,
         )
       : 0;
     const size: number = weight * Math.max(begun, ended);
@@ -338,7 +339,7 @@ export function addLaws(
 
   /** A curve of one number along a direction. */
   function spread(
-    { times, coefficients }: IAutoMovieStagedCurve,
+    { times, coefficients, repeats }: IAutoMovieStagedCurve,
     { x, y, z }: IAutoMovieVector3,
   ): IAutoMovieStagedCurve {
     const along: Float64Array = new Float64Array(3 * coefficients.length);
@@ -349,7 +350,24 @@ export function addLaws(
           axis) +
           power] = size * coefficients[4 * piece +
           power]!;
-    return { kind: "place", width: 3, times, coefficients: along };
+    return {
+      kind: "place",
+      width: 3,
+      times,
+      coefficients: along,
+      ...(repeats === undefined
+        ? {}
+        : {
+            repeats: {
+              count: repeats.count,
+              rise: Float64Array.of(
+                x * repeats.rise[0]!,
+                y * repeats.rise[0]!,
+                z * repeats.rise[0]!,
+              ),
+            },
+          }),
+    };
   }
 }
 

@@ -55,7 +55,7 @@ export function sweepRun(
     curY = grow(curY);
     nxtX = grow(nxtX);
     nxtY = grow(nxtY);
-    overBuf = new Float64Array(polyCap);
+    overBuf = grow(overBuf);
   };
   for (let cell: number = count - 1; cell >= 0; --cell) {
     const bounds: readonly ITimingRow[] = cellRows(
@@ -102,6 +102,7 @@ export function sweepRun(
       curY[3] = high;
     }
     for (let r: number = 0; r < bounds.length && polyLen > 0; ++r) {
+      ensurePoly(polyLen + 2);
       const { left, right } = bounds[r]!;
       let anyOver: boolean = false;
       for (let i: number = 0; i < polyLen; ++i) {
@@ -110,7 +111,6 @@ export function sweepRun(
         if (excess > 0) anyOver = true;
       }
       if (!anyOver) continue;
-      ensurePoly(polyLen + 2);
       let nextLen: number = 0;
       for (let at: number = 0; at < polyLen; ++at) {
         const after: number = at + 1 === polyLen ? 0 : at + 1;

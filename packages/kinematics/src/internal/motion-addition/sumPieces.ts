@@ -1,8 +1,10 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { constantPieces } from "./constantPieces";
 import { joinKnots } from "./joinKnots";
 import { scalarPieces } from "./scalarPieces";
+import { unrollPieces } from "./unrollPieces";
 
 /**
  * Add curves of one number up. Outside its own seconds a curve adds nothing.
@@ -10,9 +12,122 @@ import { scalarPieces } from "./scalarPieces";
  * Between two knots of the union every curve is one cubic, so the sum is exact. The numbers of
  * each power are added in rising order, so the order of the curves changes no bit.
  *
+ * Repeated curves that share an exact period and pass count with only constant offsets covering
+ * the same full span keep their `repeats` representation without unrolling; any other mix
+ * unrolls repeated curves first so no later cycle is ever dropped.
+ *
  * @param stated Seconds that keep every bit when another knot lies on them.
  */
 export function sumPieces(
+  curves: readonly IAutoMovieStagedCurve[],
+  stated: Iterable<number>,
+): IAutoMovieStagedCurve {
+  let hasRepeats: boolean = false;
+  for (let i: number = 0; i < curves.length; ++i) {
+    if (curves[i]!.repeats !== undefined) {
+      hasRepeats = true;
+      break;
+    }
+  }
+  if (!hasRepeats) return sumPlain(curves, stated);
+
+  const repeated: IAutoMovieStagedCurve[] = [];
+  const constants: IAutoMovieStagedCurve[] = [];
+  let canKeepRepeats: boolean = true;
+  for (let i: number = 0; i < curves.length; ++i) {
+    const curve: IAutoMovieStagedCurve = curves[i]!;
+    if (curve.repeats !== undefined) {
+      repeated.push(curve);
+    } else if (isConstantCurve(curve)) {
+      constants.push(curve);
+    } else {
+      canKeepRepeats = false;
+      break;
+    }
+  }
+
+  if (canKeepRepeats && repeated.length > 0) {
+    const ref: IAutoMovieStagedCurve = repeated[0]!;
+    const refStart: number = ref.times[0]!;
+    const refPeriodEnd: number = ref.times[ref.times.length - 1]!;
+    const refCount: number = ref.repeats!.count;
+    const refFullEnd: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+      ref.times,
+      ref.times.length - 1,
+      refCount - 1,
+    );
+    let compatible: boolean = true;
+    for (let i: number = 1; i < repeated.length; ++i) {
+      const other: IAutoMovieStagedCurve = repeated[i]!;
+      if (
+        other.times[0] !== refStart ||
+        other.times[other.times.length - 1] !== refPeriodEnd ||
+        other.repeats!.count !== refCount
+      ) {
+        compatible = false;
+        break;
+      }
+    }
+    if (compatible) {
+      for (let i: number = 0; i < constants.length; ++i) {
+        const c: IAutoMovieStagedCurve = constants[i]!;
+        if (c.times[0] !== refStart || c.times[1] !== refFullEnd) {
+          compatible = false;
+          break;
+        }
+      }
+    }
+    if (compatible) {
+      const nonZeroConstants: IAutoMovieStagedCurve[] = [];
+      for (let i: number = 0; i < constants.length; ++i) {
+        const value: number = constants[i]!.coefficients[0]!;
+        if (value !== 0)
+          nonZeroConstants.push(constantPieces(value, refStart, refPeriodEnd));
+      }
+      if (repeated.length === 1 && nonZeroConstants.length === 0) return ref;
+      const periodCurves: IAutoMovieStagedCurve[] = [];
+      for (let i: number = 0; i < repeated.length; ++i) {
+        const r: IAutoMovieStagedCurve = repeated[i]!;
+        periodCurves.push({
+          kind: r.kind,
+          width: r.width,
+          times: r.times,
+          coefficients: r.coefficients,
+        });
+      }
+      for (let i: number = 0; i < nonZeroConstants.length; ++i)
+        periodCurves.push(nonZeroConstants[i]!);
+      const periodSum: IAutoMovieStagedCurve = sumPlain(periodCurves, stated);
+      const rises: Float64Array = new Float64Array(repeated.length);
+      for (let i: number = 0; i < repeated.length; ++i)
+        rises[i] = repeated[i]!.repeats!.rise[0]!;
+      return {
+        ...periodSum,
+        repeats: {
+          count: refCount,
+          rise: Float64Array.of(sumRising(rises, repeated.length)),
+        },
+      };
+    }
+  }
+
+  const expanded: IAutoMovieStagedCurve[] = new Array(curves.length);
+  for (let i: number = 0; i < curves.length; ++i)
+    expanded[i] = unrollPieces(curves[i]!);
+  return sumPlain(expanded, stated);
+}
+
+function isConstantCurve(curve: IAutoMovieStagedCurve): boolean {
+  return (
+    curve.repeats === undefined &&
+    curve.times.length === 2 &&
+    curve.coefficients[1] === 0 &&
+    curve.coefficients[2] === 0 &&
+    curve.coefficients[3] === 0
+  );
+}
+
+function sumPlain(
   curves: readonly IAutoMovieStagedCurve[],
   stated: Iterable<number>,
 ): IAutoMovieStagedCurve {
@@ -64,8 +179,8 @@ export function sumPieces(
 /** Add the first `count` numbers of `buf` in rising order so curve order changes no bit. */
 function sumRising(buf: Float64Array, count: number): number {
   if (count === 0) return 0;
-  if (count === 1) return buf[0]!;
-  if (count === 2) return buf[0]! + buf[1]!;
+  if (count === 1) return 0 + buf[0]!;
+  if (count === 2) return 0 + buf[0]! + buf[1]!;
   if (count === 3) {
     let a: number = buf[0]!;
     let b: number = buf[1]!;
@@ -85,7 +200,7 @@ function sumRising(buf: Float64Array, count: number): number {
       a = b;
       b = t;
     }
-    return a + b + c;
+    return 0 + a + b + c;
   }
   if (count <= 16) {
     for (let i: number = 1; i < count; ++i) {

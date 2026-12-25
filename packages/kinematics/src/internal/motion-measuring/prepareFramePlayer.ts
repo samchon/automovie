@@ -102,9 +102,6 @@ export function prepareFramePlayer(
     return { present, based, delayed, held };
   };
   const defaultTable: IPreparedAsked = buildAskedTable(frames);
-  const askedTables: Map<readonly IAutoMovieResolvedFrame[], IPreparedAsked> = new Map([
-    [frames, defaultTable],
-  ]);
   // Reusable 1-element scratch buffer; only used after recursive `place` calls complete.
   const shareBuf: Float64Array = new Float64Array(1);
   // Precompute/memoize constant `held` frames so repeated reads never re-evaluate them.
@@ -113,12 +110,8 @@ export function prepareFramePlayer(
     AutoMovieKinematicsFrameReading.IKept | IMeasureOpen
   > = new Map();
   const place: IFramePlayer["place"] = (asked, second, side) => {
-    let table: IPreparedAsked | undefined = asked === frames ? defaultTable : askedTables.get(asked);
-    if (table === undefined) {
-      table = buildAskedTable(asked);
-      askedTables.set(asked, table);
-    }
-    const { present, based, delayed, held } = table;
+    const { present, based, delayed, held } =
+      asked === frames ? defaultTable : buildAskedTable(asked);
     for (let i: number = 0; i < present.length; ++i) {
       const absent: IMeasureOpen | null = missingBody(
         context.motion.bodies[present[i]!]!,

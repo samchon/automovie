@@ -7,6 +7,7 @@ import type {
 import { constantPieces } from "./constantPieces";
 import { scalarPieces } from "./scalarPieces";
 import { spanPieces } from "./spanPieces";
+import { unrollPieces } from "./unrollPieces";
 
 /**
  * One coordinate of a movement as one curve over all seconds of its body. Between two parts of
@@ -25,9 +26,11 @@ export function readTrack(
       return curve ? spanPieces(curve, start, end) : constantPieces(still[coordinate]!, start, end);
     });
   if (parts.length < 2) return parts[0] ?? null;
-  const times: number[] = [parts[0]!.times[0]!];
+  const first: IAutoMovieStagedCurve = unrollPieces(parts[0]!);
+  const times: number[] = [first.times[0]!];
   const coefficients: number[] = [];
-  for (const one of parts) {
+  for (let i: number = 0; i < parts.length; ++i) {
+    const one: IAutoMovieStagedCurve = i === 0 ? first : unrollPieces(parts[i]!);
     const before: number = times[times.length - 1]!;
     if (one.times[0]! > before) {
       const last: number = coefficients.length - 4;

@@ -42,6 +42,7 @@ export function serveRank(
       enterRow(state, row, 0);
     }
   }
+  let seeded: boolean = false;
   if (seed !== null && seed.length > 0) {
     for (let i: number = 0; i < seed.length; ++i) {
       const local: number = seed[i]!;
@@ -67,10 +68,12 @@ export function serveRank(
         state.active.pop();
         state.multipliers.pop();
         status[row] = 0;
+      } else {
+        seeded = true;
       }
     }
   }
-  if (leastDistance(state, end) !== "met") return "rounds";
+  if (leastDistance(state, end, seeded) !== "met") return "rounds";
 
   const move = (by: Float64Array, sign: number): void => {
     for (let row: number = 0; row < end; ++row) {

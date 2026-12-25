@@ -16,6 +16,7 @@ import { releaseRow } from "./releaseRow";
 export function leastDistance(
   state: IRankedState,
   end: number,
+  seeded: boolean = false,
 ): "met" | "none" | "rounds" {
   const {
     rows,
@@ -75,7 +76,7 @@ export function leastDistance(
     for (let column: number = settled; column < size; ++column)
       distance += vector[column]! * vector[column]!;
 
-    let worst: number = -RANKED_LIMITS.violation;
+    let worst: number = seeded ? -RANKED_LIMITS.sign : -RANKED_LIMITS.violation;
     let entering: number = -1;
     let edge: number = 0;
     for (let row: number = 0; row < end; ++row) {

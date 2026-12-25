@@ -8,6 +8,7 @@ import { cubicLevels } from "../least-work/cubicLevels";
 import { NEAREST } from "./NEAREST";
 import { scalarPieces } from "./scalarPieces";
 import { spanPieces } from "./spanPieces";
+import { unrollPieces } from "./unrollPieces";
 
 /**
  * Read a table over a measured curve: linear between its rows and constant beyond them.
@@ -24,7 +25,7 @@ export function followMeasure(
   end: number,
 ): IAutoMovieStagedCurve {
   const { cubicValue, restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
-  const { times, coefficients } = spanPieces(values, begin, end);
+  const { times, coefficients } = unrollPieces(spanPieces(values, begin, end));
   const knots: number[] = [begin];
   const cubics: number[] = [];
   const cubic: Float64Array = new Float64Array(4);

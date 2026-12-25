@@ -148,17 +148,36 @@ export function samplePlaced(
         if (dist === null) {
           safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
         } else {
-          const clearance: number = dist - asked[p]!.gap;
-          if (clearance <= 0) {
-            safeDt = Math.min(safeDt, step);
-          } else {
+          const limit: number = asked[p]!.gap;
+          const slack: number = pairs[p]!.law.slack;
+          const clearance: number = dist - limit;
+          if (clearance > 0) {
             const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
             if (speedSum > 0) {
               if (!(speedSum < Infinity)) {
                 safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
               } else {
-                const dt: number = Math.max(step, clearance / speedSum);
-                if (dt < safeDt) safeDt = dt;
+                // Certified conservative step proving dist(tau) >= limit - slack on [t, t + dt] without a floor above the certified bound.
+                const certified: number = slack > 0
+                  ? (clearance + slack) / speedSum
+                  : Math.max(1e-6, clearance / speedSum);
+                if (certified < safeDt) safeDt = certified;
+              }
+            }
+          } else if (dist < limit - slack) {
+            safeDt = Math.min(safeDt, step);
+          } else {
+            const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
+            if (speedSum > 0) {
+              if (!(speedSum < Infinity)) {
+                safeDt = Math.min(safeDt, step);
+              } else {
+                const margin: number = dist - (limit - slack);
+                const certified: number = Math.max(
+                  margin / speedSum,
+                  slack > 0 ? slack / (4 * speedSum) : 1e-6,
+                );
+                safeDt = Math.min(safeDt, step, certified);
               }
             }
           }

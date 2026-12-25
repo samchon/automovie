@@ -1,0 +1,89 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { drawRig } from "../test/drawRig";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
+import { layAdditions } from "../test/layAdditions";
+import { constantPieces } from "./constantPieces";
+import { sumPieces } from "./sumPieces";
+import { writeWave } from "./writeWave";
+
+describe("sumPieces with repeated curves", (): void => {
+  const readAt = (curve: IAutoMovieStagedCurve, second: number): number => {
+    const out: Float64Array = new Float64Array(1);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", out);
+    return out[0]!;
+  };
+
+  test("preserves repeats and later cycles for a zero-delay un-ramped wave on a zero or constant track", (): void => {
+    const period: number = 0.05;
+    const end: number = 10;
+    const amplitude: number = 10;
+    const periods: IAutoMovieStagedCurve = constantPieces(period, 0, end);
+    const wave = writeWave([{ amplitude, phase: 0 }], periods, 1e-4);
+    assert.ok(typeof wave === "object" && "times" in wave);
+    assert.ok(wave.repeats !== undefined && wave.repeats.count === 200);
+
+    const onZero: IAutoMovieStagedCurve = sumPieces([constantPieces(0, 0, end), wave], [0, end]);
+    assert.ok(onZero.repeats !== undefined && onZero.repeats.count === 200);
+    const onOffset: IAutoMovieStagedCurve = sumPieces([constantPieces(3.5, 0, end), wave], [0, end]);
+    assert.ok(onOffset.repeats !== undefined && onOffset.repeats.count === 200);
+
+    for (const second of [0.0125, 0.0625, 5.0125, 9.9625, 9.9875]) {
+      const expected: number = amplitude * Math.sin((2 * Math.PI * (second % period)) / period);
+      assert.ok(Math.abs(readAt(onZero, second) - expected) <= 2e-4, `zero track at ${second} s`);
+      assert.ok(Math.abs(readAt(onOffset, second) - (3.5 + expected)) <= 2e-4, `offset track at ${second} s`);
+    }
+  });
+
+  test("unrolls repeated waves when added to a wider span or non-constant track", (): void => {
+    const period: number = 0.05;
+    const subEnd: number = 10;
+    const fullEnd: number = 12;
+    const wave = writeWave([{ amplitude: 4, phase: 0 }], constantPieces(period, 0, subEnd), 1e-4);
+    assert.ok(typeof wave === "object" && "times" in wave && wave.repeats !== undefined);
+
+    const wider: IAutoMovieStagedCurve = sumPieces([constantPieces(0, 0, fullEnd), wave], [0, subEnd, fullEnd]);
+    assert.equal(wider.repeats, undefined);
+    for (const second of [0.0125, 4.9625, 9.9625]) {
+      const expected: number = 4 * Math.sin((2 * Math.PI * (second % period)) / period);
+      assert.ok(Math.abs(readAt(wider, second) - expected) <= 2e-4, `wider at ${second} s`);
+    }
+    assert.equal(readAt(wider, 11), 0);
+  });
+
+  test("addLaws preserves all cycles for a long zero-delay un-ramped wave on coordinate and frame targets", (): void => {
+    const period: number = 0.02;
+    const end: number = 20;
+    const amplitude: number = 5;
+    const { answer, curveOf } = layAdditions({
+      rig: drawRig([-1, 0]),
+      end,
+      additions: [
+        {
+          type: "addition",
+          id: "hum",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          ramp: 0,
+          law: { type: "wave", period, sines: [{ amplitude, phase: 0 }] },
+          on: [
+            { type: "coordinate", coordinate: { body: "drawn", of: "j1", axis: "turn" }, factor: 1, delay: 0 },
+            { type: "frame", frame: { type: "world" }, in: { type: "world" }, move: { x: 0, y: 0.01, z: 0 } },
+          ],
+        },
+      ],
+    });
+    assert.equal(answer.success, true);
+    const coordCurve: IAutoMovieStagedCurve = curveOf(0);
+    assert.ok(coordCurve.repeats !== undefined && coordCurve.repeats.count === 1000);
+    const frameMove: IAutoMovieStagedCurve = answer.value!.frames[0]!.move;
+    assert.ok(frameMove.repeats !== undefined && frameMove.repeats.count === 1000);
+    for (const second of [0.005, 10.005, 19.985]) {
+      const expected: number = amplitude * Math.sin((2 * Math.PI * (second % period)) / period);
+      assert.ok(Math.abs(evaluateStagedCurve(coordCurve, second)[0]! - expected) <= 2e-3, `coord at ${second} s`);
+      assert.ok(Math.abs(evaluateStagedCurve(frameMove, second)[1]! - 0.01 * expected) <= 2e-4, `frame at ${second} s`);
+    }
+  });
+});

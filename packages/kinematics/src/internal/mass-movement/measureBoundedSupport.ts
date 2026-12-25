@@ -36,10 +36,7 @@ export function measureBoundedSupport(
   const reach = (x: number, z: number): ReturnType<typeof search> => {
     for (let i: number = 0; i < searched.length; ++i) {
       const prior = searched[i]!;
-      if (
-        Math.abs(prior.x - x) <= DIRECTION_SAME &&
-        Math.abs(prior.z - z) <= DIRECTION_SAME
-      )
+      if (Object.is(prior.x, x) && Object.is(prior.z, z))
         return prior.found;
     }
     const found = search(x, z);
@@ -105,9 +102,6 @@ const OPEN: number = 1e3;
 
 /** Part of a distance by which the program may round it. */
 const ROUNDING: number = 1e-6;
-
-/** Direction component difference below which two unit search normals are identical. */
-const DIRECTION_SAME: number = 1e-12;
 
 /** Maximum cutting-plane refinement rounds before reporting a stalled search. */
 const MAX_ROUNDS: number = 64;

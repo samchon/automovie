@@ -64,8 +64,8 @@ export function writeWave(
       Math.ceil((seconds * first) / least.least),
     );
     if (writtenPieces + 1 + count > MOST_PIECES) return writtenPieces + 1 + count;
-    // Repeat whenever the wave is periodic over an integer number of whole cycles.
-    if (periods.times.length === 2 && first === 0) {
+    // Repeat periodic constant-period waves once their unrolled count is large enough to benefit from compression.
+    if (periods.times.length === 2 && first === 0 && count >= COMPRESS_PIECES) {
       const period: number = periods.coefficients[0]!;
       const wholeCycles: number = Math.round(seconds / period);
       if (wholeCycles >= 2 && wholeCycles * period === seconds) {
@@ -216,6 +216,9 @@ export function writeWave(
       four;
   }
 }
+
+/** Minimum unrolled piece count before compressing a constant-period wave via `repeats`. */
+const COMPRESS_PIECES: number = 1024;
 
 /** A period that is no longer above 0. */
 interface IStopped {

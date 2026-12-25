@@ -50,20 +50,20 @@ export function loadRanks(
       let square: number = 0;
       let firstNz: number = size;
       let lastNz: number = -1;
-      if (share !== 0) {
-        for (let column: number = 0; column < size; ++column) {
-          const raw: number = matrix[offset + column]!;
-          if (raw === 0) continue;
+      for (let column: number = 0; column < size; ++column) {
+        const raw: number = matrix[offset + column]!;
+        if (raw === 0) continue;
+        if (firstNz === size) firstNz = column;
+        lastNz = column;
+        if (share !== 0) {
           const scaled: number = share * raw * invSqrtWeights[column]!;
           entries[column] = scaled;
           square += scaled * scaled;
-          if (firstNz === size) firstNz = column;
-          lastNz = column;
         }
       }
       rows[globalRow] = entries;
-      rowFirst[globalRow] = firstNz;
-      rowLast[globalRow] = lastNz;
+      rowFirst[globalRow] = share === 0 ? size : firstNz;
+      rowLast[globalRow] = share === 0 ? -1 : lastNz;
       origFirst[globalRow] = firstNz;
       origLast[globalRow] = lastNz;
       given[globalRow] = square;

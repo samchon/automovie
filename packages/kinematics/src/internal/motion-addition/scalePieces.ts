@@ -5,12 +5,19 @@ export function scalePieces(
   curve: IAutoMovieStagedCurve,
   factor: number,
 ): IAutoMovieStagedCurve {
-  return factor === 1
-    ? curve
-    : {
-        ...curve,
-        coefficients: curve.coefficients.map(
-          (one: number): number => factor * one,
-        ),
-      };
+  if (factor === 1) return curve;
+  return {
+    ...curve,
+    coefficients: curve.coefficients.map(
+      (one: number): number => factor * one,
+    ),
+    ...(curve.repeats === undefined
+      ? {}
+      : {
+          repeats: {
+            count: curve.repeats.count,
+            rise: curve.repeats.rise.map((one: number): number => factor * one),
+          },
+        }),
+  };
 }
