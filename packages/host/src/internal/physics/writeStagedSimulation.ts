@@ -109,6 +109,7 @@ async function publishSimulationFiles(
   let keepStaging: boolean = false;
   let primary: unknown;
   let hasPrimary: boolean = false;
+  const cleanupErrors: unknown[] = [];
   try {
     ticket = await reserveRenderOutput(staging, reservation, output);
     await writeFile(candidateArchive, archiveBytes);
@@ -141,9 +142,7 @@ async function publishSimulationFiles(
   } catch (error) {
     primary = error;
     hasPrimary = true;
-    throw error;
   } finally {
-    const cleanupErrors: unknown[] = [];
     if (!keepStaging) {
       try {
         await rm(staging, { recursive: true, force: true });
@@ -158,22 +157,24 @@ async function publishSimulationFiles(
         cleanupErrors.push(error);
       }
     }
+  }
+  if (hasPrimary) {
     if (cleanupErrors.length > 0) {
-      if (hasPrimary) {
-        throw new AggregateError(
-          [primary, ...cleanupErrors],
-          "Publishing simulation files and cleanup failed.",
-          { cause: primary },
-        );
-      }
-      if (cleanupErrors.length === 1) throw cleanupErrors[0];
       throw new AggregateError(
-        cleanupErrors,
-        "Cleaning up staged simulation files failed.",
-        { cause: cleanupErrors[0] },
+        [primary, ...cleanupErrors],
+        "Publishing simulation files and cleanup failed.",
+        { cause: primary },
       );
     }
+    throw primary;
   }
+  if (cleanupErrors.length === 1) throw cleanupErrors[0];
+  if (cleanupErrors.length > 1)
+    throw new AggregateError(
+      cleanupErrors,
+      "Cleaning up staged simulation files failed.",
+      { cause: cleanupErrors[0] },
+    );
 }
 
 /** What each stored block of a loose part says of itself. */

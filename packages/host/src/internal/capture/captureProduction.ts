@@ -188,8 +188,22 @@ export async function captureProduction(
         ...(observe === undefined ? {} : { observe }),
       });
     let seal: IWorldRootSeal | null = null;
+    let drawnResult: typeof result | undefined;
+    let drawnRecord: IAutoMovieCaptureCompleteRecord | undefined;
+    let earlyFailure:
+      | IAutoMovieResult<
+          AutoMovieHostCapture.IOutput,
+          | IAutoMovieCaptureAdmissionError
+          | IAutoMovieConstraintError
+          | IAutoMovieInspectionViewError
+          | IAutoMovieVideoEncodingError,
+          AutoMovieHostCapture.IOutput | null
+        >
+      | undefined;
     let primary: unknown;
     let hasPrimary: boolean = false;
+    let closeError: unknown;
+    let hasCloseError: boolean = false;
     try {
       seal =
         options.worldRoot === null
@@ -213,7 +227,7 @@ export async function captureProduction(
         sdkIdentity,
       });
       digested?.();
-      result = await host.capture({
+      drawnResult = await host.capture({
         request,
         resume: {
           source,
@@ -236,26 +250,33 @@ export async function captureProduction(
           ? {}
           : { section: { worldRoot: seal.section.worldRoot } }),
       });
-      if (!result.success && result.value === null)
-        return { ...result, value: null };
-      record = result.value!;
+      if (!drawnResult.success && drawnResult.value === null)
+        earlyFailure = { ...drawnResult, value: null };
+      else drawnRecord = drawnResult.value!;
     } catch (error) {
       primary = error;
       hasPrimary = true;
-      throw error;
     } finally {
       try {
         await host.close();
-      } catch (closeError) {
-        if (hasPrimary)
-          throw new AggregateError(
-            [primary, closeError],
-            "Capture and host cleanup failed.",
-            { cause: primary },
-          );
-        throw closeError;
+      } catch (error) {
+        closeError = error;
+        hasCloseError = true;
       }
     }
+    if (hasPrimary) {
+      if (hasCloseError)
+        throw new AggregateError(
+          [primary, closeError],
+          "Capture and host cleanup failed.",
+          { cause: primary },
+        );
+      throw primary;
+    }
+    if (hasCloseError) throw closeError;
+    if (earlyFailure !== undefined) return earlyFailure;
+    result = drawnResult!;
+    record = drawnRecord!;
 
     folder = resolveCaptureFolder(root, options.out, record.subject.name);
     if (seal !== null) {

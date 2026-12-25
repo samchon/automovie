@@ -45,8 +45,10 @@ export async function recordReviewPlayback(
   await fs.mkdir(props.out, { recursive: true });
   const staging: string = await fs.mkdtemp(path.join(props.out, ".playback-"));
   let browser: IRecordingBrowser | undefined;
+  let recorded: AutoMovieHostReview.IPlaybackRecord | undefined;
   let primary: unknown;
   let hasPrimary: boolean = false;
+  const cleanupErrors: unknown[] = [];
   try {
     browser = await chromium.launch({
       headless: true,
@@ -142,7 +144,7 @@ export async function recordReviewPlayback(
     } catch (renameError) {
       if (readErrorCode(renameError) !== "ENOENT") throw renameError;
     }
-    return {
+    recorded = {
       version: 2,
       video,
       ...film,
@@ -153,9 +155,7 @@ export async function recordReviewPlayback(
   } catch (error) {
     primary = error;
     hasPrimary = true;
-    throw error;
   } finally {
-    const cleanupErrors: unknown[] = [];
     if (browser !== undefined) {
       try {
         await browser.close();
@@ -168,21 +168,24 @@ export async function recordReviewPlayback(
     } catch (rmError) {
       cleanupErrors.push(rmError);
     }
-    if (cleanupErrors.length > 0) {
-      if (hasPrimary)
-        throw new AggregateError(
-          [primary, ...cleanupErrors],
-          "Playback recording and cleanup failed.",
-          { cause: primary },
-        );
-      if (cleanupErrors.length === 1) throw cleanupErrors[0];
-      throw new AggregateError(
-        cleanupErrors,
-        "Playback cleanup failed.",
-        { cause: cleanupErrors[0] },
-      );
-    }
   }
+  if (hasPrimary) {
+    if (cleanupErrors.length > 0)
+      throw new AggregateError(
+        [primary, ...cleanupErrors],
+        "Playback recording and cleanup failed.",
+        { cause: primary },
+      );
+    throw primary;
+  }
+  if (cleanupErrors.length === 1) throw cleanupErrors[0];
+  if (cleanupErrors.length > 1)
+    throw new AggregateError(
+      cleanupErrors,
+      "Playback cleanup failed.",
+      { cause: cleanupErrors[0] },
+    );
+  return recorded!;
 }
 
 /** Await a typed page call within a silence budget. */

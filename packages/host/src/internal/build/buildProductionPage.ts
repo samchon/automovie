@@ -33,6 +33,7 @@ export async function buildProductionPage(
   let keepStaging: boolean = false;
   let primary: unknown;
   let hasPrimary: boolean = false;
+  const cleanupErrors: unknown[] = [];
   try {
     ticket = await reserveRenderOutput(staging, reservation, destination);
     try {
@@ -86,9 +87,7 @@ export async function buildProductionPage(
   } catch (error) {
     primary = error;
     hasPrimary = true;
-    throw error;
   } finally {
-    const cleanupErrors: unknown[] = [];
     if (!keepStaging) {
       try {
         await fs.rm(staging, { recursive: true, force: true });
@@ -103,21 +102,23 @@ export async function buildProductionPage(
         cleanupErrors.push(error);
       }
     }
-    if (cleanupErrors.length > 0) {
-      if (hasPrimary)
-        throw new AggregateError(
-          [primary, ...cleanupErrors],
-          "Production build and cleanup failed.",
-          { cause: primary },
-        );
-      if (cleanupErrors.length === 1) throw cleanupErrors[0];
-      throw new AggregateError(
-        cleanupErrors,
-        "Production build cleanup failed.",
-        { cause: cleanupErrors[0] },
-      );
-    }
   }
+  if (hasPrimary) {
+    if (cleanupErrors.length > 0)
+      throw new AggregateError(
+        [primary, ...cleanupErrors],
+        "Production build and cleanup failed.",
+        { cause: primary },
+      );
+    throw primary;
+  }
+  if (cleanupErrors.length === 1) throw cleanupErrors[0];
+  if (cleanupErrors.length > 1)
+    throw new AggregateError(
+      cleanupErrors,
+      "Production build cleanup failed.",
+      { cause: cleanupErrors[0] },
+    );
 }
 
 /** Read the configured Vite build output folder, defaulting to `"dist"`. */

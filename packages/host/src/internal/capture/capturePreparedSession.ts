@@ -44,8 +44,19 @@ export async function capturePreparedSession(
     | IAutoMovieConstraintError
     | IAutoMovieInspectionViewError
   )[] = [];
+  let outcome:
+    | IAutoMovieResult<
+        IAutoMovieCaptureCompleteRecord,
+        | IAutoMovieCaptureAdmissionError
+        | IAutoMovieConstraintError
+        | IAutoMovieInspectionViewError,
+        IAutoMovieCaptureCompleteRecord | null
+      >
+    | undefined;
   let primary: unknown;
   let hasPrimary: boolean = false;
+  let closeError: unknown;
+  let hasCloseError: boolean = false;
   try {
     const root: string = resolveCaptureFolder(
       host.root,
@@ -74,52 +85,59 @@ export async function capturePreparedSession(
       cuts: [],
     });
     warnings.push(...(planned.warnings ?? []));
-    if (!planned.success)
-      return { ...planned, ...(warnings.length === 0 ? {} : { warnings }) };
-    const plan: IAutoMovieCapturePlan = planned.value;
-    const folder: AutoMovieRenderCaptureFolder =
-      await render.AutoMovieRenderCaptureFolder.open({
-        storage: props.storage ?? fs,
-        root,
-        round: props.request.round,
-        compare: props.request.compare,
-        ...(props.resume?.reuse === true ? { resume: true } : {}),
+    if (!planned.success) {
+      outcome = { ...planned, ...(warnings.length === 0 ? {} : { warnings }) };
+    } else {
+      const plan: IAutoMovieCapturePlan = planned.value;
+      const folder: AutoMovieRenderCaptureFolder =
+        await render.AutoMovieRenderCaptureFolder.open({
+          storage: props.storage ?? fs,
+          root,
+          round: props.request.round,
+          compare: props.request.compare,
+          ...(props.resume?.reuse === true ? { resume: true } : {}),
+        });
+      const completed: (() => void) | undefined = beginCaptureStage(
+        host.observe,
+        "capture-run",
+      );
+      const captured: IAutoMovieResult<
+        IAutoMovieCaptureCompleteRecord,
+        IAutoMovieCaptureAdmissionError
+      > = await render.AutoMovieRenderCapture.run({
+        plan,
+        draw: (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> =>
+          session.drawing(cell, plan),
+        folder,
+        revision: readProductionRevision(host.root),
+        match: "cell",
+        ...(props.section === undefined ? {} : { section: props.section }),
+        ...(props.resume === undefined ? {} : { resume: props.resume }),
       });
-    const completed: (() => void) | undefined = beginCaptureStage(
-      host.observe,
-      "capture-run",
-    );
-    const captured: IAutoMovieResult<
-      IAutoMovieCaptureCompleteRecord,
-      IAutoMovieCaptureAdmissionError
-    > = await render.AutoMovieRenderCapture.run({
-      plan,
-      draw: (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> =>
-        session.drawing(cell, plan),
-      folder,
-      revision: readProductionRevision(host.root),
-      match: "cell",
-      ...(props.section === undefined ? {} : { section: props.section }),
-      ...(props.resume === undefined ? {} : { resume: props.resume }),
-    });
-    completed?.();
-    warnings.push(...(captured.warnings ?? []));
-    return { ...captured, ...(warnings.length === 0 ? {} : { warnings }) };
+      completed?.();
+      warnings.push(...(captured.warnings ?? []));
+      outcome = { ...captured, ...(warnings.length === 0 ? {} : { warnings }) };
+    }
   } catch (error) {
     primary = error;
     hasPrimary = true;
-    throw error;
   } finally {
     try {
       await session.close();
-    } catch (closeError) {
-      if (hasPrimary)
-        throw new AggregateError(
-          [primary, closeError],
-          "Capture session and cleanup failed.",
-          { cause: primary },
-        );
-      throw closeError;
+    } catch (error) {
+      closeError = error;
+      hasCloseError = true;
     }
   }
+  if (hasPrimary) {
+    if (hasCloseError)
+      throw new AggregateError(
+        [primary, closeError],
+        "Capture session and cleanup failed.",
+        { cause: primary },
+      );
+    throw primary;
+  }
+  if (hasCloseError) throw closeError;
+  return outcome!;
 }

@@ -81,8 +81,10 @@ export async function applyCandidate(
     `.${path.basename(file)}.lock`,
   );
   let ticket: string | undefined;
+  let receipt: AutoMovieHostCandidate.IChangeReceipt | undefined;
   let primary: unknown;
   let hasPrimary: boolean = false;
+  const cleanupErrors: unknown[] = [];
   try {
     ticket = await reserveRenderOutput(staging, reservation, file);
     const record: IAutoMovieHostCandidateRecord = updateCandidateRecord(
@@ -93,16 +95,14 @@ export async function applyCandidate(
     const pending: string = path.join(staging, path.basename(file));
     await writeFile(pending, `${JSON.stringify(record, null, 2)}\n`, "utf8");
     await rename(pending, file);
-    return {
+    receipt = {
       record: path.relative(root, file).split(path.sep).join("/"),
       outcome: readCandidateOutcome(record),
     };
   } catch (error) {
     primary = error;
     hasPrimary = true;
-    throw error;
   } finally {
-    const cleanupErrors: unknown[] = [];
     try {
       await rm(staging, { recursive: true, force: true });
     } catch (error) {
@@ -115,21 +115,24 @@ export async function applyCandidate(
         cleanupErrors.push(error);
       }
     }
-    if (cleanupErrors.length > 0) {
-      if (hasPrimary)
-        throw new AggregateError(
-          [primary, ...cleanupErrors],
-          "Candidate update and cleanup failed.",
-          { cause: primary },
-        );
-      if (cleanupErrors.length === 1) throw cleanupErrors[0];
-      throw new AggregateError(
-        cleanupErrors,
-        "Candidate cleanup failed.",
-        { cause: cleanupErrors[0] },
-      );
-    }
   }
+  if (hasPrimary) {
+    if (cleanupErrors.length > 0)
+      throw new AggregateError(
+        [primary, ...cleanupErrors],
+        "Candidate update and cleanup failed.",
+        { cause: primary },
+      );
+    throw primary;
+  }
+  if (cleanupErrors.length === 1) throw cleanupErrors[0];
+  if (cleanupErrors.length > 1)
+    throw new AggregateError(
+      cleanupErrors,
+      "Candidate cleanup failed.",
+      { cause: cleanupErrors[0] },
+    );
+  return receipt!;
 }
 
 /** A missing file is the state before intake. */
