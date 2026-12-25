@@ -48,8 +48,9 @@ export function nextDecision(props: {
   readonly motion: () => IAutoMovieStagedMotion | null;
   readonly leg: Pick<AutoMovieKinematicsStepPlaying.ILeg, "second" | "passed" | "locks" | "ties">;
   readonly finished: Float64Array;
+  readonly horizon?: number;
 }): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.IDecision | null, AutoMovieKinematicsStepPlaying.IDecision | null> {
-  const { staging, timed, cut, leg, finished } = props;
+  const { staging, timed, cut, leg, finished, horizon = Infinity } = props;
   const { seconds } = timed.schedule;
   let written: IAutoMovieStagedMotion | null | undefined;
   const motion = (): IAutoMovieStagedMotion | null => (written === undefined
@@ -58,6 +59,16 @@ export function nextDecision(props: {
   const tolerance: number = staging.staging.tolerance.time;
   const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(staging);
   const planned: readonly IComing[] = listPlanned();
+  const plannedSecond: number = Math.min(
+    horizon,
+    ...planned.map((one) => one.second),
+  );
+  // Cap dynamic scanning to the earliest known planned decision plus time tolerance
+  // (preserving event-to-planned snapping within `tolerance` at the boundary).
+  const limit: number = plannedSecond < Infinity ? plannedSecond + tolerance : Infinity;
+  const boundedFinished: Float64Array = limit < Infinity
+    ? Float64Array.from(finished, (value) => Math.min(value, limit))
+    : finished;
   const judged: readonly IJudged[] = staging.statements.flatMap(judge);
   const events: readonly IComing[] = judged.flatMap(
     ({ event: { from }, judgement: { first } }): readonly IComing[] =>
@@ -69,14 +80,14 @@ export function nextDecision(props: {
     timed,
     motion,
     leg,
-    finished,
+    finished: boundedFinished,
   });
   const tied: ReturnType<typeof nextTies> = nextTies({
     staging,
     timed,
     motion,
     leg,
-    finished,
+    finished: boundedFinished,
   });
   const second: number = Math.min(
     ...planned.map((one) => one.second),
@@ -163,7 +174,7 @@ export function nextDecision(props: {
     );
     const end: number = Math.min(
       seconds[1]!,
-      ...AutoMovieKinematicsStagingNaming.bodiesOfStatement(staging.statements, event).map((body) => finished[body]!),
+      ...AutoMovieKinematicsStagingNaming.bodiesOfStatement(staging.statements, event).map((body) => boundedFinished[body]!),
     );
     // The second of what it waits for is no number while that has not come, and then this is false too.
     if (!(start <= end)) return [];

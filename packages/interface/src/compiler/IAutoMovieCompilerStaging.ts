@@ -3,10 +3,13 @@ import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieSkinTrack } from "../model/IAutoMovieSkinTrack";
 import type { IAutoMovieMotionInterval } from "../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieStaging } from "../staging/IAutoMovieStaging";
+import type { IAutoMovieStagingDemand } from "../staging/IAutoMovieStagingDemand";
 import type { IAutoMovieStagedLoad } from "../staging/compiled/IAutoMovieStagedLoad";
+import type { IAutoMovieStagedMotion } from "../staging/compiled/IAutoMovieStagedMotion";
 import type { IAutoMovieStagingContinuation } from "../staging/compiled/IAutoMovieStagingContinuation";
 import type { AutoMovieStagingFindingKind } from "../staging/report/AutoMovieStagingFindingKind";
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
+import type { IAutoMovieStagingReport } from "../staging/report/IAutoMovieStagingReport";
 import type { AutoMovieCompilerSide } from "./AutoMovieCompilerSide";
 import type { IAutoMovieCompilerModel } from "./IAutoMovieCompilerModel";
 import type { IAutoMovieCompilerSelection } from "./IAutoMovieCompilerSelection";
@@ -37,6 +40,45 @@ export interface IAutoMovieCompilerStaging {
     IAutoMovieStagingCompilation,
     IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
     IAutoMovieStagingCompilation | null
+  >;
+
+  /**
+   * Compile only the playable motion of a staging, without building the staging report.
+   *
+   * Skips report verification and pre-correction motion synthesis when only motion curves
+   * are needed. A subsequent `report()` or `compile()` call reuses the cached motion
+   * without re-solving the staging.
+   */
+  motion(
+    request: IAutoMovieCompilerStaging.IRequest,
+  ): IAutoMovieResult<
+    IAutoMovieStagedMotion,
+    IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
+    IAutoMovieStagedMotion | null
+  >;
+
+  /**
+   * Build the staging report for a staging, reusing any already-compiled motion in the
+   * session without re-solving.
+   */
+  report(
+    request: IAutoMovieCompilerStaging.IRequest,
+  ): IAutoMovieResult<
+    IAutoMovieStagingReport,
+    IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
+    IAutoMovieStagingReport | null
+  >;
+
+  /**
+   * Prepare a reusable load reader for a staging so repeated timestamp queries evaluate
+   * relation loads directly without re-entering staging compilation.
+   */
+  prepareLoads(
+    request: IAutoMovieCompilerStaging.IRequest,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerStaging.ILoadReader,
+    IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
+    null
   >;
 
   /**
@@ -114,6 +156,21 @@ export namespace IAutoMovieCompilerStaging {
      * and its loose parts. Absent, nothing went before.
      */
     readonly continues?: IAutoMovieStagingContinuation;
+
+    /**
+     * Optional consumer demand narrowing horizon, tolerance, active outputs or
+     * whether the report is computed. Absent, the full declared staging is compiled.
+     */
+    readonly demand?: IAutoMovieStagingDemand;
+  }
+
+  /** Reusable reader for relation loads at arbitrary seconds of a prepared staging. */
+  export interface ILoadReader {
+    /** Read what each relation of the motion bears at `second`, or `null` when inactive. */
+    read(props: {
+      readonly second: number;
+      readonly side: AutoMovieCompilerSide;
+    }): readonly (IAutoMovieStagedLoad | null)[];
   }
 
   /** The second at which loads are asked. */

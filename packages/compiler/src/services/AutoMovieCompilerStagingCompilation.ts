@@ -1,23 +1,32 @@
 import type {
   AutoMovieCompilerSide,
+  AutoMovieStagingFindingKind,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
   IAutoMovieCompilerReference,
+  IAutoMovieCompilerStaging,
   IAutoMovieDeclaration,
   IAutoMovieRig,
   IAutoMovieStagedLoad,
+  IAutoMovieStagedMotion,
   IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
+  IAutoMovieStagingDemand,
+  IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
+  AutoMovieKinematicsFindingPlacing,
   AutoMovieKinematicsLoadReading,
   AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
-import { compileStaging } from "../internal/staging-compilation/compileStaging";
+import type { IPlayedStaging } from "../internal/staging-compilation/IPlayedStaging";
+import { compileStagingMotion } from "../internal/staging-compilation/compileStagingMotion";
 import { registerPasses } from "../internal/staging-compilation/registerPasses";
+import { reportPlayed } from "../internal/staging-compilation/reportPlayed";
+import type { AutoMovieCompilerRigReading } from "./AutoMovieCompilerRigReading";
 
 /** Join all parts of the engine to the compilation of a staging. */
 export namespace AutoMovieCompilerStagingCompilation {
@@ -53,6 +62,7 @@ export namespace AutoMovieCompilerStagingCompilation {
   export type IReadRig = (
     context: IAutoMovieCompilerQueryContext,
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+    options?: AutoMovieCompilerRigReading.IOptions,
   ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
 
   /** One request. */
@@ -66,6 +76,9 @@ export namespace AutoMovieCompilerStagingCompilation {
      * included. Absent, nothing went before.
      */
     readonly continues?: IAutoMovieStagedState;
+
+    /** Optional consumer demand narrowing horizon, tolerance, outputs or report. */
+    readonly demand?: IAutoMovieStagingDemand;
   }
 
   /** The installed compilation. A failure brings the motion too, unless there is nothing to draw. */
@@ -73,6 +86,18 @@ export namespace AutoMovieCompilerStagingCompilation {
     context: IAutoMovieCompilerQueryContext,
     request: IRequest,
   ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>;
+
+  /** Compile only the motion of a staging, skipping report generation. */
+  export type IReadMotion = (
+    context: IAutoMovieCompilerQueryContext,
+    request: IRequest,
+  ) => IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>;
+
+  /** Build the staging report lazily over the cached played motion. */
+  export type IReadReport = (
+    context: IAutoMovieCompilerQueryContext,
+    request: IRequest,
+  ) => IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport | null>;
 
   /** One second of the motion of a request. */
   export interface ILoadRequest extends IRequest {
@@ -93,13 +118,28 @@ export namespace AutoMovieCompilerStagingCompilation {
     request: ILoadRequest,
   ) => IAutoMovieStagingResult<readonly (IAutoMovieStagedLoad | null)[]>;
 
+  /** Prepare a reusable load reader for repeated timestamp reads without re-solving. */
+  export type IPrepareLoads = (
+    context: IAutoMovieCompilerQueryContext,
+    request: IRequest,
+  ) => IAutoMovieStagingResult<IAutoMovieCompilerStaging.ILoadReader>;
+
   /** What can be asked of a staging. */
   export interface IOperations {
-    /** Compile it. */
+    /** Compile it (motion and report). */
     readonly compile: ICompile;
 
-    /** Read its loads. The staging is compiled again for them, from the records of its parts. */
+    /** Compile only the motion without running `reportStaging`. */
+    readonly motion: IReadMotion;
+
+    /** Build the report lazily over the cached played motion. */
+    readonly report: IReadReport;
+
+    /** Read its loads at one second, reusing the cached played motion. */
     readonly loads: IReadLoads;
+
+    /** Prepare a reusable load reader for repeated timestamp queries. */
+    readonly prepareLoads: IPrepareLoads;
   }
 
   /**
@@ -145,27 +185,55 @@ export namespace AutoMovieCompilerStagingCompilation {
     const passes: ReturnType<typeof registerPasses> = registerPasses(
       props.records,
     );
-    const draw = (
-      context: IAutoMovieCompilerQueryContext,
-      { staging, continues }: IRequest,
-    ): ReturnType<typeof compileStaging> =>
-      AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () =>
-        compileStaging({
-          passes: passes(context),
-          staging,
-          continues: continues ?? null,
-          rig: (reference) => props.rig(context, reference),
-          isWornBy: (dressing, body) => props.isWornBy?.(context, dressing, body) ?? false,
-        }));
-    return {
-      compile: (context, request) => {
-        const drawn: ReturnType<typeof draw> = draw(context, request);
-        return drawn.success
-          ? { ...drawn, value: drawn.value.compilation }
-          : { ...drawn, value: drawn.value && drawn.value.compilation };
-      },
-      loads: (context, request) => {
-        const drawn: ReturnType<typeof draw> = draw(context, request);
+    // Normalize away `demand.report` so motion, loads, report and compile share one played record.
+    const motionRequestOf = ({
+      staging,
+      continues,
+      demand,
+    }: IRequest): IRequest => {
+      if (demand === undefined)
+        return { staging, ...(continues && { continues }) };
+      const { report: _report, ...rest } = demand;
+      const hasMotionDemand: boolean = Object.keys(rest).length > 0;
+      return {
+        staging,
+        ...(continues && { continues }),
+        ...(hasMotionDemand ? { demand: rest } : {}),
+      };
+    };
+    const played = props.records.record<
+      IRequest,
+      IPlayedStaging,
+      AutoMovieStagingFindingKind,
+      IPlayedStaging | null
+    >({
+      name: "stagingCompilation.played",
+      opaque: true,
+      identity: ({ staging }) => staging.id,
+      compute: (context, { staging, continues, demand }) =>
+        AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () =>
+          compileStagingMotion({
+            passes: passes(context),
+            staging,
+            continues: continues ?? null,
+            demand,
+            rig: (reference, options) => props.rig(context, reference, options),
+            isWornBy: (dressing, body) =>
+              props.isWornBy?.(context, dressing, body) ?? false,
+          }),
+        ),
+    });
+
+    const loadReader = props.records.record<
+      IRequest,
+      IAutoMovieCompilerStaging.ILoadReader,
+      AutoMovieStagingFindingKind
+    >({
+      name: "stagingCompilation.loadReader",
+      opaque: true,
+      identity: ({ staging }) => staging.id,
+      compute: (context, request) => {
+        const drawn = played(context, motionRequestOf(request));
         const { value } = drawn;
         if (value === null)
           return {
@@ -174,19 +242,97 @@ export namespace AutoMovieCompilerStagingCompilation {
             ...(drawn.warnings && { warnings: drawn.warnings }),
             value: null,
           };
-        const { compilation: { motion }, timed } = value;
-        const { second, side } = request;
-        // Where every body only stands no relation is left.
+        const { motion, timed } = value;
         return {
           success: true,
-          value: timed === undefined
-            ? []
-            : AutoMovieKinematicsLoadReading.read({
-                ...timed,
-                motion,
-                second,
-                side,
-              }),
+          value: {
+            read: ({ second, side }) =>
+              timed === undefined
+                ? []
+                : AutoMovieKinematicsLoadReading.read({
+                    ...timed,
+                    motion,
+                    second,
+                    side,
+                  }),
+          },
+        };
+      },
+    });
+
+    const buildCompilation = (
+      context: IAutoMovieCompilerQueryContext,
+      request: IRequest,
+    ): IAutoMovieStagingResult<
+      IAutoMovieStagingCompilation,
+      IAutoMovieStagingCompilation | null
+    > => {
+      const drawn = played(context, motionRequestOf(request));
+      if (drawn.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: drawn.success ? [] : drawn.errors,
+          ...(drawn.warnings && { warnings: drawn.warnings }),
+        };
+      const { motion, reportBasis } = drawn.value;
+      if (request.demand?.report === false) {
+        const staging = reportBasis.type === "played"
+          ? reportBasis.timed.staging
+          : reportBasis.staging;
+        const compilation: IAutoMovieStagingCompilation = {
+          motion,
+          report: AutoMovieKinematicsStepPlaying.untested(staging, motion),
+        };
+        return drawn.success
+          ? { ...drawn, value: compilation }
+          : { ...drawn, value: compilation };
+      }
+      const reported = reportPlayed(passes(context), drawn.value);
+      const all = AutoMovieKinematicsFindingPlacing.distinct([
+        ...AutoMovieKinematicsFindingPlacing.read(drawn),
+        ...reported.findings,
+      ]);
+      const errors = all.filter(({ severity }) => severity === "error");
+      const warnings = all.filter(({ severity }) => severity !== "error");
+      const beside = warnings.length === 0 ? {} : { warnings };
+      const compilation: IAutoMovieStagingCompilation = {
+        motion,
+        report: reported.report,
+      };
+      return errors.length === 0
+        ? { success: true, value: compilation, ...beside }
+        : { success: false, value: compilation, errors, ...beside };
+    };
+
+    return {
+      compile: buildCompilation,
+      motion: (context, request) => {
+        const drawn = played(context, motionRequestOf(request));
+        return drawn.success
+          ? { ...drawn, value: drawn.value.motion }
+          : { ...drawn, value: drawn.value && drawn.value.motion };
+      },
+      report: (context, request) => {
+        const compiled = buildCompilation(context, {
+          ...request,
+          ...(request.demand ? { demand: { ...request.demand, report: true } } : {}),
+        });
+        return compiled.success
+          ? { ...compiled, value: compiled.value.report }
+          : { ...compiled, value: compiled.value && compiled.value.report };
+      },
+      prepareLoads: (context, request) =>
+        loadReader(context, motionRequestOf(request)),
+      loads: (context, request) => {
+        const reader = loadReader(context, motionRequestOf(request));
+        if (!reader.success) return reader;
+        return {
+          success: true,
+          value: reader.value.read({
+            second: request.second,
+            side: request.side,
+          }),
         };
       },
     };

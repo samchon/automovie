@@ -2,6 +2,7 @@ export type * from "./IAutoMovieStaging";
 export type * from "./IAutoMovieStagingBody";
 export type * from "./IAutoMovieStagingBodyStart";
 export type * from "./IAutoMovieStagingClearance";
+export type * from "./IAutoMovieStagingDemand";
 export type * from "./IAutoMovieStagingLayer";
 export type * from "./IAutoMovieStagingStatement";
 export type * from "./IAutoMovieStagingValue";

@@ -29,8 +29,9 @@ export function recordCompilation(
     ICompilationInput, IAutoMovieStagingCompilation, AutoMovieStagingFindingKind, IAutoMovieStagingCompilation | null
   >({
     name: COMPILATION,
+    frozen: true,
     identity: ({ id, scope }) => JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
-    compute(context, { id, scope, continues }) {
+    compute(context, { id, scope, continues, demand }) {
       const found: ReturnType<typeof findStaging> = findStaging(
         context,
         { id, scope },
@@ -40,6 +41,7 @@ export function recordCompilation(
         ? compile(context, {
             staging: found.value,
             ...(continues && { continues }),
+            ...(demand && { demand }),
           })
         : found;
     },

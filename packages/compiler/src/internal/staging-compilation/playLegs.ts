@@ -35,6 +35,7 @@ import { openedOf } from "./openedOf";
 import { passMoments } from "./passMoments";
 import { passTies } from "./passTies";
 import { placeTold } from "./placeTold";
+import { plannedHorizon } from "./plannedHorizon";
 import { readBegunTies } from "./readBegunTies";
 
 /**
@@ -69,6 +70,7 @@ export function playLegs(props: {
     timed: AutoMovieKinematicsStepPlaying.ITimed,
     movement: AutoMovieKinematicsStepPlaying.IMovement,
     loose: readonly AutoMovieKinematicsLooseStopping.ILooseRun[],
+    end?: number,
   ) => Written;
   readonly draft: (
     timed: AutoMovieKinematicsStepPlaying.ITimed,
@@ -76,8 +78,9 @@ export function playLegs(props: {
     loose: readonly AutoMovieKinematicsLooseStopping.ILooseRun[],
     end?: number,
   ) => Written;
+  readonly horizon?: number;
 }): IAutoMovieStagingResult<IPlayedLegs, AutoMovieKinematicsStepPlaying.ILegRead | null> {
-  const { passes, write, draft } = props;
+  const { passes, write, draft, horizon = Infinity } = props;
   // What a decision tells is never decided again, so no later leg takes it back.
   const settled: AutoMovieKinematicsStepPlaying.IFinding[] = [];
   let next: AutoMovieKinematicsStepPlaying.ILeg = {
@@ -148,6 +151,7 @@ export function playLegs(props: {
       loose: readonly AutoMovieKinematicsLooseStopping.ILooseLeg[],
       done: ReadonlySet<number>,
       motion: () => IAutoMovieStagedMotion | null,
+      cap: number = horizon,
     ) =>
       nextDecision({
         staging,
@@ -156,6 +160,7 @@ export function playLegs(props: {
         motion,
         leg,
         finished: finishedSeconds(timed, loose, done),
+        horizon: cap,
       });
     const engaged: AutoMovieKinematicsStepPlaying.ILegRead["staging"] = engageBodies(
       staging,
@@ -172,10 +177,28 @@ export function playLegs(props: {
       open,
       ends: ({ timed: at, movement, loose, done }) => {
         const timed: AutoMovieKinematicsStepPlaying.ITimed = declare(at);
+        const planned = plannedHorizon({
+          staging,
+          timed,
+          cut: timed.cut,
+          leg,
+          horizon,
+        });
+        if (!planned.hasDynamic) return planned.second;
         const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = [...(opened?.opened.loose ?? []), ...loose].flatMap(
           (one) => one.runs,
         );
-        return decide(timed, loose, done, () => draft(timed, movement, runs).value).value?.second ?? Infinity;
+        const draftEnd: number | undefined = planned.second < Infinity
+          ? Math.min(timed.schedule.seconds[1]!, planned.second + staging.staging.tolerance.time)
+          : undefined;
+        const foundSecond: number = decide(
+          timed,
+          loose,
+          done,
+          () => draft(timed, movement, runs, draftEnd).value,
+          planned.second,
+        ).value?.second ?? Infinity;
+        return Math.min(planned.second, foundSecond);
       },
     });
     if (!answer.success) return { ...answer, value: reading };
@@ -229,9 +252,13 @@ export function playLegs(props: {
         { finding },
       ) => finding),
     );
-    const decision: AutoMovieKinematicsStepPlaying.IDecision | null = found.value;
+    const decision: AutoMovieKinematicsStepPlaying.IDecision | null =
+      found.value !== null && found.value.second < horizon ? found.value : null;
     if (decision === null) {
-      const written: Written = write(timed, whole.movement, runs);
+      const writeEnd: number | undefined = horizon < timed.schedule.seconds[1]!
+        ? horizon
+        : undefined;
+      const written: Written = write(timed, whole.movement, runs, writeEnd);
       if (written.value === null)
         return { success: false, value: reading, errors: [...AutoMovieKinematicsFindingPlacing.read(written)] };
       const faults: readonly AutoMovieKinematicsStepPlaying.IFinding[] = placeTold(staging, timed, AutoMovieKinematicsFindingPlacing.read(written).map((
@@ -240,6 +267,22 @@ export function playLegs(props: {
         ({ finding }) => finding,
       );
       const { movement, held, rounds, assumed, untested, violations } = whole;
+      const looseBodies: ReadonlySet<number> = new Set([
+        ...runs.flatMap((run) => [
+          ...run.pieces.map(({ body }) => body),
+          ...run.loose.map(({ body }) => body),
+        ]),
+        ...loose.flatMap(({ request }) =>
+          Array.from(AutoMovieKinematicsStagingNaming.bodiesOfRequest(request)),
+        ),
+      ]);
+      const preservedMeasured = last === null
+        ? looseBodies.size === 0
+          ? answer.value.measured
+          : answer.value.measured.filter(
+              ({ clearance: { a, b } }) => !looseBodies.has(a.body) && !looseBodies.has(b.body),
+            )
+        : [];
       return {
         success: true,
         value: {
@@ -253,9 +296,7 @@ export function playLegs(props: {
             rounds,
             assumed,
           },
-          measured: last === null && runs.length === 0
-            ? answer.value.measured
-            : [],
+          measured: preservedMeasured,
           loose: runs,
           motion: written.value,
           findings: AutoMovieKinematicsFindingPlacing.distinct([
