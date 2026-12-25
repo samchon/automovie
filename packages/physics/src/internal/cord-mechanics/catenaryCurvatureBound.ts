@@ -102,7 +102,7 @@ export function catenaryCurvatureBound(
   return (2 * u * (1 + 2 * Number.EPSILON)) / wide;
 }
 
-const UPPER_THRESHOLD: number = 2 ** 256;
-const LOWER_THRESHOLD: number = 2 ** -256;
-const SCALE_DOWN: number = 2 ** -512;
-const SCALE_UP: number = 2 ** 512;
+const UPPER_THRESHOLD: number = AutoMovieGeometryMath.pow(2, 256);
+const LOWER_THRESHOLD: number = AutoMovieGeometryMath.pow(2, -256);
+const SCALE_DOWN: number = AutoMovieGeometryMath.pow(2, -512);
+const SCALE_UP: number = AutoMovieGeometryMath.pow(2, 512);
