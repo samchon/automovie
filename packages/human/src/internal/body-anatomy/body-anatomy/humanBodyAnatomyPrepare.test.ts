@@ -32,6 +32,14 @@ test("an age changes nobody whose trunk was taped", (): void => {
   assert.deepEqual(young!.measures, old!.measures);
 });
 
+test("a share of fat that gives no positive mass leaves the body to the other measures", (): void => {
+  const anatomy: IAutoMovieHumanBodyAnatomy = { sex: "female", stature: STATURE };
+  const [lean, usual]: IHumanBodyDefinition[] = [prepare({ ...anatomy, bodyFatPercentage: 8 }, 60), prepare(anatomy, 60)];
+  assert.equal(lean!.mass, usual!.mass);
+  assert.ok(lean!.mass > 0);
+  assert.deepEqual({ ...lean!.measures, bodyFatPercentage: 0 }, { ...usual!.measures, bodyFatPercentage: 0 });
+});
+
 test("three heavy people have three waists", (): void => {
   const waists: number[] = [120, 160, 200].map((mass) => prepare(
     { sex: "male", stature: STATURE, bodyFatPercentage: fat(mass, 40, "male") }, 40,

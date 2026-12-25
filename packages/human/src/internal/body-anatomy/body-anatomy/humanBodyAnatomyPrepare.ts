@@ -19,7 +19,7 @@ import type { IHumanHandMeasures } from "../IHumanHandMeasures";
 import { HUMAN_BODY_BOX_FIELDS } from "../body-box/HUMAN_BODY_BOX_FIELDS";
 import { humanBodyBoxPlace } from "../body-box/humanBodyBoxPlace";
 import { humanBodyFatNavy } from "../body-fat/humanBodyFatNavy";
-import { humanMassOfFat } from "../body-fat/humanMassOfFat";
+import { readHumanMassOfFat } from "../body-fat/readHumanMassOfFat";
 import { HUMAN_BODY_RELATIONS } from "./HUMAN_BODY_RELATIONS";
 import { HUMAN_STATED_MEASURES } from "./HUMAN_STATED_MEASURES";
 import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
@@ -41,12 +41,8 @@ export function humanBodyAnatomyPrepare(
   const k: 0 | 1 = sex === "female" ? 0 : 1;
   const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(params);
   // A stated share of fat tells the mass of a person whose trunk was not taped.
-  if (
-    given.bodyFatPercentage !== undefined &&
-    given.waistCircumference === undefined &&
-    given.hipCircumference === undefined
-  )
-    known.mass = humanMassOfFat(given.bodyFatPercentage, sex, estimateHumanMeasures(known, sex).stature.value, params.body.ageYears);
+  const fat: ReturnType<typeof readHumanMassOfFat> = readHumanMassOfFat(params);
+  if (fat !== null && fat.mass > 0) known.mass = fat.mass;
   const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex);
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;
