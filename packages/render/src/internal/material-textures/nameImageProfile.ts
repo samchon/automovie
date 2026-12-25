@@ -76,7 +76,7 @@ function readJpegProfile(bytes: Uint8Array): string | null {
     ordered.push(part);
     byteLength += part.length;
   }
-  if (ordered.length === 0) return null;
+  if (ordered.length === 0) return "an embedded ICC profile";
   if (ordered.length === 1) return nameIccProfile(ordered[0]!);
   const combined: Uint8Array = new Uint8Array(byteLength);
   let offset: number = 0;

@@ -107,6 +107,10 @@ describe("nameImageProfile", (): void => {
       nameImageProfile(jpegWithApp2([[1, 1, iccV2("sRGB IEC61966-2.1")]])),
       null,
     );
+    assert.equal(
+      nameImageProfile(jpegWithApp2([[2, 2, p3.subarray(mid)]])),
+      "an embedded ICC profile",
+    );
     assert.equal(nameImageProfile(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9])), null);
   });
 
