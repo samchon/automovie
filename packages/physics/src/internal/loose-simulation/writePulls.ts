@@ -22,14 +22,16 @@ import { crossPart } from "./crossPart";
  *   2015, section 4: the geometric stiffness.
  */
 export function writePulls(
-  { pieces, gives, owners }: ILooseCase,
+  { pieces, gives, owners, rest, ties, lengths: declared }: ILooseCase,
   system: ILooseSystem,
   places: Float64Array,
   lengths: Float64Array,
   pulls: Float64Array,
   late: ILooseLate,
+  compliance: number,
 ): void {
   const { points, pulls: nodes, forces, right, elimination: { starts } } = system;
+  const held: boolean = ties.length > 1 || system.holds.some((node) => node >= 0);
   for (let piece: number = 0; piece < lengths.length; ++piece) {
     const [a, b]: [number, number] = [pieces[2 * piece], pieces[2 * piece + 1]];
     const way: [number, number, number] = [
@@ -40,10 +42,21 @@ export function writePulls(
     const length: number = Math.sqrt(
       way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
     );
-    const along: readonly number[] = way.map((one) => one / length);
+    // Coincident starting points separate along the rest segment.
+    if (length === 0)
+      for (let axis: number = 0; axis < 3; ++axis)
+        way[axis] = rest[3 * b + axis] - rest[3 * a + axis];
+    const scale: number = length || declared[piece];
+    const along: readonly number[] = way.map((one) => one / scale);
     const own: number = gives[piece] * lengths[piece];
     const share: number = own > 0 ? late.shares[owners[a]] : 0;
-    const give: number = own / (1 + share);
+    // A straight chain with both ends pinned has a redundant axial row.
+    // Share a square-root-roundoff fraction of the contact compliance over its pieces.
+    const give: number = own > 0
+      ? own / (1 + share)
+      : held
+        ? (Math.sqrt(Number.EPSILON) * compliance) / lengths.length
+        : 0;
     const miss: number = length -
       lengths[piece] -
       (share /
@@ -51,12 +64,12 @@ export function writePulls(
       share)) * late.pieces[piece];
     const node: number = nodes[piece];
     // Between two led points only a piece that gives has a known pull.
-    if (node < 0) pulls[piece] = give > 0 ? miss / give : 0;
+    if (node < 0) pulls[piece] = own > 0 ? miss / give : 0;
     const pull: number = pulls[piece];
     addForce(forces, a, along, pull);
     addForce(forces, b, along, -pull);
     if (node < 0) continue;
-    if (pull > 0) {
+    if (pull > 0 && length > 0) {
       const across: readonly number[] = crossPart(along[0], along[1], along[2]);
       const stiff: number = pull / length;
       addBlock(system, points[a], points[a], across, stiff);

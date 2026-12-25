@@ -252,7 +252,7 @@ export function stepLoose(
     system.right.fill(0);
     system.forces.fill(0);
     writeWeights(one, system, places, states, old, drive, reach, end, wetted, shoves);
-    writePulls(one, system, places, lengths, pulls, late);
+    writePulls(one, system, places, lengths, pulls, late, from.give);
     writeBends(one, system, places);
     const turned: readonly ILooseLoad[] = writeCurls(
       one,
@@ -369,7 +369,11 @@ export function stepLoose(
   }
 
   const woven = keepLaps(one, laps, lapped, from, places);
-  const jumps: boolean = woven.strikes ||
+  // A firm strand catching its load is an inelastic impact too.
+  const jumps: boolean = holds.some(({ over, yields }, hold) => {
+    const index: number = gives.length + HELD * hold;
+    return over !== undefined && !yields && pulls[index] > 0 && from.pulls[index] <= 0;
+  }) || woven.strikes ||
     touches.some(({ strikes }) => strikes);
   if (jumps && ratio > 0)
     return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, rounds);

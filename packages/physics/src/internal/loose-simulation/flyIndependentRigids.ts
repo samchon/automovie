@@ -12,6 +12,7 @@ import { leavesOf } from "./leavesOf";
 import { listNearPairs } from "./listNearPairs";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
+import { turnsEvenly } from "./turnsEvenly";
 
 /**
  * Partition independent free-flying rigid bodies in mixed scenes (where cloth
@@ -31,7 +32,7 @@ export function flyIndependentRigids(
   end: number,
 ): ((second: number, outRigids: Float64Array) => void) | null {
   const { rigids, joints, solids, movers, carriers, props: { gravity } } = one;
-  if (rigids.length === 0) return null;
+  if (rigids.length === 0 || !turnsEvenly(one, from, start, end)) return null;
   if (
     joints.some(({ off }) => off === null) ||
     rigids.some(({ watch }) => watch) ||

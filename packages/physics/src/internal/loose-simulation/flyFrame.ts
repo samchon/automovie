@@ -17,6 +17,7 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { sampleState } from "./sampleState";
 import { tellInside } from "./tellInside";
+import { turnsEvenly } from "./turnsEvenly";
 
 /** Share of the tolerance by which a cubic through two states that follow each other may miss the flight. */
 const SHARE: number = 1 / 20;
@@ -45,6 +46,7 @@ export function flyFrame(
   const { masses, rigids, joints, solids, movers, carriers, distance, angle, props: { gravity } } = one;
   if (
     rigids.length === 0 ||
+    !turnsEvenly(one, from, start, end) ||
     masses.length > 0 ||
     joints.some(({ off }) => off === null) ||
     rigids.some((

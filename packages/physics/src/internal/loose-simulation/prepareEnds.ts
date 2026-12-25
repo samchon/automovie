@@ -89,7 +89,7 @@ export function prepareEnds(
       return known ? own : null;
     }
     if (end.type === "along") {
-      const along: ILooseEndAlong | null = layAlong(report, statement, matters, end);
+      const along: ILooseEndAlong | null = layAlong(report, statement, matters, end, props.interval);
       if (!along) return null;
       writeStillFrame(HERE, at, 0);
       const points: readonly number[] = [

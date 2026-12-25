@@ -31,6 +31,7 @@ import { strikeRigids } from "./strikeRigids";
 import { sweepMeshes } from "./sweepMeshes";
 import { tellGuesses } from "./tellGuesses";
 import { tellInside } from "./tellInside";
+import { turnsEvenly } from "./turnsEvenly";
 
 /** Upper substep rates (Hz) for cords/rigids and for sheets/volumes. */
 const MAX_STEPS: readonly [strung: number, meshes: number] = [480, 960];
@@ -52,7 +53,15 @@ function chooseStepCount(
 ): number {
   const dt: number = end - start;
   const { meshes, cords, rigids, holds, distance, props: { gravity } } = one;
-  const maxRate: number = MAX_STEPS[meshes ? 1 : 0];
+  // Resolve a possible tear or a changing axis within the requested clock tolerance.
+  const changing: boolean = !turnsEvenly(one, from, start, end);
+  const critical: boolean = changing ||
+    cords.some(({ cord }) => cord.breaks !== undefined) ||
+    span.outside.some((reader) => reader?.limits.length) ||
+    (rigids.length > 0 && span.meets.some(({ rule }) => rule.layers.length > 0));
+  const maxRate: number = critical
+    ? Math.max(MAX_STEPS[meshes ? 1 : 0], Math.min(MAX_STEPS[1], 1 / one.time))
+    : MAX_STEPS[meshes ? 1 : 0];
   if (meshes) {
     // Preserve full XPBD compliance for sheets and volumes; stepLoose is already skipped when cords/rigids are absent or flown.
     return Math.max(1, Math.ceil(maxRate * dt - SAME));
@@ -61,6 +70,7 @@ function chooseStepCount(
     (hold) => hold.closes !== undefined && hold.closes > 0 && start < hold.during.start + hold.closes,
   );
   const hasContactsOrConstraints: boolean =
+    changing ||
     span.pairs.length > 0 ||
     span.meets.length > 0 ||
     span.system.holds.some((node) => node >= 0) ||

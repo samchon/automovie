@@ -4,6 +4,7 @@ import { turnInto } from "../influence/turnInto";
 import type { ILooseCarrier } from "./ILooseCarrier";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseLag } from "./ILooseLag";
+import type { ILooseMover } from "./ILooseMover";
 import { findCarrier } from "./findCarrier";
 import { measureAlong } from "./measureAlong";
 import { readFirmness } from "./readFirmness";
@@ -22,7 +23,8 @@ import { readYield } from "./readYield";
  *   square of the distance
  */
 export function prepareLag(one: ILooseCase): ILooseLag {
-  const { props, matters, movers, laws } = one;
+  const { props, matters, laws } = one;
+  const movers: ILooseMover[] = [...one.movers];
   const links: ILooseLag.ILink[] = [];
   const points: ILooseLag.IPoint[] = [];
   for (const [number, matter] of matters.entries()) {
@@ -47,14 +49,14 @@ export function prepareLag(one: ILooseCase): ILooseLag {
         0,
         rig.links.findIndex(({ id }) => id === link),
       );
-      const carrier: ILooseCarrier = findCarrier(props, [...movers], () => null, body, place);
+      const carrier: ILooseCarrier = findCarrier(props, movers, () => null, body, place);
       ways.push({
         link: links.push({ mover: carrier.mover, root: leadRoot(stands[place], carrier.frame) }) - 1,
         ...measureAlong(mesh, rest, seats),
       });
     }
     if (ways.length === 0) {
-      const carrier: ILooseCarrier = findCarrier(props, [...movers], () => null, body, 0);
+      const carrier: ILooseCarrier = findCarrier(props, movers, () => null, body, 0);
       const link: number = links.push({ mover: carrier.mover, root: leadRoot(stands[0], carrier.frame) }) - 1;
       for (let point: number = first; point < first + count; ++point)
         points.push({ point, parent: point, carriers: [{ link, seat: point, share: 1 }], way: 0, firm: 0, rate: null, takes: 0, faces: 0 });
@@ -108,7 +110,7 @@ export function prepareLag(one: ILooseCase): ILooseLag {
       });
     }
   }
-  return { links, points };
+  return { links, points, movers };
 }
 
 /** The ways of the points of a part to what one link holds. */

@@ -50,13 +50,14 @@ export function followLoose(
       };
     },
   );
-  const one: ILooseCase = prepareLoose(
+  const prepared: ILooseCase = prepareLoose(
     report,
     { ...given, bodies, holds: [], most: Infinity },
     readMeshes(given.start),
   );
+  const lag: ILooseLag = prepareLag(prepared);
+  const one: ILooseCase = { ...prepared, movers: lag.movers };
   const { interval } = one.props;
-  const lag: ILooseLag = prepareLag(one);
   const seconds: readonly number[] = listKnownSeconds(one);
   const spans: ILooseFrame[][] = [];
   const [[from, to]] = listFrames(interval.start, interval.end);

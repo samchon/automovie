@@ -101,7 +101,9 @@ export function runLoose(
         frames.push(standFrame(one, span, state, from, end));
         break;
       }
-      const rests: boolean = watchRest(one, state, from).rests &&
+      // A retarded strain can keep growing long after a short rest window.
+      const rests: boolean = !one.matters.some(({ declared }) => (declared.retardation ?? 0) > 0) &&
+        watchRest(one, state, from).rests &&
         span.shape === null &&
         isQuiet(one, from, to);
       if (rests && kept) {
