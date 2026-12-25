@@ -6,6 +6,8 @@ import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import { sdkCommand } from "./internal/sdkCommand";
+
 /** What the drafts are asked for, and so what their files must hold. */
 const REQUEST = {
   subject: "moving",
@@ -69,36 +71,26 @@ interface IFilm {
 }
 
 function checkDrafts(production: string, output: string): void {
-  const load: NodeJS.Require = createRequire(
-    path.join(production, "package.json"),
-  );
-  const manifest: string = load.resolve("automovie/package.json");
-  const { bin }: { bin: { automovie: string } } = JSON.parse(
-    readFileSync(manifest, "utf8"),
-  );
-  const ffmpeg: string = process.env.FFMPEG_PATH ?? load("ffmpeg-static");
+  const ffmpeg: string = process.env.FFMPEG_PATH ??
+    createRequire(path.join(production, "package.json"))("ffmpeg-static");
 
   function run(
     folder: string,
     options: readonly string[],
   ): SpawnSyncReturns<string> {
-    const result: SpawnSyncReturns<string> = spawnSync(
-      process.execPath,
-      [
-        path.resolve(path.dirname(manifest), bin.automovie),
+    return sdkCommand({
+      args: [
         "render",
         "--module",
-        path.join("test", "features", "sdk", "internal", "draft", "subjects.ts"),
+        path.join(sdkCommand.MODULES, "draft", "subjects.ts"),
         "--subject",
         REQUEST.subject,
         ...options,
         "--out",
         path.join(output, folder),
       ],
-      { cwd: production, encoding: "utf8", windowsHide: true },
-    );
-    assert.ifError(result.error);
-    return result;
+      browser: true,
+    });
   }
   function render(folder: string, options: readonly string[]): void {
     const { status, stderr, stdout } = run(folder, options);

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { sdkCommand } from "./internal/sdkCommand";
 
 /**
  * Check a subject with the installed command line, which loads only what the
@@ -19,18 +20,10 @@ export function test_sdk_doctor(): void {
   const help: ILaunch = launch(["--help"]);
   assert.deepEqual(help.packages, ["@automovie/host", "automovie"]);
 
-  const entry: string = path.join(
-    "test",
-    "features",
-    "sdk",
-    "internal",
-    "draft",
-    "subjects.ts",
-  );
   const doctor: ILaunch = launch([
     "doctor",
     "--module",
-    entry,
+    path.join(sdkCommand.MODULES, "draft", "subjects.ts"),
     "--subject",
     "moving",
   ]);
@@ -65,55 +58,25 @@ interface ILaunch {
   packages: string[];
 }
 
-/** A launch still running after this many milliseconds hangs. */
-const HANG: number = 20_000;
-
 /** Run the installed command line and record the packages it loads. */
 function launch(args: readonly string[]): ILaunch {
-  const root: string = process.cwd();
-  const manifest: string = createRequire(path.join(root, "package.json")).resolve(
-    "automovie/package.json",
-  );
-  const { bin }: { bin: { automovie: string } } = JSON.parse(
-    readFileSync(manifest, "utf8"),
-  );
-  const recorder: string = path.join(
-    root,
-    "test",
-    "features",
-    "sdk",
-    "internal",
+  const recorder: string = path.resolve(
+    sdkCommand.MODULES,
     "recordPackages.mts",
   );
   const folder: string = mkdtempSync(path.join(tmpdir(), "packages-"));
   try {
     const record: string = path.join(folder, "packages.json");
     const start: number = performance.now();
-    const result: SpawnSyncReturns<string> = spawnSync(
-      process.execPath,
-      [
-        "--import",
-        pathToFileURL(recorder).href,
-        path.resolve(path.dirname(manifest), bin.automovie),
-        ...args,
-      ],
-      {
-        cwd: root,
-        env: {
-          ...process.env,
-          NODE_OPTIONS: undefined,
-          CHROME_PATH: path.join(root, "unavailable-chromium"),
-          RECORDED_PACKAGES: record,
-        },
-        encoding: "utf8",
-        timeout: HANG,
-        windowsHide: true,
-      },
-    );
+    const result: SpawnSyncReturns<string> = sdkCommand({
+      args,
+      browser: false,
+      node: ["--import", pathToFileURL(recorder).href],
+      env: { RECORDED_PACKAGES: record },
+    });
     console.log(
       `automovie ${args[0]} took ${(performance.now() - start).toFixed(1)} ms including startup.`,
     );
-    assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr + result.stdout);
     return {
       output: result.stdout,
