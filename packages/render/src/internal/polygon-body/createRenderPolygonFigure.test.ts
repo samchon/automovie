@@ -291,7 +291,7 @@ describe("createRenderPolygonFigure", (): void => {
       figure.place(fixture);
       scene.updateMatrixWorld(true);
       const world: ReturnType<typeof createPersistentCollisionWorld> =
-        createPersistentCollisionWorld(scene, "face", createVersionedGeometryReadings());
+        createPersistentCollisionWorld(scene, createVersionedGeometryReadings());
       const layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = { id: "face", root: scene, localSeconds: 0, sweeps: [] };
       const props: AutoMovieRenderInspection.IPlacedSceneCollisionProps = {
         time: { filmTime: 0 }, layers: [layer], geometry, limits: SETTLED_COLLISION_LIMITS,
@@ -307,7 +307,7 @@ describe("createRenderPolygonFigure", (): void => {
         assert.deepEqual(
           observePersistentLayerCollisions(world, props, layer).result,
           observePersistentLayerCollisions(
-            createPersistentCollisionWorld(scene, "face", createVersionedGeometryReadings()), props, layer,
+            createPersistentCollisionWorld(scene, createVersionedGeometryReadings()), props, layer,
           ).result,
         );
       }

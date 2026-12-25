@@ -9,8 +9,6 @@ import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION
 import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
 import type { CollisionSolidResult } from "../collision-inspection/CollisionSolidResult";
 import type { IFindCollisionWitnessProps } from "../collision-inspection/IFindCollisionWitnessProps";
-import type { IRigidPairCacheEntry } from "../collision-inspection/IRigidPairCacheEntry";
-import type { IRigidSurfaceSnapshot } from "../collision-inspection/IRigidSurfaceSnapshot";
 import { collisionPairKey } from "../collision-inspection/collisionPairKey";
 import { contactAllowancesAtLayer } from "../collision-inspection/contactAllowancesAtLayer";
 import { inspectPlacement } from "../collision-inspection/inspectPlacement";
@@ -21,7 +19,6 @@ import { reportCollisionCoverage } from "../collision-inspection/reportCollision
 import { reportCollisionHit } from "../collision-inspection/reportCollisionHit";
 import { reportCollisionScope } from "../collision-inspection/reportCollisionScope";
 import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
-import { sameMatrix16 } from "../collision-inspection/sameMatrix16";
 import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import type { IAtOutcome } from "./IAtOutcome";
 import type { IObserveLayerSettled } from "./IObserveLayerSettled";
@@ -37,8 +34,6 @@ export function observeLayer(
   coverage: IAutoMovieInspectionDiagnostics.ICoverage[],
   collect: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts,
   onSettled?: (settled: IObserveLayerSettled) => void,
-  pairCache?: Map<string, IRigidPairCacheEntry>,
-  stalePairs?: Set<string>,
 ): void {
   const required: boolean = layer.required ?? false;
   const shotPath: string | undefined =
@@ -138,20 +133,15 @@ export function observeLayer(
       { paths: [pair.first, pair.second], basis: "static" },
     );
   }
-  const usePairCache: boolean = pairCache !== undefined;
-  const namedPairs: Set<string> = new Set();
-  if (usePairCache)
-    for (const entry of allowances)
-      namedPairs.add(collisionPairKey(entry.first, entry.second));
   let done: number = 0;
   let expired: boolean = false;
   for (const hit of result.findings) {
     expired ||= done > 0 && props.expired?.() === true;
     if (expired) {
-      const waiting: string = collisionPairKey(hit.first, hit.second);
-      // What an earlier frame found stays for the frame that gets this far.
-      stalePairs?.delete(`${layer.id}\u0000${waiting}`);
-      settledOutcomes?.set(waiting, { kind: "limit", reason: "time-limit" });
+      settledOutcomes?.set(collisionPairKey(hit.first, hit.second), {
+        kind: "limit",
+        reason: "time-limit",
+      });
       report(
         key("frame", hit.first, hit.second),
         "deferred",
@@ -165,83 +155,15 @@ export function observeLayer(
       continue;
     }
     ++done;
-    const give: number = readCollisionAllowance(
-      collected,
-      hit.first,
-      hit.second,
-    );
-    const pair: string | undefined = usePairCache
-      ? collisionPairKey(hit.first, hit.second)
-      : undefined;
-    const cacheKey: string | undefined = pair !== undefined && !namedPairs.has(pair)
-      ? `${layer.id}\u0000${pair}`
-      : undefined;
-    const firstSurf:
-      | AutoMovieRenderInspectionGeometry.IPartSurface
-      | undefined = usePairCache
-        ? collected.surfaces.get(hit.first)
-        : undefined;
-    const secondSurf:
-      | AutoMovieRenderInspectionGeometry.IPartSurface
-      | undefined = usePairCache
-        ? collected.surfaces.get(hit.second)
-        : undefined;
-    const snapA: IRigidSurfaceSnapshot | undefined =
-      firstSurf !== undefined && firstSurf.owns === undefined
-        ? firstSurf.rigidSnapshot
-        : undefined;
-    const snapB: IRigidSurfaceSnapshot | undefined =
-      secondSurf !== undefined && secondSurf.owns === undefined
-        ? secondSurf.rigidSnapshot
-        : undefined;
-    const cached: IRigidPairCacheEntry | undefined =
-      cacheKey !== undefined && snapA !== undefined && snapB !== undefined
-        ? pairCache!.get(cacheKey)
-        : undefined;
-    let outcome: CollisionHitResolution;
-    if (
-      cached !== undefined &&
-      cached.topologyA === snapA!.topology &&
-      cached.topologyB === snapB!.topology &&
-      cached.give === give &&
-      cached.status === hit.status &&
-      cached.basis === hit.basis &&
-      cached.separation === hit.separation &&
-      sameMatrix16(cached.worldA, snapA!.world.elements) &&
-      sameMatrix16(cached.worldB, snapB!.world.elements)
-    ) {
-      outcome = cached.outcome;
-      stalePairs?.delete(cacheKey!);
-    } else {
-      outcome = resolveCollisionHit({
-        hit,
-        surfaces: collected.surfaces,
-        solidOf,
-        allowances,
-        seconds: layer.localSeconds,
-        give,
-        budget,
-      });
-      if (
-        cacheKey !== undefined &&
-        snapA !== undefined &&
-        snapB !== undefined &&
-        (outcome.success || outcome.type !== "budget")
-      ) {
-        stalePairs?.delete(cacheKey);
-        pairCache!.set(cacheKey, {
-          topologyA: snapA.topology,
-          topologyB: snapB.topology,
-          worldA: snapA.world.elements.slice(),
-          worldB: snapB.world.elements.slice(),
-          give,
-          status: hit.status,
-          basis: hit.basis,
-          separation: hit.separation,
-          outcome,
-        });
-      }
-    }
+    const outcome: CollisionHitResolution = resolveCollisionHit({
+      hit,
+      surfaces: collected.surfaces,
+      solidOf,
+      allowances,
+      seconds: layer.localSeconds,
+      give: readCollisionAllowance(collected, hit.first, hit.second),
+      budget,
+    });
     reportCollisionHit({
       hit,
       outcome,

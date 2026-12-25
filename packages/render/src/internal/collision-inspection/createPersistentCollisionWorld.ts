@@ -2,20 +2,14 @@ import { AutoMovieGeometryText } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
-import { segmentOf } from "../inspection-identity/segmentOf";
-import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import { isMesh } from "../three-kinds/isMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
-import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartLayer } from "./ICollisionPartLayer";
-import type { ICollisionPartOwner } from "./ICollisionPartOwner";
+import type { ICollisionSceneWalk } from "./ICollisionSceneWalk";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IDynamicAabbTree } from "./IDynamicAabbTree";
-import type { IJointedRecord } from "./IJointedRecord";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
@@ -25,6 +19,9 @@ import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
 import { collisionGroupKey } from "./collisionGroupKey";
 import { createDynamicAabbTree } from "./createDynamicAabbTree";
+import { excludeCollisionPair } from "./excludeCollisionPair";
+import { listCollisionExclusions } from "./listCollisionExclusions";
+import { listCollisionOwners } from "./listCollisionOwners";
 import { listProxyCoverage } from "./listProxyCoverage";
 import { pairCollisionProxies } from "./pairCollisionProxies";
 import { placeCollectedProxy } from "./placeCollectedProxy";
@@ -33,178 +30,41 @@ import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
-import { readCollisionAssemblyContacts } from "./readCollisionAssemblyContacts";
-import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
-import { readCollisionIntangible } from "./readCollisionIntangible";
-import { readCollisionJointedBody } from "./readCollisionJointedBody";
 import { syncCollisionBatch } from "./syncCollisionBatch";
+import { walkCollisionScene } from "./walkCollisionScene";
 
 /**
  * Build a persistent layered broadphase world from a placed scene root.
  *
- * Indexes the scene graph once in DFS traversal order, skipping every subtree
- * recorded as no solid, takes every member of a batch and every solid that
- * encloses a mesh as a part of its own, resolves rigid-assembly groups and jointed-body exclusions into dense integer indices, inserts all
- * bounded bodies into the `DYNAMIC_SET` AABB tree (`btDbvtBroadphase`, Bullet3
+ * Walks the scene once and records every object that decides what the walk
+ * finds, takes every member of a batch and every solid that encloses a mesh as a
+ * part of its own, resolves the excluded pairs into dense integer indices,
+ * inserts all bounded bodies into the `DYNAMIC_SET` AABB tree (`btDbvtBroadphase`, Bullet3
  * `d3afe76132fc`, zlib), and populates the initial `OverlappingPairCache`.
  */
 export function createPersistentCollisionWorld(
   root: THREE.Object3D,
-  layerId: string,
   readings: ICollisionGeometryReadings,
   opaque?: ICollisionPartLayer["opaque"],
 ): IPersistentCollisionWorld {
   const nodes: IPersistentSceneNode[] = [];
-  const frontiers: Map<
-    THREE.Object3D,
-    ReadonlyMap<string, readonly THREE.Object3D[]>
-  > = new Map();
-  const meshEntries: {
-    readonly mesh: THREE.Mesh;
-    readonly path: string;
-    readonly group: IAutoMovieSceneCollision.IGroup | undefined;
-  }[] = [];
-  const assemblySpecs: {
-    readonly root: THREE.Object3D;
-    readonly path: string;
-    readonly record: readonly IAssemblyPart[];
-    readonly bound: readonly IBoundAssemblyPart[] | undefined;
-    readonly grouped: readonly ReadonlySet<THREE.Object3D>[];
-    readonly groupsByObject: Map<
-      THREE.Object3D,
-      IAutoMovieSceneCollision.IGroup
-    >;
-  }[] = [];
-  const declarations: {
-    readonly root: THREE.Object3D;
-    readonly path: string;
-    readonly jointed: AutoMovieRenderCollisionSource.IJointedBody;
-  }[] = [];
-
-  interface IPendingItem {
-    readonly object: THREE.Object3D;
-    readonly anchor: THREE.Object3D;
-    readonly base: string;
-    readonly indices: string;
-    readonly assemblyGroups:
-      | Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup>
-      | undefined;
-  }
-
-  const pending: IPendingItem[] = [
-    {
-      object: root,
-      anchor: root,
-      base: "",
-      indices: "",
-      assemblyGroups: undefined,
+  const walk: ICollisionSceneWalk = walkCollisionScene(
+    root,
+    opaque,
+    (object: THREE.Object3D, excluded: boolean): void => {
+      const entered: boolean = object.visible && !excluded;
+      nodes.push({
+        object,
+        excluded,
+        visible: object.visible,
+        name: object.name,
+        childCount: entered ? object.children.length : 0,
+        children: entered ? [...object.children] : [],
+        assemblyRecord: object.userData[ASSEMBLY],
+        jointedRecord: object.userData[JOINTED],
+      });
     },
-  ];
-
-  while (pending.length > 0) {
-    const item: IPendingItem = pending.pop()!;
-    const object: THREE.Object3D = item.object;
-    const assemblyRecord: readonly IAssemblyPart[] | undefined =
-      object.userData[ASSEMBLY];
-    const jointedRecord: IJointedRecord | undefined = object.userData[JOINTED];
-    const children: readonly THREE.Object3D[] = object.children;
-    const excluded: boolean = readCollisionIntangible(object) ||
-      opaque?.has(object) === true;
-    nodes.push({
-      object,
-      excluded,
-      visible: object.visible,
-      name: object.name,
-      childCount: object.visible && !excluded ? children.length : 0,
-      children: object.visible && !excluded ? [...children] : [],
-      assemblyRecord,
-      jointedRecord,
-    });
-    if (!object.visible || excluded) continue;
-
-    const entityPath: () => string = (): string =>
-      (item.base === "" ? "scene" : item.base) +
-      (item.indices === "" ? "" : `.${item.indices}`);
-    const jointed: AutoMovieRenderCollisionSource.IJointedBody | undefined =
-      readCollisionJointedBody(object);
-    if (jointed !== undefined)
-      declarations.push({ root: object, path: entityPath(), jointed });
-
-    let assemblyGroups:
-      | Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup>
-      | undefined = item.assemblyGroups;
-    const grouped: readonly ReadonlySet<THREE.Object3D>[] | undefined =
-      readCollisionAssemblyGroups(object);
-    if (grouped !== undefined && assemblyRecord !== undefined) {
-      const path: string = entityPath();
-      const map: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup> =
-        new Map();
-      grouped.forEach(
-        (members: ReadonlySet<THREE.Object3D>, k: number): void => {
-          const group: IAutoMovieSceneCollision.IGroup = {
-            id: k === 0 ? path : `${path}#${k}`,
-            kind: "rigid-assembly",
-          };
-          for (const member of members) map.set(member, group);
-        },
-      );
-      assemblyGroups = map;
-      assemblySpecs.push({
-        root: object,
-        path,
-        record: assemblyRecord,
-        bound: readBoundAssemblyParts(object, assemblyRecord),
-        grouped,
-        groupsByObject: map,
-      });
-    }
-
-    // A morph region piece is read with the part mesh it hangs under.
-    if (isMesh(object) && !isMorphRegionMesh(object))
-      meshEntries.push({
-        mesh: object,
-        path: entityPath(),
-        group: assemblyGroups?.get(object),
-      });
-
-    for (let i: number = children.length - 1; i >= 0; --i) {
-      const child: THREE.Object3D = children[i]!;
-      if (!child.visible) {
-        nodes.push({
-          object: child,
-          excluded: false,
-          visible: false,
-          name: child.name,
-          childCount: 0,
-          children: [],
-          assemblyRecord: child.userData[ASSEMBLY],
-          jointedRecord: child.userData[JOINTED],
-        });
-        continue;
-      }
-      if (child.name !== "") {
-        const segment: string = segmentOf(item.anchor, child, frontiers);
-        pending.push({
-          object: child,
-          anchor: child,
-          base: item.base === "" ? segment : `${item.base}/${segment}`,
-          indices: "",
-          assemblyGroups,
-        });
-      } else {
-        pending.push({
-          object: child,
-          anchor: item.anchor,
-          base: item.base,
-          indices:
-            item.indices === ""
-              ? `children[${i}]`
-              : `${item.indices}.children[${i}]`,
-          assemblyGroups,
-        });
-      }
-    }
-  }
+  );
 
   const dynamicTree: IDynamicAabbTree = createDynamicAabbTree();
   const fixedTree: IDynamicAabbTree = createDynamicAabbTree();
@@ -258,7 +118,7 @@ export function createPersistentCollisionWorld(
     proxies.push(proxy);
     return proxy;
   }
-  for (const entry of meshEntries) {
+  for (const entry of walk.meshes) {
     const capsules: boolean = readBoundCollisionCapsules(entry.mesh) !== undefined;
     if (!capsules && !isInstancedMesh(entry.mesh)) {
       const proxy: IPersistentBodyProxy = addProxy(
@@ -297,90 +157,34 @@ export function createPersistentCollisionWorld(
   }
 
   const exclusions: Map<string, Set<string>> = new Map();
-  const owners: Map<string, ICollisionPartOwner> = new Map();
-  const bodies: string[] = [];
-
-  function excludePair(a: IPersistentBodyProxy, b: IPersistentBodyProxy): void {
+  for (const [first, second] of listCollisionExclusions(walk)) {
+    const a: IPersistentBodyProxy | undefined = proxyByMesh.get(first);
+    const b: IPersistentBodyProxy | undefined = proxyByMesh.get(second);
+    if (a === undefined || b === undefined) continue;
     a.excludedIndices.add(b.index);
     b.excludedIndices.add(a.index);
-    let setA: Set<string> | undefined = exclusions.get(a.id);
-    if (setA === undefined) exclusions.set(a.id, (setA = new Set()));
-    setA.add(b.id);
-    let setB: Set<string> | undefined = exclusions.get(b.id);
-    if (setB === undefined) exclusions.set(b.id, (setB = new Set()));
-    setB.add(a.id);
+    excludeCollisionPair(exclusions, a.id, b.id);
   }
 
-  for (const { path: body, jointed } of declarations) {
-    let any: boolean = false;
-    for (const part of jointed.parts) {
-      const proxy: IPersistentBodyProxy | undefined = proxyByMesh.get(part);
-      const id: string | undefined = proxy?.id ?? batchPaths.get(part);
-      if (id === undefined) continue;
-      const owner: ICollisionPartOwner = { body, give: jointed.give };
-      owners.set(id, owner);
-      any = true;
-    }
-    for (const [a, b] of jointed.exclusions) {
-      const pa: IPersistentBodyProxy | undefined = proxyByMesh.get(a);
-      const pb: IPersistentBodyProxy | undefined = proxyByMesh.get(b);
-      if (pa !== undefined && pb !== undefined) excludePair(pa, pb);
-    }
-    if (any) bodies.push(body);
-  }
-
-  const assemblies: IPersistentAssemblyEntry[] = [];
-  for (const spec of assemblySpecs) {
-    const memberIndices: number[] = [];
-    for (const obj of spec.groupsByObject.keys()) {
-      const p: IPersistentBodyProxy | undefined = proxyByMesh.get(obj);
-      if (p !== undefined) memberIndices.push(p.index);
-    }
-    const memberElements: Float64Array = new Float64Array(
-      (spec.bound?.length ?? 0) * 16,
-    );
-    if (spec.bound !== undefined) {
-      for (let i: number = 0; i < spec.bound.length; ++i)
-        memberElements.set(spec.bound[i]!.part.matrixWorld.elements, i * 16);
-    }
-    const hinged: boolean = spec.grouped.length > 1;
-    if (hinged) {
-      const contacts: ReadonlySet<string> | undefined =
-        readCollisionAssemblyContacts(spec.root);
-      if (contacts !== undefined && contacts.size > 0) {
-        const byUuid: Map<string, { part: THREE.Object3D; group: number }> =
-          new Map();
-        spec.grouped.forEach(
-          (set: ReadonlySet<THREE.Object3D>, g: number): void => {
-            for (const part of set) byUuid.set(part.uuid, { part, group: g });
-          },
-        );
-        for (const pair of contacts) {
-          const [u, v]: string[] = pair.split("|");
-          const a: { part: THREE.Object3D; group: number } | undefined =
-            byUuid.get(u!);
-          const b: { part: THREE.Object3D; group: number } | undefined =
-            byUuid.get(v!);
-          if (a === undefined || b === undefined || a.group === b.group)
-            continue;
-          const pa: IPersistentBodyProxy | undefined = proxyByMesh.get(a.part);
-          const pb: IPersistentBodyProxy | undefined = proxyByMesh.get(b.part);
-          if (pa !== undefined && pb !== undefined) excludePair(pa, pb);
-        }
-      }
-    }
-    assemblies.push({
-      root: spec.root,
-      path: spec.path,
-      record: spec.record,
-      bound: spec.bound,
-      memberProxyIndices: memberIndices,
-      rootElements: new Float64Array(spec.root.matrixWorld.elements),
-      memberElements,
-      groupsByObject: spec.groupsByObject,
-      hinged,
-    });
-  }
+  const assemblies: IPersistentAssemblyEntry[] = walk.assemblies.map(
+    ({ root: model, groups }): IPersistentAssemblyEntry => {
+      const bound: readonly IBoundAssemblyPart[] | undefined =
+        readBoundAssemblyParts(model, model.userData[ASSEMBLY]);
+      const memberElements: Float64Array = new Float64Array(
+        (bound?.length ?? 0) * 16,
+      );
+      bound?.forEach(({ part }: IBoundAssemblyPart, i: number): void =>
+        memberElements.set(part.matrixWorld.elements, i * 16),
+      );
+      return {
+        root: model,
+        bound,
+        rootElements: new Float64Array(model.matrixWorld.elements),
+        memberElements,
+        hinged: groups.length > 1,
+      };
+    },
+  );
 
   const pairCache: Map<string, IPersistentBroadphasePair> = new Map();
   const dirtyPairs: Set<IPersistentBroadphasePair> = new Set();
@@ -421,14 +225,16 @@ export function createPersistentCollisionWorld(
 
   return {
     root,
-    layerId,
     readings,
     nodes,
     proxies,
     batches,
     assemblies,
-    bodies,
-    owners,
+    ...listCollisionOwners(
+      walk.declarations,
+      (part: THREE.Object3D): string | undefined =>
+        proxyByMesh.get(part)?.id ?? batchPaths.get(part),
+    ),
     exclusions,
     ...listProxyCoverage(proxies),
     internalGroups,

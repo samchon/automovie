@@ -3,7 +3,6 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { IPersistentCollisionWorld } from "../collision-inspection/IPersistentCollisionWorld";
-import type { IRigidPairCacheEntry } from "../collision-inspection/IRigidPairCacheEntry";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { createPersistentCollisionWorld } from "../collision-inspection/createPersistentCollisionWorld";
 import { observePersistentLayerCollisions } from "../collision-inspection/observePersistentLayerCollisions";
@@ -28,7 +27,6 @@ export function observePlacedSceneCollisions(
   collect: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
     collectCollisionParts,
   onSettled?: (settled: IObserveLayerSettled) => void,
-  pairCache?: Map<string, IRigidPairCacheEntry>,
   cache?: IFilmProductionCollisionCache,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
@@ -41,8 +39,6 @@ export function observePlacedSceneCollisions(
   )
     throw new Error("Invalid placed collision clock or work limit");
   const layers: Set<string> = new Set();
-  const stalePairs: Set<string> | undefined =
-    pairCache?.size ? new Set(pairCache.keys()) : undefined;
   for (const layer of props.layers) {
     if (!layer.id.trim() || layers.has(layer.id))
       throw new Error(
@@ -68,7 +64,7 @@ export function observePlacedSceneCollisions(
         if (world === undefined || world.root !== layer.root ||
             !syncPersistentCollisionWorld(world, layer.opaque))
           world =
-            createPersistentCollisionWorld(layer.root, layer.id, cache.readings, layer.opaque);
+            createPersistentCollisionWorld(layer.root, cache.readings, layer.opaque);
         cache.worlds.set(layer.id, world);
         const observed: ReturnType<typeof observePersistentLayerCollisions> =
           observePersistentLayerCollisions(world, props, layer);
@@ -92,13 +88,9 @@ export function observePlacedSceneCollisions(
       coverage,
       collect,
       onSettled,
-      pairCache,
-      stalePairs,
     );
     if (named) findings.push(...nameFindingSubjects(own, layer.root, layer));
   }
-  if (stalePairs !== undefined && pairCache !== undefined)
-    for (const key of stalePairs) pairCache.delete(key);
   if (cache !== undefined)
     for (const id of cache.worlds.keys())
       if (!layers.has(id)) cache.worlds.delete(id);

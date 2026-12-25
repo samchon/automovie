@@ -1,7 +1,5 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 
 /**
@@ -14,12 +12,9 @@ import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
  */
 export interface IPersistentAssemblyEntry {
   readonly root: THREE.Object3D;
-  readonly path: string;
-  readonly record: readonly IAssemblyPart[];
   readonly bound: readonly IBoundAssemblyPart[] | undefined;
-  readonly memberProxyIndices: readonly number[];
   readonly rootElements: Float64Array;
   readonly memberElements: Float64Array;
-  groupsByObject: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup>;
-  hinged: boolean;
+  /** Whether some of its parts moved apart since build. */
+  readonly hinged: boolean;
 }

@@ -26,7 +26,6 @@ import type { IPersistentSceneNode } from "./IPersistentSceneNode";
  */
 export interface IPersistentCollisionWorld {
   readonly root: THREE.Object3D;
-  readonly layerId: string;
   readonly readings: ICollisionGeometryReadings;
   readonly nodes: readonly IPersistentSceneNode[];
   readonly proxies: readonly IPersistentBodyProxy[];

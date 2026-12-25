@@ -195,7 +195,6 @@ export function inspectFilmProduction(
           (settled: IObserveLayerSettled): void => {
             settledEnd.set(settled.layerId, settled);
           },
-          cache.pairCache,
           cache,
         );
 

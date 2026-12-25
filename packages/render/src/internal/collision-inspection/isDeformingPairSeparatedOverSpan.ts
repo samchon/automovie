@@ -76,7 +76,7 @@ export function isDeformingPairSeparatedOverSpan(
     Math.max(a0.error, a1.error) +
     Math.max(b0.error, b1.error) +
     Math.max(0, nonLinearMargin);
-  const halfPad: number = 0.5 * minSeparation + 1e-9;
+  const halfPad: number = 0.5 * minSeparation;
 
   // Quick swept-surface AABB rejection before building triangle BVHs.
   const aMinX: number = Math.min(a0.bounds.min.x, a1.bounds.min.x) - halfPad;
