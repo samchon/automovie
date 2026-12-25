@@ -29,30 +29,35 @@ export function bowLimbCurve<Dimension extends string>(
   // How far back the tip comes when the limb turns about its root while the
   // string keeps its half-length, and the parabola parameter matching that turn.
   const level = scaled<Dimension>(0.5, sum<Dimension>(drawn, bracing));
-  const radiusSquared = sum<Dimension>(times(reach, reach), times(brace, brace));
-  const sqrtOf = (
-    value: Measure<Dimension>,
-    guess: Measure<Dimension>,
-    steps: number,
-  ): Measure<Dimension> => {
-    let x = guess;
-    for (let i = 0; i < steps; i++)
-      x = scaled<Dimension>(0.5, sum<Dimension>(x, over(value, x)));
-    return x;
-  };
-  let y1: Measure<Dimension> = level;
-  let x1: Measure<Dimension> = sqrtOf(
-    difference<Dimension>(radiusSquared, times(y1, y1)),
+  const y1 =
+    root === undefined
+      ? level
+      : difference<Dimension>(
+          level,
+          over(
+            times(
+              root,
+              scaled<Dimension>(
+                0.5,
+                over(
+                  difference<Dimension>(times(level, level), times(brace, brace)),
+                  reach,
+                ),
+              ),
+            ),
+            sum<Dimension>(drawn, times(root, over(level, reach))),
+          ),
+        );
+  const x1 = difference<Dimension>(
     reach,
-    2,
+    scaled<Dimension>(
+      0.5,
+      over(
+        difference<Dimension>(times(y1, y1), times(brace, brace)),
+        reach,
+      ),
+    ),
   );
-  if (root !== undefined) {
-    const share = over(root, drawn);
-    for (let i = 0; i < 3; i++) {
-      y1 = difference<Dimension>(level, times(share, difference<Dimension>(reach, x1)));
-      x1 = sqrtOf(difference<Dimension>(radiusSquared, times(y1, y1)), x1, 2);
-    }
-  }
   const pulled = sum<Dimension>(
     brace,
     times(

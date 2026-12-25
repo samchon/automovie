@@ -256,8 +256,8 @@ describe("a wall", (): void => {
     ])
       // Both fragments[0] (no loose solids) and parts[0].shape.rule are reported.
       reports({ ...BREACHING, breach: off }, 0, "rule");
-    // Both upper corners of its outline.
-    reports({ ...BREACHING, breach: { ...breach, height: NaN } }, "y", "y");
+    // Both upper corners of its outline, plus the empty breach and fragment.
+    reports({ ...BREACHING, breach: { ...breach, height: NaN } }, 0, 0, "y", "y");
   });
 });
 

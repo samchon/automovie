@@ -17,7 +17,7 @@ type Dimension = AutoMovieArchetypeCart.Dimension;
 export function fitCartShafts(
   params: Pick<
     AutoMovieArchetypeCart.IParams,
-    "shaft" | "shaftLength" | "clearance"
+    "model" | "shaft" | "shaftLength" | "clearance"
   >,
   read: Readonly<Record<string, ICartFigures>> | null,
 ): Required<Pick<IAutoMovieModelOption<Dimension>, "laws">> &
@@ -29,7 +29,7 @@ export function fitCartShafts(
   return {
     laws:
       read !== null
-        ? params.clearance !== undefined
+        ? params.model === undefined && params.clearance !== undefined
           ? {}
           : { clearance: difference(quantity<Dimension>("shaftLength"), animal) }
         : params.shaftLength !== undefined

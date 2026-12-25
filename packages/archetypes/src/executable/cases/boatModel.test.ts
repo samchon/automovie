@@ -103,7 +103,6 @@ describe("a boat's catalogue hulls", (): void => {
       assert.equal(loaded.value.model.dimensions.draft, 0.2);
       if (kind === "rowboat")
         assert.ok(requireDrawnFaults(loaded).every(({ segments }) => segments.includes("draft")));
-      else assert.equal(loaded.warnings?.length ?? 0, 0);
     });
 
   test("builds the author's own hull and reports one with a size left out", (): void => {

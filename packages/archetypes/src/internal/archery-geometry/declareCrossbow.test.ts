@@ -24,7 +24,12 @@ describe("a crossbow", (): void => {
     );
     assert.ok(cranequin.model.affordances.some(({ id }) => id === "crank"));
     assert.equal(
-      cranequinReader.read({ type: "site", id: "nock", placement: IDENTITY, state: { string: [0.05] } }).success,
+      cranequinReader.read({
+        type: "site",
+        id: "nock",
+        placement: IDENTITY,
+        state: { crank: [360], string: [0] },
+      }).success,
       false,
     );
     assert.equal(

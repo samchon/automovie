@@ -138,7 +138,7 @@ export const paymentHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "paymentHardware-terminal-first-key-pressed": keyed("pin1", "pin2"),
   ...faultyCases((changes: Changes) => hardware("cardTerminal", changes), {
     "paymentHardware-keys-too-deep": [{ depth: 0.15 }, "keypad enters"],
-    "paymentHardware-keys-touching": [{ keyPitch: 0.015 }, "pin1Cap stands"],
+    "paymentHardware-keys-touching": [{ keyPitch: 0.012 }, "pin1Cap enters"],
     "paymentHardware-keys-too-wide": [{ keyPitch: 0.029 }, "keypad reaches"],
     "paymentHardware-slot-too-wide": [
       { slotWidth: 0.085 },

@@ -637,7 +637,9 @@ describe("a double scull", (): void => {
       beam: 0,
       oarLength: 0,
     }, 1));
-    const faults = requireDrawnFaults(result);
+    const faults = requireDrawnFaults(result).filter(
+      ({ segments }) => segments[0] === "draw",
+    );
     const places = faults.map(({ segments }) => segments.slice(-2).join("."));
     assert.ok(places.includes("fixed.beam"));
     assert.ok(places.includes("fixed.oarLength"));
