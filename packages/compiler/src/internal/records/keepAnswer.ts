@@ -30,13 +30,15 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     // If execution (a child query or `acceptAnswer`) newly marked any owned input
     // object as `kept`, re-measure via `measureValue` so shared elements are
     // charged once under their kept owners rather than double-counted.
-    const overlappedKept: boolean = hasNewlyKept(store, input.objects);
+    const overlappedKept: boolean =
+      input.objects === undefined || hasNewlyKept(store, input.objects);
     const measured =
       !overlappedKept && input.bytes !== undefined && input.owners !== undefined
         ? { bytes: input.bytes, owners: input.owners }
         : measureValue(store, input.key.input);
     record.version = input.version;
     record.key = input.key;
+    record.inputObjects = remainingNonKept(store, input.objects);
     // An input of plain data belongs to its record alone. The parts that are kept
     // answers bring their own owners.
     charge(
@@ -44,6 +46,17 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
       record,
       "input",
       new Map([...measured.owners, [input.key, measured.bytes]]),
+    );
+  } else if (hasNewlyKept(store, record.inputObjects)) {
+    // On revalidation (`testRecord -> runRecord` without `asked`), a child query or
+    // `acceptAnswer` may have newly marked a retained input object as `kept`.
+    const measured = measureValue(store, record.key.input);
+    record.inputObjects = remainingNonKept(store, record.inputObjects);
+    charge(
+      store,
+      record,
+      "input",
+      new Map([...measured.owners, [record.key, measured.bytes]]),
     );
   }
   linkEdges(request, record, edges);
@@ -79,10 +92,33 @@ function hasNewlyKept(
   store: IStore,
   objects: ReadonlySet<object> | undefined,
 ): boolean {
-  if (objects === undefined) return true;
+  if (objects === undefined) return false;
   for (const item of objects)
     if (store.kept.has(item)) return true;
   return false;
+}
+
+/** Drop objects already in `store.kept` from the tracked non-kept set without allocating when unchanged. */
+function remainingNonKept(
+  store: IStore,
+  objects: ReadonlySet<object> | undefined,
+): ReadonlySet<object> | undefined {
+  if (objects === undefined || objects.size === 0) return objects;
+  let filtered: Set<object> | undefined;
+  for (const item of objects) {
+    if (store.kept.has(item)) {
+      if (filtered === undefined) {
+        filtered = new Set();
+        for (const prior of objects) {
+          if (prior === item) break;
+          filtered.add(prior);
+        }
+      }
+    } else if (filtered !== undefined) {
+      filtered.add(item);
+    }
+  }
+  return filtered ?? objects;
 }
 
 /** An answer that read nothing holds for every entry and every inline declaration. */

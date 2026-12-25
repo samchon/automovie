@@ -172,8 +172,30 @@ export function pruneStagingForDemand(
     }
   }
 
-  // Scan `staging.end` for instant/edge references to statements.
-  if (staging.end !== undefined) {
+  // `boundMoments` constrains `staging.end` to be `>=` every ordinary moment across all bodies.
+  // Only prune when `staging.end` resolves to a provably fixed timestamp and no fixed instant
+  // lies past it, so dropping unrequested bodies can never shorten or invalidate the staging end.
+  if (staging.end === undefined)
+    return { staging, bodyIndices: null, statementIndices: null };
+  const endSecond: number | null = fixedEndSecond(
+    staging.end,
+    staging.statements,
+    statementsById,
+    pureFixedInstants,
+  );
+  if (endSecond === null)
+    return { staging, bodyIndices: null, statementIndices: null };
+  for (const idx of pureFixedInstants) {
+    const inst = staging.statements[idx]!;
+    if (
+      inst.type === "instant" &&
+      inst.at?.type === "second" &&
+      inst.at.second > endSecond
+    )
+      return { staging, bodyIndices: null, statementIndices: null };
+  }
+  // Scan `staging.end` for instant/edge references to statements (now proven fixed).
+  {
     const endBodies: Set<string> = new Set();
     const endStmts: Set<string> = new Set();
     collectRefs(staging.end, knownIds, endBodies, endStmts, flags);
@@ -442,6 +464,61 @@ function collectRefs(
     }
     collectRefs(item, knownIds, bodies, statements, flags, false);
   }
+}
+
+/**
+ * Resolve `staging.end` to a provably invariant fixed second if every leaf is a
+ * unique top-level pure fixed `second` instant (with no `bounds`, `pass`, or `later`).
+ * Returns `null` whenever `staging.end` can depend on dropped bodies or statements.
+ */
+function fixedEndSecond(
+  reference: IAutoMovieStaging["end"],
+  statements: readonly IAutoMovieStagingStatement[],
+  statementsById: ReadonlyMap<string, readonly number[]>,
+  pureFixedInstants: ReadonlySet<number>,
+): number | null {
+  if (reference === undefined) return null;
+  if (reference.type === "between") {
+    if (
+      !Number.isFinite(reference.share) ||
+      reference.share < 0 ||
+      reference.share > 1
+    )
+      return null;
+    const from: number | null = fixedEndSecond(
+      reference.from,
+      statements,
+      statementsById,
+      pureFixedInstants,
+    );
+    const to: number | null = fixedEndSecond(
+      reference.to,
+      statements,
+      statementsById,
+      pureFixedInstants,
+    );
+    if (from === null || to === null) return null;
+    const value: number = from + (to - from) * reference.share;
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  }
+  if (
+    reference.type !== "instant" ||
+    reference.pass !== undefined ||
+    reference.later !== undefined
+  )
+    return null;
+  const targets = statementsById.get(reference.id);
+  if (targets === undefined || targets.length !== 1) return null;
+  const idx: number = targets[0]!;
+  if (!pureFixedInstants.has(idx)) return null;
+  const statement = statements[idx]!;
+  if (statement.type !== "instant" || statement.at?.type !== "second")
+    return null;
+  const offset: number = reference.offset ?? 0;
+  if (!Number.isFinite(statement.at.second) || !Number.isFinite(offset))
+    return null;
+  const value: number = statement.at.second + offset;
+  return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
 /** Whether a statement (or any nested statement inside it) can affect the shared clock or is mandatory. */

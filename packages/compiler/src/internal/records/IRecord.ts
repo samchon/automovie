@@ -21,6 +21,9 @@ export interface IRecord {
   /** The input: a copy, except the parts that are kept answers. */
   key: IAutoMovieCompilerContentKey<unknown>;
 
+  /** Owned non-kept input objects still tracked for newly-kept overlap on revalidation. */
+  inputObjects?: ReadonlySet<object>;
+
   /** What was read, in order. Empty: right for every state of the declarations. */
   edges: readonly IEdge[];
 

@@ -553,8 +553,8 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     );
     assert.deepEqual(withWorn.staging.bodies.map((b) => b.id), ["coat", "person"]);
 
-    // 7. `staging.end` / `body.exists` naming a dynamic instant bounded by `b`'s edge retains `b`
-    // and the instant, while independent bodies sharing fixed instants still prune cleanly.
+    // 7. Open or dynamic `staging.end` falls back safely to unpruned staging because
+    // `boundMoments` constrains `staging.end >=` every ordinary moment across all bodies.
     const dynamicEndStaging: IAutoMovieStaging = {
       type: "staging",
       id: "dynamic-end",
@@ -600,10 +600,54 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       ],
     };
     const withDynamicEnd = pruneStagingForDemand(dynamicEndStaging, demandA);
-    assert.deepEqual(withDynamicEnd.staging.bodies.map((b) => b.id), ["a", "b"]);
-    assert.ok(withDynamicEnd.staging.statements.some((s) => s.id === "done"));
+    assert.equal(withDynamicEnd.bodyIndices, null);
+    assert.deepEqual(withDynamicEnd.staging.bodies.map((b) => b.id), ["a", "b", "c"]);
 
-    // 8. `body.exists` naming a dynamic instant bounded by `b` retains `b` and `done`, while dropping `c`.
+    // 7b. Open `staging.end` (omitted) with `a` ending at 1s and `b` ending at 5s must not prune `b`.
+    const openEndStaging: IAutoMovieStaging = {
+      type: "staging",
+      id: "open-end",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      bodies: [bodyOf("a"), bodyOf("b")],
+      statements: [
+        { type: "instant", id: "t0", at: { type: "second", second: 0 } },
+        { type: "instant", id: "t1", at: { type: "second", second: 1 } },
+        { type: "instant", id: "t5", at: { type: "second", second: 5 } },
+        {
+          type: "path",
+          id: "moveA",
+          during: { type: "interval", from: at("t0"), to: at("t1") },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "a" },
+            in: { type: "world" },
+            points: [{ place: { x: 1, y: 0, z: 0 } }],
+            attitude: { type: "free" },
+          },
+        },
+        {
+          type: "path",
+          id: "moveB",
+          during: { type: "interval", from: at("t0"), to: at("t5") },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "b" },
+            in: { type: "world" },
+            points: [{ place: { x: 2, y: 0, z: 0 } }],
+            attitude: { type: "free" },
+          },
+        },
+      ],
+    };
+    const withOpenEnd = pruneStagingForDemand(openEndStaging, demandA);
+    assert.equal(withOpenEnd.bodyIndices, null);
+    assert.deepEqual(withOpenEnd.staging.bodies.map((b) => b.id), ["a", "b"]);
+
+    // 8. With a fixed `staging.end`, `body.exists` naming a dynamic instant bounded by `b` retains `b` and `done`, while dropping `c`.
     const withDynamicExists = pruneStagingForDemand(
       {
         ...dynamicEndStaging,

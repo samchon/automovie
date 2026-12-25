@@ -98,7 +98,7 @@ export function snapshotRoot(
       return refuse("unsupported", String(value), "Declarative data", "A symbol has no portable identity.",
         "Supply a string identifier.");
     if (value === null || typeof value !== "object") return value;
-    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer)
+    if (ArrayBuffer.isView(value) || isArrayBuffer(value))
       return copyBinary(value);
     if (active.has(value))
       return refuse("cycle", null, "Finite inline containment", "An inline child contains an ancestor.",
@@ -116,9 +116,22 @@ export function snapshotRoot(
   // structuredClone keeps shared storage and copies the entire buffer behind a
   // slice. Only the visible bytes are content.
   function copyBinary(value: ArrayBuffer | ArrayBufferView): unknown {
+    // Reject detached buffers (same-realm or cross-realm, including empty views)
+    // using the native ArrayBuffer slot before reading lengths or encoding.
+    const backing: ArrayBufferLike = ArrayBuffer.isView(value)
+      ? value.buffer
+      : value;
+    if (isDetachedArrayBuffer(backing))
+      return refuse(
+        "unsupported",
+        null,
+        "Readable binary data",
+        "The buffer or view cannot be copied.",
+        "Supply an attached buffer with a valid view.",
+      );
     // A detached DataView throws on byteLength. Cloning tells a detached buffer
     // from an attached empty one.
-    if (ArrayBuffer.isView(value) && (!(value.buffer instanceof ArrayBuffer)
+    if (ArrayBuffer.isView(value) && (!isArrayBuffer(value.buffer)
         || (value.buffer.byteLength > 0 &&
           value.byteLength !== value.buffer.byteLength))) {
       const encoded = Plain.encodePlainContent(value);
@@ -421,6 +434,35 @@ interface IHeld {
 
   /** Rows of other fields with which the list shares its ids. */
   readonly siblings?: Map<string, ISibling[]> | undefined;
+}
+
+const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
+const ARRAY_BUFFER_DETACHED: (() => boolean) | undefined =
+  Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached")?.get;
+
+function isArrayBuffer(value: unknown): value is ArrayBuffer {
+  if (value === null || typeof value !== "object") return false;
+  if (ARRAY_BUFFER_BYTE_LENGTH === undefined)
+    return Object.prototype.toString.call(value) === "[object ArrayBuffer]";
+  try {
+    ARRAY_BUFFER_BYTE_LENGTH.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isDetachedArrayBuffer(buffer: ArrayBufferLike): boolean {
+  if (!isArrayBuffer(buffer)) return false;
+  if (ARRAY_BUFFER_DETACHED !== undefined)
+    return Boolean(ARRAY_BUFFER_DETACHED.call(buffer));
+  try {
+    new Uint8Array(buffer, 0, 0);
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 function comparable(key: unknown): boolean {

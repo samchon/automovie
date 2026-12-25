@@ -7,6 +7,7 @@ import { read } from "../test/read";
 import { sequence } from "../test/sequence";
 import { createDatabase } from "./createDatabase";
 import { createSharedStore } from "./createSharedStore";
+import { releaseRecord } from "./releaseRecord";
 
 describe("Record hint separation, O(1) kept keying and frozen projections", (): void => {
   test("key excludes optimization hints from cache identity, passes live hints on miss, and forbids declaration reads", (): void => {
@@ -295,6 +296,54 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       );
       assert.ok(outerRecord !== undefined);
       assert.equal(outerRecord.owners.input.get(outerRecord.key), 8);
+
+      // Revalidation path (`testRecord -> runRecord` without `asked`): an outer query that
+      // did not call `echo` on run 1 must still remeasure its retained input when revalidation
+      // calls `echo` on the same frozen array and marks it `kept`.
+      const revalOuter = db.register<readonly number[], string, never>({
+        name: "outer.reval",
+        execute: (context, { input }) => {
+          const name = context.member("sequence", "s")?.field("name")?.value as string;
+          if (name === "ab") return { success: true, value: "skipped" };
+          const inner = echo(context, { input });
+          return { success: true, value: inner.success ? `reval:${inner.value.length}` : "err" };
+        },
+      });
+      const revalFrozen = Object.freeze([5, 6]);
+      const r1 = read(db, (context) => revalOuter(context, { input: revalFrozen }));
+      assert.ok(r1.success && r1.value === "skipped");
+      const revalRecord = [...db.store.records.values()].find(
+        (one) => one.query.name === "outer.reval",
+      );
+      assert.ok(revalRecord !== undefined);
+      assert.equal(revalRecord.owners.input.get(revalRecord.key), 24);
+      assert.ok(db.submit("", [sequence("s", "abc")]).success);
+      const r2 = read(db, (context) => revalOuter(context, { input: revalFrozen }));
+      assert.ok(r2.success && r2.value === "reval:2");
+      assert.equal(revalRecord.owners.input.get(revalRecord.key), 8);
+    } finally {
+      db.close();
+    }
+  });
+
+  test("raw ArrayBuffer answers charge full payload bytes without owner collision and release cleanly", (): void => {
+    const db = createDatabase();
+    const makeBuffer = db.register<number, ArrayBuffer, never>({
+      name: "raw.buffer",
+      execute: (_context, { input }) => ({ success: true, value: new ArrayBuffer(input) }),
+    });
+    try {
+      const size: number = 65536;
+      const out = read(db, (context) => makeBuffer(context, { input: size }));
+      assert.ok(out.success);
+      assert.equal(out.value.byteLength, size);
+      const record = [...db.store.records.values()].find((one) => one.query.name === "raw.buffer");
+      assert.ok(record !== undefined);
+      assert.ok(db.store.bytes >= size);
+      assert.equal(record.owners.answer.get(record.answer!.value as object), size);
+      // Evicting the record must release both payload and metadata charges cleanly back to 0.
+      releaseRecord(db.store, record);
+      assert.equal(db.store.bytes, 0);
     } finally {
       db.close();
     }

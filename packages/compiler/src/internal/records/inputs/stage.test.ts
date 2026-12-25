@@ -6,6 +6,7 @@ import type {
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
@@ -283,7 +284,8 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
     [...f1.value.roots.values()][0]!.node.fields.get("data"),
   );
 
-  // Detached empty typed arrays and ArrayBuffers must not fast-match attached empty ones.
+  // Detached empty typed arrays and ArrayBuffers (even with shadowed `.detached = false`
+  // or originating from another realm) must not fast-match attached empty ones.
   const emptyAttached = stage(
     emptyForest(DECLARATION_KINDS, 1),
     [{ ...sequence, data: new Float32Array(0), raw: new ArrayBuffer(0) } as IAutoMovieSequence],
@@ -292,6 +294,7 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   assert.ok(emptyAttached.success);
   const detachedView = new Float32Array(new ArrayBuffer(0));
   structuredClone(detachedView.buffer, { transfer: [detachedView.buffer] });
+  Object.defineProperty(detachedView.buffer, "detached", { value: false });
   const withDetachedView = stage(
     emptyAttached.value,
     [{ ...sequence, data: detachedView, raw: new ArrayBuffer(0) } as IAutoMovieSequence],
@@ -301,6 +304,7 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   assert.equal(withDetachedView.errors[0]!.kind, "unsupported");
   const detachedBuf = new ArrayBuffer(0);
   structuredClone(detachedBuf, { transfer: [detachedBuf] });
+  Object.defineProperty(detachedBuf, "detached", { value: false });
   const withDetachedBuf = stage(
     emptyAttached.value,
     [{ ...sequence, data: new Float32Array(0), raw: detachedBuf } as IAutoMovieSequence],
@@ -308,4 +312,16 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   );
   assert.ok(!withDetachedBuf.success);
   assert.equal(withDetachedBuf.errors[0]!.kind, "unsupported");
+
+  // Cross-realm attached ArrayBuffer must be preserved as binary data, not degraded to `{}`.
+  const crossBuf = vm.runInNewContext("new Uint8Array([1, 2, 3, 4]).buffer") as ArrayBuffer;
+  const crossStaged = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, raw: crossBuf } as IAutoMovieSequence],
+    5,
+  );
+  assert.ok(crossStaged.success);
+  const storedRaw = (crossStaged.value.roots.values().next().value!.node.data as { raw: unknown }).raw;
+  assert.ok(storedRaw instanceof ArrayBuffer);
+  assert.deepEqual([...new Uint8Array(storedRaw)], [1, 2, 3, 4]);
 });

@@ -8,8 +8,8 @@ export function samePlainValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (a === null || b === null || typeof a !== "object" || typeof b !== "object")
     return false;
-  if (a instanceof ArrayBuffer || b instanceof ArrayBuffer) {
-    if (!(a instanceof ArrayBuffer && b instanceof ArrayBuffer)) return false;
+  if (isArrayBuffer(a) || isArrayBuffer(b)) {
+    if (!(isArrayBuffer(a) && isArrayBuffer(b))) return false;
     return sameBytes(new Uint8Array(a), new Uint8Array(b));
   }
   if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
@@ -78,6 +78,21 @@ export function samePlainValue(a: unknown, b: unknown): boolean {
       return false;
   }
   return true;
+}
+
+const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
+
+function isArrayBuffer(value: unknown): value is ArrayBuffer {
+  if (value === null || typeof value !== "object") return false;
+  if (ARRAY_BUFFER_BYTE_LENGTH === undefined)
+    return Object.prototype.toString.call(value) === "[object ArrayBuffer]";
+  try {
+    ARRAY_BUFFER_BYTE_LENGTH.call(value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {

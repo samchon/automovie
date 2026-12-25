@@ -32,11 +32,11 @@ export function matchesRoot(
   function match(raw: unknown, saved: unknown, depth: number): boolean {
     if (raw === null || typeof raw !== "object") return Object.is(raw, saved);
     if (saved === null || typeof saved !== "object") return false;
-    if (raw instanceof ArrayBuffer || saved instanceof ArrayBuffer) {
-      if (!(raw instanceof ArrayBuffer && saved instanceof ArrayBuffer))
+    if (isArrayBuffer(raw) || isArrayBuffer(saved)) {
+      if (!(isArrayBuffer(raw) && isArrayBuffer(saved)))
         return false;
       try {
-        if (isDetachedBuffer(raw)) return false;
+        if (isDetachedArrayBuffer(raw)) return false;
         return sameBytes(new Uint8Array(raw), new Uint8Array(saved));
       } catch {
         return false;
@@ -50,7 +50,7 @@ export function matchesRoot(
       )
         return false;
       try {
-        if (isDetachedBuffer(raw.buffer)) return false;
+        if (isDetachedArrayBuffer(raw.buffer)) return false;
         if (raw.byteLength !== saved.byteLength) return false;
         if (raw instanceof Float32Array && saved instanceof Float32Array) {
           for (let i: number = 0; i < raw.length; ++i)
@@ -163,8 +163,33 @@ export function matchesRoot(
   return match(candidate, existing.node.data, 0);
 }
 
-function isDetachedBuffer(buffer: ArrayBufferLike): boolean {
-  return (buffer as { readonly detached?: boolean }).detached === true;
+const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
+const ARRAY_BUFFER_DETACHED: (() => boolean) | undefined =
+  Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached")?.get;
+
+function isArrayBuffer(value: unknown): value is ArrayBuffer {
+  if (value === null || typeof value !== "object") return false;
+  if (ARRAY_BUFFER_BYTE_LENGTH === undefined)
+    return Object.prototype.toString.call(value) === "[object ArrayBuffer]";
+  try {
+    ARRAY_BUFFER_BYTE_LENGTH.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isDetachedArrayBuffer(buffer: ArrayBufferLike): boolean {
+  if (!isArrayBuffer(buffer)) return false;
+  if (ARRAY_BUFFER_DETACHED !== undefined)
+    return Boolean(ARRAY_BUFFER_DETACHED.call(buffer));
+  try {
+    new Uint8Array(buffer, 0, 0);
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {

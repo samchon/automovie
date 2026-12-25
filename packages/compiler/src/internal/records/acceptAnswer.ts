@@ -90,9 +90,14 @@ function ownPlain(
   const kept: IKept | undefined = value.value !== null && typeof value.value === "object"
     ? store.kept.get(value.value)
     : undefined;
-  const holder: object = value.value !== null && typeof value.value === "object"
-    ? value.value
-    : rest.value as object;
+  // Separate metadata owner from payload buffer owners so a raw ArrayBuffer answer
+  // never overwrites its payload byte count in `owners`.
+  const holder: object =
+    value.value !== null &&
+    typeof value.value === "object" &&
+    !owners.has(value.value)
+      ? value.value
+      : rest.value as object;
   if (!kept) owners.set(holder, value.bytes + rest.bytes);
   return {
     answer: { ...(rest.value as IAnswer), value: value.value } as IAnswer,
