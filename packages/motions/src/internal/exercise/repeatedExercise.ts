@@ -1,5 +1,4 @@
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
-import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import { SIDES } from "../whole-body/SIDES";
 import type { IExerciseCourse } from "./IExerciseCourse";
@@ -22,13 +21,14 @@ export function repeatedExercise(p: exerciseBody.IBody, { tempo: [out, stop, bac
   const spans: readonly (readonly [from: string, to: string | null, sets: string | null])[] = lifts?.since === "ready" ? [["begin", "still", null], ["stood", null, rested(last)]]
     : [["begin", "ready", null], ...times.map((n) => [`back${n}`, n === last ? null : rested(n), stop === 0 ? `effort${n}` : `held${n}`] as const)];
   const period: number = out + stop + back + pause;
-  const canRepeat: boolean = period > 0 && !(lifts?.since === "effort" && pause === 0);
+  // Per-rep lifting contacts (`lifts.since === "effort"`) keep their flat course so `sets` never wraps across a pass boundary or splits the final `[back<last>, null]` contact.
+  const canRepeat: boolean = period > 0 && lifts?.since !== "effort";
   const allParts: readonly string[] = SIDES.flatMap((foot) => FOOT_PARTS.map((part) => `${foot}${part}`));
   const repeat: IExerciseCourse.IRepeat | undefined = !canRepeat ? undefined : {
     before: [...(way?.positions ?? []), { ...start, name: "ready", arrives: 0.8 }],
     beforeContacts: way !== null ? [...way.contacts, ...way.on(null)] : allParts.map((part): AutoMovieMotionPassage.ICourse.IContact =>
       lifts?.parts.includes(part)
-        ? p.footing(part, {}, { from: "begin", to: lifts.since === "ready" ? "still" : "ready", sets: null })
+        ? p.footing(part, {}, { from: "begin", to: "still", sets: null })
         : p.footing(part, {}, { from: "begin", to: null, sets: null })),
     balanced: [{ from: way === null ? "begin" : "stance", to: null }],
     period,
@@ -41,19 +41,11 @@ export function repeatedExercise(p: exerciseBody.IBody, { tempo: [out, stop, bac
       { ...start, name: "back", at: (n) => `back${n}`, share: (out + stop + back) / period },
       ...(pause === 0 ? [] : [{ ...start, name: "rest", at: (n: number) => `rest${n}`, share: 1 }]),
     ],
-    passContacts: way !== null || lifts?.since !== "effort" ? [] : allParts
-      .filter((part) => lifts.parts.includes(part))
-      .map((part): AutoMovieMotionReach.IRepeat.ITouch => {
-        const { from: _from, to: _to, sets: _sets, ...join } = p.footing(part, {}, { from: "begin", to: null, sets: null });
-        return { ...join, from: (out + stop + back) / period, to: 1, sets: (out + stop) / period };
-      }),
+    passContacts: [],
     after: [{ ...STANDS, name: "stood", arrives: 0.8 }],
     afterContacts: way !== null || lifts === undefined ? [] : allParts
       .filter((part) => lifts.parts.includes(part))
-      .map((part): AutoMovieMotionPassage.ICourse.IContact =>
-        lifts.since === "ready"
-          ? p.footing(part, {}, { from: "stood", to: null, sets: "begin" })
-          : p.footing(part, {}, { from: "begin", to: null, sets: null })),
+      .map((part): AutoMovieMotionPassage.ICourse.IContact => p.footing(part, {}, { from: "stood", to: null, sets: "begin" })),
   };
   return {
     positions: [

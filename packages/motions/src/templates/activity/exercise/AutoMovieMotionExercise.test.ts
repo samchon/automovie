@@ -1,10 +1,12 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertMirrored } from "../../../internal/test/staging/assertMirrored";
+import { assertNear } from "../../../internal/test/staging/assertNear";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { otherOf } from "../../../internal/whole-body/otherOf";
@@ -23,10 +25,22 @@ function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]
 }
 
 describe("Exercises by their names", (): void => {
+  let compiler: AutoMovieCompiler | undefined;
+
+  beforeAll((): void => {
+    compiler = new AutoMovieCompiler();
+  });
+
+  afterAll((): void => {
+    compiler?.close();
+    compiler = undefined;
+  });
+
   test("a lunge needs a side alone, and both sides are mirror images", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
     const does = (side: AutoMovieBodySide) => playActs({
-      bodies: [body], declarations: [declaration], statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "reverseLunge", side })],
+      bodies: [body], declarations: [declaration], compiler: compiler!,
+      statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "reverseLunge", side })],
     });
     // Where the foot that works stays, and where the other one has stepped back to.
     assertMirrored({ left: does("left"), right: does("right") }, [
@@ -34,7 +48,7 @@ describe("Exercises by their names", (): void => {
     ]);
   });
 
-  test("uniform standing repetitions lower into a passage repeat cycle with every rep moment preserved", (): void => {
+  test("uniform standing repetitions lower into a passage repeat cycle while lifts.since === effort stays flat", (): void => {
     const curl = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", count: 3 });
     const cycle = findStatement(curl, "way", "reps", "way", "pass");
     assert.ok(cycle.type === "cycle");
@@ -43,14 +57,37 @@ describe("Exercises by their names", (): void => {
       assert.ok(curl.statements.some((statement) => statement.type === "instant" && statement.id === name), `missing ${name}`);
     }
 
+    // Per-rep heel lifts (`lifts.since === "effort"`) must keep their continuous `[back<last>, null]` contact on the flat course.
     const calf = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "calfRaise", count: 2 });
-    const calfCycle = findStatement(calf, "way", "reps", "way", "pass");
-    assert.ok(calfCycle.type === "cycle");
-    assert.ok(calfCycle.members[0]!.statements.some((statement) => statement.type === "relation"));
+    const calfWay = findStatement(calf, "way");
+    assert.ok(calfWay.type === "group");
+    assert.equal(calfWay.statements.some((statement) => statement.id === "reps"), false);
+    const calfGoes = findStatement(calf, "way", "goes", "way");
+    assert.ok(calfGoes.type === "group");
+    assert.ok(calfGoes.statements.some((statement) =>
+      statement.type === "relation"
+      && statement.during.from.type === "instant"
+      && statement.during.from.id === "../back2"
+      && statement.during.to === null));
 
     const overridden = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", seconds: { effort1: 1.5 } });
     const overriddenWay = findStatement(overridden, "way");
     assert.ok(overriddenWay.type === "group");
     assert.equal(overriddenWay.statements.some((statement) => statement.id === "reps"), false);
+  });
+
+  test("lowered curl cycle compiles and plays with zero missed statements", (): void => {
+    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
+    const played = playActs({
+      bodies: [body], declarations: [declaration], compiler: compiler!,
+      statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", count: 2 })],
+    });
+    const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
+    assert.deepEqual(missed, []);
+    assertNear(played.second("set/ready"), 1.1, "ready");
+    assertNear(played.second("set/effort1"), 2.1, "effort1");
+    assertNear(played.second("set/back1"), 3.5, "back1");
+    assertNear(played.second("set/effort2"), 4.8, "effort2");
+    assertNear(played.second("set/back2"), 6.2, "back2");
   });
 });

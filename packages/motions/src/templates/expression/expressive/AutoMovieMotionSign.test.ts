@@ -1,12 +1,17 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { SIGNS } from "../../../internal/sign/SIGNS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { placePerson } from "../../../internal/test/staging/placePerson";
+import { playActs } from "../../../internal/test/staging/playActs";
 import { AutoMovieMotionSign } from "./AutoMovieMotionSign";
 
 /** Finds a nested statement by id along a chain of groups. */
@@ -22,6 +27,17 @@ function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]
 }
 
 describe("Signs by their names", (): void => {
+  let compiler: AutoMovieCompiler | undefined;
+
+  beforeAll((): void => {
+    compiler = new AutoMovieCompiler();
+  });
+
+  afterAll((): void => {
+    compiler?.close();
+    compiler = undefined;
+  });
+
   test("pointing with an open palm aims world-up via an aligned palm frame", (): void => {
     const group = AutoMovieMotionSign.point({
       id: "points",
@@ -86,24 +102,50 @@ describe("Signs by their names", (): void => {
     );
   });
 
-  test("lowers repeated periodic signs (count > 1) to reach repeat and posture groove cycles", (): void => {
+  test("lowers periodic signs (count > 1) into verified goal cycles, keeps interval holds, and synchronizes fractional counts", (): void => {
     const wave = AutoMovieMotionSign.give({ id: "waves", from: STAGE_START, body: "a", side: "right", sign: "wave" });
     const waveCycle = findStatement(wave, "way", "sways", "way", "pass");
     assert.ok(waveCycle.type === "cycle");
     assert.deepEqual(waveCycle.until, { type: "passes", count: 3 });
     assert.deepEqual(waveCycle.period, { least: 0.38, most: 0.38 });
+    // Hold after cycles (`!hasHalf && lasts !== 0`) must span the full `[cycleEnd, left]` interval.
+    const holdGoal = findStatement(wave, "way", "holds", "way", "places0x0", "way", "arrives");
+    assert.ok(holdGoal.type === "goal");
+    assert.equal(holdGoal.when.type, "interval");
 
+    // Fractional count `1.8` rounds to 4 half-cycles = 2 full cycles, matching `leaves`.
+    const fractional = AutoMovieMotionSign.give({ id: "frac", from: STAGE_START, body: "a", side: "right", sign: "wave", times: { count: 1.8 } });
+    const fracCycle = findStatement(fractional, "way", "sways", "way", "pass");
+    assert.ok(fracCycle.type === "cycle");
+    assert.deepEqual(fracCycle.until, { type: "passes", count: 2 });
+    const fracWay = findStatement(fractional, "way");
+    assert.ok(fracWay.type === "group");
+    assert.equal(fracWay.statements.some((statement) => statement.id === "tail"), false);
+
+    // Oscillating fingers and bends must emit verified `goal`s inside `cycle` (never downgraded to `base`).
     const beckon = AutoMovieMotionSign.give({ id: "beckons", from: STAGE_START, body: "a", side: "right", sign: "beckon" });
     const beckonReach = findStatement(beckon, "way", "sways", "way", "pass");
     const beckonFingers = findStatement(beckon, "way", "fingers", "way", "pass");
     assert.ok(beckonReach.type === "cycle");
     assert.ok(beckonFingers.type === "cycle");
     assert.deepEqual(beckonFingers.until, { type: "passes", count: 2 });
+    assert.ok(beckonFingers.members[0]!.statements.some((statement) => statement.type === "goal"));
+    assert.equal(beckonFingers.members[0]!.statements.some((statement) => statement.type === "base"), false);
 
-    const nodSteady = AutoMovieMotionSign.give({ id: "nods", from: STAGE_START, body: "a", side: "right", sign: "nod", times: { count: 3, keep: 1 } });
+    const nodSteady = AutoMovieMotionSign.give({
+      id: "nods", from: STAGE_START, body: "a", side: "right", sign: "nod",
+      times: { count: 2, keep: 1, lasts: 0, back: 0.3 }, face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
+    });
     const nodCycle = findStatement(nodSteady, "way", "bends", "way", "pass");
     assert.ok(nodCycle.type === "cycle");
-    assert.deepEqual(nodCycle.until, { type: "passes", count: 3 });
+    assert.deepEqual(nodCycle.until, { type: "passes", count: 2 });
+    assert.ok(nodCycle.members[0]!.statements.some((statement) => statement.type === "goal"));
+    assert.equal(nodCycle.members[0]!.statements.some((statement) => statement.type === "base"), false);
+    // Steady face keys must hold through `leaves` even when `lasts === 0` before returning over `back`.
+    const steadyPlay = findStatement(nodSteady, "way", "shows");
+    assert.ok(steadyPlay.type === "group");
+    const key2 = steadyPlay.statements.find((statement) => statement.id === "key2");
+    assert.ok(key2?.type === "instant" && key2.bounds?.some((bound) => bound.after.type === "instant" && bound.after.id === "../../leaves"));
 
     const cut = AutoMovieMotionSign.give({ id: "cuts", from: STAGE_START, body: "a", side: "right", sign: "cutTake" });
     const cutCycle = findStatement(cut, "way", "sways", "way", "pass");
@@ -111,5 +153,29 @@ describe("Signs by their names", (): void => {
     assert.deepEqual(cutCycle.until, { type: "passes", count: 2 });
     const cutTail = findStatement(cut, "way", "tail");
     assert.equal(cutTail.type, "group");
+  });
+
+  test("lowered periodic signs compile and play with zero missed statements and hold steady face through cycles", (): void => {
+    const person = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
+    const played = playActs({
+      bodies: [{ ...person.body, fixed: true }],
+      declarations: [person.declaration],
+      compiler: compiler!,
+      statements: [
+        AutoMovieMotionSign.give({
+          id: "nods", from: STAGE_START, body: "a", side: "right", sign: "nod",
+          times: { count: 2, keep: 1, lasts: 0, back: 0.3 }, face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
+        }),
+      ],
+    });
+    const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
+    assert.deepEqual(missed, []);
+    assertNear(played.second("nods/shown"), 0.2, "shown");
+    assertNear(played.second("nods/leaves"), 1.0, "leaves");
+    assertNear(played.second("nods/end"), 1.3, "end");
+    // Mid-cycle (t = 0.7 > shown + back = 0.5): smile must still be held at 0.5 until `leaves`.
+    assertNear(played.value("a", "mouthSmileLeft", 0.7), 0.5, "steady smile mid-cycle", 0.02);
+    assertNear(played.value("a", "head", 0.2, "flexion"), 9, "nod near", 0.6);
+    assertNear(played.value("a", "head", 0.4, "flexion"), 0, "nod far", 0.6);
   });
 });
