@@ -75,7 +75,7 @@ export function pressVolume(
       for (let row: number = 0; row < 2; ++row)
       misses[row] += lag * readDrift(sweep, points, moves, row);
     const give: number = 1 / (rigidity * sizes[cell]);
-    [, forces[cell]] = moveRows(sweep, points, moves, misses, Float64Array.of(give, 0, 0, open * give), lag);
+    forces[cell] = moveRows(sweep, points, moves, misses, Float64Array.of(give, 0, 0, open * give), lag)[1]!;
   }
   return forces;
 }

@@ -44,8 +44,8 @@ export function prepareGarmentRing(
       const spread: IAutoMovieVector3 = V.subtract(place(at + radius), place(at - radius));
       // A line that is folded back on itself has no mean way there, so its own way counts.
       const along: IAutoMovieVector3 = V.length(spread) > 0 ? V.normalize(spread) : ways[segmentOf(at)]!;
-      const ahead: IAutoMovieVector3 = square(front, along) ??
-        points.map((point) => square(V.subtract(point, middle), along)).find((way) => way !== null)!;
+      const ahead: IAutoMovieVector3 = (square(front, along) ??
+        points.map((point) => square(V.subtract(point, middle), along)).find((way) => way !== null))!;
       return { origin: place(at), along, side: V.cross(along, ahead), front: ahead };
     },
   };
