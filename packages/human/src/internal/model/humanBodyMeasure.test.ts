@@ -34,6 +34,15 @@ test("armour reads measured radii without requiring an admissible survey or skel
   assert.ok(!humanBodyMeasure({ ...forearm, stations: [...forearm.stations, forearm.stations[0]] }).success);
 });
 
+test("a girth of the person gives the radius of a round limb or neck", (): void => {
+  for (const [name, field] of [
+    ["neckRadius", "neckCircumference"], ["upperArmRadius", "axillaryArmCircumference"], ["shankRadius", "calfCircumference"],
+  ] as const) {
+    const read = humanBodyMeasure({ type: "tape", name, anatomy: { [field]: 100 * Math.PI } });
+    assert.ok(read.success && Math.abs(read.value - 0.05) < 1e-12, name);
+  }
+});
+
 test("a single prediction agrees with all of them and an age beyond the survey is named", (): void => {
   const prior: IAutoMovieHumanSurveyPrior = { type: "mass", ageYears: 30, massKg: 68 };
   const anatomy = { sex: "female", stature: 1630 } as const;

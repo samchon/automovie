@@ -6,7 +6,8 @@ import type { IHumanMeasure } from "./IHumanMeasure";
  * Every measure of a person. A new measure is one row here.
  *
  * Joints and segments follow Winter, Biomechanics and Motor Control of Human
- * Movement, 4th ed., ch. 4.
+ * Movement, 4th ed., ch. 4. A radius is that of the circle whose circumference
+ * is the girth in the person's measures. It is not cut from the drawn body.
  */
 export const HUMAN_MEASURES = {
   stature: { type: "tape", field: "stature", reading: "length" },
@@ -16,6 +17,7 @@ export const HUMAN_MEASURES = {
   waistHeight: { type: "joint", paths: [["spine"]], reading: "height" },
   chestHeight: { type: "joint", paths: [["chest"]], reading: "height" },
   neckHeight: { type: "joint", paths: [["neck"]], reading: "height" },
+  neckRadius: { type: "tape", field: "neckCircumference", reading: "radius" },
   headHeight: { type: "joint", paths: [["head"]], reading: "height" },
   eyeHeight: { type: "joint", paths: [["leftEye"], ["rightEye"]], reading: "height" },
   headRadius: { type: "head", field: "circumference", reading: "radius" },

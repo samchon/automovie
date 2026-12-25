@@ -31,6 +31,9 @@ export interface IAutoMovieBodyMeasure {
   /** Height of the neck's base joint, metres. */
   neckHeight: number;
 
+  /** Collision radius of the neck at its middle, just below the thyroid cartilage, metres. */
+  neckRadius: number;
+
   /** Height of the head joint (atlanto-occipital), metres. */
   headHeight: number;
 
