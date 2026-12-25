@@ -22,7 +22,7 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 1.804, girth: { underbustCircumference: 1 }, ratio: 0.768, square: 0.026, side: 0, front: 0.096 },
     { place: 2.018, girth: { underbustCircumference: 1.036 }, ratio: 0.781, square: 0.007, side: 0, front: 0.094, section: "chest" },
     { place: 2.445, girth: { underbustCircumference: 0.727, neckBaseCircumference: 0.814 }, ratio: 0.604, square: 0.045, side: 0, front: 0.049 },
-    { place: 2.744, girth: { underbustCircumference: 0.375, neckBaseCircumference: 1.245 }, ratio: 0.565, square: -0.005, side: 0, front: 0.002, shoulders: true },
+    { place: 2.744, girth: { underbustCircumference: 0.375, neckBaseCircumference: 1.245 }, ratio: 0.565, square: -0.005, side: 0, front: 0.002 },
     { place: 3.005, girth: { neckBaseCircumference: 1.427 }, ratio: 0.48, square: -0.018, side: 0, front: -0.092 },
     { place: 3.188, girth: { neckBaseCircumference: 0.64, neckCircumference: 0.507 }, ratio: 0.459, square: 0.096, side: 0, front: -0.139 },
     { place: 3.433, girth: { neckCircumference: 1 }, ratio: 0.549, square: 0.151, side: 0, front: -0.029 },

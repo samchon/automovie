@@ -111,7 +111,7 @@ test.each([
 test.each([
   ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
   ["the large man", HUMAN_TEST_PEOPLE.largeMan.params],
-] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the width over the shoulders that was asked for", (_, person): void => {
+] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s follows the width over the shoulders where the bones are not stated", (_, person): void => {
   const read = (anatomy: IAutoMovieHumanParameters["body"]["anatomy"]): number => {
     const params: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy } };
     const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params }));
@@ -123,14 +123,12 @@ test.each([
     assert.ok(typeof width === "number");
     return width;
   };
-  const { acrossBackShoulderWidth: _none, ...anatomy } = person.body.anatomy;
+  const { acrossBackShoulderWidth: _none, biacromialBreadth: _bones, ...anatomy } = person.body.anatomy;
   assert.equal(humanBodyAnatomyResolve({ ...person, body: { ...person.body, anatomy } }).acrossBackShoulderWidth, undefined);
   const usual: number = read(anatomy);
-  // The bones hold the shoulder points, so the round of the back changes the width by little.
-  for (const asked of [usual - 4, usual + 6]) {
-    const drawn: number = read({ ...anatomy, acrossBackShoulderWidth: asked });
-    assert.ok(Math.abs(drawn - asked) <= Math.max(2, 0.005 * asked), `${asked} asked, ${drawn} read`);
-  }
+  // How the breadth of the bones follows the width is an estimate, so two widths are compared.
+  const [narrow, wide]: number[] = [usual - 20, usual + 20].map((asked) => read({ ...anatomy, acrossBackShoulderWidth: asked }));
+  assert.ok(Math.abs(wide! - narrow! - 40) <= Math.max(2, 0.005 * usual), `40 mm asked, ${wide! - narrow!} read`);
 });
 
 test("the mouth of every person opens in one rim between lips that touch", (): void => {

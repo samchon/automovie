@@ -115,10 +115,10 @@ export interface IAutoMovieHumanBodyAnatomy {
 
   /**
    * Across back shoulder width: shoulder point to shoulder point over the back
-   * neck point (ISO 8559-1 5.4.3). It sets how round the upper back is, while the
-   * biacromial breadth holds the shoulder points apart: a width that these bones
-   * cannot have is drawn as near as they allow and named in a diagnostic. Absent,
-   * the upper back has the shape of every adult.
+   * neck point (ISO 8559-1 5.4.3). The biacromial breadth holds the shoulder
+   * points apart, so this width sets that breadth where none is stated. Beside a
+   * stated breadth it changes nothing, and a drawn width that differs from it is
+   * named in a diagnostic.
    *
    * @exclusiveMinimum 0
    */

@@ -94,7 +94,7 @@ export function humanBodyAnatomyPrepare(
     neckCircumference: likely("neckCircumference"),
     bustPointWidth: likely("bustPointWidth"),
     backNeckToWaist: likely("backNeckToWaist"),
-    // Where it is not stated, the bones of the shoulders and the form of the trunk have the width.
+    // The bones of the shoulders have the width. A stated one is compared with the skin.
     ...(given.acrossBackShoulderWidth !== undefined && { acrossBackShoulderWidth: given.acrossBackShoulderWidth }),
     sideNeckToBustPoint: likely("sideNeckToBustPoint"),
     upperArmLength: likely("upperArmLength"),

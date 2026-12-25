@@ -13,10 +13,8 @@ import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
 import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { HumanLimbTape } from "./HumanLimbTape";
-import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanHip } from "./fitHumanHip";
-import { fitHumanShoulders } from "./fitHumanShoulders";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
 import { layHumanTrunkWay } from "./layHumanTrunkWay";
 import { leanHumanLimb } from "./leanHumanLimb";
@@ -54,8 +52,11 @@ const DOME: number = 0.35;
 /** Bones on each side of the hip's tape, along the trunk and along the leg, whose sketches it can cross. */
 const BESIDE: readonly [trunk: number, leg: number] = [0.2, 0.3];
 
-/** Places of the trunk and of the arm between which the tape over the shoulders runs, with room at both ends. */
-const SHOULDERS: { readonly trunk: readonly [number, number]; readonly arm: number } = { trunk: [2.2, 3.4], arm: 1.5 };
+/**
+ * Places of the trunk and of the arm between which the tape over the shoulders runs, with room at both ends,
+ * and the millimetres by which two such tapes differ at most and are the same to a tailor.
+ */
+const SHOULDERS: { readonly trunk: readonly [number, number]; readonly arm: number; readonly same: number } = { trunk: [2.2, 3.4], arm: 1.5, same: 1 };
 
 /** The front axis of the trunk and of every limb starts straight ahead. */
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
@@ -92,10 +93,10 @@ export function sketchHumanBody(
   /** Each side with the notes on its limbs. */
   const sides: readonly { readonly own: typeof joints; readonly told: IAutoMovieConstructionDiagnostic[] }[] =
     [joints, ...(mirror ? [mirror] : [])].map((own) => ({ own, told: [] }));
-  const layHip = (hipCircumference: number, form: IHumanLimbForm = HUMAN_TRUNK_FORM, tell: boolean = false): readonly IHip[] => {
+  const layHip = (hipCircumference: number, tell: boolean = false): readonly IHip[] => {
     const girths: typeof body = { ...body, hipCircumference };
     const bare: IHumanLimbTube = prepareHumanLimbTube(
-      form, way, AHEAD, girths, tell ? noteHumanGirths(notes, "trunk") : undefined);
+      HUMAN_TRUNK_FORM, way, AHEAD, girths, tell ? noteHumanGirths(notes, "trunk") : undefined);
     return sides.map(({ own, told }) => {
       const thigh: IHumanLimbTube = prepareHumanLimbTube(HUMAN_LEG_FORM,
         at(["leftUpperLeg", "leftLowerLeg", "leftFoot"], own), AHEAD, girths, tell ? noteHumanGirths(told, "leg") : undefined);
@@ -117,18 +118,17 @@ export function sketchHumanBody(
     (drawn) => missHip("hipCircumference", body.hipCircumference, drawn));
   const arms: readonly IHumanLimbTube[] = sides.map(({ own, told }) => prepareHumanLimbTube(HUMAN_ARM_FORM,
     at(["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"], own), AHEAD, body, noteHumanGirths(told, "arm")));
-  const { acrossBackShoulderWidth: across } = body;
-  const tops: ISketch["rows"][] = across === undefined ? [] : arms.map((arm) => drawLimb(arm, ROUND, [arm.reach.from, SHOULDERS.arm]).rows);
-  /** The tape over the shoulders of a trunk. Its upper back moves alone, so any hip serves. */
-  const tapeShoulders = (back: number): number => {
-    const { rows } = drawTrunk([prepareHumanLimbTube(roundHumanBack(back), way, AHEAD, { ...body, hipCircumference: hipGirth })], SHOULDERS.trunk);
-    return tops.reduce((sum, top) => sum + tapeHumanShoulders(rows, top,
-      [body.biacromialBreadth / 2, HUMAN_SHOULDER_DATUM_FORWARD * body.stature], body.cervicaleHeight) / tops.length, 0);
-  };
-  const back: number = across === undefined ? 0 : fitHumanShoulders(across, tapeShoulders, (drawn) =>
-    noteHumanGirths(notes, "trunk")("acrossBackShoulderWidth", HUMAN_TRUNK_FORM.swellings.acromion!.place, across, drawn));
-  const laid: readonly IHip[] = layHip(hipGirth, roundHumanBack(back), true);
+  const laid: readonly IHip[] = layHip(hipGirth, true);
   for (const hip of laid) missHumanHip(body, ...drawHip(hip), missHip);
+  const { acrossBackShoulderWidth: across } = body;
+  // The bones hold the shoulder points apart, so the skin of the back can only tell of another width.
+  if (across !== undefined) {
+    const { rows } = drawTrunk(laid.map(([trunk]) => trunk), SHOULDERS.trunk);
+    const drawn: number = arms.reduce((sum, arm) => sum + tapeHumanShoulders(rows, drawLimb(arm, ROUND, [arm.reach.from, SHOULDERS.arm]).rows,
+      [body.biacromialBreadth / 2, HUMAN_SHOULDER_DATUM_FORWARD * body.stature], body.cervicaleHeight) / arms.length, 0);
+    if (Math.abs(drawn - across) > SHOULDERS.same)
+      noteHumanGirths(notes, "trunk")("acrossBackShoulderWidth", HUMAN_TRUNK_FORM.swellings.acromion!.place, across, drawn);
+  }
   const limbs: readonly Readonly<Record<string, IHumanSkinSketch>>[] = sides.map(({ own, told }, side) => {
     const [, leg]: IHip = laid[side]!;
     const arm: IHumanLimbTube = arms[side]!;
@@ -152,12 +152,6 @@ export function sketchHumanBody(
 }
 
 type IHip = readonly [trunk: IHumanLimbTube, leg: IHumanLimbTube];
-
-/** The trunk whose skin at the shoulders lies further back by a share of its mean radius. Every girth stays. */
-function roundHumanBack(back: number): IHumanLimbForm {
-  return { ...HUMAN_TRUNK_FORM, stations: HUMAN_TRUNK_FORM.stations.map((station) =>
-    (station.shoulders ? { ...station, front: station.front - back } : station)) };
-}
 
 /**
  * @param trunks The trunk as its left side dives, and in the mirror as its right side does where it differs.

@@ -2,30 +2,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { fitHumanShoulders } from "./fitHumanShoulders";
 import { tapeHumanShoulders } from "./tapeHumanShoulders";
 import { topHumanSkin } from "./topHumanSkin";
-
-test("the upper back is found over which the tape reads the shoulders", (): void => {
-  const tape = (back: number): number => 380 + 40 * back + 40 * back * back;
-  for (const width of [373, 380, 384, 392]) {
-    const told: number[] = [];
-    const back: number = fitHumanShoulders(width, tape, (drawn) => told.push(drawn));
-    assert.ok(Math.abs(tape(back) - width) <= 0.1, `${width}`);
-    assert.deepEqual(told, []);
-  }
-  assert.equal(fitHumanShoulders(380, tape), 0);
-});
-
-test("shoulders that no upper back gives take the nearest one and say so", (): void => {
-  const tape = (back: number): number => 380 + 40 * back;
-  for (const [width, drawn] of [[450, 390], [300, 370]] as const) {
-    const told: number[] = [];
-    fitHumanShoulders(width, tape, (one) => told.push(one));
-    assert.equal(told.length, 1);
-    assert.ok(Math.abs(told[0]! - drawn) < 1e-9);
-  }
-});
 
 /** An oval column with a level top, whose first points lie on the midline of the back. */
 function column(half: number, depth: number, top: number, bottom: number): AutoMovieVector3Tuple[][] {
