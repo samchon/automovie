@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
-import { defaultBeltBuckle } from "../garment-pattern/GARMENT_FASTENERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { defaultBeltBuckle } from "../garment-pattern/defaultBeltBuckle";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { solidAt } from "../garment-pattern/solidAt";

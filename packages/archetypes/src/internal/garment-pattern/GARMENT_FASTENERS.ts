@@ -1,6 +1,5 @@
 import type { IAutoMovieGarmentSolid } from "@automovie/interface";
 
-import { garmentBuckle } from "./garmentBuckle";
 import { garmentButton } from "./garmentButton";
 
 const PLASTIC: IAutoMovieGarmentSolid.Material = {
@@ -33,9 +32,9 @@ const METAL: IAutoMovieGarmentSolid.Material = {
  * tack buttons. Densities follow typical polyester resin (~1300 kg/m³) and zinc/steel
  * hardware (~7000 kg/m³).
  *
- * ESTIMATE: button thicknesses, slider overall box and mass, buckle bar/depth/opening length,
- * and surface colours and roughness, for which no single published source was found. They set
- * how large a fastener looks and how much it weighs on the cloth, not how the garment is cut.
+ * ESTIMATE: button thicknesses, slider overall box and mass, and surface colours and
+ * roughness, for which no single published source was found. They set how large a fastener
+ * looks and how much it weighs on the cloth, not how the garment is cut.
  */
 export const GARMENT_FASTENERS = {
   /** 18L (~11 mm) shirt button; thickness and finish estimated. */
@@ -57,12 +56,3 @@ export const GARMENT_FASTENERS = {
     material: METAL,
   },
 } as const satisfies Readonly<Record<string, IAutoMovieGarmentSolid.IBody>>;
-
-/**
- * A metal buckle frame sized to a belt's width.
- *
- * ESTIMATE: frame bar width, opening length, depth and surface finish.
- */
-export function defaultBeltBuckle(beltWidth: number): IAutoMovieGarmentSolid.IBody {
-  return garmentBuckle(beltWidth, 7000, METAL);
-}
