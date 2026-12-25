@@ -159,6 +159,10 @@ export function prepareSkinStrain(
       mate[j] = i;
     },
   );
+  const activeFaceList: number[] = [];
+  for (let f: number = 0; f < areas.length; ++f)
+    if (areas[f]) activeFaceList.push(f);
+  const activeFaces: Int32Array = Int32Array.from(activeFaceList);
   const prepareLimit: ReturnType<typeof prepareStretchLimit> | undefined =
     tangent && prepareStretchLimit(
       faces,
@@ -271,8 +275,8 @@ export function prepareSkinStrain(
         leaned: false,
       };
       if (limit && frames && tangent) {
-        for (let f: number = 0; f < areas.length; ++f) {
-          if (!areas[f]) continue;
+        for (let af: number = 0; af < activeFaces.length; ++af) {
+          const f: number = activeFaces[af]!;
           const t: number = 3 * f;
           transportSkinFrame(
             frames,
