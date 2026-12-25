@@ -4,14 +4,16 @@
  *
  * @param slopes Six numbers for each triangle, as `ILooseSheet.slopes` states them.
  * @param corners Numbers of its points.
+ * @param out The list to write them into.
  */
 export function drawFacet(
   places: Float64Array,
   slopes: Float64Array,
   cell: number,
   corners: ArrayLike<number>,
+  out: Float64Array = new Float64Array(6),
 ): Float64Array {
-  const out: Float64Array = new Float64Array(6);
+  out.fill(0);
   for (let corner: number = 0; corner < 3; ++corner)
     for (let axis: number = 0; axis < 3; ++axis) {
       const place: number = places[3 * corners[corner] + axis];

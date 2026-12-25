@@ -2,7 +2,9 @@ import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseStrain } from "./ILooseStrain";
+import type { ILooseStrained } from "./ILooseStrained";
 import type { ILooseSweep } from "./ILooseSweep";
+import { createStrained } from "./createStrained";
 import { moveRows } from "./moveRows";
 import { pullThread } from "./pullThread";
 import { readDrift } from "./readDrift";
@@ -36,32 +38,35 @@ export function pullSheet(
       ({ lengths }) => new Float64Array(lengths.length),
     ),
   };
+  const strained: ILooseStrained = createStrained();
+  const points: number[] = [0, 0, 0];
+  const all: IStrainRows = { rows: [0, 1, 2], ways: strained.moves, misses: new Float64Array(3) };
+  /** Each strain by itself. */
+  const each: readonly IStrainRows[] = [0, 1, 2].map((row) => ({
+    rows: [row],
+    ways: strained.moves.subarray(9 * row, 9 * row + 9),
+    misses: new Float64Array(1),
+  }));
+  const alike: Float64Array = new Float64Array(1);
   function solve(
     cell: number,
-    rows: readonly number[],
+    { rows, ways, misses }: IStrainRows,
     gives: Float64Array,
   ): void {
-    const points: readonly number[] = [
-      first + corners[3 * cell],
-      first + corners[3 * cell + 1],
-      first + corners[3 * cell + 2],
-    ];
+    for (let corner: number = 0; corner < 3; ++corner)
+      points[corner] = first + corners[3 * cell + corner];
     /** Share by which its stress runs ahead of its strain. */
     const lag: number = own.fabrics[cell].retardation / sweep.length;
-    const { values, moves } = strainFacet(
+    const { values } = strainFacet(
       sweep.places,
       slopes,
       wear,
       cell,
       points,
+      strained,
     );
-    const ways: Float64Array = rows.length === 3
-      ? moves
-      : moves.slice(9 * rows[0], 9 * rows[0] + 9);
-    const misses: Float64Array = Float64Array.from(
-      rows,
-      (row, k) => values[row] + (lag > 0 ? lag * readDrift(sweep, points, ways, k) : 0),
-    );
+    for (let k: number = 0; k < rows.length; ++k)
+      misses[k] = values[rows[k]] + (lag > 0 ? lag * readDrift(sweep, points, ways, k) : 0);
     const forces: Float64Array = moveRows(
       sweep,
       points,
@@ -70,18 +75,20 @@ export function pullSheet(
       gives,
       lag,
     );
-    for (const [k, row] of rows.entries())
-      out.cells[3 * cell +
-      row] =
-      forces[k];
+    for (let k: number = 0; k < rows.length; ++k)
+      out.cells[3 * cell + rows[k]] = forces[k];
+  }
+  /** Solve one strain of a triangle by itself, which gives nothing without a stiffness. */
+  function solveOne(cell: number, row: number, stiff: number | null): void {
+    alike[0] = stiff === null ? 0 : 1 / (stiff * areas[cell]);
+    solve(cell, each[row], alike);
   }
   for (const cell of cells) {
     if (areas[cell] === 0) continue;
     const fabric: ILooseFabric = own.fabrics[cell];
     if (fabric.contraction !== null)
-      solve(cell, [0, 1, 2], readGives(fabric, areas[cell]));
-    else if (fabric.shear !== 0)
-      solve(cell, [2], Float64Array.of(fabric.shear === null ? 0 : 1 / (fabric.shear * areas[cell])));
+      solve(cell, all, readGives(fabric, areas[cell]));
+    else if (fabric.shear !== 0) solveOne(cell, 2, fabric.shear);
   }
   for (const across of [false, true]) {
     const alone: ReadonlySet<number> = new Set(shape.single[Number(across)]);
@@ -90,7 +97,7 @@ export function pullSheet(
         const { contraction, stretch, across: other }: ILooseFabric = own.fabrics[cell];
         const stiff: number | null = across ? other : stretch;
         if (alone.has(cell) && contraction === null)
-          solve(cell, [Number(across)], Float64Array.of(stiff === null ? 0 : 1 / (stiff * areas[cell])));
+          solveOne(cell, Number(across), stiff);
       }
     for (const number of threads) {
       const thread = shape.threads[number];
@@ -112,6 +119,18 @@ export function pullSheet(
     }
   }
   return out;
+}
+
+/** Some strains of a triangle that are solved together, with the lists for them. */
+interface IStrainRows {
+  /** Their numbers. */
+  readonly rows: readonly number[];
+
+  /** How they grow with its corners. */
+  readonly ways: Float64Array;
+
+  /** What they miss, which becomes the forces. */
+  readonly misses: Float64Array;
 }
 
 /** How the three strains of even matter give way for the forces of a triangle. */

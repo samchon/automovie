@@ -1,5 +1,3 @@
-import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
-
 import type { ILooseClose } from "./ILooseClose";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILooseGlue } from "./ILooseGlue";
@@ -7,9 +5,8 @@ import type { ILooseRun } from "./ILooseRun";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ILooseWatch } from "./ILooseWatch";
-import { shareNearest } from "./shareNearest";
-
-const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
+import { nearestOnFacet } from "./nearestOnFacet";
+import { nearestShares } from "./nearestShares";
 
 /**
  * List what of sheets, volumes and cords may touch in a small step, by where both are nearest at its begin.
@@ -17,6 +14,8 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  * Nothing goes through another part within a step, so the side on which both lie at its begin is the side of both
  * at its end too. Parts of one matter that lie nearer to each other at rest than their thickness touch at that
  * distance.
+ *
+ * Most of what a list names is too far in this step. That is told by the distance alone, before anything else is read.
  *
  * @param way Metres that a point goes in the step at most.
  */
@@ -102,48 +101,30 @@ export function listClose(
   const weights: Float64Array = new Float64Array(3);
   for (let at: number = 0; at < corners.length; at += 2) {
     const point: number = corners[at];
-    const [a, b, c]: readonly number[] = Array.from(
-      facets.subarray(3 * corners[at + 1], 3 * corners[at + 1] + 3),
-    );
+    const facet: number = corners[at + 1];
+    const a: number = facets[3 * facet];
+    const b: number = facets[3 * facet + 1];
+    const c: number = facets[3 * facet + 2];
+    const reach: number = radii[point] + Math.max(radii[a], radii[b], radii[c]) + 2 * way;
+    if (!(nearestOnFacet(before, point, facets, facet, weights) <= reach * reach))
+      continue;
     if (
       stuck.size > 0 &&
       stuck.has(`${point}/${[a, b, c].sort((p, q) => p - q).join()}`)
     )
       continue;
-    closestPointOnTriangle(
-      before[3 * point],
-      before[3 * point + 1],
-      before[3 * point + 2],
-      before[3 * a],
-      before[3 * a + 1],
-      before[3 * a + 2],
-      before[3 * b],
-      before[3 * b + 1],
-      before[3 * b + 2],
-      before[3 * c],
-      before[3 * c + 1],
-      before[3 * c + 2],
-      weights,
-    );
     add([point, a, b, c], [1, -weights[0], -weights[1], -weights[2]], 1);
   }
   for (let at: number = 0; at < edges.length; at += 2) {
-    const [a, b, c, d]: readonly number[] = [
-      lines[2 * edges[at]],
-      lines[2 * edges[at] + 1],
-      lines[2 * edges[at + 1]],
-      lines[2 * edges[at + 1] + 1],
-    ];
-    const [p, q, r, s] = [a, b, c, d].map(
-      (point): readonly [number, number, number] => [
-        before[3 * point],
-        before[3 * point + 1],
-        before[3 * point + 2],
-      ],
-    );
-    const [first, second] = shareNearest(p, q, r, s);
-    if (Number.isFinite(first) && Number.isFinite(second))
-      add([a, b, c, d], [1 - first, first, second - 1, -second], 2);
+    const a: number = lines[2 * edges[at]];
+    const b: number = lines[2 * edges[at] + 1];
+    const c: number = lines[2 * edges[at + 1]];
+    const d: number = lines[2 * edges[at + 1] + 1];
+    const reach: number = Math.max(radii[a], radii[b]) + Math.max(radii[c], radii[d]) + 2 * way;
+    // An edge without a length has no distance here. Its ends count as points.
+    if (!(nearestShares(before, a, b, c, d, weights) <= reach * reach)) continue;
+    const [first, second] = weights;
+    add([a, b, c, d], [1 - first, first, second - 1, -second], 2);
   }
   return close;
 }

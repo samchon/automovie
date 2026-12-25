@@ -1,5 +1,6 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseKnown } from "./ILooseKnown";
 import type { ILooseSevered } from "./ILooseSevered";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -51,6 +52,7 @@ export function runLoose(
   const spans: ILooseFrame[][] = [];
   let one: ILooseCase = moving;
   let state: ILooseState = given;
+  const known: ILooseKnown = { span: null, watch: null };
   let ended: boolean = false;
   for (let number: number = 0; number + 1 < seconds.length; ++number) {
     const [start, end]: [number, number] = [
@@ -110,7 +112,7 @@ export function runLoose(
       const wide: Float64Array = fitReach(one, span, state, [from, to]);
       const laid: ILooseState = { ...state, lengths: wide };
       const read: ILooseFrame | null = (rests ? null : flyFrame(one, span, laid, from, to, budget)) ??
-        stepFrame(one, span, laid, from, to, false, budget);
+        stepFrame(one, span, laid, from, to, false, budget, known);
       if (!read) {
         ended = true;
         one.report.tell(

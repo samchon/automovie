@@ -12,7 +12,7 @@ import type { ILooseRoom } from "./ILooseRoom";
  * @param here Receives the place of the point in the axes of the solid.
  */
 export function readRoom(
-  { gaps, spots }: ILooseRoom,
+  { gaps, spots }: Pick<ILooseRoom, "gaps" | "spots">,
   slot: number,
   poses: Float64Array,
   solid: number,

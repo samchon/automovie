@@ -15,6 +15,7 @@ import type { ILooseSum } from "./ILooseSum";
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ILooseTouch } from "./ILooseTouch";
 import type { ILooseWatch } from "./ILooseWatch";
+import { SERVES } from "./SERVES";
 import { bendSheet } from "./bendSheet";
 import { bounceMeshes } from "./bounceMeshes";
 import { dampPoints } from "./dampPoints";
@@ -108,15 +109,14 @@ export function sweepMeshes(
   // What drives them, with the drag by the speeds at the end.
   const shape: ILooseMeshShape = own.shape(end);
   const { pushes, drags } = driveMeshes(one, shape, before, begin, end);
+  const matrix: Float64Array = new Float64Array(9);
+  const goes: Float64Array = new Float64Array(3);
   for (let point: number = strung; point < masses.length; ++point) {
     if (lightness[point] === 0) continue;
-    const matrix: Float64Array = drags.subarray(9 * point, 9 * point + 9).map(
-      (value, k) => length * value + (k % 4 === 0 ? masses[point] : 0),
-    );
-    const goes: Float64Array = Float64Array.from(
-      [0, 1, 2],
-      (axis) => masses[point] * before.speeds[3 * point + axis] + length * pushes[3 * point + axis],
-    );
+    for (let k: number = 0; k < 9; ++k)
+      matrix[k] = length * drags[9 * point + k] + (k % 4 === 0 ? masses[point] : 0);
+    for (let axis: number = 0; axis < 3; ++axis)
+      goes[axis] = masses[point] * before.speeds[3 * point + axis] + length * pushes[3 * point + axis];
     solveSmall(matrix, goes);
     for (let axis: number = 0; axis < 3; ++axis)
       places[3 * point +
@@ -222,6 +222,7 @@ export function sweepMeshes(
   const room: ILooseRoom = known?.room ?? {
     gaps: new Float64Array(masses.length * solids.length).fill(-Infinity),
     spots: new Float64Array(3 * masses.length * solids.length),
+    facets: new Map(),
   };
   const run: ILooseRun = {
     one,
@@ -285,11 +286,13 @@ export function sweepMeshes(
     return measureMost(from, to, mean);
   }
   const way: number = measureApart(before.places, places);
-  // Both sides may go, and the conditions of the contact move them once more. A list serves for several steps, but
-  // never looks farther ahead than an edge is long. So it holds a few pairs for each edge however fast a point goes.
-  const watch: ILooseWatch = known && measureApart(known.places, before.places) + 2 * way <= known.slack
+  // A pair counts in this step when its gap is no more than its thickness and the way of both sides. So a list tells
+  // all of them while what a point has gone since the search and this way are no more than its slack. It serves for
+  // several steps, but never looks farther ahead than a half of an edge on each side. So it holds a few pairs for each
+  // edge however fast a point goes.
+  const watch: ILooseWatch = known && measureApart(known.places, before.places) + way <= known.slack
     ? known
-    : { ...searchMeshes(one, own, before.places, 2 * way + Math.min(2 * (SERVES - 1) * way, spacing) + distance), room };
+    : { ...searchMeshes(one, own, before.places, way + Math.min((SERVES - 1) * way, spacing / 2) + distance), room };
   budget.left -= 100 * (watch.corners.length + watch.edges.length);
   const close: readonly ILooseClose[] = listClose(run, watch, way);
   meetMeshes(run, close);
@@ -493,9 +496,6 @@ export function sweepMeshes(
       one.radii[a] + one.radii[b];
   }
 }
-
-/** Steps like the present one for which a search of what is near shall serve. */
-const SERVES: number = 16;
 
 /** Share of an edge that a point goes at most in a step that only looks for rest. A guess. */
 const LEAP: number = 1 / 4;

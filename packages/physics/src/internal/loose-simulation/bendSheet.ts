@@ -21,47 +21,52 @@ export function bendSheet(
   { first, areas, folds, curvatures }: ILooseSheet,
   cells: readonly number[],
 ): void {
+  /** The points of one triangle and its neighbours, each once. */
+  const points: number[] = [];
+  const turns: Float64Array = new Float64Array(12);
+  const misses: Float64Array = new Float64Array(3);
+  const gives: Float64Array = new Float64Array(9);
+  let moves: Float64Array = new Float64Array(54);
   for (const cell of cells) {
     const { bend, retardation } = fabrics[cell];
     /** Share by which its stress runs ahead of its strain. */
     const lag: number = retardation / sweep.length;
     const shares = curvatures[cell];
     if (shares.length === 0 || !(bend > 0) || areas[cell] === 0) continue;
-    const points: number[] = [];
-    /** For each fold the place of its four points among these. */
-    const seats: readonly (readonly number[])[] = shares.map(({ fold }) =>
-      folds[fold].points.map((point) => {
-        const known: number = points.indexOf(first + point);
-        return known < 0 ? points.push(first + point) - 1 : known;
-      }),
-    );
-    const moves: Float64Array = new Float64Array(9 * points.length);
-    const misses: Float64Array = new Float64Array(3);
-    for (const [k, { fold, xx, xy, yy }] of shares.entries()) {
-      const { angle, moves: own } = foldMoves(
-        sweep.places,
-        folds[fold].points.map((point) => first + point),
+    points.length = 0;
+    for (const { fold } of shares)
+      for (const point of folds[fold].points)
+        if (!points.includes(first + point)) points.push(first + point);
+    const wide: number = 3 * points.length;
+    if (moves.length < 3 * wide) moves = new Float64Array(3 * wide);
+    else moves.fill(0, 0, 3 * wide);
+    misses.fill(0);
+    for (const { fold, xx, xy, yy } of shares) {
+      const { points: own, angle } = folds[fold];
+      const opening: number = readFoldOpening(
+        foldMoves(sweep.places, first + own[0], first + own[1], first + own[2], first + own[3], turns),
+        angle,
       );
-      for (const [row, share] of [xx, xy, yy].entries()) {
-        misses[row] += share * readFoldOpening(angle, folds[fold].angle);
-        for (let at: number = 0; at < 12; ++at)
-          moves[3 * (points.length * row +
-          seats[k][Math.floor(at / 3)]) +
-          (at %
-          3)] += share * own[at];
+      misses[0] += xx * opening;
+      misses[1] += xy * opening;
+      misses[2] += yy * opening;
+      for (let corner: number = 0; corner < 4; ++corner) {
+        const seat: number = 3 * points.indexOf(first + own[corner]);
+        for (let axis: number = 0; axis < 3; ++axis) {
+          const turn: number = turns[3 * corner + axis];
+          moves[seat + axis] += xx * turn;
+          moves[wide + seat + axis] += xy * turn;
+          moves[2 * wide + seat + axis] += yy * turn;
+        }
       }
     }
     if (lag > 0)
       for (let row: number = 0; row < 3; ++row)
-      misses[row] += lag * readDrift(sweep, points, moves, row);
+        misses[row] += lag * readDrift(sweep, points, moves, row);
     const give: number = 1 / (bend * areas[cell]);
-    moveRows(
-      sweep,
-      points,
-      moves,
-      misses,
-      Float64Array.of(give, 0, 0, 0, give / 2, 0, 0, 0, give),
-      lag,
-    );
+    gives[0] = give;
+    gives[4] = give / 2;
+    gives[8] = give;
+    moveRows(sweep, points, moves, misses, gives, lag);
   }
 }

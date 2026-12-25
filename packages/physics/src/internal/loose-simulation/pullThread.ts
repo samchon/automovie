@@ -40,18 +40,17 @@ export function pullThread(
     return first + points[edge % points.length];
   }
   for (let edge: number = 0; edge < count; ++edge) {
-    const [a, b]: [number, number] = [3 * pointOf(edge), 3 * pointOf(edge + 1)];
-    const [x, y, z]: readonly number[] = [
-      places[b] - places[a],
-      places[b + 1] - places[a + 1],
-      places[b + 2] - places[a + 2],
-    ];
+    const a: number = 3 * pointOf(edge);
+    const b: number = 3 * pointOf(edge + 1);
+    const x: number = places[b] - places[a];
+    const y: number = places[b + 1] - places[a + 1];
+    const z: number = places[b + 2] - places[a + 2];
     const size: number = Math.sqrt(x * x + y * y + z * z);
-    if (size > 0)
-      for (const [axis, value] of [x, y, z].entries())
-      ways[3 * edge +
-      axis] =
-      value / size / lengths[edge];
+    if (size > 0) {
+      ways[3 * edge] = x / size / lengths[edge];
+      ways[3 * edge + 1] = y / size / lengths[edge];
+      ways[3 * edge + 2] = z / size / lengths[edge];
+    }
     let drift: number = 0;
     for (let axis: number = 0; axis < 3; ++axis)
       drift += ways[3 * edge +
@@ -118,11 +117,14 @@ export function pullThread(
       (closed ? rim[edge] * pulls[last] : 0)) / pivots[edge];
 
   for (let edge: number = 0; edge < count; ++edge)
-    for (const [point, sign] of [[pointOf(edge), 1], [pointOf(edge + 1), -1]])
+    for (let side: number = 0; side < 2; ++side) {
+      const point: number = pointOf(edge + side);
+      const pull: number = side === 0 ? pulls[edge] : -pulls[edge];
       for (let axis: number = 0; axis < 3; ++axis) {
-        const force: number = sign * pulls[edge] * ways[3 * edge + axis];
+        const force: number = pull * ways[3 * edge + axis];
         forces[3 * point + axis] += force;
         places[3 * point + axis] += length * length * lightness[point] * force;
       }
+    }
   return pulls;
 }

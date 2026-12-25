@@ -3,6 +3,8 @@ import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseStrain } from "./ILooseStrain";
 import type { ILooseSweep } from "./ILooseSweep";
+import type { ILooseStrained } from "./ILooseStrained";
+import { createStrained } from "./createStrained";
 import { deformCell } from "./deformCell";
 import { keepSlopes } from "./keepSlopes";
 import { readThreadMatter } from "./readThreadMatter";
@@ -25,6 +27,8 @@ export function missMeshes(
   { strains, sizes: solved }: ISolved,
 ): number {
   let most: number = 0;
+  const [present, past]: readonly ILooseStrained[] = [createStrained(), createStrained()];
+  const points: number[] = [0, 0, 0];
   for (const [number, sheet] of meshes.sheets.entries()) {
     const own = shape.sheets[number];
     const { first, count, areas, slopes, threads, mesh: { cells } } = own;
@@ -38,6 +42,8 @@ export function missMeshes(
       (_, k) => sheet.fabrics[Math.floor(k / 3)].retardation / length,
     );
     const misses: Float64Array = new Float64Array(3 * areas.length);
+    /** Triangles that are stretched by themselves along the first thread, and those across it. */
+    const single: readonly ReadonlySet<number>[] = own.single.map((alone) => new Set(alone));
     /** Strain for each force that was solved, or `null` for none. */
     const wanted: Float64Array = new Float64Array(3 * areas.length).fill(NaN);
     for (let cell: number = 0; cell < areas.length; ++cell) {
@@ -63,7 +69,7 @@ export function missMeshes(
         [stretch, across].entries()
       )
         if (
-        own.single[k].includes(cell)
+        single[k].has(cell)
       )
         wanted[3 * cell +
         k] = stiff === null ? 0 : [u, v][k] / (stiff * areas[cell]);
@@ -85,26 +91,17 @@ export function missMeshes(
     }
     for (let cell: number = 0; cell < areas.length; ++cell) {
       if (areas[cell] === 0) continue;
-      const corners: readonly number[] = [0, 1, 2].map(
-        (corner) => first + cells[3 * cell + corner],
-      );
-      const now: Float64Array = strainFacet(
-        places,
-        slopes,
-        stays,
-        cell,
-        corners,
-      ).values;
-      const own: Float64Array = lags.subarray(3 * cell, 3 * cell + 3);
-      const old: Float64Array = own.some((lag) => lag > 0)
-        ? strainFacet(before, slopes, stays, cell, corners).values
-        : now;
+      for (let corner: number = 0; corner < 3; ++corner)
+        points[corner] = first + cells[3 * cell + corner];
+      const at: number = 3 * cell;
+      const { values: now } = strainFacet(places, slopes, stays, cell, points, present);
+      const { values: old } = lags[at] > 0 || lags[at + 1] > 0 || lags[at + 2] > 0
+        ? strainFacet(before, slopes, stays, cell, points, past)
+        : present;
       for (let k: number = 0; k < 3; ++k)
-        if (
-        !Number.isNaN(wanted[3 * cell + k])
-      )
-        misses[3 * cell + k] =
-          now[k] - (wanted[3 * cell + k] + own[k] * old[k]) / (1 + own[k]);
+        if (!Number.isNaN(wanted[at + k]))
+          misses[at + k] =
+            now[k] - (wanted[at + k] + lags[at + k] * old[k]) / (1 + lags[at + k]);
     }
     const far: Float64Array = new Float64Array(count);
     for (const { cell, point, parent } of orders[sheet.matter].branches) {

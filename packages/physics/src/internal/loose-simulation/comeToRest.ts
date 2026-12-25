@@ -1,6 +1,7 @@
 import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseKnown } from "./ILooseKnown";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { stepFrame } from "./stepFrame";
@@ -23,6 +24,7 @@ export function comeToRest(
   budget: { left: number },
 ): IRest {
   const frames: ILooseFrame[] = [];
+  const known: ILooseKnown = { span: null, watch: null };
   let state: ILooseState = from;
   let holds: ILooseSpan = span;
   for (let frame: number = 0; frame < 60 * longest; ++frame) {
@@ -35,6 +37,7 @@ export function comeToRest(
       stop,
       true,
       budget,
+      known,
     );
     if (!read) break;
     frames.push(read);

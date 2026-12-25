@@ -2,6 +2,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFault } from "./ILooseFault";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseGrowth } from "./ILooseGrowth";
+import type { ILooseKnown } from "./ILooseKnown";
 import type { ILooseSample } from "./ILooseSample";
 import type { ILooseSevering } from "./ILooseSevering";
 import type { ILooseSpan } from "./ILooseSpan";
@@ -52,6 +53,7 @@ const KEPT: number = 4;
  * @param settles Whether only the place of rest is wanted. All speeds are then set to 0
  *   whenever the energy of motion has passed its greatest value, and nothing rebounds or comes apart.
  * @param budget Operations that are left. They are counted down.
+ * @param known What the stretch before found near. It gets what this one found.
  * @returns `null` when no operations are left for it.
  * @reference Macklin, Storey, Lu, Terdiman, Chentanez, Jeschke and Müller, Small steps in physics simulation,
  *   SCA 2019: many small steps with few rounds in place of few steps with many.
@@ -66,6 +68,7 @@ export function stepFrame(
   end: number,
   settles: boolean,
   budget: { left: number },
+  known: ILooseKnown = { span: null, watch: null },
 ): ILooseFrame | null {
   const { distance, meshes } = whole;
   const count: number = Math.max(
@@ -82,7 +85,7 @@ export function stepFrame(
   let states: ILooseSample[] = [sampleState(one, from, start, "right")];
   let span: ILooseSpan = given;
   let state: ILooseState = from;
-  let watch: ILooseWatch | null = null;
+  let watch: ILooseWatch | null = known.span === given ? known.watch : null;
   let depth: number = 0;
   /** Greatest depth that the small steps left. */
   let sinks: number = 0;
@@ -233,6 +236,8 @@ export function stepFrame(
   }
   if (sinks > distance)
     fault ??= { value: sinks, reason: `something still lay ${sinks} metres in what is firm`, passes: false };
+  known.span = span;
+  known.watch = watch;
   const lies: number = state.sunk.reduce(
     (deepest, own) => Math.max(deepest, own),
     Math.max(0, ...state.spots.map(({ sunk }) => sunk)),
