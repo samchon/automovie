@@ -24,6 +24,8 @@ import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/ma
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import type { IDrawFault } from "../draw-faults/IDrawFault";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
@@ -275,6 +277,7 @@ export async function prepare(
           const id: string = surfaceGraphicImageKey(model, layer.asset);
           if (!textures.has(id) && !images.has(id)) images.set(id, layer);
         }
+      const faults: IDrawFault[] = [];
       for (const [id, layer] of images) {
         let texture: THREE.Texture;
         try {
@@ -290,6 +293,7 @@ export async function prepare(
           continue;
         }
         textures.set(id, texture);
+        faults.push(...readDrawFaults(texture));
         // Surface images are sRGB with their first row at v = 0.
         assignTextureColorSpace(texture, THREE.SRGBColorSpace);
         texture.flipY = false;
@@ -299,6 +303,7 @@ export async function prepare(
       const root: THREE.Group = new THREE.Group();
       root.name = label;
       root.userData[SURFACE_GRAPHIC_KEY] = true;
+      for (const fault of faults) setDrawFault(root, fault);
       const { translation, rotation }: typeof surface.frame = surface.frame;
       root.position.set(translation.x, translation.y, translation.z);
       root.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);

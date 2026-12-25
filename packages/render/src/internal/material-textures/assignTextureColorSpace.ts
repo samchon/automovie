@@ -6,12 +6,14 @@ import * as THREE from "three";
  * The device decodes sRGB for bytes only, so an sRGB slot over a half-float
  * image takes a byte copy of it. The copy belongs to this texture; whoever hands
  * out several textures over one image makes it once and clones the result, as
- * `readByteTexture` does for a texture cache.
+ * `readByteTexture` does for a texture cache. An image of linear light, as OpenEXR
+ * and Radiance hold, is linear in every slot.
  */
 export function assignTextureColorSpace(
   texture: THREE.Texture,
   colorSpace: THREE.ColorSpace,
 ): void {
+  if (texture.colorSpace === THREE.LinearSRGBColorSpace) return;
   texture.colorSpace = colorSpace;
   if (
     colorSpace !== THREE.SRGBColorSpace ||
