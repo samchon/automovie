@@ -420,22 +420,17 @@ function verifyFiveChecks(
       if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return null;
       continue;
     }
-    if (rowNorm <= 1e-12) {
-      if (rowNorm > 1e-14 || boundScale > 1e-14) return null;
-      if (!(v >= lo - 1e-12 && v <= hi + 1e-12)) return null;
-      continue;
-    }
     const geomScale: number = Math.max(rowNorm, boundScale);
     const tol: number = 1e-9 * geomScale;
     if (!(v >= lo - tol && v <= hi + tol)) return null;
   }
 
-  // Check 1b: Exact original unscaled 6D wrench equilibrium.
+  // Check 1b: Exact original unscaled 6D wrench equilibrium and induced positional error in metres.
   const px: number = x[0]! * length;
   const pz: number = x[1]! * length;
   if (!(Math.abs(px) < Infinity) || !(Math.abs(pz) < Infinity)) return null;
-  if (!verifyOriginalWrench(question, about, length, system, x, px, pz))
-    return null;
+  const wrench = measureOriginalWrench(question, about, length, system, x, px, pz);
+  if (wrench === null) return null;
 
   // Check 2: Dual sign feasibility (strictly sign-valid `yDual`).
   let maxAbsY: number = 0;
@@ -532,20 +527,33 @@ function verifyFiveChecks(
     length,
     AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
   );
-  // Strictly preserve `question.near` for zero-distance certification (never widen by
-  // target magnitude) and bound primal-dual distance error against `near` / `dHigh`.
+  // Strictly preserve `question.near` AND bound induced positional error `wrench.posErr`
+  // in metres so large-coordinate moment residuals (e.g. `x = ±65536`, `target = 2^-15`,
+  // `near = 1e-6`) never falsely certify `0` or an inaccurate distance.
   const distTol: number = Math.max(question.near, 1e-6 * dHigh);
   if (!(Math.abs(dHigh - dLow) <= distTol)) return null;
 
-  if (dHigh <= question.near) return { type: "certified", reserve: 0 };
+  if (dHigh <= question.near) {
+    if (!(dHigh + wrench.posErr <= question.near)) return null;
+    return { type: "certified", reserve: 0 };
+  }
   const clearOutside: number = Math.max(question.near, 1e-5 * scale);
-  if (dLow > clearOutside && dHigh > clearOutside)
+  if (
+    dLow > clearOutside &&
+    dHigh > clearOutside &&
+    wrench.posErr <= 1e-4 * dHigh &&
+    dHigh - wrench.posErr > question.near
+  )
     return { type: "certified", reserve: -dHigh };
   return null;
 }
 
-/** Verify unscaled 6D force and moment equilibrium directly on the original contacts. */
-function verifyOriginalWrench(
+/**
+ * Measure unscaled 6D force and moment equilibrium residuals and induced line-of-action
+ * displacement error `posErr = (momentErr + forceErr * length) / size` (metres) directly
+ * on the original contacts.
+ */
+function measureOriginalWrench(
   question: IBearingQuestion,
   about: Vector,
   length: number,
@@ -553,10 +561,10 @@ function verifyOriginalWrench(
   x: Float64Array,
   px: number,
   pz: number,
-): boolean {
+): { readonly posErr: number } | null {
   const { contacts, force, twist } = question;
   const size: number = system.size;
-  if (!(size > 0)) return false;
+  if (!(size > 0)) return null;
   const along: Vector = V.scale(force, 1 / size);
   let fx: number = 0;
   let fy: number = 0;
@@ -601,9 +609,10 @@ function verifyOriginalWrench(
     { x: mx, y: my, z: mz },
     V.scale(along, twist),
   );
-  return (
-    forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, length)
-  );
+  if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, length)))
+    return null;
+  const posErr: number = (momentErr + forceErr * length) / size;
+  return posErr >= 0 && posErr < Infinity ? { posErr } : null;
 }
 
 /** Extract dense row vectors for a selected subset of CSC row indices in one O(nnz) pass. */
@@ -651,7 +660,10 @@ function selectIndependentRows(
       origSq += v * v;
     }
     const origNorm: number = Math.sqrt(origSq);
-    if (!(origNorm > 1e-12)) continue;
+    if (!(origNorm > 0)) continue;
+    const invOrig: number = 1 / origNorm;
+    if (!(invOrig < Infinity)) continue;
+    for (let j: number = 0; j < width; ++j) work[j] = work[j]! * invOrig;
     for (let pass: number = 0; pass < 2; ++pass) {
       for (let b: number = 0; b < ortho.length; ++b) {
         const q: Float64Array = ortho[b]!;
@@ -664,7 +676,7 @@ function selectIndependentRows(
     let remSq: number = 0;
     for (let j: number = 0; j < width; ++j) remSq += work[j]! * work[j]!;
     const remNorm: number = Math.sqrt(remSq);
-    if (remNorm > 1e-9 * origNorm) {
+    if (remNorm > 1e-9) {
       const unit: Float64Array = new Float64Array(width);
       const inv: number = 1 / remNorm;
       for (let j: number = 0; j < width; ++j) unit[j] = work[j]! * inv;

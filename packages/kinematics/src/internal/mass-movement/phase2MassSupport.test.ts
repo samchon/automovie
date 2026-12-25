@@ -835,4 +835,138 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       `expected reserve -3e-5 at 4001.00003, got ${singletonRead.value}`,
     );
   });
+
+  test("Astra closure audit: e = 2^-48 near-singular Fz (warm & cold) and x = +-65536 equal-share 2^-15 miss", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+
+    // Closure #1: Repeat near-singular Fz with e = 2^-48 on BOTH warm and cold paths.
+    const warmSolver = prepareBoundedSupportSolver();
+    const warmBase: IBearingQuestion = {
+      contacts: [
+        {
+          relation: 0,
+          corners: [{ x: 0, y: 0, z: -1 }],
+          habit: null,
+          normal: { x: 0, y: Math.sqrt(0.99), z: 0.1 },
+          friction: 0,
+          most: 2,
+          pull: 0,
+          share: null,
+          force: null,
+        },
+        {
+          relation: 1,
+          corners: [{ x: 0, y: 0, z: 1 }],
+          habit: null,
+          normal: { x: 0, y: Math.sqrt(0.99), z: -0.1 },
+          friction: 0,
+          most: 2,
+          pull: 0,
+          share: null,
+          force: null,
+        },
+      ],
+      force: { x: 0, y: 1, z: 0 },
+      twist: 0,
+      height: 0,
+      near: 1e-6,
+    };
+    const warmed = warmSolver.project(warmBase, { x: 0, z: 0 });
+    assert.equal(warmed.type, "certified");
+    assert.equal(warmed.reserve, 0);
+
+    const tinyEps: number = 1 / 281474976710656; // 2^-48
+    const tinyTilt: IBearingQuestion = {
+      ...warmBase,
+      contacts: [
+        { ...warmBase.contacts[0]!, normal: { x: 0, y: 1, z: 0 } },
+        { ...warmBase.contacts[1]!, normal: { x: 0, y: Math.sqrt(1 - tinyEps * tinyEps), z: tinyEps } },
+      ],
+    };
+    for (const [label, solver] of [
+      ["warm", warmSolver],
+      ["cold", prepareBoundedSupportSolver()],
+    ] as const) {
+      const proj = solver.project(tinyTilt, { x: 0, z: 0 });
+      assert.ok(
+        proj.type === "fallback" ||
+          (proj.type === "certified" && Math.abs(proj.reserve + 1) <= 1e-4),
+        `e=2^-48 (${label}) must certify -1 or decline (never 0), got ${JSON.stringify(proj)}`,
+      );
+      const reader = prepareBearingReader(tinyTilt.contacts, gravity, 1e-4, solver);
+      const read = reader.read(
+        { force: { x: 0, y: 1, z: 0 }, moment: { x: 0, y: 0, z: 0 } },
+        { x: 0, y: 0, z: 0 },
+        false,
+      );
+      assert.equal(read.success, true);
+      assert.ok(
+        Math.abs(read.value + 1) <= 1e-4,
+        `e=2^-48 (${label}) reserve must be -1 m, got ${read.value}`,
+      );
+    }
+
+    // Closure #2: Large-coordinate equal-share miss (x = +-65536, vertical force 1,
+    // twist 0, each share = 0.5, warm at 0, ask at x = 2^-15 ~ 30.5 um, near = 1e-6).
+    const bigShareQuestion: IBearingQuestion = {
+      contacts: [
+        {
+          relation: 0,
+          corners: [{ x: -65536, y: 0, z: 0 }],
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0,
+          most: null,
+          pull: 0,
+          share: 0.5,
+          force: null,
+        },
+        {
+          relation: 1,
+          corners: [{ x: 65536, y: 0, z: 0 }],
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0,
+          most: null,
+          pull: 0,
+          share: 0.5,
+          force: null,
+        },
+      ],
+      force: { x: 0, y: 1, z: 0 },
+      twist: 0,
+      height: 0,
+      near: 1e-6,
+    };
+    const missX: number = 1 / 32768; // 2^-15 ~ 30.5176 um
+    const shareWarm = prepareBoundedSupportSolver();
+    const atOrigin = shareWarm.project(bigShareQuestion, { x: 0, z: 0 });
+    assert.equal(atOrigin.type, "certified");
+    assert.equal(atOrigin.reserve, 0);
+
+    for (const [label, solver] of [
+      ["warm", shareWarm],
+      ["fresh", prepareBoundedSupportSolver()],
+    ] as const) {
+      const proj = solver.project(bigShareQuestion, { x: missX, z: 0 });
+      assert.ok(
+        proj.type === "fallback" ||
+          (proj.type === "certified" &&
+            proj.reserve < 0 &&
+            Math.abs(proj.reserve + missX) <= 1e-6),
+        `x=+-65536 equal-share miss (${label}) must never certify 0, got ${JSON.stringify(proj)}`,
+      );
+      const reader = prepareBearingReader(bigShareQuestion.contacts, gravity, 1e-6, solver);
+      const read = reader.read(
+        { force: { x: 0, y: 1, z: 0 }, moment: { x: 0, y: 0, z: 0 } },
+        { x: missX, y: 0, z: 0 },
+        false,
+      );
+      assert.equal(read.success, true);
+      assert.ok(
+        read.value < 0 && Math.abs(read.value + missX) <= 2e-6,
+        `x=+-65536 equal-share (${label}) expected reserve -${missX}, got ${read.value}`,
+      );
+    }
+  });
 });

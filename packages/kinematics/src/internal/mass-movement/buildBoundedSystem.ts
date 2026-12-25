@@ -168,14 +168,19 @@ export function buildBoundedSystem(
     }
     let lo: number = row.lower / row.unit;
     let hi: number = row.upper / row.unit;
-    // Normalize small non-noise rows (e.g. slight normal tilt `e = 1e-7`) to unit max
-    // coefficient so both active-set checks and Clarabel enforce their exact geometry.
-    if (maxAbs > 1e-12 && maxAbs < 1e-2) {
+    // Normalize every representable small nonzero row (e.g. slight normal tilt `e = 1e-7`
+    // or `e = 2^-48`) to unit max coefficient so both active-set checks and Clarabel
+    // enforce its exact geometry without underflow or overflow.
+    if (maxAbs >= MIN_SCALE_ROW && maxAbs < 1e-2) {
       const inv: number = 1 / maxAbs;
-      for (let i: number = rowStart; i < cursor; ++i)
-        entryVals[i] = entryVals[i]! * inv;
-      lo = lo === -Infinity ? -Infinity : lo * inv;
-      hi = hi === Infinity ? Infinity : hi * inv;
+      const loOk: boolean = lo === -Infinity || Math.abs(lo * inv) <= MAX_SCALED_BOUND;
+      const hiOk: boolean = hi === Infinity || Math.abs(hi * inv) <= MAX_SCALED_BOUND;
+      if (inv < Infinity && loOk && hiOk) {
+        for (let i: number = rowStart; i < cursor; ++i)
+          entryVals[i] = entryVals[i]! * inv;
+        lo = lo === -Infinity ? -Infinity : lo * inv;
+        hi = hi === Infinity ? Infinity : hi * inv;
+      }
     }
     lower[r] = lo;
     upper[r] = hi;
@@ -199,3 +204,9 @@ export function buildBoundedSystem(
     })),
   };
 }
+
+/** Smallest representable nonzero row max coefficient normalized safely without `1 / maxAbs` overflow. */
+const MIN_SCALE_ROW: number = 1e-300;
+
+/** Largest scaled finite RHS magnitude permitted after row normalization. */
+const MAX_SCALED_BOUND: number = 1e150;

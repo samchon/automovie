@@ -142,6 +142,11 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       projectionSlot.active = null;
       return { type: "fallback" };
     }
+    const posErr: number | null = measureColdPosErr(question, about, length, system, raw, px, pz);
+    if (posErr === null) {
+      projectionSlot.active = null;
+      return { type: "fallback" };
+    }
     const dx: number = px - (line.x - about.x);
     const dz: number = pz - (line.z - about.z);
     const dist: number = AutoMovieGeometryMath.hypot(dx, dz);
@@ -149,13 +154,12 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       projectionSlot.active = null;
       return { type: "fallback" };
     }
-    // Strictly preserve `near` for zero-distance certification: never widen the zero band
-    // with target magnitude. If Clarabel stops slightly above `near` (within its ~1e-7
-    // interior-point tolerance), test exact feasibility at `(targetX, targetZ)` via the
-    // 5-check interior equality projection so genuine interior points certify `0` at exact
-    // distance `0 <= near`, while true exterior points (e.g. `4001.00003` with `near = 1e-6`)
-    // fail the exact check and decline cleanly.
-    if (dist <= near) {
+    // Strictly preserve `near` AND bound induced positional error `posErr` in metres:
+    // never widen the zero band with target magnitude or large-coordinate moment slack.
+    // If Clarabel stops slightly above `near` (within its ~1e-7 interior-point tolerance)
+    // or with `posErr` exceeding `near - dist`, test exact feasibility at `(targetX, targetZ)`
+    // via the 5-check interior equality projection (which also enforces `posErr <= near`).
+    if (dist + posErr <= near) {
       projectionSlot.active = extractActiveProjection(
         ready.csc.matrix,
         raw,
@@ -196,7 +200,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       }
     }
     const clearOutside: number = Math.max(near, 1e-5 * scale);
-    if (dist > clearOutside) {
+    if (dist > clearOutside && posErr <= 1e-4 * dist && dist - posErr > near) {
       projectionSlot.active = extractActiveProjection(
         ready.csc.matrix,
         raw,
@@ -412,15 +416,70 @@ function verifyPrimalFeasible(
       if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return false;
       continue;
     }
-    // Decline ambiguous near-zero rows between FP noise and normal scale rather than certifying.
-    if (rowNorm <= 1e-12) {
-      if (rowNorm > 1e-14 || boundScale > 1e-14) return false;
-      if (!(v >= lo - 1e-12 && v <= hi + 1e-12)) return false;
-      continue;
-    }
     const geomScale: number = Math.max(rowNorm, boundScale);
     const tol: number = 1e-7 * geomScale;
     if (!(v >= lo - tol && v <= hi + tol)) return false;
   }
   return true;
+}
+
+/** Measure induced line-of-action displacement error `(momentErr + forceErr * length) / size` in metres. */
+function measureColdPosErr(
+  { contacts, force, twist }: IBearingQuestion,
+  about: Vector,
+  length: number,
+  system: IBoundedSystem,
+  x: readonly number[],
+  px: number,
+  pz: number,
+): number | null {
+  const size: number = V.length(force);
+  if (!(size > 0)) return null;
+  const along: Vector = V.scale(force, 1 / size);
+  let fx: number = 0;
+  let fy: number = 0;
+  let fz: number = 0;
+  let mx: number = force.y * pz;
+  let my: number = force.z * px - force.x * pz;
+  let mz: number = -force.y * px;
+  let cornerIdx: number = 0;
+  for (let cIdx: number = 0; cIdx < contacts.length; ++cIdx) {
+    const contact = contacts[cIdx]!;
+    for (let k: number = 0; k < contact.corners.length; ++k) {
+      const meta = system.corners[cornerIdx]!;
+      const corner: Vector = contact.corners[k]!;
+      const ax: number = corner.x - about.x;
+      const ay: number = corner.y - about.y;
+      const az: number = corner.z - about.z;
+      let cx: number;
+      let cy: number;
+      let cz: number;
+      if (meta.normal !== null) {
+        const fn: number = x[meta.first]! * system.units[meta.first]!;
+        cx = fn * meta.normal.x;
+        cy = fn * meta.normal.y;
+        cz = fn * meta.normal.z;
+      } else {
+        cx = x[meta.first]! * system.units[meta.first]!;
+        cy = x[meta.first + 1]! * system.units[meta.first + 1]!;
+        cz = x[meta.first + 2]! * system.units[meta.first + 2]!;
+      }
+      fx += cx;
+      fy += cy;
+      fz += cz;
+      mx += ay * cz - az * cy;
+      my += az * cx - ax * cz;
+      mz += ax * cy - ay * cx;
+      ++cornerIdx;
+    }
+  }
+  const forceErr: number = V.distance({ x: fx, y: fy, z: fz }, force);
+  const momentErr: number = V.distance(
+    { x: mx, y: my, z: mz },
+    V.scale(along, twist),
+  );
+  if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, length)))
+    return null;
+  const posErr: number = (momentErr + forceErr * length) / size;
+  return posErr >= 0 && posErr < Infinity ? posErr : null;
 }

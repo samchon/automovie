@@ -78,6 +78,29 @@ export function placeUnits(
   let lastPlaceAt: number = 0;
   const balls: Float64Array = prepared.value.balls;
   const unitReach: Float64Array = new Float64Array(units.length);
+  // Precompute exact local joint-frame translation length for every non-slide intra-body link
+  // so ancestor lever accumulation stays sound even when intermediate world offsets cancel in binary64.
+  const localTrans: Float64Array = new Float64Array(count).fill(-1);
+  for (let b: number = 0; b < motion.bodies.length; ++b) {
+    const startLink: number = first[b] ?? -1;
+    if (startLink < 0) continue;
+    const { rig } = motion.bodies[b]!;
+    for (let li: number = 1; li < rig.links.length; ++li) {
+      const slot: number = startLink + li;
+      if (slot >= count) continue;
+      const jointIdx: number = rig.links[li]!.joint;
+      if (jointIdx < 0) continue;
+      const declaredJoint = rig.rig.joints?.[jointIdx];
+      if (!declaredJoint) continue;
+      const hasSlide: boolean =
+        declaredJoint.motion.type === "axes" &&
+        declaredJoint.motion.axes.some((axis) => axis.motion === "slide");
+      if (hasSlide) continue;
+      const { x, y, z } = declaredJoint.frame.position;
+      const dist: number = AutoMovieGeometryMath.hypot(x, y, z);
+      if (dist >= 0 && dist < Infinity) localTrans[slot] = dist;
+    }
+  }
   for (let u: number = 0; u < units.length; ++u) {
     const off: number = 4 * (count + u);
     const r: number = balls[off + 3]!;
@@ -167,7 +190,24 @@ export function placeUnits(
     const basePz: number = placeBuf[baseOff + 2]!;
     let speed: number = 0;
     let inner: number = 0;
+    let chainMaxCoord: number = Math.max(
+      Math.abs(basePx),
+      Math.abs(basePy),
+      Math.abs(basePz),
+    );
+    let chainRoundoff: number =
+      16 * Number.EPSILON * (Math.abs(basePx) + Math.abs(basePy) + Math.abs(basePz));
+    let localLever: number = AutoMovieGeometryMath.hypot(localBx, localBy, localBz);
     for (let k: number = parent; k >= 0; k = links[k]!.parent) {
+      const at: number = 7 * k;
+      const pkx: number = placeBuf[at]!;
+      const pky: number = placeBuf[at + 1]!;
+      const pkz: number = placeBuf[at + 2]!;
+      const kMax: number = Math.max(Math.abs(pkx), Math.abs(pky), Math.abs(pkz));
+      if (kMax > chainMaxCoord) chainMaxCoord = kMax;
+      if (k !== parent)
+        chainRoundoff +=
+          16 * Number.EPSILON * (Math.abs(pkx) + Math.abs(pky) + Math.abs(pkz));
       const lin: number = bentBuf[4 * k]!;
       const ang: number = bentBuf[4 * k + 2]!;
       const slide: number = varyBuf[3 * k]!;
@@ -187,36 +227,19 @@ export function placeUnits(
           // Direct local ball-center lever avoids adding/subtracting world pivot `baseP`
           // (immune to binary64 cancellation even at `2^53` world coordinates).
           d0 = AutoMovieGeometryMath.hypot(localBx, localBy, localBz);
-        } else {
-          const at: number = 7 * k;
-          const pkx: number = placeBuf[at]!;
-          const pky: number = placeBuf[at + 1]!;
-          const pkz: number = placeBuf[at + 2]!;
-          const maxCoord: number = Math.max(
-            Math.abs(basePx),
-            Math.abs(basePy),
-            Math.abs(basePz),
-            Math.abs(pkx),
-            Math.abs(pky),
-            Math.abs(pkz),
-          );
-          if (!(maxCoord < MAX_SAFE_PIVOT)) return Infinity;
+        } else if (chainMaxCoord < MAX_SAFE_PIVOT) {
           const dx: number = basePx - pkx + rx;
           const dy: number = basePy - pky + ry;
           const dz: number = basePz - pkz + rz;
-          const roundoff: number =
-            4 *
-            Number.EPSILON *
-            (Math.abs(basePx) +
-              Math.abs(pkx) +
-              Math.abs(basePy) +
-              Math.abs(pky) +
-              Math.abs(basePz) +
-              Math.abs(pkz) +
-              Math.abs(rx) +
-              Math.abs(ry) +
-              Math.abs(rz));
-          d0 = AutoMovieGeometryMath.hypot(dx, dy, dz) + roundoff;
+          const worldBound: number =
+            AutoMovieGeometryMath.hypot(dx, dy, dz) +
+            chainRoundoff +
+            4 * Number.EPSILON * (Math.abs(rx) + Math.abs(ry) + Math.abs(rz));
+          d0 = localLever < Infinity ? Math.min(worldBound, localLever) : worldBound;
+        } else {
+          // Intermediate world coordinates exceeded `MAX_SAFE_PIVOT` (e.g. `+2^53, +1, -2^53`
+          // cancellation): rely solely on outward-rounded local lever accumulation, or `Infinity`.
+          d0 = localLever;
         }
         if (!(d0 >= 0 && d0 < Infinity)) return Infinity;
         const lever: number = d0 + inner + offset;
@@ -225,6 +248,14 @@ export function placeUnits(
       }
       speed += lin;
       inner += slide;
+      // Advance outward-rounded local lever bound across the joint step from `k` to its parent.
+      if (localLever < Infinity) {
+        const step: number = localTrans[k]!;
+        localLever =
+          step >= 0
+            ? localLever * (1 + 4 * Number.EPSILON) + step * (1 + 4 * Number.EPSILON)
+            : Infinity;
+      }
     }
     const bounded: number = speed * OUTWARD;
     return bounded >= 0 && bounded < Infinity ? bounded : Infinity;

@@ -624,7 +624,8 @@ describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
       `expected conservative finite bound >= 1.01 m/s at x = 2^53 (not ~0.01), got ${childBound}`,
     );
 
-    // When the root at x = 2^53 itself also spins, subtracting world ancestor pivots falls back safely to Infinity.
+    // When the root at x = 2^53 itself also spins, local lever accumulation keeps a sound
+    // conservative finite bound >= true surface speed (2.02 m/s).
     const ancestorSpinPlayed = playStated({
       end: 1,
       bodies: [
@@ -643,6 +644,85 @@ describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
       unitsOf(ancestorSpinPlayed.motion),
       { start: 0, end: 1 },
     );
-    assert.equal(ancestorPlaced.maxSpeed!(1, 0, 1), Infinity);
+    const ancestorBound: number = ancestorPlaced.maxSpeed!(1, 0, 1);
+    assert.ok(
+      ancestorBound >= 2.02 && ancestorBound < Infinity,
+      `expected conservative bound >= 2.02 m/s, got ${ancestorBound}`,
+    );
+
+    // Astra closure #3: Spinning root at 0 with fixed ancestor translations (+2^53, +1, -2^53)
+    // puts both endpoints near 0 while world composition loses the middle +1 m in binary64.
+    // Local lever accumulation must never under-report ~0.01 m/s; it must stay >= 1.01 m/s.
+    const cancelChainRig: IAutoMovieRig = {
+      type: "rig",
+      id: "cancel-chain",
+      materials: [{ id: "m", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "l0", mass: null, solids: [] },
+        { id: "l1", mass: null, solids: [] },
+        { id: "l2", mass: null, solids: [] },
+        {
+          id: "l3",
+          mass: null,
+          solids: [
+            {
+              id: "ball",
+              kind: "sphere",
+              material: "m",
+              radius: 0.01,
+              transform: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+      ],
+      joints: [
+        {
+          id: "j1",
+          parent: "l0",
+          child: "l1",
+          frame: { position: { x: hugeX, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          motion: { type: "axes", axes: [] },
+        },
+        {
+          id: "j2",
+          parent: "l1",
+          child: "l2",
+          frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          motion: { type: "axes", axes: [] },
+        },
+        {
+          id: "j3",
+          parent: "l2",
+          child: "l3",
+          frame: { position: { x: -hugeX, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          motion: { type: "axes", axes: [] },
+        },
+      ],
+    };
+    const cancelPlayed = playStated({
+      end: 1,
+      bodies: [
+        {
+          id: "chain",
+          rig: cancelChainRig,
+          place: [0, 0, 0],
+          attitude: [0, 0, [0, 0.5], 1],
+        },
+      ],
+      statements: [],
+    });
+    const cancelPlaced = placeUnits(
+      cancelPlayed.motion,
+      unitsOf(cancelPlayed.motion),
+      { start: 0, end: 1 },
+    );
+    const cancelBound: number = cancelPlaced.maxSpeed!(0, 0, 1);
+    assert.ok(
+      cancelBound >= 1.01,
+      `+2^53, +1, -2^53 chain must not lose middle +1 m lever (expected >= 1.01, got ${cancelBound})`,
+    );
   });
 });

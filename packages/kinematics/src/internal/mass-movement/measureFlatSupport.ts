@@ -42,9 +42,17 @@ export function measureFlatSupport(
     V.length(V.addScaled(force, normal, -V.dot(force, normal))) <=
       ROUNDING * forceLen;
   for (const contact of contacts) {
+    if (!contact.normal) return undefined;
+    // Frictionless contacts have no friction cone to absorb a tiny normal tilt (e.g. e = 2^-48),
+    // so require exact normal equality when friction === 0 instead of rounding away the tilt.
+    const normalMismatch: boolean =
+      contact.friction === 0
+        ? contact.normal.x !== normal.x ||
+          contact.normal.y !== normal.y ||
+          contact.normal.z !== normal.z
+        : V.distance(contact.normal, normal) > ROUNDING;
     if (
-      !contact.normal ||
-      V.distance(contact.normal, normal) > ROUNDING ||
+      normalMismatch ||
       (contact.pull ?? 0) > 0 ||
       !leansWithin(contact, force)
     )
