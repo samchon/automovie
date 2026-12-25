@@ -70,7 +70,7 @@ export function createBoatArchetype(
           value: params.kind,
           options: {
             rowboat: optionOf(BOAT_FORMS.rowboat, BOAT_BANDS.rowboat, params, {
-              model: hulls(BOAT_MODELS.rowboat, params),
+              model: rowboats(params),
               ...lacking("layup", params.layup),
             }),
             canoe: optionOf(BOAT_FORMS.canoe, BOAT_BANDS.canoe, params, {
@@ -145,13 +145,12 @@ function hulls(
   models: Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>,
   params: AutoMovieArchetypeBoat.IParams,
   beside: Readonly<Record<string, Choices>> = {},
-  own: readonly Dimension[] = ["length", "beam", "depth", "draft", "mass"],
 ): IAutoMovieModelChoice<Dimension> {
   return modelChoice<Dimension>(
     params.model,
     models,
     BOAT_RECIPE_UNITS,
-    Object.fromEntries(own.map((key) => [key, `Measure the boat's ${key}.`])),
+    {},
     Object.fromEntries(
       Object.keys(models).map((hull) => [
         hull,
@@ -161,6 +160,18 @@ function hulls(
         },
       ]),
     ),
+  );
+}
+
+/** The read rowboats; their standard blades are already supplied by `BOAT_BANDS.rowboat`. */
+function rowboats(params: AutoMovieArchetypeBoat.IParams): IAutoMovieModelChoice<Dimension> {
+  return hulls(
+    Object.fromEntries(
+      Object.entries(BOAT_MODELS.rowboat).map(
+        ([hull, { bladeLength: _l, bladeWidth: _w, ...figures }]) => [hull, figures],
+      ),
+    ),
+    params,
   );
 }
 
@@ -183,7 +194,6 @@ function canoes(params: AutoMovieArchetypeBoat.IParams): IAutoMovieModelChoice<D
         },
       ]),
     ),
-    ["length", "beam", "depth", "endHeight", "mass"],
   );
 }
 
