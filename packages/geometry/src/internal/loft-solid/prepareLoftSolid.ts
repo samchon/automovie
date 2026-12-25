@@ -6,6 +6,9 @@ import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { crossLoftOutline } from "./crossLoftOutline";
+import { listOppositeLoftPoints } from "./listOppositeLoftPoints";
+import { measureLoftOutline } from "./measureLoftOutline";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
 import { weighCubicKnots } from "./weighCubicKnots";
 
@@ -14,8 +17,9 @@ import { weighCubicKnots } from "./weighCubicKnots";
  *
  * A periodic cubic closes every sketch and a cubic runs through the sketches.
  * At an end the curve of one side runs over the tip point into the curve of the
- * opposite side, so the end is round. Without ends the sketches close into a
- * ring. The sketches of a ring may share points, about which it then turns.
+ * opposite side, half the length of the sketch round, so the end is round.
+ * Without ends the sketches close into a ring. The sketches of a ring may share
+ * points, about which it then turns.
  */
 export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   const { rows, corners = [], start, end } = sketch;
@@ -30,11 +34,14 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     ...Array.from({ length: tips ? n + 2 : n }, (_, i) => ({ row: tips ? i - 1 : i, turned: false })),
     ...Array.from({ length: spill }, (_, i) => ({ row: n - 1 - i, turned: true })),
   ];
+  // Places opposite the points of the sketches that the curves over the tips run into.
+  const across: AutoMovieVector3Tuple[][] = rows.map((row, r) =>
+    r < spill || r >= n - spill ? listOppositeLoftPoints(row, corners).map(({ place }) => place) : []);
   const point = (e: number, j: number): AutoMovieVector3Tuple => {
     const { row, turned } = sequence[e % sequence.length]!;
     if (tips && row < 0) return tips[0];
     if (tips && row >= n) return tips[1];
-    return rows[row]![(j + (turned ? m / 2 : 0)) % m]!;
+    return (turned ? across : rows)[row]![j % m]!;
   };
   const gap = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
     hypotBinary64(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -100,19 +107,14 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   ): { places: Float64Array; slopes: Float64Array } => {
     const places: Float64Array = new Float64Array(3 * wide);
     const slopes: Float64Array = new Float64Array(3 * wide);
-    const row: AutoMovieVector3Tuple[] = Array.from({ length: m }, (_, j) =>
-      point(e, j),
-    );
-    const own: number[] = [0];
-    row.forEach((p, j) => own.push(own[j]! + gap(p, row[(j + 1) % m]!)));
-    const length: number = own[m]!;
+    const { row: station, turned } = sequence[e]!;
+    const row: readonly AutoMovieVector3Tuple[] = rows[station] ?? [point(e, 0)];
+    const own: number[] = measureLoftOutline(row);
     // An end is a single point, and points may meet.
-    if (length === 0) {
+    if (own.at(-1) === 0) {
       for (let c = 0; c < wide; ++c) places.set(row[0]!, 3 * c);
       return { places, slopes };
     }
-    for (let j = 1; j <= m; ++j)
-      own[j] = Math.max(own[j]!, own[j - 1]! + 1e-9 * length);
     const turns = (knots: readonly number[]): number[] =>
       Array.from(
         { length: m + 5 },
@@ -129,7 +131,8 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
         const phase: number = phases[j]! + share * (phases[j + 1]! - phases[j]!);
         rates.push(passage.at(phase, true));
         const reached: number = (passage.at(phase) - own[j]!) / (own[j + 1]! - own[j]!);
-        return [j, Math.min(1, Math.max(0, reached))];
+        const at: [number, number] = [j, Math.min(1, Math.max(0, reached))];
+        return turned ? crossLoftOutline(own, at) : at;
       }),
       own[m]!,
       corners,

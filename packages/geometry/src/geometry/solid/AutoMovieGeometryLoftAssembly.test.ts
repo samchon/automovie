@@ -428,7 +428,6 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     // Fourth derivatives along the tube, 3 * 5^4, and round it, at most the width.
     expect(kept.rows.length).toBeLessThanOrEqual(2 / longest(tolerance, 3 * 5 ** 4) + 2 * held(17, tolerance));
     expect(kept.points.length).toBeLessThanOrEqual(2 * 2 * Math.PI / longest(tolerance, 12 + 5 + 3));
-    expect(kept.points.length % 2).toBe(0);
     const field = (x: number, y: number, z: number): number => {
       const level: number = y / 80;
       return Math.hypot(x - 20 * level * level, z / 0.7) - (12 + 5 * level + 3 * Math.sin(5 * level));

@@ -31,15 +31,13 @@ export function reduceCubicKnots(lines: readonly (readonly AutoMovieVector3Tuple
   readonly corners?: readonly number[];
   /** Samples that stay and keep their places. */
   readonly fixed?: readonly number[];
-  /** Keep an even number of samples. */
-  readonly even?: boolean;
 }): {
   /** Indices of the samples that stay, in order. */
   kept: number[];
   /** Places of the samples that stay on every line. */
   places: AutoMovieVector3Tuple[][];
 } {
-  const { facing, tolerance, groups, minimum, own, corners = [], fixed = [], even = false } = options;
+  const { facing, tolerance, groups, minimum, own, corners = [], fixed = [] } = options;
   const every: number[] = lines[0]!.map((_, i) => i);
   const families: IFamily[] = own
     ? lines.map((line, l) => ({
@@ -63,7 +61,6 @@ export function reduceCubicKnots(lines: readonly (readonly AutoMovieVector3Tuple
   };
 
   let alive: number[] = every;
-  let last: number[] = every;
   const without = (group: readonly number[]): number[] => alive.filter(
     (i) => !group.includes(i),
   );
@@ -79,13 +76,12 @@ export function reduceCubicKnots(lines: readonly (readonly AutoMovieVector3Tuple
     const left: number[] = without(least.group);
     least.cost = deviate(left);
     if (least.cost > Math.min(tolerance, queue[1]?.cost ?? Infinity)) continue;
-    [last, alive] = [alive, left];
+    alive = left;
     queue.shift();
   }
-  const kept: number[] = even && alive.length % 2 ? last : alive;
   return {
-    kept,
-    places: families.flatMap((family) => settle(family, kept, 0).places),
+    kept: alive,
+    places: families.flatMap((family) => settle(family, alive, 0).places),
   };
 }
 

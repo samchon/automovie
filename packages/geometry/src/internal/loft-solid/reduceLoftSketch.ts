@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { ILoftFacing } from "./ILoftFacing";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 import { findLoftLandmarks } from "./findLoftLandmarks";
+import { listOppositeLoftPoints } from "./listOppositeLoftPoints";
 import { measureLoftFacing } from "./measureLoftFacing";
 import { reduceCubicKnots } from "./reduceCubicKnots";
 
@@ -45,6 +46,7 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
   // One closed line of values through all sketches. Over the tips it returns on the opposite side.
   const run = <T>(
     grid: readonly (readonly T[])[],
+    across: readonly (readonly T[])[],
     ends: readonly [T, T] | null,
     j: number,
   ): T[] => {
@@ -54,12 +56,15 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
           ends[0],
           ...side,
           ends[1],
-          ...grid.map((row) => row[(j + m / 2) % m]!).reverse(),
+          ...across.map((row) => row[j]!).reverse(),
         ]
       : side;
   };
+  const opposite: ReturnType<typeof listOppositeLoftPoints>[] = tips
+    ? rows.map((row) => listOppositeLoftPoints(row, corners))
+    : [];
   const lines: AutoMovieVector3Tuple[][] = rows[0]!.map((_, j) =>
-    run(rows, tips, j),
+    run(rows, opposite.map((row) => row.map(({ place }) => place)), tips, j),
   );
   const facing: ILoftFacing[][] = measureLoftFacing(sketch)
     .map((row, r) => (slack ? row.map((entry, j) => ({ ...entry, slack: slack[r]![j]! })) : row));
@@ -69,7 +74,10 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
     : rows.map((_, r) => [r]);
   const along: ReturnType<typeof reduceCubicKnots> = reduceCubicKnots(lines, {
     // The tips keep their places, so no deviation is read there.
-    facing: rows[0]!.map((_, j) => run(facing, tips && [facing[0]![j]!, facing[n - 1]![j]!], j)),
+    facing: rows[0]!.map((_, j) => run(
+      facing, opposite.map((row, r) => row.map(({ nearest }) => facing[r]![nearest]!)),
+      tips && [facing[0]![j]!, facing[n - 1]![j]!], j,
+    )),
     tolerance, own: false, minimum: tips ? 6 : 4, fixed: tips ? [0, n + 1] : [],
     // A curve over both tips passes every sketch twice.
     groups: sketches.filter((group) => !group.some((r) => marks.rows.includes(r)))
@@ -88,10 +96,8 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
   );
   const round: ReturnType<typeof reduceCubicKnots> = reduceCubicKnots(sparse, {
     facing: kept.map((r) => facing[r]!), tolerance, own: true, minimum: 4, corners,
-    // A tip joins opposite points of a sketch.
-    even: tips !== null,
     groups: (mirror === "points"
-      ? Array.from({ length: m / 2 - 1 }, (_, j) => [j + 1, m - 1 - j])
+      ? Array.from({ length: Math.ceil(m / 2) - 1 }, (_, j) => [j + 1, m - 1 - j])
       : rows[0]!.map((_, j) => [j])).filter((group) => !group.some(held)),
   });
   return { rows: kept, points: round.kept, places: round.places };

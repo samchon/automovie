@@ -7,7 +7,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * a ring.
  */
 export interface ILoftSolidSketch {
-  /** Sketches in order, all with one even number of points. */
+  /** Sketches in order, all with one number of points. */
   readonly rows: readonly (readonly AutoMovieVector3Tuple[])[];
   /** Points at which every sketch turns sharply. The curve is smooth elsewhere. */
   readonly corners?: readonly number[];
