@@ -11,7 +11,6 @@ import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieA
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
 import { geared } from "../rig-ties/geared";
@@ -334,24 +333,8 @@ export function declareExerciseBike(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         rides: "crank",
-        carries: [],
+        carries: [`pedal-${side}`],
       })),
-      ...sides.map(
-        ({
-          side,
-          pedal,
-        }): Joint => ({
-          id: pedal,
-          kind: "slider",
-          axis: PRESSED,
-          label: "pedal",
-          at: { part: `pedal-${side}`, align: { y: "max" } },
-          width: pedalWidth,
-          depth: pedalDepth,
-          carries: [`pedal-${side}`],
-          rides: `${side}Spindle`,
-        }),
-      ),
     ]),
     sites: touching([
       sitting({
@@ -361,6 +344,14 @@ export function declareExerciseBike(
         width: saddleWidth,
         // The rider's feet rest on the two pedals the crank carries.
       }),
+      ...sides.map(
+        ({ side, pedal }): Site => ({
+          id: pedal,
+          at: { part: `pedal-${side}`, align: { y: "max" } },
+          width: pedalWidth,
+          depth: pedalDepth,
+        }),
+      ),
       ...sides.map(
         ({
           grip: site,

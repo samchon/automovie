@@ -9,7 +9,6 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -193,9 +192,9 @@ export function createWheelchairArchetype(
       ...wheels.joints,
       ...casters.joints,
       ...WHEELCHAIR_SIDES.flatMap(
-        ({ side, sign, hinge }): Bind<IAutoMovieModelJoint<Affordance>>[] => [
+        ({ side, sign, hinge }): Bind<IAutoMovieModelJoint<Affordance>>[] =>
           // Each footplate and its hanger swing out about the hanger's top.
-          ...(params.swingAwayFootplates === true
+          params.swingAwayFootplates === true
             ? [
                 {
                   id: hinge,
@@ -213,17 +212,7 @@ export function createWheelchairArchetype(
                   rides: null,
                 },
               ]
-            : []),
-          {
-            id: `${side}Footplate`,
-            kind: "slider",
-            axis: PRESSED,
-            at: { part: `footplate-${side}`, align: { y: "max" } },
-            carries: [],
-            width: at.halfSeat,
-            depth: quantity<Dimension>("plateDepth"),
-          },
-        ],
+            : [],
       ),
     ]),
     sites: touching([
@@ -258,6 +247,12 @@ export function createWheelchairArchetype(
         },
         aperture: { part: `arm-${side}` },
         length: seatDepth,
+      })),
+      ...WHEELCHAIR_SIDES.map(({ side }) => ({
+        id: `${side}Footplate` as const,
+        at: { part: `footplate-${side}`, align: { y: "max" as const } },
+        width: at.halfSeat,
+        depth: quantity<Dimension>("plateDepth"),
       })),
       ...fittings.flatMap((fitting) => fitting.sites),
     ]),

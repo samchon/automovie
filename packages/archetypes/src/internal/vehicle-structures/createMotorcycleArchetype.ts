@@ -12,7 +12,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
@@ -661,31 +660,6 @@ export function createMotorcycleArchetype(
         carries: rearWheel.moving,
         rides: null,
       },
-      ...(board
-        ? [
-            {
-              id: "floorboard" as const,
-              kind: "slider" as const,
-              axis: PRESSED,
-              at: { part: "floorboard", align: { y: "max" as const } },
-              width: boardWidth,
-              depth: boardDepth,
-              carries: [],
-            },
-          ]
-        : sides.map(({ side, sign }) => ({
-            id: `${side}Footrest` as const,
-            kind: "slider" as const,
-            axis: PRESSED,
-            at: {
-              part: `peg-${side}`,
-              offset: { x: sign * build.footrest.clear, y: peg },
-              ...UPRIGHT,
-            },
-            width: difference(pegLength, 2 * build.footrest.clear),
-            depth: build.footrest.depth,
-            carries: [],
-          }))),
     ]),
     sites: touching([
       sitting({
@@ -694,6 +668,25 @@ export function createMotorcycleArchetype(
         depth: seatDepth,
         width: seatWidth,
       }),
+      ...(board
+        ? [
+            {
+              id: "floorboard" as const,
+              at: { part: "floorboard", align: { y: "max" as const } },
+              width: boardWidth,
+              depth: boardDepth,
+            },
+          ]
+        : sides.map(({ side, sign }) => ({
+            id: `${side}Footrest` as const,
+            at: {
+              part: `peg-${side}`,
+              offset: { x: sign * build.footrest.clear, y: peg },
+              ...UPRIGHT,
+            },
+            width: difference(pegLength, 2 * build.footrest.clear),
+            depth: build.footrest.depth,
+          }))),
       ...(board ? [] : sides.map(({ side, sign, end }) => ({
         id: `${side}Flank` as const,
         at: {

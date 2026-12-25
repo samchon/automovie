@@ -11,7 +11,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
@@ -284,21 +283,6 @@ export function declareRowingMachine(
         carries: ["handle"],
         rides: null,
       },
-      // Both stretcher plates are fixed: pedals without travel.
-      ...plates.map(
-        ({
-          name,
-        }): Joint => ({
-          id: name,
-          kind: "slider",
-          axis: PRESSED,
-          at: { part: `${name}Plate`, align: { z: "min" }, facing: heldFrame },
-          width: plateWidth,
-          depth: plateHeight,
-          carries: [`${name}Plate`],
-          rides: null,
-        }),
-      ),
     ]),
     sites: touching([
       sitting({
@@ -308,6 +292,14 @@ export function declareRowingMachine(
         width: seatWidth,
         // The rower's feet rest on the two stretcher plates.
       }),
+      ...plates.map(
+        ({ name }): Site => ({
+          id: name,
+          at: { part: `${name}Plate`, align: { z: "min" }, facing: heldFrame },
+          width: plateWidth,
+          depth: plateHeight,
+        }),
+      ),
       ...grips.map(
         (
           held,

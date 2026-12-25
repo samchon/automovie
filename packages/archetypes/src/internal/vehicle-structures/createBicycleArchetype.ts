@@ -9,7 +9,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import { BICYCLE_BUILD } from "./BICYCLE_BUILD";
@@ -371,18 +370,7 @@ export function createBicycleArchetype(
         endless: true as const,
         at: { part: `pedal-${side}`, align: { y: "max" as const }, ...AXLE },
         rides: "crank" as const,
-        carries: [],
-      })),
-      ...SIDES.map(({ side, pedal }) => ({
-        id: pedal,
-        kind: "slider" as const,
-        axis: PRESSED,
-        label: "pedal",
-        at: { part: `pedal-${side}`, align: { y: "max" as const } },
-        width: pedalWidth,
-        depth: pedalDepth,
         carries: [`pedal-${side}`],
-        rides: `${side}Spindle` as const,
       })),
     ]),
     sites: touching([
@@ -393,6 +381,12 @@ export function createBicycleArchetype(
         width: saddleWidth,
         // The rider's feet rest on the two pedals the crank carries.
       }),
+      ...SIDES.map(({ side, pedal }) => ({
+        id: pedal,
+        at: { part: `pedal-${side}`, align: { y: "max" as const } },
+        width: pedalWidth,
+        depth: pedalDepth,
+      })),
       ...(
         [
           ["leftGrip", 1, "max"],
