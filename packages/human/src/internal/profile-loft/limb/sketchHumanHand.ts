@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FINGER_GIRTHS } from "../../digit/HUMAN_FINGER_GIRTHS";
+import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { noteHumanGirths } from "../noteHumanGirths";
 import { readHumanJoint } from "../readHumanJoint";
@@ -35,6 +36,7 @@ import { sizeHumanDigit } from "./sizeHumanDigit";
 export function sketchHumanHand(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
   notes: IAutoMovieConstructionDiagnostic[], girths: IAutoMovieHumanFingerGirths = {},
+  forms?: Pick<IHumanSkinForms, "palm" | "fingers">,
 ): { readonly palm: IHumanLimbTube; readonly digits: Readonly<Record<string, IHumanSkinSketch>> } {
   const [wrist, middle, index, little]: AutoMovieVector3Tuple[] =
     ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map((name) => readHumanJoint(joints, name));
@@ -42,7 +44,7 @@ export function sketchHumanHand(
   const line: AutoMovieVector3Tuple = V.sub(index!, little!);
   const back: AutoMovieVector3Tuple = V.cross(line, V.sub(middle!, wrist!));
   const palm: IHumanLimbTube = prepareHumanLimbTube(
-    HUMAN_PALM_FORM,
+    forms?.palm ?? HUMAN_PALM_FORM,
     [wrist!, middle!],
     back,
     body,
@@ -50,7 +52,7 @@ export function sketchHumanHand(
     line,
   );
   const digits: Record<string, IHumanSkinSketch> = {};
-  for (const [name, usual] of Object.entries(HUMAN_FINGER_FORMS)) {
+  for (const [name, usual] of Object.entries(forms?.fingers ?? HUMAN_FINGER_FORMS)) {
     const field: keyof IAutoMovieHumanFingerGirths = HUMAN_FINGER_GIRTHS[name]!;
     const form: IHumanDigitForm = sizeHumanDigit(usual, body, girths[field]);
     const note: HumanGirthMiss = noteHumanGirths(notes, name);

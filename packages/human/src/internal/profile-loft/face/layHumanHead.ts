@@ -9,6 +9,7 @@ import type {
 import { prepareHumanThinPlateSpline } from "../../thin-plate-spline/prepareHumanThinPlateSpline";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
+import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
 import type { IHumanLimbTube } from "../limb/IHumanLimbTube";
 import { placeHumanNeckMiddle } from "../limb/placeHumanNeckMiddle";
 import { prepareHumanLimbTube } from "../limb/prepareHumanLimbTube";
@@ -53,13 +54,13 @@ const STEEPEST: number = 4;
  */
 export function layHumanHead(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
-  notes: IAutoMovieConstructionDiagnostic[],
+  notes: IAutoMovieConstructionDiagnostic[], form: IHumanLimbForm = HUMAN_HEAD_FORM,
 ): IHumanHead {
   const neck: AutoMovieVector3Tuple = readHumanJoint(joints, "neck");
   const eye: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
   const inside = ({ up, ahead }: { readonly up: number; readonly ahead: number }): AutoMovieVector3Tuple =>
     [0, eye[1] + up * head.height, eye[2] + ahead * head.length];
-  const tube: IHumanLimbTube = prepareHumanLimbTube(HUMAN_HEAD_FORM,
+  const tube: IHumanLimbTube = prepareHumanLimbTube(form,
     [neck, placeHumanNeckMiddle(neck, readHumanJoint(joints, "atlas")), inside(HUMAN_HEAD_SITES.sella), inside(HUMAN_HEAD_SITES.crown)], [0, 0, 1],
     { ...measures, headCircumference: head.circumference }, noteHumanGirths(notes, "head"));
   const own: ISites = Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks)

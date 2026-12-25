@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
+import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { matchHumanSides } from "../matchHumanSides";
 import { nameHumanRightParts } from "../nameHumanRightParts";
@@ -32,12 +33,12 @@ import { shapeHumanEar } from "./shapeHumanEar";
  */
 export function drawHumanFace(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
-  notes: IAutoMovieConstructionDiagnostic[],
+  notes: IAutoMovieConstructionDiagnostic[], forms?: Pick<IHumanSkinForms, "head" | "ear">,
 ): IHumanFace {
-  const { head, lids, ...face }: ReturnType<typeof layHumanFace> = layHumanFace(joints, measures, identity, notes);
+  const { head, lids, ...face }: ReturnType<typeof layHumanFace> = layHumanFace(joints, measures, identity, notes, forms?.head);
   const { earPair } = identity;
   const drawEar = (side: "left" | "right"): Readonly<Record<"ear" | "earHollow", IHumanSkinSketch>> => {
-    const ear: IHumanEar = shapeHumanEar(head, earPair[side]);
+    const ear: IHumanEar = shapeHumanEar(head, earPair[side], forms?.ear);
     return { ear: { ...drawHumanEar(ear), half: earPair[side].breadth / 2 }, earHollow: drawHumanEarHollow(ear) };
   };
   const drawEye = (own: IHumanLidOpening): Readonly<Record<"lids" | "globe", IHumanSkinSketch>> =>

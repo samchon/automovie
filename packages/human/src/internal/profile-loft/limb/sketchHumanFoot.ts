@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { noteHumanGirths } from "../noteHumanGirths";
 import { readHumanJoint } from "../readHumanJoint";
@@ -41,17 +42,18 @@ const DETAIL: number = 2.8;
 export function sketchHumanFoot(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
   ankle: Pick<IHumanLimbTube, "girdle">, notes: IAutoMovieConstructionDiagnostic[],
+  forms?: Pick<IHumanSkinForms, "foot" | "toes">,
 ): { readonly sole: IHumanLimbTube; readonly parts: Readonly<Record<string, IHumanSkinSketch>> } {
   const [joint, ball, big, little]: AutoMovieVector3Tuple[] =
     ["leftFoot", "leftToe2Proximal", "leftHalluxProximal", "leftToe5Proximal"].map((name) => readHumanJoint(joints, name));
   const heel: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
   const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
-  const foot: IHumanLimbTube = prepareHumanLimbTube(HUMAN_FOOT_FORM, [heel, ball!], UP, body, noteHumanGirths(notes, "foot"), V.sub(big!, little!));
+  const foot: IHumanLimbTube = prepareHumanLimbTube(forms?.foot ?? HUMAN_FOOT_FORM, [heel, ball!], UP, body, noteHumanGirths(notes, "foot"), V.sub(big!, little!));
   const parts: Record<string, IHumanSkinSketch> = {};
-  const forms: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(HUMAN_TOE_FORMS);
-  const toes: readonly IHumanLimbTube[] = partHumanToes(forms.map(([name, form]) =>
+  const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(forms?.toes ?? HUMAN_TOE_FORMS);
+  const toes: readonly IHumanLimbTube[] = partHumanToes(formsList.map(([name, form]) =>
     prepareHumanLimbTube(form.skin, ...layHumanDigit(form, { ...joints, leftCalcaneus: heel }, UP), body, noteHumanGirths(notes, name))));
-  for (const [i, [name, form]] of forms.entries()) {
+  for (const [i, [name, form]] of formsList.entries()) {
     const { skin, nail } = drawHumanDigit(form, raiseHumanDigit(toes[i]!, foot));
     parts[name] = skin;
     parts[`${name}Nail`] = nail;

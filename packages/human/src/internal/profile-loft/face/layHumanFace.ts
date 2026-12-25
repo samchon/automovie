@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
+import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
 import { matchHumanSides } from "../matchHumanSides";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanFace } from "./IHumanFace";
@@ -26,9 +27,9 @@ import { openHumanLids } from "./openHumanLids";
  */
 export function layHumanFace(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
-  notes: IAutoMovieConstructionDiagnostic[],
+  notes: IAutoMovieConstructionDiagnostic[], headForm?: IHumanLimbForm,
 ): Omit<IHumanFace, "sketches"> & { readonly head: IHumanHead; readonly lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening] } {
-  const head: IHumanHead = layHumanHead(joints, measures, identity, notes);
+  const head: IHumanHead = layHumanHead(joints, measures, identity, notes, headForm);
   const left: IHumanLidOpening = openHumanLids(joints.leftEye!, identity);
   const { eyePair } = identity.face;
   const other: AutoMovieVector3Tuple = reflectHumanPoint(joints.rightEye!);

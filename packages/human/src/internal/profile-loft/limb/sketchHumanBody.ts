@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
+import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { matchHumanSides } from "../matchHumanSides";
 import { nameHumanRightParts } from "../nameHumanRightParts";
@@ -92,7 +93,11 @@ export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures,
     HumanLimbTape | "highHipCircumference" | "hipBreadth" | "buttockDepth" | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleHeight" | "stature">,
   head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
+  forms?: Omit<IHumanSkinForms, "head" | "ear">,
 ): Readonly<Record<string, IHumanSkinSketch>> {
+  const trunkForm = forms?.trunk ?? HUMAN_TRUNK_FORM;
+  const armForm = forms?.arm ?? HUMAN_ARM_FORM;
+  const legForm = forms?.leg ?? HUMAN_LEG_FORM;
   const at = (names: readonly string[], own: typeof joints = joints): AutoMovieVector3Tuple[] => names.map((name) => readHumanJoint(own, name));
   const [hips, neckRoot, atlas]: AutoMovieVector3Tuple[] = at(["hips", "neck", "atlas"]);
   const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips!, neckRoot!), placeHumanNeckMiddle(neckRoot!, atlas!)];
@@ -104,16 +109,16 @@ export function sketchHumanBody(
   const layHip = (fit: IHumanHipFit, tell: boolean = false): readonly IHip[] => {
     const girths: typeof body = { ...body, hipCircumference: fit.girth };
     const bare: IHumanLimbTube = prepareHumanLimbTube(
-      formHumanHip(HUMAN_TRUNK_FORM, fit), way, AHEAD, girths, tell ? noteHumanGirths(notes, "trunk") : undefined);
+      formHumanHip(trunkForm, fit), way, AHEAD, girths, tell ? noteHumanGirths(notes, "trunk") : undefined);
     return sides.map(({ own, told }) => {
-      const thigh: IHumanLimbTube = prepareHumanLimbTube(formHumanHip(HUMAN_LEG_FORM, fit),
+      const thigh: IHumanLimbTube = prepareHumanLimbTube(formHumanHip(legForm, fit),
         at(["leftUpperLeg", "leftLowerLeg", "leftFoot"], own), AHEAD, girths, tell ? noteHumanGirths(told, "leg") : undefined);
       // The trunk's sides begin to dive where the side of the leg comes up bare.
       const root: number = bare.placeOf(thigh.at(thigh.reach.root, 0)) ?? bare.reach.root;
       return [{ ...bare, reach: { ...bare.reach, root } }, thigh];
     });
   };
-  const { place: seat } = HUMAN_TRUNK_FORM.swellings.buttock!;
+  const { place: seat } = trunkForm.swellings.buttock!;
   /** One side of the hip with its reflection. */
   const drawHip = ([bare, thigh]: IHip): [level: number, parts: ISketch["rows"][]] => [bare.frame(seat).origin[1], [
     drawTrunk([bare], [seat - BESIDE[0], seat + BESIDE[0]]).rows,
@@ -125,7 +130,7 @@ export function sketchHumanBody(
     .reduce((sum, own) => [0, 1, 2].map((k) => sum[k]! + own[k]! / hips.length) as [number, number, number], [0, 0, 0]);
   const hipFit: IHumanHipFit = fitHumanHip([body.hipCircumference, body.hipBreadth, body.buttockDepth], (fit) => sizeHip(layHip(fit)),
     (drawn) => missHip("hipCircumference", body.hipCircumference, drawn));
-  const arms: readonly IHumanLimbTube[] = sides.map(({ own, told }) => prepareHumanLimbTube(HUMAN_ARM_FORM,
+  const arms: readonly IHumanLimbTube[] = sides.map(({ own, told }) => prepareHumanLimbTube(armForm,
     at(["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"], own), AHEAD, body, noteHumanGirths(told, "arm")));
   const laid: readonly IHip[] = layHip(hipFit, true);
   missHumanHip(body, sizeHip(laid), missHip);
@@ -136,14 +141,14 @@ export function sketchHumanBody(
     const drawn: number = arms.reduce((sum, arm) => sum + tapeHumanShoulders(rows, drawLimb(arm, ROUND, [arm.reach.from, SHOULDERS.arm]).rows,
       [body.biacromialBreadth / 2, HUMAN_SHOULDER_DATUM_FORWARD * body.stature], body.cervicaleHeight) / arms.length, 0);
     if (Math.abs(drawn - across) > SHOULDERS.same)
-      noteHumanGirths(notes, "trunk")("acrossBackShoulderWidth", HUMAN_TRUNK_FORM.swellings.acromion!.place, across, drawn);
+      noteHumanGirths(notes, "trunk")("acrossBackShoulderWidth", trunkForm.swellings.acromion!.place, across, drawn);
   }
   const limbs: readonly Readonly<Record<string, IHumanSkinSketch>>[] = sides.map(({ own, told }, side) => {
     const [, leg]: IHip = laid[side]!;
     const arm: IHumanLimbTube = arms[side]!;
-    const { palm, digits } = sketchHumanHand(own, body, told, side ? fingers.right : fingers.left);
+    const { palm, digits } = sketchHumanHand(own, body, told, side ? fingers.right : fingers.left, forms);
     const ankle: IHumanLimbTube = { ...leg, reach: HUMAN_ANKLE_REACH, girdle: body.ankleCircumference / (2 * Math.PI) };
-    const { sole, parts } = sketchHumanFoot(own, body, ankle, told);
+    const { sole, parts } = sketchHumanFoot(own, body, ankle, told, forms);
     notes.push(...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)));
     return {
       arm: { ...drawArm(arm, palm), half: arm.girdle },

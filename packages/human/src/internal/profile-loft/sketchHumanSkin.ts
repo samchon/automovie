@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanPair,
 } from "@automovie/interface";
 
+import type { IHumanSkinForms } from "./IHumanSkinForms";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanFace } from "./face/IHumanFace";
 import { drawHumanFace } from "./face/drawHumanFace";
@@ -23,15 +24,16 @@ import { sketchHumanBody } from "./limb/sketchHumanBody";
 export function sketchHumanSkin(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
   fingers?: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths>,
+  forms?: IHumanSkinForms,
 ): { readonly sketches: Readonly<Record<string, IHumanSkinSketch>>; readonly face: IHumanFace; readonly notes: readonly IAutoMovieConstructionDiagnostic[] } {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const face: IHumanFace = drawHumanFace(joints, measures, head, notes);
+  const face: IHumanFace = drawHumanFace(joints, measures, head, notes, forms);
   return {
     face,
     notes,
     sketches: {
       ...face.sketches,
-      ...sketchHumanBody(joints, measures, face.sketches.head!, notes, fingers),
+      ...sketchHumanBody(joints, measures, face.sketches.head!, notes, fingers, forms),
     },
   };
 }
