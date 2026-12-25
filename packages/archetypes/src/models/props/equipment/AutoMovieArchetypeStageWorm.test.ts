@@ -26,7 +26,7 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
   });
 
   test("winds two pointed branches round an open middle up to the neck", (): void => {
-    for (const params of [LONG_TOOL_INPUTS.worm, OWN_LONG_TOOL_INPUTS.worm]) {
+    for (const params of [{}, OWN_LONG_TOOL_INPUTS.worm]) {
       const declaration = AutoMovieArchetypeStageWorm.create(params, 1);
       const { model, reader } = prepareStationery(declaration);
       const { length, ironLength, socketLength, coilDiameter, branchDiameter, ironMass, shaftDiameter } =

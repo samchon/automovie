@@ -25,7 +25,7 @@ describe("AutoMovieArchetypeStageTrailHandspike", (): void => {
   });
 
   test("widens over its foot, narrows to its end and carries a stop and a ringed strap", (): void => {
-    for (const params of [LONG_TOOL_INPUTS.trailHandspike, OWN_LONG_TOOL_INPUTS.trailHandspike]) {
+    for (const params of [{}, OWN_LONG_TOOL_INPUTS.trailHandspike]) {
       const { model, reader } = prepareStationery(
         AutoMovieArchetypeStageTrailHandspike.create(params, 1),
       );

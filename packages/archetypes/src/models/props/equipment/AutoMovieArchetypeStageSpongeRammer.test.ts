@@ -25,7 +25,7 @@ describe("AutoMovieArchetypeStageSpongeRammer", (): void => {
   });
 
   test("stacks a necked rammer head, the staff and a woollen sponge of the stated sizes", (): void => {
-    for (const params of [LONG_TOOL_INPUTS.spongeRammer, OWN_LONG_TOOL_INPUTS.spongeRammer]) {
+    for (const params of [{}, OWN_LONG_TOOL_INPUTS.spongeRammer]) {
       const { model, reader } = prepareStationery(
         AutoMovieArchetypeStageSpongeRammer.create(params, 1),
       );
