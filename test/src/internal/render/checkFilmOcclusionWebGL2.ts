@@ -40,7 +40,10 @@ const REFINEMENT: readonly number[] = [4, 8, 16, 32, 64];
  * A bare plane must stay lit from every angle.
  *
  * Cylinders of every size lie on the floor and are drawn at the same size in
- * the picture. Each pixel of the floor beside them is compared with traced
+ * the picture. The whole scene grows with them, so that a triangle has one size in
+ * pixels too: a wire of 40 metres seen from 8 centimetres has facets a fifth of a
+ * pixel wide and some hundred thousand pixels long, whose depth a rasterizer cannot
+ * hold. Each pixel of the floor beside them is compared with traced
  * rays whose hits count by the same falloff. Closer to the contact than the
  * cylinder's radius the cylinder hangs over the floor, where a search for the
  * highest horizon has no answer, so the comparison starts beside it.
@@ -192,7 +195,9 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
     laid.add(floor, cylinder);
     const contact: IFilmOcclusionReport.IContact[] = [];
     for (const radius of CYLINDERS) {
-      cylinder.scale.set(radius, 1, radius);
+      // Both reach past every edge of the picture.
+      cylinder.scale.setScalar(radius);
+      floor.scale.setScalar(2 * radius);
       cylinder.position.z = radius;
       // From the side at 45 degrees, so that the cylinder's side is seen. The
       // columns run along the cylinder, each at one distance from it.
