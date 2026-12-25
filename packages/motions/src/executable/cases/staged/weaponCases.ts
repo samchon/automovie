@@ -1,8 +1,9 @@
 import { AutoMovieArchetypeSword } from "@automovie/archetypes";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieStagingPath, IAutoMovieVector3 } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
+import { during } from "../../../internal/statement/during";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -19,7 +20,6 @@ import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
-import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 
@@ -64,14 +64,27 @@ function shown(): IStagedCase {
   });
 }
 
-/** The hand opens, and the sword falls by its weight and comes to lie on the ground. */
+/** The hand holds the sword level and opens. The sword falls, meets the ground with its pommel first and comes to lie flat. */
 function dropped(): IStagedCase {
-  const opens = at(STAGE_START.id, 0.4);
+  const [opens, falls] = [at(STAGE_START.id, 0.4), 0.38];
+  const out: IAutoMovieVector3 = { x: -0.25, y: 0.75, z: 0.3 };
+  /** The guard at a height over the ground, the blade ahead with its flat side down and its point so much higher for each metre. */
+  const lies = (seconds: number, y: number, rises: number, speed: number) => ({
+    point: { place: { x: 0, y, z: 0 }, at: at(STAGE_START.id, seconds), velocity: { x: 0, y: -speed, z: 0 } },
+    key: { at: at(STAGE_START.id, seconds), rotation: bodyWish.turnTo({ x: 0, y: rises, z: 1 }, AXES.left) },
+  });
+  // From rest to twice the mean speed is the parabola of a fall.
+  const marks = [lies(0.4 + falls, 0.06, 0.21, (2 * (out.y - 0.06)) / falls), lies(0.9, LIES, FLAT, 0), lies(2, LIES, FLAT, 0)];
+  const way: IAutoMovieStagingPath = {
+    type: "path", id: "sword falls", location: here(), during: during(opens, at(STAGE_START.id, 2)), pace: { type: "keyed" },
+    course: { type: "points", frame: HILT, in: bodyWish.spot("a", { ...out, y: 0 }), points: marks.map(({ point }) => point), attitude: { type: "keyed", keys: marks.map(({ key }) => key) } },
+  };
   return companyCase("weapon-drop", {
     seconds: 2, things: () => [sword()],
     does: () => [
       ...inHand.grips("right", "sword", "grip", GRIP, {}, opens), propAct.shapes("right opens", opens, "right", FINGERS.flat, 0.15, null),
-      metBy(["sword"], ["ground"], { type: "solid" }), { ...after("lies", STAGE_START, 1.8), location: here() },
+      propAct.brings("holds it out", STAGE_START, [propAct.comes(HILT, bodyWish.aimed("a", out, AXES.ahead, AXES.left), 0.3, propAct.nearly(12))], opens), propAct.home(at("holds it out/end"), "right", 0.6),
+      way, { ...after("lies", STAGE_START, 1.8), location: here() },
       seen.past(HILT, GROUND_TOP, AXES.up, "lies", { least: 0, most: 0.12 }), seen.past(onPart("sword", "tip"), GROUND_TOP, AXES.up, "lies", { least: -0.005, most: 0.12 }),
     ],
   });
@@ -101,6 +114,9 @@ function sword(): IPlacedModel {
 
 /** The sword itself, whose origin lies in its guard and whose `+Y` runs along the blade. */
 const HILT = onPart("sword");
+
+/** Metres of the guard over the ground, and of the point over the guard for each metre, while the sword lies on its pommel and its point. */
+const [LIES, FLAT] = [0.021, -0.025] as const;
 
 /** Metres from the middle line of the grip to its surface. */
 const GRIP: number = 0.015;
