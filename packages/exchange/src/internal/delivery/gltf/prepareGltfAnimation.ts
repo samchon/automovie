@@ -112,7 +112,7 @@ export function prepareGltfAnimation(
       });
     pending.clips.push((plan): IAutoMovieExportError | null => {
       const animation: IGltfAnimation = { name, channels: [], samplers: [] };
-      const inputs: Map<number, { times: Float32Array; accessor: number }[]> =
+      const inputs: Map<number, { times: ArrayLike<number>; accessor: number }[]> =
         new Map();
       const channels = plan.channels.get(entryId) ?? [];
       let index: number = 0;
@@ -150,19 +150,18 @@ export function prepareGltfAnimation(
             asset.nodes[track.node]![track.channel.path] = value;
           else track.optics!.apply(value);
         } else for (const [row, channel] of planned.entries()) {
-          const timeCount: number = channel.times.length;
-          const times: Float32Array = new Float32Array(timeCount);
-          for (let k: number = 0; k < timeCount; ++k)
-            times[k] = channel.times[k]!;
-          const hash: number = hashFloat32Times(times);
-          const bucket: { times: Float32Array; accessor: number }[] | undefined =
+          const encoded: Float32Array = Float32Array.from(channel.times);
+          // Joined shots add their start second before rounding to the file clock.
+          const times: ArrayLike<number> = pending.editorial ? channel.times : encoded;
+          const hash: number = hashFloat32Times(encoded);
+          const bucket: { times: ArrayLike<number>; accessor: number }[] | undefined =
             inputs.get(hash);
           let input: number | undefined;
           if (bucket !== undefined) {
             for (let b: number = 0; b < bucket.length; ++b) {
-              const candidate: { times: Float32Array; accessor: number } =
+              const candidate: { times: ArrayLike<number>; accessor: number } =
                 bucket[b]!;
-              if (sameFloat32Times(candidate.times, times)) {
+              if (sameTimes(candidate.times, times)) {
                 input = candidate.accessor;
                 break;
               }
@@ -227,7 +226,7 @@ function hashFloat32Times(times: Float32Array): number {
   return hash;
 }
 
-function sameFloat32Times(a: Float32Array, b: Float32Array): boolean {
+function sameTimes(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
   if (a.length !== b.length) return false;
   for (let i: number = 0; i < a.length; ++i) if (a[i] !== b[i]) return false;
   return true;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieMesh,
@@ -813,7 +814,7 @@ describe("decodeExternalAppearance", (): void => {
     );
   });
 
-  test("preserves sparse glTF morph target indices and transforms only moved vertices", (): void => {
+  test.each([90, 45])("preserves sparse glTF morph target indices and transforms only moved vertices at %i degrees", (degrees: number): void => {
     const positions: Float32Array = new Float32Array([
       0, 0, 0,
       1, 0, 0,
@@ -830,7 +831,9 @@ describe("decodeExternalAppearance", (): void => {
         { name: "scaled", scale: [2, 1, 1], children: [1] },
         {
           name: "panel",
-          rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+          rotation: degrees === 90
+            ? [0, 0, Math.SQRT1_2, Math.SQRT1_2]
+            : [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)],
           mesh: 0,
         },
       ],
@@ -884,11 +887,21 @@ describe("decodeExternalAppearance", (): void => {
     assert.ok(target !== undefined);
     assert.deepEqual(Array.from(target.indices ?? []), [1]);
     assert.equal(target.positions.length, 3);
-    // World linear matrix diag(2, 1, 1) * RotZ(90 deg) maps (dx, dy, dz) -> (-2*dy, dx, dz).
-    assertVec3Close(
-      [target.positions[0]!, target.positions[1]!, target.positions[2]!],
-      [0.5, 0.5, 0],
-      1e-5,
-    );
+    const [x, y, z] = target.positions;
+    if (degrees === 90) {
+      // The axes swap. The node retains its TRS and the deltas stay local.
+      assert.ok(part.transform);
+      assert.deepEqual(Array.from(target.positions), [0.5, -0.25, 0]);
+      const { translation, rotation, scale } = part.transform;
+      const world = AutoMovieGeometryMatrix4.transformDirection(
+        AutoMovieGeometryMatrix4.compose(translation, rotation, scale),
+        { x: x!, y: y!, z: z! },
+      );
+      assertVec3Close([world.x, world.y, world.z], [0.5, 0.5, 0], 1e-5);
+    } else {
+      // A 45-degree turn followed by nonuniform scale shears the axes.
+      assert.equal(part.transform, null);
+      assertVec3Close([x!, y!, z!], [1.5 * Math.SQRT1_2, 0.25 * Math.SQRT1_2, 0], 1e-5);
+    }
   });
 });

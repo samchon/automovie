@@ -184,7 +184,12 @@ test("numbers the sets a floor reads without a gap and leaves out what a mesh ha
   const partial: IGltfSurface = both.bind(model, "mat-1", FIRST);
   assert.deepEqual(partial.coordinates, [{ set: 0, map: null }]);
   assert.equal(both.asset.materials[partial.index]!.occlusionTexture, undefined);
-  assert.equal(both.asset.materials[partial.index]!.pbrMetallicRoughness.baseColorTexture!.index, 0);
+  // Keep the same sRGB texture. The linear occlusion map shares only its image.
+  const color: number = both.asset.materials[partial.index]!.pbrMetallicRoughness.baseColorTexture!.index;
+  assert.equal(color, material.pbrMetallicRoughness.baseColorTexture!.index);
+  assert.notEqual(color, material.occlusionTexture!.index);
+  assert.equal(both.asset.textures[color]!.source, 0);
+  assert.equal(both.asset.textures[material.occlusionTexture!.index]!.source, 0);
   assert.match(both.errors[0]!.reason, /UV set 1/u);
   // Alone, a relief on the third set becomes the first set of the file.
   Object.assign(model.materials[0]!, { occlusionTexture: null, baseColorTexture: null, normalTexture: on(2, "linear") });

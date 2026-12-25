@@ -90,7 +90,7 @@ function capture(
     request: changes.repeated ? {
       ...request, type: "production", production: "film", evaluation: { type: "range", start: 0, end: 2 },
       target: { ...request.target, format },
-    } : { ...request, target: { ...request.target, format }, ...changes.request },
+    } : { ...request, ...changes.request, target: { ...request.target, ...changes.request?.target, format } },
     source: {
       acquire: (): IAutoMovieExportSource.IGeneration => ({
         revision: "r1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
@@ -488,10 +488,15 @@ describe("staged file set", (): void => {
       ["camera.projection", "tower"], ["camera.projection", "sphere"], ["camera.projection", "none"],
       ["light.distribution", "key"], ["light.picture", "key"],
     ]);
+    // Outcomes use source-address order. Camera nodes keep their order on the stage.
     assert.deepEqual(result.value.report.outcomes
       .filter(({ feature }: IAutoMovieExportOutcome): boolean => feature === "camera")
-      .map(({ source, status }: IAutoMovieExportOutcome): unknown[] => [source.at(-1), status]), [
-      ["wide", "preserved"], ["plan", "preserved"], ["tower", "approximated"], ["centred", "preserved"], ["sphere", "approximated"],
+      .map(({ source, status, destination }: IAutoMovieExportOutcome): unknown[] => [source.at(-1), status, destination?.pointer]), [
+      ["centred", "preserved", "/nodes/3"],
+      ["plan", "preserved", "/nodes/1"],
+      ["sphere", "approximated", "/nodes/4"],
+      ["tower", "approximated", "/nodes/2"],
+      ["wide", "preserved", "/nodes/0"],
     ]);
     const output: ReturnType<typeof result.value.write> = result.value.write();
     assert.ok(output.success);

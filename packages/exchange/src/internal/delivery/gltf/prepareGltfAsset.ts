@@ -31,6 +31,7 @@ import type { IGltfDrawn } from "./IGltfDrawn";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfLevers } from "./IGltfLevers";
+import type { IGltfNode } from "./IGltfNode";
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
 import type { IGltfSurface } from "./IGltfSurface";
@@ -289,7 +290,7 @@ export function prepareGltfAsset(
     asset.nodes.push({
       name: asset.name("node", name),
       children,
-      matrix: placement,
+      ...nodeTransform(transform, placement),
     });
     preserve(path, "hierarchy", `/nodes/${root}`, noted(transform));
     const file: string = `scene.${request.target.format}`;
@@ -359,7 +360,7 @@ export function prepareGltfAsset(
       (asset.nodes[parent]!.children ??= []).push(index);
       asset.nodes.push({
         name: asset.name("node", scope + part.id),
-        matrix,
+        ...nodeTransform(t, matrix),
       });
       rig.parts.set(part.id, index);
       preserve(
@@ -657,7 +658,7 @@ export function prepareGltfAsset(
             scope + part.id + (joint === undefined ? "" : ".surface"),
           ),
           mesh,
-          matrix: local,
+          ...nodeTransform(part.transform, local),
         });
         drawn.push({ node: index, geometry: form });
       }
@@ -876,6 +877,22 @@ export function prepareGltfAsset(
     return transform === null ||
       (transform.scale.x === transform.scale.y &&
       transform.scale.y === transform.scale.z);
+  }
+
+  /** A collapsed matrix cannot convey its rotation. Keep the authored axes in TRS. */
+  function nodeTransform(
+    transform: IAutoMovieTransform | null,
+    matrix: number[] | undefined,
+  ): IGltfNode {
+    if (!matrix || !transform) return {};
+    const { translation: t, rotation: q, scale: s } = transform;
+    if (Math.fround(s.x) !== 0 && Math.fround(s.y) !== 0 && Math.fround(s.z) !== 0)
+      return { matrix };
+    return {
+      translation: [t.x, t.y, t.z],
+      rotation: [q.x, q.y, q.z, q.w],
+      scale: [s.x, s.y, s.z],
+    };
   }
 
   /** Whether every element of a matrix is a binary32 number. */

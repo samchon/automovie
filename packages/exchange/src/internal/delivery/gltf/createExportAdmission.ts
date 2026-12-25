@@ -116,6 +116,7 @@ export function createExportAdmission(
         } catch {
           bytes = null;
         }
+        if (interrupted()) return null;
         const copy: Uint8Array<ArrayBuffer> | null =
           bytes !== null && bytes.length === resource.bytes
             ? new Uint8Array(bytes)

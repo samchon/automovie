@@ -269,9 +269,12 @@ describe("joint hierarchy and inverse binds", (): void => {
     plan.value.dispose();
     assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean => error.kind === "binding" && error.value === "scale"));
     assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean => error.path === "required" && error.value === "animation"));
-    base!.getParentNode()!.setTranslation([4, 0, 0]);
-    assert.equal(base!.getWorldTranslation()[0], 15);
-    assert.equal(child!.getWorldTranslation()[0], 16);
+    // Moving the root from 1 to 4 carries both joints three metres.
+    const root: Node = base!.getParentNode()!;
+    assert.deepEqual(root.getTranslation(), [1, 0, 0]);
+    root.setTranslation([4, 0, 0]);
+    assert.equal(base!.getWorldTranslation()[0], 16);
+    assert.equal(child!.getWorldTranslation()[0], 17);
   });
 
   test("exports two linked wagons as one skin", async (): Promise<void> => {

@@ -305,14 +305,37 @@ describe("glTF camera and photometric channels", (): void => {
 
   test("writes a real STEP at the binary32 second nearest to frame 13 of 24 and reports the shift", async (): Promise<void> => {
     const cut: number = 13 / 24;
-    const result: Awaited<ReturnType<typeof prepare>> = await prepare({}, (time: number, side: string): number[][] =>
-      [[time < cut || (time === cut && side === "before") ? 4 : 8]],
-      [{ ...channels[1]!, interpolation: "STEP", times: [0, cut, 1] }]);
+    const track: IAutoMovieExportSource.IChannel = {
+      ...channels[1]!, interpolation: "STEP", times: [0, cut, 1],
+    };
+    const calls: string[] = [];
+    function read(time: number, side: string): number[][] {
+      calls.push(`${time}:${side}`);
+      return [[time < cut || (time === cut && side === "before") ? 4 : 8]];
+    }
+    // Four observations cover two endpoints, but a cut also needs both limits and its value.
+    const short: Awaited<ReturnType<typeof prepare>> = await prepare({}, read, [track]);
+    assert.ok(!short.success);
+    assert.equal(short.errors[0]!.kind, "capacity");
+    assert.equal(calls.length, 4);
+    calls.length = 0;
+    const result: Awaited<ReturnType<typeof prepare>> = await prepare(
+      { limits: { ...request.limits, samples: 7 } }, read, [track],
+    );
     assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(calls, [
+      "0:at", "0:after", `${cut}:at`, `${cut}:before`, `${cut}:after`, "1:at", "1:before",
+    ]);
     assert.deepEqual(result.warnings?.map((error: IAutoMovieExportError): readonly unknown[] =>
       [error.kind, error.path, error.value]), [
       ["interval", JSON.stringify(["take", ...spot, "intensity"]), cut],
+      ["loss", JSON.stringify(["clip", "take", ...spot, "intensity"]), "timing"],
     ]);
+    const shift = result.value.report.outcomes.find(
+      ({ feature }): boolean => feature === "timing",
+    )!.evidence[0];
+    assert.ok(shift?.type === "measured" && shift.metric === "time-s");
+    assert.equal(shift.maximum, Math.abs(Math.fround(cut) - cut));
     const written: ReturnType<typeof result.value.write> = result.value.write();
     assert.ok(written.success);
     const { files }: typeof written.value = written.value;
