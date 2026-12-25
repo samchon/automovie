@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { ArchetypeRegistry } from "./ArchetypeRegistry";
 import { prepareArchetypeModel } from "./prepareArchetypeModel";
@@ -17,13 +17,22 @@ describe("prepareArchetypeModel.pose", (): void => {
   const rest = prepareArchetypeModel.pose(model, {});
   assert.ok(closed.success && rest.success);
 
-  test("a coordinate past its joint's range is drawn at the nearest end, with the finding", (): void => {
+  test("passes through the reader's posed sample and findings without local clamping or probing", (): void => {
     assert.notDeepEqual(closed.value.parts, rest.value.parts);
-    for (const [pinch, nearest] of [[2 * travel, closed.value], [-travel, rest.value]] as const) {
-      const posed = prepareArchetypeModel.pose(model, { pinch: [pinch] });
-      assert.ok(!posed.success && posed.errors.length > 0, `${pinch} is reported`);
-      assert.deepEqual(posed.value.parts, nearest.parts);
-      assert.deepEqual(posed.value.affordances, nearest.affordances);
+    for (const pinch of [2 * travel, -travel] as const) {
+      const direct = model.reader.read({ type: "pose", state: { pinch: [pinch] } });
+      assert.ok(!direct.success && direct.errors.length > 0 && direct.value !== null, `${pinch} is reported`);
+      const spy = vi.spyOn(model.reader, "read");
+      try {
+        const posed = prepareArchetypeModel.pose(model, { pinch: [pinch] });
+        assert.equal(spy.mock.calls.length, 1);
+        assert.ok(!posed.success);
+        assert.deepEqual(posed.errors, direct.errors);
+        assert.deepEqual(posed.value.parts, direct.value.parts);
+        assert.deepEqual(posed.value.affordances, direct.value.affordances);
+      } finally {
+        spy.mockRestore();
+      }
     }
   });
 

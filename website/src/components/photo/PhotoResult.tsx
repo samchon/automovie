@@ -237,7 +237,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
             {model ? "Use projected spans only" : "Apply learned face corrections"}
           </button>
           {modelError && <p role="alert">Could not load face corrections. Projected spans remain available.</p>}
-          {model && <p>Corrections estimate foreshortening from synthetic MPFB2 faces.
+          {model && <p>Corrections estimate foreshortening from synthetic human faces.
             A front view cannot establish depth. Switch back to projected spans if the estimates conflict.</p>}
           <ul>{fit.estimates.map((item) => <li key={item.field}>{item.field} · {item.value.toFixed(1)} mm · {item.learned ? "learned" : "projected"}</li>)}</ul>
         </> : <p role="status">No usable face measurements. Check the scale and landmarks or keep the selected head.</p>)}
