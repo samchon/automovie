@@ -11,11 +11,12 @@ import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_CO
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import { createSanitaryArchetype } from "../../../internal/plumbing-fixtures/createSanitaryArchetype";
 import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
+import { AutoMovieArchetypeKitchenSink } from "./AutoMovieArchetypeKitchenSink";
 import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 
-/** The fixtures of a bathroom, each by its kind: washbasin, toilet, bath and shower. */
+/** The plumbed fixtures of a home, each by its kind: washbasin, kitchen sink, toilet, bath and shower. */
 export namespace AutoMovieArchetypeSanitary {
   /**
    * Read a saved sanitary recipe and call the corresponding fixed producer.
@@ -41,15 +42,18 @@ export namespace AutoMovieArchetypeSanitary {
    *
    * - `washbasin`: a wall-mounted washbasin with a mixer tap,
    *   `AutoMovieArchetypeWashbasin`.
+   * - `kitchenSink`: a bowl in a worktop on its cabinet with a mixer tap,
+   *   `AutoMovieArchetypeKitchenSink`.
    * - `toilet`: a close-coupled toilet, `AutoMovieArchetypeToilet`.
    * - `bathtub`: a recessed bath, `AutoMovieArchetypeBathtub`.
    * - `shower`: a transfer shower with a wall seat, `AutoMovieArchetypeShower`.
    */
-  export type Kind = "washbasin" | "toilet" | "bathtub" | "shower";
+  export type Kind = "washbasin" | "kitchenSink" | "toilet" | "bathtub" | "shower";
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     washbasin: true,
+    kitchenSink: true,
     toilet: true,
     bathtub: true,
     shower: true,
@@ -58,7 +62,7 @@ export namespace AutoMovieArchetypeSanitary {
   /**
    * The affordance ids, by kind:
    *
-   * - Washbasin: `edge` (ledge, the top's front edge), `bowl` (surface over the
+   * - Washbasin and kitchen sink: `edge` (ledge, the top's front edge), `bowl` (surface over the
    *   basin), `tap` (knob, the mixer's lever turned), `lift` (hinge, the lever
    *   lifted, riding `tap`), `mouth` (socket, the mixer's mouth facing down);
    * - Toilet: `seat` (seat, facing `+Z`), `lid` (hinge, lowering the lid from
@@ -95,14 +99,17 @@ export namespace AutoMovieArchetypeSanitary {
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `rim`: a basin's or a bath's top front edge above the floor.
+   * - `rim`: a basin's, a worktop's or a bath's top front edge above the floor.
    * - `basinDepth`: a basin block's depth under its rim.
    * - `width`, `depth`, `length`: the fixture along `X`, out from the wall along
    *   `Z`, and a toilet's bowl front or a bath's length.
    * - `bowlWidth`, `bowlDepth`: a basin's opening.
    * - `deck`: the middle of the deck behind that centred opening, out from the
    *   basin's back, where the mixer stands. It follows from the two depths.
-   * - `floorThickness`: a basin's bottom.
+   * - `floorThickness`: a basin's bottom, and the whole sheet of a kitchen sink's
+   *   bowl.
+   * - `worktop`, `panel`, `knee`: the thickness of a kitchen sink's worktop and of its
+   *   cabinet's panels, and how far the worktop reaches over the cabinet's front.
    * - `tapHeight`, `tapReach`, `tapOutlet`, `tapDiameter`, `spoutDiameter`,
    *   `leverWidth`, `leverHeight`, `leverDepth`: a basin mixer's, as
    *   `AutoMovieArchetypeTap`'s `height`, `reach`, `outlet`, `diameter` and the
@@ -145,6 +152,9 @@ export namespace AutoMovieArchetypeSanitary {
     | "bowlDepth"
     | "deck"
     | "floorThickness"
+    | "worktop"
+    | "panel"
+    | "knee"
     | "tapHeight"
     | "tapReach"
     | "tapOutlet"
@@ -201,12 +211,24 @@ export namespace AutoMovieArchetypeSanitary {
    *
    * - `body`: the basin, the toilet with its tank, the bath, and the shower's
    *   tray and walls.
+   * - `bowl`, `worktop`, `cabinet`: a kitchen sink's bowl, its worktop and the cabinet
+   *   under it.
    * - `fittings`: a basin's mixer, and a shower's valve, head, arm and drain.
    * - `lever`: the mixer's lever.
    * - `ring`, `lid`, `flush`: a toilet's seat ring, its lid and its flush lever.
    * - `seat`: a shower's wall seat.
    */
-  export type Colored = "body" | "fittings" | "lever" | "ring" | "lid" | "flush" | "seat";
+  export type Colored =
+    | "body"
+    | "bowl"
+    | "worktop"
+    | "cabinet"
+    | "fittings"
+    | "lever"
+    | "ring"
+    | "lid"
+    | "flush"
+    | "seat";
 
   /** The authored colors of a fixture whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = SANITARY_COLORS;
@@ -214,6 +236,7 @@ export namespace AutoMovieArchetypeSanitary {
   /** The parameters: the kind, and that kind's own. */
   export type IParams =
     | ({ kind: "washbasin" } & AutoMovieArchetypeWashbasin.IParams)
+    | ({ kind: "kitchenSink" } & AutoMovieArchetypeKitchenSink.IParams)
     | ({ kind: "bathtub" } & AutoMovieArchetypeBathtub.IParams)
     | ({ kind: "shower" } & AutoMovieArchetypeShower.IParams)
     | ({ kind: "toilet" } & AutoMovieArchetypeToilet.IParams);
@@ -226,6 +249,7 @@ export namespace AutoMovieArchetypeSanitary {
   /** The fixed producer of each saved kind. */
   export const PRODUCERS = {
     washbasin: AutoMovieArchetypeWashbasin.create,
+    kitchenSink: AutoMovieArchetypeKitchenSink.create,
     toilet: AutoMovieArchetypeToilet.create,
     bathtub: AutoMovieArchetypeBathtub.create,
     shower: AutoMovieArchetypeShower.create,

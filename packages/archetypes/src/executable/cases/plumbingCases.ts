@@ -2,6 +2,7 @@ import { PLUMBING_INPUTS } from "./internal/PLUMBING_INPUTS";
 import { SANITARY_INPUTS } from "./internal/SANITARY_INPUTS";
 import { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeBeerTap } from "../../models/architecture/interior/AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeKitchenSink } from "../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
 import { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
 import { AutoMovieArchetypeTap } from "../../models/architecture/interior/AutoMovieArchetypeTap";
 import { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
@@ -54,6 +55,16 @@ function washbasin(
 ) {
   return AutoMovieArchetypeWashbasin.create(
     { ...SANITARY_INPUTS.washbasin, ...change },
+    6,
+  );
+}
+
+/** The kitchen sink with some of its measures changed. */
+function kitchenSink(
+  change: Partial<Record<AutoMovieArchetypeKitchenSink.Dimension, number>>,
+) {
+  return AutoMovieArchetypeKitchenSink.create(
+    { ...SANITARY_INPUTS.kitchenSink, ...change },
     6,
   );
 }
@@ -145,6 +156,61 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The water falls into the bowl, not before it.",
     ],
   }),
+  ...faultyCases(kitchenSink, {
+    "plumbing-kitchen-sink-bowl-wider-than-its-cabinet": [
+      { bowlWidth: 0.67 },
+      "basin enters",
+    ],
+    "plumbing-kitchen-sink-thick-mixer": [
+      { tapDiameter: 0.12 },
+      "The mixer stands on the worktop behind the bowl.",
+    ],
+  }),
+  "plumbing-kitchen-sink": {
+    create: () => kitchenSink({}),
+    promises: [
+      {
+        name: "its worktop lies as high as a counter's",
+        read: { type: "distance", from: { at: {} }, to: { site: "edge" }, along: "y" },
+        equals: 0.914,
+        within: 1e-9,
+      },
+      {
+        name: "its cabinet stands on the floor",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["cabinet"], align: { y: "min" } }, along: "y" },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the bowl is as deep as the sheet says",
+        read: { type: "distance", from: { parts: ["floor"], align: { y: "max" } }, to: { site: "bowl" }, along: "y" },
+        equals: 0.241,
+        within: 1e-9,
+      },
+      {
+        name: "the water leaves over the bowl, ahead of its back edge",
+        read: { type: "distance", from: { parts: ["basin"], align: { z: "min" } }, to: { site: "mouth" }, along: "z" },
+        least: 0.0015,
+      },
+    ],
+  },
+  "plumbing-kitchen-sink-lever-up": {
+    create: () => kitchenSink({}),
+    state: { lift: 39 },
+    promises: [
+      {
+        name: "the lifted lever stays on the mixer's back edge",
+        read: {
+          type: "distance",
+          from: { parts: ["tap-body"], align: { y: "max" } },
+          to: { parts: ["tap-lever"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
   ...faultyCases(toilet, {
     "plumbing-toilet-opening-past-its-ring": [
       { openingWidth: 0.38 },

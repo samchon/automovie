@@ -2,6 +2,7 @@ export * from "./AutoMovieArchetypeAppliance";
 export * from "./AutoMovieArchetypeBathtub";
 export * from "./AutoMovieArchetypeBeerTap";
 export * from "./AutoMovieArchetypeControl";
+export * from "./AutoMovieArchetypeKitchenSink";
 export * from "./AutoMovieArchetypeMachine";
 export * from "./AutoMovieArchetypeMicrowave";
 export * from "./AutoMovieArchetypeMirror";

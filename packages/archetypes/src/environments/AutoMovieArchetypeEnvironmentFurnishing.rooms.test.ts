@@ -1,4 +1,5 @@
 import { ROOM_INPUTS } from "../executable/cases/internal/ROOM_INPUTS";
+import { SANITARY_INPUTS } from "../executable/cases/internal/SANITARY_INPUTS";
 import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
@@ -777,6 +778,75 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       ["counter-2", 0.8],
     ] as const)
       assert.ok(nclose(box(kitchen, role).max.y, height, 1e-9), role);
+  });
+
+  test("a kitchen with a stated sink ends its run with it, as high as the counters and behind the work aisle", (): void => {
+    const { kind: _kind, ...sink } = SANITARY_INPUTS.kitchenSink;
+    const kitchen = build(
+      AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(undefined, {
+        ...ROOM_INPUTS.kitchen,
+        room: { type: "size", width: 8, depth: 4 },
+        sink,
+      }, 1),
+    );
+    const counter: IBox = box(kitchen, "counter-2");
+    const edge = environmentAnchor(kitchen, "room", "sink", "edge").position;
+    assert.ok(nclose(box(kitchen, "sink").min.x, counter.max.x, 1e-9), "the sink abuts the second counter");
+    assert.ok(nclose(edge.y, counter.max.y, 1e-9), "its worktop is level with the counter");
+    assert.ok(nclose(edge.z, counter.max.z, 1e-9), "its front edge runs on");
+  });
+
+  test("a new kind of room is a list: its models, named measures, optional pieces and rows", (): void => {
+    const plan: AutoMovieArchetypeEnvironmentFurnishing.IRoomPlan<
+      "bench" | "plant" | "desk",
+      "aisle" | "benches" | "gap"
+    > = {
+      models: {
+        bench: { create: () => cube("bench", 1.2, 0.45, 0.4) },
+        plant: { create: () => cube("plant") },
+        desk: { create: () => cube("desk", 1.4, 1, 0.6), optional: true },
+      },
+      measures: { gap: { measure: "aisle" } },
+      pieces: [
+        { id: "desk", model: "desk", relation: { type: "wall", wall: "+z" } },
+        { id: "plant-1", model: "plant", relation: { type: "wall", wall: "-z", along: { align: "start" } } },
+        { id: "plant-2", model: "plant", relation: { type: "next", piece: "plant-1", gap: { measure: "gap" } } },
+      ],
+      rows: [
+        {
+          id: "bench",
+          count: { measure: "benches" },
+          aisle: { measure: "aisle" },
+          lead: "bench",
+          pieces: [
+            { id: "bench", model: "bench", relation: { type: "at", at: { x: 0, z: 0 }, heading: 0 } },
+            { id: "bag", model: "plant", relation: { type: "beside", piece: "bench", side: "left" } },
+          ],
+        },
+      ],
+    };
+    const waiting = (
+      desk: { source: IAutoMovieModelDeclaration } | undefined,
+      gap: number | undefined,
+      without: readonly string[],
+    ) =>
+      build(
+        AutoMovieArchetypeEnvironmentFurnishing.plannedRoom(undefined, plan, {
+          room: OFFICE,
+          models: { bench: undefined, plant: undefined, desk },
+          measures: { aisle: 1, benches: 2, gap },
+          without,
+        }),
+      );
+    const ids = (environment: IAutoMovieCompiledEnvironment): string[] =>
+      environment.placements.map(({ id }) => id.replace("flat/room/", "")).sort();
+    const bare = waiting(undefined, undefined, ["bench/bag"]);
+    assert.deepEqual(ids(bare), ["bench-1", "bench-2", "plant-1", "plant-2"]);
+    assert.ok(nclose(box(bare, "plant-2").min.x - box(bare, "plant-1").max.x, 1, 1e-9), "the gap is the aisle's");
+    const full = waiting({ source: cube("own-desk", 1, 1, 0.5) }, 0.3, []);
+    assert.deepEqual(ids(full), ["bench-1", "bench-1/bag", "bench-2", "bench-2/bag", "desk", "plant-1", "plant-2"]);
+    assert.ok(nclose(box(full, "plant-2").min.x - box(full, "plant-1").max.x, 0.3, 1e-9), "the gap is the author's");
+    assert.ok(nclose(box(full, "desk").max.x - box(full, "desk").min.x, 1, 1e-9), "the author's own desk stands");
   });
 
   test("a prop publishes each model affordance as an anchor under its occurrence and leaves unstated articulation null", (): void => {

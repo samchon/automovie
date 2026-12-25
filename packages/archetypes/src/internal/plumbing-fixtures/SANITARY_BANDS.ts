@@ -9,9 +9,11 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import { noted } from "../authored-measures/noted";
 import { SANITARY_ADA } from "./SANITARY_ADA";
 import { SANITARY_BATH } from "./SANITARY_BATH";
+import { SANITARY_COUNTER } from "./SANITARY_COUNTER";
 import { SANITARY_HIGHLINE } from "./SANITARY_HIGHLINE";
 import { SANITARY_KINGSTON } from "./SANITARY_KINGSTON";
 import { SANITARY_TAP } from "./SANITARY_TAP";
+import { SANITARY_UNDERTONE } from "./SANITARY_UNDERTONE";
 
 /**
  * The figures of a published fixture of each kind, and the ranges that the
@@ -31,6 +33,15 @@ export const SANITARY_BANDS: Readonly<
     bowlWidth: AutoMovieArchetypeBand.value("m", 0.406, SANITARY_KINGSTON),
     bowlDepth: AutoMovieArchetypeBand.value("m", 0.254, SANITARY_KINGSTON),
     basinDepth: AutoMovieArchetypeBand.value("m", 0.257, SANITARY_KINGSTON),
+    ...SANITARY_TAP,
+  },
+  kitchenSink: {
+    rim: AutoMovieArchetypeBand.value("m", 0.914, SANITARY_COUNTER),
+    depth: AutoMovieArchetypeBand.value("m", 0.635, SANITARY_COUNTER),
+    width: AutoMovieArchetypeBand.value("m", 0.686, SANITARY_UNDERTONE),
+    bowlWidth: AutoMovieArchetypeBand.value("m", 0.54, SANITARY_UNDERTONE),
+    bowlDepth: AutoMovieArchetypeBand.value("m", 0.4, SANITARY_UNDERTONE),
+    basinDepth: AutoMovieArchetypeBand.value("m", 0.241, SANITARY_UNDERTONE),
     ...SANITARY_TAP,
   },
   toilet: {

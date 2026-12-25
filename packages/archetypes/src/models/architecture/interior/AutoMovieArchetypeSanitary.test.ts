@@ -7,6 +7,7 @@ import { measureArchetypeBody } from "../../../executable/cases/internal/measure
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
+import { AutoMovieArchetypeKitchenSink } from "./AutoMovieArchetypeKitchenSink";
 import { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
@@ -18,6 +19,7 @@ const OWN: Readonly<
   Record<AutoMovieArchetypeSanitary.Kind, (seed: number) => IAutoMovieModelDeclaration>
 > = {
   washbasin: (seed) => AutoMovieArchetypeWashbasin.create({ ...SANITARY_INPUTS.washbasin }, seed),
+  kitchenSink: (seed) => AutoMovieArchetypeKitchenSink.create({ ...SANITARY_INPUTS.kitchenSink }, seed),
   toilet: (seed) => AutoMovieArchetypeToilet.create({ ...SANITARY_INPUTS.toilet }, seed),
   bathtub: (seed) => AutoMovieArchetypeBathtub.create({ ...SANITARY_INPUTS.bathtub }, seed),
   shower: (seed) => AutoMovieArchetypeShower.create({ ...SANITARY_INPUTS.shower }, seed),
