@@ -97,17 +97,17 @@ function retryAfterMs(
 }
 
 /** Pause for `ms` milliseconds, ending early if `signal` aborts. */
-function pause(ms: number, signal?: AbortSignal): Promise<void> {
-  if (ms <= 0) return Promise.resolve();
+function pause(ms: number, signal?: AbortSignal): Promise<undefined> {
+  if (ms <= 0) return Promise.resolve(undefined);
   if (signal?.aborted) return Promise.reject(signal.reason);
-  return new Promise<void>((resolve, reject): void => {
+  return new Promise<undefined>((resolve, reject): void => {
     const onAbort = (): void => {
       clearTimeout(timer);
       reject(signal!.reason);
     };
     const timer: ReturnType<typeof setTimeout> = setTimeout((): void => {
       signal?.removeEventListener("abort", onAbort);
-      resolve();
+      resolve(undefined);
     }, ms);
     signal?.addEventListener("abort", onAbort, { once: true });
   });
