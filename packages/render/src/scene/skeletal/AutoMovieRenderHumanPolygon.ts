@@ -20,7 +20,20 @@ export namespace AutoMovieRenderHumanPolygon {
   /** Coarse hair fitted to this drawing's head. The color is RGB hex. */
   export interface IHair {
     color: number;
+    /** A preset of `bun`: none for `crop`, one at the back for `bun`. */
     style: "crop" | "bun";
+    /** The bun, or null for none. Absent, that of `style`. */
+    bun?: IBun | null;
+  }
+
+  /** A ball of hair on the head, in shares of the head's own extents. */
+  export interface IBun {
+    /** Its radius over the width of the head. */
+    radius: number;
+    /** From the middle of the head up to its middle, over the height of the head. */
+    rise: number;
+    /** From the middle of the head back to its middle, over the depth of the head. */
+    back: number;
   }
 
   /** Actual rigid polygon drawing and its owned resource lifetime. */

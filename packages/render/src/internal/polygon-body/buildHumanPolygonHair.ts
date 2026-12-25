@@ -1,11 +1,11 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
+import { HUMAN_POLYGON_BUNS } from "./HUMAN_POLYGON_BUNS";
 
 /**
- * Draw a faceted cap around the upper quarter of the head, with an optional
- * bun at the back. The proportions are drawing conventions in head axes.
- * Sweep the front edge up to leave room for the raised polygon brows.
+ * Draw a faceted cap around the upper quarter of the head, with the bun that the
+ * hair states or that its style has.
  */
 export function buildHumanPolygonHair(
   bounds: THREE.Box3,
@@ -27,19 +27,39 @@ export function buildHumanPolygonHair(
   group.name = "human.polygon.hair";
   const cap: THREE.Mesh = new THREE.Mesh(geometry, material);
   cap.name = "crown";
-  cap.scale.set(size.x * 0.47, size.y * 0.19, size.z * 0.48);
-  cap.position.set(centre.x, centre.y + size.y * 0.4, centre.z - size.z * 0.14);
-  cap.rotation.x = -Math.PI / 6;
+  cap.scale.copy(size).multiply(CAP.radii);
+  cap.position.copy(size).multiply(CAP.offset).add(centre);
+  cap.rotation.x = CAP.tilt;
   group.add(cap);
-  if (hair.style === "bun") {
-    const bun: THREE.Mesh = new THREE.Mesh(geometry, material);
-    bun.name = "bun";
-    bun.scale.setScalar(size.x * 0.23);
-    bun.position.set(centre.x, centre.y + size.y * 0.37, bounds.min.z);
-    group.add(bun);
+  const bun: AutoMovieRenderHumanPolygon.IBun | null =
+    hair.bun === undefined ? HUMAN_POLYGON_BUNS[hair.style] : hair.bun;
+  if (bun !== null) {
+    const ball: THREE.Mesh = new THREE.Mesh(geometry, material);
+    ball.name = "bun";
+    ball.scale.setScalar(size.x * bun.radius);
+    ball.position.set(
+      centre.x,
+      centre.y + size.y * bun.rise,
+      centre.z - size.z * bun.back,
+    );
+    group.add(ball);
   }
   return attach(group, (): void => {
     geometry.dispose();
     material.dispose();
   });
 }
+
+/**
+ * The cap in shares of the head's extents: a drawing convention, measured on nobody.
+ * Its tilt sweeps the front edge up and leaves room for the raised brows.
+ */
+const CAP: {
+  readonly radii: THREE.Vector3;
+  readonly offset: THREE.Vector3;
+  readonly tilt: number;
+} = {
+  radii: new THREE.Vector3(0.47, 0.19, 0.48),
+  offset: new THREE.Vector3(0, 0.4, -0.14),
+  tilt: -Math.PI / 6,
+};
