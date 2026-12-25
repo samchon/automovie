@@ -30,6 +30,7 @@ import { limitMoves } from "./limitMoves";
 import { listClose } from "./listClose";
 import { listNearPairs } from "./listNearPairs";
 import { meetMeshes } from "./meetMeshes";
+import { meshSweepCost } from "./meshSweepCost";
 import { missMeshes } from "./missMeshes";
 import { moveRigid } from "./moveRigid";
 import { placeLooseLinks } from "./placeLooseLinks";
@@ -86,10 +87,6 @@ export function sweepMeshes(
   const { meshes, strung, masses, solids, carriers, movers, rigids, holds, ties, distance } = one;
   const own: ILooseMeshSpan = span.meshes!;
   const { second: end, length, state } = step;
-  // Rounded counts of the arithmetic for one of each, as in `stepLoose`.
-  budget.left -=
-    400 * meshes!.facets.length + 400 * own.pairCount + 100 * (masses.length -
-    strung);
 
   const places: Float64Array = before.places.slice();
   places.set(state.places.subarray(0, 3 * strung));
@@ -163,15 +160,16 @@ export function sweepMeshes(
   const strains: readonly ILooseStrain[] = meshes!.sheets.map(
     (sheet, number) => {
       const now = shape.sheets[number]!;
-      const { cells, threads } = activeOrders[sheet.matter]!;
+      const { cells } = activeOrders[sheet.matter]!;
       bendSheet(sweep, sheet, now, cells);
       return pullSheet(
         sweep,
         sheet,
         now,
-        wear.subarray(sheet.wear, sheet.wear + 3 * now.areas.length),
-        cells,
-        threads,
+        wear,
+        activeOrders,
+        distance,
+        budget,
       );
     },
   );
@@ -343,7 +341,12 @@ export function sweepMeshes(
   const watch: ILooseWatch = known && measureApart(known.places, before.places) + way <= known.slack
     ? known
     : { ...searchMeshes(one, own, before.places, way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance), room };
-  budget.left -= 100 * (watch.corners.length + watch.edges.length);
+  budget.left -= meshSweepCost(
+    meshes!.facets.length,
+    own.pairCount,
+    masses.length - strung,
+    (watch.corners.length + watch.edges.length) / 2,
+  );
   const close: readonly ILooseClose[] = listClose(run, watch, way);
   meetMeshes(run, close);
   resistPasses(run);

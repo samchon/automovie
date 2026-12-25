@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigSolidMesh } from "@automovie/interface";
 
 import { surfaceFault } from "../clearance/surfaceFault";
@@ -31,6 +32,7 @@ export function raiseSurface(
   });
   const kept: number[] = [];
   const faces: (readonly number[])[] = [];
+  const sums: Float64Array = new Float64Array(places.length);
   for (let at: number = 0; at + 2 < corners.length; at += 3) {
     const own: readonly number[] = corners.slice(at, at + 3);
     const [a, b, c] = own.map((corner) => places.slice(3 * corner, 3 * corner + 3)) as [number[], number[], number[]];
@@ -43,13 +45,24 @@ export function raiseSurface(
     const length: number = Math.sqrt(normal[0]! ** 2 + normal[1]! ** 2 + normal[2]! ** 2);
     if (!(length > 0)) continue;
     kept.push(...own);
-    faces.push(normal.map((value) => value / length));
+    const unit: readonly number[] = normal.map((value) => value / length);
+    faces.push(unit);
+    // Splitting a face by a diagonal splits its corner angle, leaving its contribution unchanged.
+    const vertices: readonly number[][] = [a, b, c];
+    for (const [i, corner] of own.entries()) {
+      const start: number[] = vertices[i]!;
+      const next: number[] = vertices[(i + 1) % 3]!;
+      const last: number[] = vertices[(i + 2) % 3]!;
+      const dot: number = start.reduce(
+        (sum, value, axis) => sum + (next[axis]! - value) * (last[axis]! - value),
+        0,
+      );
+      const angle: number = AutoMovieGeometryMath.atan2(length, dot);
+      for (let axis: number = 0; axis < 3; ++axis)
+        sums[3 * corner + axis]! += angle * unit[axis]!;
+    }
   }
   if (faces.length === 0) return null;
-  const sums: Float64Array = new Float64Array(places.length);
-  for (const [at, corner] of kept.entries())
-    for (let axis: number = 0; axis < 3; ++axis)
-      sums[3 * corner + axis]! += faces[Math.floor(at / 3)]![axis]!;
   /** The least share of a move along the mean that a face at the corner feels. */
   const leans: Float64Array = new Float64Array(numbers.size).fill(1);
   for (let corner: number = 0; corner < numbers.size; ++corner) {

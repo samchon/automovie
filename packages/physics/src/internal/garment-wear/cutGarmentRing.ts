@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlanarGeometry,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { GARMENT_LANES } from "./GARMENT_LANES";
@@ -60,10 +64,10 @@ export function cutGarmentRing(
 function outline(points: readonly { x: number; y: number; z: number }[]): IGarmentSection | null {
   const hull = hull2D(points);
   if (hull.length < 3) return null;
-  const [u, v] = [
-    hull.reduce((sum, { x }) => sum + x, 0) / hull.length,
-    hull.reduce((sum, { z }) => sum + z, 0) / hull.length,
-  ];
+  // A diagonal can add a collinear point to the section without changing its centre.
+  const { x: u, y: v } = AutoMovieGeometryPlanarGeometry.outlineCentroid(
+    hull.map(({ x, z }) => ({ x, y: z })),
+  );
   return {
     centre: [u, v],
     radii: Float64Array.from({ length: GARMENT_LANES }, (_, lane) => {

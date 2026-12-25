@@ -12,8 +12,8 @@ import { nearestShares } from "./nearestShares";
  * List what of sheets, volumes and cords may touch in a small step, by where both are nearest at its begin.
  *
  * Nothing goes through another part within a step, so the side on which both lie at its begin is the side of both
- * at its end too. Parts of one matter that lie nearer to each other at rest than their thickness touch at that
- * distance.
+ * at its end too. Within a connected piece, neighbours nearer at rest than their thickness touch at that
+ * distance. Separate pieces of the same sheet keep their full thickness.
  *
  * Most of what a list names is too far in this step. That is told by the distance alone, before anything else is read.
  *
@@ -25,7 +25,7 @@ export function listClose(
   way: number,
 ): readonly ILooseClose[] {
   const { matters, owners, rest, meshes } = one;
-  const { facets, edges: lines } = meshes!;
+  const { facets, edges: lines, components } = meshes!;
   const close: ILooseClose[] = [];
   /** Points that lie in each other since a cut parted them. */
   const lips: ReadonlySet<string> = new Set(
@@ -73,7 +73,7 @@ export function listClose(
       owners[points[0]],
       owners[points[own]],
     ];
-    if (a === b) {
+    if (a === b && components[points[0]] === components[points[own]]) {
       const [u, v, w] = spanOf(rest, points, shares);
       need = Math.min(need, Math.sqrt(u * u + v * v + w * w));
     }

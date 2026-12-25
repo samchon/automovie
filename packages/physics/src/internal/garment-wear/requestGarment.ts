@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { meshSweepCost } from "../loose-simulation/meshSweepCost";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import { readGarmentNear } from "./readGarmentNear";
 
@@ -48,6 +49,13 @@ export function requestGarment(
   }
   const closes: number = seconds === undefined ? DRAWN : Math.min(DRAWN, seconds / 2);
   const slides = { type: "meets", friction: 0, restitution: 0 } as const;
+  // Each triangle contributes at most three distinct edges. A sweep may compare
+  // every point with every face and each unordered pair of edges.
+  const corners: number = sheet.triangles.length;
+  const points: number = sheet.rest.length / 3;
+  const candidates: number = points * (corners / 3) + corners * (corners - 1) / 2;
+  // comeToRest takes whole 60 Hz frames, then runLoose plays one more.
+  const steps: number = (Math.ceil((seconds ?? 0.5) / SECONDS.end) + 1) * (960 * SECONDS.end);
   return {
     bodies: [{ body: CLOTH, rig: rigOf(cloth), loose: [0], shape: [], pieces: {
       body: CLOTH, interval: SECONDS, holder: -1, ...STANDS, coordinates: [], still: new Float64Array(0),
@@ -76,18 +84,11 @@ export function requestGarment(
     interval: SECONDS,
     start: "settled",
     ...(seconds !== undefined && { settling: stitches.length + levels.length > 0 ? seconds - closes : seconds }),
-    // Bounded interactive budget scaled to mesh complexity and settling window.
     most: Math.min(
       MAX_GARMENT_BUDGET,
       Math.max(
         MIN_GARMENT_BUDGET,
-        Math.ceil(
-          (seconds ?? 0.5) *
-            960 *
-            (500 * (sheet.triangles.length / 3) +
-              500 * (sheet.rest.length / 3) * Math.max(1, solids.length) +
-              10_000),
-        ),
+        steps * meshSweepCost(corners, points * solids.length, points, candidates),
       ),
     ),
   };

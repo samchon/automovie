@@ -51,7 +51,7 @@ describe("Sheets and volumes that are moved", (): void => {
 
   const [LONG, STRETCH, DENSITY]: readonly [number, number, number] = [0.4, 18, 0.5];
   /** A strip of 0.1 m width that hangs by its upper edge. A shear of half the stretch draws nothing in. */
-  function strip(panels?: readonly { readonly from: number; readonly count: number; readonly stretch: number; readonly density: number }[]): IBody {
+  function strip(panels?: readonly { readonly from: number; readonly count: number; readonly stretch: number; readonly shear: number; readonly density: number }[]): IBody {
     return body(0, {
       type: "sheet", id: "strip", ...grid(2, 8, (x, y) => [0.1 * x, -LONG * y, 0]), thickness: 0.001, density: DENSITY, stretch: STRETCH, shear: STRETCH / 2, bend: 1e-6,
       material: "linen", damping: 0.95, fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2) }], ...(panels ? { panels } : {}),
@@ -66,7 +66,7 @@ describe("Sheets and volumes that are moved", (): void => {
 
   test("a run of triangles with twice the stretch and twice the weight grows by its own numbers", (): void => {
     // The lower half: 16 of 32 triangles.
-    const { end } = simulate({ bodies: [strip([{ from: 16, count: 16, stretch: 2 * STRETCH, density: 2 * DENSITY }])] });
+    const { end } = simulate({ bodies: [strip([{ from: 16, count: 16, stretch: 2 * STRETCH, shear: STRETCH, density: 2 * DENSITY }])] });
     const [half, weight]: readonly [number, number] = [LONG / 2, DENSITY * GRAVITY];
     const upper: number = (weight * half ** 2) / (2 * STRETCH) + (2 * weight * half * half) / STRETCH;
     const lower: number = (2 * weight * half ** 2) / (2 * 2 * STRETCH);

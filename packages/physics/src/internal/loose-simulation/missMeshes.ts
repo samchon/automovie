@@ -19,7 +19,7 @@ import { strainFacet } from "./strainFacet";
  * @param wear What stays of all strains.
  */
 export function missMeshes(
-  meshes: ILooseMeshes,
+  meshes: Pick<ILooseMeshes, "sheets" | "volumes">,
   shape: ILooseMeshShape,
   orders: readonly ILooseMeshOrder[],
   { places, before, length }: ILooseSweep,

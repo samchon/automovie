@@ -119,10 +119,14 @@ export function searchMeshes(
   for (let e: number = 0; e < edgeCount; ++e) {
     const a: number = edges[2 * e]!;
     const bPt: number = edges[2 * e + 1]!;
-    const w: number = Math.max(radii[a]!, radii[bPt]!) + slack;
-    long[e] = w;
     const ia: number = 3 * a;
     const ib: number = 3 * bPt;
+    // A folded edge has no direction until it opens. Keep its pairs through the box search.
+    const folded: boolean = places[ia] === places[ib] &&
+      places[ia + 1] === places[ib + 1] &&
+      places[ia + 2] === places[ib + 2];
+    const w: number = folded ? Infinity : Math.max(radii[a]!, radii[bPt]!) + slack;
+    long[e] = w;
     const boxAt: number = 6 * e;
     along[boxAt] = Math.min(places[ia]!, places[ib]!) - w;
     along[boxAt + 1] = Math.min(places[ia + 1]!, places[ib + 1]!) - w;
@@ -149,8 +153,7 @@ export function searchMeshes(
       const d: number = edges[2 * other + 1]!;
       if (a === c || a === d || bPt === c || bPt === d || !meets(a, c)) continue;
       const reach: number = longEdge + long[other]!;
-      // An edge without a length tells no distance now and may tell one later.
-      if (!(nearestShares(places, a, bPt, c, d, shares) > reach * reach))
+      if (reach === Infinity || nearestShares(places, a, bPt, c, d, shares) <= reach * reach)
         pairs.push(edge, other);
     }
   }

@@ -154,7 +154,8 @@ test("preserves conservative overlaps under asymmetric margins and extreme coord
   const boundary = measureScene({ seconds: 0, parts: [base, inside, outside], maxComparisons: 100 });
   assert.deepEqual(
     boundary.findings.map(({ first, second }) => [first, second]),
-    [["base", "inside"]],
+    // The last two boxes are two base margins apart less their width, so they touch too.
+    [["base", "inside"], ["inside", "outside"]],
   );
 });
 

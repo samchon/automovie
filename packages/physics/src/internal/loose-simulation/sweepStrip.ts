@@ -41,6 +41,12 @@ export function sweepStrip(
   function placeOf(point: number): readonly number[] {
     return [places[3 * point], places[3 * point + 1], places[3 * point + 2]];
   }
+  function middleOf(corners: readonly number[]): readonly number[] {
+    return [0, 1, 2].map(
+      (axis) =>
+        corners.reduce((sum, corner) => sum + places[3 * corner + axis], 0) / corners.length,
+    );
+  }
   const signs: number[] = Array.from({ length: places.length / 3 }, (_, point) =>
     strip.sideOf(placeOf(point)),
   );
@@ -82,24 +88,21 @@ export function sweepStrip(
       own.some((sign) => sign > 0),
     ];
     if (low && high) continue;
+    // A closed cut can pass through every vertex while enclosing the entire cell.
+    const below: boolean = low || (!high && strip.sideOf(middleOf(corners)) < 0);
     for (const face of listFaces(corners)) {
       if (face.some((corner) => signs[corner] !== 0)) continue;
       const key: number = keyOfFace(face, signs.length);
       const known = faces.get(key) ?? { corners: face, low: false, high: false };
       faces.set(key, known);
-      // A cell that lies in the surface with all its corners goes with the upper side.
-      if (low) known.low = true;
+      if (below) known.low = true;
       else known.high = true;
     }
   }
   let count: number = 0;
   for (const { corners, low, high } of faces.values()) {
     if (!low || !high) continue;
-    const middle: readonly number[] = [0, 1, 2].map(
-      (axis) =>
-        corners.reduce((sum, corner) => sum + places[3 * corner + axis], 0) / corners.length,
-    );
-    if (!strip.holds(middle)) continue;
+    if (!strip.holds(middleOf(corners))) continue;
     const passed: number = Math.max(
       ...corners.map((corner) => strip.secondOf(placeOf(corner))),
     );

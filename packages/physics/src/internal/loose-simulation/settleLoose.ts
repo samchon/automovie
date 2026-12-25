@@ -1,4 +1,5 @@
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -18,6 +19,7 @@ import { readMomenta } from "./readMomenta";
 import { restoreLengths } from "./restoreLengths";
 import { solveCatenaryRest } from "./solveCatenaryRest";
 import { standStill } from "./standStill";
+import { stopState } from "./stopState";
 import { tellFaults } from "./tellFaults";
 import { turnLaps } from "./turnLaps";
 import { turnMarks } from "./turnMarks";
@@ -59,20 +61,19 @@ export function settleLoose(
     laps: turnLaps(one, span, warm, start, true),
   };
 
-  const { state: found, moves, since, frames } = comeToRest(
-    one,
-    span,
-    begin,
-    start,
-    bound,
-    budget,
-  );
-  // Without a rest all of them count.
-  tellFaults(one, frames, moves === null ? since : -Infinity);
-  const gone: boolean = moves !== null && measureApart(one, found, laid) > size;
-  if (moves !== null)
-    report.tell("undecided", moves, `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
-  const state: ILooseState = gone ? begin : found;
+  let state: ILooseState = begin;
+  for (const layer of restLayers(one, span)) {
+    const { state: found, moves, since, frames } = comeToRest(
+      one, layer, state, start, bound, budget,
+    );
+    // Without a rest all of them count.
+    tellFaults(one, frames, moves === null ? since : -Infinity);
+    const gone: boolean = moves !== null && measureApart(one, found, layer === span ? laid : state) > size;
+    if (moves !== null)
+      report.tell("undecided", moves, `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
+    if (!gone) state = layer === span ? found : stopState(one, found, start);
+    if (budget.left < 0) break;
+  }
 
   const { speeds, rigids } = carrySpeeds(moving, state, start);
   const momenta: Float64Array = readMomenta(moving.rigids, rigids, start);
@@ -95,6 +96,47 @@ export function settleLoose(
     rigidsRest: rigids,
     since: start,
   };
+}
+
+/**
+ * Settle one-way layers from inside out. Otherwise the speeds of a falling outer
+ * sheet decide when an inner one loses its momentum during dynamic relaxation.
+ * Keep bodies that exchange forces or share a constraint in the coupled solve.
+ */
+function restLayers(one: ILooseCase, span: ILooseSpan): readonly ILooseSpan[] {
+  const { meshes } = span;
+  if (!meshes || meshes.crosses.size === 0 || meshes.passes.size > 0 ||
+    one.cords.length || one.rigids.length || one.holds.length || one.solids.length ||
+    one.pushes.length || one.laws.length) return [span];
+  const below: Set<number>[] = one.matters.map(() => new Set<number>());
+  for (const { first, second, rule } of meshes.crosses.values()) {
+    if (first === second) continue;
+    if (rule.still === null) return [span];
+    if (rule.still === 0) below[second].add(first);
+    else below[first].add(second);
+  }
+  const waiting: Set<number> = new Set(one.matters.keys());
+  const layers: ILooseSpan[] = [];
+  while (waiting.size > 0) {
+    const active: Set<number> = new Set([...waiting].filter((matter) =>
+      [...below[matter]].every((lower) => !waiting.has(lower)),
+    ));
+    if (active.size === 0 || active.size === one.matters.length) return [span];
+    const lightness: Float64Array = meshes.lightness.map((value, point) =>
+      active.has(one.owners[point]) ? value : 0,
+    );
+    const own: ILooseMeshSpan = {
+      ...meshes,
+      lightness,
+      led: Array.from(lightness, (value) => value === 0),
+      crosses: new Map([...meshes.crosses].filter(([, { first, second, rule }]) =>
+        active.has(rule.still === 0 ? second : first),
+      )),
+    };
+    layers.push({ ...span, meshes: own });
+    for (const matter of active) waiting.delete(matter);
+  }
+  return layers;
 }
 
 /** Seconds that cords and bodies get to settle, however small they are, once all holds are shut and before the rest is watched. */
