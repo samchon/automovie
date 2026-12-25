@@ -17,7 +17,6 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { SPREADS } from "../../../internal/whole-body/SPREADS";
-import { aheadOf } from "../../../internal/whole-body/aheadOf";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold as treads } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
@@ -71,6 +70,12 @@ export namespace AutoMovieMotionWalk {
 
     /** Degrees by which the ground rises there, the way the toes look. Level when absent. */
     readonly slope?: number;
+
+    /** What of a sole bears on this step, where it differs from the walk. */
+    readonly on?: ISolePart | readonly [ITread, ...ITread[]];
+
+    /** How far the trunk turns on this step, where it differs from the walk. `null`, no turn. */
+    readonly trunk?: ITrunk | null;
   }
 
   /** The parts of a sole that bear. */
@@ -110,6 +115,10 @@ export namespace AutoMovieMotionWalk {
    */
   export const TRUNK: ITrunk = { pelvis: 2.6, chest: 7.3 };
 
+  /** How a foot rolls heel-to-toes, and toes-to-heel on a way back. */
+  export const ROLLS: readonly [ITread, ...ITread[]] = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }];
+  export const BACK: readonly [ITread, ...ITread[]] = [{ part: "ToePads", bears: "first" }, { part: "Heel", bears: "last" }];
+
   /** What the footfalls are counted in: legs of whoever walks, or metres of the scene where a tread or a thing says where they are. */
   export type IBy = "leg" | "scene";
 
@@ -147,8 +156,8 @@ export namespace AutoMovieMotionWalk {
     readonly shared?: number;
 
     /**
-     * What of a sole bears, or its parts one by one. When absent a foot rolls: the heel lands first
-     * and the pads of the toes leave last, and the other way round where a foot goes back.
+     * What of a sole bears, or its parts one by one. When absent a foot rolls from the heel to the
+     * pads of the toes ({@link ROLLS}); pass {@link BACK} on a walk or step that goes back.
      */
     readonly on?: ISolePart | readonly [ITread, ...ITread[]];
 
@@ -179,10 +188,9 @@ export namespace AutoMovieMotionWalk {
 
     /**
      * How far the trunk turns against the legs. At a landing the pelvis is ahead on the side of the
-     * foot that lands and the chest on the other one, less the more a step goes aside, not at all on
-     * the spot, and the other way round on a way back. As measured on people when absent, and not at
-     * all where another act leads the arms. `null` for a body without a pelvis and a chest, or
-     * whose trunk another act leads. The head goes along, unless a look holds it.
+     * foot that lands and the chest on the other one. Not turned when absent or `null`; pass
+     * {@link TRUNK} for the measured means, or state another turn on a step that differs. The head
+     * goes along, unless a look holds it.
      */
     readonly trunk?: ITrunk | null;
 
@@ -210,12 +218,13 @@ export namespace AutoMovieMotionWalk {
   }
 
   /** The beats and the contacts of a walk. */
-  export function parts({ body: person, stood: stoodAt, steps, by, seconds, still = 0.3, settles, on, hold: holds, toes = 0, lifts = 0.055, passes = 0, loads = LOAD, shared = SHARED, lowers, bobs = 0.02, sinks = 0, leans = 0, arms = { swings: 0.28 }, trunk = arms === null ? null : TRUNK, carries = [] }: IWalk & IStood): IParts {
+  export function parts({ body: person, stood: stoodAt, steps, by, seconds, still = 0.3, settles, on, hold: holds, toes = 0, lifts = 0.055, passes = 0, loads = LOAD, shared = SHARED, lowers, bobs = 0.02, sinks = 0, leans = 0, arms = { swings: 0.28 }, trunk = null, carries = [] }: IWalk & IStood): IParts {
     const limbs = limbsOf(person);
     const { hipsOver } = standsOn({ body: person, stood: stoodAt });
     const leg = limbs.leg;
-    const { pelvis, chest: shoulders } = trunk ?? { pelvis: 0, chest: 0 };
-    const stated: readonly ITread[] | undefined = typeof on === "string" ? [{ part: on }] : on;
+    const anyChest: boolean = (trunk?.chest ?? 0) !== 0 || steps.some((step) => (step.trunk?.chest ?? 0) !== 0);
+    const treadsOf = (value: IWalk["on"]): readonly ITread[] | undefined => (typeof value === "string" ? [{ part: value }] : value);
+    const stated: readonly ITread[] | undefined = treadsOf(on);
     /** What of a foot is led through the air: the one part that bears, or the whole sole. */
     const led: ISolePart = stated?.length === 1 ? stated[0]!.part : "Sole";
     /** The moments at which the first step begins and the person stands again. */
@@ -238,10 +247,8 @@ export namespace AutoMovieMotionWalk {
     };
     /** The parts of a sole that bear after so many steps. Before the first one both feet stand as it asks for. */
     const treadsOn = (after: number): readonly ITread[] => {
-      const index: number = Math.max(after, 1);
-      const step: IStep | undefined = steps[index - 1];
-      const goesBack: boolean = step !== undefined && aheadOf(stood(step.side, index - 1)[0], stood(step.side, index)[0], step.turn ?? 0) < -Math.SQRT1_2;
-      return stated ?? (goesBack ? BACK : ROLLS);
+      const step: IStep | undefined = steps[Math.max(after, 1) - 1];
+      return treadsOf(step?.on) ?? stated ?? ROLLS;
     };
     /** The hips over a place, with a share of what they sink and turned to the left. Without a height the feet decide it. */
     const root = (place: Required<IPlace>, lower: number | undefined, sunk: number, left: number = 0): IAutoMovieMotionPlacing => ({
@@ -252,12 +259,12 @@ export namespace AutoMovieMotionWalk {
       frame: onPart(person), in: wayFrom(held(onPart(person), stoodAt), { ...place, y: place.y - sunk * sinks }), ...(lower === undefined ? {} : { place: { y: leg(lower) } }), facing: normal(place.turn), spread: SPREADS.hips,
     });
     /** The chest, whose place only a lean states and whose turn only one against the legs. */
-    const chest = (place: Required<IPlace>, left: number = 0): readonly IAutoMovieMotionPlacing[] => (leans === 0 && shoulders === 0 ? [] : [{
+    const chest = (place: Required<IPlace>, left: number = 0, turns: boolean = anyChest): readonly IAutoMovieMotionPlacing[] => (leans === 0 && !turns ? [] : [{
       frame: onPart(person, "chest"), in: wayFrom(held(onPart(person, "chest"), stoodAt), place),
-      ...(leans === 0 ? {} : { place: limbs.legs(roundOf({ z: leans }, place.turn)) }), ...(shoulders === 0 ? {} : { facing: normal(place.turn + left) }), spread: SPREADS.chest,
+      ...(leans === 0 ? {} : { place: limbs.legs(roundOf({ z: leans }, place.turn)) }), ...(!turns ? {} : { facing: normal(place.turn + left) }), spread: SPREADS.chest,
     }]);
     /** Where the person stands the chest is over the hips again, if it has turned. */
-    const straight = (place: Required<IPlace>): readonly IAutoMovieMotionPlacing[] => (shoulders === 0 ? [] : chest(place));
+    const straight = (place: Required<IPlace>): readonly IAutoMovieMotionPlacing[] => (!anyChest ? [] : chest(place, 0, true));
     const middle = (after: number): Required<IPlace> => between(stood("left", after)[0], stood("right", after)[0], 0.5);
     const hands = (landed: AutoMovieBodySide, last: boolean): readonly IAutoMovieMotionPlacing[] => (arms === null ? [] : SIDES.map((side) => {
       const { swings, out = 0.41 } = arms;
@@ -274,21 +281,21 @@ export namespace AutoMovieMotionWalk {
         place: { x: apart((one.x + other.x) / 2), y: leg(up), z: apart((one.z + other.z) / 2) }, spread: SPREADS.sole,
       };
     };
-    const beats = steps.flatMap(({ side, seconds: own = seconds, waits = 0, lifts: up = lifts }, before): readonly IBeat[] => {
+    const beats = steps.flatMap(({ side, seconds: own = seconds, waits = 0, lifts: up = lifts, trunk: ownTrunk }, before): readonly IBeat[] => {
       const [index, last] = [before + 1, before + 1 === steps.length];
       const [leaves, to] = [stood(side, before)[0], stood(side, index)[0]];
       const [left, comes] = [middle(before), middle(index)];
       const swings: number = ((1 - shared) * own) / 2;
       const [half, higher] = lowers === undefined ? [undefined, undefined] : [lowers / 2, lowers + bobs];
-      const bearing: Required<IPlace> = stood(otherOf(side), before)[0];
       const staysOver = hipsOver({ [`${otherOf(side)}Sole`]: 1 });
-      /** The share of the turns of the trunk at the landing, to the left. A person who comes to a stand has none. */
-      const twist: number = last && settles === undefined ? 0 : outOf(side) * aheadOf(bearing, to, to.turn);
+      const stepTrunk: ITrunk | null = ownTrunk !== undefined ? ownTrunk : trunk;
+      const { pelvis, chest: shoulders } = (last && settles === undefined) || stepTrunk === null ? { pelvis: 0, chest: 0 } : stepTrunk;
+      const sign: number = outOf(side);
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
         beat(`off${index}`, (index === 1 ? loads : shared * own) + waits, index === 1 ? { root: facingAt(left, half, 0.5), named: [staysOver], sets: begun } : waits > 0 ? { root: facingAt(left, lowers, 1), named: [staysOver, ...hands(side, true), ...straight(left)] } : {}),
         beat(`mid${index}`, swings, { root: root(between(left, comes, 0.5), higher, 1), named: [raised(side, leaves, to, up), ...chest(between(left, comes, 0.5))] }),
-        beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, -twist * pelvis), named: [...chest(comes, twist * shoulders), ...hands(side, last)] }),
+        beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, -sign * pelvis), named: [...chest(comes, sign * shoulders, anyChest), ...hands(side, last)] }),
       ];
     });
     /** The step with which a foot leaves again, 0 where it stays. */
@@ -624,10 +631,6 @@ const SHARED: number = 0.22;
 
 /** Seconds after which the foot that goes first leaves the ground of even steps. */
 const LEAVES: number = 0.05;
-
-/** How a foot rolls that goes ahead or aside, and one that goes back. */
-const ROLLS = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }] as const satisfies readonly AutoMovieMotionWalk.ITread[];
-const BACK = [{ part: "ToePads", bears: "first" }, { part: "Heel", bears: "last" }] as const satisfies readonly AutoMovieMotionWalk.ITread[];
 
 /** Degrees that the first step of a way takes along. */
 const SHARP: number = 50;

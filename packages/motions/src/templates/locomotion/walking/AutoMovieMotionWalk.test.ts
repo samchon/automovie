@@ -44,23 +44,24 @@ const contactsOf = (way: Partial<AutoMovieMotionWalk.IWalk> & Pick<AutoMovieMoti
   AutoMovieMotionWalk.parts({ by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, ...way }).contacts(null);
 const [HEEL, PADS] = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }] as const;
 
-test("a foot rolls from the heel to the toes where nothing is stated, and the other way round on a way back", (): void => {
+test("a foot rolls heel-to-toes where nothing is stated, and follows a stated roll on the walk or a step", (): void => {
   const ahead = [{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }] as const;
   assert.deepEqual(contactsOf({ steps: ahead }), contactsOf({ steps: ahead, on: [HEEL, PADS] }));
   const back = ahead.map((step) => ({ ...step, z: -step.z }));
-  assert.deepEqual(contactsOf({ steps: back }), contactsOf({ steps: back, on: [{ part: "ToePads", bears: "first" }, { part: "Heel", bears: "last" }] }));
-  // Somebody who has turned round and goes on ahead rolls as on any way ahead, and so does one who goes aside.
-  const round = back.map((step) => ({ ...step, turn: 180 }));
-  assert.deepEqual(contactsOf({ steps: round }), contactsOf({ steps: round, on: [HEEL, PADS] }));
-  const aside = AutoMovieMotionWalk.along({ points: [{ x: 1 }], step: 0.5, first: "left", faces: 0, closes: true });
-  assert.deepEqual(contactsOf({ steps: aside }), contactsOf({ steps: aside, on: [HEEL, PADS] }));
+  // Absent, one roll for all; backward roll is stated explicitly.
+  assert.deepEqual(contactsOf({ steps: back }), contactsOf({ steps: back, on: AutoMovieMotionWalk.ROLLS }));
+  assert.deepEqual(contactsOf({ steps: back, on: AutoMovieMotionWalk.BACK }), contactsOf({ steps: back, on: [{ part: "ToePads", bears: "first" }, { part: "Heel", bears: "last" }] }));
+  const mixed = [ahead[0], { ...ahead[1], on: AutoMovieMotionWalk.BACK }, ahead[2]] as const;
+  assert.ok(contactsOf({ steps: mixed }).some(({ b, from }) => JSON.stringify(b) === JSON.stringify(onPart("a", "rightToePads")) && from === "land2"));
 });
 
-test("a stated hold is that of every part, and stairs are walked on the whole sole", (): void => {
+test("a stated hold is that of every part, and stairs are walked on the whole sole with open height", (): void => {
   const hold = AutoMovieMotionWalk.parts({ ...walk, body: "a", stood: STAGE_START, on: "Sole" }).contacts(null)[0]!.hold;
   for (const contact of contactsOf({ steps: walk.steps, hold })) assert.deepEqual(contact.hold, hold);
-  const { on } = AutoMovieMotionWalk.stairs({ count: 3, riser: 0.17, tread: 0.28, front: 0.2 });
-  assert.equal(on, "Sole");
+  const climbed = AutoMovieMotionWalk.stairs({ count: 3, riser: 0.17, tread: 0.28, front: 0.2 });
+  assert.equal(climbed.on, "Sole");
+  assert.equal("lowers" in climbed, false);
+  assert.equal("sinks" in climbed, false);
 });
 
 /** The turn to the left that the beats state for a frame, by the name of the beat. */
@@ -72,25 +73,25 @@ const facings = (way: Partial<AutoMovieMotionWalk.IWalk>, frame?: "chest"): Read
   );
 const near = (value: unknown, degrees: number): void => assert.ok(Math.abs((value as number) - degrees) <= 1e-9, `${value} is not ${degrees}`);
 
-test("at a landing the pelvis is ahead on the side of the foot, the chest on the other, and a stand has no turn", (): void => {
+test("at a landing the pelvis is ahead on the side of the foot, the chest on the other, and a step may override it", (): void => {
   const steps = [{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }] as const;
   const trunk = { pelvis: 3, chest: 8 };
   const [hips, chest] = [facings({ steps, trunk }), facings({ steps, trunk }, "chest")];
   // The left side is ahead of a body that has turned to the right.
   near(hips.land1, -3); near(chest.land1, 8); near(hips.land2, 3); near(chest.land2, -8);
   for (const turns of [hips, chest]) { near(turns.mid2, 0); near(turns.land3, 0); }
-  // Sideways nothing turns, and on a way back both turn the other way.
-  const back = facings({ steps: steps.map((step) => ({ ...step, z: -step.z })), trunk });
-  near(back.land1, 3);
-  near(facings({ steps: [{ side: "left", x: 0.5 }, { side: "right", x: 0.5 }], trunk, settles: 0.3 }).land1, 0);
+  // Per-step trunk overrides the walk's trunk without heuristics.
+  const reversed = facings({ steps: [{ side: "left", z: -0.5, trunk: { pelvis: -3, chest: -8 } }, { side: "right", z: -1, trunk: null }, { side: "left", z: -1 }], trunk });
+  near(reversed.land1, 3);
+  near(reversed.land2, 0);
 });
 
-test("a trunk that another act leads is not turned", (): void => {
-  for (const way of [{ arms: null }, { trunk: null }]) {
+test("the trunk is not turned where nothing is stated, and turns when TRUNK is passed", (): void => {
+  for (const way of [{}, { arms: null }, { trunk: null }]) {
     near(facings(way).land1, 0);
     assert.ok(Object.values(facings(way, "chest")).every((turn) => turn === undefined));
   }
-  assert.deepEqual(facings({}, "chest"), facings({ trunk: AutoMovieMotionWalk.TRUNK }, "chest"));
+  near(facings({ trunk: AutoMovieMotionWalk.TRUNK }, "chest").land1, -AutoMovieMotionWalk.TRUNK.chest);
 });
 
 test("even steps roll within a pass, and both feet end where they last landed", (): void => {

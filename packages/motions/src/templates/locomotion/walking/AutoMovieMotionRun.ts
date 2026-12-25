@@ -11,7 +11,6 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 import { SPREADS } from "../../../internal/whole-body/SPREADS";
-import { aheadOf } from "../../../internal/whole-body/aheadOf";
 import { armBends } from "../../../internal/whole-body/armBends";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
@@ -34,6 +33,18 @@ import type { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
  * can follow in the same course.
  */
 export namespace AutoMovieMotionRun {
+  /**
+   * Half of the ranges through which the pelvis and the upper trunk turn about the upright in a run:
+   * 10.64 degrees of men and 13.21 of women for the pelvis at the slow speed, and to each side 15.3 to
+   * 21.5 degrees for the trunk. Both are to the side of the foot that lands next as the other one
+   * leaves, and the pelvis hardly turns in the flight, as the curves of one runner show.
+   *
+   * @reference Perpiñá-Martínez et al. 2023, "Differences between Sexes and Speed Levels in Pelvic 3D Kinematic Patterns during Running Using an Inertial Measurement Unit (IMU)", Int. J. Environ. Res. Public Health 20, Table 2.
+   * @reference Weber and McClinton 2020, "Validity and Reliability of Video-Based Analysis of Upper Trunk Rotation during Running", Int. J. Sports Phys. Ther. 15(6), 910-919, Figure 4.
+   * @reference Li, Walker, Kakar and Simpson 2015, "Upper Trunk-Pelvis Axial Rotation Coordination during Treadmill Running", 33rd International Conference on Biomechanics in Sports, Figure 2.
+   */
+  export const TRUNK: AutoMovieMotionWalk.ITrunk = { pelvis: 6, chest: 17.5 };
+
   /** One footfall. Places and degrees count from where the feet stood, to the left and ahead. */
   export interface IStep {
     readonly x?: number;
@@ -46,6 +57,9 @@ export namespace AutoMovieMotionRun {
 
     /** Which sides swing an arm along with this step, where they differ from the run. */
     readonly swings?: readonly AutoMovieBodySide[];
+
+    /** How far the trunk turns on this step, where it differs from the run. `null`, no turn. */
+    readonly trunk?: AutoMovieMotionWalk.ITrunk | null;
   }
 
   /** A run. */
@@ -70,9 +84,9 @@ export namespace AutoMovieMotionRun {
 
     /**
      * How far the trunk turns. As a foot leaves, the chest is ahead on its side, and the pelvis has
-     * turned to the side of the other foot, which it keeps until that one lands. As measured on
-     * people when absent. `null` for a body without a pelvis and a chest, or whose trunk another act
-     * leads. The head goes along, unless a look holds it.
+     * turned to the side of the other foot, which it keeps until that one lands. Not turned when
+     * absent or `null`; pass {@link TRUNK} for the measured means. The head goes along, unless a
+     * look holds it.
      */
     readonly trunk?: AutoMovieMotionWalk.ITrunk | null;
 
@@ -97,9 +111,9 @@ export namespace AutoMovieMotionRun {
   }
 
   /** The beats and the contacts of a run. */
-  export function parts({ body: person, stood, steps, by, first = "right", leans = 0.35, lifts = 0.32, swings = SIDES, trunk = TRUNK, heels = true }: IRun & AutoMovieMotionWalk.IStood): IParts {
+  export function parts({ body: person, stood, steps, by, first = "right", leans = 0.35, lifts = 0.32, swings = SIDES, trunk = null, heels = true }: IRun & AutoMovieMotionWalk.IStood): IParts {
     const limbs = limbsOf(person);
-    const { pelvis, chest: shoulders } = trunk ?? { pelvis: 0, chest: 0 };
+    const anyChest: boolean = (trunk?.chest ?? 0) !== 0 || steps.some((step) => (step.trunk?.chest ?? 0) !== 0);
     /** A place of the way from where a frame was at the begin. */
     const wayFrom = (frame: IAutoMovieFrameReference, place: sized.IPlace): IAutoMovieFrameReference => shifted(frame, limbs.ways(by, place));
     const footed = (index: number): AutoMovieBodySide => ((index % 2 === 1) === (first === "left") ? "left" : "right");
@@ -107,20 +121,24 @@ export namespace AutoMovieMotionRun {
       const { x = 0, z, turn = 0 } = index <= 0 ? { z: 0 } : steps[index - 1]!;
       return { x, z, turn };
     };
-    /** How far the hips go on from over a foot until it leaves, at the speed of the step. */
-    const beyond = (index: number): number => {
-      const { stands, flies } = steps[index - 1]!;
-      const [from, to] = [placeOf(index - 1), placeOf(index)];
-      return (Math.hypot(to.x - from.x, to.z - from.z) * stands) / 2 / (stands + flies);
+    const hipsOver = (index: number, y: number): IAutoMovieMotionPlacing => {
+      const { x, z, turn } = placeOf(index);
+      return { frame: onPart(person), in: wayFrom(held(onPart(person), stood), { x, z }), place: { x: 0, y: limbs.leg(y), z: 0 }, facing: turn, spread: SPREADS.going };
     };
-    const hips = (index: number, ahead: number, y: number, left: number = 0): IAutoMovieMotionPlacing => {
-      const [{ x, z, turn }, next] = [placeOf(index), placeOf(Math.min(index + 1, steps.length))];
-      const far: number = Math.hypot(next.x - x, next.z - z) || 1;
-      return { frame: onPart(person), in: wayFrom(held(onPart(person), stood), { x: x + (ahead * (next.x - x)) / far, z: z + (ahead * (next.z - z)) / far }), place: { x: 0, y: limbs.leg(y), z: 0 }, facing: turn + left, spread: SPREADS.going };
+    /** Turn of the hips as a foot leaves; its place is left open to the way between the feet. */
+    const hipsTurn = (index: number, left: number): IAutoMovieMotionPlacing => ({
+      frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, spread: SPREADS.going,
+    });
+    const firstStep = placeOf(1);
+    const firstFar: number = Math.hypot(firstStep.x, firstStep.z) || 1;
+    const firstLean: IAutoMovieMotionPlacing = {
+      frame: onPart(person), in: held(onPart(person), stood),
+      place: limbs.legs({ x: (0.1 * firstStep.x) / firstFar, y: -0.05, z: (0.1 * firstStep.z) / firstFar }),
+      facing: 0, spread: SPREADS.going,
     };
     /** The chest over a foot, turned to the left. */
-    const chest = (index: number, left: number): readonly IAutoMovieMotionPlacing[] =>
-      (shoulders === 0 ? [] : [{ frame: onPart(person, "chest"), in: held(onPart(person, "chest"), stood), facing: placeOf(index).turn + left, spread: SPREADS.chest }]);
+    const chest = (index: number, left: number, active: boolean): readonly IAutoMovieMotionPlacing[] =>
+      (!active ? [] : [{ frame: onPart(person, "chest"), in: held(onPart(person, "chest"), stood), facing: placeOf(index).turn + left, spread: SPREADS.chest }]);
     /** The arm of the foot that pushes swings ahead, and the other one back. */
     const hands = (step: number): readonly IAutoMovieMotionPlacing[] => {
       const arms: readonly AutoMovieBodySide[] = steps[step - 1]!.swings ?? swings;
@@ -142,14 +160,14 @@ export namespace AutoMovieMotionRun {
     const each: readonly number[] = steps.map((_, index) => index + 1);
     return {
       beats: [
-        beat("leans", leans, { root: hips(0, 0.1, -0.05), sets: "begin" }),
+        beat("leans", leans, { root: firstLean, sets: "begin" }),
         ...each.flatMap((index) => {
-          const { stands, flies } = steps[index - 1]!;
-          /** The share of the turns of the trunk, to the side of the foot that lands next. */
-          const twist: number = outOf(footed(index)) * aheadOf(placeOf(index - 1), placeOf(index), placeOf(index - 1).turn);
+          const { stands, flies, trunk: own } = steps[index - 1]!;
+          const { pelvis, chest: shoulders } = (own !== undefined ? own : trunk) ?? { pelvis: 0, chest: 0 };
+          const sign: number = outOf(footed(index));
           return [
-            beat(`leaves${index}`, index === 1 ? stands : stands / 2, { root: hips(index - 1, index === 1 ? 0.34 : beyond(index), -0.03, twist * pelvis), named: [...hands(index), ...chest(index - 1, twist * shoulders)] }), beat(`land${index}`, flies),
-            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hips(index, 0, -0.06), named: [passes(index)] })]),
+            beat(`leaves${index}`, index === 1 ? stands : stands / 2, { root: hipsTurn(index - 1, sign * pelvis), named: [...hands(index), ...chest(index - 1, sign * shoulders, shoulders !== 0)] }), beat(`land${index}`, flies),
+            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index)] })]),
           ];
         }),
       ],
@@ -160,8 +178,8 @@ export namespace AutoMovieMotionRun {
       last: footed(steps.length), on: (to) => on(steps.length, footed(steps.length), `land${steps.length}`, to, to),
       halt: {
         beats: [
-          beat("slows", HALTS.slows, { root: hips(steps.length, 0, -0.06), named: [passes(steps.length)] }), beat("closes", HALTS.closes, { root: hips(steps.length, 0, -0.02) }),
-          beat("stands", HALTS.stands, { root: hips(steps.length, 0, 0), named: chest(steps.length, 0), bends: SIDES.flatMap((side) => armBends({ body: person, side }, HANGING)) }),
+          beat("slows", HALTS.slows, { root: hipsOver(steps.length, -0.06), named: [passes(steps.length)] }), beat("closes", HALTS.closes, { root: hipsOver(steps.length, -0.02) }),
+          beat("stands", HALTS.stands, { root: hipsOver(steps.length, 0), named: chest(steps.length, 0, anyChest), bends: SIDES.flatMap((side) => armBends({ body: person, side }, HANGING)) }),
         ],
         contacts: [...on(steps.length, footed(steps.length), `land${steps.length}`, null, null), ...on(steps.length, footed(steps.length + 1), "closes", null, null)],
         balanced: [{ bodies: [bodyOf.id(person)], from: "stands", to: null }],
@@ -200,17 +218,5 @@ export namespace AutoMovieMotionRun {
   /** Seconds of the stop after it. */
   export const HALT: number = 1;
 }
-
-/**
- * Half of the ranges through which the pelvis and the upper trunk turn about the upright in a run:
- * 10.64 degrees of men and 13.21 of women for the pelvis at the slow speed, and to each side 15.3 to
- * 21.5 degrees for the trunk. Both are to the side of the foot that lands next as the other one
- * leaves, and the pelvis hardly turns in the flight, as the curves of one runner show.
- *
- * @reference Perpiñá-Martínez et al. 2023, "Differences between Sexes and Speed Levels in Pelvic 3D Kinematic Patterns during Running Using an Inertial Measurement Unit (IMU)", Int. J. Environ. Res. Public Health 20, Table 2.
- * @reference Weber and McClinton 2020, "Validity and Reliability of Video-Based Analysis of Upper Trunk Rotation during Running", Int. J. Sports Phys. Ther. 15(6), 910-919, Figure 4.
- * @reference Li, Walker, Kakar and Simpson 2015, "Upper Trunk-Pelvis Axial Rotation Coordination during Treadmill Running", 33rd International Conference on Biomechanics in Sports, Figure 2.
- */
-const TRUNK: AutoMovieMotionWalk.ITrunk = { pelvis: 6, chest: 17.5 };
 
 const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;
