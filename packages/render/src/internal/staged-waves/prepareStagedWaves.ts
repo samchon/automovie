@@ -1,4 +1,10 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySpectralField,
+} from "@automovie/geometry";
 import type {
+  IAutoMovieFluidWavesGerstner,
+  IAutoMovieFluidWavesSea,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSurface,
 } from "@automovie/interface";
@@ -122,6 +128,7 @@ export function prepareStagedWaves(
         step: Math.max(shortest / PER_WAVE, least),
         inSurface: best.inSurface,
         reader: prepared.value,
+        modes: prepareLagrangianModes(waves, gravity),
       }]);
     }
     const draws: readonly ((second: number | null) => void)[] = [...shown].map(
@@ -149,6 +156,151 @@ interface IWaves {
   readonly inSurface: THREE.Matrix4;
 
   readonly reader: AutoMoviePhysicsFluidWaves.IPrepared;
+
+  /** Precomputed closed-form Lagrangian wave modes matching `reader`. */
+  readonly modes: ILagrangianModes;
+}
+
+/** Flat SoA wave modes for closed-form Lagrangian particle and normal evaluation. */
+interface ILagrangianModes {
+  readonly count: number;
+  readonly reach: number;
+  readonly amplitude: Float64Array;
+  readonly kx: Float64Array;
+  readonly kz: Float64Array;
+  readonly phase: Float64Array;
+  readonly frequency: Float64Array;
+  readonly shiftX: Float64Array;
+  readonly shiftZ: Float64Array;
+  readonly slopeX: Float64Array;
+  readonly slopeZ: Float64Array;
+  readonly xx: Float64Array;
+  readonly xz: Float64Array;
+  readonly zz: Float64Array;
+  readonly timePhases: Float64Array;
+}
+
+/**
+ * Lower admitted authored Gerstner waves or a wind sea into flat typed-array
+ * modes for O(W) per-vertex Lagrangian displacement and analytical tangent
+ * normals without per-vertex Eulerian 2D Newton solves.
+ *
+ * Uses the exact same Phillips spectrum and phase convention `k · x - ωt + φ`
+ * as `AutoMoviePhysicsFluidWaves.prepare`.
+ */
+function prepareLagrangianModes(
+  sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
+  gravity: number,
+): ILagrangianModes {
+  const root: number = Math.sqrt(gravity);
+  const authored: readonly IAutoMovieFluidWavesGerstner.IWave[] =
+    sea.type === "gerstner" ? sea.waves : lowerSeaModes(sea, gravity, root);
+  const count: number = authored.length;
+  const amplitude: Float64Array = new Float64Array(count);
+  const kx: Float64Array = new Float64Array(count);
+  const kz: Float64Array = new Float64Array(count);
+  const phase: Float64Array = new Float64Array(count);
+  const frequency: Float64Array = new Float64Array(count);
+  const shiftX: Float64Array = new Float64Array(count);
+  const shiftZ: Float64Array = new Float64Array(count);
+  const slopeX: Float64Array = new Float64Array(count);
+  const slopeZ: Float64Array = new Float64Array(count);
+  const xx: Float64Array = new Float64Array(count);
+  const xz: Float64Array = new Float64Array(count);
+  const zz: Float64Array = new Float64Array(count);
+  let reachSum: number = 0;
+  for (let i: number = 0; i < count; ++i) {
+    const wave: IAutoMovieFluidWavesGerstner.IWave = authored[i]!;
+    const k: number = (2 * Math.PI) / wave.length;
+    const directionScale: number = Math.max(
+      Math.abs(wave.direction.x),
+      Math.abs(wave.direction.z),
+    );
+    const x: number = wave.direction.x / directionScale;
+    const z: number = wave.direction.z / directionScale;
+    const directionLength: number = AutoMovieGeometryMath.hypot(x, z);
+    const dx: number = x / directionLength;
+    const dz: number = z / directionLength;
+    const freq: number = root * Math.sqrt(k);
+    const reach: number = wave.steepness / k;
+    const slope: number = wave.amplitude * k;
+    reachSum += reach;
+    amplitude[i] = wave.amplitude;
+    kx[i] = k * dx;
+    kz[i] = k * dz;
+    phase[i] = (((wave.phase ?? 0) % 360) * Math.PI) / 180;
+    frequency[i] = freq;
+    shiftX[i] = reach * dx;
+    shiftZ[i] = reach * dz;
+    slopeX[i] = slope * dx;
+    slopeZ[i] = slope * dz;
+    xx[i] = wave.steepness * dx * dx;
+    xz[i] = wave.steepness * dx * dz;
+    zz[i] = wave.steepness * dz * dz;
+  }
+  return {
+    count,
+    reach: reachSum,
+    amplitude,
+    kx,
+    kz,
+    phase,
+    frequency,
+    shiftX,
+    shiftZ,
+    slopeX,
+    slopeZ,
+    xx,
+    xz,
+    zz,
+    timePhases: new Float64Array(count),
+  };
+}
+
+/** Lower an admitted wind sea to its Gerstner wave components. */
+function lowerSeaModes(
+  sea: IAutoMovieFluidWavesSea,
+  gravity: number,
+  root: number,
+): readonly IAutoMovieFluidWavesGerstner.IWave[] {
+  const windSpeed: number = AutoMovieGeometryMath.hypot(sea.wind.x, sea.wind.z);
+  const inverseScale: number = gravity / windSpeed / windSpeed;
+  const highest: number = (2 * Math.PI) / sea.shortest;
+  const lowest: number = inverseScale / Math.sqrt(746);
+  const dx: number = sea.wind.x / windSpeed;
+  const dz: number = sea.wind.z / windSpeed;
+  const waves: IAutoMovieFluidWavesGerstner.IWave[] = [];
+  let totalSlope: number = 0;
+  for (const mode of AutoMovieGeometrySpectralField.draw({
+    lowest,
+    highest,
+    count: sea.count,
+    seed: sea.seed,
+    spread: 90,
+    direction: { x: dx, y: 0, z: dz },
+    density: (k: number): number =>
+      0.00405 * AutoMovieGeometryMath.exp(-((inverseScale / k) ** 2)) / k / k / k,
+    dispersion: (k: number): number => root * Math.sqrt(k),
+  })) {
+    const k: number = AutoMovieGeometryMath.hypot(mode.vector.x, mode.vector.z);
+    const alignment: number = Math.abs(
+      dx * (mode.vector.x / k) + dz * (mode.vector.z / k),
+    );
+    const amplitude: number = mode.amplitude * Math.SQRT2 * alignment;
+    if (amplitude === 0) continue;
+    const slope: number = amplitude * k;
+    totalSlope += slope;
+    waves.push({
+      direction: mode.vector,
+      amplitude,
+      steepness: slope,
+      length: (2 * Math.PI) / k,
+      phase: (mode.phase * 180) / Math.PI,
+    });
+  }
+  const factor: number = sea.choppiness / Math.max(1, 2 * totalSlope);
+  for (const wave of waves) wave.steepness *= factor;
+  return waves;
 }
 
 /** What of a shape lies on a still surface. */
@@ -233,29 +385,83 @@ function waveShape(
     const reach: number = back.getMaxScaleOnAxis();
     return { corners, plan, faces, back, turnBack: new THREE.Matrix3().getNormalMatrix(back), reach };
   });
-  const crest: number = Math.max(...waves.map(({ reader }, i): number => reader.crest * moved[i]!.reach));
+  const crest: number = Math.max(
+    ...waves.map(({ reader, modes }, i): number =>
+      Math.hypot(reader.crest, modes.reach) * moved[i]!.reach),
+  );
   geometry.boundingBox!.expandByScalar(crest);
   geometry.boundingSphere!.radius += crest;
   show(geometry);
 
+  const at: THREE.Vector3 = new THREE.Vector3();
+  const posArray: Float32Array = position!.array as Float32Array;
+  const normArray: Float32Array = normal!.array as Float32Array;
   let drawn: number | null = null;
   return (second): void => {
     if (second === drawn) return;
     drawn = second;
-    (position!.array as Float32Array).set(places);
-    (normal!.array as Float32Array).set(ways);
-    const at: THREE.Vector3 = new THREE.Vector3();
-    for (const [i, { interval, reader }] of waves.entries()) {
+    posArray.set(places);
+    normArray.set(ways);
+    for (const [i, { interval, level, modes }] of waves.entries()) {
       if (second === null || second < interval.start || second > interval.end) continue;
       const { corners, plan, faces, back, turnBack }: IMoved = moved[i]!;
-      const read: ReturnType<typeof reader.frame> = reader.frame(second);
-      for (const [n, corner] of corners.entries()) {
-        const x: number = plan[2 * n]!;
-        const z: number = plan[2 * n + 1]!;
-        const { height, normal: up }: AutoMoviePhysicsFluidWaves.ISample = read(x, z);
-        at.set(x, height, z).applyMatrix4(back).toArray(position!.array, 3 * corner);
-        if (faces[n])
-          at.copy(up).applyMatrix3(turnBack).normalize().toArray(normal!.array, 3 * corner);
+      const {
+        count,
+        amplitude,
+        kx,
+        kz,
+        phase,
+        frequency,
+        shiftX,
+        shiftZ,
+        slopeX,
+        slopeZ,
+        xx: xxArr,
+        xz: xzArr,
+        zz: zzArr,
+        timePhases,
+      }: ILagrangianModes = modes;
+      for (let w: number = 0; w < count; ++w)
+        timePhases[w] = phase[w]! - frequency[w]! * second;
+      const cornerCount: number = corners.length;
+      for (let n: number = 0; n < cornerCount; ++n) {
+        const corner: number = corners[n]!;
+        const x0: number = plan[2 * n]!;
+        const z0: number = plan[2 * n + 1]!;
+        const isTopFace: boolean = faces[n]!;
+        let px: number = x0;
+        let py: number = level;
+        let pz: number = z0;
+        let hx: number = 0;
+        let hz: number = 0;
+        let xx: number = 1;
+        let xz: number = 0;
+        let zz: number = 1;
+        for (let w: number = 0; w < count; ++w) {
+          const angle: number = kx[w]! * x0 + kz[w]! * z0 + timePhases[w]!;
+          const sine: number = AutoMovieGeometryMath.sin(angle);
+          const cosine: number = AutoMovieGeometryMath.cos(angle);
+          px -= shiftX[w]! * sine;
+          py += amplitude[w]! * cosine;
+          pz -= shiftZ[w]! * sine;
+          if (isTopFace) {
+            hx -= slopeX[w]! * sine;
+            hz -= slopeZ[w]! * sine;
+            xx -= xxArr[w]! * cosine;
+            xz -= xzArr[w]! * cosine;
+            zz -= zzArr[w]! * cosine;
+          }
+        }
+        at.set(px, py, pz).applyMatrix4(back).toArray(posArray, 3 * corner);
+        if (isTopFace) {
+          const scale: number = Math.max(1, Math.abs(hx), Math.abs(hz));
+          const scaledHx: number = hx / scale;
+          const scaledHz: number = hz / scale;
+          const nx: number = xz * scaledHz - zz * scaledHx;
+          const ny: number = (xx * zz - xz * xz) / scale;
+          const nz: number = xz * scaledHx - xx * scaledHz;
+          at.set(nx, ny, nz).applyMatrix3(turnBack).normalize().toArray(normArray, 3 * corner);
+        }
       }
     }
     position!.needsUpdate = true;

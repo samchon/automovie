@@ -77,8 +77,14 @@ export function bakeFilmLightProbes(
   });
   const [strip] = AutoMovieGeometryFilmPassOperations.planFilmProbeTargets(grid.positions.length);
   const side: number = strip.height;
+  const probeCount: number = grid.positions.length;
+  const maxTextureSize: number = renderer.capabilities?.maxTextureSize ?? 4096;
+  const batchSize: number = Math.max(
+    1,
+    Math.min(probeCount, Math.floor(maxTextureSize / side)),
+  );
   const target: THREE.WebGLRenderTarget = createFilmPassTarget(
-    strip,
+    { ...strip, width: 6 * side, height: batchSize * side },
     THREE.NearestFilter,
   );
   const backFaces: THREE.ShaderMaterial = new THREE.ShaderMaterial({
@@ -100,49 +106,71 @@ export function bakeFilmLightProbes(
     background: scene.background,
     override: scene.overrideMaterial,
   };
-  const radiance: Float32Array = new Float32Array(6 * side * side * 4);
-  const back: Float32Array = new Float32Array(6 * side * side * 4);
+  const radiance: Float32Array = new Float32Array(6 * side * batchSize * side * 4);
+  const back: Float32Array = new Float32Array(6 * side * batchSize * side * 4);
   const probesBaked: IAutoMovieIrradianceProbe[] = [];
   try {
     scene.background = null;
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.toneMappingExposure = 1;
     renderer.setClearColor(0x000000, 0);
-    function draw(
+    const batchNear: Float64Array = new Float64Array(batchSize);
+    const batchFar: Float64Array = new Float64Array(batchSize);
+    function drawBatch(
+      batchStart: number,
+      count: number,
       override: THREE.Material | null,
       into: Float32Array,
       recordFrames: boolean,
     ): IAutoMovieVector3[][] | undefined {
+      const batchHeight: number = count * side;
       scene.overrideMaterial = override;
-      target.viewport.set(0, 0, 6 * side, side);
+      target.viewport.set(0, 0, 6 * side, batchHeight);
       renderer.setRenderTarget(target);
       renderer.clear!();
       renderer.autoClear = false;
       const frames: IAutoMovieVector3[][] | undefined = recordFrames
         ? []
         : undefined;
-      for (let index: number = 0; index < FACES.length; ++index) {
-        const face: IFace = FACES[index]!;
-        camera.up.set(face.up[0], face.up[1], face.up[2]);
-        camera.lookAt(
-          camera.position.x + face.forward[0],
-          camera.position.y + face.forward[1],
-          camera.position.z + face.forward[2],
-        );
-        camera.updateMatrixWorld(true);
-        if (frames !== undefined) {
-          const m: readonly number[] = camera.matrixWorld.elements;
-          frames.push([
-            { x: face.forward[0], y: face.forward[1], z: face.forward[2] },
-            { x: m[0]!, y: m[1]!, z: m[2]! },
-            { x: m[4]!, y: m[5]!, z: m[6]! },
-          ]);
+      for (let k: number = 0; k < count; ++k) {
+        const position: readonly [number, number, number] =
+          grid.positions[batchStart + k]!;
+        camera.position.set(position[0], position[1], position[2]);
+        camera.near = batchNear[k]!;
+        camera.far = batchFar[k]!;
+        camera.updateProjectionMatrix();
+        const recordThis: boolean = frames !== undefined && k === 0;
+        const rowY: number = k * side;
+        for (let index: number = 0; index < FACES.length; ++index) {
+          const face: IFace = FACES[index]!;
+          camera.up.set(face.up[0], face.up[1], face.up[2]);
+          camera.lookAt(
+            camera.position.x + face.forward[0],
+            camera.position.y + face.forward[1],
+            camera.position.z + face.forward[2],
+          );
+          camera.updateMatrixWorld(true);
+          if (recordThis) {
+            const m: readonly number[] = camera.matrixWorld.elements;
+            frames!.push([
+              { x: face.forward[0], y: face.forward[1], z: face.forward[2] },
+              { x: m[0]!, y: m[1]!, z: m[2]! },
+              { x: m[4]!, y: m[5]!, z: m[6]! },
+            ]);
+          }
+          target.viewport.set(index * side, rowY, side, side);
+          renderer.setRenderTarget(target);
+          renderer.render(scene, camera);
         }
-        target.viewport.set(index * side, 0, side, side);
-        renderer.setRenderTarget(target);
-        renderer.render(scene, camera);
       }
-      renderer.readRenderTargetPixels!(target, 0, 0, 6 * side, side, into);
+      renderer.readRenderTargetPixels!(
+        target,
+        0,
+        0,
+        6 * side,
+        batchHeight,
+        into,
+      );
       return frames;
     }
     const faceRadiances: Float32Array[] = [];
@@ -153,27 +181,38 @@ export function bakeFilmLightProbes(
     }
     const faceRowFloats: number = side * 4;
     const stripRowFloats: number = 6 * faceRowFloats;
+    const probeFloats: number = side * stripRowFloats;
     let cachedFaces: IAutoMovieProjectIrradianceProbe.IFace[] | undefined;
     withFrozenSceneMatrices(scene, (): void => {
       const surfaces: readonly IProbeSurface[] = collectProbeSurfaces(
         scene,
         camera.layers,
       );
-      for (const position of grid.positions) {
-        camera.position.set(position[0], position[1], position[2]);
-        const range: ReturnType<typeof measureProbeRange> = measureProbeRange(
-          surfaces,
-          camera.position,
-        );
-        camera.near = range.near;
-        camera.far = range.far;
-        camera.updateProjectionMatrix();
-        const frames: IAutoMovieVector3[][] | undefined = draw(
+      for (
+        let batchStart: number = 0;
+        batchStart < probeCount;
+        batchStart += batchSize
+      ) {
+        const count: number = Math.min(batchSize, probeCount - batchStart);
+        for (let k: number = 0; k < count; ++k) {
+          const position: readonly [number, number, number] =
+            grid.positions[batchStart + k]!;
+          camera.position.set(position[0], position[1], position[2]);
+          const range: ReturnType<typeof measureProbeRange> = measureProbeRange(
+            surfaces,
+            camera.position,
+          );
+          batchNear[k] = range.near;
+          batchFar[k] = range.far;
+        }
+        const frames: IAutoMovieVector3[][] | undefined = drawBatch(
+          batchStart,
+          count,
           prior.override,
           radiance,
           cachedFaces === undefined,
         );
-        draw(backFaces, back, false);
+        drawBatch(batchStart, count, backFaces, back, false);
         if (cachedFaces === undefined) {
           cachedFaces = frames!.map(
             (
@@ -188,29 +227,33 @@ export function bakeFilmLightProbes(
             }),
           );
         }
-        for (let index: number = 0; index < 6; ++index) {
-          const own: Float32Array = faceRadiances[index]!;
-          const flags: Uint8Array = faceFlags[index]!;
-          const faceOffsetFloats: number = index * faceRowFloats;
-          for (let j: number = 0; j < side; ++j) {
-            const stripRowStart: number = j * stripRowFloats + faceOffsetFloats;
-            const dstRowStart: number = j * faceRowFloats;
-            own.set(
-              radiance.subarray(stripRowStart, stripRowStart + faceRowFloats),
-              dstRowStart,
-            );
-            const flagRowStart: number = j * side;
-            for (let i: number = 0; i < side; ++i)
-              flags[flagRowStart + i] =
-                back[stripRowStart + i * 4]! > 0.5 ? 1 : 0;
+        for (let k: number = 0; k < count; ++k) {
+          const probeOffset: number = k * probeFloats;
+          for (let index: number = 0; index < 6; ++index) {
+            const own: Float32Array = faceRadiances[index]!;
+            const flags: Uint8Array = faceFlags[index]!;
+            const faceOffsetFloats: number = index * faceRowFloats;
+            for (let j: number = 0; j < side; ++j) {
+              const stripRowStart: number =
+                probeOffset + j * stripRowFloats + faceOffsetFloats;
+              const dstRowStart: number = j * faceRowFloats;
+              own.set(
+                radiance.subarray(stripRowStart, stripRowStart + faceRowFloats),
+                dstRowStart,
+              );
+              const flagRowStart: number = j * side;
+              for (let i: number = 0; i < side; ++i)
+                flags[flagRowStart + i] =
+                  back[stripRowStart + i * 4]! > 0.5 ? 1 : 0;
+            }
           }
+          probesBaked.push(
+            AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
+              size: side,
+              faces: cachedFaces,
+            }),
+          );
         }
-        probesBaked.push(
-          AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
-            size: side,
-            faces: cachedFaces,
-          }),
-        );
       }
     });
   } finally {

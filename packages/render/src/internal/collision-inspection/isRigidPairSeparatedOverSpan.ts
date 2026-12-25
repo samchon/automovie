@@ -151,79 +151,63 @@ export function isRigidPairSeparatedOverSpan(
     kinA.omega * kinA.radius +
     kinB.omega * kinB.radius;
 
-  // Symmetric endpoint half-span check first (zero matrix interpolation when
-  // `[0, 1]` is already cleared by the endpoint surface distances).
+  // Evaluate exact start/end surface lower-bound distances ONCE at `margin`
+  // and reuse them across `remainFull`, `halfMargin`, and every CA tail check.
   const remainFull: number = (1 - t) * vMax;
-  const halfMargin: number = 0.5 * remainFull + margin;
   const matA: THREE.Matrix4 = new THREE.Matrix4();
   const matB: THREE.Matrix4 = new THREE.Matrix4();
   writeInterpolatedMatrix(kinA, t, matA, ua);
   writeInterpolatedMatrix(kinB, t, matB, ua);
-  const atStartFull: number | null = areLocalRigidSurfacesSeparated(
+  const distAtStart: number | null = areLocalRigidSurfacesSeparated(
     snapA0.topology,
     matA,
     snapB0.topology,
     matB,
-    remainFull + margin,
+    margin,
   );
-  if (atStartFull !== null) return true;
+  if (distAtStart === null) return false;
+  if (distAtStart > remainFull + margin) return true;
 
-  const atStartHalf: boolean =
-    areLocalRigidSurfacesSeparated(
-      snapA0.topology,
-      matA,
-      snapB0.topology,
-      matB,
-      halfMargin,
-    ) !== null;
-  const atEndHalf: boolean =
-    areLocalRigidSurfacesSeparated(
-      snapA0.topology,
-      snapA1.world,
-      snapB0.topology,
-      snapB1.world,
-      halfMargin,
-    ) !== null;
-  if (atStartHalf && atEndHalf) return true;
+  const distAtEnd: number | null = areLocalRigidSurfacesSeparated(
+    snapA0.topology,
+    snapA1.world,
+    snapB0.topology,
+    snapB1.world,
+    margin,
+  );
+  if (distAtEnd === null) return false;
+  const halfMargin: number = 0.5 * remainFull + margin;
   if (
-    atEndHalf &&
-    areLocalRigidSurfacesSeparated(
-      snapA0.topology,
-      snapA1.world,
-      snapB0.topology,
-      snapB1.world,
-      remainFull + margin,
-    ) !== null
+    distAtEnd > remainFull + margin ||
+    (distAtStart > halfMargin && distAtEnd > halfMargin) ||
+    distAtStart + distAtEnd > remainFull + 2 * margin
   )
     return true;
 
   // Iterative Conservative Advancement over `[t, 1]` using local-space dual-BVH
-  // distance lower bounds.
+  // distance lower bounds. Iteration 0 reuses `distAtStart` and every tail check
+  // reuses `distAtEnd` in O(1).
   let meshT: number = t;
   for (let iter: number = 0; iter < MAX_MESH_CA_ITERS; ++iter) {
-    writeInterpolatedMatrix(kinA, meshT, matA, ua);
-    writeInterpolatedMatrix(kinB, meshT, matB, ua);
-    const dist: number | null = areLocalRigidSurfacesSeparated(
-      snapA0.topology,
-      matA,
-      snapB0.topology,
-      matB,
-      margin,
-    );
+    let dist: number | null;
+    if (iter === 0) {
+      dist = distAtStart;
+    } else {
+      writeInterpolatedMatrix(kinA, meshT, matA, ua);
+      writeInterpolatedMatrix(kinB, meshT, matB, ua);
+      dist = areLocalRigidSurfacesSeparated(
+        snapA0.topology,
+        matA,
+        snapB0.topology,
+        matB,
+        margin,
+      );
+    }
     if (dist === null) return false;
     meshT += (dist - margin) / vMax;
     if (meshT >= 1) return true;
     const tailRemain: number = (1 - meshT) * vMax;
-    if (
-      areLocalRigidSurfacesSeparated(
-        snapA0.topology,
-        snapA1.world,
-        snapB0.topology,
-        snapB1.world,
-        tailRemain + margin,
-      ) !== null
-    )
-      return true;
+    if (distAtEnd > tailRemain + margin) return true;
   }
 
   return false;

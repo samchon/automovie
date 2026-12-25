@@ -1,0 +1,151 @@
+import type {
+  IAutoMovieFilmShading,
+  IAutoMovieIrradianceVolume,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
+import { bakeFilmLightProbes } from "./bakeFilmLightProbes";
+
+/**
+ * Fake renderer that writes deterministic per-(position, face, texel) radiance
+ * and back-face values into the currently bound target's viewport rectangle.
+ */
+function createMockProbeRenderer(maxTextureSize: number): {
+  readonly renderer: IBakeFilmProbesImplementationProps["renderer"];
+  readonly readbacks: () => number;
+} {
+  let activeTarget: THREE.WebGLRenderTarget | null = null;
+  let storage: Float32Array = new Float32Array(0);
+  let targetWidth: number = 0;
+  let targetHeight: number = 0;
+  const clearColor: THREE.Color = new THREE.Color(0x000000);
+  let clearAlpha: number = 0;
+  let readbackCount: number = 0;
+
+  const renderer: IBakeFilmProbesImplementationProps["renderer"] = {
+    capabilities: { maxTextureSize },
+    shadowMap: { enabled: false, autoUpdate: false },
+    autoClear: true,
+    toneMapping: THREE.ACESFilmicToneMapping,
+    toneMappingExposure: 1.5,
+    getRenderTarget: (): THREE.WebGLRenderTarget | null => activeTarget,
+    setRenderTarget: (next: THREE.WebGLRenderTarget | null): void => {
+      activeTarget = next;
+      if (next !== null && (next.width !== targetWidth || next.height !== targetHeight)) {
+        targetWidth = next.width;
+        targetHeight = next.height;
+        storage = new Float32Array(targetWidth * targetHeight * 4);
+      }
+    },
+    getClearColor: (target: THREE.Color): THREE.Color => target.copy(clearColor),
+    getClearAlpha: (): number => clearAlpha,
+    setClearColor: (color: THREE.ColorRepresentation, alpha?: number): void => {
+      clearColor.set(color);
+      if (alpha !== undefined) clearAlpha = alpha;
+    },
+    clear: (): void => {
+      storage.fill(0);
+    },
+    render: (scene: THREE.Scene, camera: THREE.Camera): void => {
+      assert.ok(activeTarget !== null);
+      const vp: THREE.Vector4 = activeTarget.viewport;
+      const vx: number = Math.round(vp.x);
+      const vy: number = Math.round(vp.y);
+      const vw: number = Math.round(vp.z);
+      const vh: number = Math.round(vp.w);
+      const isBackPass: boolean = scene.overrideMaterial !== null;
+      const px: number = camera.position.x;
+      const py: number = camera.position.y;
+      const pz: number = camera.position.z;
+      const face: number = Math.floor(vx / vw);
+      // Mark one specific probe mostly back-facing to exercise validity flagging.
+      const mostlyBack: boolean = px > 0.5 && py > 0.5 && pz > 0.5;
+      for (let j: number = 0; j < vh; ++j) {
+        for (let i: number = 0; i < vw; ++i) {
+          const offset: number = ((vy + j) * targetWidth + (vx + i)) * 4;
+          if (isBackPass) {
+            const flag: number = mostlyBack ? 1 : (i + j + face) % 7 === 0 ? 1 : 0;
+            storage[offset] = flag;
+            storage[offset + 1] = flag;
+            storage[offset + 2] = flag;
+            storage[offset + 3] = 1;
+          } else {
+            storage[offset] = 0.25 + 0.1 * px + 0.03 * face + 0.001 * i;
+            storage[offset + 1] = 0.5 + 0.1 * py + 0.02 * face + 0.001 * j;
+            storage[offset + 2] = 0.75 + 0.1 * pz + 0.01 * face;
+            storage[offset + 3] = 1;
+          }
+        }
+      }
+    },
+    readRenderTargetPixels: (
+      target: THREE.WebGLRenderTarget,
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      buffer: Float32Array,
+    ): void => {
+      assert.equal(target, activeTarget);
+      ++readbackCount;
+      for (let row: number = 0; row < height; ++row) {
+        const src: number = ((y + row) * targetWidth + x) * 4;
+        const dst: number = row * width * 4;
+        buffer.set(storage.subarray(src, src + width * 4), dst);
+      }
+    },
+  };
+  return { renderer, readbacks: (): number => readbackCount };
+}
+
+describe("bakeFilmLightProbes", (): void => {
+  test("batches multiple probes per strip readback with bit-identical SH output", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const box: THREE.Mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(4, 4, 4),
+      new THREE.MeshBasicMaterial(),
+    );
+    box.layers.set(0);
+    scene.add(box);
+    const probes: IAutoMovieFilmShading.IProbes = {
+      min: { x: 0, y: 0, z: 0 },
+      max: { x: 1, y: 1, z: 1 },
+      spacing: 1,
+      layer: 0,
+      revision: "0",
+    };
+
+    const single = createMockProbeRenderer(32);
+    const half = createMockProbeRenderer(128);
+    const full = createMockProbeRenderer(256);
+
+    const ref: IAutoMovieIrradianceVolume = bakeFilmLightProbes({
+      renderer: single.renderer,
+      scene,
+      probes,
+    });
+    const batched4: IAutoMovieIrradianceVolume = bakeFilmLightProbes({
+      renderer: half.renderer,
+      scene,
+      probes,
+    });
+    const batched8: IAutoMovieIrradianceVolume = bakeFilmLightProbes({
+      renderer: full.renderer,
+      scene,
+      probes,
+    });
+
+    assert.equal(ref.probes.length, 8);
+    // 8 probes: 16 readbacks at B=1, 4 readbacks at B=4, 2 readbacks at B=8.
+    assert.equal(single.readbacks(), 16);
+    assert.equal(half.readbacks(), 4);
+    assert.equal(full.readbacks(), 2);
+    assert.deepEqual(batched4, ref);
+    assert.deepEqual(batched8, ref);
+    box.geometry.dispose();
+    (box.material as THREE.Material).dispose();
+  });
+});
