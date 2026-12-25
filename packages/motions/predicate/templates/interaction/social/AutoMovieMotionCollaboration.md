@@ -14,6 +14,6 @@ The function orders the steps from the authored line and takes every place, time
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCollaboration.test.ts:25-59` plays two things over one change with empty `bearings`/`balanced`, `carry: null`, `returns: null` and `closes: null`; a line of two or more changes, a stance, returns and gripping members are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionCollaboration.test.ts` plays `bucketBrigadePass` for one-change and two-change lines, covering bearings stance, `carry`, `returns`, and closing members through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

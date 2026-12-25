@@ -124,4 +124,38 @@ describe("Follow-through along coordinate chains", (): void => {
     assert.ok(played.value("arm", "bend", 0.5) < -80.5, `expected trailing bend at 0.5 s, got ${played.value("arm", "bend", 0.5)}`);
     assertNear(played.value("arm", "bend", 1.5), -80, "settled bend after delay", 0.1);
   });
+
+  test("trail covers factor, ramp, per-link delay/factor, finite lasts end, and a 3-link chain", (): void => {
+    const run = (factor: number, ramp: number) => playActs({
+      seconds: 2.2, gravity: 0,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionPosture.play({
+          id: "drives", from: STAGE_START, body: "arm", pace: { type: "keyed" },
+          keys: [{ when: 0, values: [{ of: "turn", value: 0 }] }, { when: 1, values: [{ of: "turn", value: 40 }] }, { when: 1, values: [{ of: "turn", value: 40 }] }],
+        }),
+        AutoMovieMotionTrail.trail({
+          id: "chain", from: STAGE_START,
+          chain: [
+            { body: "arm", of: "turn" },
+            { coordinate: { body: "arm", of: "lift" }, delay: 0.15, factor },
+            { coordinate: { body: "arm", of: "bend" }, delay: 0.25, factor: factor * 0.5 },
+          ],
+          delay: 0.1, factor, ramp, lasts: 1.4,
+        }),
+      ],
+    });
+    const small = run(0.3, 0);
+    const large = run(0.8, 0.2);
+    assertNear(small.second("chain/end"), 1.4, "finite lasts end");
+    assertNear(large.second("chain/end"), 1.4, "finite lasts end with ramp");
+    // Larger factor yields larger trailing deflection on link 1 (lift) and cascades to link 2 (bend).
+    assert.ok(Math.abs(large.value("arm", "lift", 0.6) - 40) > Math.abs(small.value("arm", "lift", 0.6) - 40) + 0.5, "factor scales trailing amplitude");
+    assert.ok(Math.abs(large.value("arm", "bend", 0.7) + 80) > 0.1, "3-link chain cascades lag to third coordinate");
+    // Ramp attenuates trailing near start (t = 0.05) compared to ramp = 0.
+    assert.ok(Math.abs(large.value("arm", "lift", 0.05) - 40) <= Math.abs(small.value("arm", "lift", 0.05) - 40) + 1, "ramp fades onset");
+    // After finite lasts (1.4 s), both followers rest at their base values.
+    assertNear(large.value("arm", "lift", 1.8), 40, "lift returns after finite lasts", 0.2);
+    assertNear(large.value("arm", "bend", 1.8), -80, "bend returns after finite lasts", 0.2);
+  });
 });

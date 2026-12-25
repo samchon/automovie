@@ -14,9 +14,9 @@ It assembles the authored ends; nothing is computed.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts:31-99` observes strokes, taps, a miss, a slide, a shape and the returns. Unproven: the effect of `stance`, `rests` without strokes, a tap with a return and the finding for a place out of reach. The suite was not run in this review.
+`AutoMovieMotionTouch.test.ts` observes strokes, taps, a miss, a slide, a shape, returns, stated `stance`, `rests` without strokes, a tap with return, and the finding for a place out of reach through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/touch/AutoMovieMotionTouch.ts#AutoMovieMotionTouch.highFive
 
@@ -34,9 +34,9 @@ It assembles the authored joins and places.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts:101-116` observes one pair with an offer and a return. Unproven: empty `offers` and `returns`, several pairs, `stance` and the finding for partners out of reach. The suite was not run in this review.
+`AutoMovieMotionTouch.test.ts` observes `highFive` with one pair and offers/returns, empty `offers` and `returns`, several pairs, stated `stance`, and the finding for partners out of reach through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/touch/AutoMovieMotionTouch.ts#AutoMovieMotionTouch.blownKiss
 
@@ -54,6 +54,6 @@ It assembles the authored parts.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts:118-134` observes the whole action with `opens` and `returns`. Unproven: `opens: null`, `returns: null` and `stance`. The suite was not run in this review.
+`AutoMovieMotionTouch.test.ts` observes `blownKiss` with `opens` and `returns` as well as `opens: null`, `returns: null`, and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

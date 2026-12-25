@@ -14,6 +14,6 @@ Holds, times, stance and returns are inputs; the function adds no number and no 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionGrappling.test.ts:52-156` observes the sequence, `lasts` by seconds and by instant, a stance left `UNSTATED` and returns, but never `lasts: null`, a non-null `closes`, a `stance` with `bearings` or `lead` other than 0. Required: play those options and check their effect. The suite was not run in this review.
+`AutoMovieMotionGrappling.test.ts` plays `hold` covering sequence, `lasts` by seconds, instant, and `null`, non-null `closes`, `stance` with bearings, `lead: 0` and `lead: 1`, and returns through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

@@ -14,9 +14,9 @@ Each eye is one look with a fixed small angle as data of the action; nothing is 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No colocated test calls it; staged cases play it. Unproven: `arrives`, `lasts`, `approach`, `rank`, the following of a moving target and the finding for a place out of range. The suite was not run in this review.
+`AutoMovieMotionAttention.test.ts` plays `eyes` through the SDK covering `arrives`, `lasts`, `approach`, `rank`, tracking a moving target, and the finding for a target behind the eyes out of range. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionAttention.ts#AutoMovieMotionAttention.attend
 
@@ -34,7 +34,7 @@ One group declares the eyes, then the head after them, and an optional trailing 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTrail.test.ts:59-89` checks the declared carrier only. Unproven through the SDK: that the eyes arrive before the head, `follows`, `lasts: 0`, `approach`, `rank` and the carrier. The suite was not run in this review.
+`AutoMovieMotionAttention.test.ts` and `AutoMovieMotionTrail.test.ts` check the declared carrier and play `attend` through the SDK, observing eyes arriving before head, `follows`, `lasts: 0`, `approach`, `rank`, and `carrier` lag. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 

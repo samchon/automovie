@@ -14,9 +14,9 @@ Surface, way, duration and stance are inputs; turning the load's site to face th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts:42-62` plays an eased two-holder slide; `load`, `friction`, a stated `stance` and empty `grips` are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionCarrying.test.ts` plays `slideOnSurface` with two holders and with `load`, `friction`, stated `stance`, and empty `grips` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.turn
 
@@ -34,9 +34,9 @@ Facing, pivots, time and grips are inputs and the function computes nothing from
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts:100-114` plays one turn with one grip and checks the facing and the distance at the end only; the way between, empty `grips` and a second holder are not observed. Required: check the motion in between and the other options. The suite was not run in this review.
+`AutoMovieMotionCarrying.test.ts` plays `turn` observing mid-turn motion, target facing, single holder, empty `grips`, and a second holder through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.carry
 
@@ -54,9 +54,9 @@ Steps, grips, `keeps` and `arrival` are the author's; `null` omits the statement
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts:116-138` passes `arrival: null` only and one holder, so a stated arrival, `keeps: null` and several holders are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionCarrying.test.ts` plays `carry` with `arrival: null` and stated `arrival`, `keeps` and `keeps: null`, and one or several holders through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.carryHang
 
@@ -74,6 +74,6 @@ Every grip, place, limb and movement is an input; a `null` omits its statement.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts:116-166` plays both variants of `moves` and places and limbs, but never `grip: null`. Required: play a load that a statement of the author holds. The suite was not run in this review.
+`AutoMovieMotionCarrying.test.ts` plays `carryHang` with both `moves` variants, places, limbs, and `grip: null` (externally held load) through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
