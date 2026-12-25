@@ -49,7 +49,12 @@ export namespace AutoMovieArchetypeSkateboard {
   export type Model = keyof typeof SKATEBOARD_MODELS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Free, number>> = SKATEBOARD_REFERENCE;
+  export const REFERENCE = {
+    ...SKATEBOARD_REFERENCE,
+    mass: 3,
+    tread: 0.032,
+    baseplate: 0.08,
+  } as const;
 
   /**
    * Each deck's width, length and wheelbase, metres: Powell

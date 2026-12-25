@@ -140,8 +140,11 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     LACROSSE_CROSSE_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    LACROSSE_CROSSE_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...LACROSSE_CROSSE_REFERENCE,
+    mass: 0.28,
+    depth: 0.025,
+  };
 
   /** The size that a rule gives as a range. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =

@@ -121,8 +121,14 @@ export namespace AutoMovieArchetypeHurdle {
   }
 
   /** What each size is where its author says nothing. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    HURDLE_REFERENCE;
+  export const REFERENCE = {
+    ...HURDLE_REFERENCE,
+    barDensity: 0.3,
+    mass: 10,
+    footLength: 0.6,
+    postThickness: 0.03,
+    barDepth: 0.02,
+  } as const;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

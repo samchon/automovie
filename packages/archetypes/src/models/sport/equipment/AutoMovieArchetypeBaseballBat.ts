@@ -79,7 +79,11 @@ export namespace AutoMovieArchetypeBaseballBat {
     CLUB_BUILD_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> = CLUB_REFERENCE.bat;
+  export const REFERENCE = {
+    ...CLUB_REFERENCE.bat,
+    diameter: 0.065,
+    handleDiameter: 0.024,
+  } as const;
 
   /**
    * The affordance ids:

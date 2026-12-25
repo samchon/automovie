@@ -137,4 +137,7 @@ export namespace AutoMovieArchetypePoolEdge {
     ...POOL_EDGE_BANDS.wall,
     ...POOL_EDGE_BANDS.platform,
   };
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = { deck: 1, ledge: 0.1, mass: 3050 } as const;
 }

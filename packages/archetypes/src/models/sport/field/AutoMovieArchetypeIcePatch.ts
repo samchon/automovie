@@ -52,4 +52,7 @@ export namespace AutoMovieArchetypeIcePatch {
     /** Depth below the stage plane, in metres. */
     thickness: number;
   }
+
+  /** Reference slab dimensions in metres. */
+  export const REFERENCE = { width: 2, length: 4, thickness: 0.05 } as const;
 }

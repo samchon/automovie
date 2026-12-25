@@ -82,7 +82,14 @@ export namespace AutoMovieArchetypeKendoTare {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KENDO_TARE_UNITS;
 
   /** What a size is that neither its author nor a share of the piece gives. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = KENDO_TARE_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...KENDO_TARE_REFERENCE,
+    width: 0.4,
+    height: 0.22,
+    depth: 0.02,
+    mass: 0.5,
+    padThickness: 0.02,
+  };
 
   /**
    * The parts that have a color of their own:

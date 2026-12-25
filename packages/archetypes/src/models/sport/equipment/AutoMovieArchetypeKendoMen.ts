@@ -88,7 +88,14 @@ export namespace AutoMovieArchetypeKendoMen {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KENDO_MEN_UNITS;
 
   /** What a size is that neither its author nor a share of the piece gives. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = KENDO_MEN_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...KENDO_MEN_REFERENCE,
+    width: 0.24,
+    height: 0.3,
+    depth: 0.26,
+    mass: 1.2,
+    padThickness: 0.02,
+  };
 
   /**
    * The parts that have a color of their own:

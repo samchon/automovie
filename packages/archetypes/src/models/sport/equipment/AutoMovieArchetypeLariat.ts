@@ -135,6 +135,15 @@ export namespace AutoMovieArchetypeLariat {
     Record<Dimension, AutoMovieModelUnit>
   > = LARIAT_UNITS;
   /** What a dimension is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    LARIAT_REFERENCE;
+  export const REFERENCE = {
+    ...LARIAT_REFERENCE,
+    length: 10.668,
+    diameter: 0.009525,
+    loop: 1.2,
+    spoke: 0.9,
+    mass: 0.6,
+    turns: 5,
+    hondoLength: 0.06,
+    coilRadius: 0.18,
+  } as const;
 }

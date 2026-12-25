@@ -180,7 +180,15 @@ export namespace AutoMovieArchetypeGlove {
   /** What a glove measures where its author says nothing, by kind. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = GLOVE_REFERENCE;
+  > = {
+    fielder: { ...GLOVE_REFERENCE.fielder, mass: 0.6, thickness: 0.07 },
+    catcher: {
+      ...GLOVE_REFERENCE.catcher,
+      mass: 0.8,
+      thickness: 0.09,
+      width: 0.18,
+    },
+  };
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;

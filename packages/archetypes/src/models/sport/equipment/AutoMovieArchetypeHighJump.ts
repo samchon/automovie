@@ -175,9 +175,25 @@ export namespace AutoMovieArchetypeHighJump {
   }
 
   /** What each size is where its author says nothing, by kind. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = HIGH_JUMP_REFERENCE;
+  export const REFERENCE = {
+    highJump: {
+      ...HIGH_JUMP_REFERENCE.highJump,
+      uprightDensity: 2,
+      barDensity: 0.3,
+      height: 1,
+      mass: 20,
+      uprightDiameter: 0.05,
+    },
+    poleVault: {
+      ...HIGH_JUMP_REFERENCE.poleVault,
+      uprightDensity: 2,
+      barDensity: 0.3,
+      height: 2,
+      mass: 60,
+      uprightDiameter: 0.05,
+      plateThickness: 0.02,
+    },
+  } as const;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

@@ -50,7 +50,20 @@ export namespace AutoMovieArchetypeJumpPit {
   /** What a size is where its author says nothing, by event. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = JUMP_PIT_REFERENCE;
+  > = {
+    longJump: {
+      ...JUMP_PIT_REFERENCE.longJump,
+      mass: 10,
+      reach: 10,
+      sandDepth: 0.3,
+    },
+    tripleJump: {
+      ...JUMP_PIT_REFERENCE.tripleJump,
+      mass: 10,
+      reach: 22,
+      sandDepth: 0.3,
+    },
+  };
 
   /**
    * The affordance ids:

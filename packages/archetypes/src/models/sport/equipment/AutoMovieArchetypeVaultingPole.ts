@@ -158,4 +158,13 @@ export namespace AutoMovieArchetypeVaultingPole {
   export const CHOICES = {
     series: kindsOf<Series>(VAULTING_POLE_SERIES),
   } as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    hold: 0.1,
+    spacing: 0.45,
+    diameter: 0.03,
+    mass: 1.5,
+    handLength: 0.1,
+  } as const;
 }

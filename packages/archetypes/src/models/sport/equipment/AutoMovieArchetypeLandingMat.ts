@@ -81,7 +81,10 @@ export namespace AutoMovieArchetypeLandingMat {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = LANDING_MAT_REFERENCE;
+  > = {
+    highJump: { ...LANDING_MAT_REFERENCE.highJump, mass: 450 },
+    poleVault: { ...LANDING_MAT_REFERENCE.poleVault, mass: 450 },
+  };
 
   /** The authored color of a landing mat. */
   export const COLOR: string = LANDING_MAT_COLOR;

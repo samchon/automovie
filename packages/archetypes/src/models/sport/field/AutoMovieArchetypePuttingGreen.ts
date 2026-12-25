@@ -59,4 +59,7 @@ export namespace AutoMovieArchetypePuttingGreen {
     /** The model's id, unique in a scene; `puttingGreen` when absent. */
     id?: string;
   }
+
+  /** Reference dimensions and mass in metres and kilograms. */
+  export const REFERENCE = { side: 6, mass: 1000 } as const;
 }

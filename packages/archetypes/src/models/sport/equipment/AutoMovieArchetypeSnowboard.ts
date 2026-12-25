@@ -117,7 +117,14 @@ export namespace AutoMovieArchetypeSnowboard {
     SNOWBOARD_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> = SNOWBOARD_REFERENCE;
+  export const REFERENCE = {
+    ...SNOWBOARD_REFERENCE,
+    mass: 3,
+    hip: 0.29,
+    tip: 0.17,
+    thickness: 0.012,
+    rise: 0.046,
+  } as const;
 
   /**
    * The parts that have a color of their own:

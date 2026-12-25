@@ -96,4 +96,11 @@ export namespace AutoMovieArchetypeShuttlecock {
   > {
     return createShuttlecockArchetype(params, seed);
   }
+
+  /** Reference feather vane measurements in metres. */
+  export const REFERENCE = {
+    rootWidth: 0.0024,
+    vaneThickness: 0.0007,
+    vaneTipWidth: 0.011,
+  } as const;
 }

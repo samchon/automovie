@@ -76,6 +76,8 @@ export namespace AutoMovieArchetypeRelayBaton {
     id?: string;
   }
   /** What a dimension is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    RELAY_BATON_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...RELAY_BATON_REFERENCE,
+    mass: 0.05,
+  };
 }

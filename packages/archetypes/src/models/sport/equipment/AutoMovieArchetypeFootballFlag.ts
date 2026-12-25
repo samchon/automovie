@@ -94,4 +94,7 @@ export namespace AutoMovieArchetypeFootballFlag {
     /** The model's id, unique in a scene; `footballFlag` when absent. */
     id?: string;
   }
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 0.02 } as const;
 }

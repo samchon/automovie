@@ -45,4 +45,7 @@ export namespace AutoMovieArchetypePoolWater {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = POOL_WATER_UNITS;
+
+  /** Reference surface dimensions in metres. */
+  export const REFERENCE = { width: 10, length: 25 } as const;
 }

@@ -101,8 +101,10 @@ export namespace AutoMovieArchetypePadelCourt {
     PADEL_COURT_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> =
-    PADEL_COURT_REFERENCE;
+  export const REFERENCE = {
+    ...PADEL_COURT_REFERENCE,
+    mass: 8000,
+  } as const;
 
   /**
    * The parts that have a color of their own:

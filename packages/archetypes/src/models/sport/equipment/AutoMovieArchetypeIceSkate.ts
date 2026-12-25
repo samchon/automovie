@@ -116,7 +116,16 @@ export namespace AutoMovieArchetypeIceSkate {
     ICE_SKATE_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> = ICE_SKATE_REFERENCE;
+  export const REFERENCE = {
+    ...ICE_SKATE_REFERENCE,
+    mass: 0.7,
+    width: 0.1,
+    sole: 0.045,
+    collar: 0.115,
+    holder: 0.029,
+    steel: 0.015,
+    thickness: 0.003,
+  } as const;
 
   /**
    * The parts that have a color of their own:

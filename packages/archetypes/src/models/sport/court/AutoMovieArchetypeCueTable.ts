@@ -108,7 +108,10 @@ export namespace AutoMovieArchetypeCueTable {
   export type Shape = "bedDepth" | "pocket" | "bagWall" | "bagDepth";
 
   /** What a size without a rule is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> = CUE_TABLE_REFERENCE;
+  export const REFERENCE = {
+    ...CUE_TABLE_REFERENCE,
+    mass: 300,
+  } as const;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

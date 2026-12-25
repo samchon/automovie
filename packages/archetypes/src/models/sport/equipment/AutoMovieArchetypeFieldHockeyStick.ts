@@ -112,6 +112,9 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
     FIELD_HOCKEY_STICK_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    FIELD_HOCKEY_STICK_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...FIELD_HOCKEY_STICK_REFERENCE,
+    mass: 0.5,
+    toeLength: 0.1,
+  };
 }

@@ -68,8 +68,13 @@ export namespace AutoMovieArchetypeStartingBlock {
   > = STARTING_BLOCK_MODELS;
 
   /** What each size is where its author says nothing. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    STARTING_BLOCK_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...STARTING_BLOCK_REFERENCE,
+    setback: 0.1,
+    spacing: 0.25,
+    angle: 25,
+    plateThickness: 0.02,
+  };
 
   /**
    * The affordance ids:

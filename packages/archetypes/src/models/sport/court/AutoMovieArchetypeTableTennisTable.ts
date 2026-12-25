@@ -88,8 +88,10 @@ export namespace AutoMovieArchetypeTableTennisTable {
     TABLE_TENNIS_TABLE_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> =
-    TABLE_TENNIS_TABLE_REFERENCE;
+  export const REFERENCE = {
+    ...TABLE_TENNIS_TABLE_REFERENCE,
+    mass: 130,
+  } as const;
 
   /** The author states the mass, and any size other than the laws'. */
   export interface IParams extends Partial<Record<Shape, number>> {

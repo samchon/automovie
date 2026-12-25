@@ -87,9 +87,41 @@ export namespace AutoMovieArchetypeGolfClub {
     | "setback";
 
   /** What such a figure is, by kind, where the author states none. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Shape, number>>>>
-  > = GOLF_CLUB_REFERENCE;
+  export const REFERENCE = {
+    driver: {
+      ...GOLF_CLUB_REFERENCE.driver,
+      headDensity: 2,
+      shaftDiameter: 0.013,
+      headHeight: 0.06,
+      gripLength: 0.2667,
+      gripDiameter: 0.024,
+      mass: 0.29,
+      headWidth: 0.11,
+      headDepth: 0.1,
+    },
+    iron: {
+      ...GOLF_CLUB_REFERENCE.iron,
+      headDensity: 2,
+      shaftDiameter: 0.013,
+      headHeight: 0.05,
+      gripLength: 0.2667,
+      gripDiameter: 0.024,
+      mass: 0.4,
+      headWidth: 0.075,
+      headDepth: 0.02,
+    },
+    putter: {
+      ...GOLF_CLUB_REFERENCE.putter,
+      headDensity: 2,
+      shaftDiameter: 0.013,
+      headHeight: 0.03,
+      gripLength: 0.2667,
+      gripDiameter: 0.024,
+      mass: 0.5,
+      headWidth: 0.1,
+      headDepth: 0.025,
+    },
+  } as const;
 
   /**
    * The parts that have a color of their own:

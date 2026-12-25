@@ -121,8 +121,10 @@ export namespace AutoMovieArchetypeBowlingLane {
     BOWLING_LANE_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> =
-    BOWLING_LANE_REFERENCE;
+  export const REFERENCE = {
+    ...BOWLING_LANE_REFERENCE,
+    mass: 1000,
+  } as const;
 
   /**
    * The parts that have a color of their own:

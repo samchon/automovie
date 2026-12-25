@@ -172,4 +172,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
   /** The sizes the rules give. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     BASKETBALL_HOOP_BANDS;
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 40 } as const;
 }

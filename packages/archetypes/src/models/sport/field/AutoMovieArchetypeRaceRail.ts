@@ -57,8 +57,14 @@ export namespace AutoMovieArchetypeRaceRail {
   > = RACE_RAIL_UNITS;
 
   /** What each size is where its author says nothing. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    RACE_RAIL_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...RACE_RAIL_REFERENCE,
+    radius: 140,
+    height: 1,
+    post: 0.04,
+    spacing: 8,
+    mass: 15,
+  };
 
   /** The parameters: each measurement of the rail. */
   export interface IParams extends Partial<Record<Dimension, number>> {

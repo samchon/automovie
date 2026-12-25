@@ -162,6 +162,12 @@ export namespace AutoMovieArchetypeSurfboard {
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
     ...SURFBOARD_REFERENCE,
     ...SURFBOARD_FIN_REFERENCE,
+    mass: 3,
+    frontFoot: 0.36,
+    rearFoot: 0.36,
+    palmAhead: 0.3,
+    palmSpacing: 0.3,
+    proneBehind: 0.15,
   };
 
   /**

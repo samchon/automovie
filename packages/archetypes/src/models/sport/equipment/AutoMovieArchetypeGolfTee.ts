@@ -59,7 +59,11 @@ export namespace AutoMovieArchetypeGolfTee {
     GOLF_TEE_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> = GOLF_TEE_REFERENCE;
+  export const REFERENCE = {
+    ...GOLF_TEE_REFERENCE,
+    density: 600,
+    height: 0.015,
+  } as const;
 
   /**
    * The parts that have a color of their own:

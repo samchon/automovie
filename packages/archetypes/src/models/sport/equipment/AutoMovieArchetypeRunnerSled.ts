@@ -95,8 +95,17 @@ export namespace AutoMovieArchetypeRunnerSled {
   export type Dimension = Listed | Shape | Authored;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> =
-    RUNNER_SLED_REFERENCE;
+  export const REFERENCE = {
+    ...RUNNER_SLED_REFERENCE,
+    barDepth: 0.05,
+    deckThickness: 0.02,
+    inset: 0.05,
+    kneeLength: 0.03,
+    nose: 0.18,
+    runnerWidth: 0.012,
+    runnerHeight: 0.025,
+    seat: 0.2,
+  } as const;
 
   /** Each dimension's unit, which any model's figure for it shares. */
   export const UNITS: Readonly<
