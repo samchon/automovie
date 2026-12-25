@@ -2,8 +2,9 @@ import type {
   AutoMovieTextureBinding,
   IAutoMovieMaterial,
   IAutoMovieMaterialOverlay,
-  IAutoMovieMaterialTextureSlotsMaterialTextureSlot,
 } from "@automovie/interface";
+
+import type { IMaterialTextureSlot } from "./IMaterialTextureSlot";
 
 import { AutoMovieGeometryRenderTexture } from "../../render/AutoMovieGeometryRenderTexture";
 import { OWN_SLOTS } from "./OWN_SLOTS";
@@ -16,8 +17,8 @@ import { OWN_SLOTS } from "./OWN_SLOTS";
  */
 export function materialTextureSlots(
   material: IAutoMovieMaterial,
-): IAutoMovieMaterialTextureSlotsMaterialTextureSlot[] {
-  const slots: IAutoMovieMaterialTextureSlotsMaterialTextureSlot[] = [];
+): IMaterialTextureSlot[] {
+  const slots: IMaterialTextureSlot[] = [];
   // The one place a bare id meets its slot, so the one place it is normalized.
   function add(
     path: string,

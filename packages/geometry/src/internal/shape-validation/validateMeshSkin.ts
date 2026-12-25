@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMeshSkin,
-  IAutoMovieViolationAppendRangeSink,
-} from "@automovie/interface";
+import type { IAutoMovieMeshSkin } from "@automovie/interface";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 import { validateBufferLength } from "./validateBufferLength";
 import { validateSkinCorrectives } from "./validateSkinCorrectives";
@@ -20,7 +19,7 @@ export function validateMeshSkin(
   vertexCount: number,
   path: string,
   boneNames: ReadonlySet<string>,
-  collector: IAutoMovieViolationAppendRangeSink,
+  collector: IViolationAppendRangeSink,
 ): void {
   const stride: number | null = validateSkinWidth(
     skin.influences,

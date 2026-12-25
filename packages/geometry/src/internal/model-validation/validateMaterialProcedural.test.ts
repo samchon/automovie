@@ -4,8 +4,9 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieMaterial,
   IAutoMovieProceduralPattern,
-  IAutoMovieValidateMaterialProcedural,
 } from "@automovie/interface";
+
+import type { IValidateMaterialProceduralProps } from "./IValidateMaterialProceduralProps";
 
 import { validateMaterialProcedural } from "./validateMaterialProcedural";
 
@@ -25,7 +26,7 @@ const paths = (material: object): string[] => {
     material: { id: "m", ...material } as IAutoMovieMaterial,
     path: "$m",
     collector: out,
-  } as unknown as IAutoMovieValidateMaterialProcedural.IProps);
+  } as unknown as IValidateMaterialProceduralProps);
   return out.items.map((item) => item.path);
 };
 

@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieProceduralPattern,
-  IAutoMovieViolationAppendSurfaceItemsSink,
-} from "@automovie/interface";
+import type { IAutoMovieProceduralPattern } from "@automovie/interface";
+
+import type { IViolationAppendSurfaceItemsSink } from "../validation-diagnostics/IViolationAppendSurfaceItemsSink";
 
 import { validateFractal } from "./validateFractal";
 
@@ -13,7 +12,7 @@ import { validateFractal } from "./validateFractal";
 export function validateProceduralPattern(
   pattern: IAutoMovieProceduralPattern,
   path: string,
-  collector: IAutoMovieViolationAppendSurfaceItemsSink,
+  collector: IViolationAppendSurfaceItemsSink,
 ): void {
   function place(at: IAutoMovieProceduralPattern.IPlace): void {
     for (const axis of ["x", "y", "z"] as const)

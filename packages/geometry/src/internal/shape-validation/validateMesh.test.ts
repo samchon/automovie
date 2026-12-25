@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMesh, IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
+import type { IAutoMovieMesh } from "@automovie/interface";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 import { validateMesh } from "./validateMesh";
 
@@ -14,7 +16,7 @@ function check(over: object): unknown[][] {
     },
   };
   const mesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2], skin: null, ...over };
-  validateMesh(mesh as IAutoMovieMesh, "$m", new Set(["chassis"]), out as unknown as IAutoMovieViolationAppendRangeSink);
+  validateMesh(mesh as IAutoMovieMesh, "$m", new Set(["chassis"]), out as unknown as IViolationAppendRangeSink);
   return items;
 }
 

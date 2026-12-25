@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConstraintViolation,
-  IAutoMovieValidateTextureScale,
-} from "@automovie/interface";
+import type { IAutoMovieConstraintViolation } from "@automovie/interface";
+
+import type { IValidateTextureScaleProps } from "./IValidateTextureScaleProps";
 
 import { validateTextureScale } from "./validateTextureScale";
 
@@ -18,7 +17,7 @@ const plank = (material: string | null, uvs: number[] | null = [0, 0, 2, 0.5]): 
 const normalized = { asset: "oak.png", texCoord: 0, colorSpace: "srgb", coordinateSource: "normalized" };
 
 const paths = (models: object[]): string[] => {
-  const result = validateTextureScale({ models } as unknown as IAutoMovieValidateTextureScale.IProps);
+  const result = validateTextureScale({ models } as unknown as IValidateTextureScaleProps);
   const all: IAutoMovieConstraintViolation[] = [...(result.success ? [] : result.errors), ...(result.warnings ?? [])];
   return all.map((v) => v.path);
 };

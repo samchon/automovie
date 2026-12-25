@@ -1,9 +1,10 @@
 import {
   IAutoMovieMaterial,
   IAutoMovieModelPart,
-  type IAutoMovieValidateMaterialLobes,
-  type IAutoMovieViolationAppendRangeItemsSink,
 } from "@automovie/interface";
+
+import type { IViolationAppendRangeItemsSink } from "../validation-diagnostics/IViolationAppendRangeItemsSink";
+import type { IValidateMaterialLobesProps } from "./IValidateMaterialLobesProps";
 
 import { validateColor } from "../validation-diagnostics/validateColor";
 import { validateMaterialCoordinates } from "./validateMaterialCoordinates";
@@ -22,7 +23,7 @@ import { validateMaterialCoordinates } from "./validateMaterialCoordinates";
  * bindings read.
  */
 export function validateMaterialLobes(
-  props: IAutoMovieValidateMaterialLobes.IProps,
+  props: IValidateMaterialLobesProps,
 ): void {
   const {
     material,
@@ -31,7 +32,7 @@ export function validateMaterialLobes(
   }: {
     material: IAutoMovieMaterial;
     path: string;
-    collector: IAutoMovieViolationAppendRangeItemsSink;
+    collector: IViolationAppendRangeItemsSink;
   } = props;
   validateMaterialCoordinates(props);
   const anisotropy: IAutoMovieMaterial["anisotropy"] = material.anisotropy;

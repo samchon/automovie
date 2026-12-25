@@ -1,4 +1,4 @@
-import type { IAutoMovieValidateTransformScalars } from "@automovie/interface";
+import type { IValidateTransformScalarsProps } from "./IValidateTransformScalarsProps";
 
 /**
  * Append scalar findings for a translation/rotation/scale record: each
@@ -11,7 +11,7 @@ import type { IAutoMovieValidateTransformScalars } from "@automovie/interface";
  * @param props.collector Caller-owned append-only finding sink.
  */
 export function validateTransformScalars(
-  props: IAutoMovieValidateTransformScalars.IProps,
+  props: IValidateTransformScalarsProps,
 ): void {
   const { transform, path, label, collector }: typeof props = props;
   collector.unitQuaternion(

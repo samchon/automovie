@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMesh,
-  IAutoMovieViolationAppendRangeSink,
-} from "@automovie/interface";
+import type { IAutoMovieMesh } from "@automovie/interface";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 import { appendMeshTopology } from "./appendMeshTopology";
 import { validateBufferLength } from "./validateBufferLength";
@@ -22,7 +21,7 @@ export function validateMesh(
   mesh: IAutoMovieMesh,
   path: string,
   boneNames: ReadonlySet<string>,
-  collector: IAutoMovieViolationAppendRangeSink,
+  collector: IViolationAppendRangeSink,
 ): void {
   validateTupleBuffer(mesh.positions, 3, `${path}.positions`, collector);
   // An empty buffer is a multiple of 3, so validateTupleBuffer accepts it; a

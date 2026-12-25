@@ -1,13 +1,12 @@
-import type {
-  IAutoMovieModelPart,
-  IAutoMovieValidateMaterialLobes,
-} from "@automovie/interface";
+import type { IAutoMovieModelPart } from "@automovie/interface";
+
+import type { IValidateMaterialLobesProps } from "./IValidateMaterialLobesProps";
 
 import { materialTextureSlots } from "./materialTextureSlots";
 
 /** Require each further coordinate set a material reads on every part citing it. */
 export function validateMaterialCoordinates(
-  props: IAutoMovieValidateMaterialLobes.IProps,
+  props: IValidateMaterialLobesProps,
 ): void {
   const sets: Set<number> = new Set();
   for (const { reference } of materialTextureSlots(props.material))

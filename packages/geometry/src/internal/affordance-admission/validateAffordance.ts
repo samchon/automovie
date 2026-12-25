@@ -1,8 +1,9 @@
 import type {
   IAutoMovieModelPlace,
   IAutoMovieVector3,
-  IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
+
+import type { IViolationAppendRotationSink } from "../validation-diagnostics/IViolationAppendRotationSink";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
@@ -30,7 +31,7 @@ const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
 export function validateAffordance(
   affordance: IAutoMovieModelPlace,
   path: string,
-  collector: IAutoMovieViolationAppendRotationSink,
+  collector: IViolationAppendRotationSink,
 ): void {
   validateTransformScalars({
     transform: affordance.frame,

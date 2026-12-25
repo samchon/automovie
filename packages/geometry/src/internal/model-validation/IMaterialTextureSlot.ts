@@ -1,4 +1,4 @@
-import type { IAutoMovieTextureReference } from "../material/IAutoMovieTextureReference";
+import type { IAutoMovieTextureReference } from "@automovie/interface";
 
 /**
  * Represent one material image binding with its material-relative path,
@@ -8,12 +8,8 @@ import type { IAutoMovieTextureReference } from "../material/IAutoMovieTextureRe
  * enumeration is where the slot is known, so it normalizes a bare asset id
  * there once; consumers read {@link reference} and never decode the
  * string-or-reference union again.
- *
- * The row is metadata, not a loaded or admitted texture. The enumeration caller
- * owns the row; a structured binding's reference is borrowed from the
- * material.
  */
-export interface IAutoMovieMaterialTextureSlotsMaterialTextureSlot {
+export interface IMaterialTextureSlot {
   /**
    * Path under the material, such as `.normalTexture` or
    * `.overlays[1].baseColorTexture`.
@@ -29,10 +25,9 @@ export interface IAutoMovieMaterialTextureSlotsMaterialTextureSlot {
   reference: IAutoMovieTextureReference;
 
   /**
-   * The decoding the slot requires. A binding by its id alone declares no
-   * intent, so the slot's own requirement is what it means: base colour and
-   * emissive are radiometric colours stored in sRGB, and the data maps are
-   * measurements that must not be gamma decoded.
+   * The decoding the slot requires. Base colour and emissive are radiometric
+   * colours stored in sRGB, and data maps are measurements that must not be
+   * gamma decoded.
    */
   colorSpace: "srgb" | "linear";
 }

@@ -1,7 +1,7 @@
-import type { IAutoMovieViolationCollector } from "./IAutoMovieViolationCollector";
+import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
 /** Sink for procedural-surface findings that also exposes prior findings. */
-export type IAutoMovieViolationAppendSurfaceItemsSink = Pick<
+export type IViolationAppendSurfaceItemsSink = Pick<
   IAutoMovieViolationCollector,
   "items" | "push" | "positive" | "range" | "direction"
 >;

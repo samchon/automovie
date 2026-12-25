@@ -2,8 +2,9 @@ import type {
   IAutoMovieMeshSkin,
   IAutoMovieModelPart,
   IAutoMovieTransform,
-  IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
+
+import type { IViolationAppendRotationSink } from "../validation-diagnostics/IViolationAppendRotationSink";
 
 import { validateTransformScalars } from "./validateTransformScalars";
 
@@ -32,7 +33,7 @@ export function validatePartSkin(
   binds: readonly IAutoMovieTransform[],
   parts: readonly IAutoMovieModelPart[],
   path: string,
-  collector: IAutoMovieViolationAppendRotationSink,
+  collector: IViolationAppendRotationSink,
 ): void {
   const skinPath: string = `${path}.geometry.mesh.skin`;
   if (binds.length !== skin.joints.length)

@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieBody,
-  IAutoMovieViolationAppendRangeSink,
-} from "@automovie/interface";
+import type { IAutoMovieBody } from "@automovie/interface";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 /**
  * Require positive mass, declared restitution in inclusive [0,1], static and
@@ -11,7 +10,7 @@ import type {
 export function validateBody(
   body: IAutoMovieBody,
   path: string,
-  collector: IAutoMovieViolationAppendRangeSink,
+  collector: IViolationAppendRangeSink,
 ): void {
   if (body.mass <= 0)
     collector.push(

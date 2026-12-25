@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMeshSkinCorrectives,
-  IAutoMovieViolationAppendRangeSink,
-} from "@automovie/interface";
+import type { IAutoMovieMeshSkinCorrectives } from "@automovie/interface";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 /**
  * Require a skin's folds to read declared bones and to move existing vertices.
@@ -11,7 +10,7 @@ export function validateSkinCorrectives(
   vertexCount: number,
   path: string,
   boneNames: ReadonlySet<string>,
-  collector: IAutoMovieViolationAppendRangeSink,
+  collector: IViolationAppendRangeSink,
 ): void {
   const { moved, folds } = correctives;
   function bone(name: string, at: string): void {

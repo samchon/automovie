@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieProceduralSurface,
-  IAutoMovieValidateMaterialProcedural,
-} from "@automovie/interface";
+import type { IAutoMovieProceduralSurface } from "@automovie/interface";
+
+import type { IValidateMaterialProceduralProps } from "./IValidateMaterialProceduralProps";
 
 import { validatePiece } from "./validatePiece";
 
@@ -20,7 +19,7 @@ function check(tile: { u: number; v: number }, parts: object[]): [unknown, unkno
     parts,
     partsPath: "$parts",
     material: { id: "quilt" },
-  } as unknown as IAutoMovieValidateMaterialProcedural.IProps);
+  } as unknown as IValidateMaterialProceduralProps);
   return items;
 }
 
