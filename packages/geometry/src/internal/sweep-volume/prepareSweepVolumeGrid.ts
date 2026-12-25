@@ -19,7 +19,7 @@ export function prepareSweepVolumeGrid(
   surface: IAutoMovieSweepSurface,
   deviation: number,
 ): ISweepVolumeGrid {
-  if (!(deviation > 0))
+  if (!Number.isFinite(deviation) || !(deviation > 0))
     throw new RangeError("A volume needs a permitted deviation above 0");
   const { spine, stations, scale = [] } = surface.sweep;
   let coarse: ISweepVolumeGrid = on(spine.points.length + stations.length + scale.length, 4, NaN);

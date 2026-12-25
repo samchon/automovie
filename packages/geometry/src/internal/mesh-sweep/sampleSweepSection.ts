@@ -23,7 +23,7 @@ export function sampleSweepSection(
   props: IAutoMovieSampleSweepSection.IProps,
 ): number[] {
   const { section, count }: typeof props = props;
-  if (count < 3)
+  if (!Number.isSafeInteger(count) || count < 3)
     throw new Error("section sampling needs an integer count of at least 3");
   const angles: number[] = Array.from(
     { length: count },
@@ -33,7 +33,7 @@ export function sampleSweepSection(
     const m: number = section.radii.length;
     if (m < 3) throw new Error("radial section needs at least three radii");
     section.radii.forEach((r: number, k: number): void => {
-      if (r <= 0)
+      if (!Number.isFinite(r) || r <= 0)
         throw new Error(`radial section radius ${k} must be positive`);
     });
     // Between two positive radii the curve stays between them.

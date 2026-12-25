@@ -30,7 +30,8 @@ export function transportSweepSpine(
   count: number,
   frames: boolean,
 ): IAutoMovieSweepTransport {
-  if (count < 2) throw new Error("sweep spine needs at least two points");
+  if (!Number.isSafeInteger(count) || count < 2)
+    throw new Error("sweep spine needs at least two points");
   const n: number = count;
   const points: Float64Array = new Float64Array(3 * n);
   const normal: Float64Array = new Float64Array(3);

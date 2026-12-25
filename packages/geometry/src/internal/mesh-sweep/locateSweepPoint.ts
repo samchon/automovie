@@ -18,7 +18,7 @@ export function locateSweepPoint(
   const { surface, point, separation }: typeof props = props;
   if (surface.sweep.correspondence === "parameter")
     throw new Error("sweep point location requires direction correspondence");
-  if (separation <= 0)
+  if (!Number.isFinite(separation) || separation <= 0)
     throw new Error("sweep point location requires a positive separation");
   function plane(u: number): number {
     const f: IAutoMovieOrientedPlane = surface.frame(u);

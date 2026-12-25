@@ -33,7 +33,8 @@ export function parameterizeSweepSection(
       section.down,
     ];
     half.forEach((h: number): void => {
-      if (h <= 0) throw new Error("superellipse half-axes must be positive");
+      if (!Number.isFinite(h) || h <= 0)
+        throw new Error("superellipse half-axes must be positive");
     });
     const powers: number[] = [
       section.exponents.upperRight,
@@ -41,7 +42,7 @@ export function parameterizeSweepSection(
       section.exponents.lowerLeft,
       section.exponents.lowerRight,
     ].map((n: number): number => {
-      if (n < 1 || n > 20)
+      if (!Number.isFinite(n) || n < 1 || n > 20)
         throw new Error("superellipse exponents must lie in [1, 20]");
       return 2 / n;
     });

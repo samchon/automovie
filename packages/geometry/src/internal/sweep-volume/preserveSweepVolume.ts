@@ -74,7 +74,7 @@ export function preserveSweepVolume(
     );
     for (let k: number = 0; k < scaleU.length; ++k) {
       const value: number = at(scaleU[k]!) * girth[k]!;
-      if (value <= 0 || overflowsBinary64(value))
+      if (!Number.isFinite(value) || value <= 0 || overflowsBinary64(value))
         throw new Error("posed sweep scale is not positive or overflows");
       settled[k] = value;
     }
