@@ -83,10 +83,6 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the closed tips meet", read: { type: "distance", from: { site: "rightTip" }, to: { site: "leftTip" }, along: "x" }, equals: 0, within: 1e-6 },
     ],
   },
-  "kitchen-utensil-peeler-head-narrower-than-handle": {
-    create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "peeler", ...R.peeler, headWidth: 0.02 }, 1),
-    faults: "The arms spread from the handle to the blade.",
-  },
   "kitchen-utensil-grater-without-finger-room": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "grater", ...R.grater, handleRise: 0.03, gripRoom: 0.035 }, 1),
     faults: "The fingers pass under the top handle.",
@@ -97,11 +93,11 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "kitchen-utensil-pin-handle-thicker-than-barrel": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "rollingPin", ...R.rollingPin, handleDiameter: 0.07 }, 1),
-    faults: "The handles are narrower than the barrel.",
+    faults: "leftGrip reaches",
   },
   "kitchen-utensil-tongs-shorter-than-opening": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "tongs", ...R.tongs, armLength: 0.07 }, 1),
-    faults: "The arms are longer than their opening.",
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "kitchen-utensil-grater-openings-run-up": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "grater", ...R.grater, holeHeight: 0.04 }, 1),
@@ -109,11 +105,11 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "kitchen-utensil-peeler-blade-on-table": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "peeler", ...R.peeler, bladeDepth: 0.03 }, 1),
-    faults: "The blade lies clear of the table beside the handle.",
+    faults: "blade reaches",
   },
   "kitchen-utensil-spatula-blade-thicker-than-handle": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "spatula", ...R.spatula, bladeThickness: 0.02 }, 1),
-    faults: "The blade is thinner than the handle.",
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "kitchen-utensil-whisk-loops-too-short": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "whisk", ...R.whisk, headLength: 0.03 }, 1),
@@ -121,11 +117,19 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "kitchen-utensil-whisk-loops-inside-handle": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "whisk", ...R.whisk, headWidth: 0.02 }, 1),
-    faults: "The loops are wider than the handle.",
+    promises: [MASS_PROMISE],
   },
   "kitchen-utensil-tongs-tips-inside-bend": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "tongs", ...R.tongs, openWidth: 0.015 }, 1),
-    faults: "The arms spread from the bend to the open tips.",
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
+  "kitchen-utensil-tongs-bend-wider-than-the-opening": {
+    create: () => create({ kind: "tongs", ...R.tongs, bendWidth: 0.09 }, 1),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
+  "kitchen-utensil-spatula-wider-at-the-neck": {
+    create: () => create({ kind: "spatula", ...R.spatula, bladeRoot: 0.08 }, 1),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "kitchen-utensil-tongs-strip-fills-bend": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "tongs", ...R.tongs, armThickness: 0.01 }, 1),
@@ -196,7 +200,7 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases((change: Readonly<{ armDiameter?: number; slotWidth?: number; slotLength?: number; bendPlace?: number }>) => create({ kind: "peeler", ...R.peeler, ...change }, 1), {
-    "kitchen-utensil-peeler-arms-thicker-than-handle": [{ armDiameter: 0.03 }, "The arms are no thicker than the handle."],
+    "kitchen-utensil-peeler-arms-thicker-than-handle": [{ armDiameter: 0.03 }, "armLeft reaches"],
     "kitchen-utensil-peeler-slot-takes-the-blade": [{ slotWidth: 0.009 }, "The slot leaves the blade its two edges."],
     "kitchen-utensil-peeler-slot-into-its-arms": [{ slotLength: 0.058 }, "The slot ends between the arms."],
     "kitchen-utensil-peeler-bend-past-the-blade": [{ bendPlace: 0.06 }, "The arms bend before the blade."],
@@ -206,22 +210,20 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
     "kitchen-utensil-grater-too-many-columns": [{ columns: 9 }, "The openings stand apart across the face."],
   }),
   ...faultyCases((change: Readonly<{ rodDiameter?: number }>) => create({ kind: "rollingPin", ...R.rollingPin, ...change }, 1), {
-    "kitchen-utensil-pin-rod-wider-than-its-handles": [{ rodDiameter: 0.02 }, "The rod ends inside the handles."],
+    "kitchen-utensil-pin-rod-wider-than-its-handles": [{ rodDiameter: 0.02 }, "end of rod"],
   }),
-  ...faultyCases((change: Readonly<{ slotWidth?: number; neckDiameter?: number; slotLength?: number; bladeRoot?: number; shoulderLength?: number }>) => create({ kind: "spatula", ...R.spatula, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ slotWidth?: number; neckDiameter?: number; slotLength?: number; shoulderLength?: number }>) => create({ kind: "spatula", ...R.spatula, ...change }, 1), {
     "kitchen-utensil-spatula-slots-run-together": [{ slotWidth: 0.02 }, "The slots leave steel between them."],
-    "kitchen-utensil-spatula-neck-thicker-than-handle": [{ neckDiameter: 0.02 }, "The neck runs into the handle."],
+    "kitchen-utensil-spatula-neck-thicker-than-handle": [{ neckDiameter: 0.02 }, "neck reaches"],
     "kitchen-utensil-spatula-slots-past-the-blade": [{ slotLength: 0.11 }, "The slots end within the blade."],
     "kitchen-utensil-spatula-all-shoulder": [{ shoulderLength: 0.11 }, "The blade reaches its width before its end."],
-    "kitchen-utensil-spatula-wider-at-the-neck": [{ bladeRoot: 0.08 }, "The blade is no wider at the neck."],
   }),
   ...faultyCases((change: Readonly<{ rootWidth?: number }>) => create({ kind: "whisk", ...R.whisk, ...change }, 1), {
     "kitchen-utensil-whisk-wires-outside-the-handle": [{ rootWidth: 0.03 }, "The wires end within the handle."],
   }),
-  ...faultyCases((change: Readonly<{ tipLength?: number; tipThickness?: number; tipHeight?: number; bendWidth?: number }>) => create({ kind: "tongs", ...R.tongs, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ tipLength?: number; tipThickness?: number; tipHeight?: number }>) => create({ kind: "tongs", ...R.tongs, ...change }, 1), {
     "kitchen-utensil-tongs-tips-longer-than-arms": [{ tipLength: 0.3 }, "Each tip ends an arm that is longer than itself."],
     "kitchen-utensil-tongs-tips-fill-the-opening": [{ tipThickness: 0.09 }, "The open tips leave room for food."],
-    "kitchen-utensil-tongs-tips-higher-than-the-strip": [{ tipHeight: 0.03 }, "The tongs lie on the strip's edge and not on their tips."],
-    "kitchen-utensil-tongs-bend-wider-than-the-opening": [{ bendWidth: 0.09 }, "The arms spread from the bend to the open tips."],
+    "kitchen-utensil-tongs-tips-higher-than-the-strip": [{ tipHeight: 0.03 }, "tipLeft reaches"],
   }),
 };

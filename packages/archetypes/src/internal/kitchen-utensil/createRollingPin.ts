@@ -72,20 +72,14 @@ export function createRollingPin(
           "The rod is a positive diameter.",
         ],
       },
-      // Both rows order the diameters along one axis.
-      constraints: [
-        {
-          terms: { handleDiameter: turned[0]!.radius, rodDiameter: -1 },
-          minimum: 0,
-          reason: "The rod ends inside the handles.",
-        },
-        {
-          terms: { barrelDiameter: 1, handleDiameter: -1 },
-          minimum: 0,
-          reason: "The handles are narrower than the barrel.",
-        },
-      ],
     }),
+    relations: [
+      // The barrel rolls on the table, and the handles turn clear of it.
+      { type: "above", things: ["leftGrip", "rightGrip"] },
+      // Each end of the rod is covered by its handle.
+      { type: "on", things: [{ part: "rod", end: "y-min" }], of: "rightGrip" },
+      { type: "on", things: [{ part: "rod", end: "y-max" }], of: "leftGrip" },
+    ],
     parts: [
       {
         id: "barrel",

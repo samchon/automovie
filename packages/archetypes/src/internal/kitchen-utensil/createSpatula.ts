@@ -84,17 +84,12 @@ export function createSpatula(
           "The blade widens from the neck.",
         ],
       },
-      // The rows order the thicknesses of one turner and divide its blade.
+      // The slots are holes of the blade, whose outline runs to its end.
       constraints: [
         {
           terms: { bladeWidth: 1 / (slots + 1), slotWidth: -1 },
           minimum: 0,
           reason: "The slots leave steel between them.",
-        },
-        {
-          terms: { handleThickness: 1, neckDiameter: -1 },
-          minimum: 0,
-          reason: "The neck runs into the handle.",
         },
         {
           terms: { bladeLength: 1, slotLength: -1 },
@@ -107,22 +102,13 @@ export function createSpatula(
           reason: "The blade reaches its width before its end.",
         },
         {
-          terms: { bladeWidth: 1, bladeRoot: -1 },
-          minimum: 0,
-          reason: "The blade is no wider at the neck.",
-        },
-        {
           terms: { bladeLength: 1, neckDiameter: -1 },
           minimum: 0,
           reason: "The neck is fast on the blade.",
         },
-        {
-          terms: { handleThickness: 1, bladeThickness: -1 },
-          minimum: 0,
-          reason: "The blade is thinner than the handle.",
-        },
       ],
     }),
+    relations: [{ type: "above", things: ["neck"] }],
     parts: [
       {
         id: "handle",

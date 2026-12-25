@@ -70,17 +70,12 @@ export function createWhisk(
           "The wires leave the handle in a ring.",
         ],
       },
-      // Every row orders the lengths and widths of the one head.
+      // The loops run forward to their crown and are fast in the handle.
       constraints: [
         {
           terms: { headLength: 1, headWidth: -0.5 },
           minimum: 0,
           reason: "Each loop reaches at least the radius of its crown.",
-        },
-        {
-          terms: { headWidth: 1, handleDiameter: -1 },
-          minimum: 0,
-          reason: "The loops are wider than the handle.",
         },
         {
           terms: { handleDiameter: 1, rootWidth: -1, wireDiameter: -1 },

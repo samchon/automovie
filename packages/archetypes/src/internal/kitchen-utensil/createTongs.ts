@@ -94,7 +94,7 @@ export function createTongs(
         tipHeight: [scaled(1, armWidth), "Each tip has a height."],
         bendWidth: [scaled(1, armWidth), "The strip bends to a positive width."],
       },
-      // Every row orders the lengths and widths of the one bent strip.
+      // A hold is left before the tips, which close by a travel, and the bend is hollow.
       constraints: [
         {
           terms: { armLength: 1, tipLength: -1 },
@@ -107,27 +107,14 @@ export function createTongs(
           reason: "The open tips leave room for food.",
         },
         {
-          terms: { armWidth: 1, tipHeight: -1 },
-          minimum: 0,
-          reason: "The tongs lie on the strip's edge and not on their tips.",
-        },
-        {
-          terms: { openWidth: 1, bendWidth: -1 },
-          minimum: 0,
-          reason: "The arms spread from the bend to the open tips.",
-        },
-        {
-          terms: { armLength: 1, openWidth: -1 },
-          minimum: 0,
-          reason: "The arms are longer than their opening.",
-        },
-        {
           terms: { bendWidth: 0.5, armThickness: -1 },
           minimum: 0,
           reason: "The strip bends round an open eye.",
         },
       ],
     }),
+    // The tongs lie on the strip's edge.
+    relations: [{ type: "above", things: ["tipLeft", "tipRight"] }],
     parts: [
       {
         id: "spring",

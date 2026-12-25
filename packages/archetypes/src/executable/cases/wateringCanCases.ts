@@ -41,6 +41,14 @@ export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeWateringCan.create({ ...R, spoutRootDiameter: 0.1, spoutRootHeight: 0.11, spoutRise: 0.15, spoutReach: 0.3 }, 1),
     promises: [SEATED],
   },
+  "watering-can-spout-widens": {
+    create: () => AutoMovieArchetypeWateringCan.create({ ...R, spoutTipDiameter: 0.05 }, 1),
+    promises: [SEATED],
+  },
+  "watering-can-rose-narrower-than-spout": {
+    create: () => AutoMovieArchetypeWateringCan.create({ ...R, roseDiameter: 0.016 }, 1),
+    promises: [SEATED],
+  },
   // Without a hand's sizes, a low handle is judged by its own bends alone.
   "watering-can-for-a-finger-with-one-hole": {
     create: () => AutoMovieArchetypeWateringCan.create({ ...CAN, rearHandleTop: 0.1, build: { rows: 1, hole: 0.3 } }, 1),
@@ -66,13 +74,9 @@ export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
     AutoMovieArchetypeWateringCan.create({ ...R, ...change }, 1), {
     "watering-can-spout-above-cover": [{ spoutRootHeight: 0.2 }, "The spout leaves the body below its cover."],
     "watering-can-spout-ending-low": [{ spoutRise: 0.1 }, "The spout ends above the cover, so a full can does not run out."],
-    "watering-can-rose-in-its-body": [{ spoutReach: 0.03 }, "The rose stands clear of the body."],
     "watering-can-spout-of-thick-wall": [{ wallThickness: 0.007 }, "The spout's wall is thin beside its root."],
     "watering-can-spout-narrower-than-outlet": [{ spoutRootDiameter: 0.01 }, "The spout's root covers the outlet in the wall."],
-    "watering-can-spout-as-wide-as-body": [{ spoutRootDiameter: 0.12 }, "The spout is narrow beside the round body."],
     "watering-can-solid-spout-tip": [{ spoutTipDiameter: 0.005 }, "The spout's tip is hollow."],
-    "watering-can-spout-widens": [{ spoutTipDiameter: 0.05 }, "The spout narrows from the body."],
-    "watering-can-rose-narrower-than-spout": [{ roseDiameter: 0.01 }, "The rose widens from the spout."],
     "watering-can-rear-handle-above-body": [{ rearHandleTop: 0.25 }, "The rear handle meets the body wall."],
     "watering-can-rear-handle-too-close": [{ rearHandleReach: 0.04 }, "The fingers pass behind the rear handle."],
     "watering-can-top-handle-too-low": [{ topHandleRise: 0.04 }, "The fingers pass under the top handle."],

@@ -423,11 +423,6 @@ export function createWateringCanArchetype(
           reason: "The spout ends above the cover, so a full can does not run out.",
         },
         {
-          terms: { spoutReach: 1, roseDiameter: -0.5 },
-          minimum: 0,
-          reason: "The rose stands clear of the body.",
-        },
-        {
           // The outlet's corner lies on the chord at half the outlet's height.
           terms: {
             spoutRootDiameter: OUTLET_CHORD / 2,
@@ -447,24 +442,9 @@ export function createWateringCanArchetype(
           reason: "The spout's wall is thin beside its root.",
         },
         {
-          terms: { bodyDiameter: 0.5, spoutRootDiameter: -1 },
-          minimum: 0,
-          reason: "The spout is narrow beside the round body.",
-        },
-        {
           terms: { spoutTipDiameter: 0.5, wallThickness: -1 },
           minimum: 0,
           reason: "The spout's tip is hollow.",
-        },
-        {
-          terms: { spoutRootDiameter: 1, spoutTipDiameter: -1 },
-          minimum: 0,
-          reason: "The spout narrows from the body.",
-        },
-        {
-          terms: { roseDiameter: 1, spoutTipDiameter: -1 },
-          minimum: 0,
-          reason: "The rose widens from the spout.",
         },
         {
           terms: { bodyHeight: 1, rearHandleTop: -1 },

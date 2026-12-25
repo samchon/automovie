@@ -92,13 +92,8 @@ export function createPeeler(
           "The handle rounds off at the head.",
         ],
       },
-      // Every row orders the widths of one peeler along its length.
+      // The slot is a hole of the blade, and the arms run forward to it.
       constraints: [
-        {
-          terms: { handleDiameter: 1, armDiameter: -1 },
-          minimum: 0,
-          reason: "The arms are no thicker than the handle.",
-        },
         {
           terms: { bladeDepth: 1, slotWidth: -1 },
           minimum: 0,
@@ -114,18 +109,10 @@ export function createPeeler(
           minimum: 0,
           reason: "The arms bend before the blade.",
         },
-        {
-          terms: { headWidth: 1, handleDiameter: -1 },
-          minimum: 0,
-          reason: "The arms spread from the handle to the blade.",
-        },
-        {
-          terms: { handleDiameter: 1, bladeDepth: -1 },
-          minimum: 0,
-          reason: "The blade lies clear of the table beside the handle.",
-        },
       ],
     }),
+    // The handle lies on the table and holds the rest off it.
+    relations: [{ type: "above", things: ["armLeft", "armRight", "blade"] }],
     parts: [
       {
         id: "handle",
