@@ -1,6 +1,8 @@
 import type { IPhotoFitEvidence } from "../../photo/IPhotoFitEvidence";
 import { digestPhotoRecord } from "./digestPhotoRecord";
+import { PORTRAIT_RECORD_SCHEMA } from "./PORTRAIT_RECORD_SCHEMA";
 import { readPhotoField } from "./readPhotoField";
+import { restorePortraitRecord } from "./restorePortraitRecord";
 
 /**
  * Read a saved record of a document.
@@ -26,6 +28,8 @@ export async function restorePhotoRecord(
     !Array.isArray(rows)
   )
     return null;
+  if (readPhotoField(data, "schema") === PORTRAIT_RECORD_SCHEMA)
+    return restorePortraitRecord(subject, text, scale, rows);
   const fields: IPhotoFitEvidence.IField[] = [];
   const seen: Set<string> = new Set();
   function exists(path: unknown): path is string {

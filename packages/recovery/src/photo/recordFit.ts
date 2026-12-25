@@ -8,6 +8,9 @@ import type { IPhotoFitEvidence } from "./IPhotoFitEvidence";
  * To carry a record across an edit, pass the earlier document too. A field keeps
  * its source when its value and all values it was derived from are unchanged.
  *
+ * A portrait record saved as `automovie-portrait-1` is read too and returned in
+ * the present form. What the parameters no longer have stands in `findings`.
+ *
  * @returns Null for a fit of other values and a stale or malformed record. The
  *   checksum detects mismatches and does not authenticate the author.
  */

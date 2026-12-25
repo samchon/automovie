@@ -22,9 +22,10 @@ export async function recordPhotoFit(
     ): boolean =>
       [field, ...dependsOn].every((path: string): boolean =>
         readPhotoField(prior.parameters, path) === readPhotoField(subject.parameters, path)));
-    return kept.length === 0
-      ? null
-      : digestPhotoRecord(subject.identity, saved.scale, kept);
+    const { scale, findings } = saved;
+    if (kept.length === 0 && findings === undefined) return null;
+    const carried: IPhotoFitEvidence = await digestPhotoRecord(subject.identity, scale, kept);
+    return findings === undefined ? carried : { ...carried, findings };
   }
   const { fit, parameters } = input;
   const scale: IPhotoPartFit["scale"] = fit.scale;

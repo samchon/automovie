@@ -323,6 +323,8 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
           : portrait.scale === "measured" ? "Scaled from the photo." : "Scale unavailable."}
           {" "}Corrections use a synthetic model. Other omitted fields retain the baseline.</p>
         <ul>{portrait.fields.map(({ field, source }) => <li key={field}>{field} · {source}</li>)}</ul>
+        {portrait.findings && <ul role="alert">{portrait.findings.map(({ path, value, reason }) =>
+          <li key={path}>{String(value)} · {reason}</li>)}</ul>}
         <button type="button" onClick={() => savePhotoFile(portrait.document, "portrait-evidence.json")}>
           Save portrait evidence
         </button>
