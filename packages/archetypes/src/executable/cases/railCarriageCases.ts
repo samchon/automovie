@@ -195,7 +195,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "its axles lie from the rear truck's to the front truck's",
         read: {
           type: "distance",
-          from: { parts: ["rearTruck-axle--1"] },
+          from: { parts: ["rearTruck-axle-0"] },
           to: { parts: ["frontTruck-axle-1"] },
           along: "z",
         },
@@ -237,6 +237,44 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
     ],
+  },
+  "rail-carriage-on-two-trucks-of-three-axles": {
+    create: () =>
+      tram({
+        trucks: [
+          { id: "rearTruck", station: -4, axles: [-0.9, 0, 0.9] },
+          { id: "frontTruck", station: 4, axles: [-0.8, 0.1, 0.9] },
+        ],
+      }),
+    promises: [
+      {
+        name: "its middle axle lies at its stated place",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["frontTruck-axle-1"] },
+          along: "z",
+        },
+        equals: 4.1,
+        within: 1e-9,
+      },
+      {
+        name: "the wheels of neighbouring axles do not meet",
+        read: { type: "gap", from: ["frontTruck-wheel-1-1"], to: ["frontTruck-wheel-2-1"] },
+        equals: 0.14,
+        within: 1e-6,
+      },
+    ],
+  },
+  "rail-carriage-of-crossed-axles": {
+    create: () =>
+      tram({
+        trucks: [
+          { id: "rearTruck", station: -4 },
+          { id: "frontTruck", station: 4, axles: [-0.5, 0, 0.5] },
+        ],
+      }),
+    faults: "frontTruck-wheel",
   },
   "rail-carriage-of-crossed-doors": {
     create: () =>

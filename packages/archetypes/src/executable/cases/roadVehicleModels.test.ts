@@ -205,6 +205,17 @@ describe("a car", (): void => {
       );
       // The table between two rows is straight.
       assert.ok(Math.abs(left! - right!) <= 0.01, `${kind} turns about ${left} and ${right}`);
+      // On a circle of 10 m both axle lines pass within 1 mm of its centre.
+      const turn: number = (Math.atan(wheelbase / 10) * 180) / Math.PI;
+      const round = requireArchetypeFixture(reader.read({
+        type: "state", state: { wheel: [turn * car.model.dimensions.steeringRatio!] },
+      })).state;
+      for (const id of ["frontLeftWheel", "frontRightWheel"] as const) {
+        const steered: number = (round[id]![0]! * Math.PI) / 180;
+        const across: number = 10 - siteOf(car, id).frame.translation.x;
+        const miss: number = across * Math.sin(steered) - wheelbase * Math.cos(steered);
+        assert.ok(Math.abs(miss) <= 0.001, `${kind} ${id} misses the centre by ${miss} m`);
+      }
     }
   });
 

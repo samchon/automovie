@@ -45,7 +45,9 @@ export namespace AutoMovieArchetypeRailCarriage {
    * - `frontTruck`, `rearTruck`: the turn of the truck toward `+Z` and `-Z` about
    *   the vertical under the floor.
    * - `truck1` and on: the turn of further trucks.
-   * - `frontTruckFrontAxle` and the like: the roll of each truck's two wheelsets.
+   * - `frontTruckFrontAxle` and the like: the roll of each truck's wheelsets. The
+   *   foremost is `FrontAxle`, the rearmost `RearAxle`, and those between them
+   *   are `MiddleAxle1` and on from the rear.
    * - With `standingFittings`: `overheadRail`, a rail along the car gripped
    *   from below, `strapHandle1` and on from `-Z`, each strap's grip bar,
    *   `strapPendulum1` and on, each strap's swing about the rail, and the
@@ -63,7 +65,7 @@ export namespace AutoMovieArchetypeRailCarriage {
     | "seat"
     | "grabRail"
     | TruckId
-    | `${TruckId}${"Front" | "Rear"}Axle`
+    | `${TruckId}${"FrontAxle" | "RearAxle" | `MiddleAxle${number}`}`
     | DoorwayId
     | `${DoorwayId}Follower`;
 
@@ -142,8 +144,8 @@ export namespace AutoMovieArchetypeRailCarriage {
     overhead: IOverhead;
 
     /**
-     * Where the trucks stand, any number of them: three make a car of six
-     * axles. A truck that meets its neighbour is reported.
+     * Where the trucks stand, any number of them: three of two axles or two of
+     * three make a car of six. A truck that meets its neighbour is reported.
      */
     trucks: readonly ITruckPlace[];
 
@@ -276,11 +278,17 @@ export namespace AutoMovieArchetypeRailCarriage {
 
     /** Station of its middle. */
     station: number;
+
+    /**
+     * Where its axles lie from its middle, positive toward `+Z`, any number of
+     * them. Absent: two, `truck.wheelbase` apart.
+     */
+    axles?: readonly number[];
   }
 
-  /** A truck of two wheelsets that turns under the floor. */
+  /** A truck, which turns under the floor on its wheelsets. */
   export interface ITruck {
-    /** Between the axles of one truck. */
+    /** Between the two axles of a truck that states no `axles`. */
     wheelbase: number;
 
     /** Between the wheels' middles. */

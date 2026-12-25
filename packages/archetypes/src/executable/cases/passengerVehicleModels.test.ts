@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { TRANSIT_BUS } from "../../internal/road-vehicle-geometry/TRANSIT_BUS";
+import { TRANSIT_BUS_CAB } from "../../internal/road-vehicle-geometry/TRANSIT_BUS_CAB";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -181,6 +182,17 @@ describe("a transit bus", (): void => {
       wheelbase / Math.tan((state[id]![0]! * Math.PI) / 180);
     // The table between two rows is straight.
     near(centre("frontLeftWheel"), centre("frontRightWheel"), "one centre", 0.01);
+    // On a circle of 10 m both axle lines pass within 1 mm of its centre.
+    const [ratio, circle] = [TRANSIT_BUS_CAB.ratio, 10];
+    const turn: number = (Math.atan(wheelbase / circle) * 180) / Math.PI;
+    const round = requireArchetypeFixture(
+      bus.reader.read({ type: "state", state: { wheel: [turn * ratio] } }),
+    ).state;
+    for (const id of ["frontLeftWheel", "frontRightWheel"] as const) {
+      const steered: number = (round[id]![0]! * Math.PI) / 180;
+      const across: number = circle - bus.affordance(id).frame.translation.x;
+      near(across * Math.sin(steered), wheelbase * Math.cos(steered), `${id} on 10 m`, 0.001);
+    }
     // The body with its 5 in bumper, from the rear axle to its front corner.
     const ahead: number = rear + 246 * INCH;
     const corner: number = Math.hypot(

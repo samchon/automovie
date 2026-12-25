@@ -6,11 +6,11 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 
 /**
- * Rows to each side of straight ahead. At a lock of 43 degrees they lie less than 3
- * degrees apart, and a straight line between two of them misses the wheel's angle by
- * less than a hundredth of a degree.
+ * Rows to each side of straight ahead. The angle between two of them is read off a
+ * straight line. With a lock of up to 45 degrees that keeps the axle line of a car's
+ * or a bus's wheel within 1 mm of the centre on a circle of 10 m radius.
  */
-const ROWS: number = 16;
+const ROWS: number = 32;
 
 /**
  * How far a road wheel is steered at each turn of the steering wheel, so that all wheels

@@ -44,7 +44,7 @@ export function createRailCarriageArchetype(
     { ...RAIL_CARRIAGE_BUILD, ...params.build },
     { ...RAIL_CARRIAGE_COLORS, ...params.colors },
   );
-  const { door, seat, pole, overhead, aisle, doorways, trucks } = plan;
+  const { door, seat, pole, overhead, aisle, doorways, bogies } = plan;
   const principal = doorways.platform[Math.floor(0.5 * doorways.platform.length)];
   const seated: number = plan.rows
     .map(({ count, side }) => count > 0 && side !== "platform")
@@ -115,13 +115,13 @@ export function createRailCarriageArchetype(
       ...(standing?.fits ?? []),
       ...(button?.fits ?? []),
       // An axle ends in the middles of its wheels and runs through the foot of its truck.
-      ...trucks.flatMap(({ id }) => [
-        ...ENDS.map((axle) => ({
-          parts: [`${id}-axle-${axle}`, ...ENDS.map((side) => `${id}-wheel-${axle}-${side}`)],
+      ...bogies.flatMap(({ id, axles }) => [
+        ...axles.map(({ part, wheels }) => ({
+          parts: [part, ...wheels],
           depth: 0.5 * plan.truck.tread,
         })),
         {
-          parts: [`${id}-frame`, ...ENDS.map((axle) => `${id}-axle-${axle}`)],
+          parts: [`${id}-frame`, ...axles.map(({ part }) => part)],
           depth: Math.max(0, plan.truck.wheel + plan.truck.axle - plan.truck.foot),
         },
       ]),
@@ -153,24 +153,27 @@ export function createRailCarriageArchetype(
         ),
       ),
       // A truck turns and rolls below the floor, clear of the next one.
-      ...trucks.map(({ id }, index) => ({
+      ...bogies.map((bogie, index) => ({
         type: "apart" as const,
-        things: [`${id}-frame`, ...wheelsOf(id)],
+        things: undercarriageOf(bogie),
         from: [
           "cabin-floor",
           "floor-edge-far",
           "floor-edge-platform",
-          ...trucks
-            .slice(index + 1)
-            .flatMap((next) => [`${next.id}-frame`, ...wheelsOf(next.id)]),
+          ...bogies.slice(index + 1).flatMap(undercarriageOf),
         ],
       })),
-      // Its frame lies between the wheels.
-      ...trucks.map(({ id }) => ({
-        type: "apart" as const,
-        things: wheelsOf(id),
-        from: [`${id}-frame`],
-      })),
+      // Its frame lies between the wheels, and each wheelset clears the next.
+      ...bogies.flatMap(({ id, axles }) =>
+        axles.map(({ wheels }, index) => ({
+          type: "apart" as const,
+          things: wheels,
+          from: [
+            `${id}-frame`,
+            ...axles.slice(index + 1).flatMap((next) => next.wheels),
+          ],
+        })),
+      ),
     ],
     joints: [
       ...(button?.joints ?? []),
@@ -277,9 +280,50 @@ function panesOf(leaf: string): string[] {
   return ["lower", "glass", "cap"].map((piece) => `${leaf}-${piece}`);
 }
 
-/** The four wheels of a truck. */
-function wheelsOf(truck: string): string[] {
-  return ENDS.flatMap((axle) => ENDS.map((side) => `${truck}-wheel-${axle}-${side}`));
+/** The parts of a truck that must clear the floor and the next truck. */
+function undercarriageOf({ id, axles }: IBogie): string[] {
+  return [`${id}-frame`, ...axles.flatMap(({ wheels }) => wheels)];
+}
+
+/** A truck with its wheelsets, from the rear one to the front one. */
+interface IBogie {
+  id: AutoMovieArchetypeRailCarriage.TruckId;
+  station: number;
+  axles: IAxle[];
+}
+
+/** One wheelset: its joint, its station and the ids of its parts. */
+interface IAxle {
+  id: Affordance;
+  station: number;
+  part: string;
+
+  /** The wheels on the far side and on the platform side. */
+  wheels: string[];
+}
+
+/** The trucks with every wheelset at its station. */
+function bogiesOf({ trucks, truck }: Build): IBogie[] {
+  return trucks.map(({ id, station, axles }) => {
+    const places = [
+      ...(axles ?? ENDS.map((end) => 0.5 * end * truck.wheelbase)),
+    ].sort((a, b) => a - b);
+    return {
+      id,
+      station,
+      axles: places.map((place, index): IAxle => ({
+        id:
+          index === places.length - 1
+            ? `${id}FrontAxle`
+            : index === 0
+              ? `${id}RearAxle`
+              : `${id}MiddleAxle${index}`,
+        station: station + place,
+        part: `${id}-axle-${index}`,
+        wheels: ENDS.map((side) => `${id}-wheel-${index}-${side}`),
+      })),
+    };
+  });
 }
 
 /** The build with the few places that several of its parts share. */
@@ -295,6 +339,9 @@ interface IPlan extends Build {
 
   /** The stretches of a side's wall between its doorways. */
   runs: Readonly<Record<Side, readonly (readonly [number, number])[]>>;
+
+  /** The trucks with their wheelsets. */
+  bogies: readonly IBogie[];
 
   /** The looks of the body, of what is under it, of the glazing and of the seats. */
   steel: { color: string; surface: "steel" };
@@ -324,6 +371,7 @@ function planOf(
     end,
     aisle: half - build.wall - 2 * seat.width,
     runs: { far: runs("far"), platform: runs("platform") },
+    bogies: bogiesOf(build),
     steel: { color: colors.body, surface: "steel" },
     dark: { color: colors.under },
     glass: { color: colors.glass, density: build.glassDensity },
@@ -532,10 +580,10 @@ function running(plan: IPlan): IBoxRow[] {
   ];
 }
 
-/** Each truck's turn under the floor and its two wheelsets' roll. */
+/** Each truck's turn under the floor and its wheelsets' roll. */
 function turns(plan: IPlan): IAutoMovieModelJoint<Affordance>[] {
   const { truck } = plan;
-  return plan.trucks.flatMap(({ id, station }): IAutoMovieModelJoint<Affordance>[] => {
+  return plan.bogies.flatMap(({ id, station, axles }): IAutoMovieModelJoint<Affordance>[] => {
     return [
       {
         id,
@@ -550,24 +598,21 @@ function turns(plan: IPlan): IAutoMovieModelJoint<Affordance>[] {
         carries: [`${id}-frame`, `${id}-bolster`],
         rides: null,
       },
-      ...ENDS.map(
+      ...axles.map(
         (axle): IAutoMovieModelJoint<Affordance> => ({
-          id: `${id}${axle > 0 ? "Front" : "Rear"}Axle`,
+          id: axle.id,
           kind: "hinge",
           endless: true,
           at: {
             part: null,
             offset: {
               y: truck.wheel,
-              z: station + 0.5 * axle * truck.wheelbase,
+              z: axle.station,
             },
             facing: { out: { x: 1, y: 0, z: 0 }, along: UP },
           },
           rollingRadius: truck.wheel,
-          carries: [
-            `${id}-axle-${axle}`,
-            ...ENDS.map((side) => `${id}-wheel-${axle}-${side}`),
-          ],
+          carries: [axle.part, ...axle.wheels],
           rides: id,
         }),
       ),
@@ -634,13 +679,9 @@ function bars(plan: IPlan): IBarRow[] {
   const { truck, pole, door, dark } = plan;
   const rail: number = 0.5 * truck.gauge;
   return [
-    ...plan.trucks.flatMap(({ id: name, station }) =>
-      ENDS.flatMap((axle): IBarRow[] => {
-        const id: string = `${name}-axle-${axle}`;
-        const place = {
-          y: truck.wheel,
-          z: station + 0.5 * axle * truck.wheelbase,
-        };
+    ...plan.bogies.flatMap(({ axles }) =>
+      axles.flatMap(({ part: id, station, wheels }): IBarRow[] => {
+        const place = { y: truck.wheel, z: station };
         return [
           {
             id,
@@ -649,7 +690,7 @@ function bars(plan: IPlan): IBarRow[] {
             to: { part: null, offset: { x: rail, ...place } },
             ...dark,
           },
-          ...ENDS.map((side): IBarRow => {
+          ...ENDS.map((side, index): IBarRow => {
             const face = (x: number) =>
               ({
                 part: id,
@@ -658,7 +699,7 @@ function bars(plan: IPlan): IBarRow[] {
                 offset: { x },
               }) as const;
             return {
-              id: `${name}-wheel-${axle}-${side}`,
+              id: wheels[index]!,
               radius: truck.wheel,
               from: face(-0.5 * truck.tread),
               to: face(0.5 * truck.tread),
