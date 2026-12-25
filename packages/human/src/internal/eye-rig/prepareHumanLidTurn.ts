@@ -24,8 +24,7 @@ export function prepareHumanLidTurn(
   first: IHumanLidPoint,
   last: IHumanLidPoint,
 ): (z: number) => number {
-  const negative: number = Math.sin(first.latitude);
-  const positive: number = Math.sin(last.latitude);
+  const [negative, positive]: number[] = [first, last].map(({ rest }: IHumanLidPoint): number => rest[2] / Math.hypot(...rest));
   return (z: number): number =>
-    AutoMovieGeometryUnitStepOperations.smoothstepBetween(z < 0 ? negative : positive, 0, z);
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(z < 0 ? negative! : positive!, 0, z);
 }

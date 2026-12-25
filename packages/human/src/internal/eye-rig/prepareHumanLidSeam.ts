@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import { matchHumanLidArcs } from "./matchHumanLidArcs";
 import { measureHumanLidArc } from "./measureHumanLidArc";
+import { measureHumanLidTurn } from "./measureHumanLidTurn";
 
 /**
  * Bind the two posterior edges to one blink curve.
@@ -15,7 +16,7 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * consecutive pairs.
  *
  * @param margins Upper then lower posterior path, from one canthus to the other.
- * @param points Eye-centred surface samples, updated with angular changes.
+ * @param points Eye-centred surface samples, updated with their turns.
  * @param blink Fraction of the opening travelled by the upper lid.
  * @param matched Receives paired vertices of the common blink curve.
  * @param splits Receives the extra vertex, two anchors and chord fraction.
@@ -61,11 +62,7 @@ export function prepareHumanLidSeam(
         const vertex: number = arc[k]!;
         const point: IHumanLidPoint = points.get(vertex)!;
         const f: number = span > 0 ? (t[k]! - t[start]!) / span : 1;
-        const [x, y, z]: AutoMovieVector3Tuple = between(lastPlace, place, f);
-        point.spread = Math.atan2(z, Math.hypot(x, y)) - point.latitude;
-        // Take the shorter way about the axis.
-        const turn: number = Math.atan2(y, x) - point.elevation;
-        point.turn = turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+        point.turn = measureHumanLidTurn(point.rest, between(lastPlace, place, f));
         if (k === stop) point.lift = gap - point.gap;
         else splits.push([vertex, arc[start]!, arc[stop]!, f]);
       }

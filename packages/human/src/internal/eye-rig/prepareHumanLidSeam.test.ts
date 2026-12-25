@@ -4,23 +4,21 @@ import { test } from "vitest";
 
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import { prepareHumanLidSeam } from "./prepareHumanLidSeam";
+import { turnHumanLidRay } from "./turnHumanLidRay";
 
 /** A resting sample, one clearance off a globe of twelve millimetres. */
 function sample(x: number, y: number, z: number): IHumanLidPoint {
   const scale: number = 0.0125 / Math.hypot(x, y, z);
   const rest: AutoMovieVector3Tuple = [scale * x, scale * y, scale * z];
   return {
-    rest, gap: 0.0005,
-    latitude: Math.atan2(rest[2], Math.hypot(rest[0], rest[1])), elevation: Math.atan2(rest[1], rest[0]),
-    spread: 0, turn: 0, lift: 0,
+    rest, gap: 0.0005, turn: [0, 0, 0], lift: 0,
   };
 }
 
 /** Where a sample lies once its lid has closed. */
-function closed({ latitude, spread, elevation, turn, gap, lift }: IHumanLidPoint): AutoMovieVector3Tuple {
-  const radius: number = 0.012 + gap + lift;
-  const [a, b]: number[] = [latitude + spread, elevation + turn];
-  return [radius * Math.cos(a!) * Math.cos(b!), radius * Math.cos(a!) * Math.sin(b!), radius * Math.sin(a!)];
+function closed({ rest, turn, gap, lift }: IHumanLidPoint): AutoMovieVector3Tuple {
+  const scale: number = (0.012 + gap + lift) / Math.hypot(...rest);
+  return turnHumanLidRay(rest, ...turn).map((value: number): number => scale * value) as AutoMovieVector3Tuple;
 }
 
 function distance(p: AutoMovieVector3Tuple, q: AutoMovieVector3Tuple): number {

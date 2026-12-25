@@ -17,13 +17,14 @@ import { prepareHumanLidChords } from "./prepareHumanLidChords";
 import { prepareHumanLidExterior } from "./prepareHumanLidExterior";
 import { prepareHumanLidSeam } from "./prepareHumanLidSeam";
 import { prepareHumanLidTurn } from "./prepareHumanLidTurn";
+import { turnHumanLidRay } from "./turnHumanLidRay";
 
 /**
  * Bind the lining and the skin on either side of the lids' posterior edges.
  *
  * The angular displacement of the posterior edge extends harmonically
  * through the lining. This keeps a moving rim from leaving the next ring
- * behind. On the skin side a single displacement extends
+ * behind. Every sample goes its share of its own turn, the shortest way over the globe. On the skin side a single displacement extends
  * from that edge to the carried face at the orbital boundary.
  * Both fields are harmonic (`prepareHarmonicField` of geometry).
  *
@@ -44,7 +45,7 @@ export function prepareHumanLidSurface(
   const count: number = positions.length / 3;
   const points: Map<number, IHumanLidPoint> = new Map();
   const liningMask: Uint8Array = new Uint8Array(count);
-  const face: Map<number, AutoMovieVector3Tuple> = new Map();
+  const face: Set<number> = new Set();
   const outside: Map<number, IHumanLidPoint> = new Map();
   const skin: Uint8Array = new Uint8Array(count);
   const pocket: readonly boolean[] = owners.map((owner: string): boolean =>
@@ -60,11 +61,8 @@ export function prepareHumanLidSurface(
     const x: number = positions[3 * v]! - side.centre[0];
     const y: number = positions[3 * v + 1]! - side.centre[1];
     const z: number = positions[3 * v + 2]! - side.centre[2];
-    const latitude: number = Math.atan2(z, Math.hypot(x, y));
-    const elevation: number = Math.atan2(y, x);
     const point: IHumanLidPoint = {
-      rest: [x, y, z], gap, latitude, elevation,
-      spread: 0, turn: 0, lift: 0,
+      rest: [x, y, z], gap, turn: [0, 0, 0], lift: 0,
     };
     if (lined) {
       points.set(v, point);
@@ -72,7 +70,7 @@ export function prepareHumanLidSurface(
       return;
     }
     outside.set(v, point);
-    face.set(v, [latitude, elevation, gap]);
+    face.add(v);
     skin[v] = 1;
   });
   const matched: Map<number, number> = new Map();
@@ -106,19 +104,17 @@ export function prepareHumanLidSurface(
       indices: inner,
       free,
     });
-  const load: Float64Array = new Float64Array(2 * field.vertices.length);
+  const load: Float64Array = new Float64Array(3 * field.vertices.length);
   field.boundary.row.forEach((i: number, e: number): void => {
     const point: IHumanLidPoint = points.get(field.boundary.vertex[e]!)!;
     const weight: number = field.boundary.weight[e]!;
-    load[2 * i]! += weight * point.spread;
-    load[2 * i + 1]! += weight * point.turn;
+    for (let k: number = 0; k < 3; ++k) load[3 * i + k]! += weight * point.turn[k]!;
   });
-  const angles: Float64Array = field.solve(load, 2);
+  const turns: Float64Array = field.solve(load, 3);
   for (const [v, point] of points) {
     const i: number = field.row[v]!;
     if (i < 0) continue;
-    point.spread = angles[2 * i]!;
-    point.turn = angles[2 * i + 1]!;
+    point.turn = [turns[3 * i]!, turns[3 * i + 1]!, turns[3 * i + 2]!];
   }
   const cheek: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
     AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
@@ -126,11 +122,11 @@ export function prepareHumanLidSurface(
       indices: exterior,
       free: skin,
     });
-  for (const v of face.keys())
+  for (const v of face)
     if (cheek.row[v]! < 0) face.delete(v);
   const outer: ReturnType<typeof prepareHumanLidExterior> | null = cheek.vertices.length === 0
     ? null
-    : prepareHumanLidExterior(side, positions, points, face, cheek);
+    : prepareHumanLidExterior(side, positions, points, new Map([...face].map((v: number): [number, IHumanLidPoint] => [v, outside.get(v)!])), cheek);
   const pierced: Set<number> = new Set();
   const chords: ReturnType<typeof prepareHumanLidChords> =
     prepareHumanLidChords(points, inner, rim, side.radius, pierced);
@@ -182,13 +178,14 @@ export function prepareHumanLidSurface(
     for (const [v, point] of points) {
       if (closure === 1 && shared.has(v)) continue;
       const p: AutoMovieVector3Tuple = samples.get(v)!.point;
-      const latitude: number = point.latitude + close * point.spread;
-      p[2] = Math.sin(latitude);
-      const elevation: number =
-        point.elevation + closure * point.turn - common * turn(p[2]);
-      const cos: number = Math.cos(latitude);
-      p[0] = cos * Math.cos(elevation);
-      p[1] = cos * Math.sin(elevation);
+      const [x, y, z]: AutoMovieVector3Tuple =
+        turnHumanLidRay(point.rest, closure * point.turn[0], closure * point.turn[1], closure * point.turn[2]);
+      const size: number = Math.hypot(x, y, z);
+      const angle: number = -common * turn(z / size);
+      const [cos, sin]: [number, number] = [Math.cos(angle) / size, Math.sin(angle) / size];
+      p[0] = cos * x - sin * y;
+      p[1] = sin * x + cos * y;
+      p[2] = z / size;
       const distance: number =
         radius(p[0], p[1], p[2]) + point.gap + close * point.lift;
       p[0] *= distance;

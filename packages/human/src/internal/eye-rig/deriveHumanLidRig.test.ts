@@ -42,6 +42,7 @@ import type { IHumanLidShift } from "./IHumanLidShift";
 import { deriveHumanLidMargins } from "./deriveHumanLidMargins";
 import { deriveHumanLidRig } from "./deriveHumanLidRig";
 import { extendHumanLidShares } from "./extendHumanLidShares";
+import { measureHumanLidTurn } from "./measureHumanLidTurn";
 import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
 import { prepareHumanLidChords } from "./prepareHumanLidChords";
 import { prepareHumanLidSurface } from "./prepareHumanLidSurface";
@@ -173,7 +174,7 @@ describe("deriveHumanLidRig", (): void => {
       const rest: AutoMovieVector3Tuple = [1.1 * eye.radius, (v - 1) * 0.001, 0];
       const gap: number = Math.hypot(...rest) - radius(...rest);
       points.set(v, {
-        rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, lift: 0,
+        rest, gap, turn: [0, 0, 0], lift: 0,
       });
       samples.set(v, {
         point: [2 * eye.radius, rest[1], 0], posed: [...rest], gap,
@@ -201,7 +202,7 @@ describe("deriveHumanLidRig", (): void => {
     posed.forEach((point, v) => {
       const rest: AutoMovieVector3Tuple = [1.1 * RADIUS, v * 0.001, 0];
       const gap: number = Math.hypot(...rest) - RADIUS;
-      points.set(v, { rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, lift: 0 });
+      points.set(v, { rest, gap, turn: [0, 0, 0], lift: 0 });
       samples.set(v, { point: [...point], posed: [...point], gap, upper: 0, lower: 0, conform: 1 });
     });
     const pierced: Set<number> = new Set();
@@ -221,9 +222,7 @@ describe("deriveHumanLidRig", (): void => {
     rest.forEach((p: AutoMovieVector3Tuple, v: number): void => {
       const gap: number = Math.hypot(...p) - RADIUS;
       points.set(v, {
-        rest: p, latitude: Math.atan2(p[2], Math.hypot(p[0], p[1])),
-        elevation: Math.atan2(p[1], p[0]), gap,
-        spread: 0, turn: 0, lift: 0,
+        rest: p, gap, turn: [0, 0, 0], lift: 0,
       });
       const point: AutoMovieVector3Tuple = v === 1 ? [...free] : [...p];
       samples.set(v, {
@@ -460,18 +459,22 @@ describe("deriveHumanLidRig", (): void => {
   }
 
   // Each pair meets where the blink's share of the straight line between its
-  // two points points to. The lids turn there in proportion to the blink.
+  // two points points to. The lids turn there the shortest way, in proportion to the blink.
   test.each([0.5, 1])("a blink at %s carries each pair its share of the way to its meeting", (weight: number): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight);
     const { upper, lower }: typeof HUMAN_LID_LAW.channels.eyeBlink =
       HUMAN_LID_LAW.channels.eyeBlink;
     const share: number = upper / (upper + lower);
-    for (const [v, rest] of [[1, 0.1], [2, 0.3], [3, 0.1], [5, -0.1], [6, -0.3], [7, -0.1]] as const) {
-      const half: number = Math.abs(rest);
-      const meeting: number = Math.atan((1 - 2 * share) * Math.tan(half));
-      const [x, y]: AutoMovieVector3Tuple = samples.get(v)!.point;
-      assert.ok(nclose(Math.atan2(y, x), rest + weight * (meeting - rest), 1e-12),
-        `vertex ${v} at ${Math.atan2(y, x)} rad`);
+    const angle = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => Math.hypot(...measureHumanLidTurn(a, b));
+    for (const upperOne of [1, 2, 3]) {
+      const [p, q]: AutoMovieVector3Tuple[] = [upperOne, upperOne + 4].map((v: number): AutoMovieVector3Tuple => samples.get(v)!.posed);
+      const meeting: AutoMovieVector3Tuple = p!.map((value: number, k: number): number => value + share * (q![k]! - value)) as AutoMovieVector3Tuple;
+      for (const v of [upperOne, upperOne + 4]) {
+        const { posed, point }: IHumanLidSample = samples.get(v)!;
+        const whole: number = angle(posed, meeting);
+        assert.ok(nclose(angle(posed, point), weight * whole, 1e-12), `vertex ${v} went ${angle(posed, point)} rad`);
+        assert.ok(nclose(angle(point, meeting), (1 - weight) * whole, 1e-12), `vertex ${v} left its way`);
+      }
     }
   });
 

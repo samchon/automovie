@@ -33,7 +33,7 @@ function openLids(owner: string): {
       rest: [
         radius * Math.cos(latitude) * Math.cos(elevation), radius * Math.cos(latitude) * Math.sin(elevation), radius * Math.sin(latitude),
       ],
-      gap, latitude, elevation, spread: 0, turn: 0, lift: 0,
+      gap, turn: [0, 0, 0], lift: 0,
     });
     coordinates.push(0, s, 2 * Math.PI * front * part);
     if (row === 0) return;
