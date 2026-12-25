@@ -7,6 +7,7 @@ import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
 import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
 import { ASSEMBLY_FIT } from "./ASSEMBLY_FIT";
+import type { IAssemblyOverlap } from "./IAssemblyOverlap";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import { RECORDED_PART } from "./RECORDED_PART";
@@ -18,12 +19,16 @@ import { readAssemblyContacts } from "./readAssemblyContacts";
  * with its uuid so a clone of the assembly resolves its own copies.
  *
  * @param fit The gap at which two parts still count as joined, metres.
+ * @param stated The metres that two parts, by uuid, may lie in each other as built.
+ *   Without it no overlap is looked for.
+ * @returns The pairs that lie deeper in each other than `stated` says.
  */
 export function bindCollisionAssembly(
   root: THREE.Object3D,
   parts: Iterable<THREE.Object3D>,
   fit: number = 0,
-): void {
+  stated?: (first: string, second: string) => number,
+): readonly IAssemblyOverlap[] {
   if (fit < 0) throw new RangeError("An assembly's fit must not be negative");
   updateWorldPlacement(root, true);
   const inverse: THREE.Matrix4 = root.matrixWorld.clone().invert();
@@ -42,13 +47,15 @@ export function bindCollisionAssembly(
     built.push({ part, built: placement });
     members.push({ entry, part, inverseBuilt: placement.clone().invert() });
   }
+  const overlaps: IAssemblyOverlap[] = [];
   Object.defineProperty(record, ASSEMBLY_CONTACTS, {
     value: built.length > 1
-      ? readAssemblyContacts({ record, parts: built, fit })
+      ? readAssemblyContacts({ record, parts: built, fit }, stated, overlaps)
       : new Set<string>(),
   });
   root.userData[ASSEMBLY] = record;
   if (fit === 0) delete root.userData[ASSEMBLY_FIT];
   else root.userData[ASSEMBLY_FIT] = fit;
   ASSEMBLY_BINDINGS.set(root, { record, members });
+  return overlaps;
 }

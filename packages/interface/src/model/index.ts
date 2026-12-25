@@ -60,6 +60,7 @@ export type * from "./IAutoMovieModelDistanceSample";
 export type * from "./IAutoMovieModelEstimate";
 export type * from "./IAutoMovieModelExtentRequest";
 export type * from "./IAutoMovieModelExtentSample";
+export type * from "./IAutoMovieModelFit";
 export type * from "./IAutoMovieModelGapRequest";
 export type * from "./IAutoMovieModelGapSample";
 export type * from "./IAutoMovieModelJointState";

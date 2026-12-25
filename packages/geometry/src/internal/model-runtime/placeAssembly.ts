@@ -3,6 +3,7 @@ import type {
   IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieModel,
+  IAutoMovieModelFit,
   IAutoMovieModelFriction,
   IAutoMovieModelOutput,
   IAutoMovieModelProducts,
@@ -44,6 +45,7 @@ export function placeAssembly(
     frictions: Map<string, readonly IAutoMovieModelFriction[]>;
     yields: Map<string, IAutoMovieModelYield>; physical: boolean;
     lightIds: Set<string>; lights: IAutoMovieModel.ILight[]; outputs: IAutoMovieModelOutput[];
+    fits: IAutoMovieModelFit[];
   },
   issues: ModelIssues, path: readonly (string | number)[],
 ): (
@@ -121,6 +123,8 @@ export function placeAssembly(
     partId: id, source: { ...feature.source, path: [parent, ...feature.source.path] },
     frame: compose(frame, feature.frame), cells: physical ? feature.cells : [],
   });
+  for (const { parts, depth } of child.scene.fits ?? [])
+    output.fits.push({ parts: parts.flatMap(partId), depth });
   // Names that only the rig has. A loose part may have that of the part it is drawn as.
   const members: Map<string, string> = new Map([...ids, ...names]);
   const stated = child.statedRig;

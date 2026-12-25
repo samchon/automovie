@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelEquation,
+  IAutoMovieModelFit,
   IAutoMovieModelForming,
   IAutoMovieModelFragment,
   IAutoMovieModelJoint,
@@ -36,6 +37,7 @@ import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
+import { MODEL_FIT_FIELD } from "../model-fields/MODEL_FIT_FIELD";
 import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
 import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
@@ -88,6 +90,7 @@ export function bindModel(
   const origin = member.field("origin")?.value;
   const rig = member.field("rig")?.value;
   const lights = member.field("lights")?.value;
+  const fits = member.field("fits")?.value;
   const formings = member.field("formings")?.value;
   const outputs = member.field("outputs")?.value;
   const unknowns = member.field("unknowns")?.value;
@@ -146,6 +149,7 @@ export function bindModel(
     ),
     ...(unknowns && { unknowns: list<IAutoMovieModelUnknown>("unknowns", MODEL_UNKNOWN_FIELD, unknowns) }),
     ...(equations && { equations: list<IAutoMovieModelEquation>("equations", MODEL_EQUATION_FIELD, equations) }),
+    ...(fits && { fits: list<IAutoMovieModelFit>("fits", MODEL_FIT_FIELD, fits) }),
     ...(formings && { formings: list<IAutoMovieModelForming>("formings", MODEL_FORMING_FIELD, formings) }),
     ...(lights && { lights: list<IAutoMovieModelLight>("lights", MODEL_LIGHT_FIELD, lights) }),
     ...(outputs && { outputs: list<IAutoMovieModelOutput>("outputs", MODEL_OUTPUT_FIELD, outputs) }),

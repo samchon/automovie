@@ -1,0 +1,18 @@
+/**
+ * How deep some parts of a model may lie in one another as it is built, such as a
+ * pin in its bushing or a leg let into a seat.
+ *
+ * Two parts that overlap where no fit names both, or deeper than it states, are
+ * drawn as they stand, and a finding names them. Parts that only touch need none.
+ */
+export interface IAutoMovieModelFit {
+  /** The parts, at least two. Any two of them may overlap. */
+  readonly parts: readonly string[];
+
+  /**
+   * The greatest depth to which one lies in another, metres.
+   *
+   * @minimum 0
+   */
+  readonly depth: number;
+}

@@ -7,6 +7,7 @@ import type { AutoMovieAssetOrigin } from "./AutoMovieAssetOrigin";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
+import type { IAutoMovieModelFit } from "./IAutoMovieModelFit";
 import type { IAutoMovieModelOutput } from "./IAutoMovieModelOutput";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
 import type { IAutoMovieSkinRig } from "./IAutoMovieSkinRig";
@@ -68,6 +69,9 @@ export interface IAutoMovieModel {
    * turns its leaves in the wind.
    */
   stems?: Readonly<Record<string, IAutoMovieMotionBranch>>;
+
+  /** Which of its parts lie in one another as built, by part id. Absent, none. */
+  fits?: readonly IAutoMovieModelFit[];
 
   /** The lights that it carries. Absent, none. */
   lights?: readonly IAutoMovieModel.ILight[];

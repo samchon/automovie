@@ -7,7 +7,6 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildLight } from "../environment-lighting/buildLight";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
@@ -29,6 +28,7 @@ import type { IPartSkinBinding } from "./IPartSkinBinding";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
+import { bindModelAssembly } from "./bindModelAssembly";
 import { bindPartSkins } from "./bindPartSkins";
 import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
@@ -274,7 +274,7 @@ export function mountModelTemplate(
 
   // Without a rig every part is fixed to the root: one rigid assembly
   // for placed collision checks while its parts keep their built placement.
-  if (template.rest === null) bindCollisionAssembly(group, parts.values());
+  if (template.rest === null) bindModelAssembly(model, group, parts);
   group.userData.automovieMorphBytes = template.morphBytes;
 
   return {

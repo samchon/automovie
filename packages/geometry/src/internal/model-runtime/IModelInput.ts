@@ -8,6 +8,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelEquation,
+  IAutoMovieModelFit,
   IAutoMovieModelForming,
   IAutoMovieModelFragment,
   IAutoMovieModelJoint,
@@ -39,6 +40,7 @@ export interface IModelInput extends IModelDraw {
     | "bends"
     | "connections"
     | "equations"
+    | "fits"
     | "formings"
     | "fragments"
     | "joints"
@@ -58,6 +60,7 @@ export interface IModelInput extends IModelDraw {
   /** Child products by declaration ordinal, before repeat expansion. */
   readonly assemblies?: Readonly<Record<number, IModelRecord>>;
   readonly connections: readonly IAutoMovieModelConnection[];
+  readonly fits?: readonly IAutoMovieModelFit[];
   readonly unknowns?: readonly IAutoMovieModelUnknown[];
   readonly equations?: readonly IAutoMovieModelEquation[];
   readonly joints: readonly IAutoMovieModelJoint[];

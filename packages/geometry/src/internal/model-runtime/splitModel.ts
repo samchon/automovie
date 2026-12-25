@@ -120,6 +120,7 @@ export function splitModel(
       affordances,
       asset: null,
       body: { mass, centerOfMass },
+      ...(record.scene.fits && { fits: record.scene.fits }),
       ...(piece.acoustic && { acoustic: piece.acoustic }),
     };
   }

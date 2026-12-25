@@ -5,6 +5,7 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieModel,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelFriction,
   IAutoMovieModelLight,
   IAutoMovieModelLine,
@@ -122,6 +123,7 @@ export function assembleModel(
   const lightIds: Set<string> = new Set();
   const lights: IAutoMovieModel.ILight[] = [];
   const outputs: IAutoMovieModelOutput[] = [];
+  const fits: IAutoMovieModelFit[] = [];
   /** The first light of each name. */
   const lamps: readonly IAutoMovieModelLight[] = (input.lights ?? []).filter((light) => {
     const first: boolean = !lightIds.has(light.id);
@@ -155,6 +157,7 @@ export function assembleModel(
             lightIds,
             lights,
             outputs,
+            fits,
           },
           issues,
           layout.partPath(name),
@@ -280,6 +283,18 @@ export function assembleModel(
       for (const { part } of moved)
         outputs.push({ ...output, to: { ...to, part: part.id } });
     } else outputs.push(output);
+  }
+  for (const fit of input.fits ?? []) {
+    const parts: string[] = [];
+    for (const [index, name] of fit.parts.entries()) {
+      const named = pieces.filter(({ element, part }) => element.id === name || part.id === name);
+      if (!named.length)
+        issues.tell("model.fit", "reference", [...layout.path(fit), "parts", index], "The model has no part of this name.", name);
+      for (const { part } of named) parts.push(part.id);
+    }
+    if (fit.depth < 0)
+      issues.tell("model.fit", "range", [...layout.path(fit), "depth"], "Expected a depth of at least 0.", fit.depth);
+    else if (parts.length > 1) fits.push({ parts, depth: fit.depth });
   }
   /** Names of joints and sites already read. Placement has told a second one. */
   const seen: Set<string> = new Set(input.joints.map(({ id }) => id));
@@ -629,6 +644,7 @@ export function assembleModel(
     asset: null,
     ...(lights.length && { lights }),
     ...(outputs.length && { outputs }),
+    ...(fits.length && { fits }),
     ...(model.acoustic ? { acoustic: model.acoustic } : {}),
   };
   // Link masses and unbounded slot capacities are derived from the same finite parts and sites.
@@ -649,6 +665,7 @@ export function assembleModel(
       unweighed,
       ...(lights.length && { lights }),
       ...(outputs.length && { outputs }),
+      ...(fits.length && { fits }),
       ...mechanism,
       ...contact,
     }),

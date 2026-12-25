@@ -11,6 +11,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieImage } from "../../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../../material/IAutoMovieMaterial";
 import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
+import type { IAutoMovieModelFit } from "../IAutoMovieModelFit";
 import type { IAutoMovieModelOutput } from "../IAutoMovieModelOutput";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
@@ -100,6 +101,9 @@ export interface IAutoMovieModelDeclaration<
 
   /** How the parts meet. */
   connections?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
+
+  /** Which parts lie in one another as built, and how deep. */
+  fits?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
 
   /** The measures that the model finds by itself. */
   unknowns?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelUnknown, Dimension>[];

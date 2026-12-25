@@ -1197,6 +1197,29 @@ test("a light rides the joint of its part and shines along its anchor, also in a
   }
 });
 
+test("a fit reaches the scene by part id, also from a nested model, and a lost name is told", (): void => {
+  const fitted: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [...panel.parts, { id: "pin", shape: { type: "sphere", radius: 0.1 } }],
+    connections: [...panel.connections, { parent: { part: null }, child: { part: "pin" } }],
+    fits: [{ parts: ["leaf", "pin"], depth: 0.1 }] };
+  const child = compile(fitted);
+  assert.deepEqual(child.scene.fits, [{ parts: ["leaf", "pin"], depth: 0.1 }]);
+  const parent = compile({ ...panel, joints: [], sites: [], assemblies: { 0: child },
+    connections: [{ parent: { part: null }, child: { part: "unit" } }],
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
+      location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }] });
+  const id = (name: string): string => JSON.stringify(["unit", name]);
+  assert.deepEqual(parent.scene.fits, [{ parts: [id("leaf"), id("pin")], depth: 0.1 }]);
+  for (const [fit, segments] of [
+    [{ parts: ["leaf", "bolt"], depth: 0.1 }, ["fits", 0, "parts", 1]],
+    [{ parts: ["leaf", "pin"], depth: -1 }, ["fits", 0, "depth"]],
+  ] as const) {
+    const lost = modelAttempt("model.assembly", () => compile({ ...fitted, fits: [fit] }));
+    assert.ok(!lost.success);
+    assert.deepEqual(lost.errors.map((error) => error.segments), [segments]);
+  }
+});
+
 test("a model of parts makes no whole rig of its own", (): void => {
   assert.throws(() => modelProduct(compile(panel), { type: "rig" } as Parameters<typeof modelProduct>[1]), /No evidence for rig/);
 });
