@@ -245,8 +245,8 @@ export namespace AutoMovieGeometryService {
    * ports that take a liquid to its root, each sill at its cell's bed elevation. Derived flows start at zero
    * seconds with no end and follow the authored entries.
    *
-   * Returns the placement findings without adding flows when any required node,
-   * unit or id prevents the lowering.
+   * A flow whose node, unit or id does not fit is told as an error and left out
+   * alone.
    */
   export function lowerWetZoneDrainage(
     props: IAutoMovieLowerWetZoneDrainage.IProps,

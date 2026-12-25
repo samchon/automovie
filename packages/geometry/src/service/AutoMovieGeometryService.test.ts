@@ -3076,7 +3076,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "unknownZone",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "no-such-zone",
@@ -3089,7 +3089,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "unknownDrain",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: withZone(
                         clean,
@@ -3109,7 +3109,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "pastLattice",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3130,7 +3130,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "beforeLattice",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3151,7 +3151,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "sourceCollision",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3175,7 +3175,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "drainCollision",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3204,17 +3204,17 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             beforeLattice: true,
             sourceCollision: true,
             drainCollision: true,
-          }, "the lowering refuses what it cannot honestly place");
+          }, "the lowering tells what it cannot honestly place");
     }
   });
 });
 
-function hasDrainageRefusal(
+function hasDrainageError(
   result: IAutoMovieLowerWetZoneDrainage.IResult,
   path: string,
   reason: RegExp,
 ): boolean {
-  return result.success === false && result.value === null && result.errors.some(
+  return result.success === false && result.errors.some(
     (error): boolean => error.path.startsWith(path) && reason.test(error.reason),
   );
 }
@@ -3321,8 +3321,8 @@ describe("AutoMovieGeometryService.lowerWetZoneDrainage supply units", (): void 
         );
         const reason: RegExp = /inlet "port" requires cubic-meter-per-second demand/;
         if (
-          (changed !== "port" && !hasDrainageRefusal(result, "$input.network.systems[0].unit", reason)) ||
-          (changed !== "system" && !hasDrainageRefusal(result, "$input.network.nodes[0].ports[0].unit", reason))
+          (changed !== "port" && !hasDrainageError(result, "$input.network.systems[0].unit", reason)) ||
+          (changed !== "system" && !hasDrainageError(result, "$input.network.nodes[0].ports[0].unit", reason))
         )
           failures.push(`${changed} unit ${unit} was admitted`);
       }
@@ -3734,7 +3734,7 @@ describe("AutoMovieGeometryService network topology", (): void => {
 
     const support: ReturnType<typeof AutoMovieGeometryService.serviceAnalysisSupport> =
       AutoMovieGeometryService.serviceAnalysisSupport({ network, environment });
-    assert.deepEqual(support.find((entry: (typeof support)[number]): boolean => entry.check === "segment-clash")?.reason, "runs are compared by radius-padded span boxes. Pairs sharing an endpoint node are exempt along their full routes", "the clash explanation names the full shared-endpoint exemption");
+    assert.deepEqual(support.find((entry: (typeof support)[number]): boolean => entry.check === "segment-clash")?.reason, "runs are compared by their solids. A pair may overlap in the fitting around a node they share, and nowhere else", "the clash explanation names the fitting that two runs may share");
     assert.deepEqual(namedFacts([
         ["count", (): boolean => support.length === 13],
         [

@@ -47,7 +47,7 @@ export function serviceAnalysisSupport(
       check: "segment-clash",
       status: "supported",
       reason:
-        "runs are compared by radius-padded span boxes. Pairs sharing an endpoint node are exempt along their full routes",
+        "runs are compared by their solids. A pair may overlap in the fitting around a node they share, and nowhere else",
     },
     {
       check: "maintenance-envelope",

@@ -75,17 +75,18 @@ void test("adds the zone's liquid inlets as sources and its drains' outlets at t
   assert.equal(lowered.bed, DOMAIN.bed);
 });
 
-void test("refuses an unknown zone, a non-volumetric inlet and an undeclared drain", (): void => {
+void test("tells an unknown zone, a non-volumetric inlet and an undeclared drain, and keeps the other flows", (): void => {
   const unknownZone: IAutoMovieLowerWetZoneDrainage.IResult = lowerWetZoneDrainage({ network: network(), domain: DOMAIN, zone: "q" });
   assert.equal(unknownZone.success, false);
-  assert.equal(unknownZone.value, null);
+  assert.equal(unknownZone.value, DOMAIN);
   assert.equal(unknownZone.errors[0]?.path, "$input.zone");
   assert.equal(unknownZone.errors[0]?.value, "q");
   assert.match(unknownZone.errors[0]!.reason, /network "n" has no wet zone "q"/);
 
   const units: IAutoMovieLowerWetZoneDrainage.IResult = lowerWetZoneDrainage({ network: network("watt"), domain: DOMAIN, zone: "z" });
   assert.equal(units.success, false);
-  assert.equal(units.value, null);
+  assert.deepEqual(units.value.sources, DOMAIN.sources);
+  assert.deepEqual(units.value.drains.map(({ id }) => id), ["z/gully-out"]);
   assert.deepEqual(units.errors.map(({ path, value }) => ({ path, value })), [
     { path: "$input.network.systems[0].unit", value: "watt" },
     { path: "$input.network.nodes[0].ports[0].unit", value: "watt" },
@@ -95,20 +96,40 @@ void test("refuses an unknown zone, a non-volumetric inlet and an undeclared dra
   const missing: IAutoMovieServiceNetwork = { ...network(), zones: [wetZone({ id: "z", drains: ["ghost"] })] };
   const unknownDrain: IAutoMovieLowerWetZoneDrainage.IResult = lowerWetZoneDrainage({ network: missing, domain: DOMAIN, zone: "z" });
   assert.equal(unknownDrain.success, false);
-  assert.equal(unknownDrain.value, null);
+  assert.deepEqual(unknownDrain.value.sources.map(({ id }) => id), ["authored", "z/basin-in"]);
+  assert.deepEqual(unknownDrain.value.drains, []);
   assert.equal(unknownDrain.errors[0]?.path, "$input.network.zones[0].drains[0]");
   assert.equal(unknownDrain.errors[0]?.value, "ghost");
   assert.match(unknownDrain.errors[0]!.reason, /cites drain node "ghost"/);
 });
 
-void test("reports independent inlet and drain failures without publishing new flows", (): void => {
+void test("leaves out a drain that is not stated as a volume in each second", (): void => {
+  const given: IAutoMovieServiceNetwork = network();
+  const weighed: IAutoMovieServiceNetwork = {
+    ...given,
+    systems: given.systems.map((one) => (one.id === "waste" ? { ...one, unit: "kilogram-per-second" } : one)),
+    nodes: given.nodes.map((one) => (one.id === "gully" ? { ...one, ports: one.ports.map((outlet) => ({ ...outlet, unit: "kilogram-per-second" })) } : one)),
+  };
+  const result: IAutoMovieLowerWetZoneDrainage.IResult = lowerWetZoneDrainage({ network: weighed, domain: DOMAIN, zone: "z" });
+  assert.equal(result.success, false);
+  assert.deepEqual(result.errors.map(({ path, value }) => ({ path, value })), [
+    { path: "$input.network.systems[1].unit", value: "kilogram-per-second" },
+    { path: "$input.network.nodes[1].ports[0].unit", value: "kilogram-per-second" },
+  ]);
+  assert.match(result.errors[0]!.reason, /outlet "gully-out" requires cubic-meter-per-second demand/);
+  assert.deepEqual(result.value.sources.map(({ id }) => id), ["authored", "z/basin-in"]);
+  assert.deepEqual(result.value.drains, []);
+});
+
+void test("reports independent inlet and drain failures beside the flows that fit", (): void => {
   const badNetwork: IAutoMovieServiceNetwork = {
     ...network("watt"),
     zones: [wetZone({ id: "z", drains: ["ghost", "gully"] })],
   };
   const result: IAutoMovieLowerWetZoneDrainage.IResult = lowerWetZoneDrainage({ network: badNetwork, domain: DOMAIN, zone: "z" });
   assert.equal(result.success, false);
-  assert.equal(result.value, null);
+  assert.deepEqual(result.value.sources, DOMAIN.sources);
+  assert.deepEqual(result.value.drains.map(({ id }) => id), ["z/gully-out"]);
   assert.deepEqual(result.errors.map(({ path, value }) => ({ path, value })), [
     { path: "$input.network.systems[0].unit", value: "watt" },
     { path: "$input.network.nodes[0].ports[0].unit", value: "watt" },
