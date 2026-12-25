@@ -1,0 +1,29 @@
+# src/services/AutoMovieKinematicsWayLaying.ts#AutoMovieKinematicsWayLaying.lay
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The result is decided by the paths and courses of the declaration, the rigs that follow them and the scene surfaces. The call path has 1050 declarations in 576 files of kinematics, physics and geometry.
+
+The call path reaches the variable `feet` (packages/kinematics/src/internal/way-playing/heightsOfWay.ts:75), which names a body part for the ends of the carriers. Repair: rename it, such as `places`.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+The call path writes 47 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/geometry/src/internal/rotation-vector/leftJacobian.ts:29`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:618`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:656`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:845`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:846`. Repair: derive each from the declared tolerance or state its origin where it is written.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+
+No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
+
+Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+
+- satisfied: false
