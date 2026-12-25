@@ -1,9 +1,10 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
 import type { ArchetypeReading } from "../ArchetypeReading";
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import type { IArchetypePromise } from "../IArchetypePromise";
+import { archetypeFamilyCompiler } from "./archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
 import { expandArchetypePromise } from "./expandArchetypePromise";
 import type { IArchetypeObservation } from "./IArchetypeObservation";
@@ -18,52 +19,50 @@ import { readCaseState } from "./readCaseState";
  *
  * @returns One line per finding; empty when the case holds.
  */
-export function checkArchetypeCase(one: IArchetypeCase): string[] {
-  const compiler = new AutoMovieCompiler();
-  try {
-    const declaration: IAutoMovieModelDeclaration = one.create();
-    const built = compiler.model.compile(declaration);
-    const publication =
-      one.faults === undefined ? requireArchetypeFixture(built) : built.value;
-    if (publication === null)
-      return [`nothing is drawn: ${explainArchetypeFaults(built)}`];
-    const state = readCaseState(one, publication.model);
-    const prepared = compiler.model.prepare(publication, {
-      tables: requestedTables(one.promises ?? []),
-      sites: publication.model.affordances.map(({ id }) => id),
-    });
-    const reader =
-      one.faults === undefined ? requireArchetypeFixture(prepared) : prepared.value;
-    if (reader === null)
-      return [`nothing can be read: ${explainArchetypeFaults(prepared)}`];
-    const posed = reader.read({ type: "pose", state });
-    const observation = {
-      compiler, publication, reader, state, faulty: one.faults !== undefined,
-    };
-    if (one.faults === undefined) requireArchetypeFixture(posed);
-    else if (posed.value === null)
-      return [`no pose is drawn: ${explainArchetypeFaults(posed)}`];
-    return [
-      ...(one.faults === undefined
-        ? inspectArchetypeModel(compiler, publication)
-        : compareFaults(
-            one.faults,
-            [
-              ...listArchetypeFaults(built),
-              ...listArchetypeFaults(prepared),
-              ...listArchetypeFaults(posed),
-            ],
-            declaration,
-          )),
-      ...(one.promises ?? []).flatMap((promise) =>
-        expandArchetypePromise(publication.model, promise).flatMap((each) =>
-          keep(observation, each),
-        ),
+export function checkArchetypeCase(
+  one: IArchetypeCase,
+  compiler: Pick<AutoMovieCompiler, "model"> = archetypeFamilyCompiler,
+): string[] {
+  const declaration: IAutoMovieModelDeclaration = one.create();
+  const built = compiler.model.compile(declaration);
+  const publication =
+    one.faults === undefined ? requireArchetypeFixture(built) : built.value;
+  if (publication === null)
+    return [`nothing is drawn: ${explainArchetypeFaults(built)}`];
+  const state = readCaseState(one, publication.model);
+  const prepared = compiler.model.prepare(publication, {
+    tables: requestedTables(one.promises ?? [], one.faults === undefined),
+    sites: publication.model.affordances.map(({ id }) => id),
+  });
+  const reader =
+    one.faults === undefined ? requireArchetypeFixture(prepared) : prepared.value;
+  if (reader === null)
+    return [`nothing can be read: ${explainArchetypeFaults(prepared)}`];
+  const posed = reader.read({ type: "pose", state });
+  const observation = {
+    compiler, publication, reader, state, faulty: one.faults !== undefined,
+  };
+  if (one.faults === undefined) requireArchetypeFixture(posed);
+  else if (posed.value === null)
+    return [`no pose is drawn: ${explainArchetypeFaults(posed)}`];
+  return [
+    ...(one.faults === undefined
+      ? inspectArchetypeModel(compiler, publication, reader)
+      : compareFaults(
+          one.faults,
+          [
+            ...listArchetypeFaults(built),
+            ...listArchetypeFaults(prepared),
+            ...listArchetypeFaults(posed),
+          ],
+          declaration,
+        )),
+    ...(one.promises ?? []).flatMap((promise) =>
+      expandArchetypePromise(publication.model, promise).flatMap((each) =>
+        keep(observation, each),
       ),
-    ];
-  } finally {
-    compiler.close();
-  }
+    ),
+  ];
 }
 
 /**
@@ -123,8 +122,11 @@ function listPassedIds(
 /** Include measurements used only by a bound, including nested comparisons. */
 function requestedTables(
   promises: readonly IArchetypePromise[],
+  inspectSites: boolean,
 ): IAutoMovieModelReader.IPreparation["tables"] {
-  const tables = new Set<IAutoMovieModelReader.IRequest["type"]>(["pose"]);
+  const tables = new Set<IAutoMovieModelReader.IRequest["type"]>(
+    inspectSites ? ["pose", "site"] : ["pose"],
+  );
   for (const { read, equals, least, most } of promises) {
     include(read);
     for (let bound of [equals, least, most])

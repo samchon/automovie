@@ -1,14 +1,18 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentEdge,
   IAutoMovieVector2,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { afterAll, describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypeSkirt } from "./AutoMovieArchetypeSkirt";
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
+
+const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
+afterAll(() => compiler.close());
 
 /** The flat length of a sampled edge, in metres. */
 function length(points: readonly IAutoMovieVector2[]): number {
@@ -105,7 +109,7 @@ describe("the waist beside a dart", (): void => {
         })),
         allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
         segments: 12,
-      }));
+      }), compiler);
       assert.ok(cut.success, JSON.stringify(cut));
       for (const panel of ["leftBack", "rightBack"]) {
         const mouth: number = length(edge(cut.value, panel, "mouth").points);
@@ -147,7 +151,7 @@ describe("the waist beside a dart", (): void => {
       density: 0.22658,
       spacing: 0.06,
       allowances: { seam: 0.01, hem: 0.03, waist: 0.01 },
-    }));
+    }), compiler);
     assert.ok(cut.success, JSON.stringify(cut));
     for (const panel of ["front", "back"])
       for (const side of ["left", "right"]) {

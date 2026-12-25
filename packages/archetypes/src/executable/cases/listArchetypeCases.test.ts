@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { basename } from "node:path";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import type { IArchetypeCase } from "./IArchetypeCase";
 import * as files from "./index";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { checkArchetypeCase } from "./internal/checkArchetypeCase";
 import { listArchetypeCases } from "./listArchetypeCases";
+
+afterAll(() => archetypeFamilyCompiler.close());
 
 test("every file of cases is listed", (): void => {
   assert.deepEqual(
