@@ -24,7 +24,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
  * finishes, the first declared one is answered and `tell` hears of it, or it throws
  * where nobody listens.
  *
- * @reference O3DE `TerrainSystem.cpp:583-613`.
+ * @reference [O3DE](https://github.com/o3de/o3de): terrain height lookup and blending
  */
 export function environmentGround(
   patches: readonly IEnvironmentState.IPatch[], spaces: ReadonlySet<string>,

@@ -22,7 +22,7 @@ const O3D_ERR_BOUND_C: number =
  * with zero heap allocations and zero module-level mutable scratch arrays.
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * adaptive test, `src/orient3d.js:1-220` at 4b3c7422fd (Unlicense / Public Domain)
+ * adaptive orient3d test
  */
 export function orient3d(
   ax: number,

@@ -25,9 +25,8 @@ const ONE_CIRCLE: number = MISS * MISS;
  * Find the shortest way that goes ahead between two poses with curves of one
  * radius: two parts of a circle with a line between them, or three parts.
  *
- * @reference `AndrewWalker/Dubins-Curves@2406a2281d`, MIT, `src/dubins.c:320-408`,
- *   the six words. Headings here turn from `+Z` to `+X`, which its plane reads as
- *   from its first axis to its second.
+ * @reference [Dubins-Curves](https://github.com/AndrewWalker/Dubins-Curves): the six
+ *   Dubins words, with headings turning from `+Z` toward `+X`
  * @param course Radians from the body's heading to the way it goes.
  */
 export function turnRouteCurves(

@@ -443,7 +443,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid states either its mass or its density, not both. Its mass is used.", "Remove either mass or density.");
         if (hasMass && !(solid.mass! > 0 && solid.mass! < Infinity))
           tell("range", [...at, "mass"], solid.mass! > -Infinity && solid.mass! < Infinity ? solid.mass! : null, "A solid weighs something. It is drawn and weighs nothing.", "State its mass in kilograms.");
-        if (hasDensity && !(solid.density! > 0 && solid.density! < Infinity))
+        if (!hasMass && hasDensity && !(solid.density! > 0 && solid.density! < Infinity))
           tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid's density is positive. It is drawn and weighs nothing.", "State its bulk density in kilograms per cubic metre.");
         solids.set(solid.id, cutSolid(solid, ({ segments, reason, fix }) =>
           tell("range", [...at, "shape", ...segments], null, reason, fix)));

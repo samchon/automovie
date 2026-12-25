@@ -71,12 +71,10 @@ interface IFloorPoint {
  * @param numberOf The reader of the names of this rig.
  * @returns The stop of a pose, which changes its values, its lifts and its frames in place, or
  *   `null` when the rig lacks what the floor names.
- * @reference pixiv three-vrm 52e0060 (MIT),
- *   `packages/three-vrm-springbone/src/VRMSpringBoneJoint.ts` `_collision` and
- *   `VRMSpringBoneColliderShapePlane.ts`: from the root on, each far end leaves the plane by its
- *   radius and keeps its length.
- * @reference Box2D v2.4.1 (MIT), `src/collision/b2_time_of_impact.cpp` `b2TimeOfImpact`: the share
- *   of a sweep at which two shapes meet, found by root finding on their separation.
+ * @reference [three-vrm](https://github.com/pixiv/three-vrm): from the root on, each
+ *   far end leaves the plane by its radius and keeps its length
+ * @reference [Box2D](https://github.com/erincatto/box2d): the share of a sweep at which
+ *   two shapes meet, found by root finding on their separation
  */
 export function prepareRigFloor(
   rig: INumberedRig,

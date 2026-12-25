@@ -55,7 +55,6 @@ export function witnessSolidChartTriangle(
     return { success: true, value: false };
   const middle: number =
     minimum === maximum ? minimum : minimum / 2 + maximum / 2;
-  // Earcut 3.0.2, isEar (ISC, mapbox/earcut src/earcut.js:131-141).
   // Only phase needs lifting. Keep boundary equality for the exact signs.
   const left: number = Math.min(a[0], b[0], probe[0]);
   const right: number = Math.max(a[0], b[0], probe[0]);

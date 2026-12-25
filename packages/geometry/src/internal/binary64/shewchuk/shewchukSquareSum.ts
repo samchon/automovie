@@ -4,7 +4,7 @@ import { SHEWCHUK_SPLITTER } from "./SHEWCHUK_SPLITTER";
  * Write the 4-component exact expansion of `a * a + b * b` into `out[0..3]`.
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * operation, `compile.js:80-84` at 4b3c7422fd (Unlicense / Public Domain)
+ * exact sum of squares expansion
  */
 export function shewchukSquareSum(
   a: number,

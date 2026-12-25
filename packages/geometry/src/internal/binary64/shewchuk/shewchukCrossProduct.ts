@@ -5,7 +5,7 @@ import { SHEWCHUK_SPLITTER } from "./SHEWCHUK_SPLITTER";
  * and return `out[3]`.
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * operation, `compile.js:69-72` at 4b3c7422fd (Unlicense / Public Domain)
+ * exact cross product expansion
  */
 export function shewchukCrossProduct(
   a: number,

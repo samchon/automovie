@@ -7,10 +7,9 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
  * It is `I + b [v] + c [v]²`, with `b = (1 − cos a) / a²` and `c = (a − sin a) / a³` for
  * the angle `a` in radians, and it is exact for every angle.
  *
- * @reference mink b47eee4e5b30c3d0c692553b99bc1b2b8417f3ed (Apache-2.0),
- * `src/mink/lie/so3.py`, `SO3.ljac`: the form, and the switch to the series below
- * a squared angle of 0.01. The series of `c` has one more term, so its rest is below
- * 1e-17. `b` is taken from the half angle, which loses no digit near zero.
+ * @reference [mink](https://github.com/kevinzakka/mink): the left Jacobian on SO(3) and
+ * series switch below a squared angle of 0.01 (extended by one term here for accuracy
+ * below 1e-17, with half-angle evaluation of `b` near zero)
  *
  * @param out Receives nine numbers from `at` on, by rows.
  */

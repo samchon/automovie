@@ -26,7 +26,7 @@ const ISP_ERR_BOUND_C: number =
  * scratch arrays.
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * adaptive test, `src/insphere.js:1-270` at 4b3c7422fd (Unlicense / Public Domain)
+ * adaptive insphere test
  */
 export function insphere(
   ax: number,

@@ -87,4 +87,93 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     assert.ok(Math.abs(rect.flat.thickness - 1) < 1e-12);
     assert.ok(Math.abs(rect.flat.stiffer - 16) < 1e-9);
   });
+
+  test("cordCourse handles closed hull loops with shared mitred faces, flat.out sign consistency, and isolated hulls", (): void => {
+    // Square ring of 4 mitred rectangular-section hulls in the XZ plane (outer radius 1.1,
+    // inner radius 0.9, thickness 0.04 along Y -> flat strap normal along ±Y).
+    const ringPoints = (
+      x0: number,
+      z0: number,
+      x1: number,
+      z1: number,
+    ): { x: number; y: number; z: number }[] => {
+      const inner = 0.9;
+      const outer = 1.1;
+      const hy = 0.02;
+      return [
+        { x: inner * x0, y: -hy, z: inner * z0 },
+        { x: outer * x0, y: -hy, z: outer * z0 },
+        { x: outer * x0, y: hy, z: outer * z0 },
+        { x: inner * x0, y: hy, z: inner * z0 },
+        { x: inner * x1, y: -hy, z: inner * z1 },
+        { x: outer * x1, y: -hy, z: outer * z1 },
+        { x: outer * x1, y: hy, z: outer * z1 },
+        { x: inner * x1, y: hy, z: inner * z1 },
+      ];
+    };
+    const loopHulls: readonly IAutoMoviePhysicalShape[] = [
+      { kind: "hull", id: "h0", material: "band", transform: STILL, points: ringPoints(1, 1, -1, 1) },
+      { kind: "hull", id: "h1", material: "band", transform: STILL, points: ringPoints(-1, 1, -1, -1) },
+      { kind: "hull", id: "h2", material: "band", transform: STILL, points: ringPoints(-1, -1, 1, -1) },
+      { kind: "hull", id: "h3", material: "band", transform: STILL, points: ringPoints(1, -1, 1, 1) },
+    ];
+    const loop = Cord.cordCourse(loopHulls);
+    assert.ok(loop !== null);
+    assert.equal(loop.closed, true);
+    assert.equal(loop.corners.length, 4);
+    assert.ok(loop.flat !== null && loop.flat.length === 4);
+    // Every segment aligns its flat normal to the same side of the band (no sign flips).
+    const firstOut = loop.flat[0]!.out;
+    for (const side of loop.flat) {
+      assert.ok(Math.abs(side.thickness - 0.04) < 1e-9);
+      const dot = firstOut.x * side.out.x + firstOut.y * side.out.y + firstOut.z * side.out.z;
+      assert.ok(dot > 0.99, `expected consistent flat.out orientation, dot=${dot}`);
+    }
+
+    // Isolated upright round hull along +Y (square prism): upright.flat === null path.
+    const uprightHull: IAutoMoviePhysicalShape = {
+      kind: "hull",
+      id: "post",
+      material: "wood",
+      transform: STILL,
+      points: [
+        { x: -0.1, y: 0, z: -0.1 },
+        { x: 0.1, y: 0, z: -0.1 },
+        { x: 0.1, y: 0, z: 0.1 },
+        { x: -0.1, y: 0, z: 0.1 },
+        { x: -0.1, y: 2, z: -0.1 },
+        { x: 0.1, y: 2, z: -0.1 },
+        { x: 0.1, y: 2, z: 0.1 },
+        { x: -0.1, y: 2, z: 0.1 },
+      ],
+    };
+    const post = Cord.cordCourse([uprightHull]);
+    assert.ok(post !== null);
+    assert.equal(post.closed, false);
+    assert.equal(post.flat, null);
+    assert.equal(post.corners.length, 2);
+
+    // Isolated flat hull running along +X (2 m long, 0.2 m wide, 0.02 m thick): triggers `farthest`.
+    const slatHull: IAutoMoviePhysicalShape = {
+      kind: "hull",
+      id: "slat",
+      material: "wood",
+      transform: STILL,
+      points: [
+        { x: -1, y: -0.01, z: -0.1 },
+        { x: 1, y: -0.01, z: -0.1 },
+        { x: 1, y: -0.01, z: 0.1 },
+        { x: -1, y: -0.01, z: 0.1 },
+        { x: -1, y: 0.01, z: -0.1 },
+        { x: 1, y: 0.01, z: -0.1 },
+        { x: 1, y: 0.01, z: 0.1 },
+        { x: -1, y: 0.01, z: 0.1 },
+      ],
+    };
+    const slat = Cord.cordCourse([slatHull]);
+    assert.ok(slat !== null && slat.flat !== null);
+    assert.equal(slat.corners.length, 2);
+    assert.ok(Math.abs(Math.abs(slat.corners[1]!.x - slat.corners[0]!.x) - 2) < 1e-9);
+    assert.ok(Math.abs(slat.flat[0]!.thickness - 0.02) < 1e-9);
+  });
 });

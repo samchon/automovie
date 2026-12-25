@@ -13,9 +13,7 @@ import { windLoftSolid } from "./windLoftSolid";
  *
  * Each cell of an octree then works with its own shortened composition. The
  * triangles of a part shorten in the same way as the operations.
- *
- * @reference libfive 918387a, `include/libfive/render/brep/dc/dc_tree.inl:94-128`,
- *   `intervalAndPush`: every cell passes a shortened expression to its children. */
+ */
 export function pruneLoftComposition(
   tree: ILoftComposition, x: number, y: number, z: number, spread: number, limit: number,
 ): ILoftComposition | null {

@@ -9,10 +9,8 @@ import { readBasisQuaternion } from "./readBasisQuaternion";
  * The closest proper rotation `R = U diag(1, 1, det(U V^T)) V^T` to a row-major
  * 3x3 matrix `M`, or `null` where no single rotation is closest.
  *
- * @reference [GNM](https://github.com/google/GNM): the projection onto the rotations,
- * `gnm/prediction/fitter/initialization/pnp.py:85-185`,
- * `gnm/prediction/fitter/math.py:359-388` at 786bc242b0c3 (Apache-2.0), and Moakher
- * (2002)
+ * @reference [GNM](https://github.com/google/GNM): projection onto SO(3), following
+ * Moakher (2002)
  * @param M Its greatest number is of the order of 1. Whoever has a matrix of
  *   another size divides it first, which changes no rotation.
  * @param apart Share of the greatest singular value by which the second one,

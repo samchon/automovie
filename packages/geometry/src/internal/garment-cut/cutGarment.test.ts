@@ -367,6 +367,7 @@ test("a solid derives its mass from bulk density and built shape volume, and rep
       { id: "brass", site: "edge", shape: cube, density: 8500 },
       { id: "neither", site: "edge", shape: cube },
       { id: "both", site: "edge", shape: cube, mass: 0.05, density: 8500 },
+      { id: "bothInvalidDensity", site: "edge", shape: cube, mass: 0.05, density: 0 },
       { id: "zeroDensity", site: "edge", shape: cube, density: 0 },
     ],
   } });
@@ -375,11 +376,17 @@ test("a solid derives its mass from bulk density and built shape volume, and rep
     ["range", ["solids", 1, "mass"]],
     ["range", ["solids", 2, "density"]],
     ["range", ["solids", 3, "density"]],
+    ["range", ["solids", 4, "density"]],
   ]);
+  const bothInvalidFinding = result.errors.find(
+    ({ segments }) => segments[0] === "solids" && segments[1] === 3,
+  );
+  assert.match(bothInvalidFinding!.reason, /not both/);
   const byId = new Map(result.value!.solids!.map((solid) => [solid.id, solid.mass]));
   assert.ok(Math.abs(byId.get("brass")! - 0.02 * 0.01 * 0.05 * 8500) < 1e-12);
   assert.equal(byId.get("neither"), 0);
   assert.equal(byId.get("both"), 0.05);
+  assert.equal(byId.get("bothInvalidDensity"), 0.05);
   assert.equal(byId.get("zeroDensity"), 0);
 });
 

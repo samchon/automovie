@@ -140,8 +140,6 @@ export namespace AutoMovieGeometryGroundImprint {
    * A moving body is pressed so often that none of its points passes a column in
    * between, so a wheel needs one contact for its whole track.
    *
-   * @reference R. W. Sumner, J. F. O'Brien, J. K. Hodgins, "Animating Sand, Mud, and
-   *   Snow", Computer Graphics Forum 18(1), 1999, pages 17 to 26.
    * @returns The ground through the film. Warnings name a contact that is left out, a
    *   body too thin for the lattice and a load that reaches firm ground. A material
    *   with an impossible number is an error.

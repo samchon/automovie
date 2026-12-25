@@ -10,8 +10,7 @@ const ERROR_BOUND: number = (7 + 56 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
  * pays for the exact sign of the others only when none of those disagrees.
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * first stage of the test, `src/orient3d.js:187-220` at 4b3c7422fd (Unlicense / Public
- * Domain)
+ * first stage of the orient3d test
  */
 export function orient3dFilter(
   a: readonly number[],

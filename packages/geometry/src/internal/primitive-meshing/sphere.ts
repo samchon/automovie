@@ -39,7 +39,6 @@ export function sphere(
       const a: number = r * stride + s;
       const b: number = a + stride;
       // One triangle per polar fan sector. The omitted edge collapses to the pole.
-      // Three.js 7817146e973c, src/geometries/SphereGeometry.js:139-140.
       if (r > 0) indices.push(a, a + 1, b);
       if (r + 1 < intervals) indices.push(a + 1, b + 1, b);
     }

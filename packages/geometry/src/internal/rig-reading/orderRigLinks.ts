@@ -17,7 +17,7 @@ import { refuseName } from "./refuseName";
  *
  * @returns Numbers of the links in the declared rig, or `null` when the joints make no
  *   single tree. The faults are then in the report.
- * @reference Drake a09e1934 `multibody/topology/spanning_forest.cc` lines 240-267, `CreateDepthFirstReordering` (BSD-3-Clause), method.
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): depth-first spanning-forest link ordering
  */
 export function orderRigLinks(
   rig: IAutoMovieRig,

@@ -10,9 +10,7 @@ import type { IIncrementalLdlOptions } from "./IIncrementalLdlOptions";
  * and `daqp_refine_pivot` when `sum * minD < GAIN * Number.EPSILON`) and
  * `daqp_update_LDL_remove` (Gill 1974 Algorithm C1 rank-1 downdate).
  *
- * @reference [DAQP](https://github.com/darnstrom/daqp): the incremental factorization,
- * `src/factorization.c:19-159`, `src/auxiliary.c:477-490,810-852`,
- * `include/constants.h:34,63-66` at 23adf78c95 (MIT)
+ * @reference [DAQP](https://github.com/darnstrom/daqp): the incremental factorization
  */
 export function prepareIncrementalLdl(
   options: IIncrementalLdlOptions,

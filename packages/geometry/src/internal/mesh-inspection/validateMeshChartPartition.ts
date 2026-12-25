@@ -8,7 +8,7 @@ import type { IMeshChartPartitionResult } from "./IMeshChartPartitionResult";
  * unassigned faces.
  *
  * @reference [GNM](https://github.com/google/GNM): the check of a partition into
- * charts, `gnm/shape/gnm_udim.py:87-127` at 786bc242b0c3 (Apache-2.0)
+ * charts
  */
 export function validateMeshChartPartition(
   faceCount: number,

@@ -31,9 +31,9 @@ import { SWEEP_GAP } from "./SWEEP_GAP";
  * close it, and nothing can touch before that. The speed counts each slide along the
  * direction of the gap, and each turn at the farthest point that it carries.
  *
- * @reference Mirtich, Impulse-based Dynamic Simulation of Rigid Body Systems, 1996,
- *   conservative advancement. FCL `ae86ecde`
- *   `narrowphase/detail/conservative_advancement_func_matrix-inl.h` (BSD), the method alone.
+ * @reference Mirtich, Impulse-based Dynamic Simulation of Rigid Body Systems, 1996:
+ *   conservative advancement
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): conservative advancement, the method alone
  * @param moments The moments between which every coordinate runs straight.
  * @param pairs The pairs in the order in which simultaneous contacts are preferred.
  * @param limit The last phase that matters.

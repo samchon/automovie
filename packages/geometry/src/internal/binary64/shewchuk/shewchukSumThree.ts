@@ -4,7 +4,7 @@ import { shewchukSum } from "./shewchukSum";
  * Sum three nonoverlapping binary64 expansions using caller-provided scratch.
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * operation, `src/util.js:66-68` at 4b3c7422fd (Unlicense / Public Domain)
+ * three-term expansion sum
  */
 export function shewchukSumThree(
   alen: number,

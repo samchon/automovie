@@ -17,7 +17,7 @@ import { groupRigNumbers } from "./groupRigNumbers";
  *
  * @param order Numbers of the declared links, or `null` when the joints make no tree. The
  *   order of the rig then serves the checks that need none.
- * @reference Drake a09e1934 `multibody/topology/spanning_forest.cc` lines 314-359, `AssignCoordinates` (BSD-3-Clause), method.
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): assigning spanning-forest coordinates
  */
 export function layRigOut(
   rig: IAutoMovieRig,

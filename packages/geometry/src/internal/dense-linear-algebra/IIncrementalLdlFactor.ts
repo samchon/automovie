@@ -6,8 +6,7 @@ import type { IIncrementalLdlAddResult } from "./IIncrementalLdlAddResult";
  * refinement and O(k^2) Gill (1974) Algorithm C1 rank-1 row removal with zero
  * per-pivot allocations.
  *
- * @reference [DAQP](https://github.com/darnstrom/daqp): the incremental factorization,
- * `src/factorization.c:19-159`, `src/auxiliary.c:477-490,810-852` at 23adf78c95 (MIT)
+ * @reference [DAQP](https://github.com/darnstrom/daqp): the incremental factorization
  */
 export interface IIncrementalLdlFactor {
   /** Current number of active rows in the factorization. */

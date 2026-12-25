@@ -18,17 +18,14 @@ import { prepareSlerpTrackSegments } from "./prepareSlerpTrackSegments";
  * segment at its endpoint can lose a value or flip a quaternion's sign.
  *
  * The track owns one flat copy of its values and reads every key by stride
- * and offset, as Three.js's interpolants do (7817146e973c, MIT,
- * `src/math/Interpolant.js`, `copySampleValue_`). Between keys it evaluates
- * segment `lo` from flat per-segment data, as SciPy's `PPoly` evaluates flat
- * interval coefficients after one interval lookup (e29dcb6, BSD-3-Clause,
- * `scipy/interpolate/_ppoly.pyx`, `evaluate`).
+ * and offset. Between keys it evaluates segment `lo` from flat per-segment
+ * coefficients after one interval lookup.
  *
  * @reference [three.js](https://github.com/mrdoob/three.js): reading a key by stride
  * and offset
  * @reference [SciPy](https://github.com/scipy/scipy): the flat coefficients of an
  * interval
- * @see https://github.com/KhronosGroup/glTF/blob/f6925ecaa292418b810369de31949e898e81a467/specification/2.0/Specification.adoc#animations-interpolations
+ * @reference [glTF 2.0 Specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html): animation interpolation modes
  */
 export function prepareTrack(
   track: IAutoMovieTrack,

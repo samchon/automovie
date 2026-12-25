@@ -138,4 +138,242 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
     // helper's frame and report ~1.53 m instead of 0.3 m!
     assert.ok(Math.abs(distance - 0.3) < 1e-9, `expected 0.3, got ${distance}`);
   });
+
+  test("skinDrawn handles absent binds, attachedBone on owner vs helper, empty solids, and unknown bones", (): void => {
+    const ownerLink: IAutoMovieRigLink = {
+      id: "owner",
+      mass: null,
+      solids: [
+        {
+          kind: "box",
+          id: "ownerBox",
+          material: "mat",
+          transform: STILL,
+          halfExtents: { x: 0.5, y: 0.5, z: 0.5 },
+        },
+      ],
+    };
+    const emptyLink: IAutoMovieRigLink = {
+      id: "hollow",
+      mass: null,
+      solids: [],
+    };
+    const skinRig: IAutoMovieSkinRig = {
+      rig: {
+        id: "testRig",
+        type: "rig",
+        links: [
+          ownerLink,
+          emptyLink,
+          { id: "helper", mass: null, solids: [] },
+        ],
+        joints: [
+          {
+            id: "ownerToHollow",
+            parent: "owner",
+            child: "hollow",
+            frame: { position: { x: 3, y: 0, z: 0 }, rotation: STILL.rotation },
+            motion: { type: "axes", axes: [] },
+          },
+          {
+            id: "ownerToHelper",
+            parent: "owner",
+            child: "helper",
+            frame: { position: { x: 0, y: 1, z: 0 }, rotation: STILL.rotation },
+            motion: { type: "axes", axes: [] },
+          },
+        ],
+      },
+      root: { position: { x: 2, y: 0, z: 0 }, rotation: STILL.rotation },
+    };
+
+    // Skinned part with absent skin.binds falls back to owner's rest frame (2, 0, 0).
+    // Vertex at model (2.7, 0, 0) is at owner local (0.7, 0, 0) -> 0.2 m outside halfExtent 0.5.
+    const noBindsPart: IAutoMovieModelPart = {
+      id: "noBinds",
+      name: "noBinds",
+      attachedBone: null,
+      material: "mat",
+      transform: null,
+      geometry: {
+        type: "mesh",
+        mesh: {
+          positions: [2.0, 0, 0, 2.2, 0, 0, 2.7, 0, 0],
+          indices: [0, 1, 2],
+          normals: null,
+          uvs: null,
+          skin: {
+            joints: ["owner"],
+            influences: 1,
+            boneIndices: [0, 0, 0],
+            weights: [1, 1, 1],
+          },
+        },
+      },
+    };
+    const solidsByLink = Clearance.linkSolids([ownerLink, emptyLink]);
+    const noBindsRes = Clearance.skinDrawn(
+      [ownerLink, emptyLink],
+      [noBindsPart],
+      skinRig,
+      new Map(),
+      solidsByLink,
+    );
+    assert.equal(noBindsRes.lost, false);
+    assert.ok(Math.abs(noBindsRes.far.get("owner")! - 0.2) < 1e-9);
+
+    // attachedBone directly on owner vs on helper child joint (shifted +1 along Y).
+    const onOwner: IAutoMovieModelPart = {
+      id: "badge",
+      name: "badge",
+      attachedBone: "owner",
+      material: "mat",
+      transform: null,
+      geometry: { type: "primitive", shape: { type: "box", width: 1.2, height: 0.4, depth: 0.4 } },
+    };
+    const onHelper: IAutoMovieModelPart = {
+      id: "crest",
+      name: "crest",
+      attachedBone: "helper",
+      material: "mat",
+      transform: null,
+      geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
+    };
+    const ownerRes = Clearance.skinDrawn([ownerLink], [onOwner], skinRig, new Map(), solidsByLink);
+    assert.equal(ownerRes.lost, false);
+    assert.ok(Math.abs(ownerRes.far.get("owner")! - 0.1) < 1e-9);
+
+    // crest on helper sits at owner local (0, 1, 0) with halfExtent 0.1 -> corner at (0.1, 1.1, 0.1),
+    // outside ownerBox (halfExtent 0.5) by 0.6 along Y.
+    const helperRes = Clearance.skinDrawn([ownerLink], [onHelper], skinRig, new Map(), solidsByLink);
+    assert.equal(helperRes.lost, false);
+    assert.ok(Math.abs(helperRes.far.get("owner")! - 0.6) < 1e-9);
+
+    // Attached to a link with empty solids -> Infinity.
+    const onHollow: IAutoMovieModelPart = {
+      id: "shell",
+      name: "shell",
+      attachedBone: "hollow",
+      material: "mat",
+      transform: null,
+      geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
+    };
+    const hollowRes = Clearance.skinDrawn(
+      [ownerLink, emptyLink],
+      [onHollow],
+      skinRig,
+      new Map(),
+      solidsByLink,
+    );
+    assert.equal(hollowRes.lost, false);
+    assert.equal(hollowRes.far.get("hollow"), Infinity);
+
+    // Unknown bone -> lost: true.
+    const unknownBone: IAutoMovieModelPart = {
+      id: "ghostPart",
+      name: "ghostPart",
+      attachedBone: "ghost",
+      material: "mat",
+      transform: null,
+      geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
+    };
+    const lostRes = Clearance.skinDrawn([ownerLink], [unknownBone], skinRig, new Map(), solidsByLink);
+    assert.equal(lostRes.lost, true);
+  });
+
+  test("measureDrawnClearance combines rigid and skinned parts, respects partsByLink, and omits root on unplaced or lost parts", (): void => {
+    const rootLink: IAutoMovieRigLink = {
+      id: "root",
+      mass: null,
+      solids: [
+        {
+          kind: "box",
+          id: "bodyPart",
+          material: "mat",
+          transform: STILL,
+          halfExtents: { x: 0.5, y: 0.5, z: 0.5 },
+        },
+      ],
+    };
+    const limbLink: IAutoMovieRigLink = {
+      id: "limb",
+      mass: null,
+      solids: [
+        {
+          kind: "box",
+          id: "limbCore",
+          material: "mat",
+          transform: STILL,
+          halfExtents: { x: 0.2, y: 0.5, z: 0.2 },
+        },
+      ],
+    };
+    const emptyLink: IAutoMovieRigLink = {
+      id: "empty",
+      mass: null,
+      solids: [],
+    };
+    const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = new Map([
+      ["root", STILL],
+      ["limb", { position: { x: 2, y: 0, z: 0 }, rotation: STILL.rotation }],
+      ["empty", { position: { x: -2, y: 0, z: 0 }, rotation: STILL.rotation }],
+    ]);
+
+    const rigidBody: IAutoMovieModelPart = {
+      id: "bodyPart",
+      name: "bodyPart",
+      attachedBone: null,
+      material: "mat",
+      transform: null,
+      geometry: { type: "primitive", shape: { type: "box", width: 1.4, height: 1.0, depth: 1.0 } },
+    };
+    const attachedSleeve: IAutoMovieModelPart = {
+      id: "sleeve",
+      name: "sleeve",
+      attachedBone: "limb",
+      material: "mat",
+      transform: null,
+      geometry: { type: "primitive", shape: { type: "box", width: 0.6, height: 1.0, depth: 0.4 } },
+    };
+    const emptyPart: IAutoMovieModelPart = {
+      id: "emptyPart",
+      name: "emptyPart",
+      attachedBone: null,
+      material: "mat",
+      transform: {
+        translation: { x: -2, y: 0, z: 0 },
+        rotation: STILL.rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
+    };
+
+    const measured = Clearance.measureDrawnClearance({
+      links: [rootLink, limbLink, emptyLink],
+      frames,
+      rootLinkId: "root",
+      partsByLink: new Map([
+        ["root", ["bodyPart"]],
+        ["empty", ["emptyPart"]],
+      ]),
+      placedPartIds: new Set(["bodyPart", "emptyPart"]),
+      drawing: [rigidBody, attachedSleeve, emptyPart],
+    });
+    assert.ok(Math.abs(measured["root"]! - 0.2) < 1e-9);
+    assert.ok(Math.abs(measured["limb"]! - 0.1) < 1e-9);
+    // Link with empty solids has Infinity clearance and is omitted.
+    assert.equal(measured["empty"], undefined);
+
+    // Unplaced rigid part omits rootLinkId while keeping other links.
+    const unplaced = Clearance.measureDrawnClearance({
+      links: [rootLink, limbLink],
+      frames,
+      rootLinkId: "root",
+      partsByLink: new Map([["root", ["bodyPart"]]]),
+      placedPartIds: new Set([]),
+      drawing: [rigidBody, attachedSleeve],
+    });
+    assert.equal(unplaced["root"], undefined);
+    assert.ok(Math.abs(unplaced["limb"]! - 0.1) < 1e-9);
+  });
 });

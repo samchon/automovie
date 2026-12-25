@@ -54,11 +54,8 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
 }
 
 /**
- * Most degrees from one straight edge to the next.
- *
- * @reference dox/user_guides/mesh/mesh.md of Open CASCADE Technology names 12 to 20
- *   degrees as the angular deflection that suits any model, since an angle takes
- *   no part in its size.
+ * Most degrees from one straight edge to the next: 20 degrees bounds angular
+ * deflection independently of radius so small and large arcs turn smoothly.
  */
 const ROUND_TURN: number = 20;
 

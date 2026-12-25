@@ -28,11 +28,9 @@ import { restoreSkinOffset } from "./restoreSkinOffset";
  *
  * @returns The evaluator. It adds the fairing at one pose to displacements that
  *   are zero.
- * @reference Humanoit ab8ca9cfab (MIT), `src/body/creases.js`, `makeFairing`:
- *   the bells, the largest share of overlapping folds, the setting in by angle
- *   and the passes. The source takes the largest share before the pose, and
- *   evens the shoulder at rest too. Here every fold sets in with its bend, so
- *   the rest skin keeps its own shape.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): crease fairing bells,
+ *   overlapping fold weighting, and angular onset passes (applied here with bend onset
+ *   so the rest skin keeps its own shape)
  */
 export function prepareSkinFolds(
   mesh: IAutoMovieMesh,

@@ -30,7 +30,7 @@ const MEASURES = [
  * `at` takes a place along the shapes: 0 is the first, 1 the second, 1.5 midway from the second to the third. The
  * weights are in the order of the added targets, which come after any target the first shape's mesh already has.
  *
- * @reference KhronosGroup/glTF specification/2.0/Specification.adoc, "Morph Targets"
+ * @reference [glTF 2.0 Specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html): morph targets
  */
 export function modelReshape(shapes: readonly IAutoMovieCompiledModel[]): {
   parts: IAutoMovieModelPart[];

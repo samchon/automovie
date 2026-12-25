@@ -24,9 +24,8 @@ import { moveRoutePose } from "./moveRoutePose";
  * whose steepest places lie at its borders. The relief of a graded ground alone
  * bends between them, and is known only at the readings.
  *
- * @reference `humanoid-path-planner/hpp-core@bc815168`, BSD-2-Clause,
- *   `src/continuous-validation/body-pair-collision.cc:70-128`, the margin of both
- *   ends, as `certifySeparation` of physics uses it on played motion.
+ * @reference [hpp-core](https://github.com/humanoid-path-planner/hpp-core): the
+ *   continuous-validation margin at both ends of a segment
  * @param rounding Metres by which rounding may break a limit.
  */
 export function prepareRouteLegs(

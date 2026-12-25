@@ -5,8 +5,8 @@ import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
  *
  * Its length is the angle and may be any, also more than a full turn.
  *
- * @reference mink b47eee4e5b30c3d0c692553b99bc1b2b8417f3ed (Apache-2.0),
- * `src/mink/lie/so3.py`, `SO3.exp`, over plain numbers and with the scalar last.
+ * @reference [mink](https://github.com/kevinzakka/mink): SO(3) exponential map over
+ * scalar-last quaternions
  *
  * @param out Receives four numbers from `at` on.
  */
