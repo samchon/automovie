@@ -33,7 +33,8 @@ const STILL: IAutoMovieRigPose = { root: null, values: [] };
 export function prepareRigPoser(
   { rig: declared, root, twists: spread = [], floors: stops = [], readings = [] }: IAutoMovieSkinRig,
 ): IRigPoser {
-  const rig: INumberedRig = numberRig(declared);
+  // Keep the same joint table for numbering, readings and every placement.
+  const rig: INumberedRig = numberRig({ ...declared });
   const numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(rig.coordinates);
   const last: number = rig.links.length - 1;
 
@@ -42,7 +43,7 @@ export function prepareRigPoser(
     (_, index) => ({ values }: IPosedRig): number => values[index]!,
   );
   const jointById: Map<string, IAutoMovieRigJoint> = new Map();
-  for (const joint of declared.joints ?? []) {
+  for (const joint of rig.rig.joints ?? []) {
     if (!jointById.has(joint.id)) jointById.set(joint.id, joint);
   }
   const linkIndexById: Map<string, number> = new Map();
