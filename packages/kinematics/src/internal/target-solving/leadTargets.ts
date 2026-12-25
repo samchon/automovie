@@ -76,7 +76,7 @@ export function leadTargets(
     ),
     declared,
   );
-  const ranks: readonly number[] = rankTargets(timed.reads, found);
+  const ranks: readonly number[] = rankTargets(timed.reads, found, timed.staging);
   const weighed = madeOr(
     weighTargets(
       timed,

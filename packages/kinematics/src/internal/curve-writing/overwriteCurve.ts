@@ -29,12 +29,45 @@ export function overwriteCurve(props: {
   const { kind, before, curve, values, time, life } = props;
   if (life.end === life.start) return standCurve(kind, values, life);
   const parts: IAutoMovieStagedCurve[] = [];
-  if (life.start < time.start)
-    parts.push(
-      before === null
-        ? standCurve(kind, values, { start: life.start, end: time.start })
-        : cutCurve(before, life.start, time.start),
-    );
+  const pushCut = (
+    existing: IAutoMovieStagedCurve,
+    from: number,
+    to: number,
+  ): void => {
+    const cut: IAutoMovieStagedCurve = cutCurve(existing, from, to);
+    const first: number = cut.times[0]!;
+    const last: number = cut.times.at(-1)!;
+    if (first > from) {
+      const head: Float64Array = new Float64Array(cut.width);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+        cut,
+        first,
+        "right",
+        head,
+        null,
+        0,
+      );
+      parts.push(standCurve(kind, head, { start: from, end: first }));
+    }
+    parts.push(cut);
+    if (last < to) {
+      const tail: Float64Array = new Float64Array(cut.width);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+        cut,
+        last,
+        "left",
+        tail,
+        null,
+        0,
+      );
+      parts.push(standCurve(kind, tail, { start: last, end: to }));
+    }
+  };
+  if (life.start < time.start) {
+    if (before === null)
+      parts.push(standCurve(kind, values, { start: life.start, end: time.start }));
+    else pushCut(before, life.start, time.start);
+  }
   let reached: number = time.start;
   let stay: Float64Array = values;
   if (curve !== null) {
@@ -55,11 +88,10 @@ export function overwriteCurve(props: {
   }
   if (reached < time.end)
     parts.push(standCurve(kind, stay, { start: reached, end: time.end }));
-  if (time.end < life.end)
-    parts.push(
-      before === null
-        ? standCurve(kind, stay, { start: time.end, end: life.end })
-        : cutCurve(before, time.end, life.end),
-    );
+  if (time.end < life.end) {
+    if (before === null)
+      parts.push(standCurve(kind, stay, { start: time.end, end: life.end }));
+    else pushCut(before, time.end, life.end);
+  }
   return chainCurves(parts);
 }

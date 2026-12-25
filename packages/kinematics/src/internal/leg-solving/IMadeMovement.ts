@@ -83,6 +83,9 @@ export namespace IMadeMovement {
     /** What gives the root its place in each entry, or `null` for a part of one. */
     readonly sections: readonly (IRootSection | null)[];
 
+    /** Internal root-section transitions strictly inside each entry, in rising order. */
+    readonly inner?: readonly (readonly IRootSection[])[];
+
     /** The movement, each entry at the number that it had before. */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
   }

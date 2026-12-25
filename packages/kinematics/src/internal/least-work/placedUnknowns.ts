@@ -70,7 +70,13 @@ export function placedUnknowns(
         add(coordinate(use.body, part), interval);
     else if (statement.type === "path") {
       const led: IAutoMovieResolvedFrame = one.frames[0]!;
-      if (led.type === "fixed" && led.body >= 0 && led.link === 0)
+      if (
+        led.type === "fixed" &&
+        led.body >= 0 &&
+        led.link === 0 &&
+        statement.course.type !== "rate" &&
+        statement.course.attitude.type !== "free"
+      )
         add(roots[led.body]!, interval);
     } else if (statement.type === "base") {
       const base: IBaseRights = readRights(number, one, interval);

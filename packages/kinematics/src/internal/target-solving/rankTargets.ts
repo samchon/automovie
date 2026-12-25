@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedReads } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { ITarget } from "./ITarget";
 
@@ -6,14 +9,15 @@ import type { ITarget } from "./ITarget";
  * Tell in which pass each target is solved, so that an inner point goes before an outer one.
  *
  * A point is an inner one of another when everything that moves it moves the other too. Its
- * way between two targets of its own is then known when the outer point asks for a pose at a
- * second between them. Every other target is of the first pass.
+ * way between two targets of its own, or standing behind its last row of keys, is then known
+ * when the outer point asks for a pose there. Every other target is of the first pass.
  *
  * @returns One number for each target, 0 for the first pass.
  */
 export function rankTargets(
   reads: Pick<IAutoMovieResolvedReads, "statements">,
   targets: readonly Pick<ITarget, "second" | "statements">[],
+  staging?: Pick<IAutoMovieResolvedStaging, "statements">,
 ): readonly number[] {
   // Read each target's statements array once so repeated checks stay O(N^2) with memoization.
   const entries: readonly {
@@ -68,17 +72,21 @@ export function rankTargets(
     let hasBefore: boolean = false;
     let hasAfter: boolean = false;
     let hasAt: boolean = false;
+    let hasKeyBefore: boolean = false;
     const inner: { readonly statement: number; readonly second: number }[] = [];
     for (let i: number = 0; i < occurrences.length; ++i) {
       const occ = occurrences[i]!;
       if (!isInner(occ.statement, outer)) continue;
       inner.push(occ);
-      if (occ.second < second) hasBefore = true;
-      else if (occ.second > second) hasAfter = true;
+      if (occ.second < second) {
+        hasBefore = true;
+        if (staging?.statements[occ.statement]?.statement.type === "keys")
+          hasKeyBefore = true;
+      } else if (occ.second > second) hasAfter = true;
       else if (occ.second === second) hasAt = true;
     }
     let result: number = 0;
-    if (hasBefore && hasAfter && !hasAt) {
+    if (hasBefore && (hasAfter || hasKeyBefore) && !hasAt) {
       let best: number = 0;
       for (let i: number = 0; i < inner.length; ++i) {
         const sub: number = rank(inner[i]!.statement, inner[i]!.second);

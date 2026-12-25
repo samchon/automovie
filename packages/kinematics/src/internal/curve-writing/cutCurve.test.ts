@@ -85,4 +85,38 @@ describe("Cutting repeated and bounded curves", (): void => {
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(repPoint, 0.45, "right", outA);
     assert.ok(Math.abs(outA[0]! - 7) <= 1e-12, `expected 1 + 2*3 = 7 at 0.45, got ${outA[0]}`);
   });
+
+  test("overwriteCurve pads trimmed before-curve gaps so chained pieces never stretch across empty time", (): void => {
+    // Simulates a folded before-curve ending at 1.0 followed by a new piece starting at 1.3.
+    const before: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(0, 3, 0, 0),
+    };
+    const added: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(1.3, 1.4, 1.8),
+      coefficients: Float64Array.of(
+        3, 0, 0, 1000, // at dt = 0.1: value = 4.0 (stretching dt to 0.4 would give 67.0!)
+        4, 30, 0, 0,
+      ),
+    };
+    const merged: IAutoMovieStagedCurve = overwriteCurve({
+      kind: "scalar",
+      before,
+      curve: added,
+      values: Float64Array.of(3),
+      time: { start: 1.3, end: 1.8 },
+      life: { start: 0, end: 2.2 },
+    });
+    assert.deepEqual([...merged.times], [0, 1, 1.3, 1.4, 1.8, 2.2]);
+    const left: Float64Array = new Float64Array(1);
+    const right: Float64Array = new Float64Array(1);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(merged, 1.4, "left", left);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(merged, 1.4, "right", right);
+    assert.ok(Math.abs(left[0]! - 4) < 1e-12, `left at 1.4 = ${left[0]}`);
+    assert.ok(Math.abs(right[0]! - 4) < 1e-12, `right at 1.4 = ${right[0]}`);
+  });
 });
