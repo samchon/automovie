@@ -7,6 +7,8 @@ import type {
 import type * as Physics from "@automovie/physics";
 import assert from "node:assert/strict";
 
+import { TOUCH_STEP } from "./TOUCH_STEP.ts";
+
 /**
  * Look for the first touch of moving solids by reading their distances at one second after another.
  *
@@ -58,10 +60,7 @@ export function searchTouch(
 
 /** Large steps to a second, and small steps to a large one. */
 const COARSE = 1000;
-const FINE = 100;
-
-/** Seconds between two readings of {@link searchTouch} around the touch. */
-export const TOUCH_STEP: number = 1 / (COARSE * FINE);
+const FINE = Math.round(1 / (COARSE * TOUCH_STEP));
 
 type ITraveller = IAutoMovieCompilerEnvironment.ITraveller;
 type Placing = (second: number) => IAutoMovieRigidTransform;

@@ -13,12 +13,14 @@ import type { sdkStand } from "../../../fixtures/e2e-template-sdk/internal/sdkSt
 import type { IMotionEvent } from "../IMotionEvent.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { compareEvents } from "../internal/compareEvents.ts";
-import { TOUCH_CASES, createTouchStage } from "../internal/createTouchStage.ts";
+import { TOUCH_CASES } from "../internal/TOUCH_CASES.ts";
+import { TOUCH_STEP } from "../internal/TOUCH_STEP.ts";
+import { createTouchStage } from "../internal/createTouchStage.ts";
 import { digest } from "../internal/digest.ts";
 import { loadCast } from "../internal/loadCast.ts";
 import { measure } from "../internal/measure.ts";
 import { playbackTimes } from "../internal/playbackTimes.ts";
-import { TOUCH_STEP, searchTouch } from "../internal/searchTouch.ts";
+import { searchTouch } from "../internal/searchTouch.ts";
 import { withCompiler } from "../internal/withCompiler.ts";
 
 interface ISource extends createTouchStage.IModules, searchTouch.ISource {}
@@ -41,7 +43,7 @@ const MARGIN = 1e-6;
  */
 export const firstTouch: IMotionWorkload<ISource> = {
   name: "first-touch",
-  inputs: [{ case: TOUCH_CASES }],
+  inputs: [{ case: Object.keys(TOUCH_CASES) }],
   load: (read: IMotionWorkload.IRead): ISource => ({
     ...loadCast(read),
     ...read<{ sdkStand: typeof sdkStand }>("../../fixtures/e2e-template-sdk/internal/sdkStand.ts"),
