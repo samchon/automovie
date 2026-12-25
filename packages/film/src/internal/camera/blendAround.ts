@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -41,20 +42,23 @@ export function blendAround(
   if (sinA === 0) {
     direction = u0;
   } else {
-    const angle: number = Math.atan2(sinA, dot);
+    const angle: number = AutoMovieGeometryMath.atan2(sinA, dot);
     const axis: IAutoMovieVector3 = v.scale(cross, 1 / sinA);
     const turned: number = angle * share;
     direction = v.normalize(
       v.add(
-        v.scale(u0, Math.cos(turned)),
-        v.scale(v.cross(axis, u0), Math.sin(turned)),
+        v.scale(u0, AutoMovieGeometryMath.cos(turned)),
+        v.scale(v.cross(axis, u0), AutoMovieGeometryMath.sin(turned)),
       ),
     );
   }
   const distance: number =
     d0 === d1
       ? d0
-      : Math.exp((1 - share) * Math.log(d0) + share * Math.log(d1));
+      : AutoMovieGeometryMath.exp(
+          (1 - share) * AutoMovieGeometryMath.log(d0) +
+            share * AutoMovieGeometryMath.log(d1),
+        );
   if (!(distance > 0) || distance === Infinity) return null;
   const position: IAutoMovieVector3 = v.add(
     centre,

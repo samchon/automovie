@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFilmView,
   IAutoMovieShotPair,
@@ -34,7 +37,7 @@ export function preparePair(
     });
   }
   const rays: IPairGate["rays"] = [ray(points[0]), ray(points[1])];
-  const angle: number = Math.atan2(
+  const angle: number = AutoMovieGeometryMath.atan2(
     AutoMovieGeometryVector3.length(
       AutoMovieGeometryVector3.cross(rays[0], rays[1]),
     ),

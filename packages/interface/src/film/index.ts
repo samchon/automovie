@@ -1,7 +1,6 @@
 export type * from "./AutoMovieFilmFindingKind";
 export type * from "./IAutoMovieFilmBlend";
 export type * from "./IAutoMovieFilmCutMeasure";
-export type * from "./IAutoMovieFilmDeliveryGarment";
 export type * from "./IAutoMovieFilmDeliveryGeneration";
 export type * from "./IAutoMovieFilmDeliveryMeshes";
 export type * from "./IAutoMovieFilmDeliveryModel";

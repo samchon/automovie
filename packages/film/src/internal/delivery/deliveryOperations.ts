@@ -19,7 +19,6 @@ import { admitDelivery } from "./admitDelivery";
 import { captureDelivery } from "./captureDelivery";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliverySpans } from "./deliverySpans";
-import { garmentMeshes } from "./garmentMeshes";
 import { measureDelivery } from "./measureDelivery";
 import { measureDeliveryInfluences } from "./measureDeliveryInfluences";
 import { meshDelivery } from "./meshDelivery";
@@ -93,7 +92,6 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       resources = input.resources;
     } else if (
       input.type === "meshes" ||
-      input.type === "garment" ||
       (input.type === "model" &&
       input.evaluation.type === "rest")
     ) {
@@ -102,14 +100,6 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       if (input.type === "meshes") {
         entryId = named(input.id);
         flat = meshDelivery({ ...input, id: entryId });
-      } else if (input.type === "garment") {
-        entryId = named(input.cut.name);
-        const meshes: ReturnType<typeof garmentMeshes> = garmentMeshes(
-          input.cut,
-        );
-        for (const reason of meshes.lacks) lack(reason, ["cut", "outlines"]);
-        flat =
-          meshDelivery(meshes, { base: [entryId, "garment", entryId], frame: "frame", mesh: "panel" });
       } else {
         const rest = request.model.product(input.model, { type: "scene" });
         for (const cause of rest.success ? [] : rest.errors)

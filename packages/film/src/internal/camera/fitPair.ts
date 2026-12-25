@@ -49,16 +49,21 @@ export function fitPair(
   );
   const above: IAutoMovieVector3 = v.cross(v.normalize(beside), along);
   const away: IAutoMovieVector3 = v.add(
-    v.scale(side, Math.cos(phi)),
-    v.scale(above, Math.sin(phi)),
+    v.scale(side, AutoMovieGeometryMath.cos(phi)),
+    v.scale(above, AutoMovieGeometryMath.sin(phi)),
   );
 
   const inner: number = Math.PI - angle - theta / 2;
-  const radius: number = length * Math.sin(theta / 2) / Math.sin(angle);
+  const radius: number =
+    (length * AutoMovieGeometryMath.sin(theta / 2)) /
+    AutoMovieGeometryMath.sin(angle);
   const position: IAutoMovieVector3 = v.add(
     first,
     v.scale(
-      v.add(v.scale(along, Math.cos(inner)), v.scale(away, Math.sin(inner))),
+      v.add(
+        v.scale(along, AutoMovieGeometryMath.cos(inner)),
+        v.scale(away, AutoMovieGeometryMath.sin(inner)),
+      ),
       radius,
     ),
   );
