@@ -1,5 +1,6 @@
 import type {
   IAutoMovieColor,
+  IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieJacobianCofactor,
   IAutoMovieMesh,
@@ -683,5 +684,499 @@ describe("AutoMovieGeometryMath", (): void => {
     AutoMovieGeometryMath.addQuadraticProduct(acc, 0, 1, 1);
     AutoMovieGeometryMath.addQuadraticProduct(acc, 0, -1e16, 1);
     assert.equal(acc[0]! + acc[1]!, 1);
+  });
+
+  test("verifies pinned elastica, polynomial unit roots, quaternion critical ratios, rigid mesh fit and Delaunay tetrahedralization", (): void => {
+    // Pinned elastica: chord, parameter inversion, slope antisymmetry, curvature scaling & refusals
+    assert.equal(AutoMovieGeometryMath.pinnedElasticaChord(0), 1);
+    const readParam = AutoMovieGeometryMath.preparePinnedElasticaParameter();
+    assert.equal(readParam(1), 0);
+    assert.equal(readParam(1.25), 0);
+    for (const ratio of [0.25, 0.6, 0.92]) {
+      const m: number = readParam(ratio);
+      assert.ok(m > 0 && m < AutoMovieGeometryMath.PINNED_ELASTICA_HIGHEST);
+      assert.ok(Math.abs(AutoMovieGeometryMath.pinnedElasticaChord(m) - ratio) <= 1e-10);
+      const slope = AutoMovieGeometryMath.preparePinnedElasticaSlope(m);
+      assert.ok(Math.abs(slope(0.5)) <= 1e-12);
+      assert.ok(Math.abs(slope(0.2) + slope(0.8)) <= 1e-12);
+      const k1: number = AutoMovieGeometryMath.pinnedElasticaCurvature(m, 1);
+      const k4: number = AutoMovieGeometryMath.pinnedElasticaCurvature(m, 4);
+      assert.ok(k1 > 0 && Math.abs(k1 - 4 * k4) <= 1e-12);
+    }
+    const straightSlope = AutoMovieGeometryMath.preparePinnedElasticaSlope(0);
+    assert.equal(straightSlope(0.3), 0);
+    assert.equal(AutoMovieGeometryMath.pinnedElasticaCurvature(0, 2), 0);
+    assert.throws(() => readParam(-1));
+    assert.throws(() => readParam(Number.NaN));
+
+    // Exact polynomial roots on [0, 1]: linear, quadratic, cubic, tangency & constant
+    const rLinear: number[] = AutoMovieGeometryMath.polynomialUnitRoots([-0.25, 1]);
+    assert.equal(rLinear.length, 1);
+    assert.ok(Math.abs(rLinear[0]! - 0.25) <= 1e-14);
+    const rQuad: number[] = AutoMovieGeometryMath.polynomialUnitRoots([0.12, -0.7, 1]);
+    assert.equal(rQuad.length, 2);
+    assert.ok(Math.abs(rQuad[0]! - 0.3) <= 1e-12 && Math.abs(rQuad[1]! - 0.4) <= 1e-12);
+    const rTangent: number[] = AutoMovieGeometryMath.polynomialUnitRoots([0.25, -1, 1]);
+    assert.equal(rTangent.length, 1);
+    assert.ok(Math.abs(rTangent[0]! - 0.5) <= 1e-7);
+    assert.deepEqual(AutoMovieGeometryMath.polynomialUnitRoots([5]), []);
+    assert.deepEqual(AutoMovieGeometryMath.polynomialUnitRoots([1, 0, 1]), []);
+
+    // Quaternion slerp critical ratios: regular arc, negative-dot flip and near-parallel nlerp
+    const qA = { x: 0, y: 0, z: 0, w: 1 };
+    const qB = { x: 0.5, y: 0.5, z: 0.5, w: 0.5 };
+    const critPos: number[] = AutoMovieGeometryMath.quaternionInterpolationCriticalRatios(qA, qB);
+    const critNeg: number[] = AutoMovieGeometryMath.quaternionInterpolationCriticalRatios(qA, {
+      x: -qB.x,
+      y: -qB.y,
+      z: -qB.z,
+      w: -qB.w,
+    });
+    assert.deepEqual(critPos, critNeg);
+    assert.ok(critPos.every((u: number): boolean => u > 0 && u < 1));
+    assert.deepEqual(
+      AutoMovieGeometryMath.quaternionInterpolationCriticalRatios(qA, {
+        x: 0.001,
+        y: 0,
+        z: 0,
+        w: Math.sqrt(1 - 1e-6),
+      }),
+      [],
+    );
+
+    // Rigid mesh transform fit across scales (1e-2 to 1e2), collapsed covariance & bad selection refusal
+    for (const scale of [1e-2, 1, 1e2]) {
+      const ref: number[] = [
+        0, 0, 0,
+        scale, 0, 0,
+        0, 2 * scale, 0,
+        0, 0, 3 * scale,
+      ];
+      // 90-degree rotation about +Z: (x, y, z) -> (-y, x, z), plus translation (5, -2, 7)*scale
+      const tx: number = 5 * scale;
+      const ty: number = -2 * scale;
+      const tz: number = 7 * scale;
+      const target: number[] = [];
+      for (let i: number = 0; i < ref.length; i += 3) {
+        target.push(-ref[i + 1]! + tx, ref[i]! + ty, ref[i + 2]! + tz);
+      }
+      const fit = AutoMovieGeometryMath.prepareFitRigidMeshTransform(ref, [0, 1, 2, 3])(target);
+      assert.ok(Math.abs(Math.abs(fit.rotation.w) - Math.SQRT1_2) <= 1e-11);
+      assert.ok(Math.abs(Math.abs(fit.rotation.z) - Math.SQRT1_2) <= 1e-11);
+      assert.ok(Math.abs(fit.rotation.x) <= 1e-11 && Math.abs(fit.rotation.y) <= 1e-11);
+    }
+    const collapsed = AutoMovieGeometryMath.prepareFitRigidMeshTransform(
+      [1, 2, 3],
+      [0],
+    )([4, 6, 8]);
+    assert.deepEqual(collapsed.rotation, { x: 0, y: 0, z: 0, w: 1 });
+    assert.deepEqual(collapsed.referenceCenter, { x: 1, y: 2, z: 3 });
+    assert.deepEqual(collapsed.targetCenter, { x: 4, y: 6, z: 8 });
+    assert.throws(() => AutoMovieGeometryMath.prepareFitRigidMeshTransform([0, 0, 0], []));
+    assert.throws(() => AutoMovieGeometryMath.prepareFitRigidMeshTransform([0, 0, 0], [0, 0]));
+
+    // Delaunay circumsphere predicate & tetrahedralization (cube, flat/coplanar & <4 points)
+    const tetPts: IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 2, y: 0, z: 0 },
+      { x: 0, y: 2, z: 0 },
+      { x: 0, y: 0, z: 2 },
+    ];
+    const inSphere = AutoMovieGeometryMath.prepareDelaunayCircumscribes(tetPts, [0, 1, 2, 3]);
+    assert.equal(inSphere({ x: 0.5, y: 0.5, z: 0.5 }), true);
+    assert.equal(inSphere({ x: 2, y: 2, z: 2 }), false); // cospherical on circumsphere
+    assert.equal(inSphere({ x: 5, y: 5, z: 5 }), false);
+    const flatInSphere = AutoMovieGeometryMath.prepareDelaunayCircumscribes(
+      [
+        { x: 0, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 1, y: 1, z: 0 },
+      ],
+      [0, 1, 2, 3],
+    );
+    assert.equal(flatInSphere({ x: 0.5, y: 0.5, z: 0.5 }), false);
+
+    const cube: IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 1, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      { x: 1, y: 0, z: 1 },
+      { x: 0, y: 1, z: 1 },
+      { x: 1, y: 1, z: 1 },
+    ];
+    const mesh: IAutoMovieTetrahedralizedMesh = AutoMovieGeometryMath.tetrahedralizeDelaunay(cube);
+    assert.ok(mesh.tetrahedra.length >= 5);
+    let totalVol6: number = 0;
+    for (const tet of mesh.tetrahedra) {
+      const vol6: number = AutoMovieGeometryMath.delaunayVolume(cube, tet);
+      assert.ok(vol6 > 0);
+      totalVol6 += vol6;
+      const check = AutoMovieGeometryMath.prepareDelaunayCircumscribes(cube, tet);
+      for (let i: number = 0; i < cube.length; i++) {
+        if (!tet.includes(i)) assert.equal(check(cube[i]!), false);
+      }
+    }
+    assert.ok(Math.abs(totalVol6 - 6) <= 1e-12);
+    assert.deepEqual(AutoMovieGeometryMath.tetrahedralizeDelaunay(cube.slice(0, 3)).tetrahedra, []);
+    assert.deepEqual(AutoMovieGeometryMath.tetrahedralizeDelaunay(cube.slice(0, 4)).tetrahedra, []);
+  });
+
+  test("verifies simplex quadratic, bounded displacement and the full quadratic program solver suite", (): void => {
+    // minimizeSimplexQuadratic across scales, declined charge and NaN refusal
+    for (const scale of [0.1, 1, 10]) {
+      const res = AutoMovieGeometryMath.minimizeSimplexQuadratic(
+        2,
+        [
+          { indices: [0], values: [scale], offset: 0 },
+          { indices: [1], values: [scale], offset: 0 },
+        ],
+        1e-9,
+        { maxIterations: 200, maxEntries: 1000, maxWork: 100000 },
+      );
+      assert.equal(res.success, true);
+      if (res.success) {
+        assert.ok(Math.abs(res.value.weights[0]! - 0.5) <= 1e-5);
+        assert.ok(Math.abs(res.value.weights[1]! - 0.5) <= 1e-5);
+      }
+    }
+    const declinedError: IAutoMovieConstraintError = {
+      domain: "constraint",
+      kind: "coverage",
+      severity: "error",
+      path: "$input.budget",
+      value: 0,
+      expected: "Work available for the next solver operation",
+      reason: "Stopped by caller budget",
+      fix: "Allocate more work",
+    };
+    const declined = AutoMovieGeometryMath.minimizeSimplexQuadratic<IAutoMovieConstraintError>(
+      1,
+      [{ indices: [0], values: [1], offset: 0 }],
+      1e-6,
+      { maxIterations: 10, maxEntries: 100, maxWork: 100 },
+      {
+        charge: (): IAutoMovieResult<null, IAutoMovieConstraintError> => ({
+          success: false,
+          value: null,
+          errors: [declinedError],
+        }),
+      },
+    );
+    assert.equal(declined.success, false);
+    assert.throws(() =>
+      AutoMovieGeometryMath.minimizeSimplexQuadratic(
+        Number.NaN,
+        [{ indices: [0], values: [1], offset: 0 }],
+        1e-6,
+        { maxIterations: 10, maxEntries: 100, maxWork: 100 },
+      ),
+    );
+    assert.throws(() =>
+      AutoMovieGeometryMath.minimizeSimplexQuadratic(
+        1,
+        [{ indices: [0], values: [1], offset: 0 }],
+        Number.NaN,
+        { maxIterations: 10, maxEntries: 100, maxWork: 100 },
+      ),
+    );
+
+    // solveBoundedDisplacement: already-clear, feasible, conflicting caps & NaN refusal
+    const clearDisp = AutoMovieGeometryMath.solveBoundedDisplacement({
+      mass: [1, 1],
+      upper: [2, 2],
+      constraints: [
+        { group: 0, row: { indices: [0], weights: [1], lower: null, upper: 1 } },
+      ],
+      tolerance: 1e-6,
+      maximumRounds: 4,
+    });
+    assert.equal(clearDisp.success, true);
+    if (clearDisp.success) {
+      assert.equal(clearDisp.value.rounds, 0);
+      assert.deepEqual(clearDisp.value.travel, [0, 0]);
+    }
+    const activeDisp = AutoMovieGeometryMath.solveBoundedDisplacement({
+      mass: [1, 1],
+      upper: [3, 3],
+      constraints: [
+        { group: 0, row: { indices: [0, 1], weights: [1, 1], lower: 2, upper: null } },
+      ],
+      tolerance: 1e-6,
+      maximumRounds: 4,
+    });
+    assert.equal(activeDisp.success, true);
+    if (activeDisp.success) {
+      assert.ok(Math.abs(activeDisp.value.travel[0]! - 1) <= 1e-5);
+      assert.ok(Math.abs(activeDisp.value.travel[1]! - 1) <= 1e-5);
+    }
+    const impossibleDisp = AutoMovieGeometryMath.solveBoundedDisplacement({
+      mass: [1],
+      upper: [1],
+      constraints: [
+        { group: 0, row: { indices: [0], weights: [1], lower: 3, upper: null } },
+      ],
+      tolerance: 1e-6,
+      maximumRounds: 4,
+    });
+    assert.equal(impossibleDisp.success, false);
+    assert.ok(impossibleDisp.value !== null && Math.abs(impossibleDisp.value.travel[0]! - 1) <= 1e-5);
+    const badDisp = AutoMovieGeometryMath.solveBoundedDisplacement({
+      mass: [Number.NaN],
+      upper: [1],
+      constraints: [],
+      tolerance: 1e-6,
+      maximumRounds: 4,
+    });
+    assert.equal(badDisp.success, false);
+    assert.equal(badDisp.value, null);
+
+    // Full QP solver suite across scales: solveQuadraticProgram, solveQuadraticKernel,
+    // prepareEqualityQuadraticProgram, createQuadraticFactor, prepareQuadraticFactor,
+    // solveQuadraticInterior, solveQuadraticStep, createQuadraticConstraintBasis,
+    // solveQuadraticWorkingSetStep, polishQuadraticProgram, refineQuadraticProgram
+    for (const scale of [0.25, 1, 8]) {
+      // min 0.5*(2*x0^2 + 2*x1^2) - 4*s*x0 - 2*s*x1 s.t. x0 + x1 <= 2*s -> x0 = 1.5*s, x1 = 0.5*s
+      const qpInput: IAutoMovieSolveQuadraticProgram.IInput = {
+        diagonal: [2, 2],
+        linear: [-4 * scale, -2 * scale],
+        rows: [{ indices: [0, 1], weights: [1, 1], lower: null, upper: 2 * scale }],
+      };
+      const solved = AutoMovieGeometryMath.solveQuadraticProgram(qpInput);
+      assert.equal(solved.status, 1);
+      assert.ok(Math.abs(solved.primal[0]! - 1.5 * scale) <= 1e-6 * scale);
+      assert.ok(Math.abs(solved.primal[1]! - 0.5 * scale) <= 1e-6 * scale);
+
+      // solveQuadraticKernel + zero-variable negative status
+      const assembled = AutoMovieGeometryMath.assembleQuadraticProgram(qpInput);
+      const kernel = AutoMovieGeometryMath.solveQuadraticKernel(assembled);
+      assert.equal(kernel.status, 1);
+      assert.ok(Math.abs(kernel.primal[0]! - 1.5 * scale) <= 1e-6 * scale);
+    }
+    const zeroKernel = AutoMovieGeometryMath.solveQuadraticKernel({
+      diagonal: [],
+      linear: [],
+      columns: [0],
+      rowIndices: [],
+      values: [],
+      lower: [0],
+      upper: [1],
+    });
+    assert.ok(zeroKernel.status < 0 && Number.isNaN(zeroKernel.objective));
+    const infeasibleQp = AutoMovieGeometryMath.solveQuadraticProgram({
+      diagonal: [1],
+      linear: [0],
+      rows: [
+        { indices: [0], weights: [1], lower: 2, upper: null },
+        { indices: [0], weights: [1], lower: null, upper: 1 },
+      ],
+    });
+    assert.notEqual(infeasibleQp.status, 1);
+
+    // prepareEqualityQuadraticProgram: repeated RHS solves & interval refusal
+    const eqInput: IAutoMovieSolveQuadraticProgram.IInput = {
+      diagonal: [2, 2],
+      linear: [0, 0],
+      rows: [{ indices: [0, 1], weights: [1, 1], lower: 2, upper: 2 }],
+    };
+    const solveEq = AutoMovieGeometryMath.prepareEqualityQuadraticProgram(eqInput);
+    const eq1 = solveEq([4]);
+    const eq2 = solveEq([10]);
+    assert.equal(eq1.status, 1);
+    assert.equal(eq2.status, 1);
+    assert.ok(Math.abs(eq1.primal[0]! - 2) <= 1e-7 && Math.abs(eq2.primal[0]! - 5) <= 1e-7);
+    assert.throws(() => solveEq([1, 2]));
+    assert.throws(() =>
+      AutoMovieGeometryMath.prepareEqualityQuadraticProgram({
+        diagonal: [2],
+        linear: [0],
+        rows: [{ indices: [0], weights: [1], lower: 0, upper: 2 }],
+      }),
+    );
+
+    // createQuadraticFactor, prepareQuadraticFactor, solveQuadraticInterior, solveQuadraticStep
+    const conicBase: IAutoMovieQuadraticConicProgram =
+      AutoMovieGeometryMath.equilibrateQuadraticProgram(
+        AutoMovieGeometryMath.createQuadraticConicProgram(
+          AutoMovieGeometryMath.assembleQuadraticProgram({
+            diagonal: [2],
+            linear: [-4],
+            rows: [{ indices: [0], weights: [1], lower: null, upper: 1 }],
+          }),
+        ),
+      );
+    const factor = AutoMovieGeometryMath.createQuadraticFactor(conicBase);
+    const bindFactor = AutoMovieGeometryMath.prepareQuadraticFactor(conicBase);
+    const boundFactor = bindFactor(conicBase);
+    const solveKkt = boundFactor.update(Float64Array.of(1));
+    assert.ok(solveKkt !== undefined);
+    const kktRhs: Float64Array = Float64Array.of(-conicBase.q[0]!, conicBase.b[0]!);
+    const constSol = solveKkt!(kktRhs);
+    assert.ok(constSol !== undefined);
+    assert.equal(solveKkt!(new Float64Array(0)), undefined);
+    assert.throws(() => bindFactor({ ...conicBase, n: 2 }), RangeError);
+
+    const stepState: IAutoMovieQuadraticState = {
+      x: Float64Array.of(0.5),
+      s: Float64Array.of(0.5),
+      z: Float64Array.of(1),
+      tau: 1,
+      kappa: 1,
+    };
+    const reading: IAutoMovieMeasureQuadraticState.IResult =
+      AutoMovieGeometryMath.measureQuadraticState(conicBase, stepState);
+    const stepDir = AutoMovieGeometryMath.solveQuadraticStep(
+      conicBase,
+      stepState,
+      reading,
+      solveKkt!,
+      constSol!,
+      0,
+      0.5,
+      1,
+    );
+    assert.ok(stepDir !== undefined && Number.isFinite(stepDir.x[0]!));
+    assert.equal(
+      AutoMovieGeometryMath.solveQuadraticStep(
+        conicBase,
+        stepState,
+        reading,
+        (): undefined => undefined,
+        constSol!,
+        0,
+        0.5,
+        1,
+      ),
+      undefined,
+    );
+
+    const ws: Float64Array = AutoMovieGeometryMath.createQuadraticMemory(
+      8 * (conicBase.n + 2 * conicBase.m),
+    ).heap.floats;
+    const interior = AutoMovieGeometryMath.solveQuadraticInterior(
+      conicBase,
+      ws,
+      1,
+      factor,
+    );
+    assert.equal(interior.status, 1);
+    assert.ok(Math.abs(interior.primal[0]! - 1) <= 1e-7);
+
+    // createQuadraticConstraintBasis & solveQuadraticWorkingSetStep
+    const basis = AutoMovieGeometryMath.createQuadraticConstraintBasis(
+      [{ indices: [0, 1], weights: [1, 1], lower: 2, upper: 2 }],
+      [2],
+      [true],
+      2,
+    );
+    assert.equal(basis.refusal, null);
+    assert.equal(basis.rank, 1);
+    const badBasis = AutoMovieGeometryMath.createQuadraticConstraintBasis(
+      [{ indices: [0], weights: [0], lower: 1, upper: 1 }],
+      [1],
+      [true],
+      1,
+    );
+    assert.notEqual(badBasis.refusal, null);
+    const nanBasis = AutoMovieGeometryMath.createQuadraticConstraintBasis([], [], [], Number.NaN);
+    assert.equal(nanBasis.refusal, "working-basis-dimension-not-representable");
+
+    const wsStep = AutoMovieGeometryMath.solveQuadraticWorkingSetStep(
+      [2, 2],
+      [-2, -6],
+      [{ indices: [0, 1], weights: [1, 1], lower: 2, upper: 2 }],
+      [2],
+      [true],
+      [1, 1],
+    );
+    assert.equal(wsStep.refusal, null);
+    assert.ok(wsStep.primal !== null);
+    assert.ok(Math.abs(wsStep.primal![0]! - 0) <= 1e-12 && Math.abs(wsStep.primal![1]! - 2) <= 1e-12);
+    const badWsStep = AutoMovieGeometryMath.solveQuadraticWorkingSetStep(
+      [2],
+      [0],
+      [{ indices: [0], weights: [0], lower: 1, upper: 1 }],
+      [1],
+      [true],
+      [0],
+    );
+    assert.notEqual(badWsStep.refusal, null);
+
+    // polishQuadraticProgram & refineQuadraticProgram
+    const polishInput: IAutoMovieSolveQuadraticProgram.IInput = {
+      diagonal: [2],
+      linear: [-4],
+      rows: [{ indices: [0], weights: [1], lower: null, upper: 1 }],
+    };
+    const nativePerturbed: IAutoMovieSolveQuadraticProgram.IResult = {
+      status: 1,
+      iterations: 5,
+      primalResidual: 0,
+      dualResidual: 0.5,
+      objective: -3,
+      dualObjective: -3,
+      primal: [1],
+      dual: [1.5],
+      maximumViolation: 0,
+      stationarityResidual: 0.5,
+    };
+    const polished = AutoMovieGeometryMath.polishQuadraticProgram(
+      polishInput,
+      nativePerturbed,
+      { tolerance: 1e-9, maximumRefinements: 8 },
+      [
+        {
+          indices: [0],
+          weights: [1],
+          lower: null,
+          upper: 1,
+          lowerOwner: -1,
+          upperOwner: 0,
+          originals: [0],
+        },
+      ],
+      (p: readonly number[], d: readonly number[]): number =>
+        Math.max(Math.max(0, p[0]! - 1), Math.abs(2 * p[0]! - 4 + d[0]!), Math.abs((p[0]! - 1) * d[0]!)),
+      (p: readonly number[], d: readonly number[]): number[] => [2 * p[0]! - 4 + d[0]!],
+      (_row: number, val: number, mult: number): number => Math.abs((val - 1) * mult),
+      true,
+    );
+    assert.ok(Math.abs(polished.dual[0]! - 2) <= 1e-12);
+    assert.throws(() =>
+      AutoMovieGeometryMath.polishQuadraticProgram(
+        polishInput,
+        nativePerturbed,
+        { tolerance: 1e-9, maximumRefinements: Number.NaN },
+        [],
+        (): number => 0,
+        (): number[] => [0],
+        (): number => 0,
+        true,
+      ),
+    );
+
+    const refined = AutoMovieGeometryMath.refineQuadraticProgram(
+      polishInput,
+      nativePerturbed,
+      { tolerance: 1e-9, maximumRefinements: 8 },
+    );
+    assert.equal(refined.polishing?.accepted, true);
+    assert.ok(Math.abs(refined.dual[0]! - 2) <= 1e-12);
+    const unrefined = AutoMovieGeometryMath.refineQuadraticProgram(
+      polishInput,
+      { ...nativePerturbed, status: 4 },
+      { tolerance: 1e-9, maximumRefinements: 8 },
+    );
+    assert.equal(unrefined.status, 4);
+    assert.equal(unrefined.polishing, undefined);
+    assert.throws(() =>
+      AutoMovieGeometryMath.refineQuadraticProgram(
+        polishInput,
+        nativePerturbed,
+        { tolerance: Number.NaN, maximumRefinements: 8 },
+      ),
+    );
   });
 });

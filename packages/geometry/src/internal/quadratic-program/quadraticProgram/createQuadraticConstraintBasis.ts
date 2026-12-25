@@ -37,7 +37,8 @@ export function createQuadraticConstraintBasis(
   }
   if (bounds.length !== rows.length || free.length !== rows.length)
     return fail("working-basis-endpoints-incomplete");
-  if (variables < 0) return fail("working-basis-dimension-not-representable");
+  if (!Number.isSafeInteger(variables) || variables < 0)
+    return fail("working-basis-dimension-not-representable");
   try {
     result.particular = new Array<number>(variables).fill(0);
     const columns: number[][] = [],

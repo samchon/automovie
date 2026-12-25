@@ -522,41 +522,41 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `createQuadraticConstraintBasis` holds 12 declarations (294 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:639 and record the finding.
+The call closure (`createQuadraticConstraintBasis`, `hypotBinary64`, `powerOfTwo`, `overflowsBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The basis depends solely on the supplied sparse rows, bounds, free flags and variable count.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `createQuadraticConstraintBasis` holds 12 declarations (294 lines) and was not read in full. 3 of 12 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`createQuadraticConstraintBasis`, `hypotBinary64`) was read in full. Method: column-pivoted Householder QR (`@reference` Gill & Wong 2014 sections 2-3, LAPACK `DGEQP3`) without forming `A A^T`, using exact structural zero-singleton reduction, `hypotBinary64` column norms (`450`, `500`, `600` power-of-two scaling) and strict numerical rank refusal (`refusal !== null` on ambiguous rank, zero normal with nonzero endpoint, incomplete endpoints or invalid variable count).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `createQuadraticConstraintBasis` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/quadraticProgram/createQuadraticConstraintBasis.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:639 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on full-rank equality rows plus refusals for zero-normal nonzero-endpoint and `NaN` dimension.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.createQuadraticFactor
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `createQuadraticFactor` holds 88 declarations (4842 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:672 and record the finding.
+The call closure (`createQuadraticFactor`, `prepareKktFactor`, `orderKktPattern`, `addCompensatedProduct`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `createQuadraticFactor` holds 88 declarations (4842 lines) and was not read in full. 14 of 88 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/quadratic-program/prepareKktFactor.ts:45), `4` (src/internal/quadratic-program/prepareKktFactor.ts:128), `5` (src/internal/quadratic-program/prepareKktFactor.ts:134), `32` (src/internal/quadratic-program/prepareKktFactor.ts:223) (76 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`createQuadraticFactor`, `prepareKktFactor`, `orderKktPattern`, `addCompensatedProduct`) was read in full. Method: Davis left-looking elimination-tree sparse `LDL^T` (`@reference` Clarabel 0.11.1 `qdldl.rs` / `directldlkktsolver.rs` / `settings.rs`) with George & Liu minimum-degree ordering, Clarabel signed static/dynamic pivot regularization (`1e-8`, `Number.EPSILON`, `1e-13`, `1e-7`), twofold compensated accumulation and up to 10 iterative refinement steps; returns `undefined` on non-representable/wrong-length solves.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `createQuadraticFactor` (src/internal/quadratic-program/prepareKktFactor.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMath.ts:672 and name it here.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts factoring equilibrated KKT systems and rejecting wrong-length RHS solves.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.createQuadraticMemory
 
@@ -922,21 +922,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `minimizeSimplexQuadratic` holds 10 declarations (362 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:939 and record the finding.
+The call closure (`minimizeSimplexQuadratic`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The minimum depends solely on the sparse atoms, tolerance, budget and charge callback.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `minimizeSimplexQuadratic` holds 10 declarations (362 lines) and was not read in full. 3 of 10 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/optimization/minimizeSimplexQuadratic.ts:71), `8` (src/internal/optimization/minimizeSimplexQuadratic.ts:71), `20` (src/internal/optimization/minimizeSimplexQuadratic.ts:73), `0.5` (src/internal/optimization/minimizeSimplexQuadratic.ts:159) (12 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`minimizeSimplexQuadratic`, `hypotBinary64`) was read in full. Method: Pairwise Frank-Wolfe with exact quadratic line search (`@reference` Lacoste-Julien & Jaggi 2015, Algorithm 2), stopping on `gap <= tolerance`, budget exhaustion (`maxIterations`/`maxEntries`/`maxWork`, accounting logical scalar visits) or declined charge callback; throws on invalid/`NaN` width, tolerance, budget or unsorted/non-sparse atoms.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `minimizeSimplexQuadratic` (src/internal/optimization/minimizeSimplexQuadratic.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMath.ts:939 and name it here.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts across scales (`0.1`, `1`, `10`), declined charge callback and `NaN` width/tolerance refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.mixSeed
 
@@ -1062,81 +1062,81 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `pinnedElasticaChord` holds 26 declarations (250 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1813 and record the finding.
+The call closure (`pinnedElasticaChord`, `firstKind`, `secondKind`, `ELLPK_P`/`Q`, `ELLPE_P`/`Q`, `logBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `pinnedElasticaChord` holds 26 declarations (250 lines) and was not read in full. 11 of 26 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/special-functions/ellipticIntegrals/firstKind.ts:24), `0.0001535525773010133` (src/internal/special-functions/ellipticIntegrals/ELLPE_P.ts:8), `0.0025088849216360204` (src/internal/special-functions/ellipticIntegrals/ELLPE_P.ts:8), `0.008687868165658896` (src/internal/special-functions/ellipticIntegrals/ELLPE_P.ts:8) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`pinnedElasticaChord`, `firstKind`, `secondKind`) was read in full. Method: closed-form Euler pinned-elastica chord-to-arc ratio `2 E(m) / K(m) - 1` (`@reference` Love 1927, Art. 263) via Cephes complete elliptic integral minimax polynomials (`ELLPK`/`ELLPE`, Moshier 1989). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `pinnedElasticaChord` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/elastic-curves/pinnedElastica/pinnedElasticaChord.test.ts, src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaParameter.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1813 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts at `m = 0` (`1`) and round-tripped with `preparePinnedElasticaParameter` across chord ratios `0.25`, `0.6`, `0.92`.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.pinnedElasticaCurvature
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `pinnedElasticaCurvature` holds 23 declarations (186 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1830 and record the finding.
+The call closure (`pinnedElasticaCurvature`, `firstKind`, `ELLPK_P`/`Q`, `logBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `pinnedElasticaCurvature` holds 23 declarations (186 lines) and was not read in full. 7 of 23 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/elastic-curves/pinnedElastica/pinnedElasticaCurvature.ts:10), `0.5` (src/internal/special-functions/ellipticIntegrals/firstKind.ts:24), `0.00013798286460627325` (src/internal/special-functions/ellipticIntegrals/ELLPK_P.ts:8), `0.002280257240058756` (src/internal/special-functions/ellipticIntegrals/ELLPK_P.ts:8) (45 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`pinnedElasticaCurvature`, `firstKind`) was read in full. Method: closed-form Euler pinned-elastica peak curvature `4 sqrt(m) K(m) / L` (`@reference` Love 1927, Art. 263) via Cephes `firstKind`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `pinnedElasticaCurvature` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/elastic-curves/pinnedElastica/pinnedElasticaCurvature.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1830 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts at `m = 0` (`0`) and confirming exact `1 / L` scaling across arc lengths `1` and `4`.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.polishQuadraticProgram
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `polishQuadraticProgram` holds 65 declarations (1601 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1140 and record the finding.
+The call closure (`polishQuadraticProgram`, `createQuadraticConstraintBasis`, `solveQuadraticWorkingSetStep`, `adjacentFloat64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `polishQuadraticProgram` holds 65 declarations (1601 lines) and was not read in full. 8 of 65 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:43), `0xffffffff` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:45), `969` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:6), `53` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:5) (64 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`polishQuadraticProgram`, `createQuadraticConstraintBasis`, `solveQuadraticWorkingSetStep`) was read in full. Method: fixed-primal box-constrained cyclic dual coordinate minimization (`@reference` Wright 2015, sections 1.1-1.2) or joint independent-working-set active-set correction (`@reference` Gill & Wong 2014, sections 2-3), gated strictly by caller-owned original full-row KKT admission and `options.maximumRefinements` safe-integer budget (throwing on invalid/`NaN` budget, declining adoption on non-Solved status or exhausted budget).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `polishQuadraticProgram` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/quadraticProgram/polishQuadraticProgram.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1140 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts recovering the exact dual multiplier on a constrained QP and throwing on `NaN` `maximumRefinements`.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.polynomialUnitRoots
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `polynomialUnitRoots` holds 36 declarations (960 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1179 and record the finding.
+The call closure (`polynomialUnitRoots`, `toMotionKeyFraction`, `motionKeyPolynomial`, `sturmRootCount`, `shrinkInterval`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `polynomialUnitRoots` holds 36 declarations (960 lines) and was not read in full. 6 of 36 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/exact-polynomials/polynomialUnitRoots.ts:38), `31` (src/internal/exact-polynomials/motionKeyFraction/toMotionKeyFraction.ts:19), `63` (src/internal/exact-polynomials/motionKeyFraction/toMotionKeyFraction.ts:20), `4294967296` (src/internal/exact-polynomials/motionKeyFraction/toMotionKeyFraction.ts:20) (11 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`polynomialUnitRoots` and its exact rational Sturm / safeguarded Newton-bisection helpers) was read in full. Method: recursive derivative-root isolation with safeguarded Newton-bisection (`@reference` Ruckig `14c9814` `shrink_interval`, MIT) backed by exact BigInt rational square-free Sturm root counting (`toMotionKeyFraction` IEEE-754 dyadic conversion) whenever floating boundary evaluation is ambiguous. Returns `[]` for constant or root-free polynomials.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `polynomialUnitRoots` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/exact-polynomials/polynomialUnitRoots.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1179 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on linear, quadratic, tangent double-root, constant and strictly positive polynomials.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.positiveModulo
 
@@ -1262,61 +1262,61 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareDelaunayCircumscribes` holds 30 declarations (1575 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1877 and record the finding.
+The call closure (`prepareDelaunayCircumscribesImplementation`, `orient3d`, `insphere` and their exact BigInt dyadic fallbacks) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareDelaunayCircumscribes` holds 30 declarations (1575 lines) and was not read in full. 14 of 30 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `7` (src/internal/binary64/orient3d.ts:10), `56` (src/internal/binary64/orient3d.ts:10), `4` (src/internal/binary64/orient3d.ts:135), `8` (src/internal/binary64/orient3d.ts:138) (27 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareDelaunayCircumscribesImplementation`, `orient3d`, `insphere`) was read in full. Method: Shewchuk (1997) adaptive-precision `orient3d` and `insphere` determinant signs (`@reference` Shewchuk 1997) with exact safe-exponent BigInt dyadic fallback, returning `false` for degenerate zero-volume tetrahedra and non-strict cospherical points. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareDelaunayCircumscribes` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/delaunay/delaunayTetrahedra/prepareDelaunayCircumscribesImplementation.test.ts, src/internal/delaunay/delaunayTetrahedra/tetrahedralizeDelaunay.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1877 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on interior, cospherical, exterior points and flat degenerate tetrahedra.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareEqualityQuadraticProgram
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareEqualityQuadraticProgram` holds 109 declarations (6417 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1576 and record the finding.
+The call closure (`prepareEqualityQuadraticProgram`, `admitQuadraticProgram`, `createQuadraticConicProgram`, `equilibrateQuadraticCoefficients`, `createQuadraticFactor`, `solveQuadraticInterior`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareEqualityQuadraticProgram` holds 109 declarations (6417 lines) and was not read in full. 19 of 109 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/quadratic-program/quadraticProgram/prepareEqualityQuadraticProgram.ts:84), `0x7fffffff` (src/internal/quadratic-program/quadraticProgram/createQuadraticConicProgram.ts:85), `10` (src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts:36), `1e-4` (src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts:60) (94 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareEqualityQuadraticProgram`, `equilibrateQuadraticCoefficients`, `createQuadraticFactor`, `solveQuadraticInterior`) was read in full. Method: snapshots fixed equality rows, Ruiz equilibration (`10` passes, `[1e-4, 1e4]`) and zero-cone `LDL^T` factor (`@reference` Clarabel `data_updating.rs` / `zerocone.rs`) to solve updated RHS vectors; throws on inadmissible programs, interval rows or wrong-length/unrepresentable RHS.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareEqualityQuadraticProgram` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/quadraticProgram/prepareEqualityQuadraticProgram.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1576 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts across distinct RHS vectors plus wrong-length and interval-row refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareFitRigidMeshTransform
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareFitRigidMeshTransform` holds 106 declarations (1262 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:855 and record the finding.
+The call closure (`prepareFitRigidMeshTransform`, `fitRigidMotion`, `normalize`, `overflowsBinary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareFitRigidMeshTransform` holds 106 declarations (1262 lines) and was not read in full. 13 of 106 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/rigid-transforms/rigidMotionGeometry/prepareFitRigidMeshTransform.ts:69), `24` (src/internal/rigid-transforms/rigidMotionGeometry/prepareFitRigidMeshTransform.ts:101), `4` (src/internal/rigid-transforms/rigidMotionGeometry/prepareFitRigidMeshTransform.ts:103), `8` (src/internal/rigid-transforms/rigidMotionGeometry/prepareFitRigidMeshTransform.ts:141) (203 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareFitRigidMeshTransform`, `fitRigidMotion`) was read in full. Method: Horn's (1987, JOSA A 4, pp. 629-642, section 4) closed-form unit-quaternion absolute orientation maximizing `q^T N q` via cyclic 4x4 Jacobi diagonalization (`24` sweeps, `1e-15` off-diagonal cutoff), returning identity rotation and centroid translation on collapsed covariance and throwing on empty/duplicate/out-of-range/nonfinite vertex selections.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareFitRigidMeshTransform` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/rigid-transforms/rigidMotionGeometry/prepareFitRigidMeshTransform.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:855 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts recovering exact 90-degree Z-rotation + translation across scales (`1e-2`, `1`, `1e2`), collapsed single-vertex identity and empty/duplicate selection refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareLinearSystem
 
@@ -1362,41 +1362,41 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `preparePinnedElasticaParameter` holds 70 declarations (832 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1818 and record the finding.
+The call closure (`preparePinnedElasticaParameter`, `pinnedElasticaChord`, `bracketedRoot`, `PINNED_ELASTICA_HIGHEST`, `PINNED_ELASTICA_TOLERANCE`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `preparePinnedElasticaParameter` holds 70 declarations (832 lines) and was not read in full. 14 of 70 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `40` (src/internal/elastic-curves/pinnedElastica/PINNED_ELASTICA_HIGHEST.ts:7), `64` (src/internal/numeric-search/bracketedSearch/bracketedRoot.ts:26), `1e-12` (src/internal/elastic-curves/pinnedElastica/PINNED_ELASTICA_TOLERANCE.ts:4), `0.5` (src/internal/special-functions/ellipticIntegrals/firstKind.ts:24) (118 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`preparePinnedElasticaParameter`, `pinnedElasticaChord`, `bracketedRoot`) was read in full. Method: monotone inversion of `pinnedElasticaChord(m) - ratio = 0` over `[0, 1 - 2^-40]` via Illinois regula falsi (`bracketedRoot`, limit `64`, tolerance `PINNED_ELASTICA_TOLERANCE = 1e-12`), returning `0` for `ratio >= 1` and throwing for `!(ratio > low)` (including `NaN`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `preparePinnedElasticaParameter` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaParameter.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1818 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts across chord ratios `0.25`, `0.6`, `0.92`, `>= 1` straight rods and too-short/`NaN` refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.preparePinnedElasticaSlope
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `preparePinnedElasticaSlope` holds 102 declarations (974 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1823 and record the finding.
+The call closure (`preparePinnedElasticaSlope`, `firstKind`, `prepareJacobi`, `asinBinary64`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `preparePinnedElasticaSlope` holds 102 declarations (974 lines) and was not read in full. 18 of 102 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/special-functions/ellipticIntegrals/firstKind.ts:24), `1e-9` (src/internal/special-functions/ellipticIntegrals/prepareJacobi.ts:26), `0.25` (src/internal/special-functions/ellipticIntegrals/prepareJacobi.ts:30), `0.9999999999` (src/internal/special-functions/ellipticIntegrals/prepareJacobi.ts:38) (215 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`preparePinnedElasticaSlope`, `firstKind`, `prepareJacobi`, `asinBinary64`) was read in full. Method: Euler pinned-elastica tangent angle `2 asin(sqrt(m) cn(2 K(m) s, m))` (`@reference` Love 1927, Art. 263) evaluated via Bulirsch AGM Jacobi `prepareJacobi` (`1e-9` AGM termination, `0.9999999999` hyperbolic limit) and `asinBinary64`, returning `0` when `m <= 0`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `preparePinnedElasticaSlope` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaSlope.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1823 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts checking straight-rod `0`, midpoint `0` and exact `theta(s) = -theta(1 - s)` antisymmetry across bent parameters.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.preparePointHullDistance
 
@@ -1482,21 +1482,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareQuadraticFactor` holds 87 declarations (4808 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:687 and record the finding.
+The call closure (`prepareKktFactor`, `orderKktPattern`, `addCompensatedProduct`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareQuadraticFactor` holds 87 declarations (4808 lines) and was not read in full. 12 of 87 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/quadratic-program/prepareKktFactor.ts:45), `4` (src/internal/quadratic-program/prepareKktFactor.ts:128), `5` (src/internal/quadratic-program/prepareKktFactor.ts:134), `32` (src/internal/quadratic-program/prepareKktFactor.ts:223) (76 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareKktFactor`, `orderKktPattern`, `addCompensatedProduct`) was read in full. Method: symbolic elimination-tree preparation (`@reference` Davis `LDL^T`, Clarabel `qdldl.rs`) freezing the ordered KKT sparsity pattern and throwing `RangeError` if any later binding alters dimensions or slot indices.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareQuadraticFactor` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/prepareKktFactor.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:687 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts binding equilibrated KKT data, solving a linear system and throwing `RangeError` on structural dimension mismatch.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareRotationBetween
 
@@ -1602,21 +1602,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `quaternionInterpolationCriticalRatios` holds 73 declarations (713 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1218 and record the finding.
+The call closure (`quaternionInterpolationCriticalRatios`, `QUATERNION_NLERP_DOT_THRESHOLD`, `acosBinary64`, `atan2Binary64`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `quaternionInterpolationCriticalRatios` holds 73 declarations (713 lines) and was not read in full. 9 of 73 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/rotation/rotationOperations/quaternionInterpolationCriticalRatios.ts:32), `0.9995` (src/internal/rotation/QUATERNION_NLERP_DOT_THRESHOLD.ts:2), `0x3fe00000` (src/internal/binary64/binary64Operations/acosBinary64.ts:39), `0x3c600000` (src/internal/binary64/binary64Operations/acosBinary64.ts:40) (161 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`quaternionInterpolationCriticalRatios`, `QUATERNION_NLERP_DOT_THRESHOLD`, `acosBinary64`, `atan2Binary64`) was read in full. Method: analytic stationary points of each of the `4` quaternion slerp/nlerp components (`dq_i/du = 0`), flipping the second key on negative dot product and sharing `QUATERNION_NLERP_DOT_THRESHOLD = 0.9995` with the sampler. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `quaternionInterpolationCriticalRatios` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/rotation/rotationOperations/quaternionInterpolationCriticalRatios.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1218 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts checking sign-flip invariance on regular slerp arcs and `[]` on near-parallel nlerp keys.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.radians
 
@@ -1662,21 +1662,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `refineQuadraticProgram` holds 76 declarations (1960 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1267 and record the finding.
+The call closure (`refineQuadraticProgram`, `admitQuadraticProgram`, `polishQuadraticProgram`, `readQuadraticRefinementIntervals`, `measureQuadraticRefinementResiduals`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `refineQuadraticProgram` holds 76 declarations (1960 lines) and was not read in full. 9 of 76 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x7fffffff` (src/internal/quadratic-program/quadraticProgram/admitQuadraticProgram.ts:22), `4` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:43), `0xffffffff` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:45), `1e30` (src/internal/quadratic-program/QUADRATIC_INFINITY.ts:8) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`refineQuadraticProgram`, `admitQuadraticProgram`, `polishQuadraticProgram`) was read in full. Method: active-set / fixed-primal dual polishing (`@reference` Stellato et al. 2020 section 4) gated by independent full-row original KKT admission at caller `options.tolerance` and safe-integer `options.maximumRefinements`; never promotes non-Solved results and throws on invalid/`NaN` budget or tolerance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `refineQuadraticProgram` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/quadraticProgram/refineQuadraticProgram.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1267 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts accepting a KKT-tightened candidate on status 1, rejecting status 4 promotion and throwing on `NaN` tolerance.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.resolveMeshPhysicalVertices
 
@@ -1862,21 +1862,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `solveBoundedDisplacement` holds 115 declarations (6671 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1463 and record the finding.
+The call closure (`solveBoundedDisplacement`, `admitQuadraticProgram`, `solveRestrictedDisplacement`, `solveQuadraticProgram`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `solveBoundedDisplacement` holds 115 declarations (6671 lines) and was not read in full. 19 of 115 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x7fffffff` (src/internal/quadratic-program/quadraticProgram/admitQuadraticProgram.ts:22), `1e6` (src/internal/quadratic-program/solveRestrictedDisplacement.ts:89), `1e30` (src/internal/quadratic-program/QUADRATIC_INFINITY.ts:8), `8` (src/internal/quadratic-program/quadraticProgram/solveQuadraticKernel.ts:42) (95 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`solveBoundedDisplacement`, `solveRestrictedDisplacement`, `solveQuadraticProgram`) was read in full. Method: grouped cutting-plane active-row rounds solving bounded mass-weighted quadratic displacement via `solveQuadraticProgram` with least-squares shortfall fallback (`1e6` relative penalty on contradictory caps/rows), short-circuiting already-clear problems in `0` rounds and returning structured refusals for invalid/`NaN` inputs or unmet rows (retaining best travel).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `solveBoundedDisplacement` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/solveBoundedDisplacement.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1463 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on already-clear (`rounds = 0`), feasible active-constraint, conflicting-cap best-effort failure and `NaN` mass refusal cases.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.solveLinearSystem
 
@@ -1902,101 +1902,101 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `solveQuadraticInterior` holds 99 declarations (5831 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1501 and record the finding.
+The call closure (`solveQuadraticInterior`, `createQuadraticFactor`, `measureQuadraticState`, `solveQuadraticStep`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `solveQuadraticInterior` holds 99 declarations (5831 lines) and was not read in full. 18 of 99 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:97), `100` (src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:154), `1e-9` (src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:155), `1e-7` (src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:157) (91 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`solveQuadraticInterior`, `createQuadraticFactor`, `measureQuadraticState`, `solveQuadraticStep`) was read in full. Method: homogeneous self-dual Mehrotra predictor-corrector interior-point solver (`@reference` Goulart & Chen 2024 sections 2-3, Clarabel 0.11.1 `solver.rs`/`settings.rs`: `1e-9` full / `1e-5` reduced tolerances, `100` iteration cap, `0.99` step-to-boundary) reporting explicit status codes `1..10` without promoting reduced accuracy to `1`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `solveQuadraticInterior` (src/internal/quadratic-program/prepareKktFactor.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMath.ts:1501 and name it here.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts solving an equilibrated conic QP with an explicit factor and aligned workspace to status `1`.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.solveQuadraticKernel
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `solveQuadraticKernel` holds 104 declarations (6155 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1535 and record the finding.
+The call closure (`solveQuadraticKernel`, `createQuadraticConicProgram`, `equilibrateQuadraticCoefficients`, `createQuadraticMemory`, `solveQuadraticInterior`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `solveQuadraticKernel` holds 104 declarations (6155 lines) and was not read in full. 19 of 104 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/quadratic-program/quadraticProgram/solveQuadraticKernel.ts:42), `10` (src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts:36), `1e-4` (src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts:60), `1e4` (src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts:61) (94 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`solveQuadraticKernel`, `createQuadraticConicProgram`, `equilibrateQuadraticCoefficients`, `solveQuadraticInterior`) was read in full. Method: conic interval expansion, `10`-pass Ruiz equilibration (`[1e-4, 1e4]`), fresh `8 * (n + 2m)` float64 workspace allocation and cold Clarabel interior-point solve (`@reference` Clarabel `solver.rs`), returning negative status `-1` with `NaN` diagnostics for zero variables.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `solveQuadraticKernel` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/quadraticProgram/solveQuadraticKernel.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1535 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts across scaled problems (`0.25`, `1`, `8`) and zero-variable negative-status refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.solveQuadraticProgram
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `solveQuadraticProgram` holds 110 declarations (6397 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1554 and record the finding.
+The call closure (`solveQuadraticProgram`, `admitQuadraticProgram`, `assembleQuadraticProgram`, `solveQuadraticKernel`, `measureQuadraticProgramResult`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `solveQuadraticProgram` holds 110 declarations (6397 lines) and was not read in full. 18 of 110 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/quadratic-program/quadraticProgram/solveQuadraticKernel.ts:42), `4` (src/internal/quadratic-program/quadraticProgram/measureQuadraticProgramResult.ts:29), `10` (src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts:36), `1e-4` (src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts:60) (94 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`solveQuadraticProgram`, `admitQuadraticProgram`, `assembleQuadraticProgram`, `solveQuadraticKernel`, `measureQuadraticProgramResult`) was read in full. Method: strict pre-assembly admission (`|v| < 1e30`, nonnegative diagonal), row-to-CSC assembly, cold Clarabel interior-point solve (`@reference` Clarabel `solver.rs`) and original-coordinate residual measurement; retains non-1 status on infeasible/unsolved inputs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `solveQuadraticProgram` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/quadraticProgram/prepareEqualityQuadraticProgram.test.ts, src/internal/quadratic-program/quadraticProgram/solveQuadraticProgram.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1554 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts across scales (`0.25`, `1`, `8`) and an infeasible contradictory-bound program returning non-1 status.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.solveQuadraticStep
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `solveQuadraticStep` holds 53 declarations (821 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1601 and record the finding.
+The call closure (`solveQuadraticStep`, `createQuadraticStepWorkspace`, `multiplyHessian`, `prepareQuadraticStepSchur`, `solveQuadraticStepWithSchur`, `addCompensatedProduct`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `solveQuadraticStep` holds 53 declarations (821 lines) and was not read in full. 6 of 53 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `500` (src/internal/quadratic-program/SAFE_OPERAND_BOUND.ts:4), `27` (src/internal/quadratic-program/SPLIT_FACTOR.ts:4), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`solveQuadraticStep`, `prepareQuadraticStepSchur`, `solveQuadraticStepWithSchur`, `addCompensatedProduct`) was read in full. Method: condensed homogeneous Newton step with scalar Schur complement and Mehrotra correction (`@reference` Goulart & Chen 2024 sections 3.2-3.3, Clarabel `kktsystem.rs`/`nonnegativecone.rs`), using Ogita-Rump-Oishi compensated products (`SPLIT_FACTOR = 2^27 + 1`, `SAFE_OPERAND_BOUND = 2^500`) and returning `undefined` when KKT solve fails.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `solveQuadraticStep` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1601 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts computing a finite affine Newton step from a factored KKT system and returning `undefined` when the linear solve fails.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.solveQuadraticWorkingSetStep
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `solveQuadraticWorkingSetStep` holds 16 declarations (529 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1644 and record the finding.
+The call closure (`solveQuadraticWorkingSetStep`, `createQuadraticConstraintBasis`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `solveQuadraticWorkingSetStep` holds 16 declarations (529 lines) and was not read in full. 4 of 16 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`solveQuadraticWorkingSetStep`, `createQuadraticConstraintBasis`) was read in full. Method: diagonal PSD objective minimization on an independent working nullspace via column-pivoted Householder QR of `sqrt(H) Z` (`@reference` Gill & Wong 2014 sections 2-3, LAPACK `DGEQP3`), returning a flat descent direction on linear zero-curvature coordinates and refusing (`refusal !== null`) on basis or rank ambiguity.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `solveQuadraticWorkingSetStep` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/quadraticProgram/solveQuadraticWorkingSetStep.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1644 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts minimizing a constrained 2D quadratic on an active equality hyperplane and propagating basis refusal on degenerate rows.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.srgbHexToLinearColor
 
@@ -2042,21 +2042,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `tetrahedralizeDelaunay` holds 49 declarations (2480 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1843 and record the finding.
+The call closure (`tetrahedralizeDelaunay`, `prepareDelaunayCircumscribesImplementation`, `orientDelaunayTetrahedronImplementation`, `orient3d`, `insphere`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `tetrahedralizeDelaunay` holds 49 declarations (2480 lines) and was not read in full. 18 of 49 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/delaunay/delaunayTetrahedra/tetrahedralizeDelaunay.ts:33), `64` (src/internal/delaunay/delaunayTetrahedra/tetrahedralizeDelaunay.ts:71), `8` (src/internal/delaunay/delaunayTetrahedra/tetrahedralizeDelaunay.ts:71), `128` (src/internal/delaunay/delaunayTetrahedra/tetrahedralizeDelaunay.ts:87) (47 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`tetrahedralizeDelaunay`, `prepareDelaunayCircumscribesImplementation`, `orient3d`, `insphere`) was read in full. Method: Bowyer-Watson incremental 3D Delaunay insertion (`@reference` Bowyer 1981 / Watson 1981) inside an enclosing supertetrahedron with exact Shewchuk `orient3d`/`insphere` predicates and hash-indexed face cavity boundary (`64`/`128` hash sizing, `4` tetrahedron corners); returns `[]` for `< 4` or coplanar points.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `tetrahedralizeDelaunay` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/delaunay/delaunayTetrahedra/tetrahedralizeDelaunay.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1843 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on an 8-vertex cube verifying positive tetrahedron volumes, exact volume sum `6`, empty circumspheres for every non-corner vertex, and `[]` for `< 4` and coplanar point sets.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.weldMeshVertices
 

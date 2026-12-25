@@ -15,7 +15,7 @@ export function preparePinnedElasticaParameter(): (ratio: number) => number {
   const low: number = pinnedElasticaChord(PINNED_ELASTICA_HIGHEST);
   return (ratio: number): number => {
     if (ratio >= 1) return 0;
-    if (ratio <= low)
+    if (!(ratio > low))
       throw new Error(
         `an elastica's chord shortens to ${low} of its arc at most, not ${ratio}`,
       );

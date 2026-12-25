@@ -44,7 +44,9 @@ export function refineQuadraticProgram(
   admitQuadraticProgram(input);
   const count: number = input.diagonal.length;
   if (
+    !Number.isFinite(options.tolerance) ||
     options.tolerance <= 0 ||
+    !Number.isSafeInteger(options.maximumRefinements) ||
     options.maximumRefinements < 0 ||
     initial.primal.length !== count ||
     initial.dual.length !== input.rows.length
