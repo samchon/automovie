@@ -151,6 +151,8 @@ export function downsampleDeepTarget(
   try {
     restoreRenderModeState(operations);
   } catch (error) {
+    // The queued transfer still settles into `out`; callers must not pool `out`
+    // after a synchronous throw from here.
     void reading!.catch((): undefined => undefined);
     throw error;
   }

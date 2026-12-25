@@ -60,9 +60,11 @@ export async function readDrawResultParts(
         downsampler,
         outWidth * outHeight * 4,
       );
-      let downsampled: Promise<Uint16Array> | undefined;
-      try {
-        downsampled = downsampleDeepTarget(
+      // Do not return `halves` to the pool if `downsampleDeepTarget` throws:
+      // state restoration can fail after `readDrawTargetPixels` already queued
+      // an in-flight PBO transfer into `halves`, so retiring it prevents aliasing.
+      const downsampled: Promise<Uint16Array> | undefined =
+        downsampleDeepTarget(
           downsampler,
           props.renderer,
           downsampler.deepTarget,
@@ -72,10 +74,6 @@ export async function readDrawResultParts(
           premultiplied,
           halves,
         );
-      } catch (error) {
-        releaseDeepReadBuffer(downsampler, halves);
-        throw error;
-      }
       if (downsampled !== undefined) {
         reading = downsampled
           .then((read: Uint16Array): Uint8Array =>

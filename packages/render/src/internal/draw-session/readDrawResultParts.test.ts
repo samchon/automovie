@@ -301,6 +301,39 @@ describe("readDrawResultParts", (): void => {
       assert.equal(seenBuffers.length, 2);
       assert.equal(seenBuffers[1], seenBuffers[0]);
       assert.equal(downsampler.deepReadBuffers?.length, 1);
+
+      // If state restoration throws after readDrawTargetPixels already queued
+      // an async PBO copy, the in-flight buffer must be retired (never pooled
+      // while getBufferSubData still holds a reference to it).
+      const inFlightBuffer: Uint16Array = downsampler.deepReadBuffers![0]!;
+      let fenceReady: boolean = false;
+      const origWait: IDrawPixelPackContext["clientWaitSync"] = pack.clientWaitSync;
+      pack.clientWaitSync = (): number => (fenceReady ? 0x911c : 0x911b);
+      let failRestore: boolean = false;
+      const origSetTarget: THREE.WebGLRenderer["setRenderTarget"] =
+        renderer.setRenderTarget;
+      renderer.setRenderTarget = (target: THREE.WebGLRenderTarget | null): void => {
+        if (failRestore && target === downsampler.deepTarget)
+          throw new Error("restore framebuffer failed");
+        origSetTarget(target);
+      };
+      failRestore = true;
+      await assert.rejects(
+        async (): Promise<IReadDrawResultParts> => readDrawResultParts(baseProps),
+        /restore framebuffer failed/u,
+      );
+      failRestore = false;
+      // The in-flight buffer must NOT be back in the pool while the PBO transfer is pending.
+      assert.equal(downsampler.deepReadBuffers?.length, 0);
+
+      // A subsequent frame allocates a distinct buffer instead of aliasing `inFlightBuffer`.
+      fenceReady = true;
+      const recovered: IReadDrawResultParts = await readDrawResultParts(baseProps);
+      assert.deepEqual(recovered.rawPixels, pqExpected);
+      assert.equal(downsampler.deepReadBuffers?.length, 1);
+      assert.notEqual(downsampler.deepReadBuffers![0], inFlightBuffer);
+      pack.clientWaitSync = origWait;
+      renderer.setRenderTarget = origSetTarget;
     } finally {
       disposeDrawDownsampler(downsampler);
     }
