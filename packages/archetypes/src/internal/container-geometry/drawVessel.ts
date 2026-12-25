@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { figureOptions } from "../authored-measures/figureOptions";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BANDS } from "./VESSEL_BANDS";
@@ -36,11 +37,7 @@ export function drawVessel(
           choices: {
             model: {
               value: params.model,
-              options: Object.fromEntries(
-                Object.entries(VESSEL_MODELS[of] ?? {}).map(
-                  ([model, figures]) => [model, { figures }],
-                ),
-              ),
+              options: figureOptions<Dimension>(VESSEL_MODELS[of]),
             },
           },
           fixes: ["diameter", "height", "mass"],

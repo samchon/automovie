@@ -4,19 +4,7 @@ import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieA
 /**
  * Paired heights and masses from DWG20459 and DWG20443.
  */
-export const BARREL_DRUMS: Readonly<
-  Partial<
-    Record<
-      AutoMovieArchetypeBarrel.Kind,
-      Readonly<
-        Record<
-          AutoMovieArchetypeBarrel.Drum,
-          Readonly<Partial<Record<AutoMovieArchetypeBarrel.Dimension, number>>>
-        >
-      >
-    >
-  >
-> = {
+export const BARREL_DRUMS = {
   steelDrum: {
     DWG20459: {
       height: 34.75 * AutoMovieArchetypeUnits.INCH,
@@ -27,4 +15,13 @@ export const BARREL_DRUMS: Readonly<
       mass: 43 * AutoMovieArchetypeUnits.POUND,
     },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeBarrel.Kind,
+      Readonly<
+        Record<string, Readonly<Partial<Record<AutoMovieArchetypeBarrel.Dimension, number>>>>
+      >
+    >
+  >
+>;

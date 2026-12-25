@@ -131,7 +131,7 @@ export namespace AutoMovieArchetypeStairs {
    * Width class `under50` for fewer than 50 occupants or `over50` for 50 or
    * more.
    */
-  export type Occupancy = "under50" | "over50";
+  export type Occupancy = keyof typeof STAIRS_OCCUPANCIES;
 
   /**
    * Flight widths in metres by occupancy class.

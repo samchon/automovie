@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeWeaponRack {
    * The read six-slot floor sword stands: `medievalExtreme`, Medieval
    * Extreme's, and `gladney`, Gladney's.
    */
-  export type Model = "medievalExtreme" | "gladney";
+  export type Model = keyof typeof WEAPON_RACK_MODELS;
 
   /**
    * The stands whole: Medieval Extreme's 66 x 23 cm base
@@ -144,9 +144,6 @@ export namespace AutoMovieArchetypeWeaponRack {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      medievalExtreme: true,
-      gladney: true,
-    }),
+    model: kindsOf<Model>(WEAPON_RACK_MODELS),
   } as const;
 }

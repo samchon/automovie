@@ -7,6 +7,7 @@ import type {
 
 import { GROOMING_BRUSH_BANDS } from "../../../internal/animal-care-props/GROOMING_BRUSH_BANDS";
 import { GROOMING_BRUSH_COLORS } from "../../../internal/animal-care-props/GROOMING_BRUSH_COLORS";
+import { GROOMING_BRUSH_MODELS } from "../../../internal/animal-care-props/GROOMING_BRUSH_MODELS";
 import { GROOMING_BRUSH_UNITS } from "../../../internal/animal-care-props/GROOMING_BRUSH_UNITS";
 import { createGroomingBrushArchetype } from "../../../internal/animal-care-props/createGroomingBrushArchetype";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -47,7 +48,7 @@ export namespace AutoMovieArchetypeGroomingBrush {
   export type Dimension = "length" | "width" | "bristle";
 
   /** The two makers' brushes read, or the author's own. */
-  export type Model = "covalliero" | "eziGroom" | "specimen";
+  export type Model = keyof typeof GROOMING_BRUSH_MODELS | "specimen";
 
   /**
    * The parameters: which brush it is, any dimension the author states, and the
@@ -91,9 +92,6 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Exclude<Model, "specimen">>({
-      covalliero: true,
-      eziGroom: true,
-    }),
+    model: kindsOf<Exclude<Model, "specimen">>(GROOMING_BRUSH_MODELS),
   } as const;
 }

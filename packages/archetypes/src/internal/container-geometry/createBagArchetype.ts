@@ -220,9 +220,11 @@ function drawBag(
     zipPullLength: zip?.pullLength,
   };
   const looped: boolean = fixed.handleLength === undefined;
-  const models = kind === undefined ? undefined : BAG_MODELS[kind];
+  const allModels: typeof AutoMovieArchetypeBag.MODELS = BAG_MODELS;
+  const allPulls: typeof AutoMovieArchetypeBag.PULLS = BAG_PULLS;
+  const models = kind === undefined ? undefined : allModels[kind];
   const pulls =
-    kind === undefined || !form.telescope ? undefined : BAG_PULLS[kind];
+    kind === undefined || !form.telescope ? undefined : allPulls[kind];
   const published = kind === undefined ? {} : BAG_BANDS[kind];
   const cited: boolean =
     models !== undefined || Object.keys(published).length > 0;

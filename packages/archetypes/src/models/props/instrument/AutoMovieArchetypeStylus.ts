@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeStylus {
    * - `surfacePen`: Microsoft's Surface Pen.
    * - `proPen2`: Wacom's Pro Pen 2.
    */
-  export type Model = "surfacePen" | "proPen2";
+  export type Model = keyof typeof STYLUS_MODELS;
 
   /**
    * Measurements one pen's maker publishes: the whole length and the barrel
@@ -147,9 +147,6 @@ export namespace AutoMovieArchetypeStylus {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      surfacePen: true,
-      proPen2: true,
-    }),
+    model: kindsOf<Model>(STYLUS_MODELS),
   } as const;
 }

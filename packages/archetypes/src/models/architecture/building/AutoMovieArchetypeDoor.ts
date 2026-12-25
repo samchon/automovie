@@ -17,6 +17,7 @@ import type { CreateDoorMeasuresHardware } from "../../../internal/building-open
 import type { CreateDoorMeasuresKind } from "../../../internal/building-openings/CreateDoorMeasuresKind";
 import { DOOR_BANDS } from "../../../internal/building-openings/DOOR_BANDS";
 import { DOOR_BUILD } from "../../../internal/building-openings/DOOR_BUILD";
+import type { DOOR_SIZES } from "../../../internal/building-openings/DOOR_SIZES";
 import { DOOR_UNITS } from "../../../internal/building-openings/DOOR_UNITS";
 import type { DoorDrawDimension } from "../../../internal/building-openings/DoorDrawDimension";
 import type { ICreateDoorMeasuresPlate } from "../../../internal/building-openings/ICreateDoorMeasuresPlate";
@@ -167,28 +168,19 @@ export namespace AutoMovieArchetypeDoor {
   > = DOOR_UNITS;
 
   /** The leaf's nominal widths, ANSI/SDI A250.8's. */
-  export type Width = "2ft10in" | "3ft0in";
+  export type Width = keyof typeof DOOR_SIZES.width;
 
   /** The leaf's nominal heights, ANSI/SDI A250.8's. */
-  export type Height = "6ft8in" | "7ft0in";
+  export type Height = keyof typeof DOOR_SIZES.height;
 
   /** The leaf's thicknesses, ANSI/SDI A250.8's. */
-  export type Thickness = "1-3/8in" | "1-3/4in";
+  export type Thickness = keyof typeof DOOR_SIZES.thickness;
 
   /** A cylindrical lock's backsets, the Schlage ND's. */
-  export type Backset = "2-3/8in" | "2-3/4in";
+  export type Backset = keyof typeof DOOR_SIZES.backset;
 
   /** The Schlage ND lever styles read, each with its own length and projection. */
-  export type Lever =
-    | "ATH"
-    | "BRK"
-    | "BRW"
-    | "LAT"
-    | "LON"
-    | "OME"
-    | "RHO"
-    | "SPA"
-    | "TLR";
+  export type Lever = keyof typeof DOOR_SIZES.lever;
 
   /**
    * The parameters: the kind, the hinge side, the hardware, the picked sizes

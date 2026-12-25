@@ -307,16 +307,16 @@ export namespace AutoMovieArchetypeHandgun {
    */
   export interface IKindModels {
     /** The GLOCK G17 Gen5 and the SIG SAUER P320-M17. */
-    fullSize: "g17" | "p320m17";
+    fullSize: keyof typeof HANDGUN_MODELS.fullSize;
 
     /** The GLOCK G19 Gen5 and the SIG SAUER P320-M18. */
-    compact: "g19" | "p320m18";
+    compact: keyof typeof HANDGUN_MODELS.compact;
 
     /** Colt's Single Action Army, 7.5 in barrel, and Ruger's Vaquero 5104. */
-    revolver: "saa75" | "vaquero5104";
+    revolver: keyof typeof HANDGUN_MODELS.revolver;
 
     /** The Light Dragoon and the Sea Service flintlock pistols. */
-    flintlock: "lightDragoon" | "seaService";
+    flintlock: keyof typeof HANDGUN_MODELS.flintlock;
   }
 
   /**

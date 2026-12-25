@@ -10,18 +10,18 @@ import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMov
  *   https://www.iata.org/en/programs/ops-infra/baggage/passenger-baggage-rules/:
  *   the 56 x 45 x 25 cm that it says many airlines apply.
  */
-export const BAG_MODELS: Readonly<
-  Partial<
-    Record<
-      AutoMovieArchetypeBag.Kind,
-      Readonly<
-        Record<AutoMovieArchetypeBag.Model, AutoMovieArchetypeBag.Figures>
-      >
-    >
-  >
-> = {
+export const BAG_MODELS = {
   suitcase: {
     lufthansa: { height: 0.55, width: 0.4, depth: 0.23 },
     iata: { height: 0.56, width: 0.45, depth: 0.25 },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeBag.Kind,
+      Readonly<
+        Record<string, AutoMovieArchetypeBag.Figures>
+      >
+    >
+  >
+>;

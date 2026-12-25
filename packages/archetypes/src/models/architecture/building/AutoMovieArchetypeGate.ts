@@ -56,7 +56,9 @@ export namespace AutoMovieArchetypeGate {
    * Width labels in millimetres. Turnstiles use `457`, `508` or `559` and speed
    * gates use `615` or `915`.
    */
-  export type Passage = "457" | "508" | "559" | "615" | "915";
+  export type Passage = {
+    [K in Kind]: keyof (typeof GATE_PASSAGES)[K];
+  }[Kind];
 
   /** Catalogue nominal lane spans recorded in metres by kind and width label. */
   export const PASSAGES: Readonly<

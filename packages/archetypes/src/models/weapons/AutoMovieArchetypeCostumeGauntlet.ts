@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { ARMOUR_MODELS } from "../../internal/costume-fittings/ARMOUR_MODELS";
 import { createCostumeGauntletArchetype } from "../../internal/costume-fittings/createCostumeGauntletArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
    * The catalogued gauntlets, each the Metropolitan Museum object of that id:
    * `met23255`, `met23256` and `met23199`.
    */
-  export type Model = "met23255" | "met23256" | "met23199";
+  export type Model = keyof typeof ARMOUR_MODELS.gauntlet;
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
@@ -63,10 +64,6 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      met23255: true,
-      met23256: true,
-      met23199: true,
-    }),
+    model: kindsOf<Model>(ARMOUR_MODELS.gauntlet),
   } as const;
 }

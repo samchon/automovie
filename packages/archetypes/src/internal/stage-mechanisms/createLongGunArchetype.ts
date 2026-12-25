@@ -138,7 +138,8 @@ function optionOf(
   params: AutoMovieArchetypeLongGun.IParams,
   sizes: Partial<Record<Dimension, string>>,
 ): IAutoMovieModelOption<Dimension> {
-  const models: Readonly<Record<string, Figures>> = LONG_GUN_MODELS[kind] ?? {};
+  const all: typeof AutoMovieArchetypeLongGun.MODELS = LONG_GUN_MODELS;
+  const models: Readonly<Record<string, Figures>> = all[kind] ?? {};
   const has = (key: string): boolean => key in sizes;
   const bands = Object.fromEntries(
     Object.entries(LONG_GUN_BANDS[kind]).filter(([key]) => has(key)),

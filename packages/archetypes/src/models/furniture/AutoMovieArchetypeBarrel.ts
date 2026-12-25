@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeBarrel {
     BARREL_UNITS;
 
   /** Pipeline Packaging drawing IDs for the tight-head and open-head drums. */
-  export type Drum = "DWG20459" | "DWG20443";
+  export type Drum = keyof typeof BARREL_DRUMS.steelDrum;
 
   /**
    * Paired heights and masses from DWG20459 and DWG20443.

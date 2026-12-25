@@ -5,6 +5,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PACKET_COLORS } from "../../../internal/cabinet-and-appliance/PACKET_COLORS";
+import { SERVICE_CABINET_MODELS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
 import { VENDING_MACHINE_BUILD } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_BUILD";
 import { VENDING_MACHINE_COLORS } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_COLORS";
 import { createVendingMachineArchetype } from "../../../internal/cabinet-and-appliance/createVendingMachineArchetype";
@@ -262,9 +263,6 @@ export namespace AutoMovieArchetypeVendingMachine {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<AutoMovieArchetypeMachine.Model>({
-      "Merchant 4": true,
-      "Merchant 6": true,
-    }),
+    model: kindsOf<AutoMovieArchetypeMachine.Model>(SERVICE_CABINET_MODELS.vendingMachine),
   } as const;
 }

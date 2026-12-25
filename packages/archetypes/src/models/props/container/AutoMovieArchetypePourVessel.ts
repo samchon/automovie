@@ -62,10 +62,10 @@ export namespace AutoMovieArchetypePourVessel {
   /** The read vessels of each kind. */
   export interface IKindModels {
     /** BHS tabletop's stackable cup and its coffee cup. */
-    cup: "smartStackable" | "smartCoffee";
+    cup: keyof typeof POUR_VESSEL_MODELS.cup;
 
     /** La Poterie de Taizé's Cruche 08 and Form & Refine's Alcoa pitcher. */
-    pitcher: "taizeCruche" | "alcoa";
+    pitcher: keyof typeof POUR_VESSEL_MODELS.pitcher;
   }
 
   /** A read vessel, whose height, diameter and mass belong together. */

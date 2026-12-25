@@ -320,16 +320,16 @@ export namespace AutoMovieArchetypeLongGun {
    */
   export interface IKindModels {
     /** Colt's carbines R0977HB heavy barrel, R0979 and CR6921. */
-    carbine: "r0977hb" | "r0979" | "cr6921";
+    carbine: keyof typeof LONG_GUN_MODELS.carbine;
 
     /** None: a shotgun has no read models. */
     shotgun: never;
 
     /** The Short Land musket. */
-    musket: "shortLand";
+    musket: keyof typeof LONG_GUN_MODELS.musket;
 
     /** The M1903 and the Kar 98k. */
-    rifle: "m1903" | "kar98k";
+    rifle: keyof typeof LONG_GUN_MODELS.rifle;
 
     /** None: a lever-action rifle has no read models. */
     leverAction: never;

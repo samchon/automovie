@@ -7,12 +7,9 @@ import type { AutoMovieArchetypeStairs } from "../../models/architecture/buildin
  *
  * `under50` is 0.914 m and `over50` is 1.118 m.
  */
-export const STAIRS_OCCUPANCIES: Readonly<
-  Record<
-    AutoMovieArchetypeStairs.Occupancy,
-    IAutoMovieModelOption<AutoMovieArchetypeStairs.Dimension>
-  >
-> = {
+export const STAIRS_OCCUPANCIES = {
   under50: { figures: { width: 0.914 } },
   over50: { figures: { width: 1.118 } },
-};
+} satisfies Readonly<
+  Record<string, IAutoMovieModelOption<AutoMovieArchetypeStairs.Dimension>>
+>;

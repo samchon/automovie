@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
    */
   export interface IKindModels {
     /** Safariland's 692S, Rothco's and High Speed Gear's baton rings. */
-    belt: "safariland692s" | "rothco" | "highSpeedGear";
+    belt: keyof typeof WEAPON_LOOP_MODELS.belt;
 
     /** None: a back loop has no read models. */
     back: never;

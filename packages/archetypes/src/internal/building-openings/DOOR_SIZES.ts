@@ -1,5 +1,7 @@
+import type { IAutoMovieModelOption } from "@automovie/interface";
+
+import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { IDoorSizes } from "./IDoorSizes";
 
 const { FOOT, INCH } = AutoMovieArchetypeUnits;
 
@@ -20,7 +22,7 @@ const { FOOT, INCH } = AutoMovieArchetypeUnits;
  *   each lever style's width as its grip's length, and its projection; the
  *   standard 2-3/4 in and the optional 2-3/8 in backset.
  */
-export const DOOR_SIZES: Readonly<IDoorSizes> = {
+export const DOOR_SIZES = {
   width: {
     "2ft10in": { figures: { width: 2 * FOOT + 10 * INCH } },
     "3ft0in": { figures: { width: 3 * FOOT } },
@@ -66,4 +68,11 @@ export const DOOR_SIZES: Readonly<IDoorSizes> = {
       figures: { grip: (4 + 15 / 16) * INCH, projection: 3 * INCH },
     },
   },
-};
+} satisfies Readonly<
+  Record<
+    string,
+    Readonly<
+      Record<string, IAutoMovieModelOption<AutoMovieArchetypeDoor.Dimension>>
+    >
+  >
+>;

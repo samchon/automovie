@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { ARMOUR_MODELS } from "../../internal/costume-fittings/ARMOUR_MODELS";
 import { createCostumeGreaveArchetype } from "../../internal/costume-fittings/createCostumeGreaveArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -30,7 +31,7 @@ export namespace AutoMovieArchetypeCostumeGreave {
    * The catalogued greaves, each the Metropolitan Museum object of that id:
    * `met22970` and `met22276`.
    */
-  export type Model = "met22970" | "met22276";
+  export type Model = keyof typeof ARMOUR_MODELS.greave;
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
@@ -60,9 +61,6 @@ export namespace AutoMovieArchetypeCostumeGreave {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      met22970: true,
-      met22276: true,
-    }),
+    model: kindsOf<Model>(ARMOUR_MODELS.greave),
   } as const;
 }

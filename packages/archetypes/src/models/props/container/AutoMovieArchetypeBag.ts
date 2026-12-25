@@ -619,7 +619,7 @@ export namespace AutoMovieArchetypeBag {
    * - `lufthansa`: Lufthansa's, 0.55 by 0.4 by 0.23 m.
    * - `iata`: IATA's guide, 0.56 by 0.45 by 0.25 m.
    */
-  export type Model = "lufthansa" | "iata";
+  export type Model = keyof typeof BAG_MODELS.suitcase;
 
   /**
    * Each kind's models whole: a suitcase's height x width x
@@ -633,7 +633,7 @@ export namespace AutoMovieArchetypeBag {
   > = BAG_MODELS;
 
   /** The pull heights read: the two a luggage-pulling study tested. */
-  export type Pull = "pull100" | "pull110";
+  export type Pull = keyof typeof BAG_PULLS.suitcase;
 
   /**
    * Each kind's pull heights: 100 and 110 cm, tested in

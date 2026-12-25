@@ -144,13 +144,13 @@ export namespace AutoMovieArchetypeSword {
    */
   export interface IKindModels {
     /** Albion's Crecy and Regent longswords. */
-    longsword: "crecy" | "regent";
+    longsword: keyof typeof SWORD_MODELS.longsword;
 
     /** Albion's Knight and Poitiers arming swords. */
-    armingSword: "knight" | "poitiers";
+    armingSword: keyof typeof SWORD_MODELS.armingSword;
 
     /** The 1796 sabre's officer's and trooper's patterns. */
-    sabre: "officer" | "trooper";
+    sabre: keyof typeof SWORD_MODELS.sabre;
 
     /** None: a katana has no read models. */
     katana: never;

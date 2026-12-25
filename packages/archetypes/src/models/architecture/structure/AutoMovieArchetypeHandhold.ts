@@ -59,13 +59,7 @@ export namespace AutoMovieArchetypeHandhold {
    * The straps read: HAPPICH's 625 and 673 mm straps, each with its three
    * clamping pieces' masses.
    */
-  export type Strap =
-    | "625 mm, 100 g"
-    | "625 mm, 125 g"
-    | "625 mm, 150 g"
-    | "673 mm, 110 g"
-    | "673 mm, 135 g"
-    | "673 mm, 160 g";
+  export type Strap = keyof typeof HANDHOLD_STRAPS;
 
   /**
    * The parameters: the kind, required authored dimensions for that kind

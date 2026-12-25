@@ -82,7 +82,7 @@ export function createWeaponLoopArchetype(
                   choices: {
                     model: {
                       value: params.model,
-                      options: figureOptions<Dimension>(WEAPON_LOOP_MODELS.belt!),
+                      options: figureOptions<Dimension>(WEAPON_LOOP_MODELS.belt),
                     },
                   },
                   fixes: ["aperture"],

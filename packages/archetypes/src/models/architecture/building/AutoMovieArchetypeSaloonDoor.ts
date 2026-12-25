@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
   > = SALOON_DOOR_UNITS;
 
   /** Catalogue clear-width labels `30in`, `32in` and `36in`. */
-  export type Opening = "30in" | "32in" | "36in";
+  export type Opening = keyof typeof SALOON_DOOR_OPENINGS;
 
   /**
    * Clear width in metres for each opening label.
@@ -152,10 +152,6 @@ export namespace AutoMovieArchetypeSaloonDoor {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    size: kindsOf<Opening>({
-      "30in": true,
-      "32in": true,
-      "36in": true,
-    }),
+    size: kindsOf<Opening>(SALOON_DOOR_OPENINGS),
   } as const;
 }

@@ -15,16 +15,7 @@ import type { AutoMovieArchetypePourVessel } from "../../models/props/container/
  * @reference Form & Refine Alcoa Pitcher, 210 mm, 110 mm and 900 g,
  *   https://formandrefine.com/product/alcoa-pitcher-1l/
  */
-export const POUR_VESSEL_MODELS: Readonly<{
-  [K in AutoMovieArchetypePourVessel.Kind]: Readonly<
-    Record<
-      AutoMovieArchetypePourVessel.IKindModels[K],
-      IAutoMovieModelOption<AutoMovieArchetypePourVessel.Dimension> & {
-        fixed: Readonly<Record<AutoMovieArchetypePourVessel.Dimension, number>>;
-      }
-    >
-  >;
-}> = {
+export const POUR_VESSEL_MODELS = {
   cup: {
     smartStackable: { fixed: { height: 0.055, diameter: 0.082, mass: 0.165 } },
     smartCoffee: { fixed: { height: 0.055, diameter: 0.09, mass: 0.18 } },
@@ -33,4 +24,13 @@ export const POUR_VESSEL_MODELS: Readonly<{
     taizeCruche: { fixed: { height: 0.17, diameter: 0.11, mass: 0.68 } },
     alcoa: { fixed: { height: 0.21, diameter: 0.11, mass: 0.9 } },
   },
-};
+} satisfies Readonly<
+  Record<
+    AutoMovieArchetypePourVessel.Kind,
+    Readonly<
+      Record<string, IAutoMovieModelOption<AutoMovieArchetypePourVessel.Dimension> & {
+        fixed: Readonly<Record<AutoMovieArchetypePourVessel.Dimension, number>>;
+      }>
+    >
+  >
+>;

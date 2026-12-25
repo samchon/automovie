@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { VESSEL_MODELS } from "../../../internal/container-geometry/VESSEL_MODELS";
 import { createDishArchetype } from "../../../internal/container-geometry/createDishArchetype";
 import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
 
@@ -29,7 +30,7 @@ export namespace AutoMovieArchetypeBowl {
   }
 
   /** Recorded bowl labels `ikea365`, `sunnyDay18` and `sunnyDayCereal`. */
-  export type Model = "ikea365" | "sunnyDay18" | "sunnyDayCereal";
+  export type Model = keyof typeof VESSEL_MODELS.bowl;
 
   /**
    * Recorded outside span and rim height in metres, and model mass in
@@ -51,10 +52,6 @@ export namespace AutoMovieArchetypeBowl {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      ikea365: true,
-      sunnyDay18: true,
-      sunnyDayCereal: true,
-    }),
+    model: kindsOf<Model>(VESSEL_MODELS.bowl),
   } as const;
 }

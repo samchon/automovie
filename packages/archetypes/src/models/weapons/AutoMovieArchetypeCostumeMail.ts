@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { ARMOUR_MODELS } from "../../internal/costume-fittings/ARMOUR_MODELS";
 import { createCostumeMailArchetype } from "../../internal/costume-fittings/createCostumeMailArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -32,7 +33,7 @@ export namespace AutoMovieArchetypeCostumeMail {
    * The catalogued mail shirts, each the Metropolitan Museum object of that id:
    * `met34324`, `met22415`, `met633538` and `met27635`.
    */
-  export type Model = "met34324" | "met22415" | "met633538" | "met27635";
+  export type Model = keyof typeof ARMOUR_MODELS.mail;
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
@@ -62,11 +63,6 @@ export namespace AutoMovieArchetypeCostumeMail {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      met34324: true,
-      met22415: true,
-      met633538: true,
-      met27635: true,
-    }),
+    model: kindsOf<Model>(ARMOUR_MODELS.mail),
   } as const;
 }

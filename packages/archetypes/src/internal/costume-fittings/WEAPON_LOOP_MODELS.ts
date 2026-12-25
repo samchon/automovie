@@ -14,19 +14,19 @@ import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovi
  * @reference High Speed Gear, Duty baton ring holder,
  *   https://www.highspeedgear.com/products/duty-baton-ring-holder: 1.5 in.
  */
-export const WEAPON_LOOP_MODELS: Readonly<{
-  [K in AutoMovieArchetypeWeaponLoop.Kind]?: Readonly<
-    Record<
-      AutoMovieArchetypeWeaponLoop.IKindModels[K],
-      Readonly<
-        Partial<Record<AutoMovieArchetypeWeaponLoop.Dimension, number>>
-      >
-    >
-  >;
-}> = {
+export const WEAPON_LOOP_MODELS = {
   belt: {
     safariland692s: { aperture: 0.035 },
     rothco: { aperture: 1.5 * AutoMovieArchetypeUnits.INCH },
     highSpeedGear: { aperture: 1.5 * AutoMovieArchetypeUnits.INCH },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeWeaponLoop.Kind,
+      Readonly<
+        Record<string, Readonly<Partial<Record<AutoMovieArchetypeWeaponLoop.Dimension, number>>>>
+      >
+    >
+  >
+>;

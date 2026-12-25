@@ -12,16 +12,13 @@ import type { AutoMovieArchetypeHandhold } from "../../models/architecture/struc
  *   clamping piece, and 673 mm straps mounted with one, 110, 135 or 160 g. The
  *   catalogue's +/-4 mm length tolerance is not modelled.
  */
-export const HANDHOLD_STRAPS: Readonly<
-  Record<
-    AutoMovieArchetypeHandhold.Strap,
-    IAutoMovieModelOption<AutoMovieArchetypeHandhold.Dimension>
-  >
-> = {
+export const HANDHOLD_STRAPS = {
   "625 mm, 100 g": { figures: { length: 0.625, mass: 0.1 } },
   "625 mm, 125 g": { figures: { length: 0.625, mass: 0.125 } },
   "625 mm, 150 g": { figures: { length: 0.625, mass: 0.15 } },
   "673 mm, 110 g": { figures: { length: 0.673, mass: 0.11 } },
   "673 mm, 135 g": { figures: { length: 0.673, mass: 0.135 } },
   "673 mm, 160 g": { figures: { length: 0.673, mass: 0.16 } },
-};
+} satisfies Readonly<
+  Record<string, IAutoMovieModelOption<AutoMovieArchetypeHandhold.Dimension>>
+>;

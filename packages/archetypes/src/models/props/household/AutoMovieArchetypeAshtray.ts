@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { VESSEL_MODELS } from "../../../internal/container-geometry/VESSEL_MODELS";
 import { createDishArchetype } from "../../../internal/container-geometry/createDishArchetype";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
@@ -29,7 +30,7 @@ export namespace AutoMovieArchetypeAshtray {
   }
 
   /** Recorded glass ashtray labels `nachtmann` and `harris`. */
-  export type Model = "nachtmann" | "harris";
+  export type Model = keyof typeof VESSEL_MODELS.ashtray;
 
   /**
    * Recorded outside span and rim height in metres, and model mass in
@@ -54,9 +55,6 @@ export namespace AutoMovieArchetypeAshtray {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      nachtmann: true,
-      harris: true,
-    }),
+    model: kindsOf<Model>(VESSEL_MODELS.ashtray),
   } as const;
 }

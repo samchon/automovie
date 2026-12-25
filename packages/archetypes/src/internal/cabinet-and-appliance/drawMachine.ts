@@ -27,12 +27,13 @@ export function drawMachine(
   params: IMachineDrawParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
+  const models: typeof AutoMovieArchetypeMachine.MODELS = SERVICE_CABINET_MODELS;
   const option = (
     of: AutoMovieArchetypeMachine.Kind,
   ): IAutoMovieModelOption<Dimension> => {
     const entries = Object.entries<
       Readonly<Partial<Record<Dimension, number>>>
-    >(SERVICE_CABINET_MODELS[of] ?? {});
+    >(models[of] ?? {});
     const catalogue =
       entries.length > 0
         ? {

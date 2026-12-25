@@ -338,10 +338,10 @@ export namespace AutoMovieArchetypeVessel {
    */
   export interface IKindModels {
     /** The three recorded bowls. */
-    bowl: "ikea365" | "sunnyDay18" | "sunnyDayCereal";
+    bowl: keyof typeof VESSEL_MODELS.bowl;
 
     /** The two recorded glass ashtrays. */
-    ashtray: "nachtmann" | "harris";
+    ashtray: keyof typeof VESSEL_MODELS.ashtray;
 
     /** None: a saucepan has no read models. */
     saucepan: never;

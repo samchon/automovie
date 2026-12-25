@@ -22,7 +22,7 @@ import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArch
  *   https://en.wikipedia.org/wiki/Pattern_1796_light_cavalry_sabre: the
  *   officer's 0.83 kg and the trooper's 0.96 kg, from a secondary source.
  */
-export const SWORD_MODELS: typeof AutoMovieArchetypeSword.MODELS = {
+export const SWORD_MODELS = {
   longsword: {
     crecy: {
       bladeLength: 0.9,
@@ -59,4 +59,13 @@ export const SWORD_MODELS: typeof AutoMovieArchetypeSword.MODELS = {
     officer: { mass: 0.83 },
     trooper: { mass: 0.96 },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeSword.Kind,
+      Readonly<
+        Record<string, Readonly<Partial<Record<AutoMovieArchetypeSword.Dimension, number>>>>
+      >
+    >
+  >
+>;

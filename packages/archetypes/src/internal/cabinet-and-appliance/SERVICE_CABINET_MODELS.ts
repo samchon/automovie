@@ -8,9 +8,18 @@ import type { AutoMovieArchetypeMachine } from "../../models/architecture/interi
  * vending machine's Merchant 4 and Merchant 6; the other kinds have one read
  * model.
  */
-export const SERVICE_CABINET_MODELS: typeof AutoMovieArchetypeMachine.MODELS = {
+export const SERVICE_CABINET_MODELS = {
   vendingMachine: {
     "Merchant 4": { width: 0.895 },
     "Merchant 6": { width: 1.18 },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeMachine.Kind,
+      Readonly<
+        Record<string, Readonly<Partial<Record<AutoMovieArchetypeMachine.Dimension, number>>>>
+      >
+    >
+  >
+>;

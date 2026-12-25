@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { difference } from "../authored-measures/difference";
+import { figureOptions } from "../authored-measures/figureOptions";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
@@ -94,10 +95,9 @@ export function createBarrelArchetype(
                   choices: {
                     model: {
                       value: model,
-                      options: {
-                        DWG20459: { figures: BARREL_DRUMS.steelDrum!.DWG20459 },
-                        DWG20443: { figures: BARREL_DRUMS.steelDrum!.DWG20443 },
-                      },
+                      options: figureOptions<"height" | "mass">(
+                        BARREL_DRUMS.steelDrum,
+                      ),
                     },
                   },
                   fixes: ["height", "mass"],

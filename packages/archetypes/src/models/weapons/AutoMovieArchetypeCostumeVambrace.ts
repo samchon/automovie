@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { ARMOUR_MODELS } from "../../internal/costume-fittings/ARMOUR_MODELS";
 import { createCostumeVambraceArchetype } from "../../internal/costume-fittings/createCostumeVambraceArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -30,7 +31,7 @@ export namespace AutoMovieArchetypeCostumeVambrace {
    * The catalogued vambraces, each the Metropolitan Museum object of that id:
    * `met24896` and `met35850`.
    */
-  export type Model = "met24896" | "met35850";
+  export type Model = keyof typeof ARMOUR_MODELS.vambrace;
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
@@ -60,9 +61,6 @@ export namespace AutoMovieArchetypeCostumeVambrace {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      met24896: true,
-      met35850: true,
-    }),
+    model: kindsOf<Model>(ARMOUR_MODELS.vambrace),
   } as const;
 }
