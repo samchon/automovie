@@ -294,6 +294,14 @@ export function prepareHumanMouthTargets(
 
   if (jaw) {
     const { corrective, full, limit }: NonNullable<IHumanMouthTargetInput["jaw"]> = jaw;
+    const rimSubset: Int32Array = Int32Array.from(
+      [...edges].sort((a: number, b: number): number => a - b),
+    );
+    const closureSubset: Int32Array = Int32Array.from(
+      [...new Set([...edges, ...seal.vertices])].sort(
+        (a: number, b: number): number => a - b,
+      ),
+    );
     const baseLevels: number[] = [0.5, 1, ...(limit > full ? [limit / full] : [])];
     const keyByLevel: Map<number, Pick<IAutoMovieMeshMorphTarget, "indices" | "positions" | "normals">> = new Map();
     const sepByLevel: Map<number, number> = new Map([[0, baseSeparation]]);
@@ -305,9 +313,10 @@ export function prepareHumanMouthTargets(
       const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
         [corrective, level],
       ];
-      const { skin, turnBack }: ReturnType<typeof jaw.pose> = jaw.pose(
+      const { skin, turnBack, ensure, at }: ReturnType<typeof jaw.pose> = jaw.pose(
         level * full,
         active,
+        closureSubset,
       );
       const moved: Set<number> = new Set();
       seal.close(skin, parting);
@@ -321,9 +330,10 @@ export function prepareHumanMouthTargets(
         carry(sealed, -1, moved);
         active.push([sealed, 1]);
       }
+      ensure?.(moved);
       const stored: ReturnType<typeof store> = store(
         moved,
-        { at: (v, out): void => copy(skin, v, out), back: turnBack },
+        { at: at ?? ((v, out): void => copy(skin, v, out)), back: turnBack },
         active,
       );
       keyByLevel.set(level, stored);
@@ -346,7 +356,11 @@ export function prepareHumanMouthTargets(
         ...(lo > 0 ? [[tempTarget(lo), 0.5] as const] : []),
         [tempTarget(hi), 0.5],
       ];
-      const { skin }: ReturnType<typeof jaw.pose> = jaw.pose(mid * full, active);
+      const { skin }: ReturnType<typeof jaw.pose> = jaw.pose(
+        mid * full,
+        active,
+        rimSubset,
+      );
       const floorSep: number = Math.max(sepByLevel.get(lo) ?? 0, sepByLevel.get(hi) ?? 0);
       if (seal.separation(skin) <= floorSep + rimTolerance) return;
       buildJawClose(mid);
@@ -394,11 +408,15 @@ export function prepareHumanMouthTargets(
     const probeFloor: number = sealedPairs.length === 0
       ? 0
       : seal.separation(
-          jaw.pose(probeLevel * full, [
-            [corrective, probeLevel],
-            ...(sealed ? [[sealed, 1] as const] : []),
-            [probeJawKey, 1],
-          ]).skin,
+          jaw.pose(
+            probeLevel * full,
+            [
+              [corrective, probeLevel],
+              ...(sealed ? [[sealed, 1] as const] : []),
+              [probeJawKey, 1],
+            ],
+            rimSubset,
+          ).skin,
         );
     for (const [expression, pairCorrective] of sealedPairs) {
       const probeActive: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
@@ -411,6 +429,7 @@ export function prepareHumanMouthTargets(
       const { skin: probeSkin }: ReturnType<typeof jaw.pose> = jaw.pose(
         probeLevel * full,
         probeActive,
+        rimSubset,
       );
       if (seal.separation(probeSkin) <= probeFloor + rimTolerance) continue;
 
@@ -423,9 +442,10 @@ export function prepareHumanMouthTargets(
           [expression, 1],
           [pairCorrective, 1],
         ];
-        const { skin, turnBack }: ReturnType<typeof jaw.pose> = jaw.pose(
+        const { skin, turnBack, ensure, at }: ReturnType<typeof jaw.pose> = jaw.pose(
           level * full,
           active,
+          closureSubset,
         );
         const moved: Set<number> = new Set();
         seal.close(skin, parting);
@@ -435,9 +455,10 @@ export function prepareHumanMouthTargets(
           for (let axis: number = 0; axis < 3; ++axis)
             skin[3 * v + axis]! += parting[3 * i + axis]!;
         });
+        ensure?.(moved);
         const stored: ReturnType<typeof store> = store(
           moved,
-          { at: (v, out): void => copy(skin, v, out), back: turnBack },
+          { at: at ?? ((v, out): void => copy(skin, v, out)), back: turnBack },
           active,
         );
         const points: IAutoMovieDrivenCurvePoint[] = [

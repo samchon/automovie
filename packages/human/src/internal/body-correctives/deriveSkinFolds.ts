@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -48,11 +49,74 @@ export function deriveSkinFolds(
   given: { has(bone: string): boolean },
 ): IAutoMovieMeshSkinCorrectives {
   const { positions, indices } = skin;
+  const vertexCount: number = positions.length / 3;
+  const cornerCount: number = indices.length;
+
+  // Snapshot flat coordinates once and build a Y-sorted spatial index for exact
+  // candidate pruning in `press` and certified outward pruning in `depthOf`.
+  const posX: Float64Array = new Float64Array(vertexCount);
+  const posY: Float64Array = new Float64Array(vertexCount);
+  const posZ: Float64Array = new Float64Array(vertexCount);
+  let finiteY: boolean = true;
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const o: number = 3 * v;
+    posX[v] = positions[o]!;
+    const y: number = positions[o + 1]!;
+    posY[v] = y;
+    posZ[v] = positions[o + 2]!;
+    if (!Number.isFinite(y)) finiteY = false;
+  }
+  const orderByY: Int32Array = new Int32Array(vertexCount);
+  const sortedY: Float64Array = new Float64Array(vertexCount);
+  if (finiteY && vertexCount > 0) {
+    const order: number[] = Array.from({ length: vertexCount }, (_, v: number): number => v);
+    order.sort((a: number, b: number): number => {
+      const diff: number = posY[a]! - posY[b]!;
+      return diff !== 0 ? diff : a - b;
+    });
+    for (let k: number = 0; k < vertexCount; ++k) {
+      const v: number = order[k]!;
+      orderByY[k] = v;
+      sortedY[k] = posY[v]!;
+    }
+  }
+
+  // Build one directed outgoing-corner CSR in a single topology scan of `indices`.
+  // Each vertex's outgoing corners remain strictly ordered by global corner index
+  // so `edgeAt` merges selected folds in exact global corner order.
+  const cornerVertex: Int32Array = new Int32Array(cornerCount);
+  const cornerStart: Int32Array = new Int32Array(vertexCount + 1);
+  for (let i: number = 0; i < cornerCount; ++i) {
+    const a: number = indices[i]!;
+    cornerVertex[i] = a;
+    ++cornerStart[a + 1]!;
+  }
+  for (let v: number = 0; v < vertexCount; ++v)
+    cornerStart[v + 1]! += cornerStart[v]!;
+  const cornerWrite: Int32Array = cornerStart.slice(0, vertexCount);
+  const cornerIndex: Int32Array = new Int32Array(cornerCount);
+  const cornerTarget: Int32Array = new Int32Array(cornerCount);
+  const cornerLength: Float64Array = new Float64Array(cornerCount);
+  cornerLength.fill(-1);
+  for (let i: number = 0; i < cornerCount; ++i) {
+    const a: number = cornerVertex[i]!;
+    const b: number = cornerVertex[i % 3 === 2 ? i - 2 : i + 1]!;
+    const slot: number = cornerWrite[a]!;
+    cornerWrite[a] = slot + 1;
+    cornerIndex[slot] = i;
+    cornerTarget[slot] = b;
+  }
+
+  // Reusable binary min-heap scratch for k-way global-order corner merge.
+  const heapSlot: Int32Array = new Int32Array(vertexCount);
+  const heapEnd: Int32Array = new Int32Array(vertexCount);
+  const heapKey: Int32Array = new Int32Array(vertexCount);
+
   const resolved: ReadonlyMap<string, IAutoMovieResolvedBone> = new Map(
     rest.map((one): [string, IAutoMovieResolvedBone] => [one.bone, one]),
   );
   const folds: IAutoMovieMeshSkinCorrectives.IFold[] = [];
-  const moved: Uint8Array = new Uint8Array(positions.length / 3);
+  const moved: Uint8Array = new Uint8Array(vertexCount);
   for (const { bone, parent, constraint } of bones) {
     if (parent === null || constraint === null || given.has(bone)) continue;
     const { worldPosition: joint, worldRotation }: IAutoMovieResolvedBone =
@@ -86,10 +150,15 @@ export function deriveSkinFolds(
       }
     }
   }
+  let movedCount: number = 0;
+  for (let v: number = 0; v < vertexCount; ++v)
+    if (moved[v] === 1) ++movedCount;
+  const movedIndices: Uint32Array = new Uint32Array(movedCount);
+  let movedAt: number = 0;
+  for (let v: number = 0; v < vertexCount; ++v)
+    if (moved[v] === 1) movedIndices[movedAt++] = v;
   return {
-    moved: Uint32Array.from(
-      Array.from(moved.keys()).filter((v) => moved[v] === 1),
-    ),
+    moved: movedIndices,
     folds,
   };
 
@@ -115,22 +184,38 @@ export function deriveSkinFolds(
     if (depth <= 0 || depth === Infinity) return;
     const center: IAutoMovieVector3 = V.addScaled(joint, toward, depth);
     const inside: number[] = [];
-    for (let v: number = 0; v < moved.length; ++v)
-      if (
-        Math.abs(positions[3 * v]! - center.x) < depth &&
-        Math.abs(positions[3 * v + 1]! - center.y) < depth &&
-        Math.abs(positions[3 * v + 2]! - center.z) < depth
-      )
-        inside.push(v);
+    if (finiteY && Number.isFinite(center.y)) {
+      const margin: number = depth * (1 + 1e-12);
+      const lo: number = lowerBound(sortedY, center.y - margin);
+      const hiY: number = center.y + margin;
+      for (let k: number = lo; k < vertexCount && sortedY[k]! <= hiY; ++k) {
+        const v: number = orderByY[k]!;
+        if (
+          Math.abs(posX[v]! - center.x) < depth &&
+          Math.abs(posY[v]! - center.y) < depth &&
+          Math.abs(posZ[v]! - center.z) < depth
+        )
+          inside.push(v);
+      }
+    } else {
+      for (let v: number = 0; v < vertexCount; ++v)
+        if (
+          Math.abs(posX[v]! - center.x) < depth &&
+          Math.abs(posY[v]! - center.y) < depth &&
+          Math.abs(posZ[v]! - center.z) < depth
+        )
+          inside.push(v);
+    }
     if (inside.length === 0) return;
-    for (const v of inside) moved[v] = 1;
+    for (let i: number = 0; i < inside.length; ++i) moved[inside[i]!] = 1;
     const bent: IAutoMovieResolvedBone = resolved.get(bone)!;
+    const ratio: number = depth / edgeAt(inside);
     folds.push({
       center,
       radius: { x: depth, y: depth, z: depth },
       plateau: PLATEAU,
       share: SHARE,
-      passes: Math.max(1, Math.round(SPREAD * (depth / edgeAt(new Set(inside))) ** 2)),
+      passes: Math.max(1, Math.round(SPREAD * (ratio * ratio))),
       swings: [{
         bone,
         parent,
@@ -152,34 +237,136 @@ export function deriveSkinFolds(
    * through these, and the ball ends at the skin beside the joint.
    */
   function depthOf(joint: IAutoMovieVector3, toward: IAutoMovieVector3): number {
+    const jx: number = joint.x;
+    const jy: number = joint.y;
+    const jz: number = joint.z;
+    const tx: number = toward.x;
+    const ty: number = toward.y;
+    const tz: number = toward.z;
     let least: number = Infinity;
-    for (let v: number = 0; v < moved.length; ++v) {
-      const way: IAutoMovieVector3 = {
-        x: positions[3 * v]! - joint.x,
-        y: positions[3 * v + 1]! - joint.y,
-        z: positions[3 * v + 2]! - joint.z,
-      };
-      const ahead: number = V.dot(way, toward);
-      if (ahead > 0) least = Math.min(least, V.dot(way, way) / ahead);
+    if (finiteY && Number.isFinite(jy)) {
+      const tBound: number = AutoMovieGeometryMath.hypot(tx, ty, tz) * (1 + 1e-12);
+      let up: number = lowerBound(sortedY, jy);
+      let down: number = up - 1;
+      while (up < vertexCount || down >= 0) {
+        const dyUp: number = up < vertexCount ? sortedY[up]! - jy : Infinity;
+        const dyDown: number = down >= 0 ? jy - sortedY[down]! : Infinity;
+        const nextDy: number = dyUp <= dyDown ? dyUp : dyDown;
+        if (nextDy > least * tBound) break;
+        const v: number = dyUp <= dyDown ? orderByY[up++]! : orderByY[down--]!;
+        const wx: number = posX[v]! - jx;
+        const wy: number = posY[v]! - jy;
+        const wz: number = posZ[v]! - jz;
+        const ahead: number = wx * tx + wy * ty + wz * tz;
+        if (ahead > 0) {
+          const candidate: number = (wx * wx + wy * wy + wz * wz) / ahead;
+          if (candidate < least) least = candidate;
+        }
+      }
+      return least;
+    }
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const wx: number = posX[v]! - jx;
+      const wy: number = posY[v]! - jy;
+      const wz: number = posZ[v]! - jz;
+      const ahead: number = wx * tx + wy * ty + wz * tz;
+      if (ahead > 0) {
+        const candidate: number = (wx * wx + wy * wy + wz * wz) / ahead;
+        if (candidate < least) least = candidate;
+      }
     }
     return least;
   }
 
-  /** The mean length of the edges that touch some vertices, metres. */
-  function edgeAt(inside: ReadonlySet<number>): number {
+  /**
+   * The mean length of the outgoing directed corners from `inside`, summed in
+   * original global corner order via k-way min-heap merge.
+   */
+  function edgeAt(inside: readonly number[]): number {
+    let heapSize: number = 0;
+    for (let i: number = 0; i < inside.length; ++i) {
+      const v: number = inside[i]!;
+      const start: number = cornerStart[v]!;
+      const end: number = cornerStart[v + 1]!;
+      if (start === end) continue;
+      let at: number = heapSize++;
+      const key: number = cornerIndex[start]!;
+      while (at > 0) {
+        const parent: number = (at - 1) >> 1;
+        if (heapKey[parent]! <= key) break;
+        heapKey[at] = heapKey[parent]!;
+        heapSlot[at] = heapSlot[parent]!;
+        heapEnd[at] = heapEnd[parent]!;
+        at = parent;
+      }
+      heapKey[at] = key;
+      heapSlot[at] = start;
+      heapEnd[at] = end;
+    }
     let sum: number = 0;
     let count: number = 0;
-    for (let i: number = 0; i < indices.length; ++i) {
-      const a: number = indices[i]!;
-      if (!inside.has(a)) continue;
-      const b: number = indices[i % 3 === 2 ? i - 2 : i + 1]!;
-      sum += Math.hypot(
-        ...[0, 1, 2].map((k) => positions[3 * a + k]! - positions[3 * b + k]!),
-      );
+    while (heapSize > 0) {
+      const slot: number = heapSlot[0]!;
+      const end: number = heapEnd[0]!;
+      let len: number = cornerLength[slot]!;
+      if (len < 0) {
+        const a: number = cornerVertex[cornerIndex[slot]!]!;
+        const b: number = cornerTarget[slot]!;
+        len = AutoMovieGeometryMath.hypot(
+          posX[a]! - posX[b]!,
+          posY[a]! - posY[b]!,
+          posZ[a]! - posZ[b]!,
+        );
+        cornerLength[slot] = len;
+      }
+      sum += len;
       ++count;
+      const nextSlot: number = slot + 1;
+      let moveSlot: number;
+      let moveEnd: number;
+      let moveKey: number;
+      if (nextSlot < end) {
+        moveSlot = nextSlot;
+        moveEnd = end;
+        moveKey = cornerIndex[nextSlot]!;
+      } else {
+        --heapSize;
+        if (heapSize === 0) break;
+        moveSlot = heapSlot[heapSize]!;
+        moveEnd = heapEnd[heapSize]!;
+        moveKey = heapKey[heapSize]!;
+      }
+      let at: number = 0;
+      while (true) {
+        const left: number = (at << 1) + 1;
+        if (left >= heapSize) break;
+        const right: number = left + 1;
+        const child: number =
+          right < heapSize && heapKey[right]! < heapKey[left]! ? right : left;
+        if (moveKey <= heapKey[child]!) break;
+        heapKey[at] = heapKey[child]!;
+        heapSlot[at] = heapSlot[child]!;
+        heapEnd[at] = heapEnd[child]!;
+        at = child;
+      }
+      heapKey[at] = moveKey;
+      heapSlot[at] = moveSlot;
+      heapEnd[at] = moveEnd;
     }
     return count === 0 || sum === 0 ? Infinity : sum / count;
   }
+}
+
+/** Lowest index in sorted ascending `values` with `values[i] >= target`. */
+function lowerBound(values: Float64Array, target: number): number {
+  let lo: number = 0;
+  let hi: number = values.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >>> 1;
+    if (values[mid]! < target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }
 
 /** Turn from rest at which the skin starts to press together, radians. */

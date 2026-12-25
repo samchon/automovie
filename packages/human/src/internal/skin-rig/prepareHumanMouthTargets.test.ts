@@ -1,4 +1,9 @@
-import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,8 +11,11 @@ import { createHumanLipSheets } from "../test/skin-rig/createHumanLipSheets";
 import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
+import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
+import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
+import { smoothSkinNormals } from "./smoothSkinNormals";
 
 const SHEETS: ReturnType<typeof createHumanLipSheets> = createHumanLipSheets();
 const SEAL: IHumanLipSeal = prepareHumanLipSeal({
@@ -160,5 +168,197 @@ describe("prepareHumanMouthTargets", (): void => {
     // Combined at partial weight (like PP's 0.6), the lips stay sealed in 3D.
     const posed: number[] = mix([close, 1], [targets.get("mouthRollUpper"), 0.6], [pair, 0.6]);
     assert.ok(SEAL.separation(posed) < 1e-9, `PP-like mix left ${SEAL.separation(posed)} m`);
+  });
+
+  test("groups repeated jaw flexions, probes only rim edges, skips storage on rejected probes, and matches full-mesh skinning bit-for-bit", (): void => {
+    const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const positions: number[] = [...SHEETS.positions];
+    const indices: number[] = [...SHEETS.indices];
+    // Append a remote triangle disconnected from the lips to prove probes and
+    // stored correctives never skin remote vertices.
+    const remoteBase: number = SHEETS.count;
+    positions.push(0.5, 0.5, 0.5, 0.52, 0.5, 0.5, 0.5, 0.52, 0.5);
+    indices.push(remoteBase, remoteBase + 1, remoteBase + 2);
+    const totalVertices: number = positions.length / 3;
+    const boneIndices: number[] = new Array<number>(4 * totalVertices).fill(0);
+    const weights: number[] = new Array<number>(4 * totalVertices).fill(0);
+    for (let v: number = 0; v < totalVertices; ++v) {
+      if (v >= SHEETS.lower && v < SHEETS.count) boneIndices[4 * v] = 1;
+      else if (v >= remoteBase) boneIndices[4 * v] = 1;
+      weights[4 * v] = 1;
+    }
+    const normals: number[] = smoothSkinNormals(positions, indices);
+    const mesh: IAutoMovieMesh = {
+      positions,
+      normals,
+      indices,
+      uvs: null,
+      skin: { joints: ["head", "jaw"], method: "dual-quaternion", boneIndices, weights },
+    };
+    const baseRig = prepareHumanSkinPoser({
+      rig: {
+        type: "rig",
+        id: "head",
+        links: ["head", "jaw"].map((id) => ({ id, mass: null, solids: [] })),
+        joints: [{
+          id: "jaw",
+          parent: "head",
+          child: "jaw",
+          frame: { position: { x: 0, y: -0.04, z: 0 }, rotation: still },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: -1 }, range: null, rest: 0 }],
+          },
+        }],
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+    });
+    const seal: IHumanLipSeal = prepareHumanLipSeal({
+      positions,
+      indices,
+      rimSides: Int8Array.from({ length: totalVertices }, (_, v) =>
+        v < SHEETS.count ? SHEETS.rimSides[v]! : 0),
+      lining: new Uint8Array(totalVertices),
+      upper: { red: 0, reach: 0.015 },
+      lower: { red: 0, reach: 0.015 },
+    })!;
+    const realShape = AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({
+      positions,
+      normals,
+      indices,
+    });
+    const makeExpr = (name: string, side: 1 | -1, dx: number, dy: number): IAutoMovieMeshMorphTarget => {
+      const shift: Float64Array = new Float64Array(positions.length);
+      const moved: number[] = [];
+      for (let column: number = 1; column < SHEETS.columns - 1; ++column) {
+        const v: number = SHEETS.at(side, 0, column);
+        const u: number = positions[3 * v + 2]! / 0.025;
+        const w: number = 1 - u * u;
+        shift[3 * v] = dx * w;
+        shift[3 * v + 1] = dy * w;
+        moved.push(v);
+      }
+      return { name, ...realShape(shift, moved) };
+    };
+    // `lowerDrop` moves the lower lip (jaw-bound) so jaw flexion opens the
+    // sealed rim past tolerance; `upperSlight` moves only the upper lip so its
+    // 3-factor probe stays sealed and stores 0 jaw-triple keys.
+    const face: IAutoMovieMeshMorphTarget[] = [
+      makeExpr("lowerDrop", -1, -0.005, -0.003),
+      makeExpr("upperSlight", 1, 0, 0.00004),
+    ];
+    const corrective: IAutoMovieMeshMorphTarget = {
+      name: "jaw_open_corrective",
+      indices: [],
+      positions: [],
+      normals: [],
+    };
+    const turnVertices: number[] = AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(
+      indices,
+      [...face.flatMap((t) => Array.from(t.indices ?? [])), ...seal.vertices],
+      2,
+    );
+
+    // Baseline: full-mesh skinning with no subset optimization.
+    const fullPose = prepareHumanJawPose({ mesh, rig: baseRig, vertices: turnVertices });
+    const expected: IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
+      seal,
+      positions,
+      face,
+      shape: realShape,
+      jaw: {
+        corrective,
+        full: 18,
+        limit: 24,
+        pose: (flexion, active) => {
+          const r = fullPose(flexion, active);
+          return { skin: r.skin, turnBack: r.turnBack };
+        },
+      },
+    });
+
+    // Optimized run with deterministic placement, probe, subset, and storage counters.
+    let placeCalls: number = 0;
+    const distinctFlexions: Set<number> = new Set();
+    let probeCalls: number = 0;
+    let storeCalls: number = 0;
+    const countedRig: typeof baseRig = {
+      ...baseRig,
+      place: (values) => {
+        ++placeCalls;
+        return baseRig.place(values);
+      },
+    };
+    const rawPose = prepareHumanJawPose({ mesh, rig: countedRig, vertices: turnVertices });
+    const rimSet: ReadonlySet<number> = new Set(seal.edges);
+    const closureSet: ReadonlySet<number> = new Set([...seal.edges, ...seal.vertices]);
+    const fanRequested: Set<number> = new Set();
+    const actual: IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
+      seal,
+      positions,
+      face,
+      shape: (shift, moved, pose) => {
+        ++storeCalls;
+        return realShape(
+          shift,
+          moved,
+          pose === undefined
+            ? undefined
+            : {
+                at: (v, out) => {
+                  fanRequested.add(v);
+                  pose.at(v, out);
+                },
+                back: pose.back,
+              },
+        );
+      },
+      jaw: {
+        corrective,
+        full: 18,
+        limit: 24,
+        pose: (flexion, active, subset) => {
+          distinctFlexions.add(flexion);
+          assert.ok(subset !== undefined);
+          if (subset.length === rimSet.size) {
+            ++probeCalls;
+            for (const v of subset) assert.ok(rimSet.has(v));
+          } else {
+            for (const v of subset) assert.ok(closureSet.has(v));
+          }
+          const result = rawPose(flexion, active, subset);
+          // Remote vertices are never touched in the scoped workspace buffer.
+          assert.equal(result.skin[3 * remoteBase], 0);
+          return result;
+        },
+      },
+    });
+
+    // Exact placement count equals distinct flexions queried.
+    assert.equal(placeCalls, distinctFlexions.size);
+    // Probes ran (subdivision + pair probes) and upperSlight triggered 0 triple keys.
+    assert.ok(probeCalls >= 3);
+    assert.ok(actual.some((t) => t.name.startsWith("lowerDrop_mouthClose_jaw_")));
+    assert.ok(actual.some((t) => t.name === "upperSlight_mouthClose"));
+    assert.ok(!actual.some((t) => t.name.startsWith("upperSlight_mouthClose_jaw_")));
+    assert.ok(!fanRequested.has(remoteBase));
+    assert.ok(storeCalls > 0);
+    // Verify exact target order, weights, and Object.is bit-identical arrays.
+    assert.equal(actual.length, expected.length);
+    for (let i: number = 0; i < expected.length; ++i) {
+      const a: IAutoMovieMeshMorphTarget = actual[i]!;
+      const e: IAutoMovieMeshMorphTarget = expected[i]!;
+      assert.equal(a.name, e.name);
+      assert.deepEqual(a.weight, e.weight);
+      assert.deepEqual(a.indices, e.indices);
+      assert.equal(a.positions.length, e.positions.length);
+      for (let k: number = 0; k < e.positions.length; ++k)
+        assert.equal(Object.is(a.positions[k], e.positions[k]), true, `${a.name} pos[${k}]`);
+      assert.equal(a.normals!.length, e.normals!.length);
+      for (let k: number = 0; k < e.normals!.length; ++k)
+        assert.equal(Object.is(a.normals![k], e.normals![k]), true, `${a.name} norm[${k}]`);
+    }
   });
 });

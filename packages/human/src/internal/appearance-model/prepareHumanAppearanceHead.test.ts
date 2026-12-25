@@ -26,6 +26,7 @@ import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium
 import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
+import { HUMAN_SKIN_ARCHIVE_LIMIT } from "../skin-rig/archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
@@ -65,8 +66,11 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
     skin = prepareHumanMasterSkin(person);
     const identity: string = AutoMovieHumanPreparedSkin.identity(surface);
-    // The master archive limit of #5152.
-    const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(skin, identity, 15 * 1024 ** 2);
+    const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(
+      skin,
+      identity,
+      HUMAN_SKIN_ARCHIVE_LIMIT,
+    );
     decoded = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
     cranium = prepareHumanHairCranium(skin);
   }, 900_000);
