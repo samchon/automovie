@@ -14,8 +14,9 @@ import { drawCallParts } from "./drawCallParts";
 export async function drawCall(
   loaded: ILoaded,
   call: IAutoMovieDrawCall,
+  deep?: "srgb" | "pq" | "hlg",
 ): Promise<IAutoMovieDrawResult> {
-  const parts: IReadDrawResultParts = await drawCallParts(loaded, call);
+  const parts: IReadDrawResultParts = await drawCallParts(loaded, call, deep);
   const pixels: string = encodeDrawBase64(parts.rawPixels);
   loaded.packedBuffers.push(parts.rawPixels);
   return { ...parts.metadata, pixels };

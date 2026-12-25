@@ -32,6 +32,15 @@ export interface IDrawDownsampler {
   /** Top-down straight-alpha output target (`targetWidth x targetHeight`). */
   target: THREE.WebGLRenderTarget | undefined;
 
+  /** Half-float render target for >8-bit and HDR frame readback, allocated lazily. */
+  deepTarget?: THREE.WebGLRenderTarget;
+
+  /** Half-float target width currently allocated. */
+  deepWidth?: number;
+
+  /** Half-float target height currently allocated. */
+  deepHeight?: number;
+
   /** Full-screen quad geometry, allocated lazily. */
   geometry: THREE.PlaneGeometry | undefined;
 

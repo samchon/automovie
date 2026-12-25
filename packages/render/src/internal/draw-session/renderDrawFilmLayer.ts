@@ -53,5 +53,7 @@ export function renderDrawFilmLayer<
       ? {}
       : { supersample: props.supersample }),
     ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
+    ...(props.uncut === undefined ? {} : { uncut: props.uncut }),
+    ...(props.deep === undefined ? {} : { deep: props.deep }),
   });
 }

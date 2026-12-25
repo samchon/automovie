@@ -6,6 +6,7 @@ import type {
 
 import type { IAutoMovieRenderDrawFrameOptions } from "../../draw/IAutoMovieRenderDrawFrameOptions";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
+import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
 import type { IDrawSession } from "./IDrawSession";
 import { drawSessionCall } from "./drawSessionCall";
 
@@ -66,6 +67,7 @@ export async function drawSessionFrame(
             ...(background === undefined ? {} : { background }),
           },
           `Frame at ${seconds} s in pass ${pass}`,
+          pass === BEAUTY_PASS.id ? options.deep : undefined,
         );
         return {
           pass,

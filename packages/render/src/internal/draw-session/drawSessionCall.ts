@@ -30,6 +30,7 @@ export async function drawSessionCall(
   session: IDrawSession,
   call: IAutoMovieDrawCall,
   what: string,
+  deep?: "srgb" | "pq" | "hlg",
 ): Promise<IAutoMovieDrawnPicture> {
   return observeDrawActivity(
     session.observe,
@@ -40,7 +41,8 @@ export async function drawSessionCall(
       budgetMilliseconds: session.timeout,
     },
     async (): Promise<IAutoMovieDrawnPicture> => {
-      const expectedLength: number = call.width * call.height * 4;
+      const bytesPerPixel: number = deep === undefined ? 4 : 8;
+      const expectedLength: number = call.width * call.height * bytesPerPixel;
       const { result, raw }: IDrawSessionAnswer<IAutoMovieDrawResult> =
         await askDrawSession(
           session,
@@ -57,19 +59,23 @@ export async function drawSessionCall(
                   arg.endpoint !== undefined &&
                   host.drawToEndpoint !== undefined
                 )
-                  return host.drawToEndpoint(arg.call, arg.endpoint);
-                return host.draw(arg.call);
+                  return host.drawToEndpoint(arg.call, arg.endpoint, arg.deep);
+                return host.draw(arg.call, arg.deep);
               },
               {
                 kind: "draw",
                 name: DRAW_GLOBALS.draw,
                 call,
                 ...(endpoint === undefined ? {} : { endpoint }),
+                ...(deep === undefined ? {} : { deep }),
               },
             ),
         );
       if (raw === undefined)
-        return { picture: decodeDrawPixels(result, call), result };
+        return {
+          picture: decodeDrawPixels(result, call, bytesPerPixel),
+          result,
+        };
       if (result.width !== call.width || result.height !== call.height)
         throw new Error(
           `The page drew ${result.width}x${result.height} pixels where ${call.width}x${call.height} were asked`,

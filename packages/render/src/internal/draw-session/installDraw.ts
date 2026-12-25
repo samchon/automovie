@@ -234,13 +234,17 @@ export function installDraw<Props = unknown>(
         ),
       };
     },
-    draw: async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
-      drawCall(await load(), withSampling(call)),
+    draw: async (
+      call: IAutoMovieDrawCall,
+      deep?: "srgb" | "pq" | "hlg",
+    ): Promise<IAutoMovieDrawResult> =>
+      drawCall(await load(), withSampling(call), deep),
     drawToEndpoint: async (
       call: IAutoMovieDrawCall,
       endpoint: string,
+      deep?: "srgb" | "pq" | "hlg",
     ): Promise<IAutoMovieDrawResult> =>
-      drawCallToEndpoint(await load(), withSampling(call), endpoint),
+      drawCallToEndpoint(await load(), withSampling(call), endpoint, deep),
     flow: async (
       call: IAutoMovieDrawFlowCall,
       endpoint?: string,

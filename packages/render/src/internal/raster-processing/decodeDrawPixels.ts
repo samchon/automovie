@@ -17,12 +17,13 @@ import { decodeDrawBytes } from "./decodeDrawBytes";
 export function decodeDrawPixels(
   result: Pick<IAutoMovieDrawResult, "pixels" | "width" | "height">,
   expected: Pick<IAutoMovieRasterImage, "width" | "height">,
+  bytesPerPixel: number = 4,
 ): IAutoMovieRasterImage {
   if (result.width !== expected.width || result.height !== expected.height)
     throw new Error(
       `The page drew ${result.width}x${result.height} pixels where ${expected.width}x${expected.height} were asked`,
     );
-  const expectedLength: number = result.width * result.height * 4;
+  const expectedLength: number = result.width * result.height * bytesPerPixel;
   const raw: Uint8Array = decodeDrawBytes(result.pixels);
   if (raw.length !== expectedLength)
     throw new Error(

@@ -16,4 +16,11 @@ export interface IAutoMovieRenderDrawFrameOptions {
 
   /** Surface points the frame's first pass places as `tracked`. */
   track?: readonly IAutoMovieDrawnSurfacePoint[];
+
+  /**
+   * Read the beauty pass back as 16-bit RGBA (`rgba64le`) from a half-float
+   * target for >8-bit video delivery. `"pq"` and `"hlg"` read uncut linear
+   * light before the display curve so highlights above white are preserved.
+   */
+  deep?: "srgb" | "pq" | "hlg";
 }

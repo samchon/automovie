@@ -37,4 +37,14 @@ export interface IDrawBeautyProps {
    * How the picture's alpha is kept; absent draws it opaque.
    */
   alpha?: AutoMovieRenderFilmAlpha;
+  /**
+   * When true, write uncut linear light (pre-tone-curve) into the bound
+   * half-float target for PQ or HLG delivery.
+   */
+  uncut?: boolean;
+  /**
+   * When true, draw through the half-float response pipeline without 8-bit
+   * dithering for >8-bit delivery.
+   */
+  deep?: boolean;
 }

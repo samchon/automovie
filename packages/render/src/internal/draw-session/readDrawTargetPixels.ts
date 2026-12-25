@@ -3,8 +3,9 @@ import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
 import { waitDrawFence } from "./waitDrawFence";
 
 /**
- * Start reading the bound framebuffer's top `width` x `height` RGBA8 pixels
- * into `out` through a pooled `PIXEL_PACK_BUFFER`.
+ * Start reading the bound framebuffer's top `width` x `height` RGBA pixels
+ * into `out` through a pooled `PIXEL_PACK_BUFFER`: `UNSIGNED_BYTE` for a
+ * `Uint8Array` and `HALF_FLOAT` for a `Uint16Array`.
  *
  * The `readPixels` copy and its fence are queued before this returns, so the
  * caller may change the framebuffer binding and keep working while the GPU
@@ -12,17 +13,21 @@ import { waitDrawFence } from "./waitDrawFence";
  * when every one is lent, and returned once its bytes are copied out. A
  * refused submission retires its buffer instead of returning it to the pool.
  *
- * @returns The bytes, once the GPU has written them.
+ * @returns The pixel buffer, once the GPU has written it.
  * @see https://registry.khronos.org/webgl/specs/latest/2.0/
  */
-export function readDrawTargetPixels(
+export function readDrawTargetPixels<TOut extends Uint8Array | Uint16Array>(
   downsampler: IDrawDownsampler,
   context: IDrawPixelPackContext,
   width: number,
   height: number,
-  out: Uint8Array,
-): Promise<Uint8Array> {
+  out: TOut,
+): Promise<TOut> {
   const bytes: number = out.byteLength;
+  const type: number =
+    out instanceof Uint16Array
+      ? (context.HALF_FLOAT ?? HALF_FLOAT_TYPE)
+      : context.UNSIGNED_BYTE;
   if (downsampler.packBytes !== bytes) {
     for (const pack of downsampler.packs.splice(0)) context.deleteBuffer(pack);
     downsampler.packBytes = bytes;
@@ -40,7 +45,7 @@ export function readDrawTargetPixels(
       width,
       height,
       context.RGBA,
-      context.UNSIGNED_BYTE,
+      type,
       0,
     );
     sync = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -56,7 +61,7 @@ export function readDrawTargetPixels(
   }
   const fence: WebGLSync = sync;
   return waitDrawFence(context, fence)
-    .then((): Uint8Array => {
+    .then((): TOut => {
       try {
         context.bindBuffer(context.PIXEL_PACK_BUFFER, pack);
         context.getBufferSubData(context.PIXEL_PACK_BUFFER, 0, out);
@@ -70,6 +75,9 @@ export function readDrawTargetPixels(
       release(downsampler, context, pack, bytes);
     });
 }
+
+/** WebGL2 `gl.HALF_FLOAT` enum constant (0x140B). */
+const HALF_FLOAT_TYPE: number = 0x140b;
 
 function release(
   downsampler: IDrawDownsampler,

@@ -8,6 +8,7 @@ import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
 import { createDrawDownsampler } from "./createDrawDownsampler";
 import { disposeDrawDownsampler } from "./disposeDrawDownsampler";
 import { downsampleDrawCanvas } from "./downsampleDrawCanvas";
+import { readDrawTargetPixels } from "./readDrawTargetPixels";
 
 describe("downsampleDrawCanvas", (): void => {
   test("requires a WebGL2 context and copyFramebufferToTexture", (): void => {
@@ -165,6 +166,54 @@ describe("downsampleDrawCanvas", (): void => {
       const retry: Uint8Array = await downsampleDrawCanvas(downsampler, state.renderer, 4, 4, 1)!;
       assert.equal(retry[0], 42);
       assert.equal(bound, null);
+    } finally {
+      disposeDrawDownsampler(downsampler);
+    }
+  });
+
+  test("reads HALF_FLOAT samples into Uint16Array through readDrawTargetPixels", async (): Promise<void> => {
+    const events: string[] = [];
+    const pack = packContext(events);
+    const types: number[] = [];
+    const origRead: IDrawPixelPackContext["readPixels"] = pack.context.readPixels;
+    pack.context.readPixels = ((
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      format: number,
+      type: number,
+      offset: number,
+    ): void => {
+      types.push(type);
+      origRead(x, y, width, height, format, type, offset);
+    }) as IDrawPixelPackContext["readPixels"];
+    const origCopy: IDrawPixelPackContext["getBufferSubData"] = pack.context.getBufferSubData;
+    pack.context.getBufferSubData = (
+      target: number,
+      offset: number,
+      out: ArrayBufferView,
+    ): void => {
+      if (out instanceof Uint16Array) out.fill(0x3c00);
+      else origCopy(target, offset, out);
+    };
+    const state = rendererState(events, pack.context);
+    const downsampler: IDrawDownsampler = createDrawDownsampler(state.renderer);
+    try {
+      const out: Uint16Array = new Uint16Array(2 * 2 * 4);
+      const pending: Promise<Uint16Array> = readDrawTargetPixels(
+        downsampler,
+        pack.context,
+        2,
+        2,
+        out,
+      );
+      pack.signal();
+      const result: Uint16Array = await pending;
+      assert.equal(result, out);
+      assert.equal(result[0], 0x3c00);
+      assert.deepEqual(types, [0x140b]);
+      assert.equal(downsampler.packBytes, 2 * 2 * 4 * 2);
     } finally {
       disposeDrawDownsampler(downsampler);
     }

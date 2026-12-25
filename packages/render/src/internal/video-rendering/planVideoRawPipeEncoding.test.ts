@@ -5,6 +5,7 @@ import type {
   IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
 
+import { DELIVERY_FORMATS } from "../encoded-media/DELIVERY_FORMATS";
 import { planVideoEncoding } from "./planVideoEncoding";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
 import { requireVideoValue } from "../test/requireVideoValue";
@@ -56,5 +57,35 @@ describe("planVideoRawPipeEncoding", (): void => {
       pipePlan.args.slice(13),
       filePlan.args.slice(filePlan.args.indexOf("-i") + 2),
     );
+  });
+
+  test("hands FFmpeg 16-bit rgba64le and gbrp16le with PQ transfer for >8-bit HDR formats", (): void => {
+    const pqPlan: IAutoMovieVideoEncodingPlan = requireVideoValue(planVideoRawPipeEncoding({
+      spec: { ...SPEC, delivery: DELIVERY_FORMATS["hevc-pq"] },
+      durationSeconds: 1,
+      frameDir: "frames",
+      outputPath: "out/film.mp4",
+      audio: [],
+    }));
+    const inputPixFmt: string | undefined = pqPlan.args[pqPlan.args.indexOf("-pix_fmt") + 1];
+    assert.equal(inputPixFmt, "rgba64le");
+    const filter: string | undefined = pqPlan.args[pqPlan.args.indexOf("-vf") + 1];
+    assert.ok(filter !== undefined);
+    assert.match(filter, /format=gbrp16le/u);
+    assert.match(filter, /tin=smpte2084/u);
+    assert.match(filter, /t=smpte2084/u);
+
+    const proresPlan: IAutoMovieVideoEncodingPlan = requireVideoValue(planVideoRawPipeEncoding({
+      spec: { ...SPEC, delivery: DELIVERY_FORMATS["prores-hq"] },
+      durationSeconds: 1,
+      frameDir: "frames",
+      outputPath: "out/film.mov",
+      audio: [],
+    }));
+    assert.equal(proresPlan.args[proresPlan.args.indexOf("-pix_fmt") + 1], "rgba64le");
+    const proresFilter: string | undefined = proresPlan.args[proresPlan.args.indexOf("-vf") + 1];
+    assert.ok(proresFilter !== undefined);
+    assert.match(proresFilter, /format=gbrp16le/u);
+    assert.match(proresFilter, /tin=iec61966-2-1/u);
   });
 });

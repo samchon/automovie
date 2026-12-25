@@ -20,8 +20,9 @@ import { submitDrawCall } from "./submitDrawCall";
 export function drawCallParts(
   loaded: ILoaded,
   call: IAutoMovieDrawCall,
+  deep?: "srgb" | "pq" | "hlg",
 ): Promise<IReadDrawResultParts> {
   return queueDrawSubmission(loaded, (): ReturnType<typeof submitDrawCall> =>
-    submitDrawCall(loaded, call),
+    submitDrawCall(loaded, call, deep),
   );
 }

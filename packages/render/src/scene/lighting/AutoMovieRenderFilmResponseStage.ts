@@ -201,6 +201,18 @@ export namespace AutoMovieRenderFilmResponseStage {
      * carried.
      */
     alpha?: AutoMovieRenderFilmAlpha;
+    /**
+     * When true, write linear light after exposure, white balance and glare
+     * directly into the current half-float target without applying the tone
+     * curve or display clamping, so highlights above white reach HDR encoders.
+     */
+    uncut?: boolean;
+    /**
+     * When true, force rendering through the half-float response stage even
+     * without optics and skip 8-bit dithering so >8-bit targets keep full
+     * precision.
+     */
+    deep?: boolean;
   }
 
   /** Which sub-frame sample of one second `accumulate` renders. */

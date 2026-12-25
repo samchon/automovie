@@ -37,7 +37,9 @@ export function drawFilmResponseStage(
 ): void {
   const { renderer, scene, camera }: typeof props = props;
   const plain: boolean = props.optics === undefined;
-  if (plain && readSceneMedia(scene).length === 0) {
+  const uncut: boolean = props.uncut === true;
+  const deep: boolean = props.deep === true || uncut;
+  if (plain && !deep && readSceneMedia(scene).length === 0) {
     drawBeautyScene(renderer, scene, camera);
     return;
   }
@@ -55,6 +57,7 @@ export function drawFilmResponseStage(
   stage.final.uniforms.uAlpha!.value =
     props.alpha === undefined && !plain ? 0 : 1;
   stage.final.uniforms.uBlock!.value = props.supersample ?? 1;
+  if (deep) stage.final.uniforms.uDither!.value = 0;
   const prior: IFilmResponseStagePrior = {
     target: renderer.getRenderTarget(),
     toneMapping: renderer.toneMapping,
@@ -65,8 +68,11 @@ export function drawFilmResponseStage(
     cameraMask: camera.layers.mask,
   };
   const target: (THREE.WebGLRenderTarget & { isXRRenderTarget?: boolean }) | null = prior.target;
-  stage.final.uniforms.uLinear!.value =
-    plain && target !== null && target.isXRRenderTarget !== true ? 1 : 0;
+  stage.final.uniforms.uLinear!.value = uncut
+    ? 2
+    : plain && !deep && target !== null && target.isXRRenderTarget !== true
+      ? 1
+      : 0;
   const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
   try {
     withFrozenSceneMatrices(scene, (): void => {

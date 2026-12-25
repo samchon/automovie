@@ -9,10 +9,13 @@ import type { IDrawDownsampler } from "./IDrawDownsampler";
 export function disposeDrawDownsampler(downsampler: IDrawDownsampler): void {
   if (downsampler.disposed) return;
   downsampler.disposed = true;
-  const { source, target, geometry, material, context } = downsampler;
+  const { source, target, deepTarget, geometry, material, context } = downsampler;
   const packs: WebGLBuffer[] = downsampler.packs.splice(0);
   downsampler.source = undefined;
   downsampler.target = undefined;
+  downsampler.deepTarget = undefined;
+  downsampler.deepWidth = 0;
+  downsampler.deepHeight = 0;
   downsampler.geometry = undefined;
   downsampler.material = undefined;
   downsampler.scene = undefined;
@@ -25,6 +28,7 @@ export function disposeDrawDownsampler(downsampler: IDrawDownsampler): void {
   restoreRenderModeState([
     (): void => source?.dispose(),
     (): void => target?.dispose(),
+    (): void => deepTarget?.dispose(),
     (): void => geometry?.dispose(),
     (): void => material?.dispose(),
     ...packs.map(

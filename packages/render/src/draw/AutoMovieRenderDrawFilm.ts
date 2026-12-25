@@ -226,5 +226,11 @@ export namespace AutoMovieRenderDrawFilm {
 
     /** End the current inspection before the picture places the subject. */
     restore: () => void;
+
+    /** Write uncut linear light (pre-tone-curve) into the bound half-float target. */
+    uncut?: boolean;
+
+    /** Render through the half-float response stage without 8-bit dithering. */
+    deep?: boolean;
   }
 }

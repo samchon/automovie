@@ -110,6 +110,11 @@ void main() {
   alpha = clamp(alpha, 0.0, 1.0);
   if (uAlpha == 1) c = alpha > 0.0 ? c / alpha : vec3(0.0);
   c = uResponse * c;
+  // Uncut linear light after exposure, white balance and glare, before any display curve.
+  if (uLinear == 2) {
+    outColor = vec4(max(c, vec3(0.0)), uAlpha == 1 ? alpha : 1.0);
+    return;
+  }
   // A look read by stops stands for the curve and the encoding.
   if (uLook != 2) {
 ${Object.values(TONE_CURVES)
