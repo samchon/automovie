@@ -22,9 +22,9 @@ import {
  * An oval is the closed path of two straights and two half circles that starts at the `-X`
  * side of its middle.
  *
- * A copy with a length of its own lies between two places of the path, as the link of a chain
- * does on its pitch line. Its middle and its direction are those of the chord, so nothing is
- * searched.
+ * A copy with a length of its own lies between two places of the path at symmetric arc
+ * distance whose chord has that exact length, as the link of a chain does on its pitch line.
+ * Its middle and its direction are those of that chord.
  */
 export function coursePath(
   course: IAutoMovieModelCourseOval | IAutoMovieModelCoursePath,
@@ -97,16 +97,24 @@ function read(
     };
   if (!(link > 0 && link < way))
     throw new RangeError(`A copy on a path of ${way} m is longer than 0 and shorter than the path`);
-  const half: number = link / 2;
+  const chordLength: number = link;
+  const half: number = chordLength / 2;
   const wrap = (at: number): number => closed ? ((at % way) + way) % way : Math.min(way, Math.max(0, at));
+  let minRadius: number = Infinity;
+  for (const piece of laid)
+    if (piece.radius > 0 && piece.radius < minRadius) minRadius = piece.radius;
+  const fineStep: number = Math.max(
+    chordLength / 64,
+    minRadius < Infinity ? Math.min(half, minRadius * 0.25) : half,
+  );
+  const chordTolerance: number = 1e-12 * Math.max(1, chordLength);
   return {
     length: way,
     closed,
     // The link turns otherwise wherever one of its ends does.
     ways: [...new Set([0, way, ...ways.flatMap((at) => [wrap(at - half), wrap(at + half)])])].sort((a, b) => a - b),
     at: (at): IAutoMovieTransform => {
-      const back: IOnPath = placeAt(closed ? wrap(at - half) : at - half);
-      const front: IOnPath = placeAt(closed ? wrap(at + half) : at + half);
+      const { back, front } = chordEnds(at);
       const [dx, dz] = [front.x - back.x, front.z - back.z];
       return of(
         { x: (back.x + front.x) / 2, y: 0, z: (back.z + front.z) / 2 },
@@ -115,6 +123,60 @@ function read(
       );
     },
   };
+
+  /**
+   * Find symmetric path points `(at - delta, at + delta)` separated by exact chord
+   * length `chordLength`. Straight runs return immediately at `delta = chordLength / 2`;
+   * curved runs bracket and bisect the first crossing of chord length `chordLength`.
+   */
+  function chordEnds(at: number): { readonly back: IOnPath; readonly front: IOnPath } {
+    const sample = (pos: number): IOnPath => placeAt(closed ? wrap(pos) : pos);
+    const pair = (delta: number): {
+      readonly back: IOnPath;
+      readonly front: IOnPath;
+      readonly distance: number;
+    } => {
+      const back: IOnPath = sample(at - delta);
+      const front: IOnPath = sample(at + delta);
+      return {
+        back,
+        front,
+        distance: hypotBinary64(front.x - back.x, front.z - back.z),
+      };
+    };
+    const initial = pair(half);
+    if (Math.abs(initial.distance - chordLength) <= chordTolerance) return initial;
+    const limit: number = closed ? way / 2 : Math.max(way, Math.abs(at)) + chordLength;
+    if (initial.distance > chordLength) return initial;
+
+    let prevDelta: number = half;
+    let prevDistance: number = initial.distance;
+    let prevPrevDelta: number = half;
+    let step: number = fineStep;
+    let steps: number = 0;
+
+    while (prevDelta < limit) {
+      const nextDelta: number = Math.min(limit, prevDelta + step);
+      const next = pair(nextDelta);
+      if (next.distance >= chordLength)
+        return bisectChord(pair, prevDelta, nextDelta, chordLength, chordTolerance);
+      if (next.distance < prevDistance) {
+        const peakDelta: number = goldenPeak(
+          (d: number): number => pair(d).distance,
+          prevPrevDelta,
+          nextDelta,
+        );
+        if (pair(peakDelta).distance >= chordLength)
+          return bisectChord(pair, prevPrevDelta, peakDelta, chordLength, chordTolerance);
+      }
+      prevPrevDelta = prevDelta;
+      prevDelta = nextDelta;
+      prevDistance = next.distance;
+      ++steps;
+      if (steps >= 16) step = Math.min(half, step * 2);
+    }
+    return initial;
+  }
 
   /** The place at a way. Before the start and beyond the end the path goes straight on. */
   function placeAt(at: number): IOnPath {
@@ -127,6 +189,66 @@ function read(
     const piece: ILaidPiece = laid.at(next === -1 ? -1 : next - 1)!;
     return placeOn(piece, at - piece.way);
   }
+}
+
+/** Refine a monotone bracket `[low, high]` where chord distance crosses `target`. */
+function bisectChord(
+  pair: (delta: number) => {
+    readonly back: IOnPath;
+    readonly front: IOnPath;
+    readonly distance: number;
+  },
+  low: number,
+  high: number,
+  target: number,
+  tolerance: number,
+): { readonly back: IOnPath; readonly front: IOnPath } {
+  let lo: number = low;
+  let hi: number = high;
+  let best = pair(hi);
+  for (let i: number = 0; i < 56; ++i) {
+    const mid: number = (lo + hi) / 2;
+    best = pair(mid);
+    if (
+      Math.abs(best.distance - target) <= tolerance ||
+      hi - lo <= 1e-15 * Math.max(1, hi)
+    )
+      return best;
+    if (best.distance < target) lo = mid;
+    else hi = mid;
+  }
+  return best;
+}
+
+/** Locate the local maximum of a unimodal chord-distance slice on `[low, high]`. */
+function goldenPeak(
+  measure: (delta: number) => number,
+  low: number,
+  high: number,
+): number {
+  const ratio: number = 0.6180339887498949;
+  let a: number = low;
+  let b: number = high;
+  let c: number = b - ratio * (b - a);
+  let d: number = a + ratio * (b - a);
+  let fc: number = measure(c);
+  let fd: number = measure(d);
+  for (let i: number = 0; i < 28; ++i) {
+    if (fc < fd) {
+      a = c;
+      c = d;
+      fc = fd;
+      d = a + ratio * (b - a);
+      fd = measure(d);
+    } else {
+      b = d;
+      d = c;
+      fd = fc;
+      c = b - ratio * (b - a);
+      fc = measure(c);
+    }
+  }
+  return (a + b) / 2;
 }
 
 /** A place on a path and the direction of the path there, degrees from `+Z` toward `+X`. */
