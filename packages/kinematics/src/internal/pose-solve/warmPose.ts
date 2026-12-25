@@ -275,27 +275,46 @@ function solveTwoLinkChain(
 ): boolean {
   const { rig, columns } = own;
   const end = rig.ends[endIndex]!;
-  // Restrict closed-form 2-link analytical IK strictly to 2-link chains with no unmodelled intermediate/distal movable joints.
-  if (end.links.length !== 2) return false;
+  if (end.links.length < 2) return false;
   const hingeLink: number = end.bend >= 0 ? end.bend : end.links[1]!;
   if (!end.links.includes(hingeLink)) return false;
   const hingeInfo = rig.links[hingeLink]!;
   const upperLink: number =
     hingeInfo.parent >= 0 ? hingeInfo.parent : end.links[0]!;
   if (hingeLink <= upperLink || upperLink < 0) return false;
-  // Verify no unknown movable joint lies between `hingeLink` and `frame.link` (e.g., distal bucket/pastern hinge).
-  for (
-    let link: number = frame.link;
-    link > hingeLink;
-    link = rig.links[link]!.parent
-  ) {
-    const info = rig.links[link]!;
-    for (let offset: number = 0; offset < info.count; ++offset)
-      if (columns[info.first + offset]! >= 0) return false;
-  }
 
   const hingeJoint: IAutoMovieRigJoint = rig.rig.joints![hingeInfo.joint]!;
   if (hingeJoint.motion.type !== "axes") return false;
+
+  const upperInfo = rig.links[upperLink]!;
+  const upperJoint: IAutoMovieRigJoint | undefined =
+    upperInfo.joint >= 0 ? rig.rig.joints![upperInfo.joint] : undefined;
+  const isBallUpper: boolean =
+    upperJoint !== undefined &&
+    upperJoint.motion.type === "ball" &&
+    upperInfo.parent >= 0;
+
+  if (isBallUpper) {
+    // For multi-link chains rooted at a spherical ball joint (e.g., girdle/spine ancestors
+    // and a distal wrist/ankle end-effector), require an explicit bend hinge whose parent
+    // lies in `end.links` so the 2-segment ball+hinge pair is unambiguous while holding
+    // distal joints fixed during analytical warm-start.
+    if (end.links.length > 2 && (end.bend < 0 || !end.links.includes(upperLink)))
+      return false;
+  } else {
+    // Restrict planar non-ball closed-form 2-link analytical IK strictly to 2-link chains
+    // with no unmodelled intermediate or distal movable joints (e.g., distal bucket/pastern hinge).
+    if (end.links.length !== 2) return false;
+    for (
+      let link: number = frame.link;
+      link > hingeLink;
+      link = rig.links[link]!.parent
+    ) {
+      const info = rig.links[link]!;
+      for (let offset: number = 0; offset < info.count; ++offset)
+        if (columns[info.first + offset]! >= 0) return false;
+    }
+  }
 
   const upperWorld = frameOfLink(frames, upperLink);
   const hingeWorld = frameOfLink(frames, hingeLink);
@@ -350,17 +369,14 @@ function solveTwoLinkChain(
   const maxReach: number = l1 + l2;
   // For a 1-DOF planar upper hinge, skip analytical 2-link IK when an unknown ancestor joint moves the plane
   // or when the target lies significantly out of the hinge plane (otherwise law-of-cosines inflates targetDist).
-  const upperInfoCheck = rig.links[upperLink]!;
-  const upperJointCheck: IAutoMovieRigJoint | undefined =
-    upperInfoCheck.joint >= 0 ? rig.rig.joints![upperInfoCheck.joint] : undefined;
   if (
-    upperJointCheck !== undefined &&
-    upperJointCheck.motion.type === "axes" &&
-    upperJointCheck.motion.axes.length === 1 &&
-    upperJointCheck.motion.axes[0]!.motion === "turn"
+    upperJoint !== undefined &&
+    upperJoint.motion.type === "axes" &&
+    upperJoint.motion.axes.length === 1 &&
+    upperJoint.motion.axes[0]!.motion === "turn"
   ) {
     for (
-      let anc: number = upperInfoCheck.parent;
+      let anc: number = upperInfo.parent;
       anc > 0;
       anc = rig.links[anc]!.parent
     ) {
@@ -370,7 +386,7 @@ function solveTwoLinkChain(
     }
     const planeAxis: Vector = Q.rotateVector(
       upperWorld.rotation,
-      upperJointCheck.motion.axes[0]!.direction,
+      upperJoint.motion.axes[0]!.direction,
     );
     const curPlaneOffset: number = V.dot(V.add(upperVec, lowerVec), planeAxis);
     const targetPlaneOffset: number = V.dot(toTarget, planeAxis);
@@ -441,9 +457,6 @@ function solveTwoLinkChain(
   );
 
   // Align the upper segment toward the target for either a planar 1-DOF hinge or a spherical ball joint.
-  const upperInfo = rig.links[upperLink]!;
-  const upperJoint: IAutoMovieRigJoint | undefined =
-    upperInfo.joint >= 0 ? rig.rig.joints![upperInfo.joint] : undefined;
   if (
     upperInfo.count === 1 &&
     upperJoint !== undefined &&
