@@ -8,17 +8,20 @@ import { spanOfWear } from "./spanOfWear";
 /** Numbers of what sticks before its points, of an edge in a cell and of a lip. */
 const [GLUE, EDGE, LIP]: readonly [number, number, number] = [9, 6, 3];
 
-/** Read what small steps keep of all parts, as `packSwept` wrote it. Whether it fits is told by the readers. */
+/** Read what small steps keep of every part that brings a memory, as `packSwept` wrote it. Parts without one keep `initial`. */
 export function unpackSwept(
   one: Pick<ILooseCase, "meshes" | "matters" | "masses">,
-  readers: readonly IMemoryReader[],
+  readers: readonly (IMemoryReader | null)[],
+  initial: Pick<ILooseSwept, "wear" | "radii">,
 ): ILooseSwept {
-  const wear: Float64Array = new Float64Array(one.meshes?.wear ?? 0);
-  const radii: Float64Array = new Float64Array(one.masses.length);
+  const wear: Float64Array = initial.wear.slice();
+  const radii: Float64Array = initial.radii.slice();
   const glues: IPlaced<ILooseGlue>[] = [];
   const entries: IPlaced<ILooseEntry>[] = [];
   const lips: IPlaced<readonly [number, number]>[] = [];
-  for (const [matter, { take, rows }] of readers.entries()) {
+  for (const [matter, reader] of readers.entries()) {
+    if (reader === null) continue;
+    const { take, rows }: IMemoryReader = reader;
     const { first, count } = one.matters[matter];
     const [from, size]: readonly [number, number] = spanOfWear(one, matter);
     wear.set(take(size), from);

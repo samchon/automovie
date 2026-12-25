@@ -37,7 +37,8 @@ const [SPOT, MARK, TIE]: readonly [number, number, number] = [12, 6, 4];
  * A state without a memory, or with the mesh of a part alone, tells places and speeds alone. One with a memory goes on as if
  * there had been one request, and belongs to the same solids, holds and parts. When it does not,
  * only its places and speeds count. A part made of points without a state that fits begins as its rig lays it, with the
- * speed of what holds it, or else of the root of its body.
+ * speed of what holds it, or else of the root of its body. A part without a memory begins with an empty memory of its own while
+ * the others keep theirs.
  */
 export function unpackMemory(
   one: ILooseCase,
@@ -195,6 +196,15 @@ export function unpackMemory(
     return state;
   }
 
+  const read: readonly (readonly number[])[] = joints.map(
+    (joint) => joint.off?.values ?? readHinge(one, joint, rigids, turns, second, "right").reading.values,
+  );
+  for (const [joint, { first }] of joints.entries())
+    turns.set(read[joint], first);
+  const startBases: Float64Array = readStartBases(one, shapes, second);
+  const fresh = (): ILooseState =>
+    createState(one, { places, speeds, rigids, turns }, second, startBases);
+
   const memories: readonly Float64Array[] = given.map((own, number) => {
     const memory: Float64Array = own?.memory ?? new Float64Array(0);
     // A mesh alone has served when the request was prepared, and tells nothing of the last steps.
@@ -202,38 +212,28 @@ export function unpackMemory(
   });
   if (memories.some(({ length }) => length > 0)) {
     const known: number = memories.filter(({ length }) => length > 0).length;
-    const state: ILooseState | null = known < memories.length
-      ? null
-      : readMemory(
-          one,
-          createState(one, { places, speeds, rigids, turns }, second, one.rest),
-          memories,
-        );
-    if (state) return { state: open(state), begins: false };
+    const state: ILooseState | null = readMemory(
+      one,
+      fresh(),
+      memories,
+    );
+    if (state) {
+      // A newly laid part has no previous step and has not rested before this second.
+      const mixed: ILooseState = known < memories.length
+        ? { ...state, step: 0, jumped: false, since: second }
+        : state;
+      return { state: open(mixed), begins: false };
+    }
     report.tell(
       "conflict",
       [known, memories.length],
-      "a memory for every part, of a request with the same solids, holds and parts",
-      known < memories.length
-        ? `${known} of ${memories.length} parts bring a memory. All go on with their places and speeds alone.`
-        : "The states were handed out by a request with other solids, holds or parts. They go on with their places and speeds alone.",
-      "Give all states as one request handed them out, or leave every memory empty.",
+      "memories of a request with the same solids, holds and parts",
+      "The states were handed out by a request with other solids, holds or parts. They go on with their places and speeds alone.",
+      "Give states as one request handed them out, or leave their memories empty.",
     );
   }
-  const read: readonly (readonly number[])[] = joints.map(
-    (joint) => joint.off?.values ?? readHinge(one, joint, rigids, turns, second, "right").reading.values,
-  );
-  for (const [joint, { first }] of joints.entries())
-    turns.set(read[joint], first);
   return {
-    state: open(
-      createState(
-        one,
-        { places, speeds, rigids, turns },
-        second,
-        readStartBases(one, shapes, second),
-      ),
-    ),
+    state: open(fresh()),
     begins: true,
   };
 }
@@ -254,10 +254,10 @@ interface IBegun {
 }
 
 /**
- * Read the memory of every part into a state.
+ * Read the memory of every part that brings one into a state, leaving newly laid parts with their fresh state.
  *
- * @param state The state with the places and speeds. What of the memory is written in it counts only
- *   when a state is returned.
+ * @param state The fresh state with the places, speeds, bases and turns. What of the memory is written in it counts
+ *   only when a state is returned.
  * @returns `null` when a memory does not fit the request.
  */
 function readMemory(
@@ -265,28 +265,32 @@ function readMemory(
   state: ILooseState,
   memories: readonly Float64Array[],
 ): ILooseState | null {
-  const { matters, cords, masses, solids, holds, gives, rigids: bodies, groups, coordinates, joints, relations } = one;
-  const [attitudes, attitudesBefore]: readonly Float64Array[] = [0, 1].map(
-    () => new Float64Array(4 * gives.length),
-  );
-  const [before, past, rest, bases]: readonly Float64Array[] = [0, 1, 2, 3].map(
-    () => new Float64Array(3 * masses.length),
-  );
-  const [rigidsNow, rigidsBefore, rigidsRest]: readonly Float64Array[] = [0, 1, 2].map(
-    () => new Float64Array(STATE * bodies.length),
-  );
-  const [momenta, momentaBefore]: readonly Float64Array[] = [0, 1].map(
-    () => new Float64Array(MOMENTA * bodies.length),
-  );
-  const [turnsNow, turnsBefore, grips, sides]: readonly Float64Array[] = [0, 1, 2, 3].map(
-    () => new Float64Array(coordinates),
-  );
+  const { matters, cords, masses, solids, holds, gives, rigids: bodies, groups, joints, relations } = one;
+  const attitudes: Float64Array = state.attitudes.slice();
+  const attitudesBefore: Float64Array = state.attitudesBefore.slice();
+  const before: Float64Array = state.before.slice();
+  const past: Float64Array = state.past.slice();
+  const rest: Float64Array = state.rest.slice();
+  const bases: Float64Array = state.bases.slice();
+  const rigidsNow: Float64Array = state.rigids.slice();
+  const rigidsBefore: Float64Array = state.rigidsBefore.slice();
+  const rigidsRest: Float64Array = state.rigidsRest.slice();
+  const momenta: Float64Array = state.momenta.slice();
+  const momentaBefore: Float64Array = state.momentaBefore.slice();
+  const turnsNow: Float64Array = state.turns.slice();
+  const turnsBefore: Float64Array = state.turnsBefore.slice();
+  const grips: Float64Array = state.grips.slice();
+  const sides: Float64Array = state.sides.slice();
   const joined: number = gives.length + HELD * holds.length;
   const loosed: Set<number> = new Set();
   const spots: ILooseSpot[] = [];
   const laps: ILooseLap[] = [];
-  const readers: IMemoryReader[] = [];
+  const readers: (IMemoryReader | null)[] = [];
   for (const [number, whole] of memories.entries()) {
+    if (whole.length === 0) {
+      readers.push(null);
+      continue;
+    }
     // The request was prepared with these meshes already.
     const own = number < matters.length ? unpackMesh(whole) : { memory: whole };
     const read = own &&
@@ -367,8 +371,8 @@ function readMemory(
     state.pulls.set(bound, joined + HELD * joints.length);
   }
   const swept: ILooseSwept | null = state.swept &&
-    unpackSwept(one, readers.slice(0, matters.length));
-  if (!readers.every(({ fits }) => fits())) return null;
+    unpackSwept(one, readers.slice(0, matters.length), state.swept);
+  if (!readers.every((reader) => reader === null || reader.fits())) return null;
   return {
     ...state,
     swept,

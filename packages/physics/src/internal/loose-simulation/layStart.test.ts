@@ -97,4 +97,63 @@ describe("A sheet at the begin", (): void => {
     assert.equal(short.begins, true, "a memory that was cut short is none");
     assert.deepEqual([...short.state.places], [...state.places]);
   });
+
+  test("a newly laid part begins with an empty memory while another keeps its own, without a finding", (): void => {
+    const strip = {
+      type: "sheet" as const, triangles: Uint32Array.of(0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4), thickness: 0.001, density: 0.2, stretch: 5000, shear: 2000, bend: 1e-5, material: "linen", damping: 0.5,
+      rest: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 0, 1, 1, 0, 1, 2, 0, 1), fixed: [{ link: "root", points: Uint32Array.of(0) }],
+    };
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig", id: "two", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }],
+        loose: [{ ...strip, id: "first" }, { ...strip, id: "second" }],
+      },
+      digest: "two", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+    };
+    const report = createFindingReport(LOOSE);
+    const one: ILooseCase = prepareLoose(report, {
+      bodies: [{ body: 0, loose: [0, 1], shape: [], rig, pieces: { body: 0, interval: { start: 0, end: 10 }, holder: -1, ...move([0, 3, 0], [1, 0, 0]), coordinates: [], still: new Float64Array(0) } }],
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0.5, end: 1 }, start: "settled", most: 1e9,
+    });
+    const from: ILooseState = createState(one, layStart(one, 0.5), 0.5, one.rest);
+    assert.ok(from.swept);
+    const state: ILooseState = {
+      ...from, step: 1 / 960, jumped: true, since: 0,
+      before: from.places.map((value, k) => value + (k < 18 ? 0.1 : 0.2)),
+      past: from.speeds.map((value, k) => value + (k < 18 ? 0.3 : 0.4)),
+      swept: {
+        ...from.swept,
+        wear: from.swept.wear.map((_, k) => (k + 1) / 100),
+        radii: from.swept.radii.map((radius, k) => radius / (k + 2)),
+        glues: [
+          { statement: 7, point: 2, solid: -1, points: [0, 1, 3], weights: [0.5, 0.25, 0.25], anchor: [0, 0, 0.002], bears: Infinity },
+          { statement: 8, point: 8, solid: -1, points: [6, 7, 9], weights: [0.5, 0.25, 0.25], anchor: [0, 0, 0.002], bears: Infinity },
+        ],
+        entries: [{ statement: 9, matter: 0, cell: 1, place: [1, 0, 0.2] }, { statement: 10, matter: 1, cell: 2, place: [1.5, 0, 0.3] }],
+        lips: [[1, 4], [7, 10]],
+      },
+    };
+    const [first, second] = packMemory(one, state, 0.5);
+    const fresh: ILooseState = createState(one, layStart(one, 0.5), 0.5, one.rest);
+    assert.ok(fresh.swept);
+
+    for (const start of [[first], [first, { ...second, memory: new Float64Array(0) }]]) {
+      const read = unpackMemory(one, start);
+      assert.deepEqual(report.findings, []);
+      assert.equal(read.begins, false);
+      assert.deepEqual([read.state.step, read.state.jumped, read.state.since], [0, false, 0.5]);
+      assert.deepEqual([...read.state.before.subarray(0, 18)], [...state.before.subarray(0, 18)]);
+      assert.deepEqual([...read.state.past.subarray(0, 18)], [...state.past.subarray(0, 18)]);
+      assert.deepEqual([...read.state.before.subarray(18)], [...read.state.places.subarray(18)]);
+      assert.deepEqual([...read.state.past.subarray(18)], [...read.state.speeds.subarray(18)]);
+      assert.ok(read.state.swept);
+      assert.deepEqual([...read.state.swept.radii.subarray(0, 6)], [...state.swept.radii.subarray(0, 6)]);
+      assert.deepEqual([...read.state.swept.radii.subarray(6)], [...fresh.swept.radii.subarray(6)]);
+      assert.deepEqual(read.state.swept.glues, [state.swept.glues[0]]);
+      assert.deepEqual(read.state.swept.entries, [state.swept.entries[0]]);
+      assert.deepEqual(read.state.swept.lips, [state.swept.lips[0]]);
+    }
+  });
 });
