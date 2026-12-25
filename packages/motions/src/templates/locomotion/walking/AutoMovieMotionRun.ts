@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieBodySide,
   IAutoMovieFrameReference,
@@ -15,11 +14,9 @@ import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { armBends } from "../../../internal/whole-body/armBends";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
-import { legBend } from "../../../internal/whole-body/legBend";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import type { sized } from "../../../internal/whole-body/sized";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
-import type { IAutoMovieMotionBase } from "../../../primitives/act/IAutoMovieMotionBase";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -132,7 +129,7 @@ export namespace AutoMovieMotionRun {
       frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, spread: spreads.going,
     });
     const firstStep = placeOf(1);
-    const firstFar: number = AutoMovieGeometryMath.hypot(firstStep.x, firstStep.z) || 1;
+    const firstFar: number = Math.hypot(firstStep.x, firstStep.z) || 1;
     const firstLean: IAutoMovieMotionPlacing = {
       frame: onPart(person), in: held(onPart(person), stood),
       place: limbs.legs({ x: (0.1 * firstStep.x) / firstFar, y: -0.05, z: (0.1 * firstStep.z) / firstFar }),
@@ -146,16 +143,6 @@ export namespace AutoMovieMotionRun {
       const arms: readonly AutoMovieBodySide[] = steps[step - 1]!.swings ?? swings;
       return SIDES.filter((side) => arms.includes(side)).flatMap((side) =>
         armBends({ body: person, side }, side === footed(step - 1) ? [40, 90, 5] : [-35, 85, 5]));
-    };
-    /** Two-link warm-start for the swinging leg, starting the solver off the straight-leg singularity. */
-    const legBase = (side: AutoMovieBodySide, ramp: number): readonly IAutoMovieMotionBase[] => {
-      const { upper, lower } = legBend(lifts);
-      return [{
-        body: bodyOf.id(person),
-        pace: { type: "eased" },
-        ramp,
-        keys: [{ before: 0, values: [{ of: bodyOf.part(person, `${side}UpperLeg`), axis: "flexion", value: upper }, { of: bodyOf.part(person, `${side}LowerLeg`), axis: "flexion", value: lower }] }],
-      }];
     };
     const passes = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index + 1)}Sole`);
@@ -178,7 +165,7 @@ export namespace AutoMovieMotionRun {
           const armBendsAt = armsAt(index);
           return [
             beat(`leaves${index}`, index === 1 ? stands : stands / 2, { root: hipsTurn(index - 1, sign * pelvis), named: chest(index - 1, sign * shoulders, shoulders !== 0), ...(armBendsAt.length === 0 ? {} : { bends: armBendsAt }) }), beat(`land${index}`, flies),
-            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index)], joints: legBase(footed(index + 1), steps[index]!.stands / 2) })]),
+            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index)] })]),
           ];
         }),
       ],
@@ -189,7 +176,7 @@ export namespace AutoMovieMotionRun {
       last: footed(steps.length), on: (to) => on(steps.length, footed(steps.length), `land${steps.length}`, to, to),
       halt: {
         beats: [
-          beat("slows", HALTS.slows, { root: hipsOver(steps.length, -0.06), named: [passes(steps.length)], joints: legBase(footed(steps.length + 1), HALTS.slows) }), beat("closes", HALTS.closes, { root: hipsOver(steps.length, -0.02) }),
+          beat("slows", HALTS.slows, { root: hipsOver(steps.length, -0.06), named: [passes(steps.length)] }), beat("closes", HALTS.closes, { root: hipsOver(steps.length, -0.02) }),
           beat("stands", HALTS.stands, { root: hipsOver(steps.length, 0), named: chest(steps.length, 0, anyChest), bends: SIDES.flatMap((side) => armBends({ body: person, side }, HANGING)) }),
         ],
         contacts: [...on(steps.length, footed(steps.length), `land${steps.length}`, null, null), ...on(steps.length, footed(steps.length + 1), "closes", null, null)],

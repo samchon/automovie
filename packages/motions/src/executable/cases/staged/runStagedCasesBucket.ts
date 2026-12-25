@@ -47,10 +47,9 @@ export function runStagedCasesBucket(bucket: number, buckets: number = runStaged
         const unique: [person: IStagedCase.PersonName, stage: IStagedCase.IStage][] = [];
         for (const person of UNLIKE_PEOPLE) {
           const stage: IStagedCase.IStage = stageOf(one, person);
-          const existing: number = unique.findIndex(([, kept]) => sameStage(kept, stage));
+          const existing: number = unique.findIndex(([, kept]) => runStagedCasesBucket.sameStage(kept, stage));
           if (existing >= 0) unique[existing] = [person, stage];
           else unique.push([person, stage]);
-          if (one.stage.length === 0) break;
         }
         const plays = unique.map(([person, { misses = [], ...acts }]) => {
           const { report } = playActs({ ...acts, compiler: compiler() });
@@ -70,22 +69,39 @@ export function runStagedCasesBucket(bucket: number, buckets: number = runStaged
 export namespace runStagedCasesBucket {
   /** Number of static parallel staged-case bucket test files (`stagedCases.01.test.ts` .. `stagedCases.12.test.ts`). */
   export const BUCKETS: number = 12;
+
+  /**
+   * Exact structural equality of two compiled case stages, preserving `-0` vs `+0` (`Object.is`)
+   * and exact own keys (never conflating own `undefined` properties with omitted keys), while
+   * checking small fields first to short-circuit without serializing statements.
+   */
+  export function sameStage(a: IStagedCase.IStage, b: IStagedCase.IStage): boolean {
+    if (Object.is(a, b)) return true;
+    if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+    const leftKeys: readonly string[] = Object.keys(a);
+    const rightKeys: readonly string[] = Object.keys(b);
+    if (leftKeys.length !== rightKeys.length) return false;
+    const left = a as Readonly<Record<string, unknown>>;
+    const right = b as Readonly<Record<string, unknown>>;
+    for (const key of PRIORITY_KEYS) {
+      const hasLeft: boolean = Object.prototype.hasOwnProperty.call(left, key);
+      const hasRight: boolean = Object.prototype.hasOwnProperty.call(right, key);
+      if (hasLeft !== hasRight) return false;
+      if (hasLeft && !sameData(left[key], right[key])) return false;
+    }
+    for (const key of leftKeys) {
+      if (PRIORITY_KEYS.includes(key)) continue;
+      if (!Object.prototype.hasOwnProperty.call(right, key) || !sameData(left[key], right[key])) return false;
+    }
+    return true;
+  }
 }
 
-/** Structural equality of two compiled case stages, checking small fields first to avoid serializing megabytes of statements. */
-function sameStage(a: IStagedCase.IStage, b: IStagedCase.IStage): boolean {
-  return a.seconds === b.seconds &&
-    sameData(a.misses, b.misses) &&
-    sameData(a.declarations, b.declarations) &&
-    sameData(a.bodies, b.bodies) &&
-    sameData(a.statements, b.statements) &&
-    sameData(a.report, b.report);
-}
+const PRIORITY_KEYS: readonly string[] = ["seconds", "misses", "declarations", "bodies", "report", "statements"];
 
-/** Exact structural equality on plain stage data (skipping `undefined` object properties as JSON does). */
+/** Exact structural equality on plain stage data using `Object.is` for numbers and exact own keys. */
 function sameData(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
-  if (typeof a === "number" && typeof b === "number") return a === b;
   if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
@@ -101,19 +117,14 @@ function sameData(a: unknown, b: unknown): boolean {
       if (left[index] !== right[index]) return false;
     return true;
   }
+  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+  const leftKeys: readonly string[] = Object.keys(a);
+  const rightKeys: readonly string[] = Object.keys(b);
+  if (leftKeys.length !== rightKeys.length) return false;
   const left = a as Readonly<Record<string, unknown>>;
   const right = b as Readonly<Record<string, unknown>>;
-  let leftCount: number = 0;
-  for (const key in left) {
-    if (!Object.prototype.hasOwnProperty.call(left, key)) continue;
-    const value: unknown = left[key];
-    if (value === undefined) continue;
-    leftCount++;
-    if (!Object.prototype.hasOwnProperty.call(right, key) || !sameData(value, right[key])) return false;
+  for (const key of leftKeys) {
+    if (!Object.prototype.hasOwnProperty.call(right, key) || !sameData(left[key], right[key])) return false;
   }
-  let rightCount: number = 0;
-  for (const key in right) {
-    if (Object.prototype.hasOwnProperty.call(right, key) && right[key] !== undefined) rightCount++;
-  }
-  return leftCount === rightCount;
+  return true;
 }

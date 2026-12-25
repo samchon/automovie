@@ -40,4 +40,26 @@ describe("Scoped stage compiler session", (): void => {
     leaveOuter();
     assert.equal(withStageCompiler.current(), undefined);
   });
+
+  test("non-LIFO release removes the outer handle without restoring a closed compiler", (): void => {
+    const outer = { tag: "outer" } as unknown as AutoMovieCompiler;
+    const inner = { tag: "inner" } as unknown as AutoMovieCompiler;
+
+    assert.equal(withStageCompiler.current(), undefined);
+    const leaveOuter = withStageCompiler.enter(outer);
+    const leaveInner = withStageCompiler.enter(inner);
+    assert.equal(withStageCompiler.current(), inner);
+    // Releasing outer first keeps inner active and leaves nothing once inner closes.
+    leaveOuter();
+    assert.equal(withStageCompiler.current(), inner);
+    leaveInner();
+    assert.equal(withStageCompiler.current(), undefined);
+    // Repeated nested enters of the same compiler instance release independently.
+    const first = withStageCompiler.enter(outer);
+    const second = withStageCompiler.enter(outer);
+    first();
+    assert.equal(withStageCompiler.current(), outer);
+    second();
+    assert.equal(withStageCompiler.current(), undefined);
+  });
 });

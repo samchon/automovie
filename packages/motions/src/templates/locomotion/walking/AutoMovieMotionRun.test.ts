@@ -45,7 +45,7 @@ test("the trunk is not turned where nothing is stated, and turns as stated when 
   assert.equal(leaves2.named.find(({ frame }) => JSON.stringify(frame) === JSON.stringify(onPart("a", "chest"))), undefined);
 });
 
-test("swings are declared per run or step as joint bends, mid-steps warm-start swing knees, and halting hangs both arms", (): void => {
+test("swings are declared per run or step as joint bends, halting hangs both arms, and leg solving stays in the compiler", (): void => {
   const [first, second, third] = run.steps;
   const { beats, halt } = AutoMovieMotionRun.parts({
     ...run,
@@ -65,10 +65,9 @@ test("swings are declared per run or step as joint bends, mid-steps warm-start s
     assert.equal(beat.named.some(({ frame }) => frame.type === "body" && (frame.frame ?? "").endsWith("Palm")), false);
   }
   const mid1 = beats.find((beat) => beat.name === "mid1")!;
-  assert.equal(mid1.joints.length, 1);
-  assert.deepEqual(mid1.joints[0]?.keys[0]?.values.map(({ of }) => of), ["leftUpperLeg", "leftLowerLeg"]);
+  assert.equal(mid1.joints.length, 0);
   const slows = halt.beats.find((beat) => beat.name === "slows")!;
-  assert.equal(slows.joints.length, 1);
+  assert.equal(slows.joints.length, 0);
   const stands = halt.beats.find((beat) => beat.name === "stands")!;
   assert.ok((stands.bends ?? []).length >= 8);
 });

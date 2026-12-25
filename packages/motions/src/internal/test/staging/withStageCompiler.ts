@@ -1,6 +1,10 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 
-let active: AutoMovieCompiler | undefined;
+interface IStageCompilerEntry {
+  readonly compiler: AutoMovieCompiler;
+}
+
+const stack: IStageCompilerEntry[] = [];
 
 /**
  * Run staging test helpers under an owned {@link AutoMovieCompiler} session so nested calls to
@@ -18,21 +22,20 @@ export function withStageCompiler<T>(compiler: AutoMovieCompiler, run: () => T):
 export namespace withStageCompiler {
   /** The active suite-owned compiler session, if any. */
   export function current(): AutoMovieCompiler | undefined {
-    return active;
+    return stack.at(-1)?.compiler;
   }
 
   /**
    * Bind an owned compiler session until the returned release callback runs (for example across
-   * a Vitest `beforeAll` / `afterAll` lifecycle), restoring the prior scope on release.
+   * a Vitest `beforeAll` / `afterAll` lifecycle). Handles both LIFO and non-LIFO release without
+   * ever restoring an already-released session.
    */
   export function enter(compiler: AutoMovieCompiler): () => void {
-    const previous: AutoMovieCompiler | undefined = active;
-    let released: boolean = false;
-    active = compiler;
+    const entry: IStageCompilerEntry = { compiler };
+    stack.push(entry);
     return (): void => {
-      if (released) return;
-      released = true;
-      if (active === compiler) active = previous;
+      const index: number = stack.lastIndexOf(entry);
+      if (index >= 0) stack.splice(index, 1);
     };
   }
 }
