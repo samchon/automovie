@@ -355,6 +355,189 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
       shared.close();
     }
   });
+
+  test("enforces forced SIEVE eviction, post-eviction isolation, and post-close cold reads", (): void => {
+    const baseConstruction: IRegisteredHumanConstruction = createHumanTubeConstruction(1, {
+      contact: false,
+    });
+    const template = bindHumanTube(false).skin;
+    const {
+      coordinate: _coordinate,
+      locate: _locate,
+      instantiate: _instantiate,
+      stages: _stages,
+      ...baseData
+    } = template;
+    const syntheticTarget = {
+      name: "eviction_target",
+      indices: Uint32Array.of(0, 1),
+      positions: Float32Array.of(0.002, -0.001, 0.004, -0.002, 0.001, -0.004),
+      normals: Float32Array.of(0, 0, 0, 0, 0, 0),
+    };
+    const templateWithTarget = {
+      ...baseData,
+      stages: [],
+      bodyMesh: {
+        ...baseData.bodyMesh,
+        targets: [...(baseData.bodyMesh.targets ?? []), syntheticTarget],
+      },
+    };
+    let surfaceBuilds: number = 0;
+    let skinBuilds: number = 0;
+    const seeder = createHumanTestMasterGenerator({
+      buildSurface: (params: IAutoMovieHumanParameters) => {
+        ++surfaceBuilds;
+        const shift: number = (params.body.anatomy.stature ?? 1700) / 10_000;
+        return {
+          success: true,
+          value: {
+            ...baseConstruction,
+            mesh: {
+              positions: Float64Array.from(
+                baseConstruction.mesh.positions,
+                (value: number, index: number): number =>
+                  index === 0 ? value + shift : value,
+              ),
+              indices: Uint32Array.from(baseConstruction.mesh.indices),
+              coordinates: Float64Array.from(baseConstruction.mesh.coordinates),
+              owners: [...baseConstruction.mesh.owners],
+            },
+          },
+        };
+      },
+      bindSkin: (surface: IRegisteredHumanConstruction.IPacked) => {
+        ++skinBuilds;
+        const cloned = structuredClone(templateWithTarget);
+        return {
+          ...cloned,
+          bodyMesh: {
+            ...cloned.bodyMesh,
+            positions: Array.from(surface.mesh.positions),
+          },
+        };
+      },
+    });
+
+    // Measure exact charged bytes for one person so the bounded store fits one person
+    // and is forced to SIEVE-evict it when a second person is cached.
+    const probe = AutoMovieCompiler.createSharedStore({
+      version: "master-evict-probe-v1",
+    });
+    let onePersonBytes: number = 0;
+    try {
+      prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+        shared: probe,
+        generator: seeder,
+      });
+      onePersonBytes = probe.bytes;
+    } finally {
+      probe.close();
+    }
+    assert.ok(onePersonBytes > 0);
+    surfaceBuilds = 0;
+    skinBuilds = 0;
+
+    const bounded = AutoMovieCompiler.createSharedStore({
+      capacity: Math.floor(onePersonBytes * 1.4),
+      version: "master-evict-guard-v1",
+    });
+    try {
+      const firstWoman = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+        shared: bounded,
+        generator: seeder,
+      });
+      assert.equal(surfaceBuilds, 1);
+      assert.equal(skinBuilds, 1);
+      assert.ok(bounded.bytes > 0 && bounded.bytes <= bounded.capacity);
+
+      const originalPos0: number = firstWoman.bodyMesh.positions[0]!;
+      const originalCoord0: number = firstWoman.coordinates[0]!;
+      const targetIndex: number = firstWoman.bodyMesh.targets!.length - 1;
+      const originalTargetPos0: number =
+        firstWoman.bodyMesh.targets![targetIndex]!.positions[0]!;
+
+      // Mutate returned pre-eviction skin buffers and nested target arrays.
+      firstWoman.bodyMesh.positions[0] = 4321;
+      firstWoman.coordinates[0] = 8765;
+      firstWoman.bodyMesh.targets![targetIndex]!.positions[0] = -321;
+      (firstWoman.owners as string[])[0] = "evicted.mutated.owner";
+
+      // Loading averageMan exceeds 1.4x capacity and forces SIEVE eviction of averageWoman.
+      prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageMan, {
+        shared: bounded,
+        generator: seeder,
+      });
+      assert.equal(surfaceBuilds, 2);
+      assert.equal(skinBuilds, 2);
+      assert.ok(bounded.bytes > 0 && bounded.bytes <= bounded.capacity);
+
+      // Re-reading averageWoman must miss and re-execute (+1 surface & skin) cleanly without mutation bleed.
+      const reloadedWoman = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+        shared: bounded,
+        generator: seeder,
+      });
+      assert.equal(surfaceBuilds, 3);
+      assert.equal(skinBuilds, 3);
+      assert.equal(reloadedWoman.bodyMesh.positions[0], originalPos0);
+      assert.equal(reloadedWoman.coordinates[0], originalCoord0);
+      assert.equal(
+        reloadedWoman.bodyMesh.targets![targetIndex]!.positions[0],
+        originalTargetPos0,
+      );
+      assert.equal(reloadedWoman.owners[0], templateWithTarget.owners[0]);
+
+      // Default HUMAN_TEST_MASTER_GENERATOR reading the newly re-cached entry still performs
+      // 1 outbound compiler clone and 0 redundant direct clones, with full isolation.
+      const isSkinObject = (arg: unknown): boolean =>
+        typeof arg === "object" &&
+        arg !== null &&
+        "bodyMesh" in arg &&
+        "coordinates" in arg;
+      const isSkinResultEnvelope = (arg: unknown): boolean =>
+        typeof arg === "object" &&
+        arg !== null &&
+        "success" in arg &&
+        "value" in arg &&
+        isSkinObject((arg as { readonly value?: unknown }).value);
+      let directSkinClones: number = 0;
+      let envelopeSkinClones: number = 0;
+      const cloneSpy = vi
+        .spyOn(globalThis, "structuredClone")
+        .mockImplementation(((value: unknown, options?: StructuredSerializeOptions) => {
+          if (isSkinObject(value)) ++directSkinClones;
+          if (isSkinResultEnvelope(value)) ++envelopeSkinClones;
+          return originalStructuredClone(value, options);
+        }) as typeof structuredClone);
+      try {
+        const defaultAfterEvict = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+          shared: bounded,
+        });
+        assert.equal(envelopeSkinClones, 1);
+        assert.equal(directSkinClones, 0);
+        assert.equal(defaultAfterEvict.bodyMesh.positions[0], originalPos0);
+        assert.equal(
+          defaultAfterEvict.bodyMesh.targets![targetIndex]!.positions[0],
+          originalTargetPos0,
+        );
+      } finally {
+        cloneSpy.mockRestore();
+      }
+
+      // Explicit close clears all entries and leaves subsequent reads cold and isolated.
+      bounded.close();
+      assert.equal(bounded.size, 0);
+      assert.equal(bounded.bytes, 0);
+      const afterClose = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+        shared: bounded,
+        generator: seeder,
+      });
+      assert.equal(surfaceBuilds, 4);
+      assert.equal(skinBuilds, 4);
+      assert.equal(afterClose.bodyMesh.positions[0], originalPos0);
+    } finally {
+      bounded.close();
+    }
+  });
 });
 
 const originalStructuredClone: typeof structuredClone = globalThis.structuredClone;

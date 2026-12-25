@@ -99,9 +99,11 @@ export function bakeHumanSkinRelief(
     for (let x: number = 0, i: number = y * size; x < size; ++x, ++i) {
       const t: number = owners[i]!;
       if (t < 0 || active[t] === 0) {
-        // Reused ring slots must stay zero so active neighbors on the same
-        // chart read 0 across inactive triangles, matching a full-image array.
+        // Reused ring slots must stay zero in both buffers so active neighbors on
+        // the same chart read 0 across inactive triangles and no stale state bleeds
+        // across 3-row wraparound, matching zero-initialized full-image arrays.
         heights[slotBase + x] = 0;
+        gradients[slotBase + x] = 0;
         continue;
       }
       if (t !== lastT) {

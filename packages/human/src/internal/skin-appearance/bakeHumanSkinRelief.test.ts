@@ -228,35 +228,122 @@ test("3-row relief ring buffers match full-image RGB/PNG bytes across widths 1..
     density: Float64Array.of(120, 95),
   };
   const active: Uint8Array = Uint8Array.of(1, 0, 1, 1);
-  // Combines smooth wave, sharp crease, and raised mark bump.
+  // Combines smooth wave, sharp crease, and raised mark bump without host transcendentals.
   const evalHeight = (
     point: readonly number[],
     normal: readonly number[],
     triangle: number,
     weights: readonly [number, number, number],
   ): number => {
-    const crease: number = -0.00018 * Math.exp(-Math.abs(point[1]! - 0.005) * 900);
-    const mark: number = Math.hypot(point[0]! - 0.025, point[1]! - 0.005) < 0.002 ? 0.00012 : 0;
+    const crease: number = -0.00018 * AutoMovieGeometryMath.exp(-Math.abs(point[1]! - 0.005) * 900);
+    const mark: number = AutoMovieGeometryMath.hypot(point[0]! - 0.025, point[1]! - 0.005) < 0.002 ? 0.00012 : 0;
     return (
-      0.00015 * Math.sin(400 * point[0]! + 650 * point[1]! + triangle) +
+      0.00015 * AutoMovieGeometryMath.sin(400 * point[0]! + 650 * point[1]! + triangle) +
       0.00004 * (weights[0] * normal[2]! - weights[1]) +
       crease +
       mark
     );
   };
 
-  for (const size of [1, 2, 3, 4, 32] as const) {
+  /** Full-image 2-pass reference matching the pre-ring implementation. */
+  function referenceFullImageBake(
+    unwrap: IHumanSkinUnwrap,
+    owners: Int32Array,
+    refPositions: ArrayLike<number>,
+    refNormals: ArrayLike<number>,
+    refActive: Uint8Array,
+    refHeight: typeof evalHeight,
+  ): { readonly pixels: Uint8Array; readonly order: number[] } {
+    const { size } = unwrap;
+    const refOrder: number[] = [];
+    const refHeights: Float32Array = new Float32Array(owners.length);
+    const refGradients: Float32Array = new Float32Array(owners.length);
+    for (let y: number = 0, i: number = 0; y < size; ++y) {
+      const vTex: number = (y + 0.5) / size;
+      for (let x: number = 0; x < size; ++x, ++i) {
+        const t: number = owners[i]!;
+        if (t < 0 || refActive[t] === 0) continue;
+        const tri: number = 3 * t;
+        const [c0, c1, c2] = [unwrap.indices[tri]!, unwrap.indices[tri + 1]!, unwrap.indices[tri + 2]!];
+        const [a, b, c] = [2 * c0, 2 * c1, 2 * c2];
+        const [u0, v0] = [unwrap.uvs[a]!, unwrap.uvs[a + 1]!];
+        const [ux, uy, vx, vy] = [unwrap.uvs[b]! - u0, unwrap.uvs[b + 1]! - v0, unwrap.uvs[c]! - u0, unwrap.uvs[c + 1]! - v0];
+        const area: number = ux * vy - uy * vx;
+        const [px, py] = [(x + 0.5) / size - u0, vTex - v0];
+        const w1: number = (px * vy - py * vx) / area;
+        const w2: number = (ux * py - uy * px) / area;
+        const w0: number = 1 - w1 - w2;
+        const [s0, s1, s2] = [3 * unwrap.sources[c0]!, 3 * unwrap.sources[c1]!, 3 * unwrap.sources[c2]!];
+        const point: [number, number, number] = [
+          w0 * refPositions[s0]! + w1 * refPositions[s1]! + w2 * refPositions[s2]!,
+          w0 * refPositions[s0 + 1]! + w1 * refPositions[s1 + 1]! + w2 * refPositions[s2 + 1]!,
+          w0 * refPositions[s0 + 2]! + w1 * refPositions[s1 + 2]! + w2 * refPositions[s2 + 2]!,
+        ];
+        const [m0, m1, m2] = [w0 > 0 ? w0 : 0, w1 > 0 ? w1 : 0, w2 > 0 ? w2 : 0];
+        const nxRaw: number = m0 * refNormals[s0]! + m1 * refNormals[s1]! + m2 * refNormals[s2]!;
+        const nyRaw: number = m0 * refNormals[s0 + 1]! + m1 * refNormals[s1 + 1]! + m2 * refNormals[s2 + 1]!;
+        const nzRaw: number = m0 * refNormals[s0 + 2]! + m1 * refNormals[s1 + 2]! + m2 * refNormals[s2 + 2]!;
+        const nLen: number = Math.sqrt(nxRaw * nxRaw + nyRaw * nyRaw + nzRaw * nzRaw);
+        const normal: [number, number, number] = [nxRaw / nLen, nyRaw / nLen, nzRaw / nLen];
+        refOrder.push(t, point[0], point[1]);
+        refHeights[i] = refHeight(point, normal, t, [w0, w1, w2]);
+        const chartBase: number = 9 * unwrap.charts.chart[t]!;
+        const dot0: number = normal[0] * unwrap.charts.frames[chartBase]! + normal[1] * unwrap.charts.frames[chartBase + 1]! + normal[2] * unwrap.charts.frames[chartBase + 2]!;
+        const dot1: number = normal[0] * unwrap.charts.frames[chartBase + 3]! + normal[1] * unwrap.charts.frames[chartBase + 4]! + normal[2] * unwrap.charts.frames[chartBase + 5]!;
+        refGradients[i] = Math.sqrt(1 - Math.min(1, dot0 * dot0, dot1 * dot1));
+      }
+    }
+    const refPixels: Uint8Array = new Uint8Array(3 * owners.length);
+    for (let i: number = 0, p: number = 0; i < owners.length; ++i, p += 3) {
+      refPixels[p] = 128;
+      refPixels[p + 1] = 128;
+      refPixels[p + 2] = 255;
+    }
+    for (let y: number = 0, i: number = 0; y < size; ++y) {
+      for (let x: number = 0; x < size; ++x, ++i) {
+        const t: number = owners[i]!;
+        if (t < 0 || refActive[t] === 0) continue;
+        const chart: number = unwrap.charts.chart[t]!;
+        const chartDensity: number = unwrap.density[chart]!;
+        const oL: number = x > 0 ? owners[i - 1]! : -1;
+        const aX: number = oL >= 0 && unwrap.charts.chart[oL] === chart ? i - 1 : i;
+        const oR: number = x + 1 < size ? owners[i + 1]! : -1;
+        const bX: number = oR >= 0 && unwrap.charts.chart[oR] === chart ? i + 1 : i;
+        const along: number = aX === bX ? 0 : ((refHeights[bX]! - refHeights[aX]!) * chartDensity) / (bX - aX);
+        const oU: number = y > 0 ? owners[i - size]! : -1;
+        const aY: number = oU >= 0 && unwrap.charts.chart[oU] === chart ? i - size : i;
+        const oD: number = y + 1 < size ? owners[i + size]! : -1;
+        const bY: number = oD >= 0 && unwrap.charts.chart[oD] === chart ? i + size : i;
+        const down: number = aY === bY ? 0 : ((refHeights[bY]! - refHeights[aY]!) * chartDensity * size) / (bY - aY);
+        if (along === 0 && down === 0) continue;
+        const gradient: number = refGradients[i]!;
+        const nx: number = -along * gradient;
+        const ny: number = -down * gradient;
+        const length: number = Math.sqrt(nx * nx + ny * ny + 1);
+        const p: number = 3 * i;
+        refPixels[p] = Math.round((nx / length + 1) * 127.5);
+        refPixels[p + 1] = Math.round((ny / length + 1) * 127.5);
+        refPixels[p + 2] = Math.round((1 / length + 1) * 127.5);
+      }
+    }
+    return { pixels: refPixels, order: refOrder };
+  }
+
+  for (const size of [1, 2, 3, 4, 6, 32] as const) {
     const unwrap: IHumanSkinUnwrap = { ...baseUnwrap, size };
     const owners: Int32Array = new Int32Array(size * size).fill(-1);
     let activeTexels: number = 0;
     for (let y: number = 0; y < size; ++y) {
       for (let x: number = 0; x < size; ++x) {
         const i: number = y * size + x;
-        if (size >= 4 && y === Math.floor(size / 2) && x === Math.floor(size / 2) - 1)
-          continue; // Interior gutter/empty hole
+        // Interior empty gutter on wrapped slot y === 3 (reuses row 0's ring slot) and midpoint.
+        if (size >= 4 && ((y === 3 && x === 0) || (y === Math.floor(size / 2) && x === Math.floor(size / 2) - 1)))
+          continue;
         const half: number = Math.max(1, Math.floor(size / 2));
         if (x < half) {
-          owners[i] = size >= 3 && y % 4 === 2 && x === half - 1 ? 1 : 0; // Active (0) borders inactive (1) on chart 0
+          // Place inactive same-chart triangle 1 on wrapped row y === 3 (slot 0, reused from active row 0)
+          // and every y % 4 === 2 so active neighbors in rows 2, 3, and 4 border wrapped inactive slots.
+          owners[i] = size >= 4 && ((y === 3 && x === Math.min(1, half - 1)) || (y % 4 === 2 && x === half - 1)) ? 1 : 0;
         } else {
           owners[i] = y < half ? 2 : 3; // Chart 1 borders chart 0 along x = half - 1 | half
         }
@@ -296,76 +383,24 @@ test("3-row relief ring buffers match full-image RGB/PNG bytes across widths 1..
     assert.equal(actualCalls, activeTexels, `size=${size} callback count`);
     assert.ok(allocatedFloats <= 6 * size, `size=${size} floats=${allocatedFloats}`);
 
-    // Reference full-image 2-pass implementation with Float32Array(owners.length).
-    const refOrder: number[] = [];
-    const refHeights: Float32Array = new Float32Array(owners.length);
-    const refGradients: Float32Array = new Float32Array(owners.length);
-    for (let y: number = 0, i: number = 0; y < size; ++y) {
-      const vTex: number = (y + 0.5) / size;
-      for (let x: number = 0; x < size; ++x, ++i) {
-        const t: number = owners[i]!;
-        if (t < 0 || active[t] === 0) continue;
-        const tri: number = 3 * t;
-        const [c0, c1, c2] = [unwrap.indices[tri]!, unwrap.indices[tri + 1]!, unwrap.indices[tri + 2]!];
-        const [a, b, c] = [2 * c0, 2 * c1, 2 * c2];
-        const [u0, v0] = [unwrap.uvs[a]!, unwrap.uvs[a + 1]!];
-        const [ux, uy, vx, vy] = [unwrap.uvs[b]! - u0, unwrap.uvs[b + 1]! - v0, unwrap.uvs[c]! - u0, unwrap.uvs[c + 1]! - v0];
-        const area: number = ux * vy - uy * vx;
-        const [px, py] = [(x + 0.5) / size - u0, vTex - v0];
-        const w1: number = (px * vy - py * vx) / area;
-        const w2: number = (ux * py - uy * px) / area;
-        const w0: number = 1 - w1 - w2;
-        const [s0, s1, s2] = [3 * unwrap.sources[c0]!, 3 * unwrap.sources[c1]!, 3 * unwrap.sources[c2]!];
-        const point: [number, number, number] = [
-          w0 * positions[s0]! + w1 * positions[s1]! + w2 * positions[s2]!,
-          w0 * positions[s0 + 1]! + w1 * positions[s1 + 1]! + w2 * positions[s2 + 1]!,
-          w0 * positions[s0 + 2]! + w1 * positions[s1 + 2]! + w2 * positions[s2 + 2]!,
-        ];
-        const [m0, m1, m2] = [w0 > 0 ? w0 : 0, w1 > 0 ? w1 : 0, w2 > 0 ? w2 : 0];
-        const nxRaw: number = m0 * normals[s0]! + m1 * normals[s1]! + m2 * normals[s2]!;
-        const nyRaw: number = m0 * normals[s0 + 1]! + m1 * normals[s1 + 1]! + m2 * normals[s2 + 1]!;
-        const nzRaw: number = m0 * normals[s0 + 2]! + m1 * normals[s1 + 2]! + m2 * normals[s2 + 2]!;
-        const nLen: number = Math.hypot(nxRaw, nyRaw, nzRaw);
-        const normal: [number, number, number] = [nxRaw / nLen, nyRaw / nLen, nzRaw / nLen];
-        refOrder.push(t, point[0], point[1]);
-        refHeights[i] = evalHeight(point, normal, t, [w0, w1, w2]);
-        const chartBase: number = 9 * unwrap.charts.chart[t]!;
-        const dot0: number = normal[0] * unwrap.charts.frames[chartBase]! + normal[1] * unwrap.charts.frames[chartBase + 1]! + normal[2] * unwrap.charts.frames[chartBase + 2]!;
-        const dot1: number = normal[0] * unwrap.charts.frames[chartBase + 3]! + normal[1] * unwrap.charts.frames[chartBase + 4]! + normal[2] * unwrap.charts.frames[chartBase + 5]!;
-        refGradients[i] = Math.sqrt(1 - Math.min(1, dot0 * dot0, dot1 * dot1));
-      }
-    }
-    const refPixels: Uint8Array = new Uint8Array(3 * owners.length);
-    for (let i: number = 0, p: number = 0; i < owners.length; ++i, p += 3) {
-      refPixels[p] = 128;
-      refPixels[p + 1] = 128;
-      refPixels[p + 2] = 255;
-    }
-    for (let y: number = 0, i: number = 0; y < size; ++y) {
-      for (let x: number = 0; x < size; ++x, ++i) {
-        const t: number = owners[i]!;
-        if (t < 0 || active[t] === 0) continue;
-        const chart: number = unwrap.charts.chart[t]!;
-        const chartDensity: number = unwrap.density[chart]!;
-        const oL: number = x > 0 ? owners[i - 1]! : -1;
-        const aX: number = oL >= 0 && unwrap.charts.chart[oL] === chart ? i - 1 : i;
-        const oR: number = x + 1 < size ? owners[i + 1]! : -1;
-        const bX: number = oR >= 0 && unwrap.charts.chart[oR] === chart ? i + 1 : i;
-        const along: number = aX === bX ? 0 : ((refHeights[bX]! - refHeights[aX]!) * chartDensity) / (bX - aX);
-        const oU: number = y > 0 ? owners[i - size]! : -1;
-        const aY: number = oU >= 0 && unwrap.charts.chart[oU] === chart ? i - size : i;
-        const oD: number = y + 1 < size ? owners[i + size]! : -1;
-        const bY: number = oD >= 0 && unwrap.charts.chart[oD] === chart ? i + size : i;
-        const down: number = aY === bY ? 0 : ((refHeights[bY]! - refHeights[aY]!) * chartDensity * size) / (bY - aY);
-        if (along === 0 && down === 0) continue;
-        const gradient: number = refGradients[i]!;
-        const nx: number = -along * gradient;
-        const ny: number = -down * gradient;
-        const length: number = Math.sqrt(nx * nx + ny * ny + 1);
-        const p: number = 3 * i;
-        refPixels[p] = Math.round((nx / length + 1) * 127.5);
-        refPixels[p + 1] = Math.round((ny / length + 1) * 127.5);
-        refPixels[p + 2] = Math.round((1 / length + 1) * 127.5);
+    const { pixels: refPixels, order: refOrder } = referenceFullImageBake(
+      unwrap,
+      owners,
+      positions,
+      normals,
+      active,
+      evalHeight,
+    );
+
+    // Every inactive or empty texel (including wrapped ring rows y >= 3) must remain exact flat [128, 128, 255].
+    for (let i: number = 0; i < owners.length; ++i) {
+      const t: number = owners[i]!;
+      if (t < 0 || active[t] === 0) {
+        assert.deepEqual(
+          [actualPixels[3 * i], actualPixels[3 * i + 1], actualPixels[3 * i + 2]],
+          [128, 128, 255],
+          `size=${size} inactive/empty texel ${i} residue`,
+        );
       }
     }
 
@@ -384,6 +419,57 @@ test("3-row relief ring buffers match full-image RGB/PNG bytes across widths 1..
       pixels: refPixels,
     });
     assert.equal(actualPng, refPng, `size=${size} PNG parity`);
+  }
+
+  // Full slanted curved-mesh reference parity via real unwrap + rasterizer with mixed active/inactive triangles.
+  const curved: ReturnType<typeof arc> = arc();
+  const curvedUnwrap: IHumanSkinUnwrap = layout(curved, 64, 0.0016);
+  const curvedOwners: Int32Array = rasterizeHumanSkinTexels(curvedUnwrap);
+  const curvedActive: Uint8Array = Uint8Array.from(
+    { length: curved.corners.length / 3 },
+    (_: unknown, t: number): number => (t % 7 === 0 ? 0 : 1),
+  );
+  const curvedActual: Uint8Array = bakeHumanSkinRelief(
+    curvedUnwrap,
+    curvedOwners,
+    curved.positions,
+    curved.normals,
+    curvedActive,
+    evalHeight,
+  );
+  const curvedRef: Uint8Array = referenceFullImageBake(
+    curvedUnwrap,
+    curvedOwners,
+    curved.positions,
+    curved.normals,
+    curvedActive,
+    evalHeight,
+  ).pixels;
+  assert.deepEqual(curvedActual, curvedRef, "curved multi-chart RGB parity");
+  assert.equal(
+    AutoMovieGeometryPicture.encodeAutoMoviePng({
+      width: 64,
+      height: 64,
+      channels: 3,
+      pixels: curvedActual,
+    }),
+    AutoMovieGeometryPicture.encodeAutoMoviePng({
+      width: 64,
+      height: 64,
+      channels: 3,
+      pixels: curvedRef,
+    }),
+    "curved multi-chart PNG parity",
+  );
+  for (let i: number = 0; i < curvedOwners.length; ++i) {
+    const t: number = curvedOwners[i]!;
+    if (t < 0 || curvedActive[t] === 0) {
+      assert.deepEqual(
+        [curvedActual[3 * i], curvedActual[3 * i + 1], curvedActual[3 * i + 2]],
+        [128, 128, 255],
+        `curved inactive texel ${i} residue`,
+      );
+    }
   }
 
   // Deterministic scratch-buffer byte-size assertion at 4096 width (<= 98,304 B).
