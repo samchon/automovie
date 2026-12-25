@@ -84,14 +84,18 @@ describe("The rig of a garment that nobody wears", (): void => {
     assert.ok(sheet?.type === "sheet");
     assert.ok(nclose(sheet.density, 0.3, 0.000001));
     assert.deepEqual(rig!.materials!.map(({ id }) => id), [sheet.material, "hide"]);
-    const [run, ...others] = sheet.panels!;
-    assert.ok(run !== undefined && others.length === 0);
-    // Both panels are alike, so each is half of the triangles.
-    assert.equal(run.count, sheet.triangles.length / 6);
-    assert.deepEqual(
-      [run.material, run.density, run.thickness, run.stretch, run.across, run.shear, run.bend, run.retardation],
-      ["hide", 0.8, 0.001, 20000, 15000, 5000, 0.001, 0.05],
-    );
+    // Splitting chords shared by the sewn panels appends triangles after both pieces.
+    const { indices, panels } = mixed.topology!;
+    const back: number[] = [];
+    for (let first: number = 0; first < indices.length; first += 3)
+      if (panels[indices[first]!] === "back") back.push(first / 3);
+    assert.equal(back.length, sheet.triangles.length / 6);
+    assert.deepEqual(sheet.panels!.flatMap(({ from, count }) => Array.from({ length: count }, (_, k) => from + k)), back);
+    for (const run of sheet.panels!)
+      assert.deepEqual(
+        [run.material, run.density, run.thickness, run.stretch, run.across, run.shear, run.bend, run.retardation],
+        ["hide", 0.8, 0.001, 20000, 15000, 5000, 0.001, 0.05],
+      );
   });
 
   test("rests a pressed fold at its angle, on the edges that no seam has joined to a point", (): void => {

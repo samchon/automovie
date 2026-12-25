@@ -40,11 +40,8 @@ export function joinSheets(
             ),
           ),
       );
-      return ring.filter(
-        (point: number, index: number): boolean =>
-          point !== ring[(index + 1) % ring.length] &&
-          ring.indexOf(point) === index,
-      );
+      // A welded run still supplies one corner to the adjoining pieces.
+      return [...new Set(ring)];
     },
   );
   const points: IAutoMovieVector3[] = corners.map(

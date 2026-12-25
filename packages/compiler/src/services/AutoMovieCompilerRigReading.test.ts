@@ -77,7 +77,7 @@ interface IReading {
   /** The names of what the reading computed, one entry for each run. */
   readonly made: readonly string[];
   submit(node: IAutoMovieDeclaration): void;
-  read(target: IAutoMovieDeclaration["type"], id: string, location?: IAutoMovieCompilerLocation): IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
+  read(target: IAutoMovieDeclaration["type"], id: string, location?: IAutoMovieCompilerLocation, options?: AutoMovieCompilerRigReading.IOptions): IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
   close(): void;
 }
 
@@ -103,10 +103,10 @@ function open(...nodes: readonly IAutoMovieDeclaration[]): IReading {
   return {
     made,
     submit,
-    read(target, id, location) {
+    read(target, id, location, options) {
       const result = session.open("").run<ReturnType<typeof run>, never>({}, (context) => ({
         success: true,
-        value: run(context, { type: "reference", target, id, location }),
+        value: run(context, { type: "reference", target, id, location }, options),
       }));
       assert.ok(result.success);
       return result.value;
@@ -311,8 +311,8 @@ describe("The rig of a declaration", (): void => {
     near(mass.moments, { x: 0.2, y: 0.3, z: 0.4 });
     assert.ok(solids[0]!.kind === "box");
     near(solids[0]!.transform.position, { x: 0.5, y: 0, z: 0 });
-    // Its panel names a common material, whose dry friction on itself is known.
-    assert.deepEqual(rig.materials, [{ id: "wood", friction: 0.5 }]);
+    // Its panel inherits the sound and both dry friction coefficients of the material.
+    assert.deepEqual(rig.materials, [{ id: "wood", friction: 0.5, sliding: 0.3, acoustic: "wood" }]);
   });
 
   test("a figure and its skin have the one rig that the figure makes", (): void => {
@@ -362,14 +362,21 @@ describe("The rig of a declaration", (): void => {
     assert.deepEqual(first.value.location, here);
     assert.deepEqual(second.value.location, there);
     assert.deepEqual({ ...second.value, location: here }, first.value);
+    const physical = reading.read("model", "crate", here, { drawn: false });
+    assert.ok(physical.success);
+    assert.equal(reading.made.length, once);
     const block = crate.parts[0]!;
     reading.submit({ ...crate, parts: [{ ...block, color: "#ff0000" }] });
-    assert.ok(reading.read("model", "crate").success);
+    assert.deepEqual(reading.read("model", "crate", here, { drawn: false }), physical);
     assert.equal(reading.made.length, once);
+    // The scene changed, but equal measured offsets keep the merged rig.
+    assert.deepEqual(reading.read("model", "crate", here), first);
+    assert.deepEqual(reading.made.slice(once), ["rigReading.drawn"]);
+    const afterColour: number = reading.made.length;
     reading.submit({ ...crate, parts: [{ ...block, mass: 3 }] });
     const heavier = reading.read("model", "crate");
     reading.close();
     assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 0.001));
-    assert.ok(reading.made.length > once);
+    assert.ok(reading.made.slice(afterColour).includes("rigReading.rig"));
   });
 });
