@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeGuitar, AutoMovieArchetypeInstrumentAccessory } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -44,12 +44,9 @@ export function guitarCases(): readonly IStagedCase[] {
 
 type INotes = Readonly<Partial<Record<string, readonly voiceOf.INote[]>>>;
 
-/** Metres between two strings, and from the middle of the neck to the first one. */
-const APART: number = 0.0075;
-
-/** A place on a string behind a fret. The frets run along the +X of their sites, with the highest string there. */
-function stop(fret: number, string: number, handed: AutoMovieBodySide = "right"): IAutoMovieFrameOffset {
-  return shifted(onPart("guitar", `fret${fret}`), { x: (handed === "right" ? 1 : -1) * (3.5 - string) * APART });
+/** A place on a string behind a fret, or with `null` on the middle of all six. */
+function stop(fret: number, string: number | null): IAutoMovieFrameReference {
+  return onPart("guitar", string === null ? `fret${fret}` : `string${string}Fret${fret}`);
 }
 
 /** One digit after another as voices of a passage. */
@@ -92,9 +89,9 @@ function song(name: string, style: "strum" | "fingerpick", { playing = "right", 
   const beat: number = 60 / 90;
   const [open, barred, change] = [LEAD, LEAD + 4 * beat, 0.25];
   const chords: INotes = Object.fromEntries(([
-    ["Index", [1, 3], [5, 3.5]], ["Middle", [2, 5], [6, 3]], ["Ring", [2, 4], [7, 5]], ["Little", null, [7, 4]],
+    ["Index", [1, 3], [5, null]], ["Middle", [2, 5], [6, 3]], ["Ring", [2, 4], [7, 5]], ["Little", null, [7, 4]],
   ] as const).map(([digit, low, high]) => [digit, [
-    ...(low === null ? [] : [[stop(low[0], low[1], playing), open - 0.2, barred - open - change] as const]), [stop(high[0], high[1], playing), barred - 0.1, 4 * beat] as const,
+    ...(low === null ? [] : [[stop(low[0], low[1]), open - 0.2, barred - open - change] as const]), [stop(high[0], high[1]), barred - 0.1, 4 * beat] as const,
   ]]));
   const string = (index: number): IAutoMovieFrameReference => onPart("guitar", `string${index}`);
   // The thumb has the low strings on the beats, and three fingers the high ones between.

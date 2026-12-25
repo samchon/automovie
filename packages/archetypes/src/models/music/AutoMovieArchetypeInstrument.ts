@@ -128,7 +128,8 @@ export namespace AutoMovieArchetypeInstrument {
    *   `keybed` (surface), `lid`, `topLid` and one hinge for each pedal, such as
    *   `damperPedalHinge` (hinges), `damperPedal`, `softPedal` and `middlePedal`
    *   (pedals);
-   * - Guitar: `fret1` to its last fret and `string1` to `string6` (bars), `neck`
+   * - Guitar: `fret1` to its last fret and `string1` to `string6` (bars),
+   *   `string1Fret1` to the last fret of `string6` (places on one string), `neck`
    *   (bar), `body` and `lap` (surfaces), `strapTail` and `strapHeel` (hooks),
    *   `string1Peg` to `string6Peg` (knobs);
    * - Violin: `string1` to `string4` (bars), `neck` (bar), `string1Peg` to
@@ -145,6 +146,7 @@ export namespace AutoMovieArchetypeInstrument {
     | `${"damper" | "middle" | "soft"}PedalHinge`
     | `fret${number}`
     | `string${number}`
+    | `string${number}Fret${number}`
     | `string${number}Peg`
     | "neck"
     | "body"

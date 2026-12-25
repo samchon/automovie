@@ -71,6 +71,8 @@ export namespace AutoMovieArchetypeGuitar {
    *   fret, midway between it and the fret before it (the nut for `fret1`), each
    *   a bar between the outer strings at the frets' height with `+X` along `+Z`.
    *   The frets stand at equal-temperament distances from the nut.
+   * - `string1Fret1` to the last fret of `string6`: the same place on one string, at its
+   *   underside, framed as the bar of its fret.
    * - `string1` to `string6`: each string's underside from the nut to the
    *   saddle, a bar framed at its middle with `+X` along it toward the nut.
    *   `string1` is the high E on the `+Z` edge, the player's right hand's side of
@@ -91,6 +93,7 @@ export namespace AutoMovieArchetypeGuitar {
     | "strapTail"
     | "strapHeel"
     | `fret${number}`
+    | `string${number}Fret${number}`
     | `string${number}`;
 
   /** Authored sizes in metres, mass in kilograms and ratios without units. */

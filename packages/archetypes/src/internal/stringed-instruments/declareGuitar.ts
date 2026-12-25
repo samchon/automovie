@@ -56,7 +56,7 @@ const ALONG: IAutoMovieModelAnchor.IFacing = {
  * The strings run over the frets from the nut to the saddle, higher at the
  * saddle. `fret<n>` is where a fingertip stops them behind the `n`th fret, midway to
  * fret `n - 1`: the frets are the equal-tempered stops of the scale length from
- * the nut.
+ * the nut. `string<m>Fret<n>` is the same place on one string.
  */
 export function declareGuitar(
   params: AutoMovieArchetypeGuitar.IParams,
@@ -160,7 +160,7 @@ export function declareGuitar(
   });
   const tunerY = (beyond: number): Bind =>
     difference(headFace(beyond), sum(thick, scaled(build.postRadius, nut)));
-  /** A point on a string's nut or saddle end from the neck's own top at the nut. */
+  /** A point between the outer strings, which lie at -1 and 1, at the nut or the saddle, from the neck's own top at the nut. */
   const edge = (side: number, end: "nut" | "saddle"): Anchor => ({
     part: "neck",
     align: { x: "center", y: "max", z: "max" },
@@ -172,7 +172,8 @@ export function declareGuitar(
           z: sum(board, tall),
         },
   });
-  const cross = (side: 1 | -1): Anchor => ({
+  /** Where that line of the strings passes over a fret's place. */
+  const cross = (side: number): Anchor => ({
     part: null,
     cast: {
       from: edge(side, "nut"),
@@ -448,6 +449,14 @@ export function declareGuitar(
             },
             length: { between: [cross(1), cross(-1)] },
           },
+          ...strings.map(({ id, across }) => ({
+            id: `${id}Fret` as const,
+            at: {
+              ...cross(2 * across),
+              axes: "model" as const,
+              facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            },
+          })),
         ]),
         at: {
           part: null,
