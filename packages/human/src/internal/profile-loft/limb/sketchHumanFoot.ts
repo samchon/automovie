@@ -33,6 +33,9 @@ const DETAIL: number = 2.8;
 /** Reference ball-of-foot circumference for adult cell scaling (ANSUR II female mean, mm). */
 const FOOT_SCALE_REF: number = 224;
 
+/** Plantar sampling directions (degrees) around the sole bottom (270°) for floor-bearing calibration. */
+const SOLE_TURNS: readonly number[] = [250, 270, 290];
+
 /**
  * Draw the left foot of one person: the foot from the heel to the ball and the
  * toes round their bones, standing on the floor.
@@ -49,13 +52,30 @@ export function sketchHumanFoot(
 ): { readonly sole: IHumanLimbTube; readonly parts: Readonly<Record<string, IHumanSkinSketch>> } {
   const [joint, ball, big, little]: AutoMovieVector3Tuple[] =
     ["leftFoot", "leftToe2Proximal", "leftHalluxProximal", "leftToe5Proximal"].map((name) => readHumanJoint(joints, name));
-  const heel: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
+  const footForm = forms?.foot ?? HUMAN_FOOT_FORM;
+  const across: AutoMovieVector3Tuple = V.sub(big!, little!);
+  const heel0: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
+  const trial: IHumanLimbTube = prepareHumanLimbTube(footForm, [heel0, ball!], UP, body, undefined, across);
+  // Seat the heel pad and forefoot pad on the floor (y = 0) so stature and standing contact
+  // do not sink below the ground when ankle height is low relative to foot girth.
+  const soleMin = (from: number, to: number): number => {
+    let lowest: number = Infinity;
+    for (let step: number = 0; step <= 12; ++step) {
+      const place: number = from + (to - from) * step / 12;
+      for (const turn of SOLE_TURNS) lowest = Math.min(lowest, trial.at(place, turn)[1]);
+    }
+    return lowest;
+  };
+  const heelLift: number = Math.max(0, -soleMin(-0.36, 0.25));
+  const ballLift: number = Math.max(0, -soleMin(0.65, 1.05));
+  const heel: AutoMovieVector3Tuple = [joint![0], Math.min(joint![1] - 1, heel0[1] + heelLift), joint![2]];
+  const footBall: AutoMovieVector3Tuple = [ball![0], ball![1] + ballLift, ball![2]];
   const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
   const scale: number = Math.min(1.2, Math.max(0.7, body.ballOfFootCircumference / FOOT_SCALE_REF));
   const footDetail: number = DETAIL * scale;
   const footStep: number = STEP * Math.min(1, scale);
   const toeDetail: number = HUMAN_DIGIT_DETAIL * scale;
-  const foot: IHumanLimbTube = prepareHumanLimbTube(forms?.foot ?? HUMAN_FOOT_FORM, [heel, ball!], UP, body, noteHumanGirths(notes, "foot"), V.sub(big!, little!));
+  const foot: IHumanLimbTube = prepareHumanLimbTube(footForm, [heel, footBall], UP, body, noteHumanGirths(notes, "foot"), across);
   const parts: Record<string, IHumanSkinSketch> = {};
   const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(forms?.toes ?? HUMAN_TOE_FORMS);
   const toes: readonly IHumanLimbTube[] = partHumanToes(formsList.map(([name, form]) =>

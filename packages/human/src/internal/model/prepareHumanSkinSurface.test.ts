@@ -14,6 +14,7 @@ import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMasterPackedSurface";
+import { readHumanShoulderWidth } from "../test/skin-rig/readHumanShoulderWidth";
 import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
 import { windHumanSurface } from "../test/skin-rig/windHumanSurface";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
@@ -146,11 +147,9 @@ test.each([
     const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params }));
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const { positions, indices } = result.value.mesh;
-    const width: number | string = readHumanSkinMeasures({
+    return readHumanShoulderWidth({
       positions, indices, joints: humanCanonicalJointsOf(params), stated: humanBodyAnatomyResolve(params),
-    }).acrossBackShoulderWidth;
-    assert.ok(typeof width === "number");
-    return width;
+    });
   };
   const { acrossBackShoulderWidth: _none, biacromialBreadth: _bones, ...anatomy } = person.body.anatomy;
   assert.equal(humanBodyAnatomyResolve({ ...person, body: { ...person.body, anatomy } }).acrossBackShoulderWidth, undefined);

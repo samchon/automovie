@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
 import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
 import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinContours";
+import { readHumanShoulderWidth } from "./readHumanShoulderWidth";
 
 type Measure = Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">;
 
@@ -102,27 +102,14 @@ export function readHumanSkinMeasures(input: {
   const neckBack: IAutoMovieVector3 = medianAt(stated.cervicaleHeight, -1);
   const neckFront: IAutoMovieVector3 = medianAt(stated.suprasternaleHeight, 1);
   /** Tape between the skin straight over both acromia, over the back neck point. */
-  function shoulders(): number {
-    const side: number = stated.biacromialBreadth / 2;
-    const forward: number = HUMAN_SHOULDER_DATUM_FORWARD * stated.stature;
-    const over: number = Math.max(...cut({ x: side, y: neckBack.y, z: forward }, LEFT).flatMap(({ points, chords }) => chords
-      .map(([a, b]) => [points[a]!, points[b]!] as const).filter(([a, b]) => (a.z < forward) !== (b.z < forward))
-      .map(([a, b]) => mix(a, b, (forward - a.z) / (b.z - a.z)).y)));
-    const down: IAutoMovieVector3 = V.subtract({ x: 0, y: over, z: forward }, neckBack);
-    const front: IAutoMovieVector3 = V.normalize(down);
-    const reach: number = V.length(down);
-    const up: IAutoMovieVector3 = V.cross(front, LEFT);
-    const skin: IAutoMovieVector3[] = cut(neckBack, up).flatMap(({ points }) => points)
-      .filter((point) => {
-        const along: number = V.dot(V.subtract(point, neckBack), front);
-        return Math.abs(point.x) < side && along >= 0 && along < reach;
-      });
-    const points: IAutoMovieVector3[] = [neckBack, { x: side, y: over, z: forward }, { x: -side, y: over, z: forward }, ...skin];
-    const seen: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(
-      [{ points, chords: [], faces: [] }], neckBack, { left: LEFT, front, up });
-    // The hull closes along the straight line between the shoulder points.
-    return seen!.girth - 2 * side;
-  }
+  const shoulders = (): number => readHumanShoulderWidth({
+    positions: input.positions,
+    indices,
+    joints: input.joints,
+    stated,
+    cut,
+    neckBack,
+  });
   let [low, high]: [number, number] = [Infinity, -Infinity];
   for (let i: number = 1; i < positions.length; i += 3)
     [low, high] = [Math.min(low, positions[i]!), Math.max(high, positions[i]!)];

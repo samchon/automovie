@@ -84,22 +84,30 @@ test("the forearm has the breadth and the depth that were measured on it, togeth
 test("the trunk has the top hip girth that was measured, and that of the form where none was", (): void => {
   const [form, joints] = LIMBS.trunk!;
   const place: number = form.stations.find(({ own }) => own === "highHipCircumference")!.place;
+  let builds: number = 0;
   for (const body of Object.values(PEOPLE)) {
-    const read = (more: Partial<IBody>, at: number = place): number => {
+    const build = (more: Partial<IBody>): IHumanLimbTube => {
+      ++builds;
       const told: string[] = [];
       const tube: IHumanLimbTube = prepareHumanLimbTube(form, joints, [0, 0, 1], { ...body, ...more }, (measure) => told.push(measure));
       assert.ok(!told.includes("highHipCircumference"));
-      return tapeOf(tube, at, middleOf(tube, at));
+      return tube;
     };
     assert.equal(body.highHipCircumference, undefined);
-    const usual: number = read({});
+    const baseline: IHumanLimbTube = build({});
+    const usual: number = tapeOf(baseline, place, middleOf(baseline, place));
     near(usual, 0.526 * body.hipCircumference + 0.51 * body.waistCircumference, 0.05, "unstated");
+    const baselineOthers: readonly (readonly [number, number])[] = form.stations
+      .filter(({ place: other }) => other !== place)
+      .map(({ place: other }) => [other, tapeOf(baseline, other, middleOf(baseline, other))] as const);
     for (const share of [0.98, 1.02]) {
-      near(read({ highHipCircumference: share * usual }), share * usual, 0.05, "stated");
-      for (const { place: other } of form.stations) if (other !== place)
-        near(read({ highHipCircumference: share * usual }, other), read({}, other), 0.05, `the girth at ${other}`);
+      const edited: IHumanLimbTube = build({ highHipCircumference: share * usual });
+      near(tapeOf(edited, place, middleOf(edited, place)), share * usual, 0.05, "stated");
+      for (const [other, expected] of baselineOthers)
+        near(tapeOf(edited, other, middleOf(edited, other)), expected, 0.05, `the girth at ${other}`);
     }
   }
+  assert.equal(builds, Object.keys(PEOPLE).length * 3);
 });
 
 describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {

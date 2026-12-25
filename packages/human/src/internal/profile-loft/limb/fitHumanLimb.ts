@@ -22,6 +22,15 @@ const SPANS: readonly [string, string] = ["Breadth", "Depth"];
 const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
 /** A section stands no farther out of its ellipse, nor in, than a trunk does. */
 const SQUARE: readonly [number, number] = [-0.12, 0.2];
+/** Angular grid shared across tape and calliper readings of one section. */
+const READINGS: number = 360;
+
+/** Sample a section's 360 radii once for shared tape and calliper evaluation. */
+function sampleSection(skin: IHumanLimbSkin, place: number): Float64Array {
+  const radii: Float64Array = new Float64Array(READINGS);
+  for (let i: number = 0; i < READINGS; ++i) radii[i] = skin.radius(place, i);
+  return radii;
+}
 /**
  * Skin of a person's limb with the tapes that were asked for.
  *
@@ -67,16 +76,18 @@ export function fitHumanLimb(
     form.stations.forEach(({ place, girth, section }, i) => {
       // The breadth and the depth over the breasts size this one below.
       if (i === ribs && !held[i]) return;
-      const radius = (direction: number): number => bare.radius(place, direction);
-      const drawn: number = tapeHumanSkin(radius);
+      const own: readonly (number | undefined)[] | undefined = sections[i];
+      const sampled: Float64Array | ((direction: number) => number) = own
+        ? sampleSection(bare, place)
+        : (direction: number): number => bare.radius(place, direction);
+      const drawn: number = tapeHumanSkin(sampled);
       const error: number = girths[i]! - drawn;
       misses.push(weigh(owns[i] ?? Object.keys(girth).join(" with "), place, girths[i]!, drawn, TOLERANCE));
-      const own: readonly (number | undefined)[] | undefined = sections[i];
       if (!own) {
         next.radii[i] = radii[i]! + error / (2 * Math.PI);
         return;
       }
-      const [breadth, depth]: [number, number] = [spanHumanSkin(radius, 0), spanHumanSkin(radius, 90)];
+      const [breadth, depth]: [number, number] = [spanHumanSkin(sampled, 0), spanHumanSkin(sampled, 90)];
       // Round one tape the other of the two gives way by about the share that the known one takes.
       const size: readonly [number, number] = [own[0] ?? breadth * depth / own[1]!, own[1] ?? breadth * depth / own[0]!];
       const both: boolean = own[0] !== undefined && own[1] !== undefined;
@@ -93,12 +104,14 @@ export function fitHumanLimb(
       next.radii[i] = radii[i]! + (next.held[i] ? error / (2 * Math.PI) : (size[0] + size[1] - breadth - depth) / 4);
     });
     const full: IHumanLimbSkin = form.breast ? draw(state, false, true) : bare;
+    const fullBust: Float64Array | null = form.breast && (breast || (chest && ribs >= 0))
+      ? sampleSection(full, form.breast.place)
+      : null;
     let uneven: number = 0;
     if (breast && form.breast) {
       const { place } = form.breast;
-      const tape = (skin: IHumanLimbSkin): number => tapeHumanSkin((direction) => skin.radius(place, direction));
-      const drawn: number = tape(full);
-      const slope: number = tape(draw({ ...state, height: height + 1 }, false, true)) - drawn;
+      const drawn: number = tapeHumanSkin(fullBust!);
+      const slope: number = tapeHumanSkin((direction) => draw({ ...state, height: height + 1 }, false, true).radius(place, direction)) - drawn;
       // Where the breadth and the depth over the breasts hold the section, it gives way under a breast that grows, and the
       // tape rises by a part only. Two rounds tell that part.
       const { before } = state;
@@ -126,14 +139,13 @@ export function fitHumanLimb(
     }
     if (chest && form.breast && ribs >= 0) {
       const { place } = form.breast;
-      const spans = (skin: IHumanLimbSkin): [number, number] =>
-        [0, 90].map((way) => spanHumanSkin((direction) => skin.radius(place, direction), way)) as [number, number];
+      const spans = (sampled: Float64Array): [number, number] => [spanHumanSkin(sampled, 0), spanHumanSkin(sampled, 90)];
       const proportion = ([breadth, depth]: readonly [number, number]): number => chest[1] / chest[0] / (depth / breadth);
-      const drawn: [number, number] = spans(full);
+      const drawn: [number, number] = spans(fullBust!);
       misses.push(...drawn.map((span, k) => weigh(CHEST[k]!, place, chest[k]!, span, CALLIPER, held[ribs])));
       uneven = Math.abs(proportion(drawn) - 1) / EVEN;
       // The section is sized under the breast that the next round has. Under the present one the two would chase each other.
-      const [breadth, depth]: [number, number] = spans(draw({ ...state, height: next.height }, false, true));
+      const [breadth, depth]: [number, number] = spans(sampleSection(draw({ ...state, height: next.height }, false, true), place));
       next.stations[ribs] = { ...stations[ribs]!, ratio: stations[ribs]!.ratio * proportion([breadth, depth]) };
       if (!held[ribs]) next.radii[ribs] = radii[ribs]! + (chest[0] + chest[1] - breadth - depth) / 4;
     }

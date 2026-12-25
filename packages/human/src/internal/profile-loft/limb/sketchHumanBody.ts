@@ -154,7 +154,26 @@ export function sketchHumanBody(
     const [, leg]: IHip = laid[side]!;
     const arm: IHumanLimbTube = arms[side]!;
     const { palm, digits } = sketchHumanHand(own, body, told, side ? fingers.right : fingers.left, forms);
-    const ankle: IHumanLimbTube = { ...leg, reach: HUMAN_ANKLE_REACH, girdle: body.ankleCircumference / (2 * Math.PI) };
+    const ankleY: number = leg.frame(2).origin[1];
+    const shank: number = Math.max(1, leg.frame(1).origin[1] - ankleY);
+    // Scale the sub-ankle dive and band to the person's actual ankle height so the buried
+    // leg end always terminates inside the heel pad above the floor (y > 0).
+    const heelSpan: number = Math.min(HUMAN_ANKLE_REACH.to - 2, Math.max(0.06, 0.8 * ankleY / shank));
+    const ankleScale: number = heelSpan / (HUMAN_ANKLE_REACH.to - 2);
+    const ankle: IHumanLimbTube = {
+      ...leg,
+      reach: {
+        ...HUMAN_ANKLE_REACH,
+        tip: 2 + (HUMAN_ANKLE_REACH.tip! - 2) * ankleScale,
+        to: 2 + heelSpan,
+        band: {
+          ...HUMAN_ANKLE_REACH.band!,
+          from: 2 + (HUMAN_ANKLE_REACH.band!.from - 2) * ankleScale,
+          to: 2 + (HUMAN_ANKLE_REACH.band!.to - 2) * ankleScale,
+        },
+      },
+      girdle: body.ankleCircumference / (2 * Math.PI),
+    };
     const { sole, parts } = sketchHumanFoot(own, body, ankle, told, forms);
     notes.push(...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)));
     return {
@@ -217,9 +236,12 @@ function drawLimb(limb: IHumanLimbTube, turns: readonly number[], detail: number
 
 /** Draw the leg from the trunk to the foot, whose skin it passes into. */
 function drawLeg(leg: IHumanLimbTube, ankle: IHumanLimbTube, sole: IHumanLimbTube, detail: number, step: number): ISketch {
-  const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(leg, ROUND, step).map((place) => ROUND.map((turn) =>
+  const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(leg, ROUND, step, [leg.reach.from, ankle.reach.to]).map((place) => ROUND.map((turn) =>
     (place < ankle.reach.from ? buryHumanEnd(leg, place, turn) : layHumanLimbOnTrunk(ankle, sole, place, turn))));
-  return { detail, rows, start: dome(rows[0]!, rows[1]!), end: dome(rows.at(-1)!, rows.at(-2)!) };
+  const rawEnd: AutoMovieVector3Tuple = dome(rows.at(-1)!, rows.at(-2)!);
+  const heelFloor: number = 0.25 * sole.frame(0).origin[1];
+  const end: AutoMovieVector3Tuple = [rawEnd[0], Math.max(heelFloor, rawEnd[1]), rawEnd[2]];
+  return { detail, rows, start: dome(rows[0]!, rows[1]!), end };
 }
 
 /** Point of a tube's own skin. At an end that lies in another body it dives without inverting past its bone. */
