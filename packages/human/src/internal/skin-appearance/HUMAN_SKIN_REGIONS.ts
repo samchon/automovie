@@ -48,7 +48,7 @@ export const HUMAN_SKIN_REGIONS: readonly IHumanSkinRegion[] = [
   },
   {
     name: "flush",
-    pigment: { melanin: 1, haemoglobin: 2.0 },
+    pigment: { melanin: 1, haemoglobin: 1.8 },
     control: "flush",
     layer: 1,
     hides: false,
