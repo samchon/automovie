@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
@@ -109,4 +110,17 @@ test("opens the socket at the crank's rear end, hung from the crank's top, and h
     .frame.translation;
   assert.ok(Math.abs(handle.y - (height.low + height.high) / 2) <= 1e-12);
   assert.ok(Math.abs(handle.z - mouth.z) <= 1e-12);
+});
+
+test("reports a nonpositive blade or barrel radius", (): void => {
+  requireDrawnFaults(
+    compiler.model.compile(
+      AutoMovieArchetypeStageBayonet.create({ build: { blade: 0 } }),
+    ),
+  );
+  requireDrawnFaults(
+    compiler.model.compile(
+      AutoMovieArchetypeStageBayonet.create({ barrelRadius: 0 }),
+    ),
+  );
 });

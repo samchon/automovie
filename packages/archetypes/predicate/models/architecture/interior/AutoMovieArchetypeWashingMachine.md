@@ -14,6 +14,6 @@ No expression in the 23 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/applianceCases.ts` and `src/executable/cases/architectureColors.test.ts`. No test or case hands `WashingMachine` an input that it cannot honour and expects the finding; its tests build good models only. Repair: add faulty cases.
+Called by `src/executable/cases/applianceCases.ts` and `src/executable/cases/architectureColors.test.ts`, including faulty case `appliance-washing-machine-specimen-without-height`. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

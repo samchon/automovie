@@ -221,6 +221,12 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "appliance-refrigerator-specimen-without-height": {
+    create: () => AutoMovieArchetypeRefrigerator.create({
+      sizes: "specimen", width: 0.55, depth: 0.6, pullHeight: 0.9, mass: 40,
+    }),
+    faults: true,
+  },
   "appliance-refrigerator-door": {
     create: () => AutoMovieArchetypeRefrigerator.create({}, 6),
     state: { fridgeDoor: 90 },
@@ -956,5 +962,11 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-3,
       },
     ],
+  },
+  "appliance-washing-machine-specimen-without-height": {
+    create: () => AutoMovieArchetypeWashingMachine.create({
+      sizes: "specimen", width: 0.6, depth: 0.45, door: 0.42, mass: 60,
+    }),
+    faults: true,
   },
 };

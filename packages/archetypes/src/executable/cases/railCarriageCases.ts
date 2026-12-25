@@ -343,4 +343,11 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     faults: "The specimen has a seatHeight.",
   },
+  "rail-platform-zero-length-faulty": {
+    create: () =>
+      AutoMovieArchetypeRailPlatform.create({
+        build: { length: 0 },
+      }),
+    faults: true,
+  },
 };

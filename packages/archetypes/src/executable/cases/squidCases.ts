@@ -106,4 +106,8 @@ export const squidCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => squid({ finSpan: 0.05 }),
     promises: [MASS_PROMISE],
   },
+  "squid-zero-mass-faulty": {
+    create: () => squid({ mass: 0 }),
+    faults: true,
+  },
 };

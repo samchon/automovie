@@ -61,4 +61,8 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeHandkerchief.create({ ...R, thickness: 0.013 }, 1),
     promises: [RESTING_PROMISE, CLOTH_MASS],
   },
+  "handkerchief-zero-thickness-faulty": {
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...R, thickness: 0 }, 1),
+    faults: true,
+  },
 };

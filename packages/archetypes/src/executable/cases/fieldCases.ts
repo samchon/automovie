@@ -570,6 +570,14 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "field-ice-patch-zero-width-faulty": {
+    create: () => AutoMovieArchetypeIcePatch.create({ width: 0, length: 4, thickness: 0.025 }, 1),
+    faults: true,
+  },
+  "field-putting-green-zero-side-faulty": {
+    create: () => AutoMovieArchetypePuttingGreen.create({ ...SPORT_INPUTS.puttingGreen, side: 0 }, 4),
+    faults: true,
+  },
   "field-throwing-circle-shot": {
     create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, event: "shot" }, 1),
     promises: [

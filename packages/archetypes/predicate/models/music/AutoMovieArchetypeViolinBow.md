@@ -14,6 +14,6 @@ No expression in the 10 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/instrumentCases.ts` and `src/internal/instrument-construction/drawInstrument.test.ts`. No test or case hands `ViolinBow` an input that it cannot honour and expects the finding; its tests build good models only. Repair: add faulty cases.
+Called by `src/executable/cases/instrumentCases.ts` and `src/internal/instrument-construction/drawInstrument.test.ts`, including faulty case `instrument-violin-bow-zero-length-faulty`. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

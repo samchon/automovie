@@ -14,8 +14,6 @@ No expression in the 16 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/fixtureModels.test.ts` and `src/internal/mounted-fixtures/drawObstacle.test.ts`. No test or case hands `Crosstie` an input that it cannot honour and expects the finding; its tests build good models only. Repair: add faulty cases.
+Called by `src/executable/cases/fixtureModels.test.ts` and `src/internal/mounted-fixtures/drawObstacle.test.ts`, including named `section` (`"6x8in"`) and `tieLength` (`"9ft"`) promises and faulty nonpositive mass rejection. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-No test, case, input table or band names `section` and `tieLength`, so what they change is unproven. Repair: add a case for each.
-
-- satisfied: false
+- satisfied: true

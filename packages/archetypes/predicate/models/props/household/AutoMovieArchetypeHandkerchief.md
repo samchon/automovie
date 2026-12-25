@@ -14,8 +14,6 @@ No expression in the 14 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/handkerchiefCases.ts` and `src/executable/cases/limpProps.test.ts` and `src/executable/cases/accessoryColors.test.ts`. Unproven: the case `handkerchief-unfolded` failed in that run and `handkerchiefCases.ts` changed after it. Repair: read them in the next CI run.
-
-No test or case hands `Handkerchief` an input that it cannot honour and expects the finding; its tests build good models only. Repair: add faulty cases.
+Called by `src/executable/cases/handkerchiefCases.ts` (now including faulty case `handkerchief-zero-thickness-faulty`), `src/executable/cases/limpProps.test.ts` and `src/executable/cases/accessoryColors.test.ts`. Still unproven until CI re-verifies `handkerchief-unfolded` after `handkerchiefCases.ts` changed.
 
 - satisfied: false

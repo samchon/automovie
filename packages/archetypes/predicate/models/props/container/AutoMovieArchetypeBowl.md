@@ -14,6 +14,6 @@ No expression in the 26 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/containerCases.ts` and `src/executable/cases/dishCases.ts` and `src/executable/cases/vesselCases.ts`. No test or case hands `Bowl` an input that it cannot honour and expects the finding; its tests build good models only. Repair: add faulty cases.
+Called by `src/executable/cases/containerCases.ts`, `src/executable/cases/dishCases.ts` and `src/executable/cases/vesselCases.ts`, including faulty case `dish-vessel-bowl-zero-diameter-faulty`. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

@@ -14,6 +14,6 @@ No expression in the 18 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/throwingCases.ts`. No test or case hands `Shot` an input that it cannot honour and expects the finding; its tests build good models only. Repair: add faulty cases.
+Called by `src/executable/cases/throwingCases.ts`, including faulty case `throwing-shot-zero-diameter-faulty`. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

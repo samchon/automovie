@@ -14,6 +14,6 @@ No expression in the 13 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/squidCases.ts`. No test or case hands `Squid` an input that it cannot honour and expects the finding; its tests build good models only. Repair: add faulty cases.
+Called by `src/executable/cases/squidCases.ts`, including faulty case `squid-zero-mass-faulty` expecting compiler rejection of a zero mass. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

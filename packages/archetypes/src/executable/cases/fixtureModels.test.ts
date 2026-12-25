@@ -298,6 +298,29 @@ describe("a crosstie", (): void => {
       assert.equal(edge.length, length);
     }
   });
+
+  test("builds a named section and tieLength and reports a nonpositive mass", (): void => {
+    const tie = requireArchetypeFixture(
+      obstacleCompiler.model.compile(
+        AutoMovieArchetypeCrosstie.create({
+          ...OBSTACLE_INPUTS.crosstie,
+          section: "6x8in",
+          tieLength: "9ft",
+        }),
+      ),
+    );
+    const [left, right] = obstacleSpan(tie, "x");
+    const [, high] = obstacleSpan(tie, "y");
+    const [, front] = obstacleSpan(tie, "z");
+    near(right - left, 9 * 12 * INCH, "9ft length", 1e-12);
+    near(high, 6 * INCH, "6in height", 1e-12);
+    near(front, 8 * INCH, "8in width", 1e-12);
+    requireDrawnFaults(
+      obstacleCompiler.model.compile(
+        AutoMovieArchetypeCrosstie.create({ ...OBSTACLE_INPUTS.crosstie, mass: 0 }, 1),
+      ),
+    );
+  });
 });
 
 describe("rope stanchions", (): void => {

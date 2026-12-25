@@ -677,4 +677,12 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     }, 1),
     faults: "enters",
   },
+  "instrument-drumstick-zero-length-faulty": {
+    create: () => AutoMovieArchetypeDrumstick.create({ ...DRUMSTICK_INPUTS, length: 0 }),
+    faults: true,
+  },
+  "instrument-violin-bow-zero-length-faulty": {
+    create: () => AutoMovieArchetypeViolinBow.create({ ...VIOLIN_BOW_INPUTS, length: 0 }),
+    faults: true,
+  },
 };
