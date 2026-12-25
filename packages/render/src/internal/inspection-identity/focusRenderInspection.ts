@@ -3,6 +3,7 @@ import type {
   IAutoMovieMark,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+import * as THREE from "three";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
@@ -51,28 +52,12 @@ export function focusRenderInspection(
         ? "Inspection focus @flagged has nothing to frame: no mark is flagged"
         : `Inspection focus "${focus.pattern}" matches nothing drawn`,
     );
+  const joined: THREE.Box3 = new THREE.Box3();
+  const corner: THREE.Vector3 = new THREE.Vector3();
+  for (const { min, max } of boxes)
+    joined.expandByPoint(corner.copy(min)).expandByPoint(corner.copy(max));
   return {
-    min: {
-      x: Math.min(
-        ...boxes.map((box: { min: { x: number } }): number => box.min.x),
-      ),
-      y: Math.min(
-        ...boxes.map((box: { min: { y: number } }): number => box.min.y),
-      ),
-      z: Math.min(
-        ...boxes.map((box: { min: { z: number } }): number => box.min.z),
-      ),
-    },
-    max: {
-      x: Math.max(
-        ...boxes.map((box: { max: { x: number } }): number => box.max.x),
-      ),
-      y: Math.max(
-        ...boxes.map((box: { max: { y: number } }): number => box.max.y),
-      ),
-      z: Math.max(
-        ...boxes.map((box: { max: { z: number } }): number => box.max.z),
-      ),
-    },
+    min: { x: joined.min.x, y: joined.min.y, z: joined.min.z },
+    max: { x: joined.max.x, y: joined.max.y, z: joined.max.z },
   };
 }

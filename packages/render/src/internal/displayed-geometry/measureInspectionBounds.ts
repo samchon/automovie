@@ -56,7 +56,7 @@ export function measureInspectionBounds(
         return;
       }
 
-      // The posed box in the mesh's space, then its eight corners under every instance.
+      // The posed box in the mesh's space, then under every instance.
       const local: THREE.Box3 = new THREE.Box3();
       for (let i: number = 0; i < count; i++) {
         object.getVertexPosition(i, point);
@@ -64,17 +64,11 @@ export function measureInspectionBounds(
       }
       if (local.isEmpty()) return;
       const placement: THREE.Matrix4 = new THREE.Matrix4();
+      const placed: THREE.Box3 = new THREE.Box3();
       for (let n: number = 0; n < object.count; n++) {
         readInstancePlacement(object, n, placement);
         placement.premultiply(object.matrixWorld);
-        for (let corner: number = 0; corner < 8; corner++) {
-          point.set(
-            (corner & 1) === 0 ? local.min.x : local.max.x,
-            (corner & 2) === 0 ? local.min.y : local.max.y,
-            (corner & 4) === 0 ? local.min.z : local.max.z,
-          );
-          include(placement);
-        }
+        box.union(placed.copy(local).applyMatrix4(placement));
       }
     } else if (
       isLine(object) ||

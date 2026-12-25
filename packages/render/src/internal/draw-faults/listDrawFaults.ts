@@ -39,7 +39,7 @@ export function listDrawFaults(
   const findings: Map<string, IAutoMovieInspectionDiagnostics.IFinding> = new Map();
   for (const [holder, objects] of holders) {
     const paths: readonly string[] = [...objects].map((object): string => inspectionEntityPathOfImplementation(root, object, frontiers))
-      .sort((a, b): number => a < b ? -1 : a > b ? 1 : 0);
+      .sort();
     for (
       const { code, about, message, category = "error" } of
       readDrawFaults(holder) as readonly IDrawFault[]

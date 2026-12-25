@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { IDENTITY_COLLIDER_POSE } from "./IDENTITY_COLLIDER_POSE";
 import { INSPECTION_BOX_AXES } from "./INSPECTION_BOX_AXES";
 import { finiteAffine } from "./finiteAffine";

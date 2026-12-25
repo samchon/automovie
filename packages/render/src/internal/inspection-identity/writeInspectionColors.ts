@@ -1,5 +1,6 @@
 import type { IAutoMovieInspectionColorAssignment } from "@automovie/interface";
 
+import { hex } from "../diagnostic-overlays/hex";
 import { escapeInspectionText } from "./escapeInspectionText";
 
 /** Write colours as `pattern=rrggbb` pairs joined by commas. */
@@ -9,7 +10,7 @@ export function writeInspectionColors(
   return entries
     .map(
       (entry: IAutoMovieInspectionColorAssignment): string =>
-        `${escapeInspectionText(entry.pattern, ",")}=${entry.color.toString(16).padStart(6, "0")}`,
+        `${escapeInspectionText(entry.pattern, ",")}=${hex(entry.color)}`,
     )
     .join(",");
 }

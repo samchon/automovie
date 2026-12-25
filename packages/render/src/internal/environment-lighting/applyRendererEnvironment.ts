@@ -2,6 +2,7 @@ import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRendererEnvironmentHandle } from "../../scene/assembly/IAutoMovieRendererEnvironmentHandle";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IRendererEnvironmentPrior } from "./IRendererEnvironmentPrior";
 import { TONE_CURVES } from "./TONE_CURVES";
 import { rendererShadowType } from "./rendererShadowType";
@@ -51,36 +52,24 @@ export function applyRendererEnvironment(
       : THREE.NoToneMapping;
   const filter: THREE.ShadowMapType | null =
     owner === null ? null : rendererShadowType(owner.shadows.type);
+  const operations: readonly (() => void)[] = [
+    (): void => {
+      renderer.toneMapping = prior.toneMapping;
+    },
+    (): void => {
+      renderer.toneMappingExposure = prior.exposure;
+    },
+    (): void => {
+      renderer.shadowMap.enabled = prior.shadows;
+    },
+    (): void => {
+      renderer.shadowMap.type = prior.shadowType;
+    },
+  ];
   let restored: boolean = false;
   function restore(): void {
     if (restored) return;
-    const failures: unknown[] = [];
-    for (const operation of [
-      (): void => {
-        renderer.toneMapping = prior.toneMapping;
-      },
-      (): void => {
-        renderer.toneMappingExposure = prior.exposure;
-      },
-      (): void => {
-        renderer.shadowMap.enabled = prior.shadows;
-      },
-      (): void => {
-        renderer.shadowMap.type = prior.shadowType;
-      },
-    ]) {
-      try {
-        operation();
-      } catch (error) {
-        failures.push(error);
-      }
-    }
-    if (failures.length === 1) throw failures[0];
-    if (failures.length > 1)
-      throw new AggregateError(
-        failures,
-        "Renderer environment restoration failed.",
-      );
+    restoreRenderModeState(operations);
     restored = true;
   }
   try {
@@ -89,21 +78,7 @@ export function applyRendererEnvironment(
     renderer.shadowMap.enabled = owner?.shadows.enabled ?? false;
     if (filter !== null) renderer.shadowMap.type = filter;
   } catch (error) {
-    try {
-      restore();
-    } catch (restorationError) {
-      throw new AggregateError(
-        [
-          error,
-          ...(restorationError instanceof AggregateError &&
-          restorationError.errors.length !== 0
-            ? restorationError.errors
-            : [restorationError]),
-        ],
-        "Renderer environment configuration and restoration failed.",
-      );
-    }
-    throw error;
+    restoreRenderModeState(operations, { error });
   }
   return { restore };
 }
