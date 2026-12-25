@@ -8,10 +8,9 @@ import type { IHumanLashLaw } from "./IHumanLashLaw";
  * woman, and an inner end of 6 mm instead of 3, for no lash stands beside the
  * caruncle. The source counts the lashes of its one lid, and here a longer lid has more.
  *
- * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `lashes`: the numbers of both
- *   rows, with lengths of 8.15 mm above and 4.65 mm below.
- * @reference HumanGenProc crates/procedural/src/brows/surface.rs at 63a1591e (MIT), `Lid::anchor`: the
- *   bare ends of the lid.
+ * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): the numbers of
+ *   both rows, with lengths of 8.15 mm above and 4.65 mm below, and the bare ends of the
+ *   lid
  */
 export const HUMAN_LASH_LAW: IHumanLashLaw = {
   upper: {

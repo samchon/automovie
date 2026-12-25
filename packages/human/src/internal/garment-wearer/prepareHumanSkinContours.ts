@@ -9,11 +9,9 @@ import { garmentWearerRows } from "./garmentWearerRows";
 /**
  * Cut the whole skin with planes and separate the connected contours.
  *
- * clad-body a2140a7455 (Apache-2.0), `clad_body/measure/_slicer.py`,
- * `MeshSlicer.contours_at_z`: the triangles that straddle the plane, one point
- * per crossed edge, and a union-find over the triangles that share them. The
- * plane here has any normal, as its `_perpendicular_limb_contour` cuts, and the
- * copies of a physical seam point count as one.
+ * As clad-body slices a mesh: the triangles that straddle the plane, one point per crossed
+ * edge, and a union-find over the triangles that share them. The plane here has any normal,
+ * as where it cuts a limb, and the copies of a physical seam point count as one.
  *
  * @returns Contours of at least three points through a point and across a
  *   normal, in the order of the skin's triangles.

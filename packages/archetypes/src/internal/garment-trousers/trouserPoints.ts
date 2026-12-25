@@ -12,8 +12,8 @@ import { trouserBlock } from "./trouserBlock";
  * The floor's points are absent where the leg ends above the knee, and its hem
  * then takes the knee's place.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan/src/back.mjs`
- *   and `front.mjs`: the steps. The front lies there as the mirror image of ours.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of its
+ *   trouser block. The front lies there as the mirror image of ours
  */
 export function trouserPoints(
   params: Trousers.IParams,
@@ -47,7 +47,7 @@ export function trouserPoints(
       [`${id}.seat`]: axis,
       [`${side}.${girth}`]: sign * balance,
     });
-  // The whole leg of the front moves to meet the back's, `front.mjs` 117-136.
+  // The whole leg of the front moves to meet the back's.
   const height = (
     plus: Readonly<Record<string, number>>,
     at = 0,
@@ -94,12 +94,12 @@ export function trouserPoints(
     // the seat until the centre seam is as long as the wearer's, back 174-211 and front
     // 237-275.
     point("waistInFlat", params.centre[face], rise),
-    // The side's corner stands above the centre's by an unknown that starts at
-    // `waistToSeat * 0.0615 * sideFactor`, `designs/penelope/src/shape.mjs` `BuildMainShape`, where the
-    // front takes `sideFactor` 0.97 and the back's is iterated until its side seam
-    // equals the front's. Ours meet through the outseam fitting of the front's
-    // raise, out and in, so the back keeps 0.97. The unknown moves the corner along
-    // the waist until the bent waist is as long as the eased quarter.
+    // The side's corner stands above the centre's by an unknown that starts at 0.0615 of
+    // the way from waist to seat, times a factor of the side. In FreeSewing's skirt the
+    // front takes 0.97, and the back's factor is iterated until its side seam equals the
+    // front's. Ours meet through the outseam fitting of the front's raise, out and in, so
+    // the back keeps 0.97. The unknown moves the corner along the waist until the bent
+    // waist is as long as the eased quarter.
     point(
       "waistOutFlat",
       of({ [`${id}.cutWaist`]: 1, [`${id}.waist`]: 1 }),
@@ -164,8 +164,8 @@ export function trouserPoints(
       ...points,
       ...waistHandles(params, quarter, id, ""),
     ];
-  // The top turns about the fork and then about the side of the seat, until both
-  // seams of the leg meet the back's, `front.mjs` 149-173 and 285-295.
+  // The top turns about the fork and then about the side of the seat, until both seams of
+  // the leg meet the back's.
   const turn = (
     id: string,
     point: string,
@@ -191,13 +191,11 @@ type Construction = IAutoMovieGarmentDeclaration.Construction;
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /**
- * The handles of the waist curve, `designs/penelope/src/shape.mjs`
- * `BuildMainShape`: `lWaistCP` leaves the centre `seat / 12` long, and
- * `rWaistCPleft` leaves the side `waist / 16` long, square to the side seam's
- * tangent. Both lengths there are of the whole girth, ours of one quarter.
- * `designs/charlie/src/back.mjs` 106-116 draws the centre's handle square to the
- * centre seam. Where a dart splits the curve, each of its two curves takes
- * handles of its own, `dartPoints`.
+ * The handles of the waist curve. In FreeSewing's skirt the centre's is a twelfth of the
+ * seat long, and the side's a sixteenth of the waist, square to the side seam's tangent.
+ * Both lengths there are of the whole girth, ours of one quarter. Its chinos draw the
+ * centre's handle square to the centre seam. Where a dart splits the curve, each of its two
+ * curves takes handles of its own, `dartPoints`.
  */
 function waistHandles(
   params: Trousers.IParams,

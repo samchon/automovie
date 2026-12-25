@@ -12,9 +12,8 @@ type Block = AutoMovieArchetypeDesktopKeyboard.IKeyBlock;
  * The names of the keys are those that such keyboards print on them, since the reference
  * gives places and sizes alone.
  *
- * @reference QMK Firmware 8c04f471f6ddb0aefb06230c090d297ef00cfdda,
- *   layouts/default/fullsize_ansi/info.json: the places and sizes of the keys of
- *   `LAYOUT_fullsize_ansi`.
+ * @reference [QMK Firmware](https://github.com/qmk/qmk_firmware): the places and sizes of
+ *   the keys of its full-size ANSI layout
  */
 export const KEYBOARD_BLOCKS: Readonly<
   Record<AutoMovieArchetypeDesktopKeyboard.BlockName, readonly Block[]>

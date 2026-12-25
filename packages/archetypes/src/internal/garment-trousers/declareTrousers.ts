@@ -51,11 +51,10 @@ const FACE = { front: "Front", back: "Back" } as const;
  * cut wider toward the side by the intake, and the dart opens it at its distance
  * from the centre seam.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan`: each
- *   quarter, by the lines that the steps name, and the waist without a waistband
- *   (`src/back.mjs` 237-240).
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/pants.py`
- *   69-72, 124-129 and 157-174, `PantPanel`: the darts.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): each quarter of its
+ *   trouser block, and the waist without a waistband
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the darts of
+ *   its trousers
  */
 export function declareTrousers(
   location: IAutoMovieCompilerLocation | undefined,
@@ -80,8 +79,8 @@ export function declareTrousers(
     unknowns: SIDES.flatMap((side) => [
       // The waist tilts by less than a right angle.
       ...FACES.map((face) => ({ id: `${side}.${face}.turn`, above: -90, below: 90 })),
-      // `shape.mjs` bounds the waist's iteration by no length; the corner only
-      // stays within the quarter's own waist of where the straight one ends.
+      // FreeSewing's skirt bounds the waist's iteration by no length; the corner only stays
+      // within the quarter's own waist of where the straight one ends.
       ...FACES.map((face) => ({
         id: `${side}.${face}.waist`,
         above: `${side}.${face}.belowReach`,
@@ -108,10 +107,8 @@ export function declareTrousers(
         equals: { runs: names(runs, "back") },
       }));
       return [
-        // `back.mjs` 173-211 and `front.mjs` 237-275. `designs/penelope/src/shape.mjs`
-        // `BuildMainShape` iterates `waistFactor` until the curve, less its darts,
-        // is as long as the eased quarter waist, so the waist is solved with its
-        // turn.
+        // FreeSewing's skirt iterates its waist until the curve, less its darts, is as long
+        // as the eased quarter waist, so the waist is solved with its turn.
         ...FACES.flatMap((face) => corners(params, side, face).map((
           { when, lengths: corner },
         ) => ({
@@ -142,9 +139,7 @@ export function declareTrousers(
                 ]),
           ],
         }))),
-        // `front.mjs` 285-295.
-        // The lengths of a quarter are found one step after another in this
-        // order.
+        // The lengths of a quarter are found one step after another in this order.
         { unknowns: [`${side}.raise`], lengths, first: true },
         // The front's turns bend its waist again, so its waist is fitted last.
         {
@@ -204,8 +199,8 @@ export function declareTrousers(
         return { id, left: { panel: "leftFront", point }, right: { panel: "rightFront", point } };
       }),
     }),
-    // `freesewing.eu/docs/designs/charlie/instructions`, steps 10, 12 and 14: a fly with a
-    // facing, a waistband folded over and hems turned twice.
+    // As FreeSewing sews its chinos: a fly with a facing, a waistband folded over and hems
+    // turned twice.
     finishes: [
       { opening: "waist", plies: plies.waist },
       ...(params.fly ? [{ opening: "fly", plies: plies.fly }] : []),
@@ -307,10 +302,9 @@ function piece(
     ],
     ...(pocket && { openings: [pocketMouth(pocket)] }),
     runs: [
-      // `shape.mjs` `waistCurve`, handles square to both seams. A dart splits it as
-      // `designs/charlie/src/back.mjs` "Shape waist" draws it: two curves that leave
-      // the dart's mouth square to its legs, with the cut line straight across
-      // the mouth, which the dart takes whole.
+      // The handles of the waist stand square to both seams. A dart splits the waist as
+      // FreeSewing's chinos draw it: two curves that leave the dart's mouth square to its
+      // legs, with the cut line straight across the mouth, which the dart takes whole.
       ...(dart === undefined
         ? [
             {
@@ -346,7 +340,6 @@ function piece(
               opening: "waist",
             },
           ]),
-      // `back.mjs` 68-70, `front.mjs` 69-70.
       {
         id: "rise",
         from: top("waistIn"),
@@ -360,7 +353,6 @@ function piece(
         bend: [top("startHandle"), top("forkHandle")],
         ...curve,
       },
-      // `back.mjs` 26-32, `front.mjs` 25-31.
       ...[shin, short].map((when) => ({
         id: "inseam",
         from: top("fork"),
@@ -384,7 +376,6 @@ function piece(
         allowance: hem,
         opening: `${side}.cuff`,
       })),
-      // `back.mjs` 36-58, `front.mjs` 35-57.
       {
         id: "outseam.shin",
         from: "floorOut",

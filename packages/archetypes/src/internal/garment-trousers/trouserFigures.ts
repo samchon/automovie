@@ -36,8 +36,8 @@ const QUARTERS = [
  *   centre, and how far below it the fitted one may lie, and `<side>.corner` where none is fitted.
  * - `levels.<i>.height` and `.<side>`, and `darts.<i>.half`.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/penelope/src/shape.mjs`
- *   103-105: the wider of two sections governs the seat.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the wider of two
+ *   sections governs the seat
  */
 export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
   const { rise, depth } = params;

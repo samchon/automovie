@@ -9,10 +9,9 @@ const DEGREE: number = 180 / Math.PI;
  * The wood begins at the crown's base, so its limbs begin there. Its width is an
  * authored share: an old fir's crown is far narrower than it is deep.
  *
- * @reference dgreenheck/ez-tree `dcf309bd86` (MIT), `src/lib/presets/pine_large.json`:
- *   the limbs, its radians in degrees. The preset is a drawn conifer, not a
- *   measured one, its limbs have their own unit, and it bears them from 0.29 of its
- *   trunk.
+ * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): the limbs of its large pine,
+ *   its radians in degrees. The preset is a drawn conifer, not a measured one, its limbs
+ *   have their own unit, and it bears them from 0.29 of its trunk
  */
 export const TREE_FIR_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
   seed: 44166,

@@ -179,9 +179,9 @@ export function deriveHumanLidRig(input: {
       const f: number = Math.max(0, Math.min(1, t - c));
       return field[c]! * (1 - f) + field[d]! * f;
     };
-    // Three.js r187, Plane.intersectLine, for the sagittal plane z = cz.
-    // Each posterior path runs towards +Z. The first triangle at the
-    // canthus can belong to either lid, particularly after reflection.
+    // The meeting of a line and a plane, as in three.js, for the sagittal plane z = cz.
+    // Each posterior path runs towards +Z. The first triangle at the canthus can belong to
+    // either lid, particularly after reflection.
     function elevation(arc: readonly number[]): number | null {
       const p: ArrayLike<number> = input.positions;
       for (let i: number = 1; i < arc.length; ++i) {

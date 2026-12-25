@@ -5,9 +5,8 @@ import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
  * barycentric coordinates. Clip successively by the three signed corner
  * values of each boundary, retaining each rejected portion exactly once.
  *
- * CGAL 172aae39f218 Intersections_2/internal/Triangle_2_Triangle_2_intersection_impl.h
- * lines 95–148 and 195–208, test/Intersections_2/test_intersections_2.cpp:607.
- * The positive denominator is the sum of a point's three weights.
+ * The clipping follows how CGAL intersects two triangles. The positive denominator is the
+ * sum of a point's three weights.
  */
 export class GarmentCoverageMask {
   private polygons: Point[][] = [

@@ -63,9 +63,8 @@ export function createHumanSkinInstance(
   let bodyMiss: AutoMovieGeometryImplicitSkinning.IMiss | undefined;
   let cachedMorphs: IShapeWeights = { driven: [], all: [] };
   let positionBuffer: Float64Array | null = null;
-  // A bone-only caller needs no part buffers or copies of the weights of a part.
-  // Allocate the reader on first use, as Three.js r187 does for the bone
-  // texture in WebGLRenderer (src/renderers/WebGLRenderer.js, line 2707).
+  // A bone-only caller needs no part buffers or copies of the weights of a part. Allocate
+  // the reader on first use, as three.js does for the bone texture.
   const parts: Map<string, IPosedPart> = new Map();
 
   function preparePart(name: string): IPosedPart {

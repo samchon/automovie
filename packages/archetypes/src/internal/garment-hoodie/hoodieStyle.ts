@@ -25,9 +25,9 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
   const top: number = pocket.level + pocket.height;
   return {
     name: "hoodie",
-    // `freesewing.eu/docs/designs/hugo/instructions`, step 9: ribbed cuffs and a waistband
-    // folded double. The facing of a closed front is only its middle. An estimate: a front that
-    // opens is turned once, which changes how stiff its edge hangs.
+    // As FreeSewing sews its hoodie: ribbed cuffs and a waistband folded double. The facing
+    // of a closed front is only its middle. An estimate: a front that opens is turned once,
+    // which changes how stiff its edge hangs.
     plies: { cuff: 2, placket: stations === undefined ? 1 : 2, hem: 2, ...params.plies },
     neck: hoodieHood(params),
     parts: [hoodiePocket(params)],

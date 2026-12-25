@@ -8,8 +8,8 @@ import type { IRegisteredHumanConstruction } from "../IRegisteredHumanConstructi
  *
  * The store that keeps the archive adds the program that prepared it.
  *
- * @reference Anny (Apache-2.0), https://github.com/naver/anny, a result named by its builder and
- *   all arguments.
+ * @reference [Anny](https://github.com/naver/anny): a result named by its builder and all
+ *   arguments
  * @throws {TypeError} When an argument holds a function that `OBSERVERS` does not name.
  */
 export function digestHumanSkin(

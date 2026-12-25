@@ -25,8 +25,8 @@ const SIDES = ["left", "right"] as const;
  * edge of the front up to the stand's height at the shoulder and round behind the neck.
  * It then shows its inner side, so the sites are stated there.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/undercollar.mjs`
- *   68-71: a collar of cloth, undercollar and canvas.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): a collar of cloth,
+ *   undercollar and canvas
  */
 export function coatCollar(params: Coat.IParams): IGarmentPart {
   const lap: number = params.zip ? 0 : params.placket;

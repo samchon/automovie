@@ -25,8 +25,8 @@ const FACES = ["front", "back"] as const;
  * narrower than that level. The figures read `underarm`, which `declareShirt` states
  * before them.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/front.mjs`
- *   64-69: the hem no narrower than the waist, its one level.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the hem no narrower
+ *   than the waist, its one level
  */
 export function shirtWidths(
   params: Shirt.IParams,

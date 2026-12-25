@@ -9,10 +9,9 @@ import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
- * Hoodie with long set-in sleeves and a kangaroo pocket. Its torso and sleeves
- * are the cut of {@link AutoMovieArchetypeShirt}, and its hood is that of
- * FreeSewing's `designs/huey` (MIT),
- * https://github.com/freesewing/freesewing. All lengths are in metres.
+ * Hoodie with long set-in sleeves and a kangaroo pocket. Its torso and sleeves are the cut
+ * of {@link AutoMovieArchetypeShirt}, and its hood is that of FreeSewing. All lengths are
+ * in metres.
  */
 export namespace AutoMovieArchetypeHoodie {
   /** Closed in front, or opened by a zipper. */
@@ -55,7 +54,7 @@ export namespace AutoMovieArchetypeHoodie {
     readonly handle: number;
   }
 
-  /** The hood of FreeSewing's `designs/huey`. */
+  /** The hood of FreeSewing's hoodie. */
   export const HOOD: Readonly<IHood> = HUEY_HOOD;
 
   /** Dimensions both kinds have. */

@@ -9,7 +9,7 @@ import type { IHumanLidShift } from "./IHumanLidShift";
 /**
  * Extend lid and outer-face motions across the orbital skin patch.
  *
- * Uses the cotangent Dirichlet solve of PMP 1c0820b1 in globe coordinates
+ * Uses the cotangent Dirichlet solve of PMP in globe coordinates
  * (latitude, elevation, radial clearance) combined with a precomputed scalar
  * harmonic coordinate `s = H(1, 0)` (Joshi et al. 2007, SIGGRAPH 2007) and
  * C¹ Hermite weights:
@@ -194,8 +194,8 @@ export function prepareHumanLidExterior(
     outElev: Float64Array,
     outGap: Float64Array,
   ): void {
-    // ROS angles a96224f9, shortest_angular_distance. Two atan2 readings
-    // differ by at most one revolution, even across the rear axis.
+    // The shortest angular distance, as in ROS. Two atan2 readings differ by at most one
+    // revolution, even across the rear axis.
     let turn: number = Math.atan2(y, x) - elevation;
     if (turn > Math.PI) turn -= 2 * Math.PI;
     else if (turn <= -Math.PI) turn += 2 * Math.PI;

@@ -14,11 +14,9 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * The fibres and edges are filtered by `pixel`, so a sampling too coarse for a
  * fibre returns its mean instead of aliasing.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   OverlayPainter/Plugins/EyeIrisGeneratorPlugin.cs,
- *   `EyeIrisMaterial.Sample` in its mode that is clear outside the iris, ported with its
- *   default parameters. It measures the iris in units of the texture, and its roughness
- *   and height are left out; https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the sampling of its iris in
+ *   the mode that is clear outside the iris, ported with its default parameters. It
+ *   measures the iris in units of the texture, and its roughness and height are left out
  *
  * @param x Lateral place on the iris plane, iris radii from the gaze axis.
  * @param y Upward place, iris radii.

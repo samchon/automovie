@@ -10,10 +10,8 @@
  * 297, at (0, 6.9090, 1.6807) and the middle of the left ear at (0.71758, 7.12353,
  * 0.54351), all in decimetres.
  *
- * @reference MakeHuman, `makehuman/data/3dobjs/base.obj`,
- *   `makehuman/data/rigs/default.mhskel` and
- *   `makehuman/data/targets/ears/l-ear-scale-incr.target` (CC0) at a8bc2d54,
- *   https://github.com/makehumancommunity/makehuman.
+ * @reference [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0): its base
+ *   mesh, its default rig and its target of the ear's size
  */
 export const KEYPOINT_FACE = {
   /** Distance between the eyes over that from the middle of the shoulders to the head joint. */

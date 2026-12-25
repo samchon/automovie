@@ -10,9 +10,7 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-// MuJoCo da8449a12f4c, src/user/user_objects.cc:1746–1750 and
-// test/user/user_model_test.cc:3528–3548 (FrameScaleTest.MassScale).
-// An explicit mass factor of one keeps mass fixed when lengths double.
+// As in MuJoCo, an explicit mass factor of one keeps mass fixed when lengths double.
 test("changes body size independently of its measured mass", () => {
   const { horse } = EQUID_INPUTS;
   for (const scale of [1, 2]) {

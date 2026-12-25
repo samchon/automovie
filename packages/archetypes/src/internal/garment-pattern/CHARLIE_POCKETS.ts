@@ -4,8 +4,8 @@ import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garmen
  * Where chinos have their pockets. Every figure of `front` and `back` is a share of the
  * straight line across the piece's waist.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/charlie/src/front.mjs`
- *   and `back.mjs`: the defaults of the pockets' options.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
+ *   options of the pockets of its chinos
  */
 export const CHARLIE_POCKETS: Trousers.IMouths = {
   /**

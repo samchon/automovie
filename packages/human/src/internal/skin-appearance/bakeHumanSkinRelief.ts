@@ -12,9 +12,7 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
  * length, so the shaded normal is the true surface gradient's. Positive green
  * follows increasing `v`, the image's row direction.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   OverlayPainter/Shaders/ChannelPack.compute, `CSApplyNormalControl`: the difference;
- *   https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the difference
  *
  * @param unwrap The image layout.
  * @param owners Triangle per texel.

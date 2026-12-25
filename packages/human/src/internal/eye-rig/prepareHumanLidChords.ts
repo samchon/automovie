@@ -9,14 +9,12 @@ import type { IHumanLidSample } from "./IHumanLidSample";
 /**
  * Bind virtual collision samples along the lining's edges.
  *
- * The shortest radius of the chord and the least clearance from a
- * nonspherical globe can occur at different parameters. Minimize clearance
- * along the chord by Brent's method (1973, chapter 5). At a penetration,
- * distribute the displacement back to the two endpoints by barycentric
- * weight divided by the sum of squared free weights (PhysX 5e42a5f1,
- * SwCollision::collideVirtualParticles, and PositionBasedDynamics 10a70bc1,
- * solve_EdgePointDistanceConstraint). The posterior margin is pinned.
- * Re-evaluate the minimum after each projection since its location can move.
+ * The shortest radius of the chord and the least clearance from a nonspherical globe can
+ * occur at different parameters. Minimize clearance along the chord by Brent's method
+ * (1973, chapter 5). At a penetration, distribute the displacement back to the two
+ * endpoints by barycentric weight divided by the sum of squared free weights, as PhysX and
+ * PositionBasedDynamics do. The posterior margin is pinned. Re-evaluate the minimum after
+ * each projection since its location can move.
  *
  * Derived contact offset (PhysX, Advanced Collision Detection, shape
  * offsets): the least clearance over the closed edges at rest.

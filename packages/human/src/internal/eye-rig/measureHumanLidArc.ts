@@ -3,7 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 /**
  * Accumulate chord lengths along an open lid path.
  *
- * Three.js 7e89746a, Curve.getLengths, here at the mesh vertices.
+ * As three.js measures the lengths of a curve, here at the mesh vertices.
  *
  * @param arc Vertex indices in traversal order.
  * @param point Position of a vertex in metres.

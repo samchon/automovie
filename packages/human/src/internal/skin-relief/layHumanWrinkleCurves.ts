@@ -16,13 +16,11 @@ import { noiseHumanWrinkle } from "./noiseHumanWrinkle";
 /**
  * Lay out every wrinkle of one face from its landmarks and a seed.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs,
- *   `BuildCurves`, `BuildSide`, `Line`, `BrowHeight` and `FixBulgeSide`, ported with the
- *   counts, depths, widths and ranges. Its streams are Philox counters here under the
- *   same tree of seeds, so single lines differ while their ranges agree. `Bezier` is a
- *   Hermite span, whose tangents come exactly from the three points. The flush is left
- *   out, for it drives the blood of an expression; https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the curves of its wrinkles,
+ *   ported with the counts, depths, widths and ranges. Its streams are Philox counters here
+ *   under the same tree of seeds, so single lines differ while their ranges agree. Its
+ *   Bezier curve is a Hermite span, whose tangents come exactly from the three points. The
+ *   flush is left out, for it drives the blood of an expression
  *
  * @param face Landmarks on the unwrapped face.
  * @param seed Unsigned 32-bit seed.

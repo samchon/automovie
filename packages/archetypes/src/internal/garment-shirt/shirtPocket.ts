@@ -11,8 +11,8 @@ import { chestPocket } from "./chestPocket";
  * They read the point `pitchBefore` of `shirtArmhole` and the figure
  * `left.chest.front`.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs`
- *   47-66: the pocket's place, width and level.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the place, the width
+ *   and the level of its jacket's pocket
  */
 export function shirtPocket(
   params: Pick<Shirt.IParams, "depth" | "breastPocket">,

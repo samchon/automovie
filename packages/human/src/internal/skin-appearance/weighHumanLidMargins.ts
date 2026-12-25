@@ -11,9 +11,9 @@ import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
  * mucosa under the film of tears. The margin dries toward its front edge, where the
  * lashes stand.
  *
- * @reference Humanoit src/portrait/periocular.js, `wetMargin`, and pigment.js at ab8ca9cf
- *   (MIT): a wet edge that is smoother than the lid and `(1.091, 0.812, 0.83)` of its
- *   colour. Its width is ours, and the blood of the person gives its colour.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): a wet edge that is smoother
+ *   than the lid and `(1.091, 0.812, 0.83)` of its colour. Its width is ours, and the blood
+ *   of the person gives its colour
  *
  * @param skin Charts of the rest skin, which tell the lids and the place on them.
  */

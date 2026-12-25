@@ -3,22 +3,21 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
 /**
  * The proportions of a body block and its sleeve, on which the shirt is drawn.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/base.mjs`
- *   and `sleevecap.mjs`: the defaults of the options.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
+ *   options of its body block
  */
 export const BRIAN_BLOCK: Shirt.IBlock = {
-  /** The armhole's pitch, of half the shoulder width (`base.mjs` 39). */
+  /** The armhole's pitch, of half the shoulder width. */
   pitch: 0.98,
 
-  /** What the front armhole is cut deeper, of the chest's girth (`base.mjs` 53). */
+  /** What the front armhole is cut deeper, of the chest's girth. */
   deeper: 0.002,
 
-  /** Both control points of the front neck toward its corner (`base.mjs` 203-204). */
+  /** Both control points of the front neck toward its corner. */
   neck: { centre: 0.55, shoulder: 0.65 },
 
   /**
-   * The sleeve cap, every figure a share of the sleeve's girth unless it says
-   * otherwise (`sleevecap.mjs` 155-173).
+   * The sleeve cap, every figure a share of the sleeve's girth unless it says otherwise.
    */
   cap: {
     /** Height before it is fitted (`sleevecapTopFactorY`, `armholeDepthFactor`). */

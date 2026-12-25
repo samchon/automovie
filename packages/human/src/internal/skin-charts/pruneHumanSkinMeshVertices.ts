@@ -18,8 +18,7 @@ import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
  * Intended for partial-body and garment-occluded skin culling alongside
  * `GarmentCoverageMask`.
  *
- * @reference GNM gnm/shape/gnm_xnp.py at 786bc242b0c37c40009c585baf5de4a3ee1c4539
- *   (Apache-2.0), `prune_vertices`, ported; https://github.com/google/GNM
+ * @reference [GNM](https://github.com/google/GNM): the pruning of vertices, ported
  *
  * @param mesh Immutable prepared skin mesh.
  * @param keepVertexMask Truthy/nonzero entry retains vertex `v`; falsy/zero prunes it.

@@ -5,13 +5,12 @@ import type { QuadrupedChainOffsets } from "./QuadrupedChainOffsets";
  * segment's end from its top, in metres ahead and down, from the top of each
  * limb down.
  *
- * Source: `dm_control/suite/dog.xml` at `f71c077d23` (Apache-2.0). No body is
- * turned at the zero pose, so a segment runs from a body's origin to its
- * child's position, or to the palm or sole site: the humerus to the lower arm,
- * the forearm to the hand, the metacarpus to the finger and the finger to the
- * palm; the femur to the lower leg, the tibia to the foot, the metatarsus to
- * the toe and the toe to the sole. `scapula` is the blade, from the scapula to
- * the upper arm. The joint ranges of that dog are offsets from this pose.
+ * Source: the dog of dm_control. No body is turned at the zero pose, so a segment runs from
+ * a body's origin to its child's position, or to the palm or sole site: the humerus to the
+ * lower arm, the forearm to the hand, the metacarpus to the finger and the finger to the
+ * palm; the femur to the lower leg, the tibia to the foot, the metatarsus to the toe and
+ * the toe to the sole. `scapula` is the blade, from the scapula to the upper arm. The joint
+ * ranges of that dog are offsets from this pose.
  */
 export const DOG_LIMB_SEGMENTS: Readonly<{
   scapula: QuadrupedChainOffsets[number];

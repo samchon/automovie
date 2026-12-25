@@ -6,10 +6,10 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  * `<side>.neckline`, and past it the band laps over the other end and comes down in a
  * round corner.
  *
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/collars.py`
- *   130-176, `Turtle`: the straight band as long as its neckline.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/collarstand.mjs`
- *   37-57: the round ends.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the straight
+ *   band of a turtleneck, as long as its neckline
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the round ends of its
+ *   collar stand
  */
 export function shirtStand(props: {
   height: number;

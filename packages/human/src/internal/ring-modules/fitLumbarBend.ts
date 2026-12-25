@@ -6,12 +6,11 @@ import { halfFacetSupport } from "./halfFacetSupport";
 /**
  * Fit the socket and its bevel to the inclined walls between ribs and shoulders.
  *
- * As in Jolt 7f019b736a52 ConvexHullShape::GetSupport (MIT), take the
- * furthest projection on each face normal. As in pbrt-v4 20e41fd83789
- * AnimatedTransform::BoundPointMotion (Apache-2.0), include interior
- * extrema of the rotation. Both arcs here are planar, so the maximum is
- * the aligned radius or an endpoint. A uniform reduction about the chest
- * pivot scales every projection by the same amount, even after rotation.
+ * As Jolt finds the support of a convex hull, take the furthest projection on each face
+ * normal. As pbrt bounds the motion of a point, include interior extrema of the rotation.
+ * Both arcs here are planar, so the maximum is the aligned radius or an endpoint. A uniform
+ * reduction about the chest pivot scales every projection by the same amount, even after
+ * rotation.
  */
 export function fitLumbarBend(
   socket: ISection,

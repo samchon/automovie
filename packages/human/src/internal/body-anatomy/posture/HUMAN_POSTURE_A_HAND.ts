@@ -3,7 +3,7 @@ import type { IHumanPosture } from "./IHumanPosture";
 /**
  * The hand of the A-pose, at ease, in degrees: the left hand of SOMA-X's template rig in its bind pose.
  *
- * @reference NVIDIA SOMA-X, assets/SOMA_template_rig.usda at 01ab5b5c0876058bd27d34b1607d74b2e55e0cf4 (Apache-2.0); https://github.com/NVlabs/SOMA-X
+ * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): its template rig
  */
 export const HUMAN_POSTURE_A_HAND: Pick<IHumanPosture, "fingers" | "thumb"> = {
   fingers: {

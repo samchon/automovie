@@ -11,9 +11,8 @@ import { declareSkirtFromSections } from "../../internal/garment-skirt/declareSk
 import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 /**
- * Unlined flared panels held at the waist, in metres, `+Y` up, drafted as the
- * fitted skirt of GarmentCode (MIT),
- * https://github.com/maria-korosteleva/GarmentCode.
+ * Unlined flared panels held at the waist, in metres, `+Y` up, drafted as the fitted skirt
+ * of GarmentCode.
  */
 export namespace AutoMovieArchetypeSkirt {
   /** Independent finished arcs including ease, measured from centre to side. */
@@ -129,10 +128,9 @@ export namespace AutoMovieArchetypeSkirt {
     /** Waist to hip notch, above the hem and below all four apices. */
     readonly hipDrop: number;
     /**
-     * Lean of each side from the hip in to the waist, in degrees: half of the
-     * body's hip inclination, as `_hip_inclination` of GarmentCode's
-     * `body_params.py`. The run it gives is no more than the hip has over the
-     * waist, and what it leaves goes to the dart.
+     * Lean of each side from the hip in to the waist, in degrees: half of the body's hip
+     * inclination, as GarmentCode measures it. The run it gives is no more than the hip has
+     * over the waist, and what it leaves goes to the dart.
      */
     readonly inclination: number;
     /**

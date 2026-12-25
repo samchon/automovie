@@ -6,10 +6,9 @@ const DEGREE: number = 180 / Math.PI;
  * The wood of a medium oak, at the tree's own height, radius and width. Every limb but
  * a twig is carried on at its end by one of the next kind.
  *
- * @reference dgreenheck/ez-tree `dcf309bd86` (MIT), `src/lib/presets/oak_medium.json`:
- *   the limbs, its radians in degrees and its thicker twigs brought to a radius
- *   share of 1. The preset is a drawn oak, not a measured one, and its limbs have
- *   their own unit.
+ * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): the limbs of its medium oak,
+ *   its radians in degrees and its thicker twigs brought to a radius share of 1. The preset
+ *   is a drawn oak, not a measured one, and its limbs have their own unit
  */
 export const TREE_OAK_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
   seed: 35729,

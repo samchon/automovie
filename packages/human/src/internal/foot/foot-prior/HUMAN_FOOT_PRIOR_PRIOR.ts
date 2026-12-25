@@ -8,7 +8,7 @@ import type { IHumanFootPrior } from "../../digit/IHumanFootPrior";
  * its rig, and a toe's middle lies halfway between the skin above and below it. The malleoli are
  * the sides of the cut across the shank through the ankle's centre.
  *
- * @reference MakeHuman community, MPFB2, src/mpfb/data at d9648f3257a0b9712281d466245f30d656250154 (CC0); https://github.com/makehumancommunity/mpfb2
+ * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the two bodies
  */
 export const HUMAN_FOOT_PRIOR_PRIOR: IHumanFootPrior.IPrior = {
   ankle: [0.2198, 0.264],

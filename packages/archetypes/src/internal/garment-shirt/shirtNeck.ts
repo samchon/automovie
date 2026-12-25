@@ -16,12 +16,10 @@ import { shirtBlock } from "./shirtBlock";
  * @param lap How far past the centre the neckline ends, at the front's edge.
  * @param lapel The neckline runs straight, as the roll line of a lapel does that goes on
  *   from it.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/base.mjs`:
- *   the steps. It fits the neck's depth to a collar.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/buttonplacket.mjs`
- *   36-43: `lineIntersectsCurve` cuts the neckline at the facing.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs` 110-119:
- *   a lapel breaks at the front's edge and rolls straight up to the neck.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of its body
+ *   block, which fits the neck's depth to a collar; the facing that cuts the neckline of
+ *   its shirt; and the lapel of its jacket, which breaks at the front's edge and rolls
+ *   straight up to the neck
  */
 export function shirtNeck(
   params: Shirt.IParams,

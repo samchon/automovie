@@ -137,9 +137,8 @@ test("weight beyond the body's influence limit is measured and shared out", (): 
   }
 });
 
-// Conditions of charbaby 047e164d, tests/unit/test_lid_attachments.py
-// `test_all_vertices_in_a_lash_column_move_with_its_root` and
-// `test_small_omissions_identified_by_name_and_threshold` (MIT), on this body.
+// charbaby's own conditions, on this body: all vertices of a lash column move with its
+// root, and small omissions are named.
 test("every point of a lash moves with its root, and only a still shape is left out", (): void => {
   const lid: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
   const turn: number = -0.6;

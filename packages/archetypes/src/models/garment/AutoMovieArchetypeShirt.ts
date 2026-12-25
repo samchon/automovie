@@ -10,8 +10,7 @@ import { SIMON_COLLAR } from "../../internal/garment-shirt/SIMON_COLLAR";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 
 /**
- * Open-front shirt with set-in sleeves, drafted as `designs/simon` on
- * `designs/brian` of FreeSewing (MIT), https://github.com/freesewing/freesewing.
+ * Open-front shirt with set-in sleeves, drafted as FreeSewing's shirt on its body block.
  * All lengths are in metres.
  */
 export namespace AutoMovieArchetypeShirt {
@@ -181,7 +180,7 @@ export namespace AutoMovieArchetypeShirt {
     readonly after: number;
   }
 
-  /** The body block of FreeSewing's `designs/brian`. */
+  /** The proportions of FreeSewing's body block. */
   export const BLOCK: Readonly<IBlock> = BRIAN_BLOCK;
 
   /** How many cloths lie on each other, an interlining counted as one. */

@@ -13,8 +13,8 @@ import { coatGorge } from "./coatGorge";
  * It reads the unknowns `<side>.neckFront`, `<side>.neckSide` and `<side>.neckBack` of
  * `fitCollar`.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/undercollar.mjs`
- *   16-29: the outline.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the outline of its
+ *   undercollar
  */
 export function coatNotchedCollar(
   params: Coat.ITailored,

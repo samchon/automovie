@@ -10,8 +10,8 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  *
  * @param prefix What the names of all these points begin with.
  * @param width The least width of the bag, positive where the side lies toward `+X`.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/charlie/src/front.mjs`,
- *   "Construct pocket bag": the bag beyond the mouth and its bottom that ends halfway to the side.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the pocket bag of its
+ *   chinos beyond the mouth, and its bottom that ends halfway to the side
  */
 export function slantedBag(
   prefix: string,

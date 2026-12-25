@@ -10,11 +10,10 @@ import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
  * Bound soft motion relative to the rigid lower vestibule.
  * A direct face shape leaves the lower jaw at rest and omits the turn.
  *
- * At a rest distance g from the attached lining a relative displacement
- * shorter than g cannot reach it. Apply the lip compression law to that
- * length. The wall is the attached lining below the occlusal plane. It moves
- * rigidly at the lips, so the same distance serves every pose.
- * See IPC Toolkit 1.3.1, additive_ccd.cpp L65-93, initial advancement bound.
+ * At a rest distance g from the attached lining a relative displacement shorter than g
+ * cannot reach it. Apply the lip compression law to that length. The wall is the attached
+ * lining below the occlusal plane. It moves rigidly at the lips, so the same distance
+ * serves every pose. IPC Toolkit bounds the first advance of its collision detection so.
  *
  * @param mouth Rest anatomy in millimetres.
  * @param positions Skin positions in metres.

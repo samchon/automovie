@@ -8,10 +8,8 @@ import { TITAN_BLOCK } from "../../internal/garment-trousers/TITAN_BLOCK";
 import { declareTrousers } from "../../internal/garment-trousers/declareTrousers";
 
 /**
- * Four quarters with a cut-on waistband, drafted as `designs/titan` of
- * FreeSewing (MIT), https://github.com/freesewing/freesewing, with the darts of
- * GarmentCode's trousers (MIT), https://github.com/maria-korosteleva/GarmentCode.
- * All lengths are metres.
+ * Four quarters with a cut-on waistband, drafted as the trouser block of FreeSewing, with
+ * the darts of GarmentCode's trousers. All lengths are metres.
  */
 export namespace AutoMovieArchetypeTrousers {
   /**
@@ -171,7 +169,7 @@ export namespace AutoMovieArchetypeTrousers {
     readonly angle: number;
   }
 
-  /** The block of FreeSewing's `designs/titan`. */
+  /** The proportions of FreeSewing's trouser block. */
   export const BLOCK: Readonly<IBlock> = TITAN_BLOCK;
 
   /** How many cloths lie on each other along an edge. */

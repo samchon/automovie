@@ -4,10 +4,9 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
  * Shape of a shirt collar's leaf, the defaults of the source's options with the shares
  * that its draft states itself. Every length is a share of half the collar.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/options.mjs`:
- *   `collarAngle`, `collarBend` and `collarFlare`.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/collar.mjs`
- *   28-49: the handles and the hinge, stated there as shares of the whole length.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the angle, the bend
+ *   and the flare of its shirt's collar, and the handles and the hinge, stated there as
+ *   shares of the whole length
  */
 export const SIMON_COLLAR: Shirt.ILeaf = {
   /** Degrees between the seam and the front edge that runs up to the collar's point. */

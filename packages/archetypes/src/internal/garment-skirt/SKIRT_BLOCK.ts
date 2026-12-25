@@ -4,9 +4,9 @@ import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 /**
  * The proportions of a fitted skirt.
  *
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,
- *   `FittedSkirtPanel`: 123, with the back's `hipline_ext` of 359, and the guesses with
- *   which 149-151 and 156-157 start the curves of the side.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the defaults
+ *   of its fitted skirt, with the longer hip line of the back, and the guesses that start
+ *   the curves of the side
  */
 export const SKIRT_BLOCK: Skirt.IBlock = {
   back: 1.05,

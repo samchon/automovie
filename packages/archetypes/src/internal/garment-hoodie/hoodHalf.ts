@@ -11,8 +11,8 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
  * It reads the figure `head` and the unknown `<side>.hoodBase`, the length of
  * the neck it is sewn to.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/huey/src/hood.mjs`:
- *   the outline.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the outline of its
+ *   hood
  */
 export function hoodHalf(props: {
   /** The shares by which it is drawn. */

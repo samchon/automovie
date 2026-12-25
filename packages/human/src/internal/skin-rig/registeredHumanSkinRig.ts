@@ -25,8 +25,8 @@ import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
  * The bind and the skeleton are read by the names of the joints, since the two
  * surveys can arrive in different orders.
  *
- * @reference Momentum (MIT), https://github.com/facebookresearch/momentum, how linear skinning
- *   multiplies an inverse bind by the joint's transform.
+ * @reference [Momentum](https://github.com/facebookresearch/momentum): how linear skinning
+ *   multiplies an inverse bind by the joint's transform
  */
 export function registeredHumanSkinRig(
   skeleton: IAutoMovieHumanSharedSkeleton,

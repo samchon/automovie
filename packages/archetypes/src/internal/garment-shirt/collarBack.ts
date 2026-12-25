@@ -10,8 +10,8 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
  * Each side has its own length, the unknowns `left.neckBack` and
  * `right.neckBack`.
  *
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/collars.py`
- *   130-176, `Turtle`: the band.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the band of a
+ *   turtleneck
  */
 export function collarBack(props: {
   id: string;

@@ -24,12 +24,10 @@ const Q = AutoMovieGeometryQuaternion;
  * (`IHumanHelper.ISegmentTwist`). The helpers depend on the joints alone, so
  * they scale with the body.
  *
- * Source: NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/procedural_transforms.py`
- * `_bind_alignment_quaternions`, and the segments of
- * `assets/SOMA_procedural_transforms.json`. SOMA-X projects the start joint's Y
- * axis off the span, with its Z axis as the fallback. A Human limb bone's Y axis
- * runs along the limb, where SOMA-X's X does, so the X axis is projected here
- * and Z stays the fallback. A twist about the span does not depend on that
+ * Source: the segments of NVIDIA SOMA-X (Apache-2.0) and how it aligns a joint at the bind.
+ * SOMA-X projects the start joint's Y axis off the span, with its Z axis as the fallback. A
+ * Human limb bone's Y axis runs along the limb, where SOMA-X's X does, so the X axis is
+ * projected here and Z stays the fallback. A twist about the span does not depend on that
  * choice.
  *
  * A helper turns by its share of the twist alone and never by an angle of its own, so it

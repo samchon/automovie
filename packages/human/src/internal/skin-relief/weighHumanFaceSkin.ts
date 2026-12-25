@@ -8,9 +8,8 @@ import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
  * It fades by how far the surface faces forward, into the top of the forehead and in
  * the same way below the chin.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs, `Masks` and
- *   `ForeheadMask`: both fades. It gives the neck no zone; https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): both fades. It gives the neck
+ *   no zone
  *
  * @param face Wearer's landmarks.
  * @param up Rest height, millimetres.

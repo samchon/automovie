@@ -12,9 +12,9 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  * A point is placed by least squares on whichever triangle near the lid lies
  * closest.
  *
- * @reference HumanGenProc crates/procedural/src/brows/surface.rs at 63a1591e (MIT), `Lid::anchor`: the
- *   least squares. It searches the quads of its margin, whose edges it knows by
- *   their exact depth, and a generated margin has no such quads.
+ * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): the least squares
+ *   of a lash's anchor. It searches the quads of its margin, whose edges it knows by their
+ *   exact depth, and a generated margin has no such quads
  *
  * @param surface Rest skin.
  * @param rim Body vertices of the lid's back edge.

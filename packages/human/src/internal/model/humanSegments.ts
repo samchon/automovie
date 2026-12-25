@@ -132,7 +132,7 @@ function distribute(geometry: Geometry): Map<string, number> {
 /**
  * Neumaier summation for positive terms, as in `dsumkbn` of stdlib.
  *
- * @reference https://github.com/stdlib-js/blas/blob/12744ed19ca7/ext/base/dsumkbn/lib/ndarray.js
+ * @reference [stdlib BLAS](https://github.com/stdlib-js/blas): the summation
  */
 function add(terms: readonly number[]): number {
   let [sum, correction]: [number, number] = [0, 0];

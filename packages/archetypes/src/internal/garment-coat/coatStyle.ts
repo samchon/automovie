@@ -31,9 +31,9 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
   const [left, right] = [coatPocket(params, "left"), coatPocket(params, "right")];
   return {
     name: "coat",
-    // `freesewing.eu/docs/designs/jaeger/instructions`: a canvas lies behind the front, here
-    // with a facing over it. An estimate: sleeve and hem are turned once, which changes how
-    // thick and stiff these edges hang.
+    // As FreeSewing sews its jacket, a canvas lies behind the front, here with a facing
+    // over it. An estimate: sleeve and hem are turned once, which changes how thick and
+    // stiff these edges hang.
     plies: { cuff: 2, placket: 3, hem: 2, ...params.plies },
     neck: coatCollar(params),
     ...(zip ? {} : { lapped: neck.type === "stand" ? "stand" : "lapel" } as const),

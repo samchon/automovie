@@ -24,8 +24,8 @@ const ROWS: number = 16;
  * @param props.wheelbase From the steered axle to the other, metres.
  * @param props.offset From the axle's middle to the wheel, metres, positive on the side a
  *   positive turn steers toward.
- * @reference PhysX, https://github.com/NVIDIA-Omniverse/PhysX,
- *   `PxVehicleAckermannSteerUpdate`: the angle of each wheel about the common centre.
+ * @reference [PhysX](https://github.com/NVIDIA-Omniverse/PhysX): the angle of each wheel
+ *   about the common centre
  */
 export function steeredWheelTable<D extends string>(props: {
   readonly lock: Measure<D>;

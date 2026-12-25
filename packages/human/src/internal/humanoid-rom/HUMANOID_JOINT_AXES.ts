@@ -68,7 +68,8 @@ import type { IHumanJointAxes } from "./IHumanJointAxes";
  *   J. Biomech. Eng. 105:136-144: flexion about the femur's axis, rotation about
  *   the tibia's, and abduction about the line between.
  * @see https://isbweb.org/standards/hip.pdf
- * @see https://github.com/opensim-org/opensim-core/blob/7e60ab548bd77562a78d1fdac1447a7bec64c17f/Bindings/Java/Matlab/examples/testData/Subject01/subject01_gait2392_scaled.osim
+ * @reference [OpenSim](https://github.com/opensim-org/opensim-core): the joint axes of its
+ *   scaled gait model
  *
  * A bone that the table leaves out uses `DEFAULT_JOINT_AXES`. The
  * canonical rest pose itself is stated on

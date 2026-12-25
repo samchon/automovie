@@ -4,9 +4,8 @@
  *
  * Edges sharing an end are skipped, as they can touch but not cross.
  *
- * @reference xatlas at f700c7790aaa030e794b52ba7791a05c085faf0c (MIT), source/xatlas/xatlas.cpp:
- *   the boundary test of `isChartParameterizationValid` with `linesIntersect`. A sweep
- *   along the tangent replaces its uniform grid; https://github.com/jpcy/xatlas
+ * @reference [xatlas](https://github.com/jpcy/xatlas): the test of a chart's boundary for
+ *   crossing itself. A sweep along the tangent replaces its uniform grid
  *
  * @param positions Flat rest positions, metres.
  * @param corners Triangle vertex indices, three per triangle.

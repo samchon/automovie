@@ -12,11 +12,10 @@ import type { IHumanMicroRelief } from "./IHumanMicroRelief";
  * Both fields are averaged over `texel` so that a coarse image takes nothing it cannot
  * hold.
  *
- * @reference Humanoit scripts/skin/micro.mjs and src/skin/micro.js, `skinNormals`, at
- *   ab8ca9cf (MIT), ported: the tile and its projection with every value and the order of
- *   the random draws. It stores slopes, cavity and variance and filters them in the
- *   renderer, and here the height is kept, since the skin bakes one normal image;
- *   https://github.com/azakhary/humanoit
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): ported: the tile and its
+ *   projection with every value and the order of the random draws. It stores slopes, cavity
+ *   and variance and filters them in the renderer, and here the height is kept, since the
+ *   skin bakes one normal image
  *
  * @param texel Texel of the image it is baked into, metres.
  * @param seed Pattern of the person, an unsigned 32-bit integer.

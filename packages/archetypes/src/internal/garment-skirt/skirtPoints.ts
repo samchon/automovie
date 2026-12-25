@@ -18,12 +18,10 @@ import { waistDart } from "../garment-pattern/waistDart";
  * @param bows Those two places, the source's own unless the author states others.
  * @param length Waist to hem.
  * @param sign The side of the chart the quarter lies on.
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,
- *   `FittedSkirtPanel`: the points, by the lines that the steps name.
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `pygarment/garmentcode/edge_factory.py`,
- *   `curve_from_tangents`: both curves of the side, from the same starting guesses.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/penelope/src/shape.mjs`,
- *   `BuildMainShape`: how far the side's corner stands above the centre's.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the points of
+ *   its fitted skirt, and both curves of the side from the same starting guesses
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): how far the side's
+ *   corner stands above the centre's in its skirt
  */
 export function skirtPoints(
   bows: Skirt.IBlock["side"],
@@ -84,10 +82,9 @@ export function skirtPoints(
       guess: [bows.above, 0],
     },
     ...dartPoints(face, side, sign, darted),
-    // `lWaistCP`: level, `seat / 12` of the whole girth, which is the quarter's
-    // hip over 3. A dart splits the curve, and each of the two takes handles a
-    // third of its own length, as `constructDart` of `designs/bibi/src/front.mjs`
-    // draws them.
+    // The centre's handle: level, a twelfth of the whole girth, which is the quarter's hip
+    // over 3. A dart splits the curve, and each of the two takes handles a third of its own
+    // length, as FreeSewing draws its darts.
     {
       type: "shift",
       id: `${side}.waistInHandle`,
@@ -147,8 +144,8 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * The waist curve without the dart of a quarter, and the dart that `waistDart` sets into it,
  * half the intake to each side of its middle by arc length.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi/src/front.mjs`,
- *   `constructDart`: the places on the path by `shiftAlong`, here from the centre.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the places of a dart's
+ *   ends on the path, here from the centre
  */
 function dartPoints(
   face: "front" | "back",

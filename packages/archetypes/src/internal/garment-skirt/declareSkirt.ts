@@ -48,9 +48,8 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
  *
  * @param limits What the measures behind the draft must keep besides.
  * @param figures What those limits read, stated after the hip's drop.
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,
- *   `FittedSkirtPanel`: both panels, by the lines that the steps name, with the
- *   dart's share (127-133 and 243-246) and the longer back (359 and 237-238).
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): both panels
+ *   of its fitted skirt, with the dart's share and the longer back
  */
 export function declareSkirt(
   location: IAutoMovieCompilerLocation | undefined,
@@ -132,8 +131,7 @@ export function declareSkirt(
       ],
       openings: pockets(face).map(pocketMouth),
       runs: [
-        // The waist, 162, which a dart splits as `designs/charlie/src/back.mjs`
-        // "Shape waist" draws it.
+        // The waist, which a dart splits as FreeSewing's chinos draw it.
         {
           id: `waist.${plus}.out`,
           when: darted(face, plus, true),
@@ -291,10 +289,10 @@ export function declareSkirt(
       ),
     ],
     pieces: [...panels, ...bags.flatMap(({ pieces }) => pieces)],
-    // `designs/penelope/src/shape.mjs` `BuildMainShape` moves the side's corner
-    // until the waist curve, less its darts, is as long as the eased quarter
-    // waist, which a run measures without the mouth of a dart. It bounds the
-    // iteration by no length; the corner only stays within the quarter's waist.
+    // FreeSewing's skirt moves the side's corner until the waist curve, less its darts, is
+    // as long as the eased quarter waist, which a run measures without the mouth of a dart.
+    // It bounds the iteration by no length; the corner only stays within the quarter's
+    // waist.
     unknowns: FACES.flatMap((face) =>
       SIDES.map((side) => ({
         id: `${face}.${side}.waist`,

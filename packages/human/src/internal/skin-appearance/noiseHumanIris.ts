@@ -3,9 +3,7 @@ import { hashHumanIris } from "./hashHumanIris";
 /**
  * Smooth value noise in `[0, 1]` over cells of one unit.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   OverlayPainter/Plugins/EyeIrisGeneratorPlugin.cs,
- *   `EyeIrisMaterial.Noise`, ported; https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the noise of its iris, ported
  */
 export function noiseHumanIris(px: number, py: number, seed: number): number {
   const x: number = Math.floor(px);

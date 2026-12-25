@@ -17,9 +17,8 @@ export function humanTailorMeasurements(
   right: number,
   resolved?: IAutoMovieHumanBodyMeasures,
 ): IAutoMovieResult<Products.ITailorMeasurements, Finding, null> {
-  // FreeSewing 8a8de5a271 markdown/org/docs/measurements. The inseam
-  // stops at the ankle. ANSUR II measures the crotch from the navel,
-  // while the block's front and back cross seams start at the waist.
+  // FreeSewing's measurements: the inseam stops at the ankle. ANSUR II measures the crotch
+  // from the navel, while the block's front and back cross seams start at the waist.
   const fields = [
     "inseam",
     "cervicaleHeight",

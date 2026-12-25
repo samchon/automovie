@@ -3,8 +3,7 @@ import type { IAutoMovieLandmarkSet } from "@automovie/interface";
 /**
  * Colours of the 18 body keypoints. Limb `i` has the colour `i` as well.
  *
- * @reference DWPose, `annotator/dwpose/util.py` (Apache-2.0),
- *   https://github.com/IDEA-Research/DWPose.
+ * @reference [DWPose](https://github.com/IDEA-Research/DWPose): the colours
  */
 export const KEYPOINT_COLORS: readonly IAutoMovieLandmarkSet.IColor[] = [
   [1, 0, 0],

@@ -21,8 +21,8 @@ const RED: IAutoMovieLandmarkSet.IColor = [1, 0, 0];
  *
  * @param toes Whether the limbs from the ankles to the toes are drawn too.
  *
- * @reference DWPose, `draw_bodypose` and `draw_handpose` in `annotator/dwpose/util.py`
- *   (Apache-2.0), https://github.com/IDEA-Research/DWPose.
+ * @reference [DWPose](https://github.com/IDEA-Research/DWPose): how it draws a body and a
+ *   hand
  */
 export function keypointLayers(toes: boolean): IAutoMovieLandmarkSet["layers"] {
   const feet: typeof KEYPOINT_TOES = toes ? KEYPOINT_TOES : [];

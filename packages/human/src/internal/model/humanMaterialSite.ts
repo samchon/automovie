@@ -152,9 +152,8 @@ export function humanMaterialSite(
       }
       const reference: Point = Math.abs(V.dot(axis, ray.direction)) > axial ? forward : axis;
       const hit = exit(ray.origin, ray.direction);
-      // The station defines the ray. The sloped facet defines the contact plane.
-      // Trimesh b185452cfbb1 ray/ray_triangle.py:232-290 retains the triangle
-      // with each forward crossing. See tests/test_ray_upstream.py:35-54.
+      // The station defines the ray. The sloped facet defines the contact plane. The
+      // triangle is retained with each forward crossing, as Trimesh does.
       const indices = mesh.indices;
       const vertex = (corner: number): Point => {
         const i = 3 * indices[3 * hit.triangle + corner]!;

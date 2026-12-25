@@ -10,8 +10,8 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  *
  * The points read the figures `shoulderRise` and `front.neck` of the shirt's block.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs`
- *   110-180: the roll line, the level seam and the notch.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the roll line, the
+ *   level seam and the notch of its jacket
  */
 export function coatGorge(props: {
   /** Put before the name of every point. */

@@ -103,9 +103,8 @@ export function materialSiteMesh(
     });
     const origin: Point = point(bones[0]!.position);
     if (bone === "hips" && input.seat) {
-      // The lower ring centre is the shared vertex of the polygon's flat cap.
-      // OpenSim 7e60ab548bd7, Simulation/Model/Station.cpp:44-50,74-78 and
-      // Simulation/tests/testPoints.cpp:61-85 store a station in its carrier.
+      // The lower ring centre is the shared vertex of the polygon's flat cap. A station is
+      // stored in its carrier, as in OpenSim.
       const cap: IAutoMovieRingModule.IRing = selected.rings[0]!;
       const offset: Point = {
         x: cap.centre.x - origin.x,

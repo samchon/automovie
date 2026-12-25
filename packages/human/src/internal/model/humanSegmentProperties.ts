@@ -13,9 +13,8 @@ import type {
 import { humanFinding } from "./humanFinding";
 import type { humanSegmentGeometry } from "./humanSegmentGeometry";
 
-// MuJoCo da8449a12f4c src/user/user_mesh.cc:1249-1302,1688-1753 and
-// test/user/user_mesh_test.cc:1198-1211. Integrate each convex band once at
-// unit density, before applying the measured mass of its carrier.
+// Integrate each convex band once at unit density, as MuJoCo integrates a mesh, before
+// applying the measured mass of its carrier.
 export function humanSegmentProperties(
   geometry: Geometry,
 ): IAutoMovieResult<readonly ISolid[], Finding, null> {

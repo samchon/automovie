@@ -16,7 +16,7 @@ import { sideHumanFaceStations } from "./sideHumanFaceStations";
  * Derived: from the CC0 weights of MakeHuman's head, 0.94 at 15 degrees above and 0.4 at 30, 0.9 at 25
  * degrees below and 0.6 at 38.
  *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2), `weights.default.json` (CC0).
+ * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2) (CC0): its weights
  *
  * @param region The skin of the head.
  * @param positions The whole skin, metres.

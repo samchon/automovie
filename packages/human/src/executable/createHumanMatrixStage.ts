@@ -18,8 +18,10 @@ import type { IHumanMatrixStage } from "./IHumanMatrixStage";
  * the floor is held back in the hollows of the figure as it stands, so no colour of the
  * figure has to hold that shade.
  *
- * @reference Humanoit, src/studio/rig-light.js at ab8ca9cf (MIT), makeLight and the daylight mood; https://github.com/azakhary/humanoit
- * @reference Khronos PBR Neutral Tone Mapper; https://github.com/KhronosGroup/ToneMapping/tree/main/PBR_Neutral
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the lights of its studio and
+ *   their daylight mood
+ * @reference [Khronos tone mapping](https://github.com/KhronosGroup/ToneMapping): the PBR
+ *   Neutral tone mapper
  * @param name Name of the figure's root.
  * @param object The figure in its own frame.
  */

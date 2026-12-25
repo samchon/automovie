@@ -14,10 +14,10 @@ import { coatGorge } from "./coatGorge";
  * it at the shoulder, and its edge bulges. The length is the unknown `<side>.neckFront`
  * of `fitCollar`.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs`
- *   143-150 and 340-352: the notched lapel.
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/collars.py`
- *   179-266, `SimpleLapelPanel`: the lapel of a shawl.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the notched lapel of
+ *   its jacket
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the lapel of
+ *   a shawl
  */
 export function coatLapel(
   params: Coat.ITailored | Coat.ICardigan,

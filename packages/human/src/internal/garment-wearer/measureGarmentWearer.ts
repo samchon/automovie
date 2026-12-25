@@ -49,15 +49,12 @@ class Missing extends Error {
 /**
  * Take a tailor's measures from a neutral prepared skin.
  *
- * The measures and their places are FreeSewing's
- * (freesewing/freesewing 8a8de5a271, MIT, `markdown/org/docs/measurements`). The
- * cuts, sweeps and traces that take them follow clad-body a2140a7455
- * (Apache-2.0), `clad_body/measure`: every girth is the hull of a plane cut
- * (`_slicer.py`), the crotch is the last level with two legs
- * (`measure_inseam`), and the functions named below. The waist, the chest and the
- * seat lie at the extremes FreeSewing describes, between the levels of the bones that
- * bound them. The joints give these levels, so long legs or a child's shares do not
- * move the waist. A person's measures are those of the neutral stance in any pose.
+ * The measures and their places are FreeSewing's. The cuts, sweeps and traces that take
+ * them follow clad-body: every girth is the hull of a plane cut, and the crotch is the last
+ * level with two legs. The waist, the chest and the seat lie at the extremes FreeSewing
+ * describes, between the levels of the bones that bound them. The joints give these levels,
+ * so long legs or a child's shares do not move the waist. A person's measures are those of
+ * the neutral stance in any pose.
  *
  * The hip bone's crest stands midway between the pelvis and the first joint above it.
  * The lowest rib stands where the lumbar spine ends.
@@ -181,8 +178,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     trunk(y).x + Math.max(...level(y, trunk)[0]!.flat.map((point) => point.y)));
   // The top hip girth of ISO 8559-1 5.3.12, between the waist and the hip.
   const hips: number = (waist + seat) / 2;
-  // `_circumferences.py` `measure_thigh`. No tape goes around one of two thighs that
-  // the cut shows as joined.
+  // No tape goes around one of two thighs that the cut shows as joined.
   const thigh = (y: number): number => {
     const [one, other] = level(y, ...legs);
     return one!.contour === other!.contour
@@ -256,7 +252,7 @@ function measureShoulders(
 } {
   const base: IAutoMovieVector3 = joint("neck");
   const head: IAutoMovieVector3 = joint("head");
-  // `_circumferences.py` `_measure_neck_perpendicular`, at the middle of the neck.
+  // Square to the neck, at its middle.
   const up: IAutoMovieVector3 = V.normalize(V.subtract(head, base));
   const left: IAutoMovieVector3 =
     V.normalize(V.addScaled(HUMAN_SKIN_PLANE.left, up, -V.dot(HUMAN_SKIN_PLANE.left, up)));
@@ -264,7 +260,7 @@ function measureShoulders(
   const middle: IAutoMovieVector3 = V.scale(V.add(base, head), 0.5);
   const neck: number = nearest(cut(middle, up), middle, plane).girth;
 
-  // `_lengths.py` `c7_surface_point` and `find_side_neck_point`.
+  // The skin over the seventh cervical vertebra and the side neck points.
   const collar: IHumanSkinTape = level(base.y, trunk)[0]!;
   const back: number = Math.min(...crossings(collar, 0));
   const lateral: number[] = collar.flat.map(({ x }) => x);
@@ -281,7 +277,7 @@ function measureShoulders(
       around,
     ),
   );
-  // `_lengths.py` `_shoulder_arc_polyline`, through the skin over the seventh cervical vertebra.
+  // The shoulder arc, through the skin over the seventh cervical vertebra.
   const way: readonly IAutoMovieVector3[] =
     [tips[1]!, { x: trunk(base.y).x + back, y: base.y, z: base.z }, tips[0]!];
   const marks: number[] = [0];
@@ -319,8 +315,8 @@ function measureShoulders(
  * The shoulder tip: the highest skin around the ray from the shoulder joint
  * straight out across the upper arm.
  *
- * clad-body a2140a7455, `clad_body/measure/anny.py` `_detect_acromion_iso`. Its
- * mask of the arm's vertices has nothing left to remove on the outer side.
+ * clad-body finds the acromion so. Its mask of the arm's vertices has nothing left to
+ * remove on the outer side.
  */
 function acromion(
   { positions }: IAutoMovieGarmentWearer,
@@ -350,9 +346,9 @@ function acromion(
 /**
  * The tape from the front waist between the legs to the back waist.
  *
- * clad-body a2140a7455, `clad_body/measure/_lengths.py` `measure_crotch_length`:
- * the front on the median plane, the back as the mean of both edges of a tape 5
- * cm wide that bridges the cleft, joined at the lowest level above the legs.
+ * The crotch length as clad-body takes it: the front on the median plane, the back as the
+ * mean of both edges of a tape 5 cm wide that bridges the cleft, joined at the lowest level
+ * above the legs.
  *
  * The source joins them midway between the ends of both tapes. The end of the wide
  * one lies on the buttocks, which would move the fork behind the legs. Both tapes

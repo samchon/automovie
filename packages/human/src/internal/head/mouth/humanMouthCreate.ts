@@ -157,10 +157,9 @@ export function humanMouthCreate(
       HUMAN_MOUTH_PRIOR_GINGIVA +
       HUMAN_MOUTH_PRIOR_MUCOSA;
   const centre: number = edge[1] + overlap / 2;
-  // The lower cover shares the placed jaw landmark with the teeth as in
-  // VocalTractLab (backend df30392f, VocalTract.cpp L576-L751). The neck
-  // already includes the crown tilt, occlusal cant and bite clearance.
-  // Turn at the gum cover. The floor's mucosa lies below it.
+  // The lower cover shares the placed jaw landmark with the teeth as in VocalTractLab. The
+  // neck already includes the crown tilt, occlusal cant and bite clearance. Turn at the gum
+  // cover. The floor's mucosa lies below it.
   const lowerReach: number =
     centre - lowerIncisor.neck[1] +
       HUMAN_MOUTH_PRIOR_GINGIVA +

@@ -72,9 +72,9 @@ export function resolveRingModules(
   bones: readonly IAutoMovieFigureBone[],
   selected?: string,
 ): IAutoMovieRingModule[] {
-  // Index before binding, as in three.js 7817146e973c SkeletonUtils.clone.
-  // Display bones also include non-rig joints. Keep the last named record
-  // and preserve declaration order for the first eligible child and toe fan.
+  // Index before binding, as three.js clones a skeleton. Display bones also include non-rig
+  // joints. Keep the last named record and preserve declaration order for the first
+  // eligible child and toe fan.
   type Bone = IAutoMovieFigureBone;
   const named: Map<string, Bone> = new Map();
   const children: Map<string, Bone[]> = new Map();
@@ -446,11 +446,10 @@ export function resolveRingModules(
       depth: (shoulderRing.depth + neckBase.depth) / 2,
       breadth: neckBase.breadth + (shoulderBreadth - neckBase.breadth) * Math.sqrt(0.75),
     };
-    // Close the ribs on the inferior pole of the joint ellipsoid, bounded
-    // within half the remaining lumbar span above the pelvis bevel so the
-    // non-adjacent hips and chest closures never interpenetrate upright.
-    // As in three.js 7817146e973c src/geometries/CylinderGeometry.js:169-180
-    // (MIT), one triangle per edge tapers to zero radius.
+    // Close the ribs on the inferior pole of the joint ellipsoid, bounded within half the
+    // remaining lumbar span above the pelvis bevel so the non-adjacent hips and chest
+    // closures never interpenetrate upright. As in the cap of three.js' cylinder, one
+    // triangle per edge tapers to zero radius.
     const clearance: number | undefined =
       pelvisTopY === undefined ? undefined : chestRing.centre.y - pelvisTopY;
     const baseDrop: number =
@@ -633,9 +632,8 @@ export function resolveRingModules(
       );
     const palmDirection: IAutoMovieVector3 = scale(toward, 1 / reach);
     const across: IAutoMovieVector3 = subtract(at(roots[0]!), at(roots[3]!));
-    // Project onto the palm plane before measuring the row (three.js
-    // 7817146e973c src/math/Vector3.js:890-915, MIT). Each finger contributes
-    // its radius to both support limits independently of its forward reach.
+    // Project onto the palm plane before measuring the row. Each finger contributes its
+    // radius to both support limits independently of its forward reach.
     if (lengthVector3(crossVector3(across, toward)) <= 0)
       throw new Error(`The finger roots of ${hand.bone} have no transverse span`);
     const row: IAutoMovieVector3 = normalize(

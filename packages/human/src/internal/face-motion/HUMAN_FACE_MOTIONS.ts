@@ -18,7 +18,7 @@ import type { IHumanFaceMotion } from "./IHumanFaceMotion";
  * @reference K. Waters, "A muscle model for animating three-dimensional facial expression",
  *   SIGGRAPH 1987, doi:10.1145/37401.37405: skin that follows the end of a muscle and fades to rest.
  * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2) and
- *   [Anny](https://github.com/naver/anny), `faceunits01` (CC0): the measured shifts.
+ *   [Anny](https://github.com/naver/anny) (CC0): the measured shifts of their face units
  */
 export const HUMAN_FACE_MOTIONS: Readonly<Record<string, IHumanFaceMotion>> = {
   /** Corrugator and depressor of the brow. */

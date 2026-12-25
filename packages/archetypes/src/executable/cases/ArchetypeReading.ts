@@ -4,9 +4,9 @@ import type { ArchetypePoint } from "./ArchetypePoint";
 /**
  * One measurement of a finished model, in metres, kilograms and degrees.
  *
- * The vocabulary is the one MuJoCo `da8449a12f` gives its sensors: `framepos`
- * in a reference frame, the frames' axes, the distance between two geoms, the
- * rangefinder, the joint position, the subtree's mass and its centre.
+ * The vocabulary is the one MuJoCo gives its sensors: `framepos` in a reference frame, the
+ * frames' axes, the distance between two geoms, the rangefinder, the joint position, the
+ * subtree's mass and its centre.
  *
  * A part is named by its published id. Every `parts` left out means the whole
  * model.

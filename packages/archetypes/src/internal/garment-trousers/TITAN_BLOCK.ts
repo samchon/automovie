@@ -4,20 +4,18 @@ import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 /**
  * The proportions of a trouser block.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan/src/back.mjs`
- *   463-471: the defaults of its options.
- * @reference freesewing/freesewing `8a8de5a271` (MIT),
- *   `packages/models/src/neckstimate.mjs`: the waist to the hip bone, 125 over 250 mm of
- *   its women's body (lines 46 and 48). Its men's body has 130 over 270.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
+ *   options of its trouser block, and the waist to the hip bone, 125 over 250 mm of its
+ *   women's body. Its men's body has 130 over 270
  */
 export const TITAN_BLOCK: Trousers.IBlock = {
-  /** Reach of the fork past the centre line that places the leg's axis, of the seat (`back.mjs` 114-117). */
+  /** Reach of the fork past the centre line that places the leg's axis, of the seat. */
   fork: 0.25,
 
   /** The leg's axis, from the outseam to the fork (`grainlinePosition`). */
   grainline: 0.45,
 
-  /** The front's share of the leg's girth (`legBalance`, `back.mjs` 138-139). */
+  /** The front's share of the leg's girth. */
   leg: 0.425,
 
   raise: PENELOPE_RAISE,

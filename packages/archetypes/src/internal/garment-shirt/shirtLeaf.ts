@@ -8,8 +8,8 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
  * goes round the band once the leaf is turned down. Each side reaches as far as the
  * unknown `<side>.leaf`. Its ends meet at the centre front, without the source's gap.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/collar.mjs`
- *   24-86: the outline.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the outline of its
+ *   shirt's collar
  */
 export function shirtLeaf(props: {
   /** The outline's shares. */

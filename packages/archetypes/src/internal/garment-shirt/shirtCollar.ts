@@ -24,8 +24,8 @@ const SIDES = ["left", "right"] as const;
  * the centre front, and the leaf along the band. The leaf starts turned down over the
  * band. It reads the figure `shoulderRise` of the shirt. It shows its inner side, so its sites are stated there.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/collarstand.mjs`
- *   136-139: two cloths, both interlined.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): two cloths, both
+ *   interlined
  */
 export function shirtCollar(
   params: Pick<

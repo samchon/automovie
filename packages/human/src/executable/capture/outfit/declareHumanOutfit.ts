@@ -52,8 +52,8 @@ export function declareHumanOutfit(
 
   /** What a shirt, a coat and a hoodie share, each wider and longer than the one below. */
   const top = (ease: number, length: number, fabric: IAutoMovieGarmentFabric = TWILL, collar: number = 0.05): Omit<AutoMovieArchetypeShirt.IParams, "stations" | "frontDrop"> => {
-    // FreeSewing's brian (MIT), `designs/brian/src/base.mjs` 26-27 and 76-84: the width of a
-    // neckline and its depth behind from the girth of the neck, by default with 5% of ease.
+    // As in FreeSewing's body block: the width of a neckline and its depth behind from the
+    // girth of the neck, by default with 5% of ease.
     const halfNeck: number = m.neck * (1 + collar) / 4.8;
     // A slim armpit alone gives an armhole shorter than its sleeve is wide, whose cap
     // would have no height. An estimated share of the arm's girth keeps it deep enough.
@@ -75,8 +75,8 @@ export function declareHumanOutfit(
       },
       chest: halves(m.chest), chestEase: halves(4 * ease),
       hip: halves(m.seat), hipEase: halves(4 * ease),
-      // Without darts a narrower waist would put all of its flare into the side seams. As in
-      // GarmentCode (MIT), `assets/garment_programs/tee.py`, the sides run straight to the hem.
+      // Without darts a narrower waist would put all of its flare into the side seams. As
+      // in GarmentCode's shirt, the sides run straight to the hem.
       levels: [],
       allowance: { seam: 0.01, neck: 0.006, hem: 0.02, cuff: 0.01 },
       density: fabric.density, torso, depth, slope: m.shoulderSlope,
@@ -119,9 +119,8 @@ export function declareHumanOutfit(
     kneeGirth: kneeCircumference / 1000 + 0.08, hem: 0.4, passage: 0.34,
     inseam: waist.y - fork - joint("leftFoot").y,
   };
-  // FreeSewing's penelope (MIT), `designs/penelope/src/utils.mjs` 1-27 and `shape.mjs` 8-60 and
-  // 164: the size of the darts from the eased seat and waist, where they stand and how deep they
-  // go. The back's centre seam takes up its own share first.
+  // As in FreeSewing's skirt: the size of the darts from the eased seat and waist, where
+  // they stand and how deep they go. The back's centre seam takes up its own share first.
   const [eased, over]: [number, number] = [1.01 * m.waist, 1.01 * (m.seat - m.waist)];
   const intake = {
     front: 0.006888 * eased + Math.max(0, Math.min(over, 0.344 * eased) - 0.2 * eased) / 4,
@@ -152,12 +151,11 @@ export function declareHumanOutfit(
       }), shoulders(0.01), "#adb5bc", 0.126)];
     }
     // The chest and the shoulders take up some of a length that is measured upright, so
-    // these hems hang below the widest part of the seat.
-    // FreeSewing's simon (MIT), `designs/simon/src/shared.mjs` `calculateReduction` with its
-    // default options: the sides take three quarters of what the eased chest has over the
-    // eased waist, 15% each. The rest goes there into darts and stays here as ease.
-    // `options.mjs` 32 and 68 there: 2% of ease in the collar and 15% over the hips, here
-    // at least as much as the trousers below have over the seat.
+    // these hems hang below the widest part of the seat. As in FreeSewing's shirt with its
+    // default options, the sides take three quarters of what the eased chest has over the
+    // eased waist, 15% each. The rest goes there into darts and stays here as ease. It also
+    // gives 2% of ease in the collar and 15% over the hips, here at least as much as the
+    // trousers below have over the seat.
     const wide = top(0.15 * m.chest / 4, 0.08, SHIRTING, 0.02);
     // Its neckline is as long as the neck with the collar's ease, and as deep as that takes, less
     // than half its width.
@@ -211,7 +209,8 @@ const HALF_NECK: number = 0.075;
 /**
  * What trousers have over the waist, as a share of it.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan/src/back.mjs` 447.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): how its trouser block
+ *   divides a girth
  */
 const WAIST_EASE: number = 0.02;
 

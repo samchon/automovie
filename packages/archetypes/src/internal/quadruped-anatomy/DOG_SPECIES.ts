@@ -12,9 +12,9 @@ import type { IQuadrupedSpecies } from "./IQuadrupedSpecies";
 import { tableQuadrupedCohorts } from "./tableQuadrupedCohorts";
 
 /**
- * dm_control f71c077d23, suite/dog.xml:365-370,480,583. Both the hip
- * and Ca_1 use the pelvis frame. The first caudal joint is forward of the
- * hip, so the backwards displacement is negative. Scale by rig withers.
+ * In dm_control's dog both the hip and the first caudal vertebra use the pelvis frame. The
+ * first caudal joint is forward of the hip, so the backwards displacement is negative.
+ * Scale by rig withers.
  */
 const TAIL_DOCK = (-0.018108 - (0.0082462 + 0.011214)) / 0.5726;
 

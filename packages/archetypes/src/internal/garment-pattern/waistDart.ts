@@ -17,12 +17,10 @@ import { thirdBetween } from "./thirdBetween";
  *   toward positive `X` from the centre.
  * @param props.curve The waist without the dart, from the centre to the side.
  * @param props.mouth The way along that curve to each end of the mouth.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/charlie/src/back.mjs`
- *   106-126, "Shape waist": the handles square to the dart's legs.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi/src/front.mjs`,
- *   `constructDart`: the handles' length and the mouth's place.
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `pygarment/garmentcode/edge_factory.py`,
- *   `dart_shape`: the tip square to the mouth's chord from its middle.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the handles square to
+ *   the dart's legs, their length and the mouth's place
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the tip
+ *   square to the mouth's chord from its middle
  */
 export function waistDart(props: {
   readonly name: (id: string) => string;

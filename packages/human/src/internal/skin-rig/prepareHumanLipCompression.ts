@@ -6,10 +6,9 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_
 /**
  * Limit the inner lip's retreat against the upper dental arch.
  *
- * VocalTractLab places the lips in front of the gum ridge (backend df30392f,
- * VocalTract.cpp L3619-3693). Human measures the person's envelope at both
- * lateral coordinates. A motion can compress a layer by at most its own free
- * depth. The smooth limit and anatomical support are geometric estimates.
+ * VocalTractLab places the lips in front of the gum ridge. Human measures the person's
+ * envelope at both lateral coordinates. A motion can compress a layer by at most its own
+ * free depth. The smooth limit and anatomical support are geometric estimates.
  *
  * @param mouth The person's registered anatomy in millimetres.
  * @param positions Rest points of the prepared surface in metres.

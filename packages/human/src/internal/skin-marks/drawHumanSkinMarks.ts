@@ -42,9 +42,8 @@ import type { IHumanSkinMarkSurface } from "./IHumanSkinMarkSurface";
  * @param weights Its admitted weights per vertex.
  * @reference Salmon et al. 2011, "Parallel random numbers: as easy as 1, 2, 3",
  *   SC11, the generator.
- * @reference Humanoit, src/skin/identity-material.js at ab8ca9cf (MIT): one
- *   independent rank per spot that the density only reveals, and a strength per
- *   spot.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): one independent rank per
+ *   spot that the density only reveals, and a strength per spot
  */
 export function drawHumanSkinMarks(
   surface: IHumanSkinMarkSurface,

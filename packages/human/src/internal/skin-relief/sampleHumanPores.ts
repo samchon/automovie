@@ -14,9 +14,8 @@ import { HUMAN_PORE } from "./HUMAN_PORE";
  * area `2 pi r^2 / 3`, which gives the two constants. Nothing measured was
  * found off the face, so callers draw pores on the face alone.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   OverlayPainter/Plugins/AAAOrganicGeneratorPlugins.cs, the pores of `MicroDetail` with
- *   `Noise.Worley` and `Hash`, ported; https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the pores of its micro detail
+ *   with their noise and hash, ported
  *
  * @param x Forward rest place, metres.
  * @param y Upward rest place, metres.

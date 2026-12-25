@@ -19,8 +19,7 @@ import { humanFinding } from "./humanFinding";
 import { humanObservationFrame } from "./humanObservationFrame";
 import { humanPolygonMesh } from "./humanPolygonMesh";
 
-// OpenSim 7e60ab548bd7, Simulation/Model/Station.cpp:44-50,74-78 and
-// Simulation/tests/testPoints.cpp:61-85. T carrier rotations are identity.
+// A station in its carrier, as OpenSim stores one. T carrier rotations are identity.
 export function humanFootSite(
   input: IFootSite,
 ): IAutoMovieResult<Frame, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {

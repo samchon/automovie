@@ -19,7 +19,7 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * @param blink Fraction of the opening travelled by the upper lid.
  * @param matched Receives paired vertices of the common blink curve.
  * @param splits Receives the extra vertex, two anchors and chord fraction.
- * @reference mGear a7dd1292, facial_rigger/eye_rigger.py, midTarget, MIT.
+ * @reference [mGear](https://github.com/mgear-dev/mgear): the target between both lids
  */
 export function prepareHumanLidSeam(
   margins: readonly [readonly number[], readonly number[]],

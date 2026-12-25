@@ -5,10 +5,9 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Bind an entire patch within a supporting triangle. Transport its projected
- * barycentrics and signed normal offset as in Blender 93044e114a5b,
- * source/blender/modifiers/intern/MOD_surfacedeform.cc:922–931,1028,1390–1410.
- * Do not extrapolate past the supporting face or choose between tied faces.
+ * Bind an entire patch within a supporting triangle. Transport its projected barycentrics
+ * and signed normal offset as Blender's surface deform does. Do not extrapolate past the
+ * supporting face or choose between tied faces.
  */
 export function garmentSurfaceBinding(
   neutral: IAutoMovieModelProducts["wearer"],

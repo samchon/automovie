@@ -9,8 +9,8 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  * states. A front reads `deeper` besides, what its pitch is cut deeper than the
  * block's.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/base.mjs`:
- *   the steps.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of its body
+ *   block
  */
 export function shirtArmhole(props: {
   side: "left" | "right";

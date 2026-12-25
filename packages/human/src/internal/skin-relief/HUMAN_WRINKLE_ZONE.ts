@@ -1,9 +1,7 @@
 /**
  * Facial wrinkle zones by index. Zero is no zone.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs: the
- *   zones; https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the zones
  */
 export const HUMAN_WRINKLE_ZONE = {
   foreheadRight: 1,

@@ -94,8 +94,8 @@ const { scapula, fore, hind } = DOG_LIMB_SEGMENTS;
  * - The upper lip hangs down by 20 degrees, sweeps 20 degrees to either side and
  *   does not twist.
  *
- * @reference DeepMind dm_control, `dm_control/suite/dog.xml` at `f71c077d23`,
- *   Apache-2.0
+ * @reference [dm_control](https://github.com/google-deepmind/dm_control): the joints of its
+ *   dog
  */
 export const DOG_JOINTS: QuadrupedJoints = {
   loin: {

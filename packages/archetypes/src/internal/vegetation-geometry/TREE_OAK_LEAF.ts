@@ -7,9 +7,9 @@ import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchet
  *
  * Where the leaf is widest along its length is authored.
  *
- * @reference dgreenheck/ez-tree `dcf309bd86` (MIT), `src/lib/presets/oak_medium.json`,
- *   `leaves`: the twigs' count, start, angle and size variance. The count stands for
- *   a cluster of leaves, not a measured number.
+ * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): the count, start, angle and
+ *   size variance of the twigs of its medium oak. The count stands for a cluster of leaves,
+ *   not a measured number
  */
 export const TREE_OAK_LEAF: Readonly<AutoMovieArchetypeTree.ILeaf> = {
   seed: 35729,

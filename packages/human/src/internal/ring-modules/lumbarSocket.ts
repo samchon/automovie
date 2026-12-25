@@ -9,8 +9,8 @@ import { halfFacetSupport } from "./halfFacetSupport";
  * Fit the lumbar octagon under a twist of half a facet in either direction.
  * This is a geometric clearance for the rigid joint, not a motion limit.
  *
- * As in Jolt 7f019b736a52 ConvexHullShape::GetSupport (MIT), maximize the
- * vertex projection on each edge normal.
+ * As Jolt finds the support of a convex hull, maximize the vertex projection on each edge
+ * normal.
  */
 export function lumbarSocket(
   waist: ISection,

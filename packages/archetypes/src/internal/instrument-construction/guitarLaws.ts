@@ -9,10 +9,10 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
 /**
  * The guitar's sizes that follow from its scale, nut and saddle.
  *
- * The neck reaches from the nut to the fret at the joint, and the board one fret
- * space past the last fret. The board's edges run at an even distance from the
- * outer strings. The fingertip stops use octave spacing, following librosa
- * `cqt_frequencies` in `librosa/core/convert.py` (`af8c839fb1`).
+ * The neck reaches from the nut to the fret at the joint, and the board one fret space past
+ * the last fret. The board's edges run at an even distance from the outer strings. The
+ * fingertip stops use octave spacing, as librosa spaces the frequencies of its constant-Q
+ * transform.
  *
  * @param build The frets and the strings' span at the nut.
  * @returns The laws of the guitar's option.

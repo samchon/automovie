@@ -30,8 +30,7 @@ function ridge(rise: number): number {
 }
 
 /**
- * Distance from the midline and height of MediaPipe's average eye corners,
- * canonical_face_model.obj vertices 133 and 33, centimetres.
+ * Distance from the midline and height of MediaPipe's average eye corners, centimetres.
  */
 const CANTHI: readonly (readonly [number, number])[] = [[1.856432, 2.585245], [4.445859, 2.663991]];
 

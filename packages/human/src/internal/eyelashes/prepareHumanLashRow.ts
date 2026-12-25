@@ -19,8 +19,8 @@ import { readHumanLashSeat } from "./readHumanLashSeat";
  * shaft leaves straight ahead, curls away from the fissure and fans out toward
  * the canthi.
  *
- * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `lashes`, and
- *   brows/surface.rs, `Lid`, ported.
+ * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): its lashes and its
+ *   lid, ported
  *
  * @param surface Rest skin.
  * @param rim Body vertices of the lid's back edge, medial to lateral.

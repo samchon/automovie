@@ -3,8 +3,7 @@
  *
  * Equal heights keep their input order, so one input always packs one way.
  *
- * @reference potpack at 3f630b944b472aa8594387b991ea54e9b6e5a9c9 (ISC), index.js, ported;
- *   https://github.com/mapbox/potpack
+ * @reference [potpack](https://github.com/mapbox/potpack): the packing, ported
  *
  * @param widths Box widths.
  * @param heights Box heights, one per width.

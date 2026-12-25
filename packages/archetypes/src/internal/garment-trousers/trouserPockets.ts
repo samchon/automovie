@@ -99,7 +99,7 @@ export function trouserPockets(
   const { centre, below, width } = mouths.back;
   return [
     ...(darted
-      ? // `charlie/src/back.mjs` 65-68: the dart ends at the middle of the mouth.
+      ? // The dart ends at the middle of the mouth.
         [shift("pocketCentre", "dartTip", turned(-90), clear)]
       : [
           {

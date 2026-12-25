@@ -6,11 +6,9 @@ const FRACTIONS: readonly number[] = [0.05, 0.3333333, 0.6666667, 0.95];
 /**
  * The segments of a Human that spread their twist over helpers, each by its own row.
  *
- * Source: NVIDIA SOMA-X (01ab5b5, Apache-2.0),
- * `assets/SOMA_procedural_transforms.json`, its `segments` and the twist
- * joints' coefficients. Its Arm and Leg are `reverse` segments, which give back
- * their own twist towards their parent. Its ForeArm and Shin take up the twist
- * of the Hand and Foot.
+ * Source: the segments of NVIDIA SOMA-X (Apache-2.0) and the coefficients of their twist
+ * joints. Its Arm and Leg are `reverse` segments, which give back their own twist towards
+ * their parent. Its ForeArm and Shin take up the twist of the Hand and Foot.
  *
  * Three entries are our adaptation and not SOMA-X's. Its forearm joint holds no
  * pronation, which its hand brings, while a Human's forearm bone turns with the

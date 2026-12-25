@@ -18,8 +18,7 @@ import type { IHumanLegStrength } from "./IHumanLegStrength";
  * @reference Anderson, Madigan and Nussbaum, "Maximum voluntary joint torque as a function
  *   of joint angle and angular velocity", Journal of Biomechanics 40(14), 2007, 3105-3113,
  *   equation 9 and Table 3, PMC6820133.
- * @reference RBDL (zlib), `addons/muscle/Millard2016TorqueMuscle.cc` at 7dfbd4b1e8ce holds
- *   the same rows.
+ * @reference [RBDL](https://github.com/rbdl/rbdl): it holds the same rows
  */
 export const HUMAN_LEG_STRENGTH = {
   hipExtension: {

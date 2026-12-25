@@ -13,11 +13,10 @@ import { overlappingParts } from "./overlappingParts";
 import { restingLinks } from "./restingLinks";
 
 /**
- * Expand the profile filter only over emitted parts. Shape runs name their
- * module before the first dot. A capsule has the name of its segment.
- * MuJoCo da8449a engine_collision_driver.c:514-557 excludes a body, its
- * direct neighbour and declared pairs. Uncarried parts stay eligible. The
- * pairs beside the neighbours are those that lie in each other anyway.
+ * Expand the profile filter only over emitted parts. Shape runs name their module before
+ * the first dot. A capsule has the name of its segment. As in MuJoCo, a body, its direct
+ * neighbour and declared pairs are excluded. Uncarried parts stay eligible. The pairs
+ * beside the neighbours are those that lie in each other anyway.
  */
 export function humanPolygonContacts(
   input: humanPolygonContacts.IInput,

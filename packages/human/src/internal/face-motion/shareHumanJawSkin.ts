@@ -20,7 +20,7 @@ import { sideHumanFaceStations } from "./sideHumanFaceStations";
  *
  * Derived: from the CC0 weights of MakeHuman's head, which these fades leave by 0.11 root mean square.
  *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2), `weights.default.json` (CC0).
+ * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2) (CC0): its weights
  *
  * @param region The skin of the head.
  * @param skin The skin with its palette and its rows, whose weights of the head and the jaw are

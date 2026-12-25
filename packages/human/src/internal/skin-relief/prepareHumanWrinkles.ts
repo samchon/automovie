@@ -15,12 +15,10 @@ import { noiseHumanWrinkle } from "./noiseHumanWrinkle";
  * The returned height is in millimetres, negative in a valley. Its arguments
  * are the unwrapped place and the forward component of the unit normal.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs, `Masks`,
- *   `BuildGrid`, `Nearest`, `Segment`, `Evaluate` and `Accumulate`, ported. The grid spans
- *   the curves instead of fixed heights of a head, and a zone's mask is evaluated only
- *   where one of its curves reaches, neither of which changes a height;
- *   https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the masks, the grid and the
+ *   evaluation of its wrinkles, ported. The grid spans the curves instead of fixed heights
+ *   of a head, and a zone's mask is evaluated only where one of its curves reaches, neither
+ *   of which changes a height
  *
  * @param face Wearer's landmarks.
  * @param seed Unsigned 32-bit seed.

@@ -29,9 +29,9 @@ import { poseHumanAttachment } from "./poseHumanAttachment";
  * posed joints are undone, and what the shapes before it already give is taken
  * away. Skin and hair then agree at every key pose.
  *
- * @reference charbaby blender/lid_attachments.py at 047e164d (MIT), `Rim.sample`,
- *   `bind_section` and `write_attachment`, ported without the threshold of 1e-5 m
- *   and the smoothing of neighbouring cards; https://github.com/directed-games/charbaby
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the sampling of a
+ *   lid's rim, the binding of a section to it and its writing, ported without the threshold
+ *   of 1e-5 m and the smoothing of neighbouring cards
  * @reference Lewis, Cordner and Fong 2000, "Pose Space Deformation", SIGGRAPH.
  *
  * @param body Prepared skinned body the geometry is bound to.

@@ -1,9 +1,8 @@
 /**
  * Smooth one-dimensional value noise in `[0, 1]`.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs, `Noise1`
- *   and `Hash`, ported; https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the noise and the hash of its
+ *   wrinkles, ported
  *
  * @param x Place, lattice cells.
  * @param seed Signed 32-bit seed.

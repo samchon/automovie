@@ -18,8 +18,8 @@ import { skirtBlock } from "./skirtBlock";
  * They read `hipDrop`, `girth`, `<face>.rise` and the quarter's own arcs
  * `hipArc` and `waistArc`, which `declareSkirt` states before them.
  *
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,
- *   `FittedSkirtPanel`: the figures, by the lines that the steps name.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the figures
+ *   of its fitted skirt
  */
 export function skirtTop(
   draft: ISkirtDraft,

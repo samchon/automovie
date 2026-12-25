@@ -6,9 +6,9 @@ import type { ISection } from "./ISection";
 /**
  * Close a hinge on its 45-degree latitude.
  *
- * As in three.js r187 SphereGeometry (MIT), the unit latitude at
- * y = cos(π/4) has radius sin(π/4). Scale each axis by its own radius
- * so a wide torso retains its aspect ratio through the bevel.
+ * As in the sphere of three.js, the unit latitude at y = cos(π/4) has radius sin(π/4).
+ * Scale each axis by its own radius so a wide torso retains its aspect ratio through the
+ * bevel.
  */
 export function hingeBevel(
   hinge: IAutoMovieVector3,

@@ -11,9 +11,8 @@ import type {
 /**
  * Transport the observed transverse direction along an open anatomical path.
  *
- * Blender 93044e114a5b curve_poly.cc:29–68,143–167 and three.js 7817146e973c
- * Curve.js:397–418, CatmullRomCurve3.tests.js:314–349. A missing phase or
- * reversing tangent has no unique anatomical frame.
+ * The transport follows Blender's and three.js' curves. A missing phase or reversing
+ * tangent has no unique anatomical frame.
  */
 export function humanCenterline(
   points: readonly IHumanStation[],

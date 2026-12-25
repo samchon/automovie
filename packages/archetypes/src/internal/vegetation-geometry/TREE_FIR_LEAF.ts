@@ -6,8 +6,8 @@ import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchet
  * The blade stands for a shoot with its needles. Its width and where it is widest
  * are authored.
  *
- * @reference dgreenheck/ez-tree `dcf309bd86` (MIT), `src/lib/presets/pine_large.json`,
- *   `leaves`: length, count, start, angle and size variance.
+ * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): length, count, start, angle
+ *   and size variance of the leaves of its large pine
  */
 export const TREE_FIR_LEAF: Readonly<AutoMovieArchetypeTree.ILeaf> = {
   seed: 44166,

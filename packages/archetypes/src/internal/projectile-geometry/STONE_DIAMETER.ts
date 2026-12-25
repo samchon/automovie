@@ -7,8 +7,8 @@ import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovi
  * water of 1000 kg in each cubic metre. The roots are taken apart, so that a volume
  * between them can neither overflow nor vanish.
  *
- * @reference The inverse of the mass of a solid sphere in Newton f895949fd4a4
- *   newton/_src/geometry/inertia.py:169-189.
+ * @reference [Newton](https://github.com/newton-physics/newton): the mass of a solid
+ *   sphere, inverted
  */
 export const STONE_DIAMETER: IAutoMovieModelLaw<AutoMovieArchetypeProjectile.Dimension> = {
   source: "Solid sphere of a specific gravity",
