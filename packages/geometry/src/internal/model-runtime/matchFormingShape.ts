@@ -17,75 +17,66 @@ export function matchFormingShape(
   other: IAutoMovieModelShape,
   own: IAutoMovieModelShape,
 ): IAutoMovieModelShape {
-  if (other.type !== own.type) return other;
-  switch (own.type) {
-    case "tube": {
-      const target = other as Extract<IAutoMovieModelShape, { type: "tube" }>;
-      if (target.segments !== undefined || own.stations.length === 0)
-        return other;
-      const around: number = own.arc ? own.arc.to - own.arc.from : 360;
-      const start: number = own.arc?.from ?? 0;
-      const radius: number = Math.max(...own.stations.map(({ outer }) => outer));
-      const segments: number = Math.max(
-        3,
-        own.segments ?? roundSegments(radius, around, { from: start, touch: own.radii }),
-      );
-      return { ...target, segments };
-    }
-    case "ring": {
-      const target = other as Extract<IAutoMovieModelShape, { type: "ring" }>;
-      if (target.segments !== undefined || own.profile.length === 0)
-        return other;
-      const around: number = own.arc ? own.arc.to - own.arc.from : 360;
-      const start: number = own.arc?.from ?? 0;
-      const radius: number = Math.max(...own.profile.map(({ x }) => x));
-      const segments: number =
-        own.segments ?? roundSegments(radius, around, { from: start, touch: own.radii });
-      return { ...target, segments };
-    }
-    case "dome": {
-      const target = other as Extract<IAutoMovieModelShape, { type: "dome" }>;
-      if (target.longitudes !== undefined && target.latitudes !== undefined)
-        return other;
-      const around: number = own.arc ? own.arc.to - own.arc.from : 360;
-      const start: number = own.arc?.from ?? 0;
-      const maxRadius: number = Math.max(own.radii.x, own.radii.y, own.radii.z);
-      const bands = (degrees: number, least: number): number =>
-        roundSegments(maxRadius, degrees, {
-          from: least,
-          within: DRAWN_DEVIATION / 2,
-          touch: own.touch ?? "vertex",
-        });
-      const longitudes: number =
-        target.longitudes ?? own.longitudes ?? bands(around, start);
-      const latitudes: number =
-        target.latitudes ??
-        own.latitudes ??
-        bands(own.latitude.to - own.latitude.from, own.latitude.from);
-      return { ...target, longitudes, latitudes };
-    }
-    case "torus": {
-      const target = other as Extract<IAutoMovieModelShape, { type: "torus" }>;
-      if (target.segments !== undefined || target.winds !== undefined)
-        return other;
-      return { ...target, segments: torusPlan(own).count };
-    }
-    case "extrusion": {
-      const target = other as Extract<IAutoMovieModelShape, { type: "extrusion" }>;
-      if (own.course || target.course) return other;
-      const outer: readonly IAutoMovieModelOutlinePoint[] = matchOutlineArcs(
-        target.outer,
-        own.outer,
-      );
-      const holes: readonly (readonly IAutoMovieModelOutlinePoint[])[] | undefined =
-        target.holes && own.holes && target.holes.length === own.holes.length
-          ? target.holes.map((hole, i) => matchOutlineArcs(hole, own.holes![i]!))
-          : target.holes;
-      return { ...target, outer, ...(holes ? { holes } : {}) };
-    }
-    default:
+  if (own.type === "tube" && other.type === "tube") {
+    if (other.segments !== undefined || own.stations.length === 0)
       return other;
+    const around: number = own.arc ? own.arc.to - own.arc.from : 360;
+    const start: number = own.arc?.from ?? 0;
+    const radius: number = Math.max(...own.stations.map(({ outer }) => outer));
+    const segments: number = Math.max(
+      3,
+      own.segments ?? roundSegments(radius, around, { from: start, touch: own.radii }),
+    );
+    return { ...other, segments };
   }
+  if (own.type === "ring" && other.type === "ring") {
+    if (other.segments !== undefined || own.profile.length === 0)
+      return other;
+    const around: number = own.arc ? own.arc.to - own.arc.from : 360;
+    const start: number = own.arc?.from ?? 0;
+    const radius: number = Math.max(...own.profile.map(({ x }) => x));
+    const segments: number =
+      own.segments ?? roundSegments(radius, around, { from: start, touch: own.radii });
+    return { ...other, segments };
+  }
+  if (own.type === "dome" && other.type === "dome") {
+    if (other.longitudes !== undefined && other.latitudes !== undefined)
+      return other;
+    const around: number = own.arc ? own.arc.to - own.arc.from : 360;
+    const start: number = own.arc?.from ?? 0;
+    const maxRadius: number = Math.max(own.radii.x, own.radii.y, own.radii.z);
+    const bands = (degrees: number, least: number): number =>
+      roundSegments(maxRadius, degrees, {
+        from: least,
+        within: DRAWN_DEVIATION / 2,
+        touch: own.touch ?? "vertex",
+      });
+    const longitudes: number =
+      other.longitudes ?? own.longitudes ?? bands(around, start);
+    const latitudes: number =
+      other.latitudes ??
+      own.latitudes ??
+      bands(own.latitude.to - own.latitude.from, own.latitude.from);
+    return { ...other, longitudes, latitudes };
+  }
+  if (own.type === "torus" && other.type === "torus") {
+    if (other.segments !== undefined || other.winds !== undefined)
+      return other;
+    return { ...other, segments: torusPlan(own).count };
+  }
+  if (own.type === "extrusion" && other.type === "extrusion") {
+    if (own.course || other.course) return other;
+    const outer: readonly IAutoMovieModelOutlinePoint[] = matchOutlineArcs(
+      other.outer,
+      own.outer,
+    );
+    const holes: readonly (readonly IAutoMovieModelOutlinePoint[])[] | undefined =
+      other.holes && own.holes && other.holes.length === own.holes.length
+        ? other.holes.map((hole, i) => matchOutlineArcs(hole, own.holes![i]!))
+        : other.holes;
+    return { ...other, outer, ...(holes ? { holes } : {}) };
+  }
+  return other;
 }
 
 function matchOutlineArcs(
