@@ -425,4 +425,151 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
       fullMiss.success ? fullMiss.warnings : fullMiss.errors,
     );
   });
+
+  test("omits relations whose hold leaves the contact normal open while keeping tangential slides and borne-side point offsets", (): void => {
+    const pointRig = (id: string): IAutoMovieRig =>
+      slab(id, { type: "point" }, { id, friction: 0.8 });
+    const groundRig: IAutoMovieRig = slab(
+      "ground",
+      square(5),
+      { id: "ground", friction: 0.8 },
+    );
+
+    // 1. Scale- and orientation-invariant open-normal guide omission alongside a valid bearing.
+    for (const scale of [0.1, 1, 10]) {
+      const { staging, schedule } = relateBodies({
+        bodies: [
+          { rig: groundRig },
+          { rig: pointRig("guide") },
+          { rig: pointRig("body") },
+        ],
+        relations: [
+          { id: "floor", a: SITE(0, 0), b: SITE(2, 0) },
+          { id: "guide", a: SITE(1, 0), b: SITE(2, 0) },
+        ],
+        end: 1,
+      });
+      const updated = {
+        ...staging,
+        statements: staging.statements.map((stmt) => {
+          if (stmt.statement.type !== "relation") return stmt;
+          if (stmt.statement.id === "floor")
+            return {
+              ...stmt,
+              statement: {
+                ...stmt.statement,
+                hold: {
+                  turnX: { type: "open" as const },
+                  turnY: { type: "open" as const },
+                  turnZ: { type: "open" as const },
+                },
+              },
+            };
+          return {
+            ...stmt,
+            statement: {
+              ...stmt.statement,
+              hold: {
+                x: { type: "held" as const, value: -0.035 * scale },
+                y: { type: "open" as const },
+                turnX: { type: "open" as const },
+                turnY: { type: "open" as const },
+                turnZ: { type: "open" as const },
+              },
+            },
+          };
+        }),
+      };
+      // Tilt both guide and floor frames by 30 deg about Z so the test checks rotated open axes too.
+      const halfAngle: number = Math.PI / 12;
+      const rotZ = [0, 0, AutoMovieGeometryMath.sin(halfAngle), AutoMovieGeometryMath.cos(halfAngle)] as const;
+      const knots: readonly number[] = [0, 0.5, 1];
+      const pieces: readonly IAutoMovieResolvedPieces[] = [
+        makeSegmentedCurves(0, knots, () => [0, 0, 0], () => [0, 0, 0], () => rotZ),
+        makeSegmentedCurves(
+          1,
+          knots,
+          () => [0.135 * scale, 0.58 * scale, 0],
+          () => [0, 0, 0],
+          () => rotZ,
+        ),
+        makeSegmentedCurves(
+          2,
+          knots,
+          (t) => [0, -0.08 * scale * t, 0],
+          () => [0, -0.08 * scale, 0],
+          (t) => [
+            AutoMovieGeometryMath.sin(0.1 * t),
+            0,
+            0,
+            AutoMovieGeometryMath.cos(0.1 * t),
+          ],
+          (t) => [
+            0.1 * AutoMovieGeometryMath.cos(0.1 * t),
+            0,
+            0,
+            -0.1 * AutoMovieGeometryMath.sin(0.1 * t),
+          ],
+        ),
+      ];
+
+      const res = AutoMovieKinematicsContactReading.read({
+        staging: updated,
+        schedule,
+        pieces,
+        bodies: Int32Array.of(2),
+        phase: 0,
+      });
+      assert.equal(res.success, true, `scale=${scale}`);
+      assert.equal(
+        res.value.length,
+        1,
+        `scale=${scale}: open-normal guide must not emit a bearing contact`,
+      );
+      assert.equal(res.value[0]!.at.relation, 0);
+    }
+
+    // 2. Point-to-point contact with held tangential offset (normal Y constrained, X held at -0.035)
+    // places its corner at the borne site, not the bearer site.
+    const { staging: ptStaging, schedule: ptSchedule } = relateBodies({
+      bodies: [{ rig: pointRig("bearer") }, { rig: pointRig("borne") }],
+      relations: [{ id: "pin", a: SITE(0, 0), b: SITE(1, 0) }],
+      end: 1,
+    });
+    const ptWithHold = {
+      ...ptStaging,
+      statements: ptStaging.statements.map((stmt) =>
+        stmt.statement.type === "relation"
+          ? {
+              ...stmt,
+              statement: {
+                ...stmt.statement,
+                hold: {
+                  x: { type: "held" as const, value: -0.035 },
+                  y: { type: "held" as const, value: 0 },
+                  z: { type: "held" as const, value: 0 },
+                },
+              },
+            }
+          : stmt,
+      ),
+    };
+    const ptPieces: readonly IAutoMovieResolvedPieces[] = [
+      makeSegmentedCurves(0, [0, 1], () => [0.135, 0.58, 0], () => [0, 0, 0]),
+      makeSegmentedCurves(1, [0, 1], () => [0.1, 0.58, 0], () => [0, 0, 0]),
+    ];
+    const ptRes = AutoMovieKinematicsContactReading.read({
+      staging: ptWithHold,
+      schedule: ptSchedule,
+      pieces: ptPieces,
+      bodies: Int32Array.of(1),
+      phase: 0,
+    });
+    assert.equal(ptRes.success, true);
+    assert.equal(ptRes.value.length, 1);
+    assert.ok(
+      Math.abs(ptRes.value[0]!.at.corners[0]!.x - 0.1) < 1e-12,
+      `expected borne x=0.1, got ${ptRes.value[0]!.at.corners[0]!.x}`,
+    );
+  });
 });

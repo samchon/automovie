@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
@@ -29,5 +30,29 @@ describe("limitMonotoneTangents", () => {
     const tangents = [v(5), v(-5)];
     assert.deepEqual(limitMonotoneTangents([0, 1], [v(0), v(1)], [true], tangents), tangents);
     assert.deepEqual(limitMonotoneTangents([0, 1], [v(2), v(2)], [false], tangents), tangents);
+  });
+
+  test("never amplifies tangents when orthogonal projection leaves a negative ULP rounding residual", () => {
+    // Non-axis-aligned chord where both end tangents point back along the chord:
+    // subtracting the backward projection leaves a ~-1e-16 binary64 dot product,
+    // which must clamp to alpha = beta = 0 (scale = 1) rather than dividing 3 / (-eps).
+    const c = v(-0.0005996714574897349, 0, 0.00499220645634389);
+    const t0 = v(0.003, 0, -0.01);
+    const t1 = v(0.0002, 0, -0.0007);
+    const limited = limitMonotoneTangents(
+      [1, 1.5],
+      [v(0, 0, 0), v(c.x * 0.5, 0, c.z * 0.5)],
+      [false],
+      [t0, t1],
+    );
+    for (const [idx, out] of limited.entries()) {
+      const orig = idx === 0 ? t0 : t1;
+      const outLen: number = AutoMovieGeometryVector3.length(out);
+      const origLen: number = AutoMovieGeometryVector3.length(orig);
+      assert.ok(
+        outLen <= origLen + 1e-12,
+        `tangent[${idx}] amplified: |out|=${outLen} > |orig|=${origLen}`,
+      );
+    }
   });
 });

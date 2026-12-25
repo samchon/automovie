@@ -59,6 +59,13 @@ const SERVICE: string = "AutoMovieKinematicsContactReading.read";
 
 const UP: Vector = { x: 0, y: 1, z: 0 };
 
+/**
+ * Dimensionless direction-cosine threshold testing whether an open translation axis
+ * of a relation's `hold` has a non-zero component along a candidate contact normal.
+ * Matches `reachHeights.ts` (`1e-6`, invariant under length and rotation rescaling).
+ */
+const OPEN_NORMAL_TOL: number = 1e-6;
+
 type IPlaced = AutoMovieKinematicsFrameReading.IPlaced;
 
 /**
@@ -195,6 +202,16 @@ export function preparePhaseContacts(
       interval,
       order[0],
     );
+    const hold = statement.hold ?? siteA?.holds ?? siteB?.holds ?? {};
+    const openLocalAxes: readonly Vector[] = (
+      [
+        ["x", { x: 1, y: 0, z: 0 }],
+        ["y", { x: 0, y: 1, z: 0 }],
+        ["z", { x: 0, y: 0, z: 1 }],
+      ] as const
+    )
+      .filter(([name]) => hold[name]?.type === "open")
+      .map(([, axis]) => axis);
 
     relationSides.push(sides);
     entries.push({
@@ -213,6 +230,7 @@ export function preparePhaseContacts(
       loadMissingWarning,
       isSurfaces: statement.meet === "surfaces",
       frames: [frames[0]!, frames[1]!],
+      openLocalAxes,
       roundComputed: false,
       round: null,
       knots: null,
@@ -319,6 +337,7 @@ export function preparePhaseContacts(
         loadMissingWarning,
         isSurfaces,
         frames: relFrames,
+        openLocalAxes,
         slipKnown,
         followFindingFree,
       } = entry;
@@ -339,6 +358,37 @@ export function preparePhaseContacts(
       if (!placed) continue;
       const [bearer, other] = placed;
       const found = outlineContactArea(bearer, other, distanceTolerance);
+      const area =
+        typeof found === "string"
+          ? {
+              corners: [other.at.position],
+              habit: null,
+              normal: readNormal(bearer, other),
+            }
+          : found;
+      // By virtual work, a relation whose `hold` leaves a translation axis `open` exerts
+      // no normal constraint force along any direction with non-zero projection on that axis.
+      if (openLocalAxes.length > 0) {
+        if (openLocalAxes.length === 3) continue;
+        if (area.normal !== null) {
+          const baseSite: ISitePlace = borne === 0 ? other : bearer;
+          const anchorRotation: IAutoMovieQuaternion =
+            sides[0].at === sides[0].place
+              ? baseSite.at.rotation
+              : Rigid.prepareCompose(baseSite.at)(
+                  Rigid.prepareRelative(sides[0].place)(sides[0].at),
+                ).rotation;
+          if (
+            openLocalAxes.some(
+              (axis) =>
+                Math.abs(
+                  V.dot(Q.rotateVector(anchorRotation, axis), area.normal!),
+                ) > OPEN_NORMAL_TOL,
+            )
+          )
+            continue;
+        }
+      }
       if (typeof found === "string")
         findings.push(
           ...refuseMass(
@@ -350,14 +400,6 @@ export function preparePhaseContacts(
             "Place the one side on the other, within its outline.",
           ).errors,
         );
-      const area =
-        typeof found === "string"
-          ? {
-              corners: [other.at.position],
-              habit: null,
-              normal: readNormal(bearer, other),
-            }
-          : found;
 
       const load: IReadLoad | null = readPreparedLoad(
         preparedLoad,
@@ -796,6 +838,7 @@ type IPhaseEntry =
       readonly loadMissingWarning: StagedFinding | null;
       readonly isSurfaces: boolean;
       readonly frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
+      readonly openLocalAxes: readonly Vector[];
       roundComputed: boolean;
       round: IContactRound | null;
       knots: readonly number[] | null;

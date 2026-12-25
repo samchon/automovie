@@ -50,14 +50,23 @@ export function limitMonotoneTangents(
           AutoMovieGeometryVector3.scale(c, along),
         );
     }
-    const alpha: number = AutoMovieGeometryVector3.dot(limited[i]!, c) /
-      squared;
-    const beta: number =
-      AutoMovieGeometryVector3.dot(limited[i + 1]!, c) / squared;
+    // Clamp tiny negative floating-point rounding residuals from the orthogonal
+    // projection above to 0 so `3 / (2 * alpha + beta)` never divides by `-eps`
+    // and flips `scale` to `-1e16`.
+    const alpha: number = Math.max(
+      0,
+      AutoMovieGeometryVector3.dot(limited[i]!, c) / squared,
+    );
+    const beta: number = Math.max(
+      0,
+      AutoMovieGeometryVector3.dot(limited[i + 1]!, c) / squared,
+    );
+    const denomA: number = 2 * alpha + beta;
+    const denomB: number = alpha + 2 * beta;
     const scale: number = Math.min(
       1,
-      3 / (2 * alpha + beta),
-      3 / (alpha + 2 * beta),
+      denomA > 0 ? 3 / denomA : 1,
+      denomB > 0 ? 3 / denomB : 1,
     );
     limit[i] = Math.min(limit[i]!, scale);
     limit[i + 1] = Math.min(limit[i + 1]!, scale);
