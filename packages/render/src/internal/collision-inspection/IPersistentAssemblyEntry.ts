@@ -9,6 +9,9 @@ import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
  * splits and hinged contacts are recomputed only when a member moves relative
  * to its root (MuJoCo `body_weldid`, `da8449a12f4c`,
  * `src/engine/engine_collision_driver.c:517-523`).
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the bodies welded to
+ * one root
  */
 export interface IPersistentAssemblyEntry {
   readonly root: THREE.Object3D;

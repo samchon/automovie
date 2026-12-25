@@ -24,6 +24,10 @@ import { spendCollisionWork } from "./spendCollisionWork";
  * do not penetrate beyond the tolerance, and the pair is clear. An open surface
  * has no solid, so the pair is searched for triangles that cross instead.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the box of a
+ * transformed box
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the axes of two
+ * boxes and the traversal of two hierarchies
  * @param props The pair, the part solids and surfaces, the allowance law and
  *   the shared work budget.
  * @returns A witness, a proof of clearance, an exhausted budget, or an

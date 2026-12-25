@@ -9,6 +9,11 @@ import type { IDynamicAabbTree } from "./IDynamicAabbTree";
  * zlib license) and JoltPhysics `QuadTree::FindCollidingPairs` (`7f019b736a52`,
  * `Jolt/Physics/Collision/BroadPhase/QuadTree.cpp:1458-1517`, MIT license).
  * Reuses `stack` across calls to avoid per-query array allocations.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the traversal by a
+ * stack
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the stack kept
+ * between queries
  */
 export function queryDynamicAabbTree(
   tree: IDynamicAabbTree,

@@ -16,6 +16,9 @@ import { segmentClosestPoints } from "./segmentClosestPoints";
  * triangle normals first and returns `Infinity` immediately whenever every
  * vertex of one triangle lies strictly beyond `margin` on one side of the
  * other's supporting plane.
+ *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the distance of
+ * two triangles
  */
 export function triangleDistance(
   s0: THREE.Vector3,

@@ -7,6 +7,8 @@ import { BASE64_CHUNK_BYTES } from "./BASE64_CHUNK_BYTES";
  * The chunked binary string follows
  * three.js/tsl/js/utils/GuideUtils.js:compressString. It is the path for hosts
  * without `Uint8Array.prototype.toBase64`.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the text joined by chunks
  */
 export function encodeChunkedBase64(bytes: Uint8Array): string {
   let text: string = "";

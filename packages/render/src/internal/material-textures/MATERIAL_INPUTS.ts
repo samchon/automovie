@@ -22,6 +22,9 @@ import { applyVolumeAttenuation } from "./applyVolumeAttenuation";
  *
  * A row may read what the rows above it wrote. The effects that patch a shader
  * are named in its program key in the order they stand here.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the settings of a decal's
+ * material
  */
 export const MATERIAL_INPUTS: {
   readonly [Key in keyof Required<IAutoMovieMaterial>]: IMaterialInput<

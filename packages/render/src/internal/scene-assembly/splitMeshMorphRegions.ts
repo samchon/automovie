@@ -36,6 +36,8 @@ import type { IMorphRegion } from "./IMorphRegion";
  * Each region feeds at most two pieces. A dense target copies each piece's
  * kept vertices. A sparse target shares its delta arrays when fully retained
  * and copies only surviving entries otherwise. GPU expansion happens later.
+ *
+ * @reference [NetworkX](https://github.com/networkx/networkx): the sets of a union-find
  */
 export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   const rawIndices: Uint16Array | Uint32Array | readonly number[] | null =

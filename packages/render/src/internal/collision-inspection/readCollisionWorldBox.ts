@@ -12,6 +12,10 @@ import { isAffineMatrix } from "./isAffineMatrix";
  * zlib; Arvo 1990, Graphics Gems I). Falls back to Three.js's 8-corner
  * projection when the matrix has a non-affine projective row.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the box of a
+ * transformed box
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the box of a
+ * transformed box
  * @param local A box in the matrix's source space.
  * @param matrix The placement.
  * @returns The world box.

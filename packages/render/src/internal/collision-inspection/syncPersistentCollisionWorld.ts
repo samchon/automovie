@@ -45,6 +45,10 @@ const STAGE_FIXED: number = 2;
  * `BroadPhaseQuadTree.cpp:563-600`, MIT). Static-vs-static pairs are never
  * re-tested.
  *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the change between the
+ * moving and the resting set
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the query of active
+ * bodies alone
  * @returns `true` when incremental synchronization succeeded; `false` when
  *   scene structure or rigid-assembly grouping changed and the world must be
  *   rebuilt from scratch.

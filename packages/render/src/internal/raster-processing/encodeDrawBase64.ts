@@ -11,6 +11,8 @@ import { readNodeBuffer } from "./readNodeBuffer";
  * `page.evaluate` callback. Node hosts without `toBase64` use `Buffer.from`,
  * and older browser hosts fall back to `encodeChunkedBase64`. All paths give
  * the same text, so the Draw wire format does not depend on the host.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the encoding by one call
  */
 export function encodeDrawBase64(
   bytes: Uint8Array & IByteArrayBase64,

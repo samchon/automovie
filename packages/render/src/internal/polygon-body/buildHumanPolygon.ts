@@ -334,6 +334,9 @@ export function buildHumanPolygon(
    * Apply a complete pose, then publish the world transforms in one pass, as
    * three.js/src/renderers/WebGLRenderer.js:WebGLRenderer.render updates the
    * scene's world matrices once per frame after every local write.
+   *
+   * @reference [three.js](https://github.com/mrdoob/three.js): the world matrices
+   * updated once for a frame
    */
   function setPose(
     pose: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "posed" | "compression">,

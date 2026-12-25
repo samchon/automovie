@@ -27,6 +27,8 @@ import { triangleDistance } from "./triangleDistance";
  * `worldMargin`, and evaluates surviving leaf pairs in world space with FCL's
  * exact `TriangleDistance::triDistance`.
  *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the traversal of
+ * two rigid hierarchies
  * @returns The proven minimum world distance (strictly greater than
  *   `worldMargin`, or `Number.MAX_VALUE` when a surface has no triangle) if
  *   strictly separated, or `null` when any triangle pair is within

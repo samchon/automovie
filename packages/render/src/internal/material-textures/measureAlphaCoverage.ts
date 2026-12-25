@@ -9,6 +9,8 @@ import type { ICoverageMipmap } from "./ICoverageMipmap";
  * overwrites the four alphas with the first sample, so the other 63 repeat it.
  * Taking only that sample gives the same share.
  *
+ * @reference [DirectXTex](https://github.com/microsoft/DirectXTex): the measure of
+ * coverage
  * @returns The share from 0 to 1; 0 for an image one texel wide or high, which
  *   has no four neighbours.
  */

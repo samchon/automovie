@@ -41,6 +41,9 @@ import { walkCollisionScene } from "./walkCollisionScene";
  * part of its own, resolves the excluded pairs into dense integer indices,
  * inserts all bounded bodies into the `DYNAMIC_SET` AABB tree (`btDbvtBroadphase`, Bullet3
  * `d3afe76132fc`, zlib), and populates the initial `OverlappingPairCache`.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the broadphase of two
+ * trees
  */
 export function createPersistentCollisionWorld(
   root: THREE.Object3D,

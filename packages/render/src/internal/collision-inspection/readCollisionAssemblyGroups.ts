@@ -14,6 +14,9 @@ import { recordedPartsByUuid } from "./recordedPartsByUuid";
  * Update world matrices before reading. Missing parts invalidate the assembly.
  * MuJoCo uses `body_weldid` in `filterBodyPair`, revision `da8449a12f4c`,
  * `src/engine/engine_collision_driver.c:517-523`.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the bodies welded to
+ * one root
  */
 export function readCollisionAssemblyGroups(
   root: THREE.Object3D,

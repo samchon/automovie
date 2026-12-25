@@ -19,6 +19,8 @@ import { triangleDistance } from "./triangleDistance";
  * `margin`, and verifies surviving leaf pairs with FCL's exact
  * `TriangleDistance::triDistance`.
  *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the recursion
+ * over two hierarchies
  * @returns `true` when `minDist(first, second) > margin`, `false` when any
  *   triangle pair is within `margin` (including touching or intersecting).
  */

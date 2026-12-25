@@ -16,6 +16,10 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  * parallel world planes `g / ||row_r(B⁻¹)||` apart, and the gap along any one
  * axis is a lower bound of the distance, so the largest of the six is proven.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the box of a
+ * transformed box
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the axes of two
+ * oriented boxes
  * @returns The proven distance in metres, above `worldMargin`, or `null` when
  *   no face axis proves it.
  */

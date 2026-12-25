@@ -12,6 +12,9 @@ import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
  * when the updated tight bounds remain strictly inside the leaf's existing fat
  * volume, tree topology is left untouched and the existing leaf is returned;
  * otherwise the leaf is reinserted with the new fat volume.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): a leaf left while its
+ * wide box still holds it
  */
 export function updateDynamicAabbLeaf(
   tree: IDynamicAabbTree,

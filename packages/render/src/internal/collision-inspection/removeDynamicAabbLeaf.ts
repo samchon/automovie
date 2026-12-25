@@ -8,6 +8,8 @@ import type { IDynamicAabbTree } from "./IDynamicAabbTree";
  * `src/BulletCollision/BroadphaseCollision/btDbvt.cpp:188-227,892-896`,
  * zlib license, Copyright (c) 2003-2009 Erwin Coumans, implementation by
  * Nathanael Presson).
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the removal of a leaf
  */
 export function removeDynamicAabbLeaf(
   tree: IDynamicAabbTree,

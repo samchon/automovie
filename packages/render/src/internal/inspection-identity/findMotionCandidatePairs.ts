@@ -22,6 +22,9 @@ import { measurePartDisplacement } from "./measurePartDisplacement";
  * d3afe76132fc, zlib). Query before insertion so each mover sees only earlier
  * movers. Stationary parts only query the finished tree, since every eligible
  * pair has a moving member. An empty tree needs no stationary bounds.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the incremental search
+ * of overlaps
  */
 export function findMotionCandidatePairs(
   first: ILayerState,

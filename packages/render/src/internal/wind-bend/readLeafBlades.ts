@@ -9,6 +9,8 @@ import type { ILeafBlades } from "./ILeafBlades";
  * by `uv.y`. A leaf's base is the middle of its vertices of least `v`, its tip
  * the middle of those of greatest.
  *
+ * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): the sway of a leaf by
+ * its texture
  * @returns The leaves, or why they cannot be told: the mesh has no texture
  *   coordinates, or a leaf's `v` does not rise from its base to its tip.
  */

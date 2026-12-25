@@ -19,6 +19,11 @@ import { readTopologyInput } from "./readTopologyInput";
  * Bullet3 `btBvhTriangleMeshShape` (`d3afe76132fc`, zlib): rigid local topology
  * and box proofs are derived once per resident geometry version instead of
  * rebuilt on every frame or motion subdivision.
+ *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the local
+ * geometry kept for a body
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the local geometry
+ * kept for a body
  */
 export function createVersionedGeometryReadings(): ICollisionGeometryReadings {
   const entries: WeakMap<THREE.BufferGeometry, IVersionedRigidGeometry> =

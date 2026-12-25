@@ -14,6 +14,11 @@ import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
  * `src/BulletCollision/BroadphaseCollision/btDbvtBroadphase.h:43-55`, zlib)
  * stage promotion (`DYNAMIC_SET` <-> `FIXED_SET`) with JoltPhysics
  * `BroadPhaseQuadTree::Tracking` (`7f019b736a52`, MIT) dirty-body tracking.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the moving and the
+ * resting set
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the tracking of
+ * moved bodies
  */
 export interface IPersistentBodyProxy {
   readonly index: number;
@@ -57,6 +62,9 @@ export interface IPersistentBodyProxy {
    * index, so a pair is found by integer lookup as Bullet3's
    * `btHashedOverlappingPairCache::findPair` hashes proxy uids (`d3afe76132fc`,
    * `btOverlappingPairCache.cpp:102-125`, zlib).
+   *
+   * @reference [Bullet](https://github.com/bulletphysics/bullet3): the pair found by a
+   * hash
    */
   readonly pairs: Map<number, IPersistentBroadphasePair>;
 }

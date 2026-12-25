@@ -5,6 +5,7 @@
  * int32 width and height, then the interleaved float32 pairs in raster order,
  * all little-endian.
  *
+ * @reference [RAFT](https://github.com/princeton-vl/RAFT): the writing of the file
  * @param flow Float pairs, `x` right and `y` down, from the top-left.
  */
 export function encodeFlowFile(

@@ -4,6 +4,9 @@ import { BAYER_GLSL } from "../raster-processing/BAYER_GLSL";
 /**
  * The GLSL ES 3.00 sources of the film's ambient occlusion, documented on
  * {@link AutoMovieRenderFilmOcclusionShaders}.
+ *
+ * @reference [postprocessing](https://github.com/pmndrs/postprocessing): the test at
+ * the edge of the screen
  */
 export const FILM_OCCLUSION_SHADERS: AutoMovieRenderFilmOcclusionShaders.ISources =
   {

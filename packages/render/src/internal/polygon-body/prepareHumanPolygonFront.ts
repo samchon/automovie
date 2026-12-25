@@ -12,6 +12,9 @@ import type * as THREE from "three";
  * Intersection", JCGT 2(1):65-82, specialized for ray direction `(0, 0, +1)`,
  * matching `three.js` r187 `src/math/Ray.js:intersectTriangle` (MIT, three.js
  * authors) bit-for-bit.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the test of a ray against
+ * a triangle
  */
 export function prepareHumanPolygonFront(
   geometry: THREE.BufferGeometry,

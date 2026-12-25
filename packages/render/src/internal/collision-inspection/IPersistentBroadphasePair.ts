@@ -14,6 +14,8 @@ import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
  * pairs proven strictly separated, the relative rigid transform and certified
  * metric clearance so co-moving rigid pairs skip redundant vertex posing and
  * triangle traversal.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the kept pairs
  */
 export interface IPersistentBroadphasePair {
   readonly key: string;

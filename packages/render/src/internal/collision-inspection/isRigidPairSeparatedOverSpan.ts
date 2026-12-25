@@ -40,6 +40,9 @@ import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
  * Every distance is proven beyond the rounding of the drawn coordinates. When
  * the steps run out before the span ends, the answer is `false`: unknown.
  *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the time of impact
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the motion bound
+ * of the conservative advancement
  * @returns `true` only when no contact on the span is proven.
  */
 export function isRigidPairSeparatedOverSpan(

@@ -9,6 +9,9 @@ import type { ICoverageMipmap } from "./ICoverageMipmap";
  * Copyright (c) Microsoft Corporation), DirectXTex/DirectXTexMipmaps.cpp, with
  * the texel weights of `CreateLinearFilter` in DirectXTex/filters.h. Colour is
  * not weighted by alpha, as in the source.
+ *
+ * @reference [DirectXTex](https://github.com/microsoft/DirectXTex): the bilinear
+ * halving
  */
 export function halveCoverageMipmap(
   image: ICoverageMipmap,

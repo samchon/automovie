@@ -23,6 +23,11 @@ import type { IPersistentSceneNode } from "./IPersistentSceneNode";
  * other after initialization; only bodies whose transform, geometry, or pose
  * changed on the current frame update `dynamicTree` and query `fixedTree` and
  * `dynamicTree`.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the broadphase of two
+ * trees
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the query of active
+ * bodies alone
  */
 export interface IPersistentCollisionWorld {
   readonly root: THREE.Object3D;

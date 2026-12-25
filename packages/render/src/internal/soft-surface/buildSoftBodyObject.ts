@@ -24,6 +24,9 @@ import { softBodyGeometryRetirement } from "./softBodyGeometryRetirement";
  * An update writes into the buffers while their sizes stay, and otherwise takes a new
  * geometry and releases the old one. After a failed release every update and
  * the disposal throw its error.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the choice of an index's
+ * width
  */
 export function buildSoftBodyObject(
   props: IBuildSoftBodyObjectProps,

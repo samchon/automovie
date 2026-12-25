@@ -29,6 +29,9 @@ import { readPointTriangle } from "./readPointTriangle";
  * depth map; here a ray to the point asks the drawn triangles, so the answer
  * does not depend on the raster. It reads only this frame, which makes a direct
  * seek equal sequential playback.
+ *
+ * @reference [Kubric](https://github.com/google-research/kubric): how annotated points
+ * are placed
  */
 export function trackSurfacePoints(
   scene: THREE.Scene,

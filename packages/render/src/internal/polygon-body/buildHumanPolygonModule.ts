@@ -32,6 +32,9 @@ import { zipHumanPolygonRings } from "./zipHumanPolygonRings";
  * direction, each closed on the other ring's vertex that supports it; between
  * rings in planes that are not parallel, the hull's own side faces. Its front
  * query intersects those same emitted triangles for face attachment.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the lines of a box in one
+ * draw
  */
 export function buildHumanPolygonModule(
   bone: IAutoMovieFigureBone,

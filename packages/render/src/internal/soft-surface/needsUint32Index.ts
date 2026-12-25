@@ -1,4 +1,9 @@
-/** Match Three's index-width selection, including its primitive restart value. */
+/**
+ * Match Three's index-width selection, including its primitive restart value.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the choice of an index's
+ * width
+ */
 export function needsUint32Index(values: ArrayLike<number> | null): boolean {
   if (values === null) return false;
   // https://github.com/mrdoob/three.js/blob/r187/src/utils.js#L61

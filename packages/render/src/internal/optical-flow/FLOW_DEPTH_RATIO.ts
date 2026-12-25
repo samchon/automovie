@@ -6,5 +6,8 @@
  * (`estimate_occlusion_by_depth_and_segment` in
  * `challenges/point_tracking/dataset.py`, Apache-2.0, commit
  * 63243f347584f034020a022cbb6258b201940ed4).
+ *
+ * @reference [Kubric](https://github.com/google-research/kubric): the depth ratio of
+ * its occlusion
  */
 export const FLOW_DEPTH_RATIO: number = 0.99;

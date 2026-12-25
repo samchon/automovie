@@ -17,6 +17,8 @@ import type {
  * A freeze can be a fault, a beat the film holds still, or a subject outside
  * the frame. The pictures cannot tell them apart, so the cause stays unknown.
  *
+ * @reference [FFmpeg](https://github.com/FFmpeg/FFmpeg): the rule of its freeze
+ * detection, its principle alone
  * @param frames The drawn frames in film order.
  * @returns One warning for each freeze.
  */

@@ -19,6 +19,9 @@ import { validatePlacement } from "./validatePlacement";
  * three.js/src/animation/PropertyBinding.js:PropertyBinding.bind, as
  * AnimationMixer._bindAction reuses it; the world matrices are composed later,
  * in the drawing's one world pass.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): targets bound once and
+ * written for each sample
  */
 export function prepareHumanPolygonPose(
   object: THREE.Group,
@@ -70,6 +73,9 @@ export function prepareHumanPolygonPose(
    * (MIT) does not recompute Euler angles via `setFromQuaternion`, following
    * Godot's `Node3D::set_quaternion` dirty guard (`godot/scene/3d/node_3d.cpp`,
    * MIT), while `Object.is` preserves bit-exact `-0`/`+0` parity.
+   *
+   * @reference [Godot](https://github.com/godotengine/godot): an unchanged rotation
+   * left as it is
    */
   function place(
     placement: IAutoMovieRenderFigureBonePlacement,

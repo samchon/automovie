@@ -19,6 +19,11 @@ import { bindCollisionGeometry } from "./bindCollisionGeometry";
  * `src/engine/engine_collision_driver.c:514-557` and Bullet's
  * `btMultiBodyLinkCollider::checkCollideWithOverride` at `d3afe76` in
  * `btMultiBodyLinkCollider.h:74-131`.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the filter of a
+ * body's pairs
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the pairs of one
+ * jointed body left out
  */
 export function bindCollisionJointedBody(
   root: THREE.Object3D,
