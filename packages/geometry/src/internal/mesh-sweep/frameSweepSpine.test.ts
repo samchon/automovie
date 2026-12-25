@@ -71,29 +71,19 @@ describe("frameSweepSpine", () => {
     near(path.tangent(0.5), { x: 1, y: 0, z: 0 }, "apex tangent");
   });
 
-  test("refuses a degenerate spine or a start normal along the tangent", () => {
+  test("refuses a spine of one place", () => {
     for (const [points, reason] of [
       [[{ x: 0, y: 0, z: 0 }], /needs at least two points/],
       [[
         { x: 0, y: 0, z: 0 },
         { x: 0, y: 0, z: 0 },
-      ], /points 0 and 1 coincide/],
+      ], /points all coincide/],
     ] satisfies [IAutoMovieVector3[], RegExp][])
       refuses(frameSweepSpine({ points, normal: { x: 1, y: 0, z: 0 } }), reason);
-    refuses(
-      frameSweepSpine({
-        points: [
-          { x: 0, y: 0, z: 0 },
-          { x: 0, y: 0, z: 1 },
-        ],
-        normal: { x: 0, y: 0, z: 2 },
-      }),
-      /normal must not be parallel/,
-    );
   });
 
-  test("names the reversing interior control", () => {
-    const rejected = frameSweepSpine({
+  test("draws a path that turns back and names the point", () => {
+    const folded = frameSweepSpine({
       points: [
         { x: 0, y: 0, z: 0 },
         { x: 0, y: 0, z: 1 },
@@ -101,10 +91,10 @@ describe("frameSweepSpine", () => {
       ],
       normal: { x: 1, y: 0, z: 0 },
     });
-    assert.ok(!rejected.success);
-    assert.equal(rejected.value, null);
-    assert.equal(rejected.errors[0]?.path, "$input.spine.points[1]");
-    assert.equal(rejected.errors[0]?.reason, "sweep spine doubles back at point 1");
+    assert.ok(folded.success);
+    assert.deepEqual(folded.warnings?.map(({ path }) => path), ["$input.spine.points[1]"]);
+    near(folded.value.frame(2 / 3).normal, { x: 0, y: 0, z: -1 }, "tip");
+    near(folded.value.frame(1).x, { x: 1, y: 0, z: 0 }, "first axis");
   });
 });
 
