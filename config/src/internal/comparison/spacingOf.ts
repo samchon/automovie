@@ -9,8 +9,12 @@ export function spacingOf(value: number, format: "double" | "single"): number {
   const view: DataView = new DataView(new ArrayBuffer(8));
   if (format === "double") {
     view.setFloat64(0, value);
-    return 2 ** (Math.max((view.getUint16(0) >> 4) & 0x7ff, 1) - 1023 - 52);
+    const exponent: number = (view.getUint16(0) >> 4) & 0x7ff;
+    if (exponent === 0x7ff) return Number.NaN;
+    return 2 ** (Math.max(exponent, 1) - 1023 - 52);
   }
   view.setFloat32(0, value);
-  return 2 ** (Math.max((view.getUint16(0) >> 7) & 0xff, 1) - 127 - 23);
+  const exponent: number = (view.getUint16(0) >> 7) & 0xff;
+  if (exponent === 0xff) return Number.NaN;
+  return 2 ** (Math.max(exponent, 1) - 127 - 23);
 }

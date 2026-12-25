@@ -111,6 +111,27 @@ test("a member's folder decides its rules in whatever folder the lint tool works
   assert.ok(restrictions(own)("../../website/scripts"));
 });
 
+test("omits empty alternation patterns when a workspace has no private members or no members", (): void => {
+  const onlyPublished: (specifier: string) => boolean = restrictions(
+    buildLintConfig(
+      undefined,
+      [{ name: "@unit/shape", folder: "packages/shape", pattern: "packages/*", private: false }],
+      "packages/shape",
+    ),
+  );
+  assert.ok(!onlyPublished(""));
+  assert.ok(!onlyPublished("/abs"));
+  assert.ok(!onlyPublished("../local/helper"));
+  assert.ok(onlyPublished("../packages/other"));
+
+  const empty: (specifier: string) => boolean = restrictions(
+    buildLintConfig(undefined, [], "packages/shape"),
+  );
+  assert.ok(!empty(""));
+  assert.ok(!empty("/abs"));
+  assert.ok(!empty("../local/helper"));
+});
+
 test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   const rules: NonNullable<ReturnType<typeof createLintConfig>["rules"]> =
     createLintConfig(CONFIG, { deterministicPow: true }).rules!;

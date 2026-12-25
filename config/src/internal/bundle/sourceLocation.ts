@@ -30,11 +30,16 @@ export async function sourceLocation(
       sourcefile: file,
       sourcemap: "inline",
       sourcesContent: false,
-      define: defineLocations(({ value }: ILocationMarker): string =>
-        JSON.stringify(value(file)),
-      ),
+      define: {
+        ...defineLocations(({ value }: ILocationMarker): string =>
+          JSON.stringify(value(file)),
+        ),
+        require: REQUIRE_MARKER,
+      },
     },
   );
-  if (!/\brequire\b/u.test(code)) return code;
-  return `import { createRequire as __automovieCreateRequire } from "node:module";const require = /* @__PURE__ */ __automovieCreateRequire(${url});${code}`;
+  if (!code.includes(REQUIRE_MARKER)) return code;
+  return `import { createRequire as __automovieCreateRequire } from "node:module";const ${REQUIRE_MARKER} = /* @__PURE__ */ __automovieCreateRequire(${url});${code}`;
 }
+
+const REQUIRE_MARKER: string = "__automovieRequire";

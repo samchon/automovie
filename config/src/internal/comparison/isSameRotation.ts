@@ -5,8 +5,8 @@
  * `d = conjugate(e) * q`, which stays exact near zero, where the cosine of the
  * half angle is flat.
  *
- * @param eps The largest angle between them, in radians. Each length may differ
- * from 1 by as much, and always by the rounding of single precision.
+ * @param eps The largest angle between them, in radians. Each quaternion's
+ * length must stay within `2 ** -22` (single-precision rounding) of 1.
  */
 export function isSameRotation(
   q: {
@@ -23,9 +23,12 @@ export function isSameRotation(
   },
   eps: number,
 ): boolean {
-  const slack: number = Math.max(eps, 2 ** -22);
+  if (!Number.isFinite(eps) || eps < 0) return false;
   if (
-    ![q, e].every(({ x, y, z, w }: typeof q): boolean => Math.abs(Math.hypot(x, y, z, w) - 1) <= slack)
+    ![q, e].every(
+      ({ x, y, z, w }: typeof q): boolean =>
+        Math.abs(Math.hypot(x, y, z, w) - 1) <= UNIT_NORM_SLACK,
+    )
   )
     return false;
   const x: number = e.w * q.x - e.x * q.w - e.y * q.z + e.z * q.y;
@@ -34,3 +37,5 @@ export function isSameRotation(
   const w: number = e.w * q.w + e.x * q.x + e.y * q.y + e.z * q.z;
   return 2 * Math.atan2(Math.hypot(x, y, z), Math.abs(w)) <= eps;
 }
+
+const UNIT_NORM_SLACK: number = 2 ** -22;

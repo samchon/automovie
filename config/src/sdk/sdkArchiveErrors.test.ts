@@ -74,3 +74,44 @@ test("checks packed members independently of the barrel and the SDK symbol walk"
   assert.deepEqual(sdkArchiveErrors(manifest, disk, [...published, "lib/index.js"]),
     ["Duplicate packed file lib/index.js"]);
 });
+
+test("expects emitted declaration and module files for tsx, mts, and cts sources", () => {
+  const manifest: ISdkManifest = {
+    name: "@automovie/unit",
+    files: ["src", "lib"],
+    publishConfig: {
+      main: "lib/index.js",
+      types: "lib/index.d.ts",
+      exports: { ".": { types: "./lib/index.d.ts", default: "./lib/index.js" } },
+    },
+  };
+  const sources: string[] = [
+    "src/index.ts",
+    "src/view.tsx",
+    "src/loader.mts",
+    "src/bridge.cts",
+    "src/ambient.d.mts",
+  ];
+  const outputs: string[] = [
+    "lib/index.js",
+    "lib/index.d.ts",
+    "lib/view.js",
+    "lib/view.d.ts",
+    "lib/loader.mjs",
+    "lib/loader.d.mts",
+    "lib/bridge.cjs",
+    "lib/bridge.d.cts",
+  ];
+  const all: string[] = [...sources, ...outputs];
+  assert.deepEqual(sdkArchiveErrors(manifest, all, all), []);
+  assert.deepEqual(sdkArchiveErrors(manifest, sources, sources), [
+    "Missing packed file lib/bridge.cjs",
+    "Missing packed file lib/bridge.d.cts",
+    "Missing packed file lib/index.d.ts",
+    "Missing packed file lib/index.js",
+    "Missing packed file lib/loader.d.mts",
+    "Missing packed file lib/loader.mjs",
+    "Missing packed file lib/view.d.ts",
+    "Missing packed file lib/view.js",
+  ]);
+});
