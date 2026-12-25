@@ -121,7 +121,11 @@ export function strokeHumanHair(
     return out;
   }
 
-  /** Leave out the stations whose loss moves the hair by less than 0.38 mm. */
+  /**
+   * Leave out the stations whose loss moves the hair by less than 0.38 mm. What is left may
+   * still bend and fade: it counts by the length of the hair and not by its stations, or a
+   * hair with many of them would spend the vertices of several.
+   */
   function reduce(hair: number, from: number, to: number): readonly number[] {
     const base: number = 3 * points * hair;
     const nodes: number[] = [];
@@ -134,6 +138,7 @@ export function strokeHumanHair(
     }
     if (nodes.length < 2 || arc[to]! - arc[from]! < 0.0001) return [];
     const out: number[] = [nodes[0]!];
+    const reach: number = Math.min(BEND, (arc[to]! - arc[from]!) / 3);
     refine(0, nodes.length - 1);
     return out;
 
@@ -150,7 +155,7 @@ export function strokeHumanHair(
           error += (way[p! + k]! + t * (way[q! + k]! - way[p! + k]!) - way[at + k]!) ** 2;
         if (error > worst) { worst = error; split = m; }
       }
-      if (high - low > 1 && (high - low > 3 || worst > ERROR ** 2)) {
+      if (high - low > 1 && (arc[b!]! - arc[a!]! > reach || worst > ERROR ** 2)) {
         if (worst <= ERROR ** 2) split = (low + high) >> 1;
         refine(low, split);
         refine(split, high);
@@ -249,6 +254,9 @@ const SHARES: readonly number[] = [0.24, 0.28, 0.23, 0.25];
 
 /** Farthest that a reduced stroke leaves its hair, metres. */
 const ERROR: number = 0.00038;
+
+/** Derived: three of the 23 steps of the source's long hair, over which a stroke may run straight, metres. */
+const BEND: number = 0.039;
 
 /** Half width of a stroke, whose edges fade, metres. */
 const RADIUS: number = 0.00015;
