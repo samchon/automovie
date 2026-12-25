@@ -1,8 +1,8 @@
 # Audio models
 
-<!-- @reference Every linked page was opened on 2026-12-23; Codex native audio capabilities were checked on 2026-12-26. -->
+<!-- @reference Every linked page was opened on 2026-12-23. -->
 
-Follow [model choice](../production/model-choice.md) and check rights under [source choice](acquisition.md#source-choice). These facts were checked on 2026-12-23, and Codex native audio on 2026-12-26. Verify languages, inputs, controls, normalization, limits, formats and seeds in the guide of the exact checkpoint or endpoint.
+Follow [model choice](../production/model-choice.md) and check rights under [source choice](acquisition.md#source-choice). These facts were checked on 2026-12-23. Verify languages, inputs, controls, normalization, limits, formats and seeds in the guide of the exact checkpoint or endpoint.
 
 ## Speech
 
@@ -65,4 +65,6 @@ Follow [model choice](../production/model-choice.md) and check rights under [sou
 
 ## Combined audio
 
-- Codex native audio generates and layers stereo sound effects, ambience or room tone, instrumental music and synthetic speech or narration from a supplied script, with timeline cueing and conversational mix refinement. It is a Codex or ChatGPT UI tool rather than an API, and disallows voice cloning, singing or lyrics, artist imitation and uploading or editing pre-existing audio files. Adopt exported files under [take adoption](acquisition.md#take-adoption).
+<!-- @reference Codex native audio capabilities and UI guardrails were checked in the Codex and ChatGPT tool guide on 2026-12-26. -->
+
+- Codex native audio (checked on 2026-12-26) generates and layers stereo sound effects, ambience or room tone, instrumental music and synthetic speech or narration from a supplied script, with timeline cueing and conversational mix refinement. Check that the tool is available in the current Codex or ChatGPT UI before choosing this route (it is not an API), and verify its current guide for limits; it disallows voice cloning, singing or lyrics, artist imitation and uploading or editing pre-existing audio files. Adopt exported files under [take adoption](acquisition.md#take-adoption).

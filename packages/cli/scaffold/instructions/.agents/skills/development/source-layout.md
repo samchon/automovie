@@ -51,4 +51,4 @@ Import strictly downward (tests may import any source folder); subjects never im
 
 ## Files
 
-Export one declaration matching each production module's filename, preserve host-required entry points and add no production-specific lint rules.
+Export one declaration matching the filename except where a registry or host entry requires other exports, preserve host-required entry points and add no production-specific lint rules.
