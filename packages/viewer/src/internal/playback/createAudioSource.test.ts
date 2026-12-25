@@ -240,4 +240,49 @@ describe("createAudioSource", (): void => {
       audio.dispose();
     }
   });
+
+  test("does not cache or report a superseded loop render that finishes late", async (): Promise<void> => {
+    let releaseFirst!: () => void;
+    const firstBlocked: Promise<void> = new Promise<void>((resolve): void => {
+      releaseFirst = resolve;
+    });
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+        public override async startRendering(): Promise<AudioBuffer> {
+          if (passes.length === 1) await firstBlocked;
+          return super.startRendering();
+        }
+      },
+    );
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const reported: number[] = [];
+    const audio = open(
+      device,
+      [cue, { ...cue, id: "bad", offset: -1 }],
+      (findings): void => void reported.push(findings.length),
+    );
+    const first: Promise<void> = audio.play(1, 2, { start: 0.5, end: 3.5 });
+    // Let first pass await context.resume() and enter startRendering().
+    await Promise.resolve();
+    const second: Promise<void> = audio.play(1, 2, { start: 0.5, end: 2.5 });
+    await second;
+    assert.equal(passes.length, 2);
+    assert.equal(reported.length, 1);
+
+    // First render completes late: must not overwrite cachedLoop or report again.
+    releaseFirst();
+    await first;
+    assert.equal(reported.length, 1);
+
+    // Playing the second loop again must still hit cachedLoop without a 3rd render.
+    await audio.play(1.5, 2, { start: 0.5, end: 2.5 });
+    assert.equal(passes.length, 2);
+    audio.dispose();
+  });
 });

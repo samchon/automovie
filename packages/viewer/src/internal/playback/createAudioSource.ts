@@ -100,7 +100,7 @@ export function createAudioSource(
           report: (items: readonly AutoMovieViewerAudio.IFinding[]): void =>
             void findings.push(...items),
         });
-        if (disposed) return;
+        if (own !== generation || disposed) return;
         cachedLoop = {
           start: loop.start,
           end: loop.end,
@@ -109,7 +109,6 @@ export function createAudioSource(
           findings,
         };
         if (findings.length > 0) request.report?.(findings);
-        if (own !== generation) return;
       }
       const source: AudioBufferSourceNode = context.createBufferSource();
       source.buffer = buffer;
