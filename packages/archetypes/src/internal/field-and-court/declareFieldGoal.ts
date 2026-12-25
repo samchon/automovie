@@ -49,11 +49,6 @@ export function declareFieldGoal(
     left: { dimension: "height" },
     right: { operator: "*", left: { dimension: "bar" }, right: 0.5 },
   } as const);
-  const tall = ({
-    operator: "+",
-    left: { dimension: "height" },
-    right: { dimension: "bar" },
-  } as const);
   const span = ({
     operator: "+",
     left: { dimension: "width" },
@@ -114,7 +109,7 @@ export function declareFieldGoal(
             shape: {
               type: "box",
               width: bar,
-              height: tall,
+              height,
               depth: bar,
             },
           }),
@@ -153,6 +148,8 @@ export function declareFieldGoal(
     name,
     draw,
     parts: [...frame, ...behind.parts],
+    // The bars, the stays and the nets' edges meet in one another's axes.
+    fits: [{ parts: [...frame, ...behind.parts].map(({ id }) => id), depth: radius }],
     connections: [...joined, ...behind.connections],
     sites: touching([
       {

@@ -8,7 +8,7 @@ export const WATER_POLO_GOAL_BUILD: Readonly<AutoMovieArchetypeWaterPoloGoal.IBu
   rows: 8,
   columns: 23,
   rear: 0.66,
-  float: { width: 0.14, height: 0.13, out: 0.08, sink: 0.03 },
+  float: { width: 0.14, height: 0.13, out: 0.11, sink: 0.03 },
   stay: { radius: 0.017, foot: 0.03 },
   cord: 0.003,
 };
