@@ -12,7 +12,7 @@ import { sewRuns } from "./sewRuns";
  */
 export function pocketPart(
   panel: Pick<IAutoMovieGarmentDeclaration.IPiece, "id" | "grain" | "mirror" | "points" | "placement">,
-  { id, mouth: [from, to], corners, sewn = corners, depth, allowance, stand }: IGarmentPocket,
+  { id, mouth: [from, to], corners, sewn = corners, depth, allowance, stand, plies }: IGarmentPocket,
 ): Required<Pick<IGarmentPart, "pieces" | "seams" | "overlays" | "finishes" | "sites">> {
   const { grain, mirror, points, placement } = panel;
   const bag: string = `${id}.bag`;
@@ -40,8 +40,7 @@ export function pocketPart(
         onto: { piece: panel.id, points: [to, ...sewn, from] },
       },
     ],
-    // An estimate: the lip is turned once. It changes how stiff the mouth is.
-    finishes: [{ opening: id, plies: 2 }],
+    finishes: [{ opening: id, plies }],
     sites: [
       {
         type: "socket",

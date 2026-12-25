@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { slitLimits } from "../garment-pattern/slitLimits";
 import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
 import { cuffSites } from "../garment-shirt/cuffSites";
 import { sideLevels } from "../garment-shirt/sideLevels";
@@ -77,6 +78,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
         above: 0,
         reason: "a measure is positive",
       }),
+      ...slitLimits("pocket", pocket),
       {
         path: "pocket.level",
         value: pocket.level,

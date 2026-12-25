@@ -97,7 +97,7 @@ export function declareSkirt(
     const depth: number | undefined = draft.pockets?.[face];
     return depth === undefined
       ? []
-      : SIDES.map((side) => skirtPocket(depth, seam, face, side));
+      : SIDES.map((side) => skirtPocket(depth, seam, mouths, face, side));
   };
   const panels = FACES.map((face): IAutoMovieGarmentDeclaration.IPiece => {
     const [plus, minus]: readonly [Side, Side] =

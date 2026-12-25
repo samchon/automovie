@@ -96,8 +96,8 @@ export namespace AutoMovieArchetypeTrousers {
   }
 
   /**
-   * Where the pockets' mouths lie. Every figure but `clear` is a share of the straight line
-   * across the piece's waist.
+   * Where the pockets' mouths lie and how they are made. Every figure of `front` and `back`
+   * is a share of the straight line across the piece's waist.
    */
   export interface IMouths {
     readonly front: {
@@ -124,6 +124,18 @@ export namespace AutoMovieArchetypeTrousers {
      * @exclusiveMinimum 0
      */
     readonly clear: number;
+    /**
+     * How wide the slit stands open in its middle while the cloth lies flat, of its length.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly gap: number;
+    /**
+     * Cloths of the lip over which a hand goes in, turned once or more.
+     *
+     * @minimum 1
+     */
+    readonly plies: number;
   }
 
   /** The places of the pockets of FreeSewing's chinos. */

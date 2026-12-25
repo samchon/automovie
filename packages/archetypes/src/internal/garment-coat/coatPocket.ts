@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
+import { CHARLIE_POCKETS } from "../garment-pattern/CHARLIE_POCKETS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
@@ -7,7 +8,10 @@ import { pocketPart } from "../garment-pattern/pocketPart";
 
 /** The level mouth in one front and the straight bag below it, drawn in the chart of that front. */
 export function coatPocket(
-  { pocket: { level, centre, width, depth }, allowance }: Pick<Coat.IParams, "pocket" | "allowance">,
+  {
+    pocket: { level, centre, width, depth, gap = CHARLIE_POCKETS.gap, plies = CHARLIE_POCKETS.plies },
+    allowance,
+  }: Pick<Coat.IParams, "pocket" | "allowance">,
   side: "left" | "right",
 ): { readonly mouth: ReturnType<typeof pocketMouth>; readonly part: IGarmentPart } {
   const inner: number = centre - width / 2;
@@ -18,6 +22,8 @@ export function coatPocket(
     corners: [{ x: inner, y: level - depth }, { x: outer, y: level - depth }],
     depth,
     allowance: allowance.seam,
+    gap,
+    plies,
     stand: GARMENT_STAND.bag.bodice,
   };
   return {

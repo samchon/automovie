@@ -69,6 +69,10 @@ export namespace AutoMovieArchetypeCoat {
     readonly width: number;
     /** Depth of the bag below the mouth. */
     readonly depth: number;
+    /** How wide the slit stands open in its middle, of its length. Absent: as on trousers. */
+    readonly gap?: number;
+    /** Cloths of the lip over which a hand goes in. Absent: as on trousers. */
+    readonly plies?: number;
   }
 
   /** A belt that a loop holds on each side of the back. */

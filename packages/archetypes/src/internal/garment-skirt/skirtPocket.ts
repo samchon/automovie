@@ -5,6 +5,7 @@ import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
 export function skirtPocket(
   depth: number,
   allowance: number,
+  { gap, plies }: Pick<IGarmentPocket, "gap" | "plies">,
   face: "front" | "back",
   side: "left" | "right",
 ): IGarmentPocket & { readonly depth: number } {
@@ -25,6 +26,8 @@ export function skirtPocket(
     sewn: around.map((corner) => corner.replace(/Low$/, "Sewn")),
     depth,
     allowance,
+    gap,
+    plies,
     stand: GARMENT_STAND.bag.bottoms[face],
   };
 }

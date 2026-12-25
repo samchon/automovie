@@ -12,6 +12,10 @@
  */
 export const STILL_RINGS_REFERENCE = {
   strapThickness: 0.006,
+  /**
+   * An estimate of the wire rope and its sleeve that carry one ring, which the norm does not
+   * give. It changes how thick the line above a strap looks.
+   */
   cable: 0.012,
   beamLength: 3.24,
   beamHeight: 0.1,

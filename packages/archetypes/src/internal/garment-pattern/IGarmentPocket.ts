@@ -26,6 +26,12 @@ export interface IGarmentPocket {
   /** Offset of the cut lines from the stitch lines round the mouth and round the bag. */
   readonly allowance: number;
 
+  /** Width of the slit in the middle, of its length. */
+  readonly gap: number;
+
+  /** Cloths of the lip over which a hand goes in. */
+  readonly plies: number;
+
   /** `Z` at which the flat bag stands, between its piece and the body. */
   readonly stand: number;
 }

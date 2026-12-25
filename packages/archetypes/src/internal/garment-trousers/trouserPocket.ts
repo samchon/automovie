@@ -1,6 +1,7 @@
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
+import { pocketMouths } from "../garment-pattern/pocketMouths";
 
 /**
  * The pocket of one quarter between the points of `trouserPockets`: `pocketFrontLeft`,
@@ -10,14 +11,15 @@ import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
  * middle of its mouth, and a back bag is as long as the seat is below the waistband.
  */
 export function trouserPocket(
-  { rise, band, depth, allowance, pockets }: Trousers.IParams,
+  { rise, band, depth, allowance, pockets, mouths }: Trousers.IParams,
   side: "left" | "right",
   face: "front" | "back",
 ): (IGarmentPocket & { readonly depth: number }) | null {
   const own: boolean | number = pockets[face];
   if (own === false) return null;
   const name: string = side === "left" ? "Left" : "Right";
-  const common = { allowance: allowance.seam, stand: GARMENT_STAND.bag.bottoms[face] };
+  const { gap, plies } = pocketMouths(mouths);
+  const common = { allowance: allowance.seam, gap, plies, stand: GARMENT_STAND.bag.bottoms[face] };
   return face === "front"
     ? {
         ...common,
