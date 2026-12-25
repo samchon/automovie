@@ -79,11 +79,6 @@ export function drawKayak(
           reason: "The footbraces stay ahead of the seat.",
         },
         {
-          terms: { length: fore.along / 2, footAhead: -1, footTravel: -1, plateHeight: -0.5 },
-          minimum: 0,
-          reason: "The footbraces stay behind the bow's closing sides.",
-        },
-        {
           terms: { footSpacing: 1, plateWidth: -1 },
           minimum: 0,
           reason: "The two footbraces stand side by side.",

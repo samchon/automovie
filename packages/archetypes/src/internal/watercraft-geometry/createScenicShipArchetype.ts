@@ -68,6 +68,12 @@ export function createScenicShipArchetype(
         things: ["rudder-blade", "rudder-stock"],
         from: ["hull-bottom", "hull-topsides"],
       },
+      // They come nearest at the stern and the stem.
+      {
+        type: "apart",
+        things: ["rail-starboard"],
+        from: ["rail-port-aft", "rail-port-fore"],
+      },
     ],
     sites: touching([
       {

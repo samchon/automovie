@@ -49,11 +49,6 @@ export const CART_CABIN_CONSTRAINTS: readonly IAutoMovieModelConstraint<AutoMovi
     reason: "The driver's box stands on a boot over the turning front wheels.",
   },
   {
-    terms: { boxHeight: 1, footDrop: -1, footboard: -1, frontWheelDiameter: -1, turnGap: -1 },
-    minimum: 0,
-    reason: "The driver's footboard stands over the turning front wheels.",
-  },
-  {
     terms: { length: 1, wheelbase: -1, wheelDiameter: -0.5, boxDepth: -0.5 },
     minimum: 0.01,
     reason: "The driver's footboard reaches ahead of the box.",

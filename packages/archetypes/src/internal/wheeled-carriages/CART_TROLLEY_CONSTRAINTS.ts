@@ -17,9 +17,4 @@ export const CART_TROLLEY_CONSTRAINTS: readonly IAutoMovieModelConstraint<AutoMo
     minimum: 0,
     reason: "The basket hangs between the push bar and the chassis.",
   },
-  {
-    terms: { length: 1, rearGap: -1, castorSetback: -2 },
-    minimum: 0,
-    reason: "The front castors stand ahead of the rear ones.",
-  },
 ];

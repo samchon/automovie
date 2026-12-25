@@ -11,12 +11,6 @@ export const CART_FRONT_CONSTRAINTS: readonly IAutoMovieModelConstraint<AutoMovi
       reason: "The hounds turn under what stands on the front axle.",
     },
     {
-      terms: { poleHitch: 1, poleDiameter: -1 },
-      minimum: 0,
-      reason:
-        "The pole's own end stays ahead of what stands on the front axle as the pole rises.",
-    },
-    {
       terms: {
         frontWheelDiameter: 0.5,
         tyreDepth: -1,

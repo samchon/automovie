@@ -17,47 +17,10 @@ const SHIP: readonly Row[] = [
     reason: "The mass is no more than a hull of this draft and form displaces.",
   },
   {
-    terms: { beam: 1, waterline: -1 },
-    minimum: 0,
-    reason: "The sides do not lean inward to the deck.",
-  },
-  {
-    terms: { waterline: 1, quarterBeam: -1 },
-    minimum: 0,
-    reason: "The hull narrows at the water from its middle toward both ends.",
-  },
-  {
-    terms: { quarterBeam: 1, runWidth: -1 },
-    minimum: 0,
-    reason: "The hull narrows at the water toward the stern.",
-  },
-  {
-    terms: { sternWidth: 1, runWidth: -1 },
-    minimum: 0,
-    reason: "The stern widens from the water to the deck.",
-  },
-  {
-    terms: { beam: 1, sternWidth: -1 },
-    minimum: 0,
-    reason: "The deck is no wider at the stern than amidships.",
-  },
-  {
     terms: { length: 1, straight: -1 },
     minimum: 0,
     open: "minimum",
     reason: "The deck narrows toward both ends.",
-  },
-  {
-    terms: { sternWidth: 1, railRadius: -4 },
-    minimum: 0,
-    open: "minimum",
-    reason: "The rail across the stern fits between the two sides' rails.",
-  },
-  {
-    terms: { stemWidth: 1, railRadius: -4 },
-    minimum: 0,
-    open: "minimum",
-    reason: "The two rails stay apart at the stem.",
   },
   {
     terms: { straight: 0.5, gate: -0.5, postSpacing: -0.5 },
@@ -263,12 +226,6 @@ function rowed(benches: number, aft: number): Row[] {
       minimum: 0,
       open: "minimum",
       reason: "The benches stand over the deck.",
-    },
-    {
-      // The saddle's middle lies under the oar by its own thickness.
-      terms: { lock: 1, loom: -0.5, lockBar: -1.5 },
-      minimum: 0,
-      reason: "The lock's saddle fits between the deck and the oar.",
     },
     {
       terms: { railHeight: 1, railRadius: -1, lock: -1, loom: -0.5 },

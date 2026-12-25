@@ -22,12 +22,6 @@ const HULL: readonly Row[] = [
 
 const OARED: readonly Row[] = [
   {
-    // The saddle's middle lies under the oar by its own thickness.
-    terms: { lock: 1, rail: -0.5, loom: -0.5, lockBar: -1.5 },
-    minimum: 0,
-    reason: "The lock's saddle fits between the rail and the oar.",
-  },
-  {
     terms: { oarLength: 1, oarInboard: -1, bladeLength: -1 },
     minimum: 0,
     open: "minimum",
@@ -53,15 +47,6 @@ export function listBoatConstraints(
 ): Row[] {
   return [
     ...HULL,
-    ...(stern === "sharp"
-      ? [
-          {
-            terms: { endHeight: 1, depth: -1 },
-            minimum: 0,
-            reason: "The sides rise to the ends.",
-          },
-        ]
-      : []),
     ...(rowing === "paddles" ? [] : OARED),
     ...seats(rowing, stern === "sharp" ? { post: -0.5 } : { transomBoard: -1 }, thwarts),
   ];
