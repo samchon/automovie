@@ -102,7 +102,7 @@ describe("AutoMovieArchetypeSwing", (): void => {
         AutoMovieArchetypeSwing.create({ ...inputs }),
       );
       const faults = requireDrawnFaults(result);
-      assert.match(JSON.stringify(faults), /grip must/);
+      assert.match(JSON.stringify(faults), /Chain reaches .* out of/);
     }
   });
 });

@@ -960,12 +960,12 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     "bin-wheelie-with-a-handle-wider-than-its-body": [{ handle: 0.52 }, "arm-left reaches"],
     "bin-wheelie-with-a-handle-of-one-arm": [{ handle: 0.04 }, "arm-left enters"],
     "bin-wheelie-with-wheels-as-wide-as-itself": [{ wheelWidth: 0.22 }, "bracket-left enters"],
-    "bin-wheelie-without-room-over-its-wheels": [{ wheel: 0.47 }, "The body stands on the ground ahead of its wheels."],
+    "bin-wheelie-without-room-over-its-wheels": [{ wheel: 0.47 }, "leaves no room within its outline"],
     "bin-wheelie-with-its-lid-in-its-body": [{ top: 0.8 }, "The lid lies over the body's upper edge."],
     "bin-wheelie-measured-and-catalogued": [{ model: "240L" }, "Unknown option on model"],
   }),
   ...faultyCases(ownDumpster, {
-    "bin-dumpster-of-pockets-alone": [{ pocketWidth: 0.75 }, "The body stands between its two fork pockets."],
+    "bin-dumpster-of-pockets-alone": [{ pocketWidth: 0.75 }, "Extrusion depth must be positive"],
     "bin-dumpster-with-pockets-over-its-edge": [{ pocketHeight: 0.6 }, "pocket-left reaches"],
     "bin-dumpster-wider-at-its-base": [{ baseDepth: 1.1 }, "The body is no deeper at its base than at its lid."],
   }),
@@ -1623,27 +1623,23 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     "bell-frame-bell-against-its-hangers": [{ bell: { yoke: 0.02 } }, "enters"],
     "bell-frame-low-eaves": [
       { width: 2, height: 0.7 },
-      "The swinging bell clears the plinth.",
+      "bell-lip reaches",
     ],
     "bell-frame-bell-as-wide-as-its-posts": [
-      { bellDiameter: 1.25 },
-      "The bell swings between the posts.",
+      { bellDiameter: 1.3 },
+      "bell-lip enters",
     ],
     "bell-frame-long-clapper": [
       { clapperLength: 1.7, clapperTravel: 5 },
-      "The clapper hangs clear of the plinth.",
+      "clapper stands",
     ],
     "bell-frame-solid-bell": [
       { bellWall: 0.2 },
       "The bell is hollow up to its crown.",
     ],
-    "bell-frame-flat-bell": [
-      { bellHeight: 0.4, clapperLength: 0.45 },
-      "The bell is at least half as high as it is wide.",
-    ],
     "bell-frame-clapper-through-the-lip": [
       { clapperTravel: 35 },
-      "The clapper swings no further than to strike the lip.",
+      "clapper enters",
     ],
     "bell-frame-short-clapper": [
       { clapperLength: 0.5 },

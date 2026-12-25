@@ -108,7 +108,6 @@ export function declareBellFrame(
           "hanger--1",
           "hanger-1",
           "crossbeam",
-          "plinth",
           "post--1--1",
           "post--1-1",
           "post-1--1",
@@ -117,6 +116,18 @@ export function declareBellFrame(
           "side-beam-1",
           "canopy",
         ],
+      },
+      {
+        type: "above",
+        things: [
+          "bell-crown",
+          "bell-shoulder",
+          "bell-flare",
+          "bell-lip",
+          "clapper-rod",
+          "clapper",
+        ],
+        distance: plinth,
       },
     ],
     parts: [

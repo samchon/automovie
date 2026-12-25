@@ -21,9 +21,5 @@ export const BELL_FRAME_UNITS: Readonly<
   clapperLength: "m",
   clapperTravel: "degrees",
   mass: "kg",
-  mouthDrop: "m",
-  mouthRadius: "m",
-  mouthReach: "m",
-  clapperThrow: "m",
   clapperDrop: "m",
 };

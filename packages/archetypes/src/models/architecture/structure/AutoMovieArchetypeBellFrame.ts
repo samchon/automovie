@@ -41,18 +41,11 @@ export namespace AutoMovieArchetypeBellFrame {
 
   /**
    * What the author measures, and what the compiler reads from it: how far the
-   * mouth lies below the axle (`mouthDrop`) and from its middle (`mouthRadius`),
-   * and so how far its rim sweeps (`mouthReach`), and how far the clapper's ball
-   * lies out from its hinge at the end of its travel (`clapperThrow`) and below it
-   * (`clapperDrop`).
+   * clapper's ball lies below its hinge at the end of its travel (`clapperDrop`).
    */
   export type Dimension =
     | AuthoredDimension
     | OpenDimension
-    | "mouthDrop"
-    | "mouthRadius"
-    | "mouthReach"
-    | "clapperThrow"
     | "clapperDrop";
 
   /**

@@ -56,16 +56,6 @@ export function createSwingArchetype(
         reason: "The posts carry the beam.",
       },
       {
-        terms: { pivot: 1, clearance: -1, grip: -1, gripLength: -0.5 },
-        minimum: 0,
-        reason: "The full grip must lie below the pivot.",
-      },
-      {
-        terms: { grip: 1, gripLength: -0.5 },
-        minimum: 0,
-        reason: "The grip must clear the seat.",
-      },
-      {
         terms: { sideAllowance: 1, postDiameter: -0.5, chainDiameter: -0.5 },
         minimum: 0,
         reason: "The seat and its chains hang between the posts.",

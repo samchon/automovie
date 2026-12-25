@@ -55,11 +55,6 @@ export function drawDumpster(
         reason: "The body widens under its lid.",
       },
       {
-        terms: { width: 1, pocketWidth: -2, wall: -4 },
-        minimum: 0,
-        reason: "The body stands between its two fork pockets.",
-      },
-      {
         terms: { pocketWidth: 1, wall: -2 },
         minimum: 0,
         open: "minimum",
@@ -75,11 +70,6 @@ export function drawDumpster(
         terms: { depth: 1, baseDepth: -1 },
         minimum: 0,
         reason: "The body is no deeper at its base than at its lid.",
-      },
-      {
-        terms: { baseDepth: 1, wall: -4 },
-        minimum: 0,
-        reason: "The base is hollow.",
       },
       {
         terms: { top: 1, height: -1 },

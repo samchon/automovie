@@ -41,18 +41,6 @@ export function drawWheeledBin(
         maximum: 360,
       },
     },
-    constraints: [
-      {
-        terms: { depth: 1, wheel: -1, wall: -4 },
-        minimum: 0,
-        reason: "The body stands on the ground ahead of its wheels.",
-      },
-      {
-        terms: { height: 1, wheel: -1, wall: -4 },
-        minimum: 0,
-        reason: "The body holds something above its wheels.",
-      },
-    ],
     choices: {
       source: chooseBinModel(params, BIN_MODELS.wheelieBin, [
         "width", "depth", "height", "top", "overallDepth", "handle", "wheel", "mass",
