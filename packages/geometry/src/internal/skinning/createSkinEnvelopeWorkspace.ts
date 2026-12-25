@@ -6,7 +6,6 @@ export function createSkinEnvelopeWorkspace(
 ): ISkinEnvelopeWorkspace {
   const n: number = Math.max(0, initialJoints);
   return {
-    rotations: new Uint32Array(n),
     imageX: new Float64Array(n),
     imageY: new Float64Array(n),
     imageZ: new Float64Array(n),

@@ -52,14 +52,16 @@ import { writeSkinJoint } from "./writeSkinJoint";
  * read every frame, is derived from the joints alone: dual quaternion blending
  * commutes with a rigid change of frame on either side (Kavan et al. 2008), so
  * with the rest sphere `(c, r)` of the vertices, every posed vertex lies within
- * `r + max_k |K_k c - K_a c| / m` of the anchor joint's image `K_a c`, where
- * `m`, the least `q_k . q_l` over the weighted joints, bounds the blended
- * rotation's norm from below because the weights sum to one; a linear
- * blend is a convex combination of rigid images and needs no `m`. Relative and
+ * `r + max_k |K_k c - K_a c| / |b|` of the anchor joint's image `K_a c`. The
+ * blended rotation's norm has `|b|^2 >= m + (1 - m) / n`, where `m` is the least
+ * `q_k . q_l` of two joints that one vertex blends and `n` the most joints of a
+ * vertex, because the weights sum to one; a linear blend is a convex
+ * combination of rigid images and needs neither. Relative and
  * sparse GPU morph targets expand `r` conservatively by `sum_t |w_t| * R_t`
  * from cached per-target maxima `R_t = max_v ||delta_{t,v}||` in `O(T_active)`
  * time, keeping expressive/speech playback free of per-vertex CPU skinning.
- * When `m` falls to 0.25 or below, or an absolute stock morph is live, the
+ * Where rotations that one vertex blends can cancel, the sphere is infinite and
+ * the mesh counts as in view. While an absolute stock morph is live, the
  * sphere is the exact one instead. Both tiers grow by {@link PosedSkinnedMesh.tolerance}'s
  * float32 bound, so culling and framing never cut a vertex the GPU draws.
  *

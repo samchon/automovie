@@ -1,5 +1,6 @@
 import type { ISkinInfluences } from "./ISkinInfluences";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
+import { listBlendedJoints } from "./listBlendedJoints";
 import type { VisitSkinInfluences } from "./VisitSkinInfluences";
 
 /**
@@ -26,11 +27,15 @@ export function listSkinInfluences(
     widest = Math.max(widest, weights.length - first);
     firsts[vertex + 1] = weights.length;
   }
-  return {
+  const list: Pick<ISkinInfluences, "firsts" | "joints" | "used"> = {
     firsts,
     joints: Int32Array.from(joints),
-    weights: Float64Array.from(weights),
     used: Int32Array.from(used).sort(),
+  };
+  return {
+    ...list,
+    weights: Float64Array.from(weights),
+    pairs: listBlendedJoints(list),
     widest,
   };
 }

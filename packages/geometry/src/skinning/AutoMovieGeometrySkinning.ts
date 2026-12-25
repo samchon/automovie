@@ -200,8 +200,8 @@ export namespace AutoMovieGeometrySkinning {
 
   /**
    * Compute the posed joint-only culling sphere using a caller-owned workspace,
-   * returning `null` if no joints are used or dual-quaternion pairwise
-   * alignment falls at or below `minimumAlignment`.
+   * returning `null` if no joints are used. The radius is infinite where the
+   * dual quaternions that one vertex blends can cancel.
    */
   export function computePoseEnvelope(
     input: ISkinEnvelopeInput,

@@ -74,6 +74,18 @@ describe("FittedSunShadow", (): void => {
     assert.ok(Math.abs(shadow.normalBias - 0.25 - needed) < 1e-12);
   });
 
+  test("fits its maps to the view alone beside a body whose bounds are infinite", (): void => {
+    const { shadow, sun, camera } = street();
+    const body: THREE.Mesh = Object.assign(new THREE.Mesh(new THREE.SphereGeometry(1)), {
+      boundingSphere: new THREE.Sphere(new THREE.Vector3(), Infinity),
+    });
+    body.castShadow = body.receiveShadow = true;
+    sun.parent!.add(body);
+    shadow.updateMatrices(sun, camera);
+    assert.equal(shadow.views().length, 4);
+    for (const { matrix } of shadow.views()) assert.ok(matrix.elements.every(Number.isFinite));
+  });
+
   test("fits one map to a small thing seen from afar", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const ball: THREE.Mesh = new THREE.Mesh(new THREE.SphereGeometry(1));

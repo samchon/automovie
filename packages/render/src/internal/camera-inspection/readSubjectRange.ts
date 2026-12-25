@@ -7,8 +7,8 @@ import { projectRange } from "./projectRange";
  * The part of the view the meshes of a subject can reach, by the spheres that
  * three leaves out what is not in view with.
  *
- * A mesh that is never left out, or whose sphere reaches behind the camera, may
- * be anywhere, so the range is then the whole view.
+ * A mesh that is never left out, or whose sphere is infinite or reaches behind the
+ * camera, may be anywhere, so the range is then the whole view.
  */
 export function readSubjectRange(
   meshes: Iterable<THREE.Mesh>,
@@ -32,7 +32,7 @@ export function readSubjectRange(
     if (mesh.frustumCulled && bounded.boundingSphere === null)
       bounded.computeBoundingSphere();
     const reach: ICameraOcclusionDrawRange | undefined =
-      mesh.frustumCulled && bounded.boundingSphere !== null
+      mesh.frustumCulled && bounded.boundingSphere !== null && bounded.boundingSphere.radius < Infinity
         ? projectRange(
             sphere.copy(bounded.boundingSphere).applyMatrix4(mesh.matrixWorld).getBoundingBox(
               box,

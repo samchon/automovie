@@ -7,7 +7,8 @@ import { finiteAffine } from "./finiteAffine";
 
 /**
  * Project the stock skin's owned conservative sphere by each world affine
- * row.
+ * row. A skin whose sphere is infinite answers with its exact box, because a pair
+ * of bodies is sought by finite boxes.
  */
 export function readSkinnedDisplayEnvelope(
   mesh: PosedSkinnedMesh,
@@ -17,6 +18,12 @@ export function readSkinnedDisplayEnvelope(
   try {
     const sphere: THREE.Sphere | null = mesh.readBoundingSphere(admitExact);
     if (sphere === null) return "budget";
+    if (sphere.radius === Infinity) {
+      if (!admitExact()) return "budget";
+      mesh.computeBoundingBox();
+      const { min, max } = mesh.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+      return min.x <= max.x ? { min, max } : null;
+    }
     const center = sphere.center.clone().applyMatrix4(mesh.matrixWorld);
     const e = mesh.matrixWorld.elements;
     const r: number = sphere.radius;

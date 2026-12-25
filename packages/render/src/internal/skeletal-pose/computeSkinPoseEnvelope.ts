@@ -2,7 +2,6 @@ import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type * as THREE from "three";
 
 import type { ISkinPose } from "./ISkinPose";
-import { SKIN_ENVELOPE_MINIMUM_ALIGNMENT } from "./SKIN_ENVELOPE_MINIMUM_ALIGNMENT";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
@@ -11,7 +10,8 @@ import { skinGpuRelativeError } from "./skinGpuRelativeError";
 /**
  * Adapt a Three.js skinned mesh's rest buffer attribute and posed palette to
  * `@automovie/geometry` (`prepareRestSphere` and `computePoseEnvelope`),
- * writing the resulting joint-only culling sphere onto `pose.envelope`.
+ * writing the resulting joint-only culling sphere onto `pose.envelope`. Returns
+ * false for a skin without weighted joints.
  */
 export function computeSkinPoseEnvelope(
   pose: ISkinPose,
@@ -71,20 +71,17 @@ export function computeSkinPoseEnvelope(
     };
   }
 
-  // Evaluate restSphere lazily so refused opposing dual-quaternion poses skip
-  // scanning rest vertices altogether.
   const envelope: AutoMovieGeometrySkinning.ISkinEnvelopeResult | null =
     AutoMovieGeometrySkinning.computePoseEnvelope(
       {
         usedJoints: used,
         palette: pose.palette,
         paletteMethod: pose.paletteMethod ?? "linear",
-        get restSphere(): AutoMovieGeometrySkinning.ISkinRestSphere {
-          return ensureRestSphere();
-        },
+        restSphere: ensureRestSphere(),
         morphMargin,
         jointStride: SKIN_JOINT_STRIDE,
-        minimumAlignment: SKIN_ENVELOPE_MINIMUM_ALIGNMENT,
+        pairs: pose.skin?.pairs,
+        widest: pose.skin?.widest,
         relativeError: skinGpuRelativeError(pose.skin?.widest ?? 0),
       },
       workspace.geometry,

@@ -62,13 +62,18 @@ describe("encloseSkinPose", (): void => {
     assert.equal(sphere.radius, 4);
   });
 
-  test("declines weighted rotations too far apart and remembers it until the joints change", (): void => {
-    const pose: ISkinPose = rigged(Math.PI * 0.9);
-    const sphere: THREE.Sphere = new THREE.Sphere(new THREE.Vector3(), 4);
-    assert.equal(encloseSkinPose(pose, sphere), false);
-    assert.equal(pose.enclosure, false);
-    assert.equal(encloseSkinPose(pose, sphere), false);
-    assert.equal(sphere.radius, 4);
+  test("holds every posed vertex of joints that no vertex blends, however far they turn", (): void => {
+    for (const turn of [Math.PI * 0.9, Math.PI, -Math.PI * 0.95]) {
+      const pose: ISkinPose = rigged(turn);
+      const sphere: THREE.Sphere = new THREE.Sphere();
+      assert.equal(encloseSkinPose(pose, sphere), true);
+      assert.equal(pose.posed.length, 0);
+      // The centre of the rest sphere goes one metre with the second joint, and nothing lengthens it.
+      assert.ok(Math.abs(sphere.radius - 2) < 1e-4);
+      evaluateSkinPose(pose);
+      for (let i: number = 0; i < pose.posed.length; i += 3)
+        assert.ok(sphere.containsPoint(new THREE.Vector3().fromArray(pose.posed, i)));
+    }
   });
 
   test("expands the joint-only sphere conservatively for relative stock morphs without CPU vertex skinning", (): void => {

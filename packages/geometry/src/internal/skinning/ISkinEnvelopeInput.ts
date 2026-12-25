@@ -8,6 +8,12 @@ export interface ISkinEnvelopeInput {
   readonly restSphere: ISkinRestSphere;
   readonly morphMargin?: number;
   readonly jointStride?: number;
-  readonly minimumAlignment?: number;
+
+  /** The joints that one vertex blends, two by two in a row. Absent, every two of the used joints. */
+  readonly pairs?: Int32Array;
+
+  /** The most joints that one vertex blends. Absent, all used joints. */
+  readonly widest?: number;
+
   readonly relativeError?: number;
 }

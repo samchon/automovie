@@ -56,6 +56,8 @@ describe("listSkinInfluences", (): void => {
     assert.deepEqual([...list.weights], [0.25, 0.5, 0.125, 0.125, 1]);
     assert.deepEqual([...list.used], [1, 2, 12, 300, 400]);
     assert.equal(list.widest, 4);
+    // Joint 1 moves its vertex alone.
+    assert.deepEqual([...list.pairs], [2, 12, 2, 300, 2, 400, 12, 300, 12, 400, 300, 400]);
   });
 
   test("reads Float16BufferAttribute indices and weights through Three's half-float accessors", (): void => {

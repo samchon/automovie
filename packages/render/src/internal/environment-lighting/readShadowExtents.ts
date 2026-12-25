@@ -32,6 +32,7 @@ export function readShadowExtents(root: THREE.Object3D): {
       }
     }
     if (bounds !== null && bounds.isEmpty()) return;
+    if (bounds?.radius === Infinity) bounds = null;
     const sphere: THREE.Sphere | null = bounds?.clone().applyMatrix4(object.matrixWorld) ?? null;
     if (object.castShadow)
       casters = sphere === null || casters === null ? null : [...casters, sphere];

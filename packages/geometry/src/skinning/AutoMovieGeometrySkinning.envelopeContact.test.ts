@@ -93,7 +93,6 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
     const workspace = AutoMovieGeometrySkinning.createSkinEnvelopeWorkspace(2);
     const inside = (envelope: { center: { x: number; y: number; z: number }; radius: number }, [x, y, z]: readonly number[]): boolean =>
       Math.hypot(x! - envelope.center.x, y! - envelope.center.y, z! - envelope.center.z) <= envelope.radius;
-    let bounded: number = 0;
     for (let pose: number = 0; pose < 1000; ++pose) {
       const joints: { q: Four; t: number[] }[] = [0, 1].map(() => {
         const raw: number[] = [0, 1, 2, 3].map((): number => 2 * draw() - 1);
@@ -110,8 +109,8 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
       });
       const input = { palette, usedJoints: new Int32Array([0, 1]), restSphere };
       const linear = AutoMovieGeometrySkinning.computePoseEnvelope({ ...input, paletteMethod: "linear" }, workspace)!;
-      const dual = AutoMovieGeometrySkinning.computePoseEnvelope({ ...input, paletteMethod: "dual-quaternion" }, workspace);
-      if (dual !== null) ++bounded;
+      const dual = AutoMovieGeometrySkinning.computePoseEnvelope({ ...input, paletteMethod: "dual-quaternion" }, workspace)!;
+      expect(dual.radius, `pose ${pose}`).toBeLessThan(Infinity);
       rest.forEach((point: number[], k: number): void => {
         const share: number[] = [1 - shares[k]!, shares[k]!];
         const placed: number[][] = joints.map(({ q, t }): number[] => {
@@ -119,7 +118,6 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
           return t.map((value: number, axis: number): number => value + turned[axis]!);
         });
         expect(inside(linear, [0, 1, 2].map((axis: number): number => share[0]! * placed[0]![axis]! + share[1]! * placed[1]![axis]!)), `matrices, pose ${pose}, vertex ${k}`).toBe(true);
-        if (dual === null) return;
         // Kavan and others: the weighted sum of the unit dual quaternions over its length.
         const [one, two] = joints as [{ q: Four; t: number[] }, { q: Four; t: number[] }];
         const real: Four = [0, 0, 0, 0];
@@ -139,30 +137,37 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
         expect(inside(dual, [0, 1, 2].map((axis: number): number => turned[axis]! + way[axis]!)), `dual quaternions, pose ${pose}, vertex ${k}`).toBe(true);
       });
     }
-    expect(bounded).toBeGreaterThan(0);
   });
 
-  it("returns null when dual-quaternion pairwise alignment falls below minimumAlignment", () => {
+  it("grows the spread by the least length of a blended rotation, without a bound where two can cancel", () => {
     const restSphere = AutoMovieGeometrySkinning.prepareRestSphere(
-      new Float32Array([0, 0, 0, 1, 0, 0]),
+      new Float32Array([-1, 0, 0, 1, 0, 0]),
       2,
     );
     const workspace = AutoMovieGeometrySkinning.createSkinEnvelopeWorkspace(2);
-    const palette = new Float64Array(48);
-    // Identity vs 180-degree rotation around Y (dot = 0 <= 0.25)
-    palette.set(makePaletteEntry(0, 0, 0, 0, 0, 0, 1), 0);
-    palette.set(makePaletteEntry(0, 0, 0, 0, 1, 0, 0), 24);
-
-    const env = AutoMovieGeometrySkinning.computePoseEnvelope(
-      {
+    const read = (qx: number, qy: number, qz: number, qw: number, props: { pairs?: Int32Array; widest?: number } = {}) => {
+      const palette = new Float64Array(48);
+      palette.set(makePaletteEntry(0, 0, 0, 0, 0, 0, 1), 0);
+      palette.set(makePaletteEntry(3, 0, 0, qx, qy, qz, qw), 24);
+      return AutoMovieGeometrySkinning.computePoseEnvelope({
         paletteMethod: "dual-quaternion",
         palette,
         usedJoints: new Int32Array([0, 1]),
         restSphere,
-      },
-      workspace,
-    );
-    expect(env).toBeNull();
+        relativeError: 0,
+        ...props,
+      }, workspace)!;
+    };
+    // Half a turn apart, the mean of two rotations is as long as the root of a half.
+    const half = read(0, 1, 0, 0);
+    expect(half.leastAlignment).toBe(0);
+    expect(half.radius).toBeCloseTo(1 + 3 * Math.SQRT2, 12);
+    // More joints at a vertex can shorten it further.
+    expect(read(0, 1, 0, 0, { widest: 4 }).radius).toBeCloseTo(1 + 3 * 2, 12);
+    // A whole turn apart, equal weights cancel.
+    expect(read(0, 0, 0, -1).radius).toBe(Infinity);
+    // Joints that no vertex blends do not count.
+    expect(read(0, 0, 0, -1, { pairs: new Int32Array(0), widest: 1 }).radius).toBeCloseTo(1 + 3, 12);
   });
 
   it("prepares pure-geometry skin contact binding for a mesh on one link", () => {
