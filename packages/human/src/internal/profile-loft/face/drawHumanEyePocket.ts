@@ -21,14 +21,20 @@ export function drawHumanEyePocket({ eye: [left, up, ahead], radius: globe, midd
   const radius: number = globe + FILM;
   const outside: number = Math.max(radius, middle[0] + half[0]);
   return {
-    detail: DETAIL, start: [left, up, ahead - radius], end: [left, up, ahead + radius],
+    detail: DETAIL, start: [left, up, ahead - radius], end: [left, up, ahead + Math.max(radius, shell(radius, 0, 0))],
     rows: LEVELS.map((level) => Array.from({ length: POINTS }, (_, i): AutoMovieVector3Tuple => {
       const turn: number = 2 * Math.PI * i / POINTS;
       const rise: number = level * Math.PI / 180;
       const x: number = (turn < Math.PI ? outside : radius) * Math.cos(rise) * Math.sin(turn);
       const y: number = radius * Math.cos(rise) * Math.cos(turn);
       const deep: number = radius * Math.sin(rise);
-      return [left + x, up + y, ahead + Math.min(deep, shell(radius, x, y))];
+      const front: number = shell(radius, x, y);
+      // On the anterior corneal cap (within 0.55 radii of the gaze axis, where
+      // the cornea can protrude ahead of the sclera sphere and medial caruncle
+      // offset is zero), clear the cornea; elsewhere stay behind the lids' shell.
+      const cap: number = rise > 0 && Math.hypot(x, y) <= 0.55 * radius ? front : deep;
+      const z: number = Math.min(Math.max(deep, cap), front);
+      return [left + x, up + y, ahead + z];
     })),
   };
 }

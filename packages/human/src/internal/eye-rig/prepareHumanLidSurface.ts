@@ -213,11 +213,35 @@ export function prepareHumanLidSurface(
     chords(samples, radius);
     outer?.project(samples, radius, carried);
     // Lids that are still apart press nothing, so the shift comes late.
-    if (close > 0)
-      for (const [v, shift] of meeting) {
+    // When gaze or carried cheek/squint shifts move the closed seam away from
+    // the rest-blink line, meet the margins at the posed closed seam instead
+    // of pulling back toward the un-squinted blink line.
+    if (close > 0 && outside.size > 0) {
+      let shifts: ReadonlyMap<number, AutoMovieVector3Tuple> = meeting;
+      if (Math.abs(common) > 1e-6 || carried.size > 0) {
+        const posedOutside: Map<number, IHumanLidPoint> = new Map();
+        const posedClosed: Map<number, AutoMovieVector3Tuple> = new Map();
+        for (const [v, point] of outside) {
+          const [rx, ry, rz] = point.rest;
+          const rSize: number = Math.hypot(rx, ry, rz);
+          const angle: number = rSize > 0 ? -common * turn(rz / rSize) : 0;
+          const [cos, sin]: [number, number] = [Math.cos(angle), Math.sin(angle)];
+          const carriedShift: AutoMovieVector3Tuple | undefined = carried.get(v)?.position;
+          const sx: number = cos * rx - sin * ry + (carriedShift?.[0] ?? 0);
+          const sy: number = sin * rx + cos * ry + (carriedShift?.[1] ?? 0);
+          const sz: number = rz + (carriedShift?.[2] ?? 0);
+          posedOutside.set(v, { ...point, rest: [sx, sy, sz] });
+          const sp = samples.get(v);
+          if (sp !== undefined) posedClosed.set(v, sp.point);
+        }
+        shifts = meetHumanLidMargins(mesh, indices, posedOutside, posedClosed, radius, blink);
+      }
+      for (const [v, shift] of shifts) {
+        if (!face.has(v)) continue;
         const p: AutoMovieVector3Tuple = samples.get(v)!.point;
         for (let k: number = 0; k < 3; ++k) p[k]! += close * close * shift[k]!;
       }
+    }
   }
   function extend(
     carried: ReadonlyMap<number, AutoMovieVector3Tuple>,

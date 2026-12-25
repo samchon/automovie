@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
+import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
 import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
@@ -61,14 +62,21 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
   const upward: number = Math.max(BREADTH.up * length, (creaseHeight + OVER * length) / LAP);
   const inside: number = face.intercanthalWidth / 2 - eye[0];
   const middle: readonly [number, number] = [inside + length / 2, length * CORNERS];
+  const globe = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
+  const { radial } = globe;
+  const derived = humanEyeGlobeDerive(globe);
   const shell: IHumanLidOpening["shell"] = (radius, left, up) => {
     const off: number = Math.hypot(left, up);
     const bend: number = TANGENT * radius;
     const deep: number = Math.sqrt(radius * radius - Math.min(off, bend) ** 2);
+    const sclera: number = deep - Math.max(0, off - bend) * bend / Math.sqrt(radius * radius - bend * bend);
+    const corneaRadius: number = globe.cornealRadius + (radius - radial);
+    const cornea: number = off < corneaRadius
+      ? derived.cornealCentre + Math.sqrt(corneaRadius * corneaRadius - off * off)
+      : -Infinity;
     const medial: number = CARUNCLE * length * U.smoothstepBetween(0, 1, (middle[0] - left - length / 4) / (length / 4));
-    return deep - Math.max(0, off - bend) * bend / Math.sqrt(radius * radius - bend * bend) + medial;
+    return Math.max(sclera, cornea) + medial;
   };
-  const { radial } = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
   const edge = (share: number, lid: "upper" | "lower", off: (course: number) => number, short: number, low: number): AutoMovieVector3Tuple => {
     const t: number = AutoMovieGeometryMath.pow(Math.min(1, Math.max(0, share)), SKEW);
     const course: number = AutoMovieGeometryMath.pow(Math.max(0, 4 * t * (1 - t)), FULLNESS);

@@ -13,9 +13,13 @@ export function rootHumanEar(
   rooted: number,
   side: "seen" | "head",
 ): number {
-  if (turn > FRONT) return U.smoothstepBetween(0, 1, rooted);
-  return U.smoothstepBetween(0, 1, side === "seen" ? 2 * rooted - 1 : 2 * rooted);
+  const shared: number = U.smoothstepBetween(0, 1, rooted);
+  const split: number = U.smoothstepBetween(0, 1, side === "seen" ? 2 * rooted - 1 : 2 * rooted);
+  const front: number = U.smoothstepBetween(FRONT + EASE, FRONT - EASE, turn);
+  return shared + front * (split - shared);
 }
 
 /** The front of the helix lies before this turn, and the lobule behind it. */
 const FRONT: number = 0.75;
+/** Turn span over which the front split ramp eases into the shared lobule ramp. */
+const EASE: number = 0.08;

@@ -33,7 +33,7 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     browRidge: { place: 2.192, direction: 73.3, height: 0.028, above: 0.066, below: 0.085, width: 12.6, paired: true },
     browTail: { place: 2.119, direction: 55.5, height: 0.077, above: 0.063, below: 0.061, width: 11.5, paired: true },
     eyeSocket: { place: 2.058, direction: 62.2, height: -0.13, above: 0.066, below: 0.119, width: 20.9, paired: true },
-    innerSocket: { place: 2.036, direction: 76.9, height: -0.135, above: 0.055, below: 0.061, width: 5.5, paired: true },
+    innerSocket: { place: 2.036, direction: 76.9, height: -0.075, above: 0.055, below: 0.09, width: 9.5, paired: true },
     lidFold: { place: 2.183, direction: 58.6, height: 0.025, above: 0.038, below: 0.059, width: 9.4, paired: true },
     noseBridge: { place: 2.002, direction: 90, height: 0.083, above: 0.103, below: 0.113, width: 6.9 },
     noseTip: { place: 1.885, direction: 90, height: 0.187, above: 0.076, below: 0.065, width: 7.9 },
