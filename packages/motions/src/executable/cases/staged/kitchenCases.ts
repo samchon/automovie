@@ -5,6 +5,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { after } from "../../../internal/statement/after";
+import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
@@ -38,7 +39,7 @@ import { inclined } from "./inclined";
  *
  * All metres, degrees and seconds are chosen.
  *
- * Dough gives way under hands and pin and keeps part of its new shape. A blade goes the way that it has through what it cuts.
+ * Dough goes from one stated shape to the next while hands and pin press it. A blade goes the way that it has through what it cuts.
  */
 export function kitchenCases(): readonly IStagedCase[] {
   return [
@@ -154,11 +155,11 @@ function grates(): IStagedCase {
 }
 
 /** A soft wheat dough on the bench: its middle, metres ahead, and its size. How it gives is chosen. */
-function dough(z: number, size: Pick<softBlock.IBlock, "width" | "height" | "depth" | "sites">): IAutoMovieStagingBody {
-  return softBlock({ ...size, id: "dough", at: workBench.place(0, z), density: 1100, stiffness: 10000, contraction: 0.45, damping: 0.9, yields: 0.05 });
+function dough(z: number, size: Pick<softBlock.IBlock, "form" | "sites">): IAutoMovieStagingBody {
+  return softBlock({ ...size, id: "dough", at: workBench.place(0, z), density: 1100, stiffness: 10000, contraction: 0.45 });
 }
 
-/** A point of the dough is no higher over the bench than what pressed it, give or take 5 mm of what bulges beside it. */
+/** A point of the dough is no higher over the bench than what pressed it, give or take 5 mm. */
 function pressed(site: string, when: IAutoMovieInstantReference, height: number): IAutoMovieStagingStatement {
   return seen.past(onPart("dough", site), workBench.spot(0, 0), AXES.up, when, { most: height + 0.005 });
 }
@@ -167,16 +168,24 @@ function pressed(site: string, when: IAutoMovieInstantReference, height: number)
 function kneads(): IStagedCase {
   const palm = (side: AutoMovieBodySide, y: number, z: number, spread: number): IAutoMovieFrameReference => outAt({ x: spread * outOf(side), y: TOP + y, z }, AXES.down, AXES.ahead);
   const [seconds, leans] = [1.3, { "chest.flexion": 25 }];
+  /** Shares of a round at which the palms are away and back. */
+  const [away, back] = [0.385, 0.69];
+  const whole: softBlock.IForm = { width: 0.2, height: 0.06, depth: 0.2 };
+  /** It slopes down from the hands' first place to the far half, and goes apart to the sides. */
+  const pushed: softBlock.IForm = { width: 0.23, height: (along) => (along < -0.25 ? 0.06 : along < 0 ? 0.052 : along === 0 ? 0.04 : 0.03), depth: 0.22 };
+  const moment = (round: number, share: number) => at("left kneads/begin", (round + share) * seconds);
   return companyCase("kitchen-knead", {
-    seconds: 0.3 + 0.6 + 2 * seconds + 0.9, tables: [workBench()], boxes: [dough(0.5, { width: 0.2, height: 0.06, depth: 0.2, sites: { "under left": [3, 3] } })],
+    seconds: 0.3 + 0.6 + 2 * seconds + 0.9, tables: [workBench()], boxes: [dough(0.5, { form: whole, sites: { "under left": [3, 3] } })],
     does: () => [
       ...SIDES.flatMap((side) => [
         propAct.shapes(`${side} curves`, BEGIN, side, FINGERS.cupped, 0.5, at(`${side} kneads/end`)), propAct.leads(`${side} comes`, BEGIN, onPart("a", `${side}Palm`), [[palm(side, 0.06, 0.42, 0.09), 0.6]], nearly(20)),
-        rounds({ id: `${side} kneads`, from: at(`${side} comes/arrival0`), end: onPart("a", `${side}Palm`), count: 2, seconds, hold: nearly(20), places: [[palm(side, 0.03, 0.55, 0.05), 0.385], [palm(side, 0.06, 0.41, 0.05), 0.69], [palm(side, 0.06, 0.42, 0.09), 1]] }),
+        rounds({ id: `${side} kneads`, from: at(`${side} comes/arrival0`), end: onPart("a", `${side}Palm`), count: 2, seconds, hold: nearly(20), places: [[palm(side, 0.03, 0.55, 0.05), away], [palm(side, 0.06, 0.41, 0.05), back], [palm(side, 0.06, 0.42, 0.09), 1]] }),
         propAct.home(at(`${side} kneads/end`), side, 0.6),
       ]),
-      playRows("leans", 0.9, pulsed(still(leans), [leans], { count: 2, seconds, rise: 0.5 })), seen.moved("sternum", "left comes/arrival0", "leans/key1", { least: limbs.leg(0.044) }, AXES.ahead),
-      pressed("under left", at("left kneads/begin", 0.385 * seconds), 0.03),
+      playRows("leans", 0.9, pulsed(still(leans), [leans], { count: 2, seconds, rise: 0.5 })),
+      ...[0, 1].flatMap((round) => [softBlock.forms(`goes away ${round}`, "dough", during(moment(round, 0), moment(round, away)), pushed), softBlock.forms(`comes back ${round}`, "dough", during(moment(round, away), moment(round, back)), whole)]),
+      seen.moved("sternum", "left comes/arrival0", "leans/key1", { least: limbs.leg(0.044) }, AXES.ahead),
+      pressed("under left", moment(0, away), 0.03),
     ],
   });
 }
@@ -190,11 +199,14 @@ function rollsDough(): IStagedCase {
   const leans = { "chest.flexion": 15 };
   const grip = (side: AutoMovieBodySide) => barGrip.join(side, { on: onPart("pin", `${side}Grip`), radius: 0.0125 });
   return companyCase("kitchen-roll-dough", {
-    seconds: 4, tables: [workBench()], boxes: [dough(0.52, { width: 0.2, height: thick, depth: 0.24, sites: { middle: [2, 2] } })],
+    seconds: 4, tables: [workBench()], boxes: [dough(0.52, { form: { width: 0.2, height: thick, depth: 0.24 }, sites: { middle: [2, 2] } })],
     things: () => [lying(create({ location: here(), id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), { at: workBench.place(0, 0.46, thick) })],
     does: () => [
       ...SIDES.flatMap((side) => [propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, 0.8, null), ...steadies(`${side} holds`, side, BEGIN, grip(side), 0.8, null)]),
       propAct.leads("rolls", at("left holds/contact"), pin, [[on(far), 0.6], [on(near), 0.5], [on(far), 0.6], [on(near), 0.5]]), playRows("leans", 1.1, pulsed(still(leans), [leans], { count: 2, seconds: 1.1, rise: 0.6 })),
+      // The first way thins what lies before the pin, and the way back the rest.
+      softBlock.forms("goes thin", "dough", during(at("left holds/contact"), at("rolls/arrival0")), { width: 0.24, height: (along) => (along === -0.5 ? thick : thin), depth: 0.3 }),
+      softBlock.forms("goes thin on", "dough", during(at("rolls/arrival0"), at("rolls/arrival1")), { width: 0.28, height: thin, depth: 0.34 }),
       seen.moved(pin, "left holds/contact", "rolls/arrival0", { least: 0.13 }, AXES.ahead),
       pressed("middle", at("rolls/arrival0"), thin),
     ],

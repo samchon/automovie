@@ -4,6 +4,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
+import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -22,6 +23,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
+import { goesWay } from "./goesWay";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -44,11 +46,12 @@ function lands(): IStagedCase {
   return companyCase("canopy-landing", {
     seconds: FALLS + GIVES + RISES + 0.5, persons: [], things: (person) => [falls(person)], boxes: [canopy(), ...LINES.map(line)],
     does: () => [
+      goesWay("a", held(onPart("a"), STAGE_START), [{ at: 0, place: ORIGIN }, { at: FALLS, place: { x: 0, y: -HIGH, z: 0 } }]),
       AutoMovieMotionPassage.course({
         id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "stood", to: null }],
         beats: [
-          beat("nears", FALLS - 0.4), beat("land", 0.4, { root: below(setCase.hipsAt({})), sets: "begin" }),
-          beat("absorbed", GIVES, { root: below(setCase.hipsAt(limbs.legs({ y: -0.42, z: -0.25 }))), named: [below(setCase.chestAt(limbs.legs({ z: 0.03 })))] }),
+          beat("nears", FALLS - 0.4), beat("land", 0.4),
+          beat("absorbed", GIVES, { sets: "land", root: below(setCase.hipsAt(limbs.legs({ y: -0.42, z: -0.25 }))), named: [below(setCase.chestAt(limbs.legs({ z: 0.03 })))] }),
           beat("stood", RISES, { root: below(setCase.hipsAt({})) }),
         ],
         contacts: SIDES.map((side) => ({ a: shifted(GROUND_TOP, { x: limbs.stance(0.5 * outOf(side)) }), b: onPart("a", `${side}Sole`), from: "land", to: null, sets: "nears" })),
@@ -92,7 +95,7 @@ interface ILine {
   readonly along: number;
 }
 
-/** Somebody who falls already, so far over the ground. */
+/** Somebody who falls already, so far over the ground. The sheet over them sets out as fast. */
 function falls(person: IStagedCase.PersonName): IPlacedModel {
   const { body, ...model } = placePerson({ id: "a", person, at: { x: 0, y: HIGH, z: 0 } });
   return { ...model, body: { ...body, ...(body.start === undefined ? {} : { start: { ...body.start, velocity: { linear: { x: 0, y: -SPEED, z: 0 } } } }) } };

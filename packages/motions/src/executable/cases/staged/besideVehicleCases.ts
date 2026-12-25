@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBicycle } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieRigidTransform, IAutoMovieStagingInfluence, IAutoMovieStagingInstant } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRigidTransform, IAutoMovieStagingInstant } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -12,7 +12,6 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -21,6 +20,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { bodySeen as seen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
@@ -83,26 +83,23 @@ function wheeled(): IStagedCase {
   });
 }
 
-/** One hand pulls the body along at a rail and lets go. The body goes on by itself until the same hand catches the next rail. */
+/** One hand pulls the body along at a rail and lets go. The body goes on evenly until the same hand catches the next rail and stops it. */
 function glided(): IStagedCase {
-  const [coast, apart]: readonly [number, number] = [2.4, 2.2];
+  const [apart, pulls]: readonly [number, number] = [2.2, 0.45];
+  /** Seconds at which the hand holds the rail, lets go, opens for the next one and has it, and at which the body stands. */
+  const [holds, off, opens, caught, stopped, seconds] = [0.8, 1.8, 3.8, 4.2, 4.65, 6] as const;
+  const pace: number = (apart - pulls) / (caught - off + (stopped - caught) / 2);
+  const moment = (second: number) => at(STAGE_START.id, second);
+  const along = (second: number, z: number, speed: number): goesWay.IMark => ({ at: second, place: { x: 0, y: 0, z }, speed });
   const rail = (id: string, z: number) => stick({ id, radius: GRIP, length: 1, mass: null, at: { x: 0.45, y: 1.75, z } });
-  const grip = (id: string, span: Pick<IContact, "from" | "to" | "sets">): IContact => barGrip.touch("left", { on: upright(onPart(id, "middle"), "left"), radius: GRIP }, span);
-  const hips = (z: number) => ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x: 0, y: 0, z }, facing: 0, spread: { distance: 0.08, angle: 20 } });
-  // Nothing has weight here, so what pulls down everywhere is taken from the body again.
-  const weightless: IAutoMovieStagingInfluence = {
-    type: "influence", id: "no weight", location: here(), when: during(STAGE_START, null), law: { type: "field", on: { bodies: ["a"] }, in: { type: "world" }, even: { x: 0, y: STAGE_GRAVITY, z: 0 } },
-  };
+  const grip = (id: string) => barGrip.join("left", { on: upright(onPart(id, "middle"), "left"), radius: GRIP });
   return companyCase("beside-spacecraft-glide", {
-    seconds: 1.8 + coast + 1.8, persons: [{ id: "a", at: { x: 0, y: 0.5, z: 0 }, moves: true }], boxes: [rail("first", 0.35), rail("second", 0.35 + apart)],
+    seconds, persons: [{ id: "a", at: { x: 0, y: 0.5, z: 0 }, moves: true }], boxes: [rail("first", 0.35), rail("second", 0.35 + apart)],
     does: () => [
-      weightless, propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.7, at("glides/off")), propAct.shapes("left closes again", at("glides/reached"), "left", FINGERS.gripped, 0.4, null),
-      AutoMovieMotionPassage.course({
-        id: "glides", location: here(), from: STAGE_START, balanced: [],
-        beats: [beat("held", 0.8, { root: hips(0) }), beat("off", 1, { root: hips(0.45) }), beat("reached", coast - 0.4), beat("caught", 0.4), beat("stopped", 1.2, { root: hips(apart) })],
-        contacts: [grip("first", { from: "held", to: "off", sets: "begin" }), grip("second", { from: "caught", to: null, sets: "off" })],
-      }),
-      seen.moved(onPart("a"), "glides/off", "glides/caught", { least: 1 }, AXES.ahead),
+      goesWay("a", held(onPart("a"), STAGE_START), [along(0, 0, 0), along(holds, 0, 0), along(off, pulls, pace), along(caught, pulls + pace * (caught - off), pace), along(stopped, apart, 0), along(seconds, apart, 0)]),
+      propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.7, moment(off)), propAct.shapes("left closes again", moment(opens), "left", FINGERS.gripped, caught - opens, null),
+      ...propAct.steadies("holds", "left", STAGE_START, grip("first"), holds, off - holds, null), ...propAct.steadies("catches", "left", moment(off), grip("second"), caught - off, null),
+      seen.moved(onPart("a"), "holds/end", "catches/contact", { least: 1 }, AXES.ahead),
     ],
   });
 }
@@ -163,7 +160,6 @@ interface IDriven {
 }
 
 const START: number = 0.3;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, START);
 /** Seconds in which the hand comes to the grip. */
 const CLOSES: number = 0.8;
 /** Radius of the grip of the bicycle and of the rails. */
