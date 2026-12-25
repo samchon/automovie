@@ -1,0 +1,191 @@
+# src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.IBend.angle
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The path's names and doc know a kind of object: `IBranch`, `ILeaves`, `sway`, `leaves` and the refusal kind `branch` (`src/physics/dynamics/AutoMoviePhysicsWind.ts:30`, `:136`, `:175`). Repair: name them for the mechanics, a tapered cantilever and a pivoting plate.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Habel, Kusternig and Wimmer 2009, section 4.2, cited at `src/physics/dynamics/AutoMoviePhysicsWind.ts:205-206`, gives the slope of a tapered cantilever.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
+
+A function of the bound bend and the ratio.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
+
+`src/internal/wind/prepareBranchSway.ts:87` clamps a ratio outside 0 to 1 to the end, and a `NaN` ratio gives `NaN`, both with no finding. Repair: refuse such a ratio.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
+
+The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+
+- satisfied: false
+
+# src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.IField.at
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+It reads a point and a second and returns the velocity of air. No kind of object is named.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+The Kaimal spectrum (TurbSim v2 eq. 23), Tessendorf and NREL eq. 4-2 are cited, but the 16 bands and the range from L/64 to 64 L (`src/internal/wind/drawGusts.ts:24-26`) have no origin. Repair: derive the band count and range from an error bound or cite them.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
+
+The gust waves are drawn once per prepared wind from its seed. Equal reads give equal velocities.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
+
+`src/internal/wind/readWind.ts:15` copies the mean velocity unchecked, so a `NaN` or infinite mean blows with no finding. Repair: check it and tell what is refused.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
+
+The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+
+- satisfied: false
+
+# src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.ILeaves.peak
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The path's names and doc know a kind of object: `IBranch`, `ILeaves`, `sway`, `leaves` and the refusal kind `branch` (`src/physics/dynamics/AutoMoviePhysicsWind.ts:30`, `:136`, `:175`). Repair: name them for the mechanics, a tapered cantilever and a pivoting plate.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+The bound is the tip turn of the cantilever of Habel, Kusternig and Wimmer 2009 under all gusts at once, as `src/physics/dynamics/AutoMoviePhysicsWind.ts:146-156` states.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
+
+A function of the prepared numbers and `top`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
+
+It is an upper bound and loosens nothing; refusals of the wind and beam are told by `leaves`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
+
+The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+
+- satisfied: false
+
+# src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.leaves
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The path's names and doc know a kind of object: `IBranch`, `ILeaves`, `sway`, `leaves` and the refusal kind `branch` (`src/physics/dynamics/AutoMoviePhysicsWind.ts:30`, `:136`, `:175`). Repair: name them for the mechanics, a tapered cantilever and a pivoting plate.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+It uses the gust bands without an origin (`drawGusts.ts:24-26`) and a drag coefficient of 1 (`src/internal/wind/measureBranchBeam.ts:49`) that cites nothing. Repair: cite or take both from the caller.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
+
+No module-level cache. The result belongs to the call.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
+
+A `NaN` mean passes (`readWind.ts:15`), and the drag of 1 is assumed with no finding (`measureBranchBeam.ts:49`). Repair: tell both.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
+
+The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+
+- satisfied: false
+
+# src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.prepare
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The export's errors are typed `RefusalKind = "gusts" | "branch"` (`src/physics/dynamics/AutoMoviePhysicsWind.ts:175`, `:191`), so a wind knows a branch. Repair: give the wind its own refusal kinds.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+The Kaimal spectrum (TurbSim v2 eq. 23), Tessendorf and NREL eq. 4-2 are cited, but the 16 bands and the range from L/64 to 64 L (`src/internal/wind/drawGusts.ts:24-26`) have no origin. Repair: derive the band count and range from an error bound or cite them.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
+
+No module-level cache. Equal winds give equal fields.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
+
+`src/internal/wind/readWind.ts:15` copies the mean velocity unchecked, so a `NaN` or infinite mean blows with no finding. Repair: check it and tell what is refused.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
+
+The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+
+- satisfied: false
+
+# src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.sway
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The path's names and doc know a kind of object: `IBranch`, `ILeaves`, `sway`, `leaves` and the refusal kind `branch` (`src/physics/dynamics/AutoMoviePhysicsWind.ts:30`, `:136`, `:175`). Repair: name them for the mechanics, a tapered cantilever and a pivoting plate.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Habel, Kusternig and Wimmer 2009 is cited (`AutoMoviePhysicsWind.ts:205-206`), but the drag coefficient of 1 (`measureBranchBeam.ts:49`) and the gust bands (`drawGusts.ts:24-26`) have no origin. Repair: cite them or take them from the caller.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
+
+No module-level cache. The sway belongs to the call.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
+
+A custom field is read as a quasi-static load (`src/internal/wind/prepareBranchSway.ts:103-117`), and a drag of 1 is assumed; neither has a finding, and a `NaN` mean passes. Repair: tell the assumptions and check the mean.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
+
+The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+
+- satisfied: false
