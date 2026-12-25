@@ -29,13 +29,27 @@ export function prepareIncrementalLdl(
   if (singTol < 0 || pivotRefineGain < 0 || pivotRefineDecrease < 0)
     throw new RangeError("Incremental LDL tolerances must be nonnegative.");
 
-  const L: Float64Array = new Float64Array(arsum(maxActive));
-  const D: Float64Array = new Float64Array(maxActive);
-  const rows: Float64Array = new Float64Array(maxActive * n);
-  const rhos: Float64Array = new Float64Array(maxActive);
-  const xldl: Float64Array = new Float64Array(maxActive);
-  const zldl: Float64Array = new Float64Array(Math.max(maxActive, n));
-  const savedL: Float64Array = new Float64Array(maxActive);
+  const lLen: number = (maxActive * (maxActive + 1)) / 2;
+  const rowsLen: number = maxActive * n;
+  const zLen: number = Math.max(maxActive, n);
+  const totalLen: number = lLen + rowsLen + 4 * maxActive + zLen;
+  if (
+    !Number.isSafeInteger(lLen) ||
+    !Number.isSafeInteger(rowsLen) ||
+    !Number.isSafeInteger(totalLen)
+  )
+    throw new RangeError("Incremental LDL workspace size overflows safe integer bounds.");
+
+  // One contiguous typed backing store partitioned into seven nonoverlapping views.
+  const slab: Float64Array = new Float64Array(totalLen);
+  let offset: number = 0;
+  const L: Float64Array = slab.subarray(offset, (offset += lLen));
+  const D: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const rows: Float64Array = slab.subarray(offset, (offset += rowsLen));
+  const rhos: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const xldl: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const zldl: Float64Array = slab.subarray(offset, (offset += zLen));
+  const savedL: Float64Array = slab.subarray(offset, (offset += maxActive));
 
   let activeCount: number = 0;
   let singularIndex: number = -1;

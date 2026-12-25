@@ -573,6 +573,7 @@ export function prepareKktFactor(
           permutedB: Float64Array;
           solutionB: Float64Array;
           errorB: Float64Array;
+          trialB: Float64Array;
         }
       | undefined;
 
@@ -580,13 +581,15 @@ export function prepareKktFactor(
       permutedB: Float64Array;
       solutionB: Float64Array;
       errorB: Float64Array;
+      trialB: Float64Array;
     } {
       if (pairWorkspace === undefined) {
-        const slab: Float64Array = new Float64Array(3 * size);
+        const slab: Float64Array = new Float64Array(4 * size);
         pairWorkspace = {
           permutedB: slab.subarray(0, size),
           solutionB: slab.subarray(size, 2 * size),
           errorB: slab.subarray(2 * size, 3 * size),
+          trialB: slab.subarray(3 * size, 4 * size),
         };
       }
       return pairWorkspace;
@@ -604,14 +607,16 @@ export function prepareKktFactor(
       sumsHigh: Float64Array,
       sumsLow: Float64Array,
       pair: Float64Array,
-      panel?: Float64Array,
+      panel: Float64Array | undefined = undefined,
+      startPass: number = 0,
+      skipFast: boolean = false,
     ): Float64Array | undefined {
       let solution: Float64Array = initialSolution;
       let trial: Float64Array = trialBuf;
       let norm: number = initialNorm;
       if (norm === Infinity || norm === -Infinity) return undefined;
       const tolerance: number = 1e-12 + 1e-13 * normb;
-      for (let pass: number = 0; pass < 10 && norm > tolerance; pass++) {
+      for (let pass: number = startPass; !skipFast && pass < 10 && norm > tolerance; pass++) {
         substituteSupernodal(
           superStarts,
           superCount,
@@ -774,7 +779,7 @@ export function prepareKktFactor(
       if (rhsA.length !== size || rhsB.length !== size) return undefined;
       const { permuted, error, sumsHigh, sumsLow, pair, first, second } =
         ensureSolveWorkspace();
-      const { permutedB, solutionB, errorB } = ensurePairWorkspace();
+      const { permutedB, solutionB, errorB, trialB } = ensurePairWorkspace();
       let normA: number = 0;
       let normB: number = 0;
       for (let at: number = 0; at < size; at++) {
@@ -828,8 +833,8 @@ export function prepareKktFactor(
         errorB,
         pair,
       );
-      const resNormA: number = pair[0]!;
-      const resNormB: number = pair[1]!;
+      let resNormA: number = pair[0]!;
+      let resNormB: number = pair[1]!;
       if (
         resNormA === Infinity ||
         resNormA === -Infinity ||
@@ -839,38 +844,128 @@ export function prepareKktFactor(
         return undefined;
       const tolA: number = 1e-12 + 1e-13 * normA;
       const tolB: number = 1e-12 + 1e-13 * normB;
-      let finalA: Float64Array | undefined = first;
-      if (resNormA > tolA) {
+
+      // Pair fast iterative-refinement sweeps while both RHS actively refine;
+      // switch to scalar `refinePermuted` as soon as either finishes or diverges.
+      let solA: Float64Array = first;
+      let triA: Float64Array = second;
+      let solB: Float64Array = solutionB;
+      let triB: Float64Array = trialB;
+      let fastDoneA: boolean = !(resNormA > tolA);
+      let fastDoneB: boolean = !(resNormB > tolB);
+      let pairedPasses: number = 0;
+      while (pairedPasses < 10 && !fastDoneA && !fastDoneB) {
+        triA.set(error);
+        triB.set(errorB);
+        substituteForwardPair(
+          superStarts,
+          superCount,
+          lp,
+          li,
+          factor.lx,
+          triA,
+          triB,
+          sumsHigh,
+          sumsLow,
+        );
+        substituteBackwardPair(
+          superStarts,
+          superCount,
+          lp,
+          li,
+          factor.lx,
+          factor.pivots,
+          triA,
+          triB,
+          sumsHigh,
+          sumsLow,
+        );
+        for (let at: number = 0; at < size; at++) {
+          triA[at] = solA[at]! + triA[at]!;
+          triB[at] = solB[at]! + triB[at]!;
+        }
+        residualFastPairTop(
+          size,
+          strictUpper,
+          ap,
+          diagonal,
+          ai,
+          factor.av,
+          permuted,
+          permutedB,
+          triA,
+          triB,
+          error,
+          errorB,
+          pair,
+        );
+        const nextNormA: number = pair[0]!;
+        const nextNormB: number = pair[1]!;
+        if (
+          nextNormA === Infinity ||
+          nextNormA === -Infinity ||
+          nextNormB === Infinity ||
+          nextNormB === -Infinity
+        )
+          return undefined;
+        if (nextNormA < resNormA) {
+          const prev: Float64Array = solA;
+          solA = triA;
+          triA = prev;
+        }
+        const ratioA: number = resNormA / nextNormA;
+        resNormA = nextNormA;
+        if (ratioA < 5 || !(resNormA > tolA)) fastDoneA = true;
+
+        if (nextNormB < resNormB) {
+          const prev: Float64Array = solB;
+          solB = triB;
+          triB = prev;
+        }
+        const ratioB: number = resNormB / nextNormB;
+        resNormB = nextNormB;
+        if (ratioB < 5 || !(resNormB > tolB)) fastDoneB = true;
+
+        ++pairedPasses;
+      }
+
+      let finalA: Float64Array | undefined = solA;
+      if (!fastDoneA || resNormA > 1e-8 * (1 + normA)) {
         finalA = refinePermuted(
           factor,
           permuted,
           normA,
-          first,
+          solA,
           resNormA,
           error,
-          second,
+          triA,
           sumsHigh,
           sumsLow,
           pair,
+          undefined,
+          pairedPasses,
+          fastDoneA,
         );
         if (finalA === undefined) return undefined;
       }
-      // Unpermute A before refining B so `second` is free as B's trial buffer.
       for (let at: number = 0; at < size; at++)
         destA[order[at]!] = finalA[at]!;
-      let finalB: Float64Array | undefined = solutionB;
-      if (resNormB > tolB) {
+      let finalB: Float64Array | undefined = solB;
+      if (!fastDoneB || resNormB > 1e-8 * (1 + normB)) {
         finalB = refinePermuted(
           factor,
           permutedB,
           normB,
-          solutionB,
+          solB,
           resNormB,
           errorB,
-          second,
+          triB,
           sumsHigh,
           sumsLow,
           pair,
+          undefined,
+          pairedPasses,
+          fastDoneB,
         );
         if (finalB === undefined) return undefined;
       }

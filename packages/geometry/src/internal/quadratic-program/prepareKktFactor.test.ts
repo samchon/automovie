@@ -738,6 +738,17 @@ describe("quadratic factor", () => {
       assert.ok(Object.is(dirtyClean[0][i], expectedDirty[i]), `dirtyClean[0][${i}]`);
       assert.ok(Object.is(dirtyClean[1][i], expectedClean[i]), `dirtyClean[1][${i}]`);
     }
+
+    // Order (dirty, dirty2): BOTH RHS trigger refinement simultaneously -> paired refinement
+    // matches individual solves bit-for-bit.
+    const dirtyRhs2: Float64Array = Float64Array.of(0, -3.5, 4.25, -2e-6, 0);
+    const expectedDirty2: Float64Array = refIter.solve(dirtyRhs2)!.slice();
+    const bothDirty = refIter.solvePair(dirtyRhs, dirtyRhs2);
+    assert.ok(bothDirty !== undefined);
+    for (let i: number = 0; i < 5; ++i) {
+      assert.ok(Object.is(bothDirty[0][i], expectedDirty[i]), `bothDirty[0][${i}]`);
+      assert.ok(Object.is(bothDirty[1][i], expectedDirty2[i]), `bothDirty[1][${i}]`);
+    }
     refIter.release();
   });
 });

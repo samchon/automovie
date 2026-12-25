@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { quadraticRoots } from "./quadraticRoots";
 
 function sorted(a: number, b: number, c: number): number[] {
@@ -69,5 +70,25 @@ describe("quadraticRoots", (): void => {
     const split: number[] = sorted(1, -2, 1 - u);
     assert.equal(split.length, 2);
     assert.ok(split[0]! < 1 && split[1]! > 1);
+  });
+
+  test("extracts IEEE exponent bits accurately across subnormals, equal-magnitude leading terms, and wide ratios", (): void => {
+    // Subnormal coefficients (biased exponent === 0 -> -1074) and tiny normal scales.
+    for (const scale of [
+      Number.MIN_VALUE * 64,
+      powBinary64(2, -1022),
+      powBinary64(2, -1050),
+      powBinary64(2, 900),
+    ]) {
+      assert.deepEqual(sorted(1 * scale, -3 * scale, 2 * scale), [1, 2]);
+      // Leading coefficient has largest magnitude (`absA === maxMag` reuses first exponent).
+      assert.deepEqual(sorted(4 * scale, -3 * scale, -1 * scale), [-0.25, 1]);
+    }
+    // Wide coefficient ratio where `a` is far smaller than `b` (`shift = aExp + 900`).
+    const tinyA: number = powBinary64(2, -950);
+    const roots: number[] = sorted(tinyA, -1, 0);
+    assert.equal(roots.length, 2);
+    assert.equal(roots[0], 0);
+    assert.equal(roots[1], powBinary64(2, 950));
   });
 });

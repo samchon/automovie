@@ -1,9 +1,20 @@
-import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 import { shewchukTwoProduct } from "../binary64/shewchuk/shewchukTwoProduct";
 
 const DISCRIMINANT_UNDERFLOW_GUARD: number = powerOfTwo(-960);
+
+/**
+ * Extract the exact binary64 dyadic exponent (`-1074` for zero/subnormals,
+ * `biased - 1075` for normals) from the high 11 IEEE-754 exponent bits using a
+ * call-local `DataView` with explicit big-endian byte order.
+ */
+function binary64Exponent(view: DataView, nonNegativeFinite: number): number {
+  if (nonNegativeFinite === 0) return -1074;
+  view.setFloat64(0, nonNegativeFinite, false);
+  const biased: number = (view.getUint32(0, false) >>> 20) & 0x7ff;
+  return biased === 0 ? -1074 : biased - 1075;
+}
 
 /**
  * The real roots of `a t^2 + b t + c`, by the cancellation-free formula with
@@ -30,10 +41,13 @@ export function quadraticRoots(a: number, b: number, c: number): number[] {
 
   // Exact power-of-two scaling keeps the largest coefficient in [1, 2) without
   // altering any mantissa bits or allowing `a` to underflow to zero.
-  const maxMag: number = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
-  const maxExp: number = decomposeFiniteBinary64(maxMag).exponent;
-  const aExp: number = decomposeFiniteBinary64(Math.abs(a)).exponent;
-  const shift: number = Math.min(maxExp, aExp + 900);
+  const absA: number = Math.abs(a);
+  const maxMag: number = Math.max(absA, Math.abs(b), Math.abs(c));
+  const exponentView: DataView = new DataView(new ArrayBuffer(8));
+  const maxExp: number = binary64Exponent(exponentView, maxMag);
+  const aExp: number =
+    absA === maxMag ? maxExp : binary64Exponent(exponentView, absA);
+  const shift: number = Math.max(-1023, Math.min(maxExp, aExp + 900));
   const scale: number = powerOfTwo(-shift);
   const sa: number = a * scale;
   const sb: number = b * scale;
