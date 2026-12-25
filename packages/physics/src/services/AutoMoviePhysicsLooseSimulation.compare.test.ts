@@ -59,4 +59,29 @@ describe("The instants of two movements", (): void => {
     assert.deepEqual(compare({ before: bounces, after: later(bounces, 0.5e-9) }), []);
     assert.equal(compare({ before: bounces, after: later(bounces, 2e-9) }).length, bounces.length);
   });
+
+  test("applies the film-second threshold across unrelated parts and time magnitudes", (): void => {
+    for (const scale of [1e-4, 1, 1e3]) {
+      const before: readonly IInstant[] = [
+        ...at("cord-a", 0.25 * scale, 1.5 * scale),
+        ...at("sheet-b", 0.75 * scale),
+        ...at("rigid-c", 2.0 * scale),
+      ];
+      const within: readonly IInstant[] = [
+        ...at("rigid-c", 2.0 * scale + 0.4e-9),
+        ...at("cord-a", 1.5 * scale - 0.4e-9, 0.25 * scale + 0.4e-9),
+        ...at("sheet-b", 0.75 * scale),
+      ];
+      assert.deepEqual(compare({ before, after: within }), []);
+      const shifted: readonly IInstant[] = [
+        ...at("cord-a", 0.25 * scale, 1.5 * scale + 2e-9),
+        ...at("sheet-b", 0.75 * scale),
+        ...at("rigid-c", 2.0 * scale),
+      ];
+      const diff = compare({ before, after: shifted });
+      assert.equal(diff.length, 1);
+      assert.equal(diff[0]?.name, "cord-a");
+      assert.equal(diff[0]?.order, 1);
+    }
+  });
 });

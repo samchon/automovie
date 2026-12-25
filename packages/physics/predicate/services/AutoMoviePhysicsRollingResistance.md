@@ -26,6 +26,6 @@ A pure product of two arguments. There is no module state and no order of parts.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsRollingResistance.test.ts` has two cases. They do not cover unrelated shapes, a rescaling of the length unit with its expected ratio across both inputs, or a verified finding for refused input. Repair: add those cases through the public export. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsRollingResistance.test.ts` now covers unrelated coefficients and radii across orders of magnitude and length-unit rescaling, but refused inputs still have no finding to verify and CI has not run on the current head. Repair: add findings and run CI.
 
 - satisfied: false

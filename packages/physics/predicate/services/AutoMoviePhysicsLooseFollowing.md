@@ -26,7 +26,7 @@ It computes no quantity and uses no tolerance; it says why it chose.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-Its cases are inside `src/internal/loose-simulation/followLoose.test.ts:97-101`, through the public export, but they cover only some statement kinds and no empty list beside `sheet`. Repair: table every type against every statement kind. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/internal/loose-simulation/followLoose.test.ts` now tables every loose type (`cord`, `sheet`, `volume`, `joints`) against every statement kind and empty lists through the public export, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -58,6 +58,6 @@ No module-level cache. Buffers are made per call.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`followLoose.test.ts` and `followLoose.cubic.test.ts` rescale neither length nor time, and the current code of this service module was not run. Repair: add rescaled cases and run CI. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`), but `0446251886` and `38f28babba` changed `src/internal/clearance/readSurfaceDistance.ts`, which this service module reaches, after that run. No CI or local run is known for the code as it now stands.
+`src/internal/loose-simulation/followLoose.test.ts` now includes simultaneous length and time dimensional rescaling, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

@@ -300,6 +300,28 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
         1e-11,
       ),
     );
+    // frame, ground, particle, and lagrangian.sampleInto follow the same dimensional scaling.
+    const f0 = baseSea.frame(0.9)(1.2, -0.7);
+    const f1 = scaledSea.frame(0.9 * sT)(1.2 * sL, -0.7 * sL);
+    assert.ok(Math.abs(f1.height / f0.height - sL) < 1e-12);
+    assert.ok(vclose(f1.normal, f0.normal, 1e-12));
+
+    const g0 = baseSea.ground(0.9).height(1.2, -0.7);
+    const g1 = scaledSea.ground(0.9 * sT).height(1.2 * sL, -0.7 * sL);
+    assert.ok(g0 !== null && g1 !== null && Math.abs(g1 / g0 - sL) < 1e-12);
+
+    const p0 = baseSea.particle(1.2, -0.7, 0.9);
+    const p1 = scaledSea.particle(1.2 * sL, -0.7 * sL, 0.9 * sT);
+    assert.ok(vclose(p1, { x: p0.x * sL, y: p0.y * sL, z: p0.z * sL }, 1e-11));
+
+    const out0 = { positions: new Float64Array(3), normals: new Float64Array(3) };
+    const out1 = { positions: new Float64Array(3), normals: new Float64Array(3) };
+    baseSea.lagrangian(0.9).sampleInto(1.2, -0.7, out0.positions, 0, out0.normals, 0);
+    scaledSea.lagrangian(0.9 * sT).sampleInto(1.2 * sL, -0.7 * sL, out1.positions, 0, out1.normals, 0);
+    for (let i: number = 0; i < 3; ++i) {
+      assert.ok(Math.abs(out1.positions[i]! - out0.positions[i]! * sL) < 1e-11);
+      assert.ok(Math.abs(out1.normals[i]! - out0.normals[i]!) < 1e-12);
+    }
   });
 
   test("replays a seeded wind sea and varies with seed and time", (): void => {

@@ -26,7 +26,7 @@ No module-level cache. All workspaces are made per call or per reader.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` has 19 cases, all with one gravity unit and tolerance; none rescales lengths, masses and time together. Repair: add a dimensional rescaling. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` now rescales length, mass, and time together across `prepare` (fluid, force, impulse), but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -58,7 +58,7 @@ The callback is the caller's. The package keeps no record of it between requests
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-No case in the service tests rescales units or varies rigs for this callback. Repair: test it through `prepare`. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` now exercises `IFrameMade.undecided` through `prepare` across length, mass, and time rescalings, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -90,7 +90,7 @@ The package reads it per call (`src/internal/influence/prepareFrameReader.ts:21`
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-No test gives a broken frame or rescales the units of a told frame. Repair: add both. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` now rescales units for `IFrameTold.read`, while non-finite/non-orthonormal frame refusal remains open under C4 and CI has not run on the current head. Repair: add frame validation and run CI.
 
 - satisfied: false
 
@@ -122,6 +122,6 @@ It applies the declared impulse without a clamp or a tolerance of its own. Assum
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-No case rescales lengths, masses and time for a push. Repair: add one. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` now rescales length, mass, and time for `IPush.read`, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

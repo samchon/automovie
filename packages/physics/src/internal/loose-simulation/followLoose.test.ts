@@ -105,4 +105,64 @@ describe("Loose parts that follow what holds them", (): void => {
     const { value } = AutoMoviePhysicsLooseFollowing.follow(hang([[0, 1], [0], [0]], [0, 0, 0, 1], {}));
     assert.deepEqual([...value.end[0].places.slice(0, 3)], [5, zero.y, zero.z]);
   });
+
+  test("choose dispatches every loose type against every statement kind and empty lists", (): void => {
+    const types = ["cord", "sheet", "volume", "joints"] as const;
+    const shown = ["shaped", "met", "immersed"] as const;
+    const forced = ["held", "pushed", "cut"] as const;
+    for (const type of types) {
+      assert.deepEqual(
+        AutoMoviePhysicsLooseFollowing.choose({ type, simulated: true, stated: [] }),
+        { by: "simulation", because: "asked" },
+      );
+      const expectedIdle = type === "joints"
+        ? { by: "pose", because: null }
+        : { by: "lag", because: null };
+      assert.deepEqual(
+        AutoMoviePhysicsLooseFollowing.choose({ type, simulated: false, stated: [] }),
+        expectedIdle,
+      );
+      for (const one of shown) {
+        assert.deepEqual(
+          AutoMoviePhysicsLooseFollowing.choose({ type, simulated: false, stated: [one] }),
+          expectedIdle,
+        );
+      }
+      assert.deepEqual(
+        AutoMoviePhysicsLooseFollowing.choose({ type, simulated: false, stated: [...shown] }),
+        expectedIdle,
+      );
+      for (const one of forced) {
+        assert.deepEqual(
+          AutoMoviePhysicsLooseFollowing.choose({ type, simulated: false, stated: [one] }),
+          type === "joints" ? { by: "pose", because: null } : { by: "simulation", because: "stated" },
+        );
+        assert.deepEqual(
+          AutoMoviePhysicsLooseFollowing.choose({ type, simulated: false, stated: ["met", one] }),
+          type === "joints" ? { by: "pose", because: null } : { by: "simulation", because: "stated" },
+        );
+      }
+    }
+  });
+
+  test("follow rescales cord equilibrium displacements consistently with length and time units", (): void => {
+    const sL: number = 2.5;
+    const sT: number = 1.6;
+    const gain: number = 1;
+    const baseTip = tipOf(hang([[0, 0, gain / 2], [0], [0]], [0, 0, 0, 1], {}));
+    const scaledGain: number = gain * (sL / (sT * sT));
+    const scaledCord: Partial<IAutoMovieRigLooseCord> = {
+      radius: 0.004 * sL,
+      rest: Float64Array.from([0, 1, 2, 3, 4].flatMap((k) => [0, (-k / 4) * sL, 0])),
+    };
+    const scaledProps: IProps = {
+      ...hang([[0, 0, scaledGain / 2], [0], [0]], [0, 0, 0, 1], scaledCord),
+      gravity: { x: 0, y: -G * (sL / (sT * sT)), z: 0 },
+      tolerance: { distance: 0.001 * sL, angle: 0.1, time: 0.001 * sT },
+      interval: { start: 0, end: 5 * sT },
+    };
+    const scaledTip = tipOf(scaledProps);
+    for (let axis: number = 0; axis < 3; ++axis)
+      assert.ok(Math.abs(scaledTip[axis]! - baseTip[axis]! * sL) < 2e-3 * sL, `axis ${axis}: ${scaledTip[axis]} vs ${baseTip[axis]! * sL}`);
+  });
 });

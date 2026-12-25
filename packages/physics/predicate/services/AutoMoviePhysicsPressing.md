@@ -20,12 +20,12 @@ No module state. Each material is read by itself, so their order only swaps the 
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`pressMaterials.ts:17` turns a negative or `NaN` force into 0, and `:22-23` gives a `null` material depth 0, so it is rigid. Neither is told. Repair: tell a `range` finding for a force that is not finite or is negative, and a `missing` finding for an absent material.
+`pressMaterials.ts` now reports a `range` finding for a negative or non-finite force, while a `null` material still gives depth 0 with no finding (as callers depend on rigid undeclared sides producing no warning). Repair: decide whether absent materials should warn and update callers.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsPressing.test.ts` has four cases and no rescaling of force, area and row units. Repair: add a dimensional rescaling case. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsPressing.test.ts` now covers force/length/area/row dimensional rescaling and negative/non-finite force refusal, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

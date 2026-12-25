@@ -26,6 +26,6 @@ An assumed time is told as a finding (`timeFlight.ts:52-57`), and unmet statemen
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsFlightTiming.test.ts` has nine cases and no rescaling of length and time together. Repair: add one. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsFlightTiming.test.ts` now rescales length and time together, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

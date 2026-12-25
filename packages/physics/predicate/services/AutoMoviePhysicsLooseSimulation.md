@@ -26,7 +26,7 @@ A `NaN` second counts as a difference (`src/services/AutoMoviePhysicsLooseSimula
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`SAME` is a fixed number of seconds, and the test has no case at another time unit or over instants from unrelated parts beyond names. Repair: state the unit's scope and add the case. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`SAME.ts` states the film-second scope, and `src/services/AutoMoviePhysicsLooseSimulation.compare.test.ts` now tests unrelated parts across time magnitudes (`1e-4` to `1e3` s), but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 

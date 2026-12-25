@@ -26,7 +26,7 @@ No module-level cache or mutable state. The same request gives the same result.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsImpact.test.ts:385-396` rescales size and mass and other cases vary bodies and axes, but no case reaches the `undecided` outcome of the round budget. Repair: add one and verify its finding. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsImpact.test.ts` now covers size/mass rescaling, unrelated bodies/axes, and opposing non-answering walls reaching the `undecided` round-budget finding, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -58,7 +58,7 @@ No module state. A pair is read the same in either order, and a conflict is told
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/internal/impact/readResponse.test.ts` and the service cases do not rescale the material units. Repair: add a dimensional rescaling through `respond`. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsImpact.test.ts` now rescales compliance and compression units through `respond`, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -90,6 +90,6 @@ A pure function of the link's mass and solids.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-No test calls this export. Repair: add one over unrelated solids and units. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsImpact.test.ts` now tests `AutoMoviePhysicsImpact.weigh` directly on stated masses and length-rescaled box solids, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

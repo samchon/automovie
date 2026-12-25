@@ -26,7 +26,7 @@ A function of the bound bend and the ratio.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -58,7 +58,7 @@ The gust waves are drawn once per prepared wind from its seed. Equal reads give 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -90,7 +90,7 @@ It is an upper bound and loosens nothing; refusals of the wind and beam are told
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -122,7 +122,7 @@ No module-level cache. The result belongs to the call.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -154,7 +154,7 @@ No module-level cache. Equal winds give equal fields.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -186,6 +186,6 @@ No module-level cache. The sway belongs to the call.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The wind cases (`src/internal/wind/prepareBranchSway.test.ts`, `prepareLeafSway.test.ts`, `prepareWindField.test.ts`) do not rescale length, time and mass together. Repair: add dimensional rescaling through the public exports. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

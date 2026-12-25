@@ -185,4 +185,35 @@ describe("The time of a flight", (): void => {
     assert.deepEqual([open.kinds, open.prefers], [["missing"], 1]);
     assert.deepEqual(time(2, [{ type: "place", statement: 2, second: 1, at: at(4, 0) }]), { least: 1, most: 1, prefers: 1 });
   });
+
+  test("rescales flight timing ranges consistently with length and time units", (): void => {
+    const sL: number = 3.0;
+    const sT: number = 1.5;
+    const gScaled: number = 9.81 * (sL / (sT * sT));
+    const base = time(2, [{ type: "speed", statement: 1, least: 0, most: 10 }, place(4, 1)]);
+    const scaled = time(
+      2,
+      [
+        { type: "speed", statement: 1, least: 0, most: 10 * (sL / sT) },
+        {
+          type: "place",
+          statement: 2,
+          second: null,
+          at: {
+            kind: "place",
+            width: 3,
+            times: Float64Array.of(0, 10 * sT),
+            coefficients: Float64Array.of(4 * sL, 0, 0, 0, 1 * sL, 0, 0, 0, 0, 0, 0, 0),
+          },
+        },
+      ],
+      {
+        gravity: { x: 0, y: -gScaled, z: 0 },
+        tolerance: { distance: tolerance.distance * sL, angle: tolerance.angle, time: tolerance.time * sT },
+      },
+    );
+    near(scaled.least, base.least * sT, 1e-6 * sT);
+    near(scaled.most, base.most * sT, 1e-6 * sT);
+    near(scaled.prefers, base.prefers * sT, 1e-6 * sT);
+  });
 });

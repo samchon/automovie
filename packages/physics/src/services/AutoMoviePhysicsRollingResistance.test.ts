@@ -18,6 +18,18 @@ describe("Rolling-resistance contact lever arm", (): void => {
       radius: 0.35 * sL,
     });
     assert.ok(nclose(scaled / base, sL, 1e-12));
+
+    // Across unrelated coefficients and radii spanning orders of magnitude.
+    for (const [coefficient, radius] of [
+      [0.001, 0.005],
+      [0.08, 0.22],
+      [0.25, 2.5],
+    ] as const) {
+      const a: number = AutoMoviePhysicsRollingResistance.leverArm({ coefficient, radius });
+      const b: number = AutoMoviePhysicsRollingResistance.leverArm({ coefficient, radius: radius * sL });
+      assert.ok(nclose(a, coefficient * radius, 1e-12));
+      assert.ok(nclose(b / a, sL, 1e-12));
+    }
   });
 
   test("returns 0 on non-positive or non-finite coefficient or radius", (): void => {

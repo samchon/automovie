@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The doc (`measureLinksDragArea.ts:27-35`) states `½ ρ v² = 1` and that the fluid law of simulations is used, but names no work. Repair: cite the drag law.
+`src/internal/fluid-drag/measureLinksDragArea.ts:27-35` cites the standard quadratic drag law `F_D = ½ ρ v² C_D A` (Munson, Okiishi, Huebsch and Rothmayer, *Fundamentals of Fluid Mechanics*, 7th ed., ch. 9, eq. 9.21), evaluating links at `½ ρ v² = 1 Pa` so the drag force equals `C_D · A`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -26,7 +26,7 @@ No module-level cache. Links are summed, so their order changes the sum only by 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsFluidDrag.test.ts:124-147` rescales area with length, but the zero direction and the missing frame above are not tested. Repair: add them with findings. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsFluidDrag.test.ts` now rescales area with length and tests zero/non-finite direction and missing link frames, but there are still no findings to verify and CI has not yet run on the current head. Repair: return findings and run CI.
 
 - satisfied: false
 

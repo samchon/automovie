@@ -189,4 +189,46 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
       );
     }
   });
+
+  test("measureArea returns 0 for zero or non-finite directions and skips links without frames", (): void => {
+    for (const out of [
+      { x: 0, y: 0, z: 0 },
+      { x: Number.NaN, y: 1, z: 0 },
+      { x: Number.POSITIVE_INFINITY, y: 0, z: 0 },
+    ]) {
+      assert.equal(
+        AutoMoviePhysicsFluidDrag.measureArea({
+          links: [link("board", plate)],
+          frames,
+          out,
+          flow: { drag: 1 },
+        }),
+        0,
+      );
+    }
+    // A link absent from the frame map contributes 0 while a framed link beside it is measured.
+    const onlyBoard: number = AutoMoviePhysicsFluidDrag.measureArea({
+      links: [link("board", plate)],
+      frames,
+      out: { x: 0, y: 1, z: 0 },
+      flow: { drag: 1 },
+    });
+    const withUnframed: number = AutoMoviePhysicsFluidDrag.measureArea({
+      links: [link("board", plate), link("unframed", knob)],
+      frames,
+      out: { x: 0, y: 1, z: 0 },
+      flow: { drag: 1 },
+    });
+    assert.ok(onlyBoard > 0);
+    assert.equal(withUnframed, onlyBoard);
+    assert.equal(
+      AutoMoviePhysicsFluidDrag.measureArea({
+        links: [link("unframed", plate)],
+        frames,
+        out: { x: 0, y: 1, z: 0 },
+        flow: { drag: 1 },
+      }),
+      0,
+    );
+  });
 });

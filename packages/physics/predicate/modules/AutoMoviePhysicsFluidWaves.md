@@ -26,7 +26,7 @@ No tolerance and no solve: an unrepresentable phase, position or normal throws `
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` and `src/internal/fluid-waves/prepareWaveSum.test.ts` use one gravity, 9.80665, and no rescaling of length and time, and no case gives `NaN` input. Repair: add rescaled seas, a second gravity and the refused inputs through the public export. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` now covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) across `prepare`, `at`, `frame`, `ground`, `particle`, and `lagrangian.sampleInto` plus refused `NaN` inputs, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -58,7 +58,7 @@ Its scratch arrays belong to one prepared sea and are refilled for every read, s
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` and `src/internal/fluid-waves/prepareWaveSum.test.ts` use one gravity, 9.80665, and no rescaling of length and time, and no case gives `NaN` input. Repair: add rescaled seas, a second gravity and the refused inputs through the public export. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` now covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) across `prepare`, `at`, `frame`, `ground`, `particle`, and `lagrangian.sampleInto` plus refused `NaN` inputs, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -90,7 +90,7 @@ The bound phases are a new array per frame. Equal inputs give equal samples.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` and `src/internal/fluid-waves/prepareWaveSum.test.ts` use one gravity, 9.80665, and no rescaling of length and time, and no case gives `NaN` input. Repair: add rescaled seas, a second gravity and the refused inputs through the public export. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` now covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) across `prepare`, `at`, `frame`, `ground`, `particle`, and `lagrangian.sampleInto` plus refused `NaN` inputs, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -122,7 +122,7 @@ The bound phases are a new array per ground. The scratch arrays are refilled for
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` and `src/internal/fluid-waves/prepareWaveSum.test.ts` use one gravity, 9.80665, and no rescaling of length and time, and no case gives `NaN` input. Repair: add rescaled seas, a second gravity and the refused inputs through the public export. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` now covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) across `prepare`, `at`, `frame`, `ground`, `particle`, and `lagrangian.sampleInto` plus refused `NaN` inputs, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -154,7 +154,7 @@ No tolerance and no solve: an unrepresentable phase, position or normal throws `
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` and `src/internal/fluid-waves/prepareWaveSum.test.ts` use one gravity, 9.80665, and no rescaling of length and time, and no case gives `NaN` input. Repair: add rescaled seas, a second gravity and the refused inputs through the public export. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` now covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) across `prepare`, `at`, `frame`, `ground`, `particle`, and `lagrangian.sampleInto` plus refused `NaN` inputs, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -186,7 +186,7 @@ No tolerance and no solve: an unrepresentable phase, position or normal throws `
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` and `src/internal/fluid-waves/prepareWaveSum.test.ts` use one gravity, 9.80665, and no rescaling of length and time, and no case gives `NaN` input. Repair: add rescaled seas, a second gravity and the refused inputs through the public export. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` now covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) across `prepare`, `at`, `frame`, `ground`, `particle`, and `lagrangian.sampleInto` plus refused `NaN` inputs, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false
 
@@ -218,6 +218,6 @@ A prepared sea belongs to its caller. No module-level cache.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` and `src/internal/fluid-waves/prepareWaveSum.test.ts` use one gravity, 9.80665, and no rescaling of length and time, and no case gives `NaN` input. Repair: add rescaled seas, a second gravity and the refused inputs through the public export. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` now covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) across `prepare`, `at`, `frame`, `ground`, `particle`, and `lagrangian.sampleInto` plus refused `NaN` inputs, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

@@ -8,7 +8,7 @@ The path is `assume` to `src/internal/influence/assumeLinkMass.ts` and `assumeMa
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-No work is cited for the two guesses, 1 kg when the solids bound no volume (`assumeMass.ts:12`) and the ball's `2/5` (`assumeLinkMass.ts:10`), and 1 kg has no origin and does not rescale with the request's lengths. `WATER = 1000 kg/m³` (`WATER.ts:2`) names a unit but no work. Repair: cite the inertia of a solid sphere and give the 1 kg fallback an origin, or refuse instead.
+`assumeLinkMass.ts` cites Goldstein, Poole and Safko (3rd ed., ch. 5) for the solid-sphere moment `I = (2/5) m r²` and `WATER.ts` cites NIST / ISO 3696 for `1000 kg/m³`, but the `1 kg` fallback when solids bound no volume (`assumeMass.ts:12`) still has no physical origin and does not rescale with length. Repair: give the fallback an origin or refuse instead.
 
 - satisfied: false
 
@@ -26,6 +26,6 @@ A pure function of the solids, with no module state.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsMassAssuming.test.ts` has three cases, all with spheres. No box, capsule or mesh solids, no unit rescaling and no case without volume in another regime. Repair: add them. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsMassAssuming.test.ts` now covers spheres, boxes, capsules, closed meshes, length-unit rescaling, and zero-volume open meshes, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

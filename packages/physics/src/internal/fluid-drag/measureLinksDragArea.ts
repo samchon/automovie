@@ -29,9 +29,11 @@ const WORLD: AutoMoviePhysicsInfluencePreparing.IFrameMoving = {
  * inviscid stream approaching from direction `out`, using the same fluid
  * influence law that simulations read.
  *
- * Evaluates each link under a unit-speed inviscid stream of density `2 kg/m³`
- * (`½ ρ v² = 1`), so the resulting drag force along the stream equals `C_D · A`
- * in square metres.
+ * Follows the standard quadratic drag law `F_D = ½ ρ v² C_D A` (Munson,
+ * Okiishi, Huebsch and Rothmayer, *Fundamentals of Fluid Mechanics*, 7th ed.,
+ * ch. 9, eq. 9.21): evaluating each link under a unit-speed inviscid stream of
+ * density `2 kg/m³` gives unit dynamic pressure (`½ ρ v² = 1 Pa`), so the
+ * resulting drag force along the stream equals `C_D · A` in square metres.
  */
 export function measureLinksDragArea(
   props: AutoMoviePhysicsFluidDrag.IMeasureProps,
