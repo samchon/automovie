@@ -132,4 +132,21 @@ export namespace AutoMovieArchetypeFeedingBottle {
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FEEDING_BOTTLE_UNITS;
+
+  /**
+   * Reference feeding bottle specimen for callers without a measured bottle:
+   * 180 mm height, 60 mm barrel diameter, 30 by 16 mm teat, 0.22 kg overall
+   * mass and 0.012 kg teat mass. Pass all six dimensions explicitly to
+   * `create`; they remain required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<
+    Record<Exclude<Dimension, "milkMass">, number>
+  > = {
+    height: 0.18,
+    diameter: 0.06,
+    teatLength: 0.03,
+    teatDiameter: 0.016,
+    mass: 0.22,
+    teatMass: 0.012,
+  };
 }

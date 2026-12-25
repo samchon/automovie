@@ -94,4 +94,18 @@ export namespace AutoMovieArchetypeCane {
   /** The published cane's height range and shaft. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     CANE_BANDS;
+
+  /**
+   * Reference handle and mass measurements for a walking cane at its published
+   * height and shaft when no specimen is measured: 130 mm handle length, 32 mm
+   * handle diameter and 0.39 kg mass. Pass them explicitly to `create`; they
+   * remain required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IHandleParams, "handleLength" | "handleDiameter" | "mass">
+  > = {
+    handleDiameter: 0.032,
+    handleLength: 0.13,
+    mass: 0.39,
+  };
 }

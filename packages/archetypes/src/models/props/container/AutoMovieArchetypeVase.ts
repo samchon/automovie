@@ -65,4 +65,14 @@ export namespace AutoMovieArchetypeVase {
   /** The published height; the author states the rest. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     VESSEL_BANDS.vase;
+
+  /**
+   * Reference diameter and mass for a vase at its published height when no
+   * specimen is measured: 155 mm diameter and 1.2 kg mass. Pass them explicitly
+   * to `create`; they remain required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<Record<"diameter" | "mass", number>> = {
+    diameter: 0.155,
+    mass: 1.2,
+  };
 }

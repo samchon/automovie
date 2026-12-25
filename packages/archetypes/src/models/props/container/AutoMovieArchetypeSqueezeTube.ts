@@ -99,4 +99,19 @@ export namespace AutoMovieArchetypeSqueezeTube {
   export const LENGTHS: Readonly<
     Partial<Record<keyof typeof MODELS, IAutoMovieModelBand>>
   > = GROOMING_PROP_DRAW_TUBE_LENGTHS;
+
+  /**
+   * Reference cap and mass measurements for a catalogued squeeze tube when no
+   * specimen is measured: 68 g mass, 15 mm cap length, 12 mm cap diameter and
+   * 720 degrees cap travel. Pass them explicitly to `create`; they remain
+   * required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "mass" | "capLength" | "capDiameter" | "capTravel">
+  > = {
+    mass: 0.068,
+    capLength: 0.015,
+    capDiameter: 0.012,
+    capTravel: 720,
+  };
 }

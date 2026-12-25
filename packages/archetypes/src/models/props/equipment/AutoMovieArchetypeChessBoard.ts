@@ -73,4 +73,16 @@ export namespace AutoMovieArchetypeChessBoard {
     /** Board mass in kilograms. */
     mass: number;
   }
+
+  /**
+   * Reference tournament chessboard specimen (55 mm FIDE midpoint square, 20 mm
+   * border, 15 mm thickness, 1.2 kg mass). Pass all four dimensions explicitly
+   * to `create`; they remain required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<IBoard> = {
+    square: 0.055,
+    border: 0.02,
+    thickness: 0.015,
+    mass: 1.2,
+  };
 }

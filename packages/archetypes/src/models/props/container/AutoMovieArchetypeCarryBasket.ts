@@ -114,4 +114,19 @@ export namespace AutoMovieArchetypeCarryBasket {
       risatorp42: true,
     }),
   } as const;
+
+  /**
+   * Reference wall, handle and mass measurements for a catalogued carry basket
+   * when no specimen is measured: 12 mm wall, 25 mm handle bar, 120 mm handle
+   * clearance and 0.55 kg mass. Pass them explicitly to `create`; they remain
+   * required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<
+    Record<"mass" | "wall" | "grip" | "clearance", number>
+  > = {
+    mass: 0.55,
+    wall: 0.012,
+    grip: 0.025,
+    clearance: 0.12,
+  };
 }

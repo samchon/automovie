@@ -96,4 +96,16 @@ export namespace AutoMovieArchetypePlankCoffer {
     /** What differs from {@link COLORS}. */
     colors?: Readonly<Partial<IColors>>;
   }
+
+  /**
+   * Reference coffer specimen for callers without measured dimensions: 0.5 by
+   * 0.4 by 0.3 m exterior and 1 kg mass. Pass all four dimensions explicitly to
+   * `create`; they remain required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<Pick<IParams, Dimension>> = {
+    width: 0.5,
+    height: 0.4,
+    depth: 0.3,
+    mass: 1,
+  };
 }
