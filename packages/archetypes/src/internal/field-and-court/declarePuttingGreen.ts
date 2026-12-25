@@ -63,10 +63,9 @@ export function declarePuttingGreen(
         id: "cupBottom",
         color: colors.cup,
         shape: {
-          type: "box",
-          width: diameter,
+          type: "cylinder",
+          radius: cup,
           height: base,
-          depth: diameter,
         },
       },
     ],

@@ -27,8 +27,8 @@ export function declareSocketBayonet(
   const outer: number = 2 * bore + 2 * wall;
   const half: number = 0.5 * width;
   const steel: string = colors.socket;
-  // The crank's rear end, where the socket's mouth opens.
-  const mouth = { part: "crank", align: { y: "max", z: "min" } } as const;
+  // The socket's mouth, one crank behind the blade.
+  const mouth = { part: null, offset: { z: -crank } } as const;
   return {
     type: "model",
     location,
@@ -46,7 +46,7 @@ export function declareSocketBayonet(
           ({
             id: `socket-${side}`,
             color: steel,
-            shape: { type: "box", width: wall, height: socket, depth: outer },
+            shape: { type: "box", width: wall, height: socket, depth: 2 * bore },
           }) as const,
       ),
       {
@@ -76,7 +76,13 @@ export function declareSocketBayonet(
       {
         id: "crank",
         color: steel,
-        shape: { type: "box", width: half, height: build.crankHeight, depth: crank },
+        // From the socket's outside, so that the muzzle comes up to its mouth.
+        shape: {
+          type: "box",
+          width: half,
+          height: build.crankHeight,
+          depth: Math.max(wall, crank - bore - wall),
+        },
       },
       {
         id: "blade",
@@ -122,7 +128,7 @@ export function declareSocketBayonet(
         symmetry: "round",
         at: {
           ...mouth,
-          offset: { y: -0.5 * socket },
+          offset: { y: -0.5 * socket, z: -crank },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: outer,

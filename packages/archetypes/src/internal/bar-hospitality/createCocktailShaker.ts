@@ -119,7 +119,7 @@ export function createCocktailShaker(
     parts: [
       {
         id: "floor",
-        shape: { type: "cylinder", radius: base, height: wall },
+        shape: { type: "cylinder", radius: difference(base, wall), height: wall },
         color,
         surface: "steel",
       },
