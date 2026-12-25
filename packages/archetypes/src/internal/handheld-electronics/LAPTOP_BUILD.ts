@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import { KEY_PITCH } from "./KEY_PITCH";
 
-/** The build of a laptop. All of it but the pitch of full-size keys is authored: none was measured. */
+/** The build of a laptop. All of it but the pitch of full-size keys is an estimate that an author can state over. */
 export const LAPTOP_BUILD: AutoMovieArchetypeLaptop.IBuild = {
   floor: 0.4,
   press: 0.2,

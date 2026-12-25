@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
 
-/** Authored layouts for each packing tool; no product was measured. */
+/** One layout of each packing tool. The sizes are estimates that an author can state over. */
 export const PACKING_TOOLS_REFERENCE: Readonly<{
   boxCutter: Readonly<
     Record<AutoMovieArchetypePackingTools.BoxCutterDimension, number>

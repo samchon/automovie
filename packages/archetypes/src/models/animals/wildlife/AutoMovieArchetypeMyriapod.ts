@@ -145,7 +145,7 @@ export namespace AutoMovieArchetypeMyriapod {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     MYRIAPOD_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     MYRIAPOD_REFERENCE;
 }

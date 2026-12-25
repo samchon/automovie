@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
 
 /**
- * A centipede of few segments, every length a share of one; no specimen was measured,
- * and every value is a choice that its author may replace.
+ * A centipede of few segments, every length a share of one. Every value is an
+ * estimate that an author can state over.
  */
 export const MYRIAPOD_BUILD: AutoMovieArchetypeMyriapod.IBuild = {
   segments: 12,

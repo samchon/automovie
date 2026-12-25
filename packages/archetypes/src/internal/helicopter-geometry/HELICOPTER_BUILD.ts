@@ -3,8 +3,8 @@ import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/Aut
 /**
  * The build of a light helicopter with two rows of two seats.
  *
- * How far the blades turn is the Robinson R44 II's. Everything else is authored
- * and was not measured, the gearing too.
+ * How far the blades turn is the Robinson R44 II's. Everything else is an
+ * estimate that an author can state over, the gearing too.
  *
  * @reference EASA, type-certificate data sheet EASA.IM.R.121, issue 07, model
  *   R44 II, https://www.easa.europa.eu/en/downloads/7929/en: section III.20,

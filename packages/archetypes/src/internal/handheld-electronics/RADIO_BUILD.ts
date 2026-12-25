@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
 
-/** The build of a two-way radio. All of it is authored: none was measured. */
+/** The build of a two-way radio. The sizes are estimates that an author can state over. */
 export const RADIO_BUILD: AutoMovieArchetypeRadio.IBuild = {
   face: 0.12,
   corner: 0.08,

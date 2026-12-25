@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 
-/** The build of a bugle. All of it is authored: none was measured. */
+/** The build of a bugle. The sizes are estimates that an author can state over. */
 export const BUGLE_BUILD: AutoMovieArchetypeBugle.IBuild = {
   bore: 0.86,
   fold: 0.4,

@@ -136,7 +136,7 @@ export namespace AutoMovieArchetypeKeyRing {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored bunch; not measured. */
+  /** One bunch. Its sizes are estimates. */
   export const REFERENCE = {
     ringDiameter: 0.03,
     wireDiameter: 0.002,

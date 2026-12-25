@@ -275,30 +275,30 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     tongs: {},
   };
 
-  /** One authored layout of each kind; no product was measured for it. */
+  /** One layout of each kind. Its sizes are estimates. */
   export interface IReference {
-    /** One authored peeler. */
+    /** The peeler. */
     readonly peeler: Readonly<Record<PeelerDimension, number>>;
 
-    /** One authored grater. */
+    /** The grater. */
     readonly grater: Readonly<Record<GraterDimension, number>>;
 
-    /** One authored rolling pin. */
+    /** The rolling pin. */
     readonly rollingPin: Readonly<Record<RollingPinDimension, number>>;
 
-    /** One authored spatula. */
+    /** The spatula. */
     readonly spatula: Readonly<Record<SpatulaDimension, number>>;
 
-    /** One authored whisk. */
+    /** The whisk. */
     readonly whisk: Readonly<Record<WhiskDimension, number>>;
 
-    /** One authored pair of tongs. */
+    /** The pair of tongs. */
     readonly tongs: Readonly<Record<TongsDimension, number>>;
   }
 
   /**
-   * One authored layout for each kind, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = KITCHEN_UTENSIL_REFERENCE;
 

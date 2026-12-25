@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
 
-/** The authored build of a small diving plug with two treble hooks; no plug was measured. */
+/** The build of a small diving plug with two treble hooks. The sizes are estimates that an author can state over. */
 export const LURE_BUILD: Readonly<AutoMovieArchetypeLure.IBuild> = {
   section: [
     [0, 0.25],

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
 
-/** The builds of the hair fasteners. All of it is authored: none was measured. */
+/** The builds of the hair fasteners. The sizes are estimates that an author can state over. */
 export const HAIR_CLIP_BUILDS: AutoMovieArchetypeHairClip.IBuilds = {
   clawClip: {
     leftTeeth: [-0.4, 0, 0.4],

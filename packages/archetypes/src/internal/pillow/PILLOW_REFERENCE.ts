@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
 
-/** One authored layout for each pillow kind, without a measured product. */
+/** One layout of each kind of pillow. The sizes are estimates that an author can state over. */
 export const PILLOW_REFERENCE: Readonly<
   Record<
     AutoMovieArchetypePillow.Kind,

@@ -14,7 +14,7 @@ import { declareRoundHead } from "./declareRoundHead";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
-/** Radius of a bristle whose author states none, metres; an authored choice. */
+/** Radius of a bristle whose author states none, metres; an estimate. */
 const PIN: number = 0.001;
 /** Bristles of each column of a paddle whose author counts none, an oval field. */
 const FIELD: readonly number[] = [5, 7, 9, 9, 9, 7, 5];

@@ -247,7 +247,7 @@ export namespace AutoMovieArchetypeBag {
     backStraps: boolean;
   }
 
-  /** The build of a bag whose author states none; all of it is authored. */
+  /** The build of a bag whose author states none; all of it is an estimate. */
   export const BUILDS: Readonly<Record<Kind, IBuild>> = BAG_BUILDS;
 
   /**

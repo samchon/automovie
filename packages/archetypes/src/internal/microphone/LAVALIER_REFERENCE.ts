@@ -1,4 +1,4 @@
-/** Authored lavalier dimensions in metres and kilograms; none was measured. */
+/** The dimensions of a lavalier in metres and kilograms. They are estimates that an author can state over. */
 export const LAVALIER_REFERENCE: Readonly<
   Record<
     | "capsuleLength"

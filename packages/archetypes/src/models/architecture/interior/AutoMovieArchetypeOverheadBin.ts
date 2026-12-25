@@ -126,7 +126,7 @@ export namespace AutoMovieArchetypeOverheadBin {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored layout, not measured from any aircraft. */
+  /** One layout. Its sizes are estimates that an author can state over. */
   export const REFERENCE: Readonly<Record<AuthoredDimension, number>> =
     OVERHEAD_BIN_REFERENCE;
 }

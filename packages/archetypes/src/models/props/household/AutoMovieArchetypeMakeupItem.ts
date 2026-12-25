@@ -256,7 +256,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     mascaraWand: IWandBuild;
   }
 
-  /** The builds of items whose author states none; all of it is authored. */
+  /** The builds of items whose author states none; all of it is an estimate. */
   export const BUILDS: Readonly<IBuilds> = MAKEUP_ITEM_BUILDS;
 
   /** Any kind's parameters. */

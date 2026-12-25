@@ -208,7 +208,7 @@ export namespace AutoMovieArchetypeMicrophone {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = MICROPHONE_BANDS;
 
-  /** One authored layout of each kind, by kind; none was measured. */
+  /** One layout of each kind. Its sizes are estimates. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = MICROPHONE_REFERENCE;
@@ -307,7 +307,7 @@ export namespace AutoMovieArchetypeMicrophone {
     deskStand: IDeskBuild;
   }
 
-  /** The builds of microphones whose author states none; all of it is authored. */
+  /** The builds of microphones whose author states none; all of it is an estimate. */
   export const BUILDS: Readonly<IBuilds> = MICROPHONE_BUILDS;
 
   /** A microphone in the hand. */

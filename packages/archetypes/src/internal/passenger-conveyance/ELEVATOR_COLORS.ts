@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 
-/** The authored colours of a lift; none was measured. */
+/** The colours of a lift, which are chosen and which an author can state over. */
 export const ELEVATOR_COLORS: Readonly<
   Record<AutoMovieArchetypeElevator.Colored, string>
 > = {

@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeHandkerchief {
 
   /**
    * One cotton square for display and for callers without a measured one. Pass
-   * it, or your own, to {@link create}. The thickness is an authored choice.
+   * it, or your own, to {@link create}. The thickness is an estimate.
    *
    * @reference Indian Standard IS 1939-1975, Specification for Handloom Cotton
    *   Handkerchiefs, https://law.resource.org/pub/in/bis/S12/is.1939.1975.pdf:

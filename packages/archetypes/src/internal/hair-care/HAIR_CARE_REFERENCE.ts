@@ -4,8 +4,9 @@ import type { AutoMovieArchetypeHairCare } from "../../models/props/household/Au
  * One layout of each brush head and of a dryer for display and for callers
  * without a measured specimen. Makers' figures give the paddle brush's length,
  * head and width and the round brush's barrel. Handles, thicknesses, bristles
- * and masses are an authored choice, and so is every figure of the dryer: no
- * maker's page that divides one into housing, nozzle and handle was found.
+ * and masses are estimates, and so is every figure of the dryer, since no
+ * maker's page that divides one into housing, nozzle and handle was found. An
+ * author can state all of them.
  *
  * @reference Mason Pearson, Popular Bristle & Nylon Hairbrush BN1,
  *   https://masonpearson.com/product/popular-bristle-nylon-hairbrush-bn1/:

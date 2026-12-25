@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 
-/** The making of an iron. All of it is authored: none was measured. */
+/** The making of an iron. The sizes are estimates that an author can state over. */
 export const CLOTHES_IRON_BUILD: AutoMovieArchetypeIroningSet.IIronBuild = {
   plan: [
     { across: 1, along: 0 },

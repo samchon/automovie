@@ -118,7 +118,7 @@ export namespace AutoMovieArchetypeHeadphones {
     radius: number;
   }
 
-  /** The build of headphones whose author states none; all of it is authored. */
+  /** The build of headphones whose author states none; all of it is an estimate. */
   export const BUILD: Readonly<IBuild> = HEADPHONES_BUILD;
 
   /** Kind, source location, optional scene ID and the authored dimensions. */
@@ -165,8 +165,8 @@ export namespace AutoMovieArchetypeHeadphones {
   > = { overEar: {}, onEar: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured pair. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * pair. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<AuthoredDimension, number>>>

@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypePotteryWheel {
     /** The model's id, unique in a scene; `potteryWheel` when absent. */
     id?: string;
 
-    /** Sizes in place of the authored layout's. */
+    /** Sizes in place of the layout's. */
     fixed?: Readonly<Partial<ISize>>;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */

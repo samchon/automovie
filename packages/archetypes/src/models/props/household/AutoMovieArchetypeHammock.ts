@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeHammock {
     cloth: number;
   }
 
-  /** The build of a hammock whose author states none; all of it is authored. */
+  /** The build of a hammock whose author states none; all of it is an estimate. */
   export const BUILD: Readonly<IBuild> = HAMMOCK_BUILD;
 
   /** Source location, optional scene ID and the measurements. */
@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeHammock {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HAMMOCK_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     HAMMOCK_REFERENCE;
 }

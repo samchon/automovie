@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 
-/** The making of a dryer. All of it is authored: none was measured. */
+/** The making of a dryer. The sizes are estimates that an author can state over. */
 export const HAIRDRYER_BUILD: AutoMovieArchetypeHairCare.IDryerBuild = {
   intake: 0.8,
   intakeBore: 0.7,

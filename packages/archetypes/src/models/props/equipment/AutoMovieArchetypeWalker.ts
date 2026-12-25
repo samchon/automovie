@@ -293,7 +293,7 @@ export namespace AutoMovieArchetypeWalker {
   /** The rollator's authored build. */
   export const ROLLATOR_BUILD: Readonly<IRollatorBuild> = ROLLATOR_MADE;
 
-  /** One authored rollator, in metres and kilograms; not measured. */
+  /** One rollator, in metres and kilograms. Its sizes are estimates. */
   export const ROLLATOR_REFERENCE = {
     height: 0.9,
     width: 0.6,

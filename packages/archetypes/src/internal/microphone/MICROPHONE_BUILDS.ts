@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieA
 
 /**
  * The builds of a lavalier, a desk stand and the stands that hold a microphone.
- * All of it is authored: none was measured.
+ * The sizes are estimates that an author can state over.
  */
 export const MICROPHONE_BUILDS: AutoMovieArchetypeMicrophone.IBuilds = {
   lavalier: { foam: 0.8, bend: 0.25, lever: 0.25, mount: 2 },

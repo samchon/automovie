@@ -121,7 +121,7 @@ export namespace AutoMovieArchetypeHandFan {
     paddle: IPaddleBuild;
   }
 
-  /** The builds of fans whose author states none; all of it is authored. */
+  /** The builds of fans whose author states none; all of it is an estimate. */
   export const BUILDS: Readonly<IBuilds> = HAND_FAN_BUILDS;
 
   /** The folding fan's parameters. */
@@ -196,8 +196,8 @@ export namespace AutoMovieArchetypeHandFan {
   > = { folding: {}, paddle: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured fan. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * fan. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: {
     readonly folding: Omit<IFoldingParams, "kind" | "location" | "id">;

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
 
-/** The authored colours of a bin; none was measured. */
+/** The colours of a bin, which are chosen and which an author can state over. */
 export const OVERHEAD_BIN_COLORS: Readonly<
   Record<AutoMovieArchetypeOverheadBin.Colored, string>
 > = {

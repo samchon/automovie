@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 
-/** A jellyfish's build; no specimen was measured, and every value is a choice that its author may replace. */
+/** A jellyfish's build. Every value is an estimate that an author can state over. */
 export const JELLYFISH_BUILD: AutoMovieArchetypeJellyfish.IBuild = {
   pulse: 0.3,
   rise: 1.15,

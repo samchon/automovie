@@ -2,8 +2,8 @@ import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/Auto
 import { HAND_TOOL_DRAW_GRIP } from "../hand-tool-geometry/HAND_TOOL_DRAW_GRIP";
 
 /**
- * Authored build of a spinning rod whose author states no other, metres; no rod
- * was measured.
+ * The build of a spinning rod whose author states no other, metres. The sizes
+ * are estimates.
  */
 export const SPINNING_ROD_BUILD: Readonly<
   Record<AutoMovieArchetypeSpinningRod.BuildDimension, number>

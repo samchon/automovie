@@ -2,7 +2,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
 
-/** No kind has a sourced measurement range; every measurement is authored. */
+/** No size has a measured range; every one is an estimate that an author can state over. */
 export const PACKING_TOOLS_BANDS: Readonly<
   Record<
     AutoMovieArchetypePackingTools.Kind,

@@ -1,9 +1,8 @@
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
 
 /**
- * One authored layout of each kind for display and for callers without a
- * measured specimen. No product was measured for it; every figure is an
- * authored choice.
+ * One layout of each kind for display and for callers without a measured
+ * specimen. Its sizes are estimates that an author can state over.
  */
 export const KITCHEN_UTENSIL_REFERENCE: AutoMovieArchetypeKitchenUtensil.IReference =
   {

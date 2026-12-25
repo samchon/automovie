@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 
-/** The build of each accessory whose author states none; all of it is authored. */
+/** The build of each accessory whose author states none; all of it is an estimate. */
 export const INSTRUMENT_ACCESSORY_BUILD: AutoMovieArchetypeInstrumentAccessory.IBuild =
   {
     saxophoneStrap: {

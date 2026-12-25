@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
 
-/** The making of a box cutter. All of it is authored: none was measured. */
+/** The making of a box cutter. The sizes are estimates that an author can state over. */
 export const BOX_CUTTER_BUILD: AutoMovieArchetypePackingTools.IBoxCutterBuild = {
   density: 7,
   slant: 0.6,

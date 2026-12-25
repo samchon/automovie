@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
 
-/** One authored layout, not measured from any aircraft or carriage. */
+/** One layout. Its sizes are estimates that an author can state over. */
 export const OVERHEAD_BIN_REFERENCE: Readonly<
   Record<AutoMovieArchetypeOverheadBin.AuthoredDimension, number>
 > = {

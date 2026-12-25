@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 
-/** How each hat is cut. All of it is authored: none was measured. */
+/** How each hat is cut. The sizes are estimates that an author can state over. */
 export const HAT_BUILD: AutoMovieArchetypeHat.IBuild = {
   brimHat: { taper: 1, pinch: 0.02 },
   baseballCap: {

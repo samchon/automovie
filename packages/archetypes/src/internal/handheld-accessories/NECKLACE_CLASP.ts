@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
 
-/** The authored clasp of a chain, in shares of its length; none was measured. */
+/** The clasp of a chain, in shares of its length. They are estimates that an author can state over. */
 export const NECKLACE_CLASP: Readonly<AutoMovieArchetypeNecklace.IClasp> = {
   body: 0.2,
   gate: 0.06,

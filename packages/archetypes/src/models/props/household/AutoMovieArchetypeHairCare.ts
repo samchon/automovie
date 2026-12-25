@@ -315,7 +315,7 @@ export namespace AutoMovieArchetypeHairCare {
     switchDepth: number;
   }
 
-  /** The making of a dryer whose author states none. All of it is authored: none was measured. */
+  /** The making of a dryer whose author states none. The sizes are estimates that an author can state over. */
   export const DRYER_BUILD: Readonly<IDryerBuild> = HAIRDRYER_BUILD;
 
   /** How a paddle brush is made, in shares of the named size. */
@@ -336,7 +336,7 @@ export namespace AutoMovieArchetypeHairCare {
     face: number;
   }
 
-  /** The making of a paddle brush whose author states none. All of it is authored: none was measured. */
+  /** The making of a paddle brush whose author states none. The sizes are estimates that an author can state over. */
   export const PADDLE_BUILD: Readonly<IPaddleBuild> = HAIRBRUSH_PADDLE_BUILD;
 
   /** How a round brush is made, in shares of the named size. */
@@ -351,7 +351,7 @@ export namespace AutoMovieArchetypeHairCare {
     root: number;
   }
 
-  /** The making of a round brush whose author states none. All of it is authored: none was measured. */
+  /** The making of a round brush whose author states none. The sizes are estimates that an author can state over. */
   export const ROUND_BUILD: Readonly<IRoundBuild> = HAIRBRUSH_ROUND_BUILD;
 
   /**

@@ -156,14 +156,14 @@ export namespace AutoMovieArchetypeHarp {
     out: number;
   }
 
-  /** The build of a harp whose author states none; all of it is authored. */
+  /** The build of a harp whose author states none; all of it is an estimate. */
   export const BUILD: Readonly<IBuild> = HARP_BUILD;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HARP_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     HARP_REFERENCE;
 }

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
 
-/** The build of a compact camera. All of it is authored: none was measured. */
+/** The build of a compact camera. The sizes are estimates that an author can state over. */
 export const CAMERA_BUILD: AutoMovieArchetypeCamera.IBuild = {
   shoulder: 0.8,
   shoulderWidth: 0.25,

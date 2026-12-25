@@ -190,14 +190,14 @@ export namespace AutoMovieArchetypePackingTools {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PACKING_TOOLS_UNITS;
 
-  /** No kind has a sourced range; every measurement is authored. */
+  /** No size has a measured range; every one is an estimate that an author can state over. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = PACKING_TOOLS_BANDS;
 
   /**
-   * One authored layout for each kind. No product was measured for either.
-   * Pass it, or your own values, to {@link create}.
+   * One layout of each kind. Its sizes are estimates. Pass it, or your own
+   * values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     boxCutter: Readonly<Record<BoxCutterDimension, number>>;
@@ -236,7 +236,7 @@ export namespace AutoMovieArchetypePackingTools {
     up: number;
   }
 
-  /** The making of a box cutter whose author states none. All of it is authored: none was measured. */
+  /** The making of a box cutter whose author states none. The sizes are estimates that an author can state over. */
   export const CUTTER_BUILD: Readonly<IBoxCutterBuild> = BOX_CUTTER_BUILD;
 
   /** How a tape dispenser is made. */
@@ -284,7 +284,7 @@ export namespace AutoMovieArchetypePackingTools {
     rubber: number;
   }
 
-  /** The making of a dispenser whose author states none; all of it is authored. */
+  /** The making of a dispenser whose author states none; all of it is an estimate. */
   export const DISPENSER_BUILD: Readonly<ITapeDispenserBuild> =
     TAPE_DISPENSER_BUILD;
 

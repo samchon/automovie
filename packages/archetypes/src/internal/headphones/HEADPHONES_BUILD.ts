@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
 
-/** The build of headphones. All of it is authored: none was measured. */
+/** The build of headphones. The sizes are estimates that an author can state over. */
 export const HEADPHONES_BUILD: AutoMovieArchetypeHeadphones.IBuild = {
   sleeve: 1.25,
   arm: 0.6,

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 
-/** The builds of a brush and a wand. All of it is authored: none was measured. */
+/** The builds of a brush and a wand. The sizes are estimates that an author can state over. */
 export const MAKEUP_ITEM_BUILDS: AutoMovieArchetypeMakeupItem.IBuilds = {
   makeupBrush: { belly: 0.6 },
   mascaraWand: {

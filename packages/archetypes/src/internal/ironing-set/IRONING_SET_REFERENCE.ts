@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 
 /**
- * One authored iron and one authored board, not measured specimens. The sizes
- * left out follow the others.
+ * One iron and one board. The sizes are estimates that an author can state
+ * over, and those left out follow the others.
  */
 export const IRONING_SET_REFERENCE: AutoMovieArchetypeIroningSet.IReference = {
   clothesIron: {

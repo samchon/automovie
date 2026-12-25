@@ -21,10 +21,9 @@ const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
 ];
 
 /**
- * A worker honey bee's silhouette, in body lengths, with the wings above the back
- * so that they fold clear of it. No specimen was measured, and every value is a
- * choice that its author may replace. No measured end of a leg joint's
- * turn was found.
+ * A worker honey bee's silhouette, in body lengths, with the wings above the
+ * back so that they fold clear of it. Every value is an estimate that an author
+ * can state over. No measured end of a leg joint's turn was found.
  */
 export const INSECT_BUILD: AutoMovieArchetypeInsect.IBuild = {
   bodies: [

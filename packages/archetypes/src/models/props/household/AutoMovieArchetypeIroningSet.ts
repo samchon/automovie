@@ -147,18 +147,18 @@ export namespace AutoMovieArchetypeIroningSet {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clothesIron: {}, ironingBoard: {} };
 
-  /** One authored layout of each kind. */
+  /** One layout of each kind. */
   export interface IReference {
-    /** One authored iron. */
+    /** The iron. */
     readonly clothesIron: Readonly<Record<IronDimension, number>>;
 
-    /** One authored board. */
+    /** The board. */
     readonly ironingBoard: Readonly<Record<BoardDimension, number>>;
   }
 
   /**
-   * One authored layout for each, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = IRONING_SET_REFERENCE;
 
@@ -317,7 +317,7 @@ export namespace AutoMovieArchetypeIroningSet {
     long: number;
   }
 
-  /** The making of an iron whose author states none. All of it is authored: none was measured. */
+  /** The making of an iron whose author states none. The sizes are estimates that an author can state over. */
   export const IRON_BUILD: Readonly<IIronBuild> = CLOTHES_IRON_BUILD;
 
   /** How an ironing board is made. A share is of the size that its text names. */
@@ -329,7 +329,10 @@ export namespace AutoMovieArchetypeIroningSet {
     folded: number;
   }
 
-  /** The making of an ironing board whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of an ironing board whose author states none. The sizes are
+   * estimates that an author can state over.
+   */
   export const BOARD_BUILD: Readonly<IBoardBuild> = IRONING_BOARD_BUILD;
 
   /**

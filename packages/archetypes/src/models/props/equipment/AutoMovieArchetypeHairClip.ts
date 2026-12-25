@@ -152,7 +152,7 @@ export namespace AutoMovieArchetypeHairClip {
     headband: IHeadbandBuild;
   }
 
-  /** The builds of fasteners whose author states none; all of it is authored. */
+  /** The builds of fasteners whose author states none; all of it is an estimate. */
   export const BUILDS: Readonly<IBuilds> = HAIR_CLIP_BUILDS;
 
   /** The claw clip's parameters. */
@@ -235,8 +235,8 @@ export namespace AutoMovieArchetypeHairClip {
   > = { clawClip: {}, bobbyPin: {}, headband: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured specimen. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: {
     readonly clawClip: Omit<IClawParams, "kind" | "location" | "id">;

@@ -217,7 +217,7 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     | ISaxophoneStrapParams
     | IPlectrumParams;
 
-  /** The build of each accessory whose author states none; all of it is authored. */
+  /** The build of each accessory whose author states none; all of it is an estimate. */
   export const BUILD: Readonly<IBuild> = INSTRUMENT_ACCESSORY_BUILD;
 
   /**
@@ -241,8 +241,8 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     INSTRUMENT_ACCESSORY_UNITS;
 
   /**
-   * One authored layout for each accessory. No product was measured. Pass it, or
-   * your own values, to {@link create}.
+   * One layout of each accessory. Its sizes are estimates. Pass it, or your own
+   * values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     guitarStrap: Readonly<Record<GuitarStrapDimension, number>>;

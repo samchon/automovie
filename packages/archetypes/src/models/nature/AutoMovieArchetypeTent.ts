@@ -124,7 +124,7 @@ export namespace AutoMovieArchetypeTent {
     stands: number;
   }
 
-  /** The build of a tent whose author states none; all of it is authored. */
+  /** The build of a tent whose author states none; all of it is an estimate. */
   export const BUILD: Readonly<IBuild> = TENT_BUILD;
 
   /**

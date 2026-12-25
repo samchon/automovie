@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeInhaler {
     mouthpiece: { wide: number; above: number };
   }
 
-  /** The build of an inhaler whose author states none; all of it is authored. */
+  /** The build of an inhaler whose author states none; all of it is an estimate. */
   export const BUILD: Readonly<IBuild> = INHALER_BUILD;
 
   /** What has a color of its own: the `sleeve` with its mouthpiece, the `canister`. */

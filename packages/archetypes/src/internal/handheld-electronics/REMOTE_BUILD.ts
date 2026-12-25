@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
 
-/** The build of a remote. All of it is authored: none was measured. */
+/** The build of a remote. The sizes are estimates that an author can state over. */
 export const REMOTE_BUILD: AutoMovieArchetypeRemote.IBuild = {
   face: 0.35,
   corner: 0.2,

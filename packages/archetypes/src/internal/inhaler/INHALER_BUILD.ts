@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeInhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
 
-/** The build of an inhaler whose author states none; all of it is authored. */
+/** The build of an inhaler whose author states none; all of it is an estimate. */
 export const INHALER_BUILD: AutoMovieArchetypeInhaler.IBuild = {
   sleeve: 0.72,
   wall: 0.05,

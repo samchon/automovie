@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
 
-/** The build of a card and of a terminal. All of it is authored: none was measured. */
+/** The build of a card and of a terminal. The sizes are estimates that an author can state over. */
 export const PAYMENT_BUILD: AutoMovieArchetypePaymentHardware.IBuild = {
   film: 0.1,
   corner: 0.06,

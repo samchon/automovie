@@ -1,7 +1,7 @@
 /**
  * The die made when no size is given. A common six-sided die is 1.6 cm across
  * (English Wikipedia, Dice, read 2026-11-21); its bevel, its pips and their
- * spacing are authored shares of the side, since none was measured.
+ * spacing are shares of the side, which are estimates.
  */
 export const DIE = {
   side: 0.016,

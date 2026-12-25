@@ -232,21 +232,21 @@ export namespace AutoMovieArchetypePetBowl {
     >
   > = PET_BOWL_BANDS;
 
-  /** One authored layout of each kind; no product was measured for it. */
+  /** One layout of each kind. Its sizes are estimates. */
   export interface IReference {
-    /** One authored layout of the floor bowl. */
+    /** The floor bowl. */
     readonly bowl: Readonly<Record<BowlDimension, number>>;
 
-    /** One authored layout of the food scoop. */
+    /** The food scoop. */
     readonly foodScoop: Readonly<Record<ScoopDimension, number>>;
 
-    /** One authored layout of the food bag. */
+    /** The food bag. */
     readonly foodBag: Readonly<Record<FoodBagDimension, number>>;
   }
 
   /**
-   * One authored layout for each kind, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = PET_BOWL_REFERENCE;
 }

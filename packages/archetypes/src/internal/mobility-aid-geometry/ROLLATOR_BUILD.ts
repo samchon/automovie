@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 
-/** How a rollator is made. All of it is authored: none was measured. */
+/** How a rollator is made. The sizes are estimates that an author can state over. */
 export const ROLLATOR_BUILD: AutoMovieArchetypeWalker.IRollatorBuild = {
   grip: 1.3,
   rod: 0.6,

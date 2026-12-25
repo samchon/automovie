@@ -144,8 +144,8 @@ export namespace AutoMovieArchetypePillow {
   > = { bed: {}, throwCushion: {} };
 
   /**
-   * What each kind measures where its author says nothing. All of it is
-   * authored: no product was measured for it.
+   * What each kind measures where its author says nothing. The sizes are
+   * estimates that an author can state over.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>

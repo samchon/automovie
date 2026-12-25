@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
 
-/** An authored layout; no specimen was measured, and every value is a choice that its author may replace. */
+/** The sizes are estimates that an author can state over. */
 export const NEMATODE_REFERENCE: Readonly<
   Record<AutoMovieArchetypeNematode.Dimension, number>
 > = {

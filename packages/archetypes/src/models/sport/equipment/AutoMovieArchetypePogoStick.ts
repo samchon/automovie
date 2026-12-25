@@ -114,7 +114,7 @@ export namespace AutoMovieArchetypePogoStick {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     POGO_STICK_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<
     Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>
   > =

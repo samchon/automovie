@@ -1,8 +1,9 @@
 import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
 
 /**
- * What a published camera has otherwise than `CAMERA_BUILD`. Of the two read bodies only the
- * X100VI has a viewfinder. The place of its window is authored and not measured.
+ * What a published camera has otherwise than `CAMERA_BUILD`. Of the two read
+ * bodies only the X100VI has a viewfinder. The place of its window is an
+ * estimate.
  */
 export const CAMERA_MODEL_BUILDS: Readonly<
   Partial<Record<AutoMovieArchetypeCamera.Model, Partial<AutoMovieArchetypeCamera.IBuild>>>
