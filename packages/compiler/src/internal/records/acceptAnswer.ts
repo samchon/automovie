@@ -1,7 +1,6 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
-
 import type { IAnswer } from "./IAnswer";
 import type { IKept } from "./IKept";
+import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { charge } from "./charge";
@@ -27,23 +26,17 @@ export function acceptAnswer(
   const fresh: { readonly answer: IAnswer; readonly owners: ReadonlyMap<object, number> } = query.opaque
     ? ownOpaque(store, answer)
     : ownPlain(store, answer);
-  if (before && !query.opaque && equalValues(before, fresh.answer))
+  if (before && (query.opaque
+    ? equalObjects(query, before, fresh.answer)
+    : equalValues(before, fresh.answer)))
     return before;
-  const seconds: readonly IAutoMovieMotionInterval[] | null = before &&
-    changedSeconds(record, before, fresh.answer);
-  // Two runtime objects cannot be compared, so only `differs` can say that they are equal.
-  if (before && query.opaque && seconds?.length === 0) return before;
   if (!query.opaque && fresh.answer.value !== null && typeof fresh.answer.value === "object"
       && !store.kept.has(fresh.answer.value))
     keepValue(store, fresh.answer.value, fresh.owners);
   const same: boolean = !before &&
     record.digest !== null &&
     record.digest === digestAnswer(store, fresh.answer);
-  if (!same) {
-    // Plain answers that differ while `differs` finds nothing differ outside time.
-    record.step = seconds?.length ? { from: record.serial, seconds } : null;
-    ++record.serial;
-  }
+  if (!same) ++record.serial;
   record.digest = null;
   record.answer = fresh.answer;
   charge(
@@ -55,16 +48,11 @@ export function acceptAnswer(
   return fresh.answer;
 }
 
-function changedSeconds(
-  record: IRecord,
-  before: IAnswer,
-  after: IAnswer,
-): readonly IAutoMovieMotionInterval[] | null {
-  if (!record.query.differs || before.value === null || after.value === null)
-    return null;
-  if (!equalValues({ ...before, value: null }, { ...after, value: null }))
-    return null;
-  return record.query.differs(before.value, after.value);
+/** Two runtime objects cannot be compared here, so only their computation can say that they are equal. */
+function equalObjects(query: IQuery, before: IAnswer, after: IAnswer): boolean {
+  return query.equals !== undefined && before.value !== null && after.value !== null &&
+    equalValues({ ...before, value: null }, { ...after, value: null }) &&
+    query.equals(before.value, after.value);
 }
 
 function ownOpaque(

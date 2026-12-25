@@ -1,5 +1,4 @@
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieMotionInterval } from "../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
 import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
 
@@ -56,14 +55,10 @@ export namespace IAutoMovieCompilerRecords {
     ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 
     /**
-     * The seconds in which two answers differ, for an answer over time. An empty list
-     * says that they are equal, which nobody else can tell of a runtime object.
-     * Absent, plain answers are compared, and a runtime object always differs.
+     * Whether two runtime objects are one answer, which nobody else can tell. Absent, a
+     * runtime object differs from every other. Plain answers are always compared as data.
      */
-    readonly differs?: (
-      before: Output,
-      after: Output,
-    ) => readonly IAutoMovieMotionInterval[];
+    readonly equals?: (before: Output, after: Output) => boolean;
 
     /** Keep a runtime object that is no plain data, as the registry defines it. */
     readonly opaque?: boolean;

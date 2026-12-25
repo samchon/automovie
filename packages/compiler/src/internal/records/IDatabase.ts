@@ -5,13 +5,11 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieDeclaration,
-  IAutoMovieMotionInterval,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "../../session";
 import type { IBinding } from "./IBinding";
-import type { IDefinition } from "./IDefinition";
 import type { IMemory } from "./IMemory";
 import type { IPlace } from "./IPlace";
 import type { ISourcePin } from "./ISourcePin";
@@ -47,16 +45,12 @@ export interface IDatabase {
     locals: readonly IAutoMovieDeclaration[],
   ): IBinding;
 
-  /**
-   * Make a computation callable. A call that names seconds gets only this part of
-   * the answer and is left alone by a change outside them.
-   */
+  /** Make a computation callable. */
   register<Key, Value, Kind extends string, Fallback = null>(
-    definition: IDefinition<Key, Value, Kind, Fallback>,
+    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerContentKey<Key>,
-    seconds?: IAutoMovieMotionInterval,
   ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 
   /** The declarations that an operation sees. Its `base` is another object after each edit. */

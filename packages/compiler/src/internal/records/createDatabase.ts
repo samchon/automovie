@@ -15,7 +15,6 @@ import { report } from "../diagnostics/report";
 import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
-import type { IDefinition } from "./IDefinition";
 import type { IFrame } from "./IFrame";
 import type { IMemory } from "./IMemory";
 import type { IPlace } from "./IPlace";
@@ -302,7 +301,7 @@ export function createDatabase(
   }
 
   function install<Key, Value, Kind extends string, Fallback>(
-    definition: IDefinition<Key, Value, Kind, Fallback>,
+    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
   ): ReturnType<typeof register<Key, Value, Kind, Fallback>> {
     if (writing) idle();
     // A family may be asked for the first time after the session closed. Its request

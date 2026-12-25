@@ -1,9 +1,17 @@
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IStore } from "./IStore";
 
+/**
+ * What the answers of a session may take, 1 GiB, when its caller states nothing. The
+ * default heap of a 64-bit engine holds 2 GiB or more. Half of that is left for the
+ * request that runs, during which nothing is dropped, and for what the caller holds.
+ * It decides how often an answer is made again, and never what it is.
+ */
+const CAPACITY: number = 2 ** 30;
+
 /** Make the empty store of a session. */
 export function createStore(props: AutoMovieCompiler.IProps): IStore {
-  const capacity: number = props.capacity ?? Infinity;
+  const capacity: number = props.capacity ?? CAPACITY;
   if (
     capacity < 0 ||
     (capacity !== Infinity &&

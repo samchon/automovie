@@ -2,13 +2,11 @@ import type {
   IAutoMovieCompilerContentKey,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
-  IAutoMovieMotionInterval,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
 import type { IAsked } from "./IAsked";
-import type { IDefinition } from "./IDefinition";
 import type { IFrame } from "./IFrame";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
@@ -29,14 +27,13 @@ import { workOf } from "./workOf";
 export function register<Key, Value, Kind extends string, Fallback>(
   store: IStore,
   active: () => IRequest | undefined,
-  definition: IDefinition<Key, Value, Kind, Fallback>,
+  definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
 ): (
   context: IAutoMovieCompilerQueryContext,
   key: IAutoMovieCompilerContentKey<Key>,
-  seconds?: IAutoMovieMotionInterval,
 ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
   const query: IQuery = enter(store, definition);
-  return (context, key, seconds) => {
+  return (context, key) => {
     const request: IRequest | undefined = active();
     if (
       !request?.frame ||
@@ -44,39 +41,31 @@ export function register<Key, Value, Kind extends string, Fallback>(
       store.queries.get(query.name) !== query
     )
       throw new Error("Foreign or expired compiler context");
-    if (seconds && !query.within)
-      throw new Error("No part of this answer can be read: " + query.name);
     const frame: IFrame = request.frame;
     const asked: IAsked = readInput(store, query, key);
     const { record, answer } = find(request, frame, query, asked);
     noteAsked(request, record);
     if (frame.edges && record.edges.length)
-      note(frame, record, seconds ?? null);
-    const seen: IAnswer = seconds && answer.value !== null
-      ? { ...answer, value: query.within!(answer.value, seconds) }
-      : answer;
-    return (frame.edges || query.opaque ? seen : structuredClone(seen)) as
+      note(frame, record);
+    return (frame.edges || query.opaque ? answer : structuredClone(answer)) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }
 
 function enter<Key, Value, Kind extends string, Fallback>(
   store: IStore,
-  definition: IDefinition<Key, Value, Kind, Fallback>,
+  definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
 ): IQuery {
   const previous: IQuery | undefined = store.queries.get(definition.name);
   if (previous && previous.definition !== definition)
     throw new Error("Duplicate compiler query: " + definition.name);
   if (previous) return previous;
-  if (definition.within && !definition.differs)
-    throw new Error("A part can be read only when changes are told: " + definition.name);
   const query: IQuery = {
     name: definition.name,
     definition,
     opaque: definition.opaque ?? false,
     ...(definition.identity && { identity: definition.identity as IQuery["identity"] }),
-    ...(definition.differs && { differs: definition.differs as IQuery["differs"] }),
-    ...(definition.within && { within: definition.within as IQuery["within"] }),
+    ...(definition.equals && { equals: definition.equals as IQuery["equals"] }),
     execute: definition.execute as IQuery["execute"],
   };
   store.queries.set(query.name, query);
@@ -181,25 +170,19 @@ function reuse(
 }
 
 /** Write an answer down as read, unless the same reading stands there. */
-function note(
-  frame: IFrame,
-  record: IRecord,
-  seconds: IAutoMovieMotionInterval | null,
-): void {
+function note(frame: IFrame, record: IRecord): void {
   let edges: IRecordEdge[] | undefined = frame.called.get(record);
   if (!edges) {
     edges = [];
     frame.called.set(record, edges);
   }
-  if (edges.some((edge) => edge.version === record.version && edge.serial === record.serial && edge.inner === frame.inner
-      && edge.seconds?.start === seconds?.start && edge.seconds?.end === seconds?.end)) return;
+  if (edges.some((edge) => edge.version === record.version && edge.serial === record.serial && edge.inner === frame.inner)) return;
   const edge: IRecordEdge = {
     type: "record",
     record,
     version: record.version,
     serial: record.serial,
     inner: frame.inner,
-    seconds,
   };
   edges.push(edge);
   frame.edges!.push(edge);

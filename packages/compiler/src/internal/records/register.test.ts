@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
-  IAutoMovieMotionInterval,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -13,11 +12,6 @@ import { sequence } from "../test/sequence";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
-
-interface ISample {
-  readonly second: number;
-  readonly value: number;
-}
 
 function widthOf(context: IAutoMovieCompilerQueryContext): number {
   const shape = context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.value;
@@ -210,75 +204,32 @@ describe("A ring of computations", (): void => {
   });
 });
 
-describe("Seconds", (): void => {
-  /** An answer of four values at 0, 1, 2 and 3 s, and a reader of some of them. */
-  function open(seconds: IAutoMovieMotionInterval): {
-    readonly change: (...values: readonly number[]) => void;
-    readonly total: () => number;
-    readonly runs: string[];
-  } {
-    const db: IDatabase = createDatabase();
-    const runs: string[] = [];
-    const samples = db.register<null, readonly ISample[], never>({
-      name: "samples",
-      execute(context) {
-        runs.push("samples");
-        return { success: true, value: [0, 1, 2, 3].map((second) => ({ second, value: numberOf(context, `at${second}`) })) };
-      },
-      within: (answer, { start, end }) => answer.filter(({ second }) => start <= second && second <= end),
-      differs: (before, after) => before.flatMap(({ second, value }, i) =>
-        value === after[i]!.value ? [] : [{ start: second, end: second }]),
-    });
-    const total: ReturnType<typeof query<number>> = query(db, "total", (context) => {
-      runs.push("total");
-      const part = samples(context, { input: null }, seconds);
-      assert.ok(part.success);
-      assert.ok(part.value.every(({ second }) => seconds.start <= second && second <= seconds.end));
-      return part.value.reduce((sum, { value }) => sum + value, 0);
-    });
-    return {
-      change: (...values): void => {
-        assert.ok(db.submit("", values.map((value, i) => sequence(`at${i}`, String(value)))).success);
-      },
-      total: () => read(db, (context) => total(context, "")),
-      runs,
-    };
-  }
-
-  test("a reader of one second is left alone by another", (): void => {
-    const { change, total, runs }: ReturnType<typeof open> = open({ start: 1, end: 1 });
-    change(1, 2, 3, 4);
-    assert.equal(total(), 2);
-    assert.deepEqual(runs.splice(0), ["total", "samples"]);
-    change(1, 2, 3, 5);
-    assert.equal(total(), 2);
-    assert.deepEqual(runs.splice(0), ["samples"]);
-    change(1, 7, 3, 5);
-    assert.equal(total(), 7);
-    assert.deepEqual(runs.splice(0), ["samples", "total"]);
+test("a runtime object that its computation calls equal keeps its place and leaves its readers alone", (): void => {
+  const db: IDatabase = createDatabase();
+  const runs: string[] = [];
+  const reader = db.register<null, { readonly text: string; readonly read: () => string }, never>({
+    name: "reader", opaque: true, equals: (before, after) => before.text === after.text,
+    execute(context) {
+      runs.push("reader");
+      const text: string = widthOf(context) > 1 ? "wide" : "narrow";
+      return { success: true, value: { text, read: () => text } };
+    },
   });
-
-  test("a change that begins where the reader ends reaches it", (): void => {
-    const { change, total, runs }: ReturnType<typeof open> = open({ start: 1, end: 2 });
-    change(1, 2, 3, 4);
-    assert.equal(total(), 5);
-    runs.length = 0;
-    change(1, 2, 6, 4);
-    assert.equal(total(), 8);
-    assert.deepEqual(runs, ["samples", "total"]);
+  const outer: ReturnType<typeof query<string>> = query(db, "outer", (context) => {
+    runs.push("outer");
+    const { value } = reader(context, { input: null });
+    return value!.read();
   });
-
-  test("a computation that cannot give a part refuses to be asked for one", (): void => {
-    const db: IDatabase = createDatabase();
-    const whole = db.register<null, number, never>({
-      name: "whole", execute: () => ({ success: true, value: 1 }),
-    });
-    assert.throws(() => read(db, (context) =>
-      whole(context, { input: null }, { start: 0, end: 1 })), /No part/);
-    assert.throws(() => db.register<null, number, never>({
-      name: "half", execute: () => ({ success: true, value: 1 }), within: (answer) => answer,
-    }), /changes are told/);
-  });
+  const ask = (width: number): string => {
+    db.submit("", [box(width)]);
+    return read(db, (context) => outer(context, ""));
+  };
+  assert.equal(ask(2), "wide");
+  runs.length = 0;
+  assert.equal(ask(3), "wide");
+  assert.deepEqual(runs.splice(0), ["reader"]);
+  assert.equal(ask(1), "narrow");
+  assert.deepEqual(runs, ["reader", "outer"]);
 });
 
 test("a motion that goes on from another one reads its state at the join alone", (): void => {

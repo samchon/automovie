@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerContentKey,
   IAutoMovieCompilerQueryContext,
-  IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
@@ -14,14 +13,7 @@ export interface IQuery {
   readonly definition: object;
   readonly opaque: boolean;
   readonly identity?: (input: unknown) => string;
-  readonly differs?: (
-    before: unknown,
-    after: unknown,
-  ) => readonly IAutoMovieMotionInterval[];
-  readonly within?: (
-    answer: unknown,
-    seconds: IAutoMovieMotionInterval,
-  ) => unknown;
+  readonly equals?: (before: unknown, after: unknown) => boolean;
   readonly execute: (
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerContentKey<unknown>,

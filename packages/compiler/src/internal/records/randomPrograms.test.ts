@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieDeclaration,
-  IAutoMovieMotionInterval,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -72,10 +71,6 @@ function open(plan: readonly (readonly Step[])[], capacity: number = Infinity): 
       ++runs;
       return { success: true, value: [0, 1, 2, 3].map((second) => ({ second, value: valueOf(context, second) })) };
     },
-    within: (answer, { start, end }: IAutoMovieMotionInterval) =>
-      answer.filter(({ second }) => start <= second && second <= end),
-    differs: (before, after) => before.flatMap(({ second, value }, i) =>
-      value === after[i]!.value ? [] : [{ start: second, end: second }]),
   });
   type Call = (context: IAutoMovieCompilerQueryContext, input: number) => number;
   const calls: readonly Call[] = plan.map((steps, own): Call => {
@@ -100,11 +95,9 @@ function open(plan: readonly (readonly Step[])[], capacity: number = Infinity): 
       case "read": return valueOf(context, step.shift + met);
       case "call": return calls[step.target]!(context, met);
       case "sample": {
-        const second: number = (step.shift + met) % SEQUENCES;
-        const part: ReturnType<typeof samples> =
-          samples(context, { input: null }, { start: second, end: second });
-        assert.ok(part.success);
-        return part.value[0]!.value;
+        const all: ReturnType<typeof samples> = samples(context, { input: null });
+        assert.ok(all.success);
+        return all.value[(step.shift + met) % SEQUENCES]!.value;
       }
       case "inline": {
         const result = binding({ local: sequence(`p${step.shift}`, String(met)) }, (inner) =>
@@ -153,7 +146,7 @@ function compare(seed: number, props: { readonly rings: boolean; readonly capaci
 }
 
 describe("Drawn computations over drawn edits answer as a new session does", (): void => {
-  test("with inline declarations, seconds and shared places, and with fewer runs", (): void => {
+  test("with inline declarations and shared places, and with fewer runs", (): void => {
     let kept: number = 0;
     let anew: number = 0;
     for (let seed: number = 1; seed <= 100; ++seed) {

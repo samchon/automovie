@@ -58,18 +58,9 @@ function holds(request: IRequest, record: IRecord, place: IPlace): boolean {
 
 function edgeHolds(request: IRequest, edge: IEdge, place: IPlace): boolean {
   if (edge.type === "input") return inputHolds(place.forest, edge, request);
-  const { record, seconds }: typeof edge = edge;
-  if (
-    record.version !== edge.version ||
-    record.busy ||
-    testRecord(request, record, place) === "taken"
-  )
-    return false;
-  if (record.serial === edge.serial) return true;
-  // Both intervals count as closed, because a value at a joint belongs to both sides.
-  if (!seconds || record.step?.from !== edge.serial
-      || record.step.seconds.some((changed) => changed.start <= seconds.end && seconds.start <= changed.end))
-    return false;
-  edge.serial = record.serial;
-  return true;
+  const { record }: typeof edge = edge;
+  return record.version === edge.version &&
+    !record.busy &&
+    testRecord(request, record, place) !== "taken" &&
+    record.serial === edge.serial;
 }

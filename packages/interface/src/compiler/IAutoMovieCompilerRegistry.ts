@@ -1,5 +1,4 @@
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMovieMotionInterval } from "../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieCompilerContentKey } from "./IAutoMovieCompilerContentKey";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
 
@@ -76,13 +75,10 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly identity?: (key: Key) => string;
     /**
-     * The seconds in which two answers over time differ. An empty list says that they
-     * are equal. Absent, plain answers are compared, and a runtime object always differs.
+     * Whether two `opaque` answers are one, which nobody else can tell. Absent, a
+     * runtime object differs from every other. Plain answers are always compared as data.
      */
-    readonly differs?: (
-      before: Value,
-      after: Value,
-    ) => readonly IAutoMovieMotionInterval[];
+    readonly equals?: (before: Value, after: Value) => boolean;
     /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.

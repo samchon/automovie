@@ -167,11 +167,11 @@ export declare namespace AutoMovieCompiler {
   /** Omit for ordinary in-memory use. */
   export interface IProps {
     /**
-     * Bytes of answers kept between requests. Zero keeps none. Absent, nothing is
-     * dropped before the session closes, so state it for a session that lives long.
+     * Bytes of answers kept between requests. Zero keeps none, and infinity all of
+     * them until the session closes. What does not fit is made again when it is asked for.
      *
-     * @type uint64
-     * @maximum 9007199254740991
+     * @default 1073741824
+     * @minimum 0
      */
     readonly capacity?: number;
 

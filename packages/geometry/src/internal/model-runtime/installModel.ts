@@ -355,7 +355,7 @@ export function installModel(
   const published = registry.register<Target, Published, Finding, Published | null>({
     name: "model.publication", opaque: true,
     // The contents follow from the record, and the database keeps the object of an equal record.
-    differs: (before, after) => before.record === after.record ? [] : [{ start: -Infinity, end: Infinity }],
+    equals: (before, after) => before.record === after.record,
     execute(context, { input }) {
       const result: Relative<IModelRecord> = load(context, input);
       if (result.value === null) return unanswered(result);
