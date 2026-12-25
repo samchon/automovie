@@ -14,11 +14,15 @@ import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/inter
  * @param helpers The helpers, each with the bone whose twist it shares.
  * @param given Bones whose skin moves by a law of its own. They carry and end no piece.
  */
-export function lineSkinBones({ rest, parents, helpers, given }: {
+export function lineSkinBones({ rest, parents, helpers, given, branches }: {
   readonly rest: readonly Pick<IAutoMovieResolvedBone, "bone" | "worldPosition">[];
   readonly parents: ReadonlyMap<string, string | null>;
   readonly helpers: ReadonlyMap<string, string>;
   readonly given: { has(bone: string): boolean };
+  readonly branches?: ReadonlyMap<
+    string,
+    readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[]
+  >;
 }): AutoMovieGeometrySkinning.ISkinBone[] {
   const places: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     rest.map(({ bone, worldPosition }): [string, IAutoMovieVector3] => [bone, worldPosition]),
@@ -29,6 +33,13 @@ export function lineSkinBones({ rest, parents, helpers, given }: {
     const from: IAutoMovieVector3 | undefined = places.get(parent ?? "");
     if (parent === null || to === undefined || from === undefined || given.has(bone)) continue;
     pieces.set(parent, [...(pieces.get(parent) ?? []), { from, to }]);
+  }
+  for (const [bone, extra] of branches ?? []) {
+    if (given.has(bone) || extra.length === 0) continue;
+    pieces.set(bone, [
+      ...(pieces.get(bone) ?? []),
+      ...extra.map(([from, to]) => ({ from, to })),
+    ]);
   }
   return [
     ...pieces,

@@ -25,7 +25,7 @@ import { skinJointThickness } from "./skinJointThickness";
  *   no bone and takes its heat from the nearest ones.
  */
 export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
-  const { positions, indices, palette, rest, parents, helpers, given, ends, held, plates } =
+  const { positions, indices, palette, rest, parents, helpers, given, ends, branches, held, plates } =
     input;
   const mesh: { positions: number[]; indices: number[] } = {
     positions: Array.from(positions),
@@ -42,6 +42,7 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
     parents,
     given,
     ends,
+    ...(branches && { branches }),
     depth: (from, way): number | null =>
       caster.nearest([from.x, from.y, from.z], [way.x, way.y, way.z], Infinity),
   };
@@ -146,6 +147,12 @@ interface IInput {
 
   /** The points through which a bone runs from its joint to its end on the body, metres. */
   readonly ends: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
+
+  /** Additional straight pieces of a bone's own skeleton, such as ribs, metres. */
+  readonly branches?: ReadonlyMap<
+    string,
+    readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[]
+  >;
 
   /** The slot that a vertex follows alone, by vertex. */
   readonly held: ReadonlyMap<number, number>;

@@ -17,6 +17,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { lineSkinBones } from "../body-correctives/lineSkinBones";
@@ -240,6 +241,43 @@ export function prepareHumanSkin(
     const parent: string | null | undefined = parentOf.get(joint);
     if (parent) given.set(joint, parent);
   }
+  // The ribcage spans laterally inside the thorax, so the chest carries rib
+  // struts scaled to this skeleton's shoulder breadth and thoracic rise.
+  // Without them the midline spine lies farther from the lateral ribcage than
+  // the hanging upper arm, leaking arm weight down the flanks.
+  const branches: Map<
+    string,
+    readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[]
+  > = new Map();
+  const restByBone: ReadonlyMap<string, IAutoMovieResolvedBone> = new Map(
+    restBones.map((b) => [b.bone, b]),
+  );
+  const thoraxBone: IAutoMovieResolvedBone | undefined = restByBone.get("chest");
+  const leftArmBone: IAutoMovieResolvedBone | undefined = restByBone.get("leftUpperArm");
+  const rightArmBone: IAutoMovieResolvedBone | undefined = restByBone.get("rightUpperArm");
+  if (thoraxBone && leftArmBone && rightArmBone) {
+    const cx: number = thoraxBone.worldPosition.x;
+    const cy: number = thoraxBone.worldPosition.y;
+    const cz: number = thoraxBone.worldPosition.z;
+    const ribStruts: (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = [];
+    for (const arm of [leftArmBone, rightArmBone]) {
+      const rise: number = arm.worldPosition.y - cy;
+      const lateral: number = arm.worldPosition.z - cz;
+      const front: number = arm.worldPosition.x - cx;
+      // Derived: one smooth diagonal thoracic strut per side from the chest
+      // joint to 65 % of the rise toward the glenoid and 58 % of the lateral
+      // glenoid offset, staying strictly inside the ribcage cavity while
+      // winning heat on the lateral chest wall without introducing a
+      // horizontal band across the back.
+      const sidePt: IAutoMovieVector3 = {
+        x: cx + 0.5 * front,
+        y: cy + 0.65 * rise,
+        z: cz + 0.58 * lateral,
+      };
+      ribStruts.push([{ x: cx, y: cy, z: cz }, sidePt]);
+    }
+    branches.set("chest", ribStruts);
+  }
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
   const { boneIndices: bodySlots, weights: bodyWeights, pivots, borrowed, correctives }: IHumanBodySkin = keep(
     "body",
@@ -258,6 +296,7 @@ export function prepareHumanSkin(
       ends: new Map([
         ["jaw", [{ x: mouth.menton[0] / 1000, y: mouth.menton[1] / 1000, z: 0 }]],
       ]),
+      branches,
       pivots: registered.pivots,
       held,
       plates,
@@ -399,6 +438,7 @@ export function prepareHumanSkin(
         helpers: new Map(body.flatMap(({ bone, parent, segmentTwist }): [string, string][] =>
           segmentTwist === undefined ? [] : [[bone, parent]])),
         given,
+        branches,
       }),
       accuracy,
     ),

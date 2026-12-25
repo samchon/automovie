@@ -65,6 +65,19 @@ describe("skinBoneBars", (): void => {
     );
   });
 
+  test("a stated branch adds independent straight pieces to its bone", (): void => {
+    const leftRib: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
+      { x: 0.5, y: 0, z: 0 },
+      { x: 0.5, y: 0, z: -0.2 },
+    ];
+    const rightRib: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
+      { x: 0.5, y: 0, z: 0 },
+      { x: 0.5, y: 0, z: 0.2 },
+    ];
+    const laid = bars({ branches: new Map([["post", [leftRib, rightRib]]]) });
+    assert.deepEqual(laid.get("post")!.slice(-2), [leftRib, rightRib]);
+  });
+
   test("a bone that no way leads to the skin pulls from its joint", (): void => {
     const joint = { x: 3, y: 0, z: 0 };
     assert.deepEqual(bars({ depth: () => null }).get("bucket"), [[joint, joint]]);
