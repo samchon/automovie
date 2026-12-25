@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector as V,
-  AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -27,18 +26,11 @@ type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple];
 
 /** Millimetres to the third power would leave the spline's system badly scaled. */
 const METRES: number = 0.001;
-/**
- * Places bounding the cervical-to-cranial transition: below `HOLD` the neck
- * stays concentric with the trunk's `[neck, neckMiddle]` axis across the
- * `seatHead` mating band; over `[HOLD, JOIN]` it transitions C²-smoothly into
- * the carried Frankfort cranial frame.
- */
-const HOLD: number = 0.65;
-const JOIN: number = 1.25;
-/** Maximum derivative of the quintic C² step 6t⁵ − 15t⁴ + 10t³ is 15/8 at t = 1/2. */
-const QUINTIC_SLOPE: number = 1.875;
-/** Minimum share of cranial sweep progress preserved across the transition so consecutive sections never invert (Bishop tube curvature bound). */
-const SWEEP_KEEP: number = 0.35;
+/** Cervical stations held to the trunk's `[neck, neckMiddle]` axis across the `seatHead` mating band. */
+const HELD: readonly number[] = [-0.1, 0.35, 0.8];
+const ROUND: readonly number[] = [-90, -30, 30, 90];
+/** Upper bound on forward cervical pitch relative to the Frankfort base so extreme neck tilt never folds the throat. */
+const MAX_FORWARD_PITCH_DELTA: number = 0.25;
 
 /** Nets from which the skin before a point of the face and beside a point of the ear is looked for. */
 const NET: INet = { from: 1.1, to: 2.7, step: 0.04, turns: [0, 90], turn: 4 };
@@ -62,11 +54,11 @@ const STEEPEST: number = 4;
  *
  * The cranial form is built in the person's Frankfort frame (anchored by the
  * eyes, head height and head length) so cervical posture or thickness can never
- * pitch the chin above the mandibular angle. A pure cranial thin-plate spline
- * takes its landmarks to the person's own facial and vault measures, and a
- * monotone C² cervical-to-cranial transition carries the lower neck smoothly
- * from the person's actual cervical root into the carried cranium while
- * obeying the tubular sweep injectivity bound `C' · along > R |pitch'|`.
+ * pitch the chin above the mandibular angle. A single C² triharmonic thin-plate
+ * spline carries cranial landmarks to the person's own facial and vault
+ * measures while anchoring lower cervical sections onto the person's actual
+ * `[neck, neckMiddle]` axis wherever those sections stay clear of the chin and
+ * jaw, eliminating mid-neck collar steps and cranial TPS neck distortion.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
  * @param notes Takes what the head does not reach.
@@ -80,7 +72,7 @@ export function layHumanHead(
   const eye: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
   const inside = ({ up, ahead }: { readonly up: number; readonly ahead: number }): AutoMovieVector3Tuple =>
     [0, eye[1] + up * head.height, eye[2] + ahead * head.length];
-  const cranialTube: IHumanLimbTube = prepareHumanLimbTube(
+  const tube: IHumanLimbTube = prepareHumanLimbTube(
     form,
     [inside(HUMAN_HEAD_SITES.neck), inside(HUMAN_HEAD_SITES.neckMiddle), inside(HUMAN_HEAD_SITES.sella), inside(HUMAN_HEAD_SITES.crown)],
     [0, 0, 1],
@@ -88,74 +80,45 @@ export function layHumanHead(
     noteHumanGirths(notes, "head"),
   );
   const own: ISites = Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks)
-    .map(([name, { place, direction }]) => [name, cranialTube.at(place, direction)])) as ISites;
+    .map(([name, { place, direction }]) => [name, tube.at(place, direction)])) as ISites;
   const { goals, stomion, tragion } = measureHumanHead(own, eye, measures, head);
   const pairs: IPair[] = Object.entries(goals)
     .map(([name, goal]) => [own[name as keyof ISites], goal]);
   pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);
-  const cranialCarry: IHumanHead["carry"] = prepareCarry(pairs);
 
-  // Monotone C² cervical-to-cranial transition on [HOLD, JOIN]: track the
-  // trunk's actual `[neck, neckMiddle]` axis across the `seatHead` mating band
-  // so no radial/centerline collar step forms where `seatHead` releases, then
-  // transition smoothly into the carried Frankfort cranium under the tubular
-  // sweep injectivity bound.
-  const spanTransition: number = JOIN - HOLD;
-  const cranOrigin = (place: number): AutoMovieVector3Tuple => cranialCarry(cranialTube.frame(place).origin);
-  const cervOrigin = (place: number): AutoMovieVector3Tuple => [
-    0,
-    neck[1] + place * (neckMiddle[1] - neck[1]),
-    neck[2] + place * (neckMiddle[2] - neck[2]),
-  ];
-  const midPlace: number = 0.5 * (HOLD + JOIN);
-  const midA: AutoMovieVector3Tuple = cranOrigin(midPlace - 0.01);
-  const midB: AutoMovieVector3Tuple = cranOrigin(midPlace + 0.01);
-  const midAlong: AutoMovieVector3Tuple = cranialTube.frame(midPlace).along;
-  const baseProgress: number = ((midB[1] - midA[1]) * midAlong[1] + (midB[2] - midA[2]) * midAlong[2]) * 50;
-  const coHold: AutoMovieVector3Tuple = cranOrigin(HOLD);
-  const cvHold: AutoMovieVector3Tuple = cervOrigin(HOLD);
-  const deltaY: number = cvHold[1] - coHold[1];
-  const deltaZ: number = cvHold[2] - coHold[2];
-  const shiftProj: number = deltaY * midAlong[1] + deltaZ * midAlong[2];
-  const maxAllowedProj: number = (1 - SWEEP_KEEP) * baseProgress / (QUINTIC_SLOPE / spanTransition);
-  const shiftScale: number = shiftProj > maxAllowedProj && shiftProj > 1e-6 ? maxAllowedProj / shiftProj : 1;
-
-  const neckR: number = measures.neckCircumference / (2 * Math.PI);
+  // Anchor the lower neck cross-sections onto the person's actual `[neck, neckMiddle]`
+  // trunk axis across the `seatHead` mating band so cranial TPS anisotropy never
+  // stretches the throat forward or pinches the neck sides inside the trunk.
+  // Skip any pin that would intrude into the chin/mandibular region on short or
+  // backward-tilted necks (e.g. child, high-BMI builds).
   const cervPitch: number = AutoMovieGeometryMath.atan2(neckMiddle[2] - neck[2], Math.max(1e-3, neckMiddle[1] - neck[1]));
-  const cranPitch0: number = AutoMovieGeometryMath.atan2(cranialTube.frame(0).along[2], cranialTube.frame(0).along[1]);
-  const basePitch: number = Math.max(Math.min(cervPitch, cranPitch0 + 0.25), Math.min(0, cranPitch0));
-  const cPitchJoin: number = AutoMovieGeometryMath.atan2(cranialTube.frame(JOIN).along[2], cranialTube.frame(JOIN).along[1]);
-  const remProgress: number = baseProgress - (QUINTIC_SLOPE / spanTransition) * Math.max(0, shiftProj * shiftScale);
-  const maxDeltaPitch: number = Math.max(0, (1 - SWEEP_KEEP) * remProgress / Math.max(1, neckR * (QUINTIC_SLOPE / spanTransition)));
-  const safeBasePitch: number = Math.max(cPitchJoin - maxDeltaPitch, Math.min(cPitchJoin + maxDeltaPitch, basePitch));
-
-  const at: IHumanLimbTube["at"] = (place, turn) => {
-    const cran: AutoMovieVector3Tuple = cranialCarry(cranialTube.at(place, turn));
-    if (place >= JOIN) return cran;
-    const w: number = place <= HOLD ? 0 : U.smootherstep((place - HOLD) / spanTransition);
-    const keep: number = (1 - w) * shiftScale;
-    const cFrame = cranialTube.frame(place);
-    const raw: AutoMovieVector3Tuple = cranialTube.at(place, turn);
-    const [dx, dy, dz]: [number, number, number] = [raw[0] - cFrame.origin[0], raw[1] - cFrame.origin[1], raw[2] - cFrame.origin[2]];
-    const localSide: number = dx * cFrame.side[0] + dy * cFrame.side[1] + dz * cFrame.side[2];
-    const localFront: number = dx * cFrame.front[0] + dy * cFrame.front[1] + dz * cFrame.front[2];
-    const cPitch: number = AutoMovieGeometryMath.atan2(cFrame.along[2], cFrame.along[1]);
-    const pitch: number = safeBasePitch + w * (cPitch - safeBasePitch);
-    const [cosP, sinP]: [number, number] = [AutoMovieGeometryMath.cos(pitch), AutoMovieGeometryMath.sin(pitch)];
-    const co: AutoMovieVector3Tuple = cranOrigin(place);
-    const cv: AutoMovieVector3Tuple = cervOrigin(place);
-    const [oy, oz]: [number, number] = [co[1] + keep * (cv[1] - co[1]), co[2] + keep * (cv[2] - co[2])];
-    const cervPt: AutoMovieVector3Tuple = [localSide, oy - localFront * sinP, oz + localFront * cosP];
-    const cranOnO: AutoMovieVector3Tuple = [cran[0], oy + (cran[1] - co[1]), oz + (cran[2] - co[2])];
-    return [
-      cervPt[0] + w * (cranOnO[0] - cervPt[0]),
-      cervPt[1] + w * (cranOnO[1] - cervPt[1]),
-      cervPt[2] + w * (cranOnO[2] - cervPt[2]),
-    ];
-  };
-
-  const tube: IHumanLimbTube = { ...cranialTube, at };
-  const carry: IHumanHead["carry"] = (point) => point;
+  const cranPitch0: number = AutoMovieGeometryMath.atan2(tube.frame(0).along[2], tube.frame(0).along[1]);
+  const safePitch: number = Math.max(Math.min(0, cranPitch0), Math.min(cervPitch, cranPitch0 + MAX_FORWARD_PITCH_DELTA));
+  const [cosP, sinP]: [number, number] = [AutoMovieGeometryMath.cos(safePitch), AutoMovieGeometryMath.sin(safePitch)];
+  const mentonY: number = goals.menton![1];
+  const gonionY: number = goals.gonion![1];
+  for (const place of HELD) {
+    const cFrame = tube.frame(place);
+    const oy: number = neck[1] + place * (neckMiddle[1] - neck[1]);
+    const oz: number = neck[2] + place * (neckMiddle[2] - neck[2]);
+    const ring: IPair[] = [];
+    for (const turn of ROUND) {
+      const raw: AutoMovieVector3Tuple = tube.at(place, turn);
+      const [dx, dy, dz]: [number, number, number] = [raw[0] - cFrame.origin[0], raw[1] - cFrame.origin[1], raw[2] - cFrame.origin[2]];
+      const localSide: number = dx * cFrame.side[0] + dy * cFrame.side[1] + dz * cFrame.side[2];
+      const localFront: number = dx * cFrame.front[0] + dy * cFrame.front[1] + dz * cFrame.front[2];
+      const target: AutoMovieVector3Tuple = [Math.abs(turn) === 90 ? 0 : localSide, oy - localFront * sinP, oz + localFront * cosP];
+      if (turn > -90 && target[1] >= mentonY) continue;
+      if (turn === -90 && target[1] >= gonionY) continue;
+      ring.push([[Math.abs(turn) === 90 ? 0 : raw[0], raw[1], raw[2]], target]);
+    }
+    // Only commit a cervical anchor ring when it stays balanced across both
+    // anterior/lateral and posterior faces; a posterior-only partial ring on a
+    // short/backward-tilted neck (e.g. high-BMI or child builds) introduces an
+    // asymmetric TPS dipole that warps the mastoid and ear region.
+    if (ring.length >= 3) pairs.push(...ring);
+  }
+  const carry: IHumanHead["carry"] = prepareCarry(pairs);
   const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], SPAN_SHARE * head.height));
   const front: IHumanHead["front"] = prepareLook(tube, carry, NET, [0, 1, 2]);
   return {
@@ -164,8 +127,7 @@ export function layHumanHead(
       (front(left + span, height) - front(Math.max(0, left - span), height)) / (2 * span),
       (front(left, height + span) - front(left, height - span)) / (2 * span))),
     side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
-    landmarks: Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks)
-      .map(([name, { place, direction }]) => [name, at(place, direction)])) as ISites,
+    landmarks: Object.fromEntries(Object.entries(own).map(([name, place]) => [name, carry(place)])) as ISites,
   };
 }
 

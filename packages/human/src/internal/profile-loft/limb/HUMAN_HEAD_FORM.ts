@@ -43,7 +43,9 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     columella: { place: 1.835, direction: 90, height: 0.07, above: 0.034, below: 0.028, width: 3 },
     softTriangle: { place: 1.86, direction: 82.2, height: 0.086, above: 0.049, below: 0.031, width: 2.5, paired: true },
     philtralColumn: { place: 1.809, direction: 85.6, height: 0.058, above: 0.032, below: 0.034, width: 2, paired: true },
-    mouthMound: { place: 1.675, direction: 90, height: 0.116, above: 0.06, below: 0.075, width: 9.7 },
+    // Vermilion red is sculpted as a separate part by `drawHumanLips` and sunk behind it by `drawHumanHead`;
+    // keeping a base-tube vermilion mound between `labraleInferius` and `labraleSuperius` causes TPS overhang
+    // folds across the lower lip border whenever a person's vermilion height is smaller than the reference.
     nasolabialFold: { place: 1.775, direction: 73.9, height: -0.041, above: 0.119, below: 0.122, width: 10, paired: true },
     mentolabialSulcus: { place: 1.573, direction: 90, height: -0.061, above: 0.086, below: 0.038, width: 12.6 },
     chin: { place: 1.431, direction: 90, height: 0.049, above: 0.104, below: 0.125, width: 8.4 },
@@ -69,7 +71,6 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     frontalSlope: { place: 2.761, direction: 90, height: 0.15, above: 0.147, below: 0.197, width: 37.5 },
     scm: { place: 0.233, direction: 335.8, height: 0.172, above: 0.261, below: 0.309, width: 21.8, paired: true },
     mandibularNotch: { place: 1.39, direction: 359.1, height: -0.142, above: 0.159, below: 0.129, width: 19, paired: true },
-    lowerLip: { place: 1.636, direction: 83.9, height: 0.071, above: 0.052, below: 0.069, width: 7.9, paired: true },
     supraalarCrease: { place: 1.89, direction: 80.8, height: -0.024, above: 0.026, below: 0.057, width: 2.6, paired: true },
     tipDome: { place: 1.868, direction: 86.3, height: 0.058, above: 0.031, below: 0.046, width: 3.4, paired: true },
   },

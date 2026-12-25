@@ -23,6 +23,7 @@ export const HUMAN_HEAD_SITES = {
     subnasale: { place: 1.8044, direction: 90 },
     alare: { place: 1.8410, direction: 78.40 },
     labraleSuperius: { place: 1.7464, direction: 90 },
+    stomion: { place: 1.6705, direction: 90 },
     labraleInferius: { place: 1.5945, direction: 90 },
     sublabiale: { place: 1.5381, direction: 90 },
     pogonion: { place: 1.4537, direction: 90 },
