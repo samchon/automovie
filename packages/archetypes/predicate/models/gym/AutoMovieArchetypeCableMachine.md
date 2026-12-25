@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-In `src/internal/strength-equipment/declareCableColumn.ts:258-270`, each cable ends at the pulley's axle and runs straight, not over the drawn wheel. Repair: declare each cable as one line that passes over its sheaves with `through`.
+In `src/internal/strength-equipment/declareCableColumn.ts`, each column declares one continuous `cable` line from `stack-lifted` to the handle yoke that routes `through` the upper beam guides and wraps `round` the drawn `pulley` wheel.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

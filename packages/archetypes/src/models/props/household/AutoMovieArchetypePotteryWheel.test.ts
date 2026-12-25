@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePotteryWheel } from "./AutoMovieArchetypePotteryWheel";
@@ -36,19 +35,21 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     assert.ok(Math.abs(archetypeExtent(reader, "y", ["stand"]).low) <= 1e-12);
   });
 
-  test("raises the wall 100 mm between the fingers outside and inside its 8 mm thickness", (): void => {
+  test("raises and thins the wall 100 mm on a forming driven by the raise channel", (): void => {
+    const declaration = AutoMovieArchetypePotteryWheel.create({
+      id: "wheel",
+    });
     const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypePotteryWheel.create({
-          id: "wheel",
-        }),
-      ),
+      compiler.model.compile(declaration),
     );
     const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+      compiler.model.prepare(publication, {
+        tables: ["extent", "pose"],
+        sites: ["outside", "inside"],
+      }),
     );
     assert.equal(publication.model.id, "wheel");
-    const raise = publication.model.affordances.find(({ id }) => id === "raise");
+    const raise = declaration.rig?.channels?.find(({ id }) => id === "raise");
     const outside = publication.model.affordances.find(
       ({ id }) => id === "outside",
     );
@@ -58,15 +59,8 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     assert.ok(
       raise !== undefined && outside !== undefined && inside !== undefined,
     );
-    assert.equal(raise.travel, POTTERY_WHEEL_SIZE.rise);
-    assert.ok(raise.parts !== undefined, "the raise states what it carries");
-    // The hollow wall is published as the cells of its ring.
-    assert.deepEqual(
-      [...raise.parts].sort(),
-      publishedParts({ compiler, publication }, "wall"),
-    );
-    assert.equal(outside.rides, "raise");
-    assert.equal(inside.rides, "raise");
+    assert.equal(raise.unit, "m");
+    assert.ok(declaration.formings?.some(({ id, part }) => id === "throw" && part === "wall"));
     assert.ok(
       Math.abs(outside.frame.translation.z - inside.frame.translation.z - 0.008) <=
         1e-12,
@@ -91,8 +85,41 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     );
     assert.ok(
       Math.abs(
-        archetypeExtent(reader, "y", ["wall"]).high - raise.frame.translation.y,
+        archetypeExtent(reader, "y", ["wall"]).high - outside.frame.translation.y,
       ) <= 1e-12,
+    );
+    const raised = requireArchetypeFixture(
+      reader.read({ type: "pose", state: { raise: [POTTERY_WHEEL_SIZE.rise] } }),
+    );
+    const raisedOut = raised.affordances.find(({ id }) => id === "outside")!;
+    const raisedIn = raised.affordances.find(({ id }) => id === "inside")!;
+    assert.ok(
+      Math.abs(
+        raisedOut.frame.translation.y - outside.frame.translation.y - POTTERY_WHEEL_SIZE.rise,
+      ) <= 1e-12,
+      "outside rises by the channel's full throw",
+    );
+    assert.ok(
+      Math.abs(
+        raisedIn.frame.translation.y - inside.frame.translation.y - POTTERY_WHEEL_SIZE.rise,
+      ) <= 1e-12,
+      "inside rises with the rim",
+    );
+    const rising: number = POTTERY_WHEEL_SIZE.start - POTTERY_WHEEL_SIZE.floor;
+    const thinned: number =
+      (POTTERY_WHEEL_SIZE.wall * rising) / (rising + POTTERY_WHEEL_SIZE.rise);
+    assert.ok(
+      Math.abs(
+        raisedOut.frame.translation.z - raisedIn.frame.translation.z - thinned,
+      ) <= 1e-12,
+      "the wall thins as it grows taller",
+    );
+    assert.ok(
+      Math.abs(
+        archetypeExtent(reader, "y", ["wall"], { raise: [POTTERY_WHEEL_SIZE.rise] }).low -
+          archetypeExtent(reader, "y", ["lump"]).high,
+      ) <= 1e-12,
+      "the wall base stays seated on the lump",
     );
   });
 

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -139,6 +140,9 @@ export namespace AutoMovieArchetypeJumpRope {
 
     /** Stage both handles on a shared rotating cable axis. */
     swing?: ISwing;
+
+    /** Measured mechanical properties of the cable; rigid when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 
   /** Dimensions of the swept cable's rest arch, metres. */

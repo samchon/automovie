@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-In `src/internal/training-apparatus/declareJumpRope.ts:56-105`, the cord is a straight bar, or two bars and a half torus that keep their arch; nothing hangs, lags or lies on the floor. Repair: declare the cord as a cord between the two handles.
+In `src/internal/training-apparatus/declareJumpRope.ts`, `AutoMovieArchetypeJumpRope.create` accepts measured `matter` and declares the cable (straight or swung path between `leftGrip` and `rightGrip`) as a yielding cord via `cordOf` so it hangs, lags and whips; without measured `matter`, it remains rigid.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

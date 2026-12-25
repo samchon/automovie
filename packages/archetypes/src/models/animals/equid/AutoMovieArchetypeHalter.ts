@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { HALTER_BUILD } from "../../../internal/tack/HALTER_BUILD";
@@ -109,6 +110,9 @@ export namespace AutoMovieArchetypeHalter {
 
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** Measured leather or webbing of the straps; rigid when absent. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;

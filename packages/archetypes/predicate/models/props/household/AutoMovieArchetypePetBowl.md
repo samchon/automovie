@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-In `src/internal/pet-bowl/createFoodBagArchetype.ts:24, 35, 49-72`, the food bag's film is four stiff boxes and takes no measured sheet. Repair: accept the film's measured sheet and declare the walls as yielding sheets.
+In `src/internal/pet-bowl/createFoodBagArchetype.ts`, `foodBag` accepts an optional measured `sheet` and declares all four film walls (`leftWall`, `rightWall`, `frontWall`, `backWall`) as yielding sheets via `sheetOf`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

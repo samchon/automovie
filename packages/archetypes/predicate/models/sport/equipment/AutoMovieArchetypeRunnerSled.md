@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-In `src/internal/sport-implements/declareRunnerSled.ts:149-157`, the steering bar turns and the runners it is screwed to do not bend. Repair: declare the runners' bend, driven by the steering joint.
+In `src/internal/sport-implements/declareRunnerSled.ts`, `leftRunner` and `rightRunner` declare `bends` driven by the `steering` hinge (`held: "first"`, carrying each runner's front curl) so the steel runners flex horizontally in sync with the steering bar.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-In `src/internal/tack/declareHalter.ts:46-88`, the two loops and two cheek straps are stiff boxes. Repair: declare them as straps that bend on the head, as the equine tack does.
+In `src/internal/tack/declareHalter.ts`, `AutoMovieArchetypeHalter.create` accepts an optional measured `sheet` and declares all crown, noseband and cheek strap parts as yielding leather sheets via `sheetOf` (carrying `buckle` on `crown-dorsal`). Standalone `Halter` has no host head part in the model for `{ type: "strap", round }`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

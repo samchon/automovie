@@ -659,11 +659,6 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "wall" } },
       },
       {
-        name: "the wall rises by the author's rise",
-        read: { type: "size", site: "raise", of: "travel" },
-        equals: { read: { type: "dimension", id: "rise" } },
-      },
-      {
         name: "the mark lies the author's distance from the axis",
         read: {
           type: "distance",
@@ -672,6 +667,38 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: { read: { type: "dimension", id: "mark" } },
+      },
+    ],
+  },
+  "workshop-pottery-wheel-by-its-author-raised": {
+    create: () =>
+      potteryWheel({
+        height: 0.52,
+        head: 0.36,
+        headThickness: 0.02,
+        column: 0.2,
+        clay: 0.1,
+        floor: 0.012,
+        wall: 0.01,
+        start: 0.05,
+        rise: 0.15,
+        mark: 0.16,
+        mass: 55,
+      }),
+    state: { raise: 0.15 },
+    promises: [
+      {
+        name: "the wall rises by the author's rise",
+        read: {
+          type: "distance",
+          from: { parts: ["head"], align: { y: "max" } },
+          to: { site: "outside" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "start" },
+          plus: { read: { type: "dimension", id: "rise" } },
+        },
       },
       {
         name: "the model weighs what its author states",

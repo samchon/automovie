@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-In `src/internal/handheld-accessories/createPotteryWheelArchetype.ts:112-124`, the thrown wall is drawn at full height and rises whole out of the floor on a slider. Repair: declare the wall's growth and thinning as a forming driven by a channel.
+In `src/internal/handheld-accessories/createPotteryWheelArchetype.ts`, the thrown clay wall grows taller and thins via a `formings` declaration (`throw`) driven by the `raise` channel, with its `outside` and `inside` rim sites carried by the forming while the wall base stays seated on `lump`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
