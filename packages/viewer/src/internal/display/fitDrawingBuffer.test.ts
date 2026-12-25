@@ -50,4 +50,36 @@ describe("fitDrawingBuffer", (): void => {
     );
     assert.deepEqual(lost.buffer, [0, 0]);
   });
+
+  test("stops cleanly when the context reports non-finite limits or buffer dimensions", (): void => {
+    const nonFiniteLimit: DrawingContextDouble = new DrawingContextDouble(
+      [Number.NaN, 16_384, 16_384, 16_384],
+      Infinity,
+    );
+    assert.equal(
+      fitDrawingBuffer(
+        { width: 300, height: 200, pixelRatio: 1 },
+        nonFiniteLimit,
+        nonFiniteLimit.set,
+      ),
+      null,
+    );
+    const nonFiniteBuffer = {
+      MAX_TEXTURE_SIZE: 1,
+      MAX_RENDERBUFFER_SIZE: 2,
+      MAX_VIEWPORT_DIMS: 3,
+      drawingBufferWidth: Number.NaN,
+      drawingBufferHeight: Number.NaN,
+      getParameter: (parameter: number): unknown =>
+        parameter === 3 ? [4_096, 4_096] : 4_096,
+    };
+    assert.equal(
+      fitDrawingBuffer(
+        { width: 300, height: 200, pixelRatio: 1 },
+        nonFiniteBuffer,
+        (): void => undefined,
+      ),
+      null,
+    );
+  });
 });

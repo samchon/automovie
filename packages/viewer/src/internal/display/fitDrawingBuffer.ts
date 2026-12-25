@@ -35,7 +35,12 @@ export function fitDrawingBuffer(
       context.drawingBufferHeight / size.device.height,
     );
     if (given >= 1) return size;
+    if (!(given > 0)) return null;
     // Each round is at least a pixel smaller, so the search ends.
-    limit = Math.floor(Math.max(size.device.width, size.device.height) * given);
+    const nextLimit: number = Math.floor(
+      Math.max(size.device.width, size.device.height) * given,
+    );
+    if (!(nextLimit > 0) || !(nextLimit < limit)) return null;
+    limit = nextLimit;
   }
 }

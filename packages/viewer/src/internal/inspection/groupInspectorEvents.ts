@@ -39,7 +39,6 @@ export function groupInspectorEvents(
 /**
  * The step a browser times pictures and sound in, seconds.
  *
- * @reference W3C WebCodecs, `VideoFrame.timestamp` and `AudioData.timestamp`,
- *   whole microseconds.
+ * @reference [W3C WebCodecs](https://www.w3.org/TR/webcodecs/): whole-microsecond media timestamps
  */
 const MEDIA_STEP: number = 1e-6;

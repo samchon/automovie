@@ -18,6 +18,6 @@ export function assertInspectorRaster(
     ["width", instance.width],
     ["height", instance.height],
   ] as const)
-    if (value <= 0)
+    if (!Number.isFinite(value) || value <= 0)
       throw new Error(`Subject "${name}" ${field} ${value} is not positive`);
 }

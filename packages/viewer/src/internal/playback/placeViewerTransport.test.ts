@@ -74,6 +74,11 @@ describe("placeViewerTransport", (): void => {
     await driven.flush();
     const { seconds, wanted, playing, error } = driven.state.snapshot;
     assert.deepEqual([seconds, wanted, playing, error], [0, 0, false, "lost"]);
+    assert.equal(driven.state.clock.transport.second, 0);
+    await playViewerTransport(driven.state);
+    driven.elapse(0.2);
+    tickViewerTransport(driven.state);
+    assert.equal(driven.state.snapshot.wanted, 0.2);
   });
 
   test("fails on a newer placement that is refused at once, and does not wait for it", async (): Promise<void> => {

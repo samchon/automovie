@@ -21,8 +21,9 @@ export function createAudioSource(
 
   function pause(): void {
     ++generation;
-    stop?.();
+    const active: AutoMovieViewerAudio.Stop | null = stop;
     stop = null;
+    active?.();
   }
 
   async function play(
@@ -50,28 +51,22 @@ export function createAudioSource(
       origin = context.currentTime;
       source.start(origin, (seconds - loop.start) / rate);
       stop = (): void => {
-        source.stop();
-        source.disconnect();
+        try {
+          source.stop();
+        } finally {
+          source.disconnect();
+        }
       };
       return;
     }
-    // Playback ends with the picture, so the sound needs only its own end.
-    const end: number = Math.max(
-      seconds,
-      ...cues.map(
-        ({ start, duration, asset, rate: speed }): number =>
-          start +
-          (duration ?? (decoded[asset]?.buffer.duration ?? 0) / speed),
-      ),
-    );
     origin = context.currentTime;
-    if (end === seconds) return;
+    if (cues.length === 0) return;
     const playing: ReturnType<typeof playAudioCues> = playAudioCues({
       ...{ context, decoded, cues },
       at: origin,
       clock: {
         clock: cues[0]!.clock,
-        interval: [Math.min(0, seconds), end],
+        interval: [Math.min(0, seconds), Number.MAX_VALUE / 2],
         second: seconds,
         grid: null,
         rate,

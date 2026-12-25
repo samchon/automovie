@@ -100,4 +100,32 @@ describe("createAudioSource", (): void => {
     assert.equal(device.sources.length, 1);
     assert.deepEqual(paths, ["$input.cues[1].asset"]);
   });
+
+  test("reports missing assets even when no cue has a decoded asset", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const paths: string[] = [];
+    const audio = AutoMovieViewerAudio.createSource({
+      context: device.context,
+      decoded: {},
+      cues: [{ ...cue, id: "lost", asset: "lost" }],
+      report: (findings): void =>
+        void paths.push(...findings.map(({ path }) => path)),
+    });
+    await audio.play(1, 1);
+    assert.equal(device.sources.length, 0);
+    assert.deepEqual(paths, ["$input.cues[0].asset"]);
+  });
+
+  test("reports an invalid cue rate while still playing valid cues", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const paths: string[] = [];
+    const audio = open(
+      device,
+      [cue, { ...cue, id: "zero-rate", rate: 0 }],
+      (findings): void => void paths.push(...findings.map(({ path }) => path)),
+    );
+    await audio.play(1, 1);
+    assert.equal(device.sources.length, 1);
+    assert.deepEqual(paths, ["$input.cues[1]"]);
+  });
 });
