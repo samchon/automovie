@@ -276,6 +276,10 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin, waist: 0.16 }, 1),
     faults: "The waist is narrower than the upper bout.",
   },
+  "instrument-violin-narrow-lower-bout": {
+    create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin, lowerBout: 0.15 }, 1),
+    faults: "The waist is narrower than the lower bout.",
+  },
   "instrument-guitar-left-handed": {
     create: () => AutoMovieArchetypeGuitar.create({ ...INSTRUMENT_INPUTS.guitar, handed: "left" }, 1),
     promises: [
