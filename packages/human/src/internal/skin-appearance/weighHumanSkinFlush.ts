@@ -1,5 +1,6 @@
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import type { IHumanSkinSurface } from "./IHumanSkinSurface";
+import { blanchHumanKnuckles } from "./blanchHumanKnuckles";
 import { mottleHumanSkin } from "./mottleHumanSkin";
 import { weighHumanEars } from "./weighHumanEars";
 import { weighHumanFaceTone } from "./weighHumanFaceTone";
@@ -11,7 +12,7 @@ import { weighHumanSkinNear } from "./weighHumanSkinNear";
  * Blood over the ordinary skin.
  *
  * It gathers in the face, the ears, the wet lining of the lids, over the joints of the
- * fingers and in the folds around the nails, and varies over the whole skin
+ * fingers beside the pale crests of the knuckles and in the folds around the nails, and varies over the whole skin
  * (`mottleHumanSkin`), more where there is more of it. So it can fall below zero.
  *
  * @returns Null without facial landmarks or normals.
@@ -33,6 +34,7 @@ export function weighHumanSkinFlush(
   );
   const lids: Float32Array = weighHumanLidMargins(skin);
   const joints: Float32Array = weighHumanSkinNear(surface, FINGERS, KNUCKLE);
+  const pale: Float32Array = blanchHumanKnuckles(skin.restBones, positions, normals);
   const plates: readonly number[] = Array.from(
     parts.nail.vertices,
     (v: number): number => 3 * v,
@@ -62,7 +64,7 @@ export function weighHumanSkinFlush(
     }
     const red: number = Math.max(
       facial[0] + free[v]! * (EAR - facial[0]),
-      JOINT * joints[v]!,
+      JOINT * joints[v]! * (1 - pale[v]!),
       LID * lids[v]!,
       FOLD * fold,
     );

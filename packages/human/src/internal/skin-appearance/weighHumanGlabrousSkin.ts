@@ -1,11 +1,9 @@
 import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieMeshSkin,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
+import type { IAutoMovieMeshSkin, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
+import { aimHumanPalm } from "./aimHumanPalm";
 
 /**
  * Weigh the glabrous skin of the palms, the volar fingers and the soles.
@@ -15,10 +13,7 @@ import type { IHumanSkinMask } from "./IHumanSkinMask";
  * `smoothstep(0, 1, w) smoothstep(-0.35, 0.65, c)`. The two colours therefore
  * meet over about 8 mm on the side of a finger of 8 mm radius, and at the wrist
  * and the ankle over the whole length in which the skin passes from one bone to
- * the next. The palmar direction is
- * `s (index - hand) x (little - index)` from the rest joints. Here `s` is +1
- * on the right and -1 on the left in this right-handed frame, so it holds in
- * any rest hand pose. Plantar is -Y on the standing rest. Thresholds are Own
+ * the next. The palmar direction is that of `aimHumanPalm`. Plantar is -Y on the standing rest. Thresholds are Own
  * conventions. A curled finger's volar pad can face away from the palm and be
  * missed.
  *
@@ -48,16 +43,8 @@ export function weighHumanGlabrousSkin(
       return 0;
     },
   );
-  const leftPalm: [number, number, number] | null = palm(
-    skin.restBones,
-    "left",
-    -1,
-  );
-  const rightPalm: [number, number, number] | null = palm(
-    skin.restBones,
-    "right",
-    1,
-  );
+  const leftPalm: IAutoMovieVector3 | null = aimHumanPalm(skin.restBones, "left");
+  const rightPalm: IAutoMovieVector3 | null = aimHumanPalm(skin.restBones, "right");
   const stride: number = binding.influences ?? 4;
   const boneIndices: ArrayLike<number> = binding.boneIndices;
   const skinWeights: ArrayLike<number> = binding.weights;
@@ -106,11 +93,11 @@ export function weighHumanGlabrousSkin(
     let facing: number;
     if (group >= 3) facing = -ny / length;
     else {
-      const axis: [number, number, number] | null = group === 1
+      const axis: IAutoMovieVector3 | null = group === 1
         ? leftPalm
         : rightPalm;
       if (axis === null) continue;
-      facing = (nx * axis[0] + ny * axis[1] + nz * axis[2]) / length;
+      facing = (nx * axis.x + ny * axis.y + nz * axis.z) / length;
     }
     const weight: number =
       AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, bestSum) *
@@ -121,41 +108,4 @@ export function weighHumanGlabrousSkin(
     }
   }
   return { vertices: Uint32Array.from(vertices), weights: Float32Array.from(weights) };
-}
-
-/** Unit palmar direction of one rest hand, or null without its joints. */
-function palm(
-  bones: readonly IAutoMovieResolvedBone[],
-  side: "left" | "right",
-  sign: number,
-): [number, number, number] | null {
-  function at(name: string): [number, number, number] | null {
-    const bone: IAutoMovieResolvedBone | undefined = bones.find(
-      (entry: IAutoMovieResolvedBone): boolean => entry.bone === name,
-    );
-    return bone === undefined
-      ? null
-      : [bone.worldPosition.x, bone.worldPosition.y, bone.worldPosition.z];
-  }
-  const hand: [number, number, number] | null = at(side + "Hand");
-  const index: [number, number, number] | null = at(side + "IndexProximal");
-  const little: [number, number, number] | null = at(side + "LittleProximal");
-  if (hand === null || index === null || little === null) return null;
-  const a: number[] = [
-    index[0] - hand[0],
-    index[1] - hand[1],
-    index[2] - hand[2],
-  ];
-  const b: number[] = [
-    little[0] - index[0],
-    little[1] - index[1],
-    little[2] - index[2],
-  ];
-  const n: [number, number, number] = [
-    sign * (a[1]! * b[2]! - a[2]! * b[1]!),
-    sign * (a[2]! * b[0]! - a[0]! * b[2]!),
-    sign * (a[0]! * b[1]! - a[1]! * b[0]!),
-  ];
-  const length: number = Math.hypot(n[0], n[1], n[2]);
-  return length > 0 ? [n[0] / length, n[1] / length, n[2] / length] : null;
 }

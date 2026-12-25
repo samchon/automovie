@@ -17,6 +17,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieTextureReference,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
@@ -53,6 +54,7 @@ import type { IHumanCanalLight } from "./IHumanCanalLight";
 import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
 import type { IHumanEyeLook } from "./IHumanEyeLook";
 import type { IHumanFaceGloss } from "./IHumanFaceGloss";
+import type { IHumanHandCreases } from "./IHumanHandCreases";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
 import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
@@ -67,6 +69,7 @@ import { bakeHumanIris } from "./bakeHumanIris";
 import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
+import { creaseHumanHands } from "./creaseHumanHands";
 import { deriveHumanSeed } from "./deriveHumanSeed";
 import { fadeHumanSclera } from "./fadeHumanSclera";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
@@ -103,7 +106,7 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * shade of the figure's own form, which changes with every pose and belongs to the light.
  * The images of
  * the skin are laid out by one unwrapping of the rest surface, where the face, the
- * lips and the nails take the finer texel. They follow the skin through every pose and under every
+ * lips, the nails and the creases of the hands take the finer texel. They follow the skin through every pose and under every
  * light. The wall behind the lids has charts of its own and continues the corners
  * of the eyeball as conjunctiva. Each eye has an image and a material of its own. Two that are
  * stated alike, their seeds too, share one image, turned between them. An omitted finish draws no image and splits no vertex, and omitted
@@ -435,6 +438,13 @@ function fitSkin(positions: ArrayLike<number>, corners: ArrayLike<number>, fine:
   return fitEdge(Math.sqrt(area / PACKED) / TEXEL);
 }
 
+/**
+ * Depth of a whole crease of a hand, metres.
+ *
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the depth of a fold over the joint of a finger
+ */
+const CREASE: number = 0.0011;
+
 function material(model: IAutoMovieModel, id: string): IAutoMovieMaterial {
   const found: IAutoMovieMaterial | undefined = model.materials.find(
     (entry: IAutoMovieMaterial): boolean => entry.id === id,
@@ -551,14 +561,21 @@ function drawSkin(
       active[(i /
       3) |
       0] = 1;
-  // The furrows of the lips are drawn beside the lines and the grain of the face.
+  const place = (v: number, of: ArrayLike<number>): IAutoMovieVector3 =>
+    ({ x: of[3 * v]!, y: of[3 * v + 1]!, z: of[3 * v + 2]! });
+  const creases: IHumanHandCreases = creaseHumanHands(prepared.restBones);
+  const folding: Uint8Array = Uint8Array.from({ length: positions.length / 3 }, (_: unknown, v: number): number =>
+    Number(creases.near(place(v, positions), place(v, normals))));
+  const creased: Uint8Array = active.map((fine: number, t: number): number =>
+    fine === 1 ? 0 : folding[corners[3 * t]!]! | folding[corners[3 * t + 1]!]! | folding[corners[3 * t + 2]!]!);
+  // The furrows of the lips and the creases of the hands are drawn beside the lines and the grain of the face.
   const shaped: Uint8Array = active.map((fine: number, t: number): number =>
-    wall[t] === 1 ? 0 : fine | (lips?.triangles[t] ?? 0),
+    wall[t] === 1 ? 0 : fine | creased[t]! | (lips?.triangles[t] ?? 0),
   );
-  // The border of the lips and the free edge of a nail are finer than the texel of the body.
+  // The border of the lips, a crease and the free edge of a nail are finer than the texel of the body.
   // The wall behind the lids is smooth, and on a fine texel the tile of the body's grain vanishes.
   const groups: Uint8Array = active.map((fine: number, t: number): number =>
-    wall[t] === 1 ? 2 : fine | (lips?.triangles[t] ?? 0) | (nails?.triangles[t] ?? 0));
+    wall[t] === 1 ? 2 : fine | creased[t]! | (lips?.triangles[t] ?? 0) | (nails?.triangles[t] ?? 0));
   const fitting: number = fitSkin(positions, corners, groups);
   const size: number = asked ?? fitting;
   const texel: number = (TEXEL * fitting) / size;
@@ -662,7 +679,7 @@ function drawSkin(
     };
     const grain: number = (grown * HUMAN_SKIN_GRAIN.faceMm) / 1000;
     pores = {
-      triangles: active,
+      triangles: active.map((fine: number, t: number): number => fine | creased[t]!),
       depth(triangle, weights, vermilion): number {
         const point: [number, number, number] = [0, 0, 0];
         const normal: [number, number, number] = [0, 0, 0];
@@ -676,11 +693,16 @@ function drawSkin(
         const length: number = Math.hypot(...normal);
         if (length === 0) return 0;
         for (let d: number = 0; d < 3; ++d) normal[d]! /= length;
+        if (creased[triangle] === 1) return creases.depth(place(0, point), place(0, normal));
         return grown * HUMAN_SKIN_GRAIN.hollow * (1 - vermilion) * lined(triangle, weights) *
           weighHumanFaceSkin(face, 1000 * point[1], normal[0]) * micro.cavity(point, normal);
       },
     };
     facial = (point, normal, triangle, weights): number => {
+      // The finer texel holds the grain of the body itself, as in the face.
+      if (creased[triangle] === 1)
+        return grown * HUMAN_SKIN_GRAIN.bodyMm / 1000 * micro.height(point, normal) -
+          CREASE * creases.depth(place(0, point), place(0, normal));
       const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
       const furrow: number = vermilion === 0 ? 0 : vermilion * lips!.detail(triangle, weights)[0];
       return furrow + lined(triangle, weights) * (height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
@@ -741,7 +763,7 @@ function drawSkin(
           canal.gloss[v]! * Math.min(1, finish.oiliness * (regional?.[v] ?? body).strength / body.strength),
       ), finish.oiliness, pores === null
         ? null
-        : (triangle, weights): number => active[triangle] === 0
+        : (triangle, weights): number => pores.triangles[triangle] === 0
             ? 0
             : pores.depth(triangle, weights, lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0),
       nails?.weigh ?? null,
