@@ -190,7 +190,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
     | "wheelWidth"
     | "lapHeight";
 
-  /** What an author states of a coaster car; a size left out is authored. */
+  /** What an author states of a coaster car; a size left out is an estimate. */
   export interface ICar extends Partial<Record<CarDimension, number>> {
     /**
      * Mass of the empty car, kilograms. Without it the car is drawn alone and
@@ -244,7 +244,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
     lap: { beside: number; ahead: number; over: number; turn: number };
   }
 
-  /** The build of a car whose author states none; all of it is authored. */
+  /** The build of a car whose author states none; all of it is estimated. */
   export const CAR_BUILD: Readonly<ICarBuild> = COASTER_CAR_BUILD;
 
   /**

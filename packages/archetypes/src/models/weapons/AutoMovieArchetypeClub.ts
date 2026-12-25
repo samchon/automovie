@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeClub {
    */
   export const KNOB: number = CLUB_REFERENCE.bat.knobDiameter;
 
-  /** Authored length of a bat's knob along the bat, metres. */
+  /** Estimated length of a bat's knob along the bat, metres. */
   export const KNOB_LENGTH: number = CLUB_REFERENCE.bat.knobLength;
 
   /**

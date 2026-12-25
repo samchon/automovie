@@ -177,7 +177,7 @@ export namespace AutoMovieArchetypeControl {
     barWidth: number;
   }
 
-  /** The build of a dial whose author states none; authored. */
+  /** The build of a dial whose author states none; an estimate. */
   export const DIAL: Readonly<IDialBuild> = DIAL_BUILD;
 
   /** The band of the free dimension. */

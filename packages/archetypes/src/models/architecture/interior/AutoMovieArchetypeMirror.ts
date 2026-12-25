@@ -194,7 +194,7 @@ export namespace AutoMovieArchetypeMirror {
     rail: number;
   }
 
-  /** The build of a standing mirror whose author states none; authored. */
+  /** The build of a standing mirror whose author states none; an estimate. */
   export const BUILD: Readonly<IBuild> = MIRROR_BUILD;
 
   /** The published figure of each free dimension, by kind. */

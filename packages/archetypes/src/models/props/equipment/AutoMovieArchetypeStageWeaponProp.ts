@@ -302,7 +302,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     droop: number;
   }
 
-  /** The axe of an author who states none; authored. */
+  /** The axe of an author who states none; an estimate. */
   export const AXE: Readonly<IAxe> = STAGE_AXE;
 
   /** The display height of each outline for an author who has none, metres. */

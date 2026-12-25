@@ -101,22 +101,22 @@ export namespace AutoMovieArchetypeBoat {
     launch: true,
   });
 
-  /** Authored width of the gunwale's rail where a boarding hand takes it, metres. */
+  /** Estimated width of the gunwale's rail where a boarding hand takes it, metres. */
   export const RAIL: number = BOAT_REFERENCE.rowboat.rail!;
 
-  /** Authored depth of a thwart fore and aft, metres. */
+  /** Estimated depth of a thwart fore and aft, metres. */
   export const THWART: number = BOAT_REFERENCE.rowboat.thwartDepth!;
 
-  /** Authored width of a transom as a share of the beam. */
+  /** Estimated width of a transom as a share of the beam. */
   export const TRANSOM: number = BOAT_REFERENCE.rowboat.transomWidth!;
 
-  /** Authored construction sizes of the hulls. */
+  /** Estimated construction sizes of the hulls. */
   export const SIZES: Readonly<ISizes> = BOAT_RECIPE_SIZES;
 
-  /** Authored height of the oar's pivot above the gunwale, metres. */
+  /** Estimated height of the oar's pivot above the gunwale, metres. */
   export const LOCK: number = BOAT_REFERENCE.rowboat.lock!;
 
-  /** Authored places of a rowboat's seats; its oarlocks stand amidships. */
+  /** Estimated places of a rowboat's seats; its oarlocks stand amidships. */
   export const ROWBOAT: Readonly<IRowboat> = BOAT_RECIPE_ROWBOAT;
 
   /** Places of a canoe's seats. */

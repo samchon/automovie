@@ -114,9 +114,9 @@ export namespace AutoMovieArchetypeRack {
     pins?: number;
     /** Diameter of a hole, metres; a share of the pitch when absent. */
     hole?: number;
-    /** Length of the feet ahead of each upright, metres; authored when absent. */
+    /** Length of the feet ahead of each upright, metres; estimated when absent. */
     front?: number;
-    /** Length of the feet behind each upright, metres; authored when absent. */
+    /** Length of the feet behind each upright, metres; estimated when absent. */
     rear?: number;
     /** An arm under each hook that catches the bar; none when absent. */
     safety?: ISafety;

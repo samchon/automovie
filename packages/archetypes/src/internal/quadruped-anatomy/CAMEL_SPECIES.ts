@@ -26,7 +26,7 @@ import { tableQuadrupedCohorts } from "./tableQuadrupedCohorts";
  * tarsus to fetlock and the reported hind digit. That study states neither the
  * size of its normal group nor a height, so the lengths stand as they are.
  *
- * The tail's length, the directions and the bars' radii are authored, and so are
+ * The tail's length, the directions and the bars' radii are estimates, and so are
  * the colours. None of the directions is a measured joint angle.
  *
  * @reference Diop et al. 2020, REMVT 73:247-254,

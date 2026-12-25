@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 
-/** A mattress is mostly foam: authored, against the other parts. */
+/** A mattress is mostly foam: an estimate against the other parts. */
 const FOAM: number = 0.3;
 
 const PLATFORM: AutoMovieArchetypeBed.IPlatformBuild = {

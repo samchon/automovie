@@ -9,7 +9,7 @@ import { bendQuadrupedJoints } from "./bendQuadrupedJoints";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 import { tableQuadrupedCohorts } from "./tableQuadrupedCohorts";
 
-/** What neither study measured, authored as shares of the height at the withers. */
+/** What neither study measured, estimated as shares of the height at the withers. */
 const AUTHORED = { digit: 0.11, neck: 0.34, neckRadius: 0.06, tail: 0.1 } as const;
 
 /**

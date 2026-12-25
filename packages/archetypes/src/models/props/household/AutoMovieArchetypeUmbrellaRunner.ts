@@ -17,19 +17,19 @@ import { UMBRELLA_BUILD } from "../../../internal/handheld-accessories/UMBRELLA_
  * length times `sin(phi)`.
  */
 export namespace AutoMovieArchetypeUmbrellaRunner {
-  /** Authored count of ribs. */
+  /** Estimated count of ribs. */
   export const RIBS: number = UMBRELLA_BUILD.ribs;
 
-  /** Authored angle of the open ribs from hanging, degrees. */
+  /** Estimated angle of the open ribs from hanging, degrees. */
   export const OPEN: number = UMBRELLA_BUILD.opening;
 
   /**
-   * Authored place where the stretcher joins the rib, as a share of the rib's
+   * Estimated place where the stretcher joins the rib, as a share of the rib's
    * length down from the notch.
    */
   export const STRETCHER_AT: number = UMBRELLA_BUILD.stretcherAt;
 
-  /** Authored length of the stretcher as a share of the rib's. */
+  /** Estimated length of the stretcher as a share of the rib's. */
   export const STRETCHER: number = UMBRELLA_BUILD.stretcher;
 
   /**

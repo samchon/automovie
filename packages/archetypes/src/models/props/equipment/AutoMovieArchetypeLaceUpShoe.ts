@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypeLaceUpShoe {
     >
   >;
 
-  /** The authored heights, thicknesses and eyelets of a shoe that states none. */
+  /** The estimated heights, thicknesses and eyelets of a shoe that states none. */
   export const REFERENCE: IReference = LACE_UP_SHOE_REFERENCE;
 
   /** Each dimension's unit. */

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 
-/** Authored shares of a suitcase wheel's width and radius that lay out its fork. */
+/** Estimated shares of a suitcase wheel's width and radius that lay out its fork. */
 export const BAG_FORK: Readonly<AutoMovieArchetypeBag.IFork> = {
   gap: 0.6,
   arm: 0.25,

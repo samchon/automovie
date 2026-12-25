@@ -64,5 +64,5 @@ export function createStilt(
   }, { id, location, colors, strap, brace });
 }
 
-/** Authored part of the circle that a cuff leaves open where its author states none, degrees. */
+/** Estimated part of the circle that a cuff leaves open where its author states none, degrees. */
 const CUFF_OPENING: number = 100;

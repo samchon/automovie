@@ -329,5 +329,5 @@ type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** A straw's wall where its author states none, of its diameter; authored. */
+/** A straw's wall where its author states none, of its diameter; an estimate. */
 const STRAW_WALL: number = 0.075;

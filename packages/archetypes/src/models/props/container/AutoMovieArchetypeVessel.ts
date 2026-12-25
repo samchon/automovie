@@ -121,10 +121,10 @@ export namespace AutoMovieArchetypeVessel {
   /** Estimated thickness of the wall and floor where a build states none, metres. */
   export const WALL: number = VESSEL_BUILDS.bowl.wall;
 
-  /** Authored diameter of a cooking pot's rods where a build states none, metres. */
+  /** Estimated diameter of a cooking pot's rods where a build states none, metres. */
   export const GRIP: number = VESSEL_BUILDS.saucepan.grip;
 
-  /** Authored length of a saucepan's handle where a build states none, metres. */
+  /** Estimated length of a saucepan's handle where a build states none, metres. */
   export const HANDLE: number = VESSEL_BUILDS.saucepan.handle!;
 
   /** The colors of a pot, as `#rrggbb`. */

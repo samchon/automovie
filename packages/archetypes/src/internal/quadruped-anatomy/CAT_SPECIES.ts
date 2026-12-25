@@ -12,7 +12,7 @@ const WITHERS: number = 0.2709;
 /** The head from the snout to the first neck vertebra, metres. */
 const HEAD: number = 0.1258;
 
-/** The neck's bar, metres; authored. */
+/** The neck's bar, metres; an estimate. */
 const NECK: number = 0.07;
 
 /**

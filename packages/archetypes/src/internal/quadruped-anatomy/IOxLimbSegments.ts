@@ -17,7 +17,7 @@ export interface IOxLimbSegments {
 
   /**
    * The digit of each limb, down to the sole. No study measured it: a tenth of
-   * the height at the withers, authored, when absent.
+   * the height at the withers, an estimate, when absent.
    */
   digit?: number;
 }

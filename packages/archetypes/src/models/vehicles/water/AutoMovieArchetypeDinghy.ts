@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeDinghy {
     | "sheetBlock"
     | "sheetSwing"
     | "sheetLift";
-  /** Authored length of the tiller extension from its joint to its tip, metres. */
+  /** Estimated length of the tiller extension from its joint to its tip, metres. */
   export const EXTENSION: number = DINGHY_REFERENCE.extension!;
 
   /**

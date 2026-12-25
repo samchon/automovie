@@ -33,7 +33,7 @@ const BOTTLE = {
  * The parts, the matter and the look of each vessel that has a name. The colours
  * tell the bottles apart on a still: brown glass for beer, a clear pale blue for
  * water, dark green glass for wine. An open vessel is served below its rim and a
- * wine glass about to its widest place. The looks and the levels are authored.
+ * wine glass about to its widest place. The looks and the levels are estimates.
  */
 export const DRINKWARE_FORMS: Readonly<
   Record<AutoMovieArchetypeDrinkware.Kind, AutoMovieArchetypeDrinkware.IForm>

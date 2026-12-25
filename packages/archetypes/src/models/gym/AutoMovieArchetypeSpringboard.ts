@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeSpringboard {
      */
     rows?: readonly number[];
 
-    /** How far the deck turns down on its springs, degrees; authored when absent. */
+    /** How far the deck turns down on its springs, degrees; estimated when absent. */
     press?: number;
 
     /** The model's id, unique in a scene; `springboard` when absent. */
