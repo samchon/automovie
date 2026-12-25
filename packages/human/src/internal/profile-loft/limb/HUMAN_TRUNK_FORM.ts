@@ -27,7 +27,7 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 3.188, girth: { neckBaseCircumference: 0.60, neckCircumference: 0.52 }, ratio: 0.68, square: 0.04, side: 0, front: -0.02 },
     { place: 3.433, girth: { neckCircumference: 1 }, ratio: 0.76, square: 0.03, side: 0, front: 0.04 },
     { place: 3.816, girth: { neckCircumference: 1 }, ratio: 0.85, square: 0.01, side: 0, front: 0.11 },
-    { place: 4.187, girth: { neckCircumference: 0.99 }, ratio: 0.88, square: -0.02, side: 0, front: 0.13 },
+    { place: 4.187, girth: { neckCircumference: 1 }, ratio: 0.88, square: -0.02, side: 0, front: 0.13 },
   ],
   swellings: {
     mons: { place: 0.034, direction: 90, tissue: "fat", height: 0.12, above: 0.18, below: 0.25, width: 22, sex: { female: 1, male: 0.65 } },

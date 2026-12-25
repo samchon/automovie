@@ -99,7 +99,7 @@ export function layHumanHead(
   const [cosP, sinP]: [number, number] = [AutoMovieGeometryMath.cos(safePitch), AutoMovieGeometryMath.sin(safePitch)];
   const mentonY: number = goals.menton![1];
   const gonionY: number = goals.gonion![1];
-  const jawBuffer: number = JAW_BUFFER_SHARE * head.height;
+  const jawBuffer: number = Math.min(JAW_BUFFER_SHARE * head.height, 0.35 * Math.max(0, mentonY - neck[1]));
   for (const place of HELD) {
     const cFrame = tube.frame(place);
     const oy: number = neck[1] + place * (neckMiddle[1] - neck[1]);

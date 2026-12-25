@@ -13,8 +13,8 @@ const FORM = { ratio: 1, square: 0 } as const;
 /** Steps of the girth in millimetres, the ratio and the squareness that each measure a millimetre or more of hip. */
 const STEPS: IFit = [4, 0.03, 0.03];
 /** A hip is no farther from the form's sections than this. */
-const RATIO: readonly [number, number] = [0.7, 1.4];
-const SQUARE: number = 0.2;
+const RATIO: readonly [number, number] = [0.55, 1.8];
+const SQUARE: readonly [number, number] = [-0.25, 0.35];
 
 type IFit = readonly [girth: number, ratio: number, square: number];
 
@@ -73,6 +73,9 @@ function fitAll<T>(
     );
     return moved.off.map((value, i) => value - current.off[i]!);
   });
+  const score = (off: IFit): number => Math.max(Math.abs(off[0]) / TAPE, Math.abs(off[1]) / CALLIPER, Math.abs(off[2]) / CALLIPER);
+  let bestScore: number = score(current.off);
+  let stagnant: number = 0;
   for (let round: number = 0; round < ROUNDS; ++round) {
     if (converged(current.off)) return current;
     const step: readonly number[] | null = solve(slopes, current.off);
@@ -81,7 +84,7 @@ function fitAll<T>(
     let nextAt: IFit | null = null;
     while (scale >= LEAST_STEP) {
       const candidate: IFit = current.at.map((value, k) => value - scale * step[k]! * STEPS[k]!) as [number, number, number];
-      if (candidate[0] > 0 && candidate[1] >= RATIO[0] && candidate[1] <= RATIO[1] && Math.abs(candidate[2]) <= SQUARE) {
+      if (candidate[0] > 0 && candidate[1] >= RATIO[0] && candidate[1] <= RATIO[1] && candidate[2] >= SQUARE[0] && candidate[2] <= SQUARE[1]) {
         nextAt = candidate;
         break;
       }
@@ -97,6 +100,13 @@ function fitAll<T>(
       column[i]! -= (next.off[i]! - (1 - scale) * current.off[i]!) * delta[k]! / size;
     }));
     current = next;
+    const nextScore: number = score(current.off);
+    if (nextScore < bestScore * 0.99) {
+      bestScore = nextScore;
+      stagnant = 0;
+    } else if (++stagnant >= 6) {
+      return null;
+    }
   }
   return converged(current.off) ? current : null;
 }

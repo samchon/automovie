@@ -25,15 +25,14 @@ type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 
 useHumanTestSharedStore();
 
-let defaultSurvey: IPreparation;
-let defaultSurface: ReturnType<typeof prepareHumanMasterPackedSurface>;
-beforeAll((): void => {
-  defaultSurvey = createRegisteredHumanSurvey();
-  defaultSurface = prepareHumanMasterPackedSurface(HUMAN_TEST_PEOPLE.averageMan);
-}, 900_000);
+let defaultSurvey: IPreparation | undefined;
+let defaultSurface: ReturnType<typeof prepareHumanMasterPackedSurface> | undefined;
+const getDefaultSurvey = (): IPreparation => (defaultSurvey ??= createRegisteredHumanSurvey());
+const getDefaultSurface = (): ReturnType<typeof prepareHumanMasterPackedSurface> =>
+  (defaultSurface ??= prepareHumanMasterPackedSurface(HUMAN_TEST_PEOPLE.averageMan));
 
 test("a preparation without a needed bind station is refused", (): void => {
-  const input: IPreparation = defaultSurvey;
+  const input: IPreparation = getDefaultSurvey();
   const kinds = (result: ReturnType<typeof prepareHumanSkinSurface>): unknown[] =>
     result.success ? [] : result.errors.map(({ kind, segments, value }) => [kind, segments, value]);
 
@@ -46,8 +45,8 @@ test("a preparation without a needed bind station is refused", (): void => {
 });
 
 test("the measures of a person close one skin round the bind", (): void => {
-  const input: IPreparation = defaultSurvey;
-  const { mesh: { positions, indices, coordinates, owners }, options } = defaultSurface;
+  const input: IPreparation = getDefaultSurvey();
+  const { mesh: { positions, indices, coordinates, owners }, options } = getDefaultSurface();
   assertClosed(indices);
 
   // The skin holds every joint of the bind and spreads no further than twice their height.
@@ -186,7 +185,7 @@ describe.each([
 test("the mouth of every person opens in one rim between lips that touch", (): void => {
   for (const params of [undefined, F1_PARAMETERS]) {
     const packed = params === undefined
-      ? defaultSurface
+      ? getDefaultSurface()
       : prepareHumanMasterPackedSurface({ params });
     const { mesh: { positions, indices, coordinates, owners } } = packed;
     // The reader refuses a rim of several loops.

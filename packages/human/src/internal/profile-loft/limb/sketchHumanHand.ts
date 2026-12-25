@@ -35,7 +35,8 @@ import { sizeHumanDigit } from "./sizeHumanDigit";
  * @returns The skin of the palm, which the arm goes on into, and the digits with their nails by name.
  */
 export function sketchHumanHand(
-  joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
+  joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
+  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "wristSkinBreadth" | "wristDepth">>,
   notes: IAutoMovieConstructionDiagnostic[], girths: IAutoMovieHumanFingerGirths = {},
   forms?: Pick<IHumanSkinForms, "palm" | "fingers">,
 ): { readonly palm: IHumanLimbTube; readonly digits: Readonly<Record<string, IHumanSkinSketch>> } {
@@ -44,8 +45,18 @@ export function sketchHumanHand(
   // The knuckles lie on a line, and the back of the hand holds it and the metacarpal.
   const line: AutoMovieVector3Tuple = V.sub(index!, little!);
   const back: AutoMovieVector3Tuple = V.cross(line, V.sub(middle!, wrist!));
+  const basePalm = forms?.palm ?? HUMAN_PALM_FORM;
+  const palmForm = body.wristSkinBreadth !== undefined && body.wristDepth !== undefined && body.wristSkinBreadth > 1
+    ? {
+      ...basePalm,
+      stations: basePalm.stations.map((st) =>
+        (st.place < 0 && st.girth.wristCircumference !== undefined
+          ? { ...st, ratio: Math.min(0.95, Math.max(0.50, body.wristDepth! / body.wristSkinBreadth!)) }
+          : st)),
+    }
+    : basePalm;
   const palm: IHumanLimbTube = prepareHumanLimbTube(
-    forms?.palm ?? HUMAN_PALM_FORM,
+    palmForm,
     [wrist!, middle!],
     back,
     body,

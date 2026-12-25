@@ -106,8 +106,11 @@ export function readHumanSkinMeasures(input: {
     return middle.y > low && middle.y < high && middle.z < inside ? sum + V.length(V.subtract(b, a)) : sum;
   }, 0);
 
-  const neckBack: IAutoMovieVector3 = medianAt(stated.cervicaleHeight, -1);
-  const neckFront: IAutoMovieVector3 = medianAt(stated.suprasternaleHeight, 1);
+  let [low, high]: [number, number] = [Infinity, -Infinity];
+  for (let i: number = 1; i < positions.length; i += 3)
+    [low, high] = [Math.min(low, positions[i]!), Math.max(high, positions[i]!)];
+  const neckBack: IAutoMovieVector3 = medianAt(low + stated.cervicaleHeight, -1);
+  const neckFront: IAutoMovieVector3 = medianAt(low + stated.suprasternaleHeight, 1);
   /** Tape between the skin straight over both acromia, over the back neck point. */
   const shoulders = (): number => readHumanShoulderWidth({
     positions: input.positions,
@@ -117,9 +120,6 @@ export function readHumanSkinMeasures(input: {
     cut,
     neckBack,
   });
-  let [low, high]: [number, number] = [Infinity, -Infinity];
-  for (let i: number = 1; i < positions.length; i += 3)
-    [low, high] = [Math.min(low, positions[i]!), Math.max(high, positions[i]!)];
   const crotch: number = Math.min(...median.map(([a]) => a.y).filter((y) => y > knee!.y));
   // Thigh girth is taken on one separated thigh strictly below the crotch (ANSUR II #88).
   const thighMid: number = mix(knee!, at("leftUpperLeg"), 0.5).y;
