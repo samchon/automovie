@@ -203,6 +203,18 @@ describe("Something that is met with speed", (): void => {
     for (const second of [0.2 * met, 0.6 * met, 0.99 * met]) {
       assertNear(distanceOf(touched.frame("arm", "tip", second).position, missed.frame("arm", "tip", second).position), 0, `before the touch at ${second}`);
     }
+    for (const [label, run] of [["touched", touched], ["missed", missed]] as const) {
+      assert.deepEqual(
+        run.report.statements.filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome"),
+        [],
+        `${label}: outcomes emits no unasked condition or statement report outside the taken branch`,
+      );
+      assert.deepEqual(
+        run.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+        [],
+        `${label}: report has no unmet answers`,
+      );
+    }
   });
 
   test("strike covers hold and approach", (): void => {
@@ -429,5 +441,17 @@ describe("Something that is met with speed", (): void => {
     });
     assert.ok(secondWins.second("hit/met") >= 0.5, "hit/met cannot precede after");
     assertNear(secondWins.value("flag", "bend", 3), -110, "second case wins when first does not touch", 0.5);
+    for (const [label, run] of [["tie", tie], ["secondWins", secondWins]] as const) {
+      assert.deepEqual(
+        run.report.statements.filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome"),
+        [],
+        `${label}: outcomes emits no unasked condition or statement report outside the taken branch`,
+      );
+      assert.deepEqual(
+        run.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+        [],
+        `${label}: report has no unmet answers`,
+      );
+    }
   });
 });

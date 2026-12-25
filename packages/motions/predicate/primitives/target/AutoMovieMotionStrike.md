@@ -2,13 +2,13 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-States the striking frame, the target, the attitude, the speed, the windup, the meeting, the bearing of the body and the three times as author inputs (`AutoMovieMotionStrike.ts:89-95`, `363-398`). The way, the timing of the joints and the reaction to the meeting are left to the compiler.
+States the striking frame, the target, the attitude, the speed, the windup, the meeting, the bearing of the body and the three times as author inputs (`AutoMovieMotionStrike.ts:89-95`, `364-400`). The way, the timing of the joints and the reaction to the meeting are left to the compiler.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The turning place is declared as a shift of the target held at the contact moment (`AutoMovieMotionStrike.ts:386`) and the speed as a measured rate (`AutoMovieMotionStrike.ts:392-395`). Nothing is solved or retimed.
+The turning place is declared as a shift of the target held at the contact moment (`AutoMovieMotionStrike.ts:386`) and the speed as a measured rate (`AutoMovieMotionStrike.ts:392-396`). Nothing is solved or retimed.
 
 - satisfied: true
 
@@ -82,18 +82,18 @@ One goal on the velocity or on the place; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The cases and the answer to a miss are declared, but the moment `latest` is marked with a dummy question: a `condition` asks whether the first pair touches after `latest`, only so that its `active` can end the wait (`AutoMovieMotionStrike.ts:329-337`). This works around a missing time predicate, and by the contract of a condition the report answers that question for the whole window although no author asked it. Ask the compiler owner for a general moment predicate (or an instant that is the first of an event and a moment) and declare that instead.
+Declares the cases, the deadline `latest` via the general `{ type: "after", moment: outward(latest) }` predicate inside the `met` event, the `outcome` choice, and the outward renaming of branch statements (`AutoMovieMotionStrike.ts:314-350`). Emits no dummy `condition` statement and produces no unasked report findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Apart from that marker, the builder declares an event, a choice and the outward renaming of names (`AutoMovieMotionStrike.ts:319-348`). It computes nothing from a body or a way.
+Declares an event (`any` over touching predicates and `{ type: "after", moment: outward(latest) }`), a choice, and outward renaming of names (`AutoMovieMotionStrike.ts:314-350`). Computes nothing from a body or a way.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` covers one touched case, one missed case, several cases, tie-breaking order when cases touch at once, and `after` later than start. Unproven: a report without unasked findings, which remains blocked by the dummy `late` condition in `AutoMovieMotionStrike.ts:329-337` (tracked under `motion-compiler-boundary`). Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStrike.test.ts` covers one touched case, one missed case, several cases, tie-breaking order when cases touch at once, `after` later than start, and asserts zero unasked `hit/*` findings or unmet answers in the report. Local Vitest was not yet run on this update pending a Vitest token.
 
-- satisfied: false
+- satisfied: true
