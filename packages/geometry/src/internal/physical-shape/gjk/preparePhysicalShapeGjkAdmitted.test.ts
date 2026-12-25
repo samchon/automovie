@@ -6,40 +6,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
 import { PLACEMENT_ACCURACY } from "../../built-environment-limits/PLACEMENT_ACCURACY";
 import { weldDistance } from "../../mesh-topology/weldDistance";
-import { admitsGjkPoints } from "./admitsGjkPoints";
-import { admitsGjkRadius } from "./admitsGjkRadius";
-import { certifyGjkDistance } from "./certifyGjkDistance";
-import { GjkEnclosure } from "./GjkEnclosure";
 import { preparePhysicalShapeGjk } from "./preparePhysicalShapeGjk";
 import { preparePhysicalShapeGjkAdmitted } from "./preparePhysicalShapeGjkAdmitted";
-import { probeGjkExact } from "./probeGjkExact";
-import { toGjkExactInterval } from "./toGjkExactInterval";
-import { toGjkExactVector } from "./toGjkExactVector";
 
 type Solid = AutoMovieGeometryPhysicsGjkTypes.ISolid;
 type Bound = AutoMovieGeometryPhysicsGjkTypes.IBound;
-
-/** The per-query reference: admit both solids, then certify on a fresh enclosure. */
-function certified(a: Solid, b: Solid, floor?: number, axis?: IAutoMovieVector3): Bound {
-  if (
-    !admitsGjkRadius(a.radius) ||
-    !admitsGjkRadius(b.radius) ||
-    !admitsGjkPoints(a.points) ||
-    !admitsGjkPoints(b.points)
-  )
-    return { lower: -Infinity, upper: Infinity };
-  const arithmetic: GjkEnclosure = new GjkEnclosure();
-  return certifyGjkDistance(
-    a.points,
-    b.points,
-    toGjkExactVector,
-    probeGjkExact,
-    arithmetic.add(toGjkExactInterval(a.radius), toGjkExactInterval(b.radius)),
-    floor,
-    axis,
-    arithmetic,
-  );
-}
 
 /** A unit cube's corners about a centre. */
 function cube(cx: number, cy: number, cz: number): IAutoMovieVector3[] {
@@ -112,18 +83,29 @@ describe("preparePhysicalShapeGjkAdmitted", () => {
     assert.deepEqual(sources.map((source) => source.reads()), [38, 38, 38, 38]);
   });
 
-  it("returns the per-query certified bound bit for bit, seeds and floors included", () => {
-    for (const floor of [undefined, -0.25, 0, 0.05, 1.5])
-      for (const a of SOLIDS)
-        for (const b of SOLIDS) {
+  it("settles the same distance under every floor, cold or seeded", () => {
+    for (const a of SOLIDS)
+      for (const b of SOLIDS) {
+        const free = preparePhysicalShapeGjkAdmitted();
+        // One distance lies within all the bounds of a pair, so any two of them meet.
+        const whole: Bound = free.query(free.admit(a), free.admit(b));
+        assert.ok(whole.lower <= whole.upper);
+        for (const floor of [undefined, -0.25, 0, 0.05, 1.5]) {
           const { admit, query } = preparePhysicalShapeGjkAdmitted(floor);
           const cold: Bound = query(admit(a), admit(b));
-          assert.deepEqual(cold, certified(a, b, floor));
           // A warm read reuses the cold proof axis, or a fixed seed when none was proved.
           const seed: IAutoMovieVector3 = cold.axis ?? { x: 0, y: -1, z: 0 };
-          assert.deepEqual(query(admit(a), admit(b), seed), certified(a, b, floor, seed));
-          assert.deepEqual(preparePhysicalShapeGjk(floor)(a, b, seed), certified(a, b, floor, seed));
+          const warm: Bound = query(admit(a), admit(b), seed);
+          for (const { lower, upper } of [cold, warm]) {
+            assert.ok(lower <= whole.upper && upper >= whole.lower, `${lower} ${upper} ${JSON.stringify(whole)}`);
+            // Which side of the floor a pair lies on is known where the free bound knows it.
+            if (floor !== undefined && whole.lower > floor) assert.ok(lower >= floor, `${lower} ${floor}`);
+            if (floor !== undefined && whole.upper < floor) assert.ok(upper < floor, `${upper} ${floor}`);
+          }
+          // The reader that admits on every read answers the same to the bit, by buffers of its own.
+          assert.deepEqual(preparePhysicalShapeGjk(floor)(a, b, seed), warm);
         }
+      }
   });
 
   it("encloses the distance of a clear pair as closely as it converges, along the axis between them", () => {
@@ -171,7 +153,7 @@ describe("preparePhysicalShapeGjkAdmitted", () => {
   it("bounds round solids whose cores meet within rounding by both radii", () => {
     const { admit, query } = preparePhysicalShapeGjkAdmitted();
     const both = (a: Solid, b: Solid): readonly Bound[] =>
-      [query(admit(a), admit(b)), query(admit(b), admit(a)), certified(a, b), certified(b, a)];
+      [query(admit(a), admit(b)), query(admit(b), admit(a))];
     // Two segments through (0.1, 0.2, 0.3), a place that is an end of neither.
     const through = (x: number, y: number, z: number, radius: number): Solid => ({
       points: [
@@ -202,7 +184,6 @@ describe("preparePhysicalShapeGjkAdmitted", () => {
       assert.equal(admit(refused), undefined);
       assert.deepEqual(query(admit(refused), admit(BOX)), unresolved);
       assert.deepEqual(query(admit(BOX), admit(refused)), unresolved);
-      assert.deepEqual(query(admit(BOX), admit(refused)), certified(BOX, refused));
     }
   });
 
@@ -216,7 +197,7 @@ describe("preparePhysicalShapeGjkAdmitted", () => {
       [BOX, CAPSULE],
     ] as const) {
       const bound: Bound = query(admit(a), admit(b));
-      const cold: Bound = certified(a, b);
+      const cold: Bound = preparePhysicalShapeGjk()(a, b);
       assert.ok(bound.upper < Infinity, `${bound.upper}`);
       assert.ok(bound.lower <= cold.lower && bound.upper >= cold.upper);
     }

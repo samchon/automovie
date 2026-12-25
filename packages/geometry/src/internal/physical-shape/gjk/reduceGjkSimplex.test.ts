@@ -6,9 +6,14 @@ import type { IGjkSimplex } from "./IGjkSimplex";
 import { reduceGjkSimplex } from "./reduceGjkSimplex";
 
 function simplexOf(points: readonly (readonly [number, number, number])[]): IGjkSimplex {
-  const simplex = createGjkSimplex(true);
-  for (const [i, [x, y, z]] of points.entries()) appendGjkSimplex(simplex, x, y, z, { x: i, y: 0, z: 0 });
+  const simplex = createGjkSimplex();
+  for (const [x, y, z] of points) appendGjkSimplex(simplex, x, y, z);
   return simplex;
+}
+
+/** The slots of the feature that holds the nearest point. */
+function kept(simplex: IGjkSimplex): number[] {
+  return [...simplex.kept.subarray(0, simplex.keptCount)];
 }
 
 function closest(simplex: IGjkSimplex): number[] {
@@ -21,7 +26,7 @@ describe("reduceGjkSimplex", () => {
     assert.equal(reduceGjkSimplex(simplex), true);
     assert.deepEqual(closest(simplex), [1, 0, 0]);
     assert.equal(simplex.count, 2);
-    assert.deepEqual([...simplex.proof!.weights.subarray(0, 2)], [0.75, 0.25]);
+    assert.deepEqual([...simplex.weights.subarray(0, 2)], [0.75, 0.25]);
   });
 
   it("cuts a segment to the endpoint nearest the origin", () => {
@@ -30,7 +35,7 @@ describe("reduceGjkSimplex", () => {
     assert.deepEqual(closest(simplex), [1, 0, 0]);
     assert.equal(simplex.count, 1);
     assert.deepEqual([...simplex.points.subarray(0, 3)], [1, 0, 0]);
-    assert.equal(simplex.sources[0]!.x, 1);
+    assert.deepEqual(kept(simplex), [1]);
   });
 
   it("keeps a triangle whose face holds the projection, with barycentric weights summing to one", () => {
@@ -38,7 +43,7 @@ describe("reduceGjkSimplex", () => {
     reduceGjkSimplex(simplex);
     assert.deepEqual(closest(simplex), [1, 0, 0]);
     assert.equal(simplex.count, 3);
-    const [u, v, w] = simplex.proof!.weights;
+    const [u, v, w] = simplex.weights;
     assert.ok(Math.abs(u! + v! + w! - 1) <= 1e-15);
     // (1, 0, 0) = u a + v b + w c with v = w = 1/3.
     assert.ok(Math.abs(v! - 1 / 3) <= 1e-15 && Math.abs(w! - 1 / 3) <= 1e-15);
@@ -53,7 +58,7 @@ describe("reduceGjkSimplex", () => {
     reduceGjkSimplex(edge);
     assert.deepEqual(closest(edge), [1, 0, 0]);
     assert.equal(edge.count, 2);
-    assert.deepEqual(edge.sources.slice(0, 2).map((s) => s!.x), [0, 1]);
+    assert.deepEqual(kept(edge), [0, 1]);
   });
 
   it("reduces a tetrahedron to its face nearest the origin", () => {
@@ -61,7 +66,7 @@ describe("reduceGjkSimplex", () => {
     assert.equal(reduceGjkSimplex(simplex), true);
     assert.deepEqual(closest(simplex), [1, 0, 0]);
     assert.equal(simplex.count, 3);
-    assert.deepEqual(simplex.sources.slice(0, 3).map((s) => s!.x).sort(), [0, 1, 2]);
+    assert.deepEqual(kept(simplex).sort(), [0, 1, 2]);
   });
 
   it("refuses, unchanged, a tetrahedron that holds the origin", () => {
@@ -79,6 +84,6 @@ describe("reduceGjkSimplex", () => {
     assert.equal(reduceGjkSimplex(simplex, true), true);
     assert.deepEqual(closest(simplex), [0, 0, -0.25]);
     assert.equal(simplex.count, 3);
-    assert.deepEqual(simplex.sources.slice(0, 3).map((s) => s!.x).sort(), [0, 1, 2]);
+    assert.deepEqual(kept(simplex).sort(), [0, 1, 2]);
   });
 });

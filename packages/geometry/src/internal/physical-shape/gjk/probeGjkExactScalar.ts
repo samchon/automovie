@@ -14,6 +14,13 @@ const FILTER_EPS: number = 16 * Number.EPSILON;
  * simultaneously tracks the tightest Rump (2012) section 4 upper bound across
  * all other vertices (`runnerUpUpper`). When `runnerUpUpper < maximum` and all
  * magnitudes stayed in the normal exponent range, Pass 2 is skipped completely.
+ *
+ * The bound of a projection is `FILTER_EPS` of its absolute-product sum M. With
+ * u = 2^-53, stepping each product perturbs their sum by at most 3uM in the
+ * admitted range, and each of the four sums of the two evaluations by at most
+ * 4uM, the directed steps included. The final rounded comparison still has over
+ * 10uM of slack. The lower magnitude guard absorbs subnormal product errors.
+ * https://www.tuhh.de/ti3/paper/rump/Ru11alt.pdf
  */
 export function probeGjkExactScalar(
   coords: Float64Array,
