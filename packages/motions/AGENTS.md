@@ -2,6 +2,8 @@
 
 `@automovie/motions` declares reusable outcomes and combines them into actions for every kind of entity. The authoring types belong to `@automovie/interface`, and all calculation to the compiler.
 
+A simple animation is enough. First declare a path, a cycle, a constraint or a base motion with the target laid on it, and leave to a solve only what the joints, contacts and partners then require. A flight is a wing beat on a path, not a balance of forces.
+
 | Task | Skill |
 | --- | --- |
 | Write or change a primitive or a template, or combine movements and partners | [Action design](.agents/skills/action-design/SKILL.md) |
@@ -21,6 +23,5 @@ Until that law exists, keep the declaration as it should play. The compiler play
 
 Every public function returns only [declaration nodes and references](.agents/skills/action-design/principle.md), and works for every body without a changed number.
 
-- Ask for as little calculation as the picture needs. Declare a path, a cycle, a constraint or a base motion with the target laid on it, and leave to a solve only what the joints, contacts and partners then require. A flight is a wing beat on a path, not a balance of forces.
 - Give general capability here. Finished content stays in productions.
 - In shipped source, import only `@automovie/interface`.
