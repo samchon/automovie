@@ -87,16 +87,17 @@ export function prepareRolling(
     const end: number = cuts[cut + 1]!;
     const span: number = end - start;
     if (!(span > 0)) continue;
-    const panels: number = Math.max(1, Math.ceil(span / PANEL_SECONDS));
-    const h: number = span / panels;
-    for (let panel: number = 0; panel < panels; ++panel) {
-      const a: number = panel === 0 ? start : start + panel * h;
-      const b: number = panel === panels - 1 ? end : start + (panel + 1) * h;
+    for (let panel: number = 0; ; ++panel) {
+      const a: number = start + panel * PANEL_SECONDS;
+      if (!(a < end)) break;
+      const next: number = start + (panel + 1) * PANEL_SECONDS;
+      const b: number = next > a && next < end ? next : end;
       const step: Slip | string = panelOver(a, b);
       if (typeof step === "string") return step;
       const prev: Slip = panelSlips[panelSlips.length - 1]!;
       panelTimes.push(b);
       panelSlips.push([prev[0] + step[0], prev[1] + step[1]]);
+      if (b === end) break;
     }
   }
   const slipAt = (second: number): Slip | string => {

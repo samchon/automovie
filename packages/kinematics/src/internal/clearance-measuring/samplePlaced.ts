@@ -99,6 +99,9 @@ export function samplePlaced(
   const hasUncertified: Uint8Array = new Uint8Array(pairs.length);
   const hasBreach: Uint8Array = new Uint8Array(pairs.length);
   const uncertifiedGrazing: Uint8Array = new Uint8Array(pairs.length);
+  const pairBisectBudget: Int32Array = new Int32Array(pairs.length).fill(
+    MAX_PAIR_BISECT_EVALS,
+  );
 
   /** First exact global film frame strictly after `t`, immune to binary64 `t / frameStep` rounding. */
   const nextFilmFrame = (t: number, frameStep: number): number => {
@@ -147,8 +150,8 @@ export function samplePlaced(
 
   /**
    * Bisect an uncertified grazing sub-interval `[a, b]` against `breach = law.gap - law.slack`
-   * until every sub-span is Lipschitz-certified clear, finds a breach, or hits depth / per-span budget.
-   * Returns `true` when bisection stopped early due to budget exhaustion or a physics read fault.
+   * until every sub-span is Lipschitz-certified clear, finds a breach, or hits depth / per-pair budget.
+   * Returns `true` when bisection stopped early due to budget/depth exhaustion or a physics read fault.
    */
   const verifyInterval = (
     p: number,
@@ -159,33 +162,29 @@ export function samplePlaced(
     breach: number,
     speedSum: number,
     depth: number,
-    budget: { left: number },
   ): boolean => {
     if (missing[p] !== null) return true;
     if (distA < breach || distB < breach) return false;
     // Exact Lipschitz lower bound on [a, b]: dist(tau) >= 0.5 * (distA + distB - speedSum * (b - a)).
     if (distA + distB - speedSum * (b - a) >= 2 * breach) return false;
     const mid: number = a + (b - a) / 2;
-    if (depth >= MAX_BISECT_DEPTH || budget.left <= 0 || !(mid > a && mid < b)) {
+    if (
+      depth >= MAX_BISECT_DEPTH ||
+      pairBisectBudget[p]! <= 0 ||
+      !(mid > a && mid < b)
+    ) {
       uncertifiedGrazing[p] = 1;
       return true;
     }
-    --budget.left;
+    pairBisectBudget[p] = pairBisectBudget[p]! - 1;
     const [distMid] = evalDue(mid, [p]);
     if (missing[p] !== null || distMid === null) return true;
     if (distMid < breach) return false;
-    const leftUnresolved: boolean = verifyInterval(
-      p,
-      a,
-      distA,
-      mid,
-      distMid,
-      breach,
-      speedSum,
-      depth + 1,
-      budget,
-    );
-    const rightUnresolved: boolean = verifyInterval(
+    if (
+      verifyInterval(p, a, distA, mid, distMid, breach, speedSum, depth + 1)
+    )
+      return true;
+    return verifyInterval(
       p,
       mid,
       distMid,
@@ -194,9 +193,7 @@ export function samplePlaced(
       breach,
       speedSum,
       depth + 1,
-      budget,
     );
-    return leftUnresolved || rightUnresolved;
   };
 
   for (let b: number = 0; b < borders.length - 1; ++b) {
@@ -244,7 +241,6 @@ export function samplePlaced(
             breach,
             uncertifiedSpeed[p]!,
             0,
-            { left: MAX_SPAN_BISECT_EVALS },
           );
           if (missing[p] !== null) {
             nextTime[p] = to;
@@ -356,7 +352,6 @@ export function samplePlaced(
             breach,
             uncertifiedSpeed[p]!,
             0,
-            { left: MAX_SPAN_BISECT_EVALS },
           );
         }
       }
@@ -421,5 +416,5 @@ export function samplePlaced(
 /** Maximum bisection depth on an uncertified grazing span before reporting undecided. */
 const MAX_BISECT_DEPTH: number = 10;
 
-/** Maximum midpoint evaluations per uncertified quarter-frame span before reporting undecided. */
-const MAX_SPAN_BISECT_EVALS: number = 64;
+/** Maximum midpoint evaluations per pair across grazing spans before reporting undecided. */
+const MAX_PAIR_BISECT_EVALS: number = 64;
