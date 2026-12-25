@@ -14,6 +14,7 @@ import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
 import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
 import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
 import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
+import type { IAutoMovieGarmentSolid } from "./IAutoMovieGarmentSolid";
 import type { IAutoMovieGarmentSum } from "./IAutoMovieGarmentSum";
 import type { IAutoMovieGarmentTangent } from "./IAutoMovieGarmentTangent";
 
@@ -73,6 +74,9 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
 
   /** Places that hands and objects touch. Absent: the garment names none. */
   readonly sites?: readonly IAutoMovieGarmentSite[];
+
+  /** Solid parts at its sites, such as buttons and buckles. Absent: it is cloth alone. */
+  readonly solids?: readonly IAutoMovieGarmentSolid[];
 
   /** Admitted ranges of the family's figures. */
   readonly limits?: readonly IAutoMovieGarmentLimit[];

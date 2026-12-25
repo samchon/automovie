@@ -54,6 +54,7 @@ function closures(params: AutoMovieArchetypeHoodie.IParams, sites: readonly stri
   const result = cut(params);
   assert.ok(result.success, JSON.stringify(result));
   assert.deepEqual(result.value.sites.map(({ id }) => id).sort(), [...sites].sort());
+  assert.deepEqual((result.value.solids ?? []).map(({ id }) => id), sites.filter((id) => id === "zip"));
   return result.value.closures.length;
 }
 

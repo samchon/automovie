@@ -4,6 +4,7 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
@@ -12,6 +13,7 @@ import { pocketMouths } from "../garment-pattern/pocketMouths";
 import { pocketPart } from "../garment-pattern/pocketPart";
 import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { solidAt } from "../garment-pattern/solidAt";
 import { teethLimits } from "../garment-pattern/teethLimits";
 import type { ISkirtDraft } from "./ISkirtDraft";
 import { skirtBlock } from "./skirtBlock";
@@ -354,6 +356,7 @@ export function declareSkirt(
         ? [{ type: "ledge", id: "zipPull", at: { type: "run", piece: "front", run: "left.hip" } } as const]
         : []),
     ],
+    ...(draft.zip && { solids: [solidAt("zipPull", draft.slider ?? GARMENT_FASTENERS.slider)] }),
     limits: [
       ...limits,
       ...(draft.pockets === undefined ? [] : mouths.limits),

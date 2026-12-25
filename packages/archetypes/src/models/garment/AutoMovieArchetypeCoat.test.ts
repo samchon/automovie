@@ -54,6 +54,7 @@ const SITES: readonly string[] = [
   "collarBack", "collarLeft", "collarRight", "frontEdgeLeft", "frontEdgeRight",
   "hemCenterBack", "hemLeft", "hemRight", "leftCuffEdge", "leftSleeveOpening",
   "pocketLeft", "pocketRight", "rightCuffEdge", "rightSleeveOpening", "wear",
+  ...TORSO.stations.map((_, i) => `button${i}`),
 ];
 
 function cut(params: AutoMovieArchetypeCoat.IParams): ReturnType<typeof cutGarment> {
@@ -76,7 +77,11 @@ describe("AutoMovieArchetypeCoat", (): void => {
   );
 
   it("gives a zipped front one pull", (): void => {
-    assert.equal(sites({ ...KINDS[3]!, zip: true }).filter((id) => id === "zipPull").length, 1);
+    const result = cut({ ...KINDS[3]!, zip: true });
+    assert.ok(result.success, JSON.stringify(result));
+    assert.equal(result.value.sites.filter(({ id }) => id === "zipPull").length, 1);
+    // A slider in place of the buttons.
+    assert.deepEqual(result.value.solids!.map(({ id }) => id), ["zipPull"]);
   });
 
   it("turns every collar down along one line from front to front", (): void => {
@@ -122,6 +127,11 @@ describe("AutoMovieArchetypeCoat", (): void => {
     const { closures, topology, pattern: { panels } } = result.value;
     const overlays = result.value.overlays.filter(({ id }) => id.endsWith(".loop"));
     assert.deepEqual(closures.map(({ id }) => id).filter((id) => id.startsWith("belt")), ["belt", "belt.lower"]);
+    const buckle = { shape: { type: "box", width: 0.05, height: 0.04, depth: 0.004 }, mass: 0.03 } as const;
+    const buckled = cut({ ...params, belt: { ...BELT, buckle } });
+    assert.ok(buckled.success, JSON.stringify(buckled));
+    const beltOf = ({ solids }: typeof result.value) => solids!.filter(({ id }) => id.startsWith("belt")).map(({ id, mass }) => [id, mass]);
+    assert.deepEqual([beltOf(result.value), beltOf(buckled.value)], [[], [["beltLeft", 0.03]]]);
     assert.deepEqual(overlays.map(({ id, panel, side }) => [id, panel, side]),
       [["left.loop", "left.back", "outer"], ["right.loop", "right.back", "outer"]]);
     for (const { points } of overlays) {

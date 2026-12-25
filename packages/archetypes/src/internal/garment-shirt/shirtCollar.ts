@@ -6,9 +6,11 @@ import type {
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { solidAt } from "../garment-pattern/solidAt";
 import { SIMON_COLLAR } from "./SIMON_COLLAR";
 import { neckReach } from "./neckReach";
 import { shirtLeaf } from "./shirtLeaf";
@@ -30,7 +32,7 @@ const SIDES = ["left", "right"] as const;
 export function shirtCollar(
   params: Pick<
     Shirt.IParams,
-    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments" | "plies"
+    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments" | "plies" | "button"
   >,
   collar: Shirt.ICollar,
   /** How far both ends of the band lap past the centre front. */
@@ -108,6 +110,8 @@ export function shirtCollar(
       ),
       { type: "ledge", id: "topButton", at: { type: "run", piece: "stand", run: "left" } },
     ],
+    // On the centre front, where the closure joins both ends.
+    solids: [solidAt("topButton", params.button ?? GARMENT_FASTENERS.shirtButton, { y: -lap })],
     limits: [
       ...garmentLimits("collar", { standHeight, leafWidth }, ["standHeight", "leafWidth"], {
         above: 0,

@@ -46,6 +46,7 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
     folds: { type: "fold", choice: PRESENCE },
     closures: { type: "closure" },
     sites: { type: "site", choice: PRESENCE },
+    solids: { type: "solid", choice: PRESENCE },
   } },
   dressing: { rows: { layers: { type: "layer" } } },
   environment: { rows: {

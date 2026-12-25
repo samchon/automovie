@@ -1,8 +1,9 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryGarment, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieColor,
   IAutoMovieCompilerQueryContext,
   IAutoMovieDressing,
+  IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -20,6 +21,7 @@ export function dressingScene(
   dressed: IAutoMovieModelProducts.IDressed,
 ): IAutoMovieModel {
   const parts: IAutoMovieModelPart[] = [];
+  const materials: IAutoMovieMaterial[] = [];
   function append(
     key: string,
     name: string,
@@ -50,14 +52,18 @@ export function dressingScene(
   }
   for (const [index, mesh] of dressed.body.entries())
     append(`body.${index}`, "body", mesh);
-  for (const { id, surface } of dressed.layers)
-    append(`layer.${id}`, id, surface.mesh, layers.find((layer) => layer.id === id)!.color);
+  for (const { id, cut, surface } of dressed.layers) {
+    append(AutoMovieGeometryGarment.namePart(id), id, surface.mesh, layers.find((layer) => layer.id === id)!.color);
+    const solids = AutoMovieGeometryGarment.placeSolids(id, cut, surface.mesh.positions);
+    parts.push(...structuredClone(solids.parts));
+    materials.push(...structuredClone(solids.materials));
+  }
   return {
     id,
     name: id,
     origin: "generated",
     parts,
-    materials: [],
+    materials,
     body: null,
     asset: null,
   };

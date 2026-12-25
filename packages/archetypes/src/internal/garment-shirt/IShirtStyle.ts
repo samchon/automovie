@@ -2,6 +2,7 @@ import type {
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentSite,
+  IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
@@ -45,6 +46,9 @@ export interface IShirtStyle {
 
   /** Places that hands touch besides those of `neck` and `parts`. */
   readonly sites: readonly IAutoMovieGarmentSite[];
+
+  /** Solids at these sites, such as buttons. */
+  readonly solids?: readonly IAutoMovieGarmentSolid[];
 
   /** Admitted ranges of its own dimensions, besides those of `neck` and `parts`. */
   readonly limits?: readonly IAutoMovieGarmentLimit[];

@@ -28,6 +28,7 @@ import { cutOverlay } from "./cutOverlay";
 import { cutPlace } from "./cutPlace";
 import { cutPresent } from "./cutPresent";
 import { cutSite } from "./cutSite";
+import { cutSolid } from "./cutSolid";
 import { cutWidth } from "./cutWidth";
 import { evaluateFigures } from "./evaluateFigures";
 import { fitPanels } from "./fitPanels";
@@ -355,6 +356,25 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     if (topology) for (const [id, site] of sites)
       if (!attempt(origins.get(site)!, () => places.push(cutPlace(site, topology, panels, near))))
         sites.delete(id);
+    const solids: Map<string, IAutoMovieGarmentCut.ISolid> = new Map();
+    for (const [i, solid] of (garment.solids ?? []).entries()) {
+      const at: Path = ["solids", i];
+      attempt(at, () => {
+        if (!cutPresent(values, solid.when)) return;
+        if (!sites.has(solid.site)) {
+          // Without a declared site it goes too: the site is told already, or its own condition leaves it out.
+          if (!garment.sites?.some(({ id }) => id === solid.site))
+            tell("reference", [...at, "site"], solid.site, "The solid follows no site of the garment. It is left out, and the rest is cut.",
+              "Name a site of the garment.");
+          return;
+        }
+        if (!named("solid", at, solid.id, solids)) return;
+        if (solid.mass <= 0)
+          tell("range", [...at, "mass"], solid.mass, "A solid weighs something. It is drawn and weighs nothing.", "State its mass in kilograms.");
+        solids.set(solid.id, cutSolid(solid, ({ segments, reason, fix }) =>
+          tell("range", [...at, "shape", ...segments], null, reason, fix)));
+      });
+    }
     const value: IAutoMovieGarmentCut = {
       name: garment.name,
       pattern: { panels: marked },
@@ -369,6 +389,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       topology: topology && { ...topology, ...(places.length && { sites: places }) },
       holds,
       sites: [...sites.values()],
+      ...(solids.size > 0 && { solids: [...solids.values()] }),
       placements: Object.fromEntries(placements),
     };
     const told = warnings.length ? { warnings } : {};
@@ -457,6 +478,7 @@ type Path = (string | number)[];
 /** What to change where a statement of each kind cannot be had. */
 const FIXES: Readonly<Record<string, string>> = {
   sites: "Place the site on a cut piece, by a run, a line with its cloth to the left or an opening in one part.",
+  solids: "State a shape with positive measures.",
   folds: "Draw the fold on a cut piece and state the angle that it rests at.",
   overlays: "Draw the line on a cut piece other than the one sewn onto it.",
 };

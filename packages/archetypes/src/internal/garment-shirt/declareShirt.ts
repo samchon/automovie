@@ -160,6 +160,7 @@ export function declareShirt(
     ],
     finishes: [{ opening: "hem", plies: plies.hem }, ...parts.flatMap((part) => part.finishes ?? [])],
     sites: [...style.sites, ...parts.flatMap((part) => part.sites ?? [])],
+    solids: [...(style.solids ?? []), ...parts.flatMap((part) => part.solids ?? [])],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
       girth: (params[side] ?? params.left).passage,

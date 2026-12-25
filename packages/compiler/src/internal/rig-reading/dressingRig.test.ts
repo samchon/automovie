@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieDressing, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieModelProducts } from "@automovie/interface";
+import type { IAutoMovieDressing, IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
@@ -114,6 +114,29 @@ describe("The rig of a dressing", (): void => {
     const edge = rig.sites![1]!.on;
     assert.ok(edge.type === "loose");
     assert.ok(AutoMovieGeometryQuaternion.rotateVector(edge.rotation!, { x: 0, y: 1, z: 0 }).y < -0.9);
+  });
+
+  test("carries a solid on the points of its site and lets a hand take it there", (): void => {
+    const solid = { id: "stud", site: "edge", mass: 0.002, radius: 0.003, line: [{ x: -0.004, y: 0, z: 0.003 }, { x: 0.004, y: 0, z: 0.003 }] } as const;
+    const form: IAutoMovieGarmentCut.ISolidForm = {
+      geometry: { type: "primitive", shape: { type: "sphere", radius: 0.003 } },
+      transform: { translation: { x: 0, y: 0, z: 0.003 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+    };
+    const rig = rigOf({ ...layer, cut: { ...layer.cut, solids: [{ ...solid, forms: [form, form] }] } });
+    const [sheet] = rig.loose!;
+    assert.ok(sheet?.type === "sheet");
+    const [mouth, edge] = rig.sites!;
+    assert.ok(edge!.on.type === "loose");
+    const { points } = edge!.on;
+    // The whole mass lies on its first form.
+    assert.deepEqual(sheet.carries, [
+      { part: "layer.tube/stud", points, mass: 0.002, reach: 0.003 },
+      { part: "layer.tube/stud.1", points, reach: 0.003 },
+    ]);
+    assert.deepEqual(sheet.parts, ["layer.tube"]);
+    assert.deepEqual(edge!.surface, { type: "line", points: solid.line, closed: false, radius: 0.003 });
+    assert.deepEqual(mouth!.surface, { type: "point" });
+    assert.equal(rigOf(layer).loose!.every((part) => !("carries" in part)), true);
   });
 
   test("lays each layer over all that are inside of it", (): void => {

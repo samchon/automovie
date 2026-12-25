@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFabric,
+  IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
 import { BRIAN_BLOCK } from "../../internal/garment-shirt/BRIAN_BLOCK";
@@ -268,6 +269,11 @@ export namespace AutoMovieArchetypeShirt {
     /** Button heights above the hem, increasing, strictly inside the facing. */
     readonly stations: readonly number[];
     /**
+     * Each button, in the frame of a ledge: `+X` along the edge, `+Y` away from the cloth and
+     * `+Z` out of it. Absent: a plastic disc 11 mm wide, on a coat 20 mm.
+     */
+    readonly button?: IAutoMovieGarmentSolid.IBody;
+    /**
      * Straight pieces each curve and each half cuff is drawn with.
      *
      * @type uint32
@@ -295,8 +301,9 @@ export namespace AutoMovieArchetypeShirt {
    * A support places the shirt by the point midway between its shoulder tips.
    *
    * Hands find the sites `leftCuffEdge`, `rightCuffEdge`, `leftCuffButton` and
-   * `rightCuffButton`, with a collar `collarLeft`, `collarRight`, `collarBack`
-   * and `topButton`, and with a chest pocket `pocketOpeningLeft`.
+   * `rightCuffButton`, `button0` and so on up the left front, one for each station, with a
+   * collar `collarLeft`, `collarRight`, `collarBack` and `topButton`, and with a chest pocket
+   * `pocketOpeningLeft`. At each site of a button lies the button itself.
    *
    * @param params The wearer's measures with the shirt's signed ease.
    * @returns The shirt pieces, seam constraints and closures for the cut.

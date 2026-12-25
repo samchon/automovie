@@ -13,6 +13,7 @@ import { ASSUMED_BENDING_LENGTH } from "./ASSUMED_BENDING_LENGTH";
 import { assumedCloth } from "./assumedCloth";
 import { clothMaterials } from "./clothMaterials";
 import { garmentSites } from "./garmentSites";
+import { garmentSolids } from "./garmentSolids";
 import { layPieces } from "./layPieces";
 import { linkMass } from "./linkMass";
 import { looseId } from "./looseId";
@@ -28,7 +29,8 @@ import { sewnPoints } from "./sewnPoints";
  * Its flat pieces are its shape without strain, and what is sewn is one point. So the rig states no
  * hold for a seam. Weight and touch make the shape in which it lies, hangs or is taken up. A
  * seam that rigid pieces cannot bring together begins stretched and pulls itself shut, and a warning
- * says how far. A site is called `<garment>/<site>`, as in a dressing.
+ * says how far. A site is called `<garment>/<site>`, as in a dressing, and a solid lies on the
+ * points of its site.
  *
  * @returns No rig where the garment states no density, since its pieces are then not sewn.
  */
@@ -64,6 +66,7 @@ export function garmentRig(
     sheet,
     points,
   );
+  const solids = garmentSolids(id, cut.solids ?? [], sites);
   const losses: [name: string, reason: string][] = [];
   if (sites.length < (topology.sites ?? []).length)
     losses.push([id, "A site whose cloth is folded to nothing has no frame and is left out."]);
@@ -96,9 +99,9 @@ export function garmentRig(
     type: "rig",
     id,
     links: [{ id: ROOT, mass: linkMass([]), solids: [] }],
-    sites,
+    sites: solids.sites,
     materials: clothMaterials([sheet]),
-    loose: [sheet],
+    loose: [solids.carries.length > 0 ? { ...sheet, carries: solids.carries } : sheet],
   };
   return rigAnswer(rig, [], warnings);
 }

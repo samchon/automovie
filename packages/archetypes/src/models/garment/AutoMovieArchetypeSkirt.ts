@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSection,
+  IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
 import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS";
@@ -69,6 +70,8 @@ export namespace AutoMovieArchetypeSkirt {
     readonly mouths?: AutoMovieArchetypeTrousers.IParams["mouths"];
     /** Teeth of a zip in the left side, as {@link IDraft.zip}. */
     readonly zip?: readonly number[];
+    /** The slider of the zip, as {@link IDraft.slider}. */
+    readonly slider?: IAutoMovieGarmentSolid.IBody;
   }
 
   /** Minimum signed ease in metres relative to each observed skin arc. */
@@ -171,6 +174,11 @@ export namespace AutoMovieArchetypeSkirt {
      * side is sewn up, and only a waist that passes the hips lets the skirt be put on.
      */
     readonly zip?: readonly number[];
+    /**
+     * The slider of the zip, in the frame of the site `zipPull`: `+X` down the side, `+Y` away
+     * from the front and `+Z` out of it. Absent: a metal one with a pull 30 mm long.
+     */
+    readonly slider?: IAutoMovieGarmentSolid.IBody;
   }
 
   /**

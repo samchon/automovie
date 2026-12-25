@@ -36,7 +36,7 @@ export function modelCut(
       overlays: member.field("overlays")?.value, folds: member.field("folds")?.value,
       finishes: member.field("finishes")?.value, fabric: member.field("fabric")?.value,
       passages: member.field("passages")?.value, holds: member.field("holds")?.value,
-      sites: member.field("sites")?.value, limits: member.field("limits")?.value, spacing: member.field("spacing")?.value,
+      sites: member.field("sites")?.value, solids: member.field("solids")?.value, limits: member.field("limits")?.value, spacing: member.field("spacing")?.value,
     } };
   });
   if (!garment.success) return garment;

@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
+import { solidAt } from "../garment-pattern/solidAt";
 import type { IShirtStyle } from "./IShirtStyle";
 import { cuffSites } from "./cuffSites";
+import { placketButtons } from "./placketButtons";
 import { shirtCollar } from "./shirtCollar";
 import { shirtPatch } from "./shirtPatch";
 
@@ -13,7 +16,8 @@ import { shirtPatch } from "./shirtPatch";
  *   usual one
  */
 export function shirtStyle(params: Shirt.IParams): IShirtStyle {
-  const { collar, breastPocket } = params;
+  const { collar, breastPocket, button = GARMENT_FASTENERS.shirtButton } = params;
+  const buttons = placketButtons(params.stations, button);
   return {
     name: "shirt",
     // As FreeSewing sews its shirt: cuffs of two cloths and an interlining, a button
@@ -22,6 +26,10 @@ export function shirtStyle(params: Shirt.IParams): IShirtStyle {
     lapped: "stand",
     ...(collar === undefined ? {} : { neck: shirtCollar(params, collar, params.placket) }),
     ...(breastPocket ? { parts: [shirtPatch(params)] } : {}),
-    sites: cuffSites(params, true),
+    sites: [...cuffSites(params, true), ...buttons.sites],
+    solids: [
+      ...["leftCuffButton", "rightCuffButton"].map((site) => solidAt(site, button)),
+      ...buttons.solids,
+    ],
   };
 }

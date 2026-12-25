@@ -40,6 +40,7 @@ export function readLayerGarment(
     passages: member.field("passages")?.value,
     holds: member.field("holds")?.value,
     sites: member.field("sites")?.value,
+    solids: member.field("solids")?.value,
     limits: member.field("limits")?.value,
     fabric: member.field("fabric")?.value,
     spacing: member.field("spacing")?.value,

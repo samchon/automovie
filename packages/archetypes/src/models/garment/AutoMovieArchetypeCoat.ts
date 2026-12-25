@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
 import { coatStyle } from "../../internal/garment-coat/coatStyle";
@@ -87,6 +88,11 @@ export namespace AutoMovieArchetypeCoat {
      * @default 0.5
      */
     readonly loop?: number;
+    /**
+     * A buckle on the left end, in the frame of the site `beltLeft`: `+X` along the end, `+Y`
+     * away from the belt and `+Z` out of it. Absent: the belt has none, as one that is tied.
+     */
+    readonly buckle?: IAutoMovieGarmentSolid.IBody;
   }
 
   /**
@@ -103,6 +109,11 @@ export namespace AutoMovieArchetypeCoat {
      * Absent or false: it has buttons.
      */
     readonly zip?: boolean;
+    /**
+     * The slider of the zipper, in the frame of the site `zipPull`: `+X` up the teeth, `+Y`
+     * away from the left front and `+Z` out of it. Absent: a metal one with a pull 30 mm long.
+     */
+    readonly slider?: IAutoMovieGarmentSolid.IBody;
     /**
      * Absent: the coat has no belt. Its dressing fastens the upper corners of both ends
      * as the closure `belt` and the lower ones as `belt.lower`.
@@ -148,8 +159,9 @@ export namespace AutoMovieArchetypeCoat {
    * - `frontEdgeLeft`, `frontEdgeRight`, `hemLeft`, `hemRight` and
    *   `hemCenterBack`;
    * - `leftCuffEdge`, `rightCuffEdge`, `pocketLeft` and `pocketRight`;
-   * - with a zipper `zipPull`, and with a belt `beltLeft` and `beltRight` at its
-   *   ends.
+   * - with a zipper its slider `zipPull`, and without one the buttons `button0` and so on up
+   *   the left front, one for each station, and with a shirt's collar `topButton`;
+   * - with a belt `beltLeft` and `beltRight` at its ends.
    *
    * A support places the coat by the point midway between its shoulder tips.
    *
@@ -160,7 +172,7 @@ export namespace AutoMovieArchetypeCoat {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    const { kind: _kind, collar: _collar, pocket: _pocket, zip: _zip, belt: _belt, ...shirt } = params;
+    const { kind: _kind, collar: _collar, pocket: _pocket, zip: _zip, belt: _belt, slider: _slider, ...shirt } = params;
     return declareShirt(location, shirt, coatStyle(params));
   }
 }

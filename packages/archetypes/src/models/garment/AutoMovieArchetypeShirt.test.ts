@@ -157,7 +157,8 @@ describe("AutoMovieArchetypeShirt", (): void => {
   });
 
   it("names where hands take its cuffs, and its collar and pocket if it has them", (): void => {
-    const cuffs: string[] = ["leftCuffButton", "leftCuffEdge", "rightCuffButton", "rightCuffEdge"];
+    const buttons: string[] = params().stations.map((_, i) => `button${i}`);
+    const cuffs: string[] = [...buttons, "leftCuffButton", "leftCuffEdge", "rightCuffButton", "rightCuffEdge"].sort();
     const sites = (change: Partial<AutoMovieArchetypeShirt.IParams>): string[] => {
       const cut = cutGarment(AutoMovieArchetypeShirt.draft(undefined, params(change)));
       assert.ok(cut.success, JSON.stringify(cut));
@@ -176,6 +177,22 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.ok(cut.success, JSON.stringify(cut));
     return cut.value;
   }
+
+  it("has a button at each place that is named for one, on the centre front", (): void => {
+    const collar = { standHeight: 0.03, leafWidth: 0.05 };
+    const { placket, stations } = params();
+    const { solids, sites } = cutShirt({ collar });
+    assert.deepEqual(solids!.map(({ id }) => id).sort(), sites.map(({ id }) => id).filter((id) => /button/i.test(id)).sort());
+    assert.ok(solids!.every(({ id, site, mass }) => id === site && mass > 0));
+    // The stand ends a placket's width past the centre front.
+    const middle = (id: string): number => {
+      const [a, b] = solids!.find((solid) => solid.id === id)!.line;
+      return (a.y + b.y) / 2;
+    };
+    assert.ok(Math.abs(middle("topButton") + placket) < 0.001 && Math.abs(middle("button0")) < 0.001);
+    const button = { shape: { type: "sphere", radius: 0.006 }, mass: 0.002 } as const;
+    assert.deepEqual(cutShirt({ button }).solids!.map(({ mass }) => mass), Array.from({ length: stations.length + 2 }, () => 0.002));
+  });
 
   it("turns the collar's leaf down along its whole stand", (): void => {
     const { topology } = cutShirt({ collar: { standHeight: 0.03, leafWidth: 0.05 } });

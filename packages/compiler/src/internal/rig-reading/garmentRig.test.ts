@@ -104,6 +104,25 @@ describe("The rig of a garment that nobody wears", (): void => {
     assert.deepEqual(sheet.folds, [{ degrees: -120, edges: sheet.triangles.slice(0, 2) }]);
   });
 
+  test("weighs the solids that lie on it", (): void => {
+    const garment: IAutoMovieGarmentCut = {
+      ...cut,
+      topology: { ...cut.topology!, sites: [{
+        type: "face", id: "corner", side: "outer", normal: "z", weights: [1, 0, 0], along: [1, 0],
+        particles: [0, 1, 2].map((corner) => cut.topology!.particles[cut.topology!.indices[corner]!]!) as [number, number, number],
+      }] },
+      solids: [{ id: "stud", site: "corner", mass: 0.002, radius: 0.003, line: [{ x: 0, y: 0, z: 0 }, { x: 0.01, y: 0, z: 0 }], forms: [{
+        geometry: { type: "primitive", shape: { type: "sphere", radius: 0.003 } },
+        transform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+      }] }],
+    };
+    const { value: rig } = garmentRig("bag", garment);
+    const [sheet] = rig!.loose!;
+    assert.ok(sheet?.type === "sheet");
+    assert.deepEqual(sheet.carries!.map(({ mass, reach, points }) => [mass, reach, points.length]), [[0.002, 0.003, 1]]);
+    assert.equal(rig!.sites![0]!.surface.type, "line");
+  });
+
   test("assumes nothing of a cloth that the garment states", (): void => {
     const { value: rig, warnings } = garmentRig("bag", { ...cut, fabric: hide });
     const [sheet] = rig!.loose!;

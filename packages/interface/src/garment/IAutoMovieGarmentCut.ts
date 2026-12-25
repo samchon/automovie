@@ -1,10 +1,13 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieGeometry } from "../model/IAutoMovieGeometry";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
 import type { IAutoMovieGarmentPattern } from "./IAutoMovieGarmentPattern";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
 import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
+import type { IAutoMovieGarmentSolid } from "./IAutoMovieGarmentSolid";
 import type { IAutoMovieGarmentSpan } from "./IAutoMovieGarmentSpan";
 import type { IAutoMovieGarmentTopology } from "./IAutoMovieGarmentTopology";
 
@@ -46,6 +49,9 @@ export interface IAutoMovieGarmentCut {
 
   /** The declared sites this cut has, in declared order. */
   readonly sites: readonly IAutoMovieGarmentCut.ISite[];
+
+  /** The declared solids that lie on these sites, in declared order. Absent: none. */
+  readonly solids?: readonly IAutoMovieGarmentCut.ISolid[];
 
   /** Start of each panel by its id, for those that declare one. */
   readonly placements: Readonly<
@@ -125,6 +131,35 @@ export namespace IAutoMovieGarmentCut {
     readonly depth: number | null;
 
     readonly place: ILine | IAutoMovieGarmentSite.IOpening;
+  }
+
+  /** A solid part in the frame of the site that it follows, metres. */
+  export interface ISolid {
+    readonly id: string;
+
+    /** Id of the site. */
+    readonly site: string;
+
+    /** Kilograms of all its forms together. */
+    readonly mass: number;
+
+    /** Absent: none is stated. */
+    readonly material?: IAutoMovieGarmentSolid.Material;
+
+    /** @minItems 1 */
+    readonly forms: readonly ISolidForm[];
+
+    /** Both ends of the round line inside it by which a hand takes it. */
+    readonly line: readonly [IAutoMovieVector3, IAutoMovieVector3];
+
+    /** Radius around that line. */
+    readonly radius: number;
+  }
+
+  /** One form of a solid, in the frame of its site. */
+  export interface ISolidForm {
+    readonly geometry: IAutoMovieGeometry;
+    readonly transform: IAutoMovieTransform;
   }
 
   /**

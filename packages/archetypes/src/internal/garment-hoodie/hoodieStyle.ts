@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { solidAt } from "../garment-pattern/solidAt";
 import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
 import { cuffSites } from "../garment-shirt/cuffSites";
 import { sideLevels } from "../garment-shirt/sideLevels";
@@ -21,7 +23,8 @@ const SIDES = [
 
 /** The hood, the kangaroo pocket and the places of a hoodie on the shirt's cut. */
 export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
-  const { pocket, stations } = params;
+  const { pocket, stations, slider = GARMENT_FASTENERS.slider } = params;
+  const pull = stations === undefined ? [] : zipSite("zip", stations);
   const top: number = pocket.level + pocket.height;
   return {
     name: "hoodie",
@@ -52,8 +55,9 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
           },
         }),
       ),
-      ...(stations === undefined ? [] : zipSite("zip", stations)),
+      ...pull,
     ],
+    solids: pull.map(({ id }) => solidAt(id, slider)),
     limits: [
       ...garmentLimits("pocket", pocket, ["height"], {
         above: 0,

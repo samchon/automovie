@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
 import { HUEY_HOOD } from "../../internal/garment-hoodie/HUEY_HOOD";
@@ -61,7 +62,7 @@ export namespace AutoMovieArchetypeHoodie {
   export interface IBase
     extends Omit<
       AutoMovieArchetypeShirt.IParams,
-      "collar" | "breastPocket" | "stations"
+      "collar" | "breastPocket" | "stations" | "button"
     > {
     /** Girth of the wearer's head above the ears, from which the hood is cut. */
     readonly head: number;
@@ -82,6 +83,7 @@ export namespace AutoMovieArchetypeHoodie {
   export interface IPullover extends IBase {
     readonly kind?: "pullover";
     readonly stations?: undefined;
+    readonly slider?: undefined;
   }
 
   /** A hoodie that opens in front. */
@@ -89,6 +91,11 @@ export namespace AutoMovieArchetypeHoodie {
     readonly kind?: "zipUp";
     /** Heights of the zipper's teeth above the hem, increasing. */
     readonly stations: readonly number[];
+    /**
+     * The slider of the zipper, in the frame of the site `zip`: `+X` up the teeth, `+Y` away
+     * from the left front and `+Z` out of it. Absent: a metal one with a pull 30 mm long.
+     */
+    readonly slider?: IAutoMovieGarmentSolid.IBody;
   }
 
   /**
@@ -108,7 +115,7 @@ export namespace AutoMovieArchetypeHoodie {
    *   lower ends of the rim;
    * - `kangarooPocketLeft`, `kangarooPocketRight`, `leftCuffEdge` and
    *   `rightCuffEdge`;
-   * - with a zipper `zip`.
+   * - with a zipper its slider `zip`.
    *
    * A support places the hoodie by the point midway between its shoulder tips.
    *
@@ -119,7 +126,7 @@ export namespace AutoMovieArchetypeHoodie {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    const { kind: _kind, head: _head, hood: _hood, pocket: _pocket, strings: _strings, hoodUp: _up, stations = [], ...shirt } = params;
+    const { kind: _kind, head: _head, hood: _hood, pocket: _pocket, strings: _strings, hoodUp: _up, slider: _slider, stations = [], ...shirt } = params;
     return declareShirt(
       location,
       { ...shirt, stations },

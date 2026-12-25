@@ -8,6 +8,7 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { solidAt } from "../garment-pattern/solidAt";
 
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
@@ -24,7 +25,7 @@ const SIDES = [
  * It reads the figure `<side>.hem.back` that `declareShirt` states.
  */
 export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
-  const { level, width, girth, loop = 1 / 2 } = belt;
+  const { level, width, girth, loop = 1 / 2, buckle } = belt;
   const open = { allowance, opening: "belt" };
   const back = (side: string, share: number, at: number = 0): Coordinate => ({
     at,
@@ -113,6 +114,7 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
         at: { type: "run", piece: `${side}.belt`, run: "end" },
       }),
     ),
+    ...(buckle && { solids: [solidAt("beltLeft", buckle)] }),
     limits: [
       ...garmentLimits("belt", belt, ["width"], {
         above: 0,

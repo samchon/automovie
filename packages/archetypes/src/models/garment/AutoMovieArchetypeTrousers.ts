@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
 import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS";
@@ -238,6 +239,17 @@ export namespace AutoMovieArchetypeTrousers {
      * and the waist above them as `fly.waist`. Absent: the seam is sewn up to the waist.
      */
     readonly fly?: readonly number[];
+    /**
+     * The button of the waistband over a fly, in the frame of the site `waistButton`: `+X`
+     * up the edge, `+Y` away from the left front and `+Z` out of it. Absent: a metal disc
+     * 17 mm wide.
+     */
+    readonly button?: IAutoMovieGarmentSolid.IBody;
+    /**
+     * The slider of a fly with teeth, in the like frame of the site `zipPull`. Null: the fly
+     * has a `button` at each station instead. Absent: a metal one with a pull 30 mm long.
+     */
+    readonly slider?: IAutoMovieGarmentSolid.IBody | null;
     readonly left: ILeg;
     readonly right: ILeg;
     readonly allowance: IAllowance;
@@ -269,7 +281,8 @@ export namespace AutoMovieArchetypeTrousers {
    *
    * Hands find the sites `waistbandFront`, `hemLeft`, `hemRight` and the pockets
    * `pocketFrontLeft`, `pocketFrontRight`, `pocketBackLeft` and
-   * `pocketBackRight`.
+   * `pocketBackRight`. A fly has its button at `waistButton` and its slider at `zipPull`, or
+   * without a slider its buttons at `flyButton0` and so on up.
    *
    * @param params The wearer's measures with the trousers' signed ease.
    * @returns The four quarters, darts and seam constraints for the cut.

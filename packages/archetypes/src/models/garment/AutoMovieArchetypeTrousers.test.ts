@@ -137,6 +137,11 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     // The fly and the waist bound one opening, and each hem its own.
     assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).filter(([name]) => !name!.startsWith("pocket")).sort(),
       [["fly", "waist"], ["left.cuff"], ["right.cuff"]]);
+    // A button on the band and a slider under the teeth, or a button in place of each tooth.
+    assert.deepEqual([sewn.value.solids, cut.value.solids!.map(({ id }) => id)], [undefined, ["waistButton", "zipPull"]]);
+    const buttoned = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.3, 0.65], slider: null }));
+    assert.ok(buttoned.success, JSON.stringify(buttoned));
+    assert.deepEqual(buttoned.value.solids!.map(({ id }) => id), ["waistButton", "flyButton0", "flyButton1"]);
     // It takes nothing from the cut.
     assert.equal(cut.value.solution["left.front.turn"], sewn.value.solution["left.front.turn"]);
     const refused = draft([0.5, 0.5]);

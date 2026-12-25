@@ -15,6 +15,7 @@ export interface IGarmentPart
         | "closures"
         | "finishes"
         | "sites"
+        | "solids"
         | "limits"
       >
     > {}

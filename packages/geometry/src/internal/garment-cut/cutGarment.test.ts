@@ -294,6 +294,70 @@ test("sites follow a mirrored piece with their cloth to the left", (): void => {
   ]);
 });
 
+test("a solid lies at its site with its own offset and turn, and follows the bent cloth", (): void => {
+  const disc = { type: "cylinder", radius: 0.01, height: 0.004 } as const;
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, figures: [{ id: "open", value: 0 }],
+    sites: [
+      { type: "ledge", id: "edge", at: { type: "run", piece: "front", run: "right" } },
+      { type: "ledge", id: "none", when: { figure: "open", positive: true }, at: { type: "run", piece: "front", run: "left" } },
+    ],
+    solids: [
+      { id: "button", site: "edge", shape: disc, turn: { x: 90 }, offset: { y: -0.05, z: 0.002 }, mass: 0.001 },
+      { id: "ball", site: "edge", shape: { type: "sphere", radius: 0.01 }, mass: 0.002 },
+      { id: "hidden", site: "edge", when: { figure: "open", positive: true }, shape: disc, mass: 0.001 },
+      { id: "homeless", site: "none", shape: disc, mass: 0.001 },
+    ],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const [button, ball, ...others] = result.value.solids!;
+  assert.deepEqual(others, []);
+  assert.deepEqual([button!.id, button!.site, button!.mass, button!.forms.length], ["button", "edge", 0.001, 1]);
+  // The disc is 20 mm wide and 4 mm thick, so its line lies across it, 2 mm inside its rim.
+  assert.ok(Math.abs(button!.radius - 0.002) < 1e-9);
+  assert.ok(button!.line.every((end) => Math.abs(end.y + 0.05) < 1e-3 && Math.abs(end.z - 0.002) < 1e-9 || Math.abs(end.x) < 1e-3));
+  assert.ok(Math.abs(V.distance(button!.line[0], button!.line[1]) - 0.016) < 1e-3);
+  // A ball has no long side. Its line stays inside it and still has a length.
+  assert.ok(Math.abs(ball!.radius - 0.005) < 1e-3 && V.distance(ball!.line[0], ball!.line[1]) > 0.009);
+
+  const { flat } = result.value.topology!;
+  const turn = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0.42, z: 0.56 });
+  const place = Rigid.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
+  const positions: number[] = flat.flatMap(({ x, y }) => {
+    const at: IAutoMovieVector3 = place({ x, y, z: 0 });
+    return [at.x, at.y, at.z];
+  });
+  const { parts, materials } = AutoMovieGeometryGarment.placeSolids("coat", result.value, positions);
+  assert.deepEqual([parts.map(({ id }) => id), materials], [["layer.coat/button", "layer.coat/ball"], []]);
+  // The edge ends the cloth at x = 2, so 5 cm into the cloth and 2 mm out of it.
+  assert.ok(V.distance(parts[0]!.transform!.translation, place({ x: 1.95, y: 0.5, z: 0.002 })) < 1e-9);
+  const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(parts[0]!.transform!.rotation, { x: 0, y: 1, z: 0 });
+  assert.ok(V.distance(axis, AutoMovieGeometryQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 })) < 1e-9);
+});
+
+test("a solid that cannot be had is told and left out, and the rest is cut", (): void => {
+  const ball = { type: "sphere", radius: 0.01 } as const;
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base,
+    sites: [{ type: "ledge", id: "edge", at: { type: "run", piece: "front", run: "right" } }],
+    solids: [
+      { id: "lost", site: "nowhere", shape: ball, mass: 0.001 },
+      { id: "flat", site: "edge", shape: { type: "sphere", radius: 0 }, mass: 0.001 },
+      { id: "light", site: "edge", shape: ball, mass: 0 },
+      { id: "light", site: "edge", shape: ball, mass: 0.001 },
+    ],
+  } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [
+    ["reference", ["solids", 0, "site"]],
+    ["range", ["solids", 1, "shape", "radius"]],
+    ["range", ["solids", 1]],
+    ["range", ["solids", 2, "mass"]],
+    ["reference", ["solids", 3, "id"]],
+  ]);
+  assert.deepEqual(result.value!.solids!.map(({ id, mass }) => [id, mass]), [["light", 0]]);
+});
+
 test("each site keeps to its place and axes on cloth that is turned, moved and bent", (): void => {
   const line = (points: IAutoMovieVector2[]) => ({ type: "line", piece: "front", points }) as const;
   const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {

@@ -4,10 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { slitLimits } from "../garment-pattern/slitLimits";
+import { solidAt } from "../garment-pattern/solidAt";
 import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
 import { cuffSites } from "../garment-shirt/cuffSites";
+import { placketButtons } from "../garment-shirt/placketButtons";
 import { sideLevels } from "../garment-shirt/sideLevels";
 import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
@@ -24,7 +27,13 @@ const SIDES = [
 
 /** The collar, the pockets and the places of a coat on the shirt's cut. */
 export function coatStyle(params: Coat.IParams): IShirtStyle {
-  const { pocket, zip, stations } = params;
+  const {
+    pocket, zip, stations, button = GARMENT_FASTENERS.coatButton, slider = GARMENT_FASTENERS.slider,
+  } = params;
+  const pull = zip ? zipSite("zipPull", stations) : [];
+  const front = zip
+    ? { sites: pull, solids: pull.map(({ id }) => solidAt(id, slider)) }
+    : placketButtons(stations, button);
   const neck = coatNeck(params);
   const inner: number = pocket.centre - pocket.width / 2;
   const outer: number = pocket.centre + pocket.width / 2;
@@ -35,7 +44,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
     // over it. An estimate: sleeve and hem are turned once, which changes how thick and
     // stiff these edges hang.
     plies: { cuff: 2, placket: 3, hem: 2, ...params.plies },
-    neck: coatCollar(params),
+    neck: coatCollar({ ...params, button }),
     ...(zip ? {} : { lapped: neck.type === "stand" ? "stand" : "lapel" } as const),
     ...(neck.type === "stand" ? {} : { lapel: neck.type === "shawl" ? {} : { gorge: neck.params.collar.gorge } }),
     parts: [
@@ -71,8 +80,9 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
         id: "hemCenterBack",
         at: { type: "run", piece: "left.back", run: "hem", to: 1 / 4 },
       },
-      ...(zip ? zipSite("zipPull", stations) : []),
+      ...front.sites,
     ],
+    solids: front.solids,
     limits: [
       ...garmentLimits("pocket", pocket, ["width", "depth"], {
         above: 0,

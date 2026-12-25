@@ -369,6 +369,38 @@ test("a measured patch follows a turned skin and rejects excessive directional s
   assert.equal(fit.value.update([0, 0, 0, 0, 0, 0, 0, 1, 0], [draw]).success, false);
 });
 
+test("dressing scenes draw the solids of a layer at their sites, each with its own material", (): void => {
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(placed.success);
+  const [patch] = placed.value;
+  const none = { x: 0, y: 0, z: 0 };
+  const worn: typeof patch = { ...patch!, cut: {
+    ...patch!.cut,
+    topology: { ...patch!.cut.topology!, sites: [{
+      type: "face", id: "corner", side: "outer", normal: "z", particles: [0, 1, 2], weights: [1, 0, 0], along: [1, 0],
+    }] },
+    solids: [{
+      id: "stud", site: "corner", mass: 0.001, radius: 0.005, line: [none, none],
+      material: {
+        id: "metal", name: "metal", baseColor: { r: 1, g: 1, b: 1, a: 1, hex: null }, metallic: 1, roughness: 0.4,
+        emissive: null, opacity: 1, baseColorTexture: null,
+      },
+      forms: [{
+        geometry: { type: "primitive", shape: { type: "sphere", radius: 0.01 } },
+        transform: { translation: { x: 0, y: 0, z: 0.01 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+      }],
+    }],
+  } };
+  const scene: ReturnType<typeof dressingScene> = dressingScene("outfit", [layer], {
+    body: [], layers: [worn], coverage: [], report: null,
+  });
+  assert.deepEqual(scene.parts.map(({ id, material }) => [id, material]), [["layer.patch", null], ["layer.patch/stud", "layer.patch/stud"]]);
+  assert.deepEqual(scene.materials.map(({ id }) => id), ["layer.patch/stud"]);
+  // The first corner of the patch lies at z = 1, and the stud 1 cm out of it.
+  const { x, y, z } = scene.parts[1]!.transform!.translation;
+  assert.ok(Math.hypot(x, y, z - 1.01) < 1e-9);
+});
+
 test("dressing scenes keep static skin and garment meshes separate and detach draw colours", (): void => {
   const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
   assert.ok(placed.success);

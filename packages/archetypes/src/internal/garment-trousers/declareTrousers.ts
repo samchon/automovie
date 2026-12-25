@@ -2,9 +2,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
+  IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
@@ -14,6 +16,7 @@ import { pocketPart } from "../garment-pattern/pocketPart";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { solidAt } from "../garment-pattern/solidAt";
 import { teethLimits } from "../garment-pattern/teethLimits";
 import { trouserBlock } from "./trouserBlock";
 import { trouserFigures } from "./trouserFigures";
@@ -62,6 +65,19 @@ export function declareTrousers(
 ): IAutoMovieGarmentDeclaration {
   const { rise, depth, band } = params;
   const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
+  const { button = GARMENT_FASTENERS.trouserButton, slider = GARMENT_FASTENERS.slider } = params;
+  // The fly's places, each from its upper end to its lower one on the left lip.
+  const lip = (id: string, from: string, to: string): IAutoMovieGarmentSite => ({
+    type: "ledge", id, at: { type: "line", piece: "leftFront", points: [from, to] },
+  });
+  const fastened: readonly IAutoMovieGarmentSite[] = params.fly
+    ? [
+        lip("waistButton", "waistIn.fit", "fly.band"),
+        ...(slider === null
+          ? params.fly.map((_, i) => lip(`flyButton${i}`, `fly.${i}`, `fly.${i}.low`))
+          : [lip("zipPull", "fly.0", "start.fit")]),
+      ]
+    : [];
   const centre = ["rise", "crotch"];
   const panels = SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face)));
   const bags = SIDES.flatMap((side) => FACES.map((face) => trouserPocket(params, side, face)))
@@ -215,7 +231,9 @@ export function declareTrousers(
     sites: [
       ...trouserSites(waistRuns(params, "left", "front").at(-1)!),
       ...bags.flatMap(({ sites }) => sites),
+      ...fastened,
     ],
+    solids: fastened.map(({ id }) => solidAt(id, id === "zipPull" && slider !== null ? slider : button)),
     limits: [
       ...limits(params),
       ...SIDES.flatMap((side): IAutoMovieGarmentLimit[] => {
@@ -299,6 +317,13 @@ function piece(
       ...(fly ?? []).map((fraction, i) => ({
         type: "toward" as const, id: `fly.${i}`, from: top("start"), to: top("waistIn"), fraction,
       })),
+      // Where the band ends on the fly, and beside each of its buttons the point that gives the way down.
+      ...(fly ? [
+        { type: "toward" as const, id: "fly.band", from: top("waistIn"), to: top("start"), length: params.band },
+        ...(params.slider === null ? fly.map((_, i) => ({
+          type: "toward" as const, id: `fly.${i}.low`, from: `fly.${i}`, to: top("start"), fraction: 1 / 100,
+        })) : []),
+      ] : []),
     ],
     ...(pocket && { openings: [pocketMouth(pocket)] }),
     runs: [

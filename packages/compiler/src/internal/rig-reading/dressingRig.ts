@@ -5,12 +5,14 @@ import type {
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import { AutoMoviePhysicsGarmentSheet } from "@automovie/physics";
 
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
 import { clothMaterials } from "./clothMaterials";
 import { garmentSites } from "./garmentSites";
+import { garmentSolids } from "./garmentSolids";
 import { linkMass } from "./linkMass";
 import { looseId } from "./looseId";
 import { rigAnswer } from "./rigAnswer";
@@ -24,8 +26,8 @@ import { sewnPoints } from "./sewnPoints";
  *
  * Nothing holds the sheets, and the one link has no matter. A staging puts the wearer into
  * them. A layer lies over all layers inside of it. A site of a garment follows the points
- * that carry it and is called `<layer>/<site>`. A layer that is not sewn has no mass and is
- * left out with an error.
+ * that carry it and is called `<layer>/<site>`. A solid of a garment lies on the points of its
+ * site. A layer that is not sewn has no mass and is left out with an error.
  *
  * @param layers The fitted layers, the innermost first.
  */
@@ -74,8 +76,13 @@ export function dressingRig(
     );
     if (placed.length < drawn.length)
       losses.push([layer.id, "A site whose cloth is folded to nothing has no frame and is left out."]);
-    loose.push(sheet);
-    sites.push(...placed);
+    const solids = garmentSolids(layer.id, layer.cut.solids ?? [], placed);
+    loose.push({
+      ...sheet,
+      parts: [AutoMovieGeometryGarment.namePart(layer.id)],
+      ...(solids.carries.length > 0 && { carries: solids.carries }),
+    });
+    sites.push(...solids.sites);
   }
   const rig: IMadeRig = {
     type: "rig",
