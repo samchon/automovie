@@ -10,6 +10,7 @@ import { CART_READINGS } from "./CART_READINGS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCartShafts } from "./declareCartShafts";
+import { joinCartShafts } from "./joinCartShafts";
 import { placeCart } from "./placeCart";
 
 type Dimension = AutoMovieArchetypeCart.Dimension;
@@ -70,6 +71,11 @@ export function declareCartHarnessShafts(floor: string): ICartForm {
           ...wood,
         },
       ]),
+    ],
+    fits: [
+      ...joinCartShafts(floor),
+      // The bar joins the shafts' ends, and its stay the middle of the single tree.
+      { parts: ["shaft-left", "shaft-right", "bar", "stay", "single-tree"], depth: radius },
     ],
     sites: [
       { id: "coupling", at: placeCart(0, tug, coupling) },

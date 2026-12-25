@@ -62,6 +62,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
       ]),
       ...wheels.flatMap((wheel) => wheel.parts),
     ],
+    fits: wheels.flatMap((wheel) => wheel.fits),
     connections: wheels.flatMap((wheel) => wheel.connections),
     repeats: wheels.flatMap((wheel) => wheel.repeats),
     joints: CART_SIDES.map(({ side }, k) => ({

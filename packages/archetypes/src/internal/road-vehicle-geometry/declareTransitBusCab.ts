@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -26,6 +27,7 @@ export function declareTransitBusCab(
   cab: AutoMovieArchetypeTransitBus.ICab,
 ): Readonly<{
   parts: readonly IAutoMovieModelElement[];
+  fits: readonly IAutoMovieModelFit[];
   connections: readonly IAutoMovieModelConnection[];
   joints: readonly IAutoMovieModelJoint<Affordance>[];
   sites: readonly IAutoMovieModelSite<Affordance>[];
@@ -140,6 +142,13 @@ export function declareTransitBusCab(
           ...dark,
         },
       ]),
+    ],
+    // The spoke crosses the column's end and runs into the rim on both sides.
+    fits: [
+      {
+        parts: ["steering-column", "steering-spoke", "steering-rim"],
+        depth: 0.5 * Math.max(wheel.rim, wheel.spoke),
+      },
     ],
     connections: [
       ...connections,

@@ -8,5 +8,5 @@ export type BoatOars = Pick<
     AutoMovieArchetypeBoat.Affordance,
     AutoMovieArchetypeBoat.Dimension
   >,
-  "parts" | "connections" | "joints" | "relations" | "sites"
+  "parts" | "fits" | "connections" | "joints" | "relations" | "sites"
 >;

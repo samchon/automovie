@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
@@ -33,6 +34,7 @@ export function declareOar<Id extends string, D extends string>({
   about,
 }: IOarRow<Id, D | OarDimension>): {
   parts: Node<IAutoMovieModelElement, D | OarDimension>[];
+  fits: Node<IAutoMovieModelFit, D | OarDimension>[];
   connections: Node<IAutoMovieModelConnection, D | OarDimension>[];
   joints: IOarJoint<Id, D | OarDimension>[];
   sites: IOarSites<Id, D | OarDimension>;
@@ -108,8 +110,9 @@ export function declareOar<Id extends string, D extends string>({
         },
         color: colors.blade,
       },
-      ...lock,
+      ...lock.parts,
     ],
+    fits: [lock.fit],
     connections: [
       {
         parent: along(outboard),
@@ -126,7 +129,7 @@ export function declareOar<Id extends string, D extends string>({
         },
         travel: own("oarSweep"),
         reverse: own("oarSweep"),
-        carries: lock.map(({ id }) => id),
+        carries: lock.parts.map(({ id }) => id),
       },
       {
         id: ids.dip,

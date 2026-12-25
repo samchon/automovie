@@ -592,6 +592,19 @@ export function createMotorcycleArchetype(
       ...declareBars<Dimension>(bars),
       ...placed.parts,
     ],
+    // Tubes meet in their axes: the fork's in its yoke, the stem in the head tube and the
+    // neck in the body.
+    fits: [
+      ...frontWheel.fits,
+      ...rearWheel.fits,
+      { parts: [...STEERED, ...(board ? ["stem-lower"] : [])], depth: stay },
+      { parts: ["riser", "handlebar"], depth: scaled(0.5, gripDiameter) },
+      { parts: ["rear-axle", "swingarm-left", "swingarm-right", "body"], depth: stay },
+      {
+        parts: ["head-tube", "stem", "riser", "neck", ...(board ? ["stem-lower", "shield"] : ["yoke-stem", "body"])],
+        depth: tube,
+      },
+    ],
     connections: [
       ...frontWheel.connections,
       ...rearWheel.connections,

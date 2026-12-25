@@ -108,6 +108,21 @@ export function createRailCarriageArchetype(
       ...(standing?.parts ?? []),
       ...(button?.parts ?? []),
     ],
+    fits: [
+      ...(standing?.fits ?? []),
+      ...(button?.fits ?? []),
+      // An axle ends in the middles of its wheels and runs through the foot of its truck.
+      ...ENDS.flatMap((end) => [
+        ...ENDS.map((axle) => ({
+          parts: [`axle-${end}-${axle}`, ...ENDS.map((side) => `wheel-${end}-${axle}-${side}`)],
+          depth: 0.5 * plan.truck.tread,
+        })),
+        {
+          parts: [`truck-${end}`, ...ENDS.map((axle) => `axle-${end}-${axle}`)],
+          depth: Math.max(0, plan.truck.wheel + plan.truck.axle - plan.truck.foot),
+        },
+      ]),
+    ],
     connections: [
       ...connections,
       ...runs.flatMap((run) => run.connections),

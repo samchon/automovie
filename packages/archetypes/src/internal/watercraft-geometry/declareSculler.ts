@@ -33,7 +33,7 @@ export function declareSculler(
   colors: Readonly<Record<AutoMovieArchetypeDoubleScull.Colored, string>>,
 ): Pick<
   IAutoMovieModelDeclaration<Affordance, Dimension>,
-  "parts" | "connections" | "joints" | "relations" | "sites"
+  "parts" | "fits" | "connections" | "joints" | "relations" | "sites"
 > {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const carbon = { color: colors.carbon };
@@ -70,6 +70,18 @@ export function declareSculler(
     };
   });
   type Scull = (typeof sculls)[number];
+  const locks = sculls.map(({ name, about }) =>
+    declareOarlock<Dimension>({
+      name,
+      about,
+      rise: rigger.under,
+      loom: own("loom"),
+      thick: rigger.lock,
+      shank: rigger.shank,
+      closed: true,
+      color: colors.carbon,
+    }),
+  );
   // A place along the loom, metres outboard of the lock. The right scull rests
   // level, and the left one turns until its handle crosses over the right.
   const along = ({ about, sign }: Scull, distance: Expr): Anchor => ({
@@ -171,7 +183,7 @@ export function declareSculler(
         },
         ...carbon,
       },
-      ...sculls.flatMap((scull): Part[] => [
+      ...sculls.flatMap((scull, k): Part[] => [
         // Two stays from the gunwale meet at the lock's shank.
         ...[rigger.fore, -rigger.aft].map(
           (fore, stay): Part => ({
@@ -193,16 +205,7 @@ export function declareSculler(
             ...carbon,
           }),
         ),
-        ...declareOarlock<Dimension>({
-          name: scull.name,
-          about: scull.about,
-          rise: rigger.under,
-          loom: own("loom"),
-          thick: rigger.lock,
-          shank: rigger.shank,
-          closed: true,
-          color: colors.carbon,
-        }),
+        ...locks[k]!.parts,
         {
           id: `${scull.name}-grip`,
           shape: {
@@ -229,6 +232,19 @@ export function declareSculler(
           ...carbon,
         },
       ]),
+    ],
+    fits: [
+      ...locks.map(({ fit }) => fit),
+      // The stays are bolted through the gunwale and meet round the lock's shank.
+      ...sculls.map(({ name }) => ({
+        parts: ["shell", `${name}-rigger-0`, `${name}-rigger-1`, `lock-${name}-shank`],
+        depth: Math.max(rigger.thick, rigger.shank) / 2,
+      })),
+      // The footplates rest on the middle of the bar behind them.
+      {
+        parts: ["shell", `${station}-foot-bar`, ...sculls.map(({ name }) => `${name}-footplate`)],
+        depth: place.bar / 2,
+      },
     ],
     connections: boxes.connections,
     joints: [

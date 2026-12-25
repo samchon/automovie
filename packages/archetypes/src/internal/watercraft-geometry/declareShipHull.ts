@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,6 +26,7 @@ export function declareShipHull(
   posts: readonly Expr[] | undefined,
 ): {
   parts: Part[];
+  fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
   repeats: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension>[];
 } {
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
@@ -158,6 +160,22 @@ export function declareShipHull(
           color: colors.rail,
         },
       ]),
+    ],
+    // The posts end in the middle of the rail, whose runs meet at the stern and the stem.
+    fits: [
+      {
+        parts: [
+          ...runs.flatMap(({ id, ends: closed }) => [
+            `rail-${id}`,
+            ...closed.map((end) => `post-${id}-${end}`),
+            ...(posts === undefined ? [`post-${id}`] : []),
+          ]),
+          ...(posts ?? []).flatMap((_, k) => [`post-starboard-${k}`, `post-port-${k}`]),
+          ...(posts === undefined ? [] : ["post-port-gate-aft", "post-port-gate-fore"]),
+          "rail-stern",
+        ],
+        depth: radius,
+      },
     ],
     repeats:
       posts === undefined

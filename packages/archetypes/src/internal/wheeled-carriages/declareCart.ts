@@ -46,6 +46,7 @@ export function declareCart(
       forms.flatMap((form) => form.parts),
       { ...CART_COLORS, ...params.colors },
     ),
+    fits: forms.flatMap((form) => form.fits ?? []),
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
     sites: touching(forms.flatMap((form) => form.sites ?? [])),

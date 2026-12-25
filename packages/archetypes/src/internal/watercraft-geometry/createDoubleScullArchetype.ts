@@ -131,6 +131,7 @@ export function createDoubleScullArchetype(
       ...fin.parts,
       ...stations.flatMap((station) => station.parts),
     ],
+    fits: stations.flatMap((station) => station.fits ?? []),
     connections: [
       ...fin.connections,
       ...stations.flatMap((station) => station.connections ?? []),

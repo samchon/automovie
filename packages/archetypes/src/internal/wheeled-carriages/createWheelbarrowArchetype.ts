@@ -226,6 +226,19 @@ function declareWheelbarrow(): ICartForm {
         }),
       ]),
     ],
+    // The frame's tubes meet in their axes, the grips' and the tray's nose between them.
+    fits: [
+      {
+        parts: [
+          "axle", "trayWalls",
+          ...CART_SIDES.flatMap(({ side }) =>
+            ["rail", "shaft", "grip", "leg", "stay", "brace"].map((bar) => `${bar}-${side}`),
+          ),
+        ],
+        depth: rail,
+      },
+      { parts: ["tray", "trayWalls"], depth: sheet },
+    ],
     connections: [
       {
         parent: placeCart(0, trayHeight, floorFront),

@@ -86,6 +86,18 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
           density: MATERIAL_DENSITIES.wroughtIron,
         },
       ]),
+      // Both hounds start in the axle, and one pin goes through their ends and the pole's.
+      fits: [
+        {
+          parts: ["front-axle", "hound-left", "hound-right"],
+          depth: {
+            operator: "max",
+            left: hound,
+            right: scaled(0.5, quantity<Dimension>("axleDiameter")),
+          },
+        },
+        { parts: ["pole", "pole-pin", "hound-left", "hound-right"], depth: scaled(0.5, hound) },
+      ],
       joints: [
         {
           id: "frontAxle",

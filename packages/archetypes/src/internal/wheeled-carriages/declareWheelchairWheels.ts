@@ -109,6 +109,13 @@ export function declareWheelchairWheels(
           ]
         : []),
     ]),
+    fits: sides.flatMap(({ side, id, wheel }) => [
+      ...wheel.fits,
+      // A hoop's stays run from the wheel's rim into the hoop.
+      ...(rims
+        ? [{ parts: [id, `${id}-rim`, `handrim-${side}`, `handrim-${side}-stay`], depth: rimTube }]
+        : []),
+    ]),
     connections: sides.flatMap(({ side, sign, id, wheel }) => [
       ...wheel.connections,
       ...(rims

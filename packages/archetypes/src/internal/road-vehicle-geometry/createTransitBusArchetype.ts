@@ -145,6 +145,7 @@ export function createTransitBusArchetype(
       ...(reader?.posts ?? []),
       ...(reader?.head.parts ?? []),
     ],
+    fits: [...wheels.fits, ...cab.fits, ...(standing?.fits ?? []), ...(button?.fits ?? [])],
     connections: [
       ...connections,
       ...runs.flatMap((run) => run.connections),

@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
@@ -30,6 +31,7 @@ export function declareBicycleChain(
   build: AutoMovieArchetypeBicycle.IChain,
 ): {
   parts: Node<IAutoMovieModelElement>[];
+  fits: Node<IAutoMovieModelFit>[];
   connections: Node<IAutoMovieModelConnection>[];
   repeats: Node<IAutoMovieModelRepeat>[];
   /** What the crank carries. */
@@ -38,7 +40,7 @@ export function declareBicycleChain(
   driven: string[];
 } {
   if (gear === undefined)
-    return { parts: [], connections: [], repeats: [], driving: [], driven: [] };
+    return { parts: [], fits: [], connections: [], repeats: [], driving: [], driven: [] };
   const ring: number = (gear.chainring * build.pitch) / (2 * Math.PI);
   const sprocket: number = (gear.sprocket * build.pitch) / (2 * Math.PI);
   const x = scaled<Dimension>(-1, quantity<Dimension>("chainLine"));
@@ -112,6 +114,13 @@ export function declareBicycleChain(
           depth: build.width,
         },
       },
+    ],
+    // The links lie over each other and over the teeth of both wheels. The ring's arms
+    // start in the crank's axle and end in the ring, and the sprocket sits on its axle.
+    fits: [
+      { parts: ["chain-link", "chainring", "sprocket"], depth: build.link },
+      { parts: ["chainring", "chainring-arm"], depth: build.link },
+      { parts: ["axle-rear", "sprocket"], depth: build.plate / 2 },
     ],
     connections: [
       { parent: front, child: { part: "chainring" } },

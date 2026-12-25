@@ -282,6 +282,22 @@ export function createBicycleArchetype(
       })),
     ],
     repeats: [...wheels.flatMap(({ wheel }) => wheel.repeats), ...chain.repeats],
+    // The tubes of the frame are brazed into each other's axes, and so are those of the fork.
+    fits: [
+      ...wheels.flatMap(({ wheel }) => wheel.fits),
+      ...chain.fits,
+      {
+        parts: [
+          "bottom-bracket", "seat-tube", "seat-post", "head-tube", "down-tube", "top-tube", "steerer", "axle-rear",
+          "spindle", ...SIDES.flatMap(({ side }) => [`chain-stay-${side}`, `seat-stay-${side}`]),
+        ],
+        depth: scaled(Math.max(tubes.bracket, tubes.head), tube),
+      },
+      { parts: ["axle-front", "fork-left", "fork-right", "fork-crown", "steerer", "stem"], depth: stay },
+      { parts: ["stem", "handlebar"], depth: scaled(0.5, gripDiameter) },
+      { parts: ["spindle", "crank-left", "crank-right"], depth: Math.max(build.axle, build.crank / 2) },
+      ...(chain.driving.length === 0 ? [] : [{ parts: ["spindle", "chainring-arm"], depth: build.axle }]),
+    ],
     connections: [
       {
         parent: {

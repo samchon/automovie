@@ -116,6 +116,7 @@ export function declareShipOars(
   );
   return {
     parts: [...seats.parts, ...rows.flatMap(({ oar }) => oar.parts)],
+    fits: rows.flatMap(({ oar }) => oar.fits),
     connections: [...seats.connections, ...rows.flatMap(({ oar }) => oar.connections)],
     joints: rows.flatMap(({ oar }) => oar.joints),
     // The shank stands in the deck, and the saddle over it.

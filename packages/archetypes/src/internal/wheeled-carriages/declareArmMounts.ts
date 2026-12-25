@@ -80,6 +80,14 @@ export function declareArmMounts(): IWheelchairFittings {
         ]),
       ),
     ],
+    // Each post goes through its collar and into the armrest's middle.
+    fits: mounts.flatMap(({ id }) => [
+      { parts: [`arm-post-${id}`, `arm-collar-${id}`], depth: post },
+      {
+        parts: [`arm-post-${id}`, `arm-${id.split("-")[0]}`],
+        depth: scaled(0.5, quantity<Dimension>("armThickness")),
+      },
+    ]),
     connections: mounts.map((mount) => ({
       parent: at(mount, mouth),
       child: { part: `arm-socket-${mount.id}`, align: { y: "max" as const } },

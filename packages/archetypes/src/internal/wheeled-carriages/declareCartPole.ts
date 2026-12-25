@@ -34,6 +34,13 @@ export function declareCartPole(tip: ICartGear.Measure): ICartForm {
         density: MATERIAL_DENSITIES.ash,
       },
     ]),
+    // It starts in the axle's middle.
+    fits: [
+      {
+        parts: ["axle", "pole"],
+        depth: scaled(0.5, quantity<AutoMovieArchetypeCart.Dimension>("axleDiameter")),
+      },
+    ],
     sites: [
       {
         id: "coupling",

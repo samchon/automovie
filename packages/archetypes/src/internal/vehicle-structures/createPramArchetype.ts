@@ -327,6 +327,28 @@ export function createPramArchetype(
           ]),
     ],
     repeats: wheels.flatMap(({ wheel }) => wheel.repeats),
+    // The tubes of the frame meet in their axes, and the push bar's rods in the tub's walls.
+    fits: [
+      ...wheels.flatMap(({ wheel }) => wheel.fits),
+      {
+        parts: ["bar", "leftPushRod", "rightPushRod", "leftWall", "rightWall", "backWall"],
+        depth: gripRadius,
+      },
+      ...ENDS.map(({ end }) => ({
+        parts: [
+          "bassinet",
+          ...(end === "back" || !free ? [`${end}Axle`] : []),
+          ...SIDES.map(({ side }) => `${end}${side}Leg`),
+        ],
+        depth: gripRadius,
+      })),
+      ...(free
+        ? SIDES.map(({ side }) => ({
+            parts: ["Leg", "Pin", "Crown", "Arm", "Stub"].map((part) => `front${side}${part}`),
+            depth: gripRadius,
+          }))
+        : []),
+    ],
     connections: [
       ...(brake === undefined
         ? []

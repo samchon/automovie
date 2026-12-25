@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
@@ -32,6 +33,7 @@ export function declareTransitBusWheels(
   cab: Pick<AutoMovieArchetypeTransitBus.ICab, "ratio" | "lock">,
 ): Readonly<{
   parts: readonly IAutoMovieModelElement[];
+  fits: readonly IAutoMovieModelFit[];
   joints: readonly Joint[];
 }> {
   const { radius, width, inset } = bus.tyre;
@@ -72,6 +74,10 @@ export function declareTransitBusWheels(
         ];
       }),
     ),
+    fits: WHEELS.map(({ axle, side }) => ({
+      parts: [`tyre-${axle}-${side}`, `hub-${axle}-${side}`],
+      depth: hub.inside,
+    })),
     joints: WHEELS.flatMap(
       ({ axle, side, spin, steer }): Joint[] => {
         const centre = {

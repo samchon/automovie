@@ -59,6 +59,7 @@ export function createScenicShipArchetype(
     name,
     draw: drawScenicShip(params, form, benches, build, seed),
     parts: [...hull.parts, ...fittings.flatMap(({ parts }) => parts)],
+    fits: [...hull.fits, ...fittings.flatMap(({ fits }) => fits ?? [])],
     connections: fittings.flatMap(({ connections }) => connections ?? []),
     repeats: [...hull.repeats, ...fittings.flatMap(({ repeats }) => repeats ?? [])],
     joints: fittings.flatMap(({ joints }) => joints ?? []),

@@ -7,6 +7,7 @@ import type { ICartBody } from "./ICartBody";
 import type { ICartForm } from "./ICartForm";
 import type { ICartGear } from "./ICartGear";
 import { declareCartShafts } from "./declareCartShafts";
+import { joinCartShafts } from "./joinCartShafts";
 import { measureCartTerms } from "./measureCartTerms";
 import { placeCart } from "./placeCart";
 
@@ -33,6 +34,7 @@ export function declareCartHandShafts(
       to: tip,
       floor: body.floor,
     }),
+    fits: joinCartShafts(body.floor),
     sites: [
       ...CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Shaft` as const,

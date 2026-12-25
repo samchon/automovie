@@ -241,6 +241,24 @@ export function declareBoat({
       ),
       ...oars.parts,
     ],
+    // The rails lie half over the sides' edges, and every board ends in what it is nailed to.
+    fits: [
+      ...(oars.fits ?? []),
+      {
+        parts: [
+          "gunwale", "gunwale-right",
+          ...["left", "right"].flatMap((side) => [`side-${side}`, `gunwale-${side}-stern`, `gunwale-${side}-bow`]),
+          "stem", aft,
+        ],
+        depth: scaled(0.5, rail),
+      },
+      { parts: ["bottom", "side-left", "side-right"], depth: scaled(0.5, plank) },
+      { parts: ["stem", "bottom", "side-left", "side-right"], depth: scaled(0.5, post) },
+      {
+        parts: [aft, "bottom", "side-left", "side-right"],
+        depth: scaled(0.5, sharp ? post : quantity<Dimension>("transomBoard")),
+      },
+    ],
     connections: [...boxes.connections, ...(oars.connections ?? [])],
     joints: oars.joints ?? [],
     relations: oars.relations ?? [],

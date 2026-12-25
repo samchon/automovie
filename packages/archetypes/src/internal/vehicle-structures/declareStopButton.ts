@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 import { PRESSED } from "../contact-surfaces/PRESSED";
@@ -28,6 +29,7 @@ export function declareStopButton(pole: {
   fittings: IStandingFittings;
 }): {
   parts: IAutoMovieModelElement[];
+  fits: IAutoMovieModelFit[];
   connections: IAutoMovieModelConnection[];
   joints: IAutoMovieModelJoint<StandingRailAffordance>[];
 } {
@@ -82,6 +84,8 @@ export function declareStopButton(pole: {
         color: colors.button,
       },
     ],
+    // The housing closes round the pole.
+    fits: [{ parts: [part, "stop-housing"], depth: radius }],
     connections: [
       {
         parent: place(0.5 * face),

@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
@@ -15,6 +16,7 @@ import type { ISpokedWheel } from "./ISpokedWheel";
  */
 export function declareSpokedWheel<D extends string>(wheel: ISpokedWheel<D>): {
   parts: Node<IAutoMovieModelElement, D>[];
+  fits: Node<IAutoMovieModelFit, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
   repeats: Node<IAutoMovieModelRepeat, D>[];
   moving: string[];
@@ -53,6 +55,8 @@ export function declareSpokedWheel<D extends string>(wheel: ISpokedWheel<D>): {
         },
       },
     ],
+    // The spokes' flat ends stand in the round hub and rim.
+    fits: [{ parts: [`${id}-rim`, hub, spoke], depth: build.spoke }],
     connections: [id, `${id}-rim`, hub].map((part) => ({ parent: at, child: { part } })),
     repeats: [{ parts: [spoke], at: { part: hub }, course: { type: "circle" }, count: build.spokes }],
     moving: [

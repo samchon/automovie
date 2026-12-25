@@ -223,6 +223,15 @@ function declareTrolley(free: boolean): ICartForm {
         },
       ]),
     ],
+    // The chassis' tubes and the bar's meet in their axes, and the arms hold the basket's wires.
+    fits: [
+      ...castors.fits,
+      { parts: [...rails, "upright-left", "upright-right"], depth: rail },
+      {
+        parts: ["handle", "arm-left", "arm-right", "leftWall-wires", "rightWall-wires", "backWall-wires"],
+        depth: grip,
+      },
+    ],
     connections: [
       ...base.connections,
       ...walls.connections,

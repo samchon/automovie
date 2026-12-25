@@ -8,5 +8,5 @@ export type ShipFittings = Pick<
     AutoMovieArchetypeScenicShip.Affordance,
     AutoMovieArchetypeScenicShip.Dimension
   >,
-  "parts" | "connections" | "joints" | "relations" | "sites" | "repeats"
+  "parts" | "fits" | "connections" | "joints" | "relations" | "sites" | "repeats"
 >;

@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
 } from "@automovie/interface";
 
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
@@ -33,6 +34,7 @@ export function declareCastors<D extends string, Id extends string>(
   rows: readonly ICastorRow<D, Id>[],
 ): {
   parts: Node<IAutoMovieModelElement, D>[];
+  fits: Node<IAutoMovieModelFit, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
   joints: ICastorJoint<D, Id>[];
 } {
@@ -87,6 +89,14 @@ export function declareCastors<D extends string, Id extends string>(
             },
           };
         }),
+      ];
+    }),
+    // The axle ends in the fork's legs, which run up into the crown.
+    fits: rows.flatMap((row): Node<IAutoMovieModelFit, D>[] => {
+      const legs = SIDES.map(({ side }) => `fork-${row.id}-${side}`);
+      return [
+        { parts: [`pin-${row.id}`, ...legs], depth: scaled(0.5, row.leg) },
+        { parts: [`crown-${row.id}`, ...legs], depth: scaled(0.5, crownOf(row)) },
       ];
     }),
     connections: rows.flatMap((row): Node<IAutoMovieModelConnection, D>[] => [

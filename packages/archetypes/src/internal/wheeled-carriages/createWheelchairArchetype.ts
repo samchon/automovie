@@ -15,6 +15,7 @@ import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareCastors } from "../vehicle-structures/declareCastors";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
+import { WHEELCHAIR_ARM_STATIONS } from "./WHEELCHAIR_ARM_STATIONS";
 import { WHEELCHAIR_COLORS } from "./WHEELCHAIR_COLORS";
 import { WHEELCHAIR_RIMS } from "./WHEELCHAIR_RIMS";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
@@ -154,6 +155,33 @@ export function createWheelchairArchetype(
       ...fittings.flatMap((fitting) => fitting.parts),
     ], { ...WHEELCHAIR_COLORS, ...params.colors }),
     repeats: wheels.repeats,
+    fits: [
+      ...wheels.fits,
+      ...casters.fits,
+      ...fittings.flatMap((fitting) => fitting.fits),
+      {
+        // The tubes meet in their axes and run through the edges of the seat and the back.
+        parts: [
+          "seat", "back",
+          ...WHEELCHAIR_SIDES.flatMap(({ side }) => [
+            `post-${side}-rear`, `post-${side}-front`, `frame-${side}`, `handle-${side}`, `axle-${side}`,
+            `rail-${side}-upper`, `rail-${side}-lower`, `brace-${side}`, `hanger-${side}`, `footplate-${side}`,
+            ...(mounted ? [] : WHEELCHAIR_ARM_STATIONS.map(({ name }) => `arm-post-${side}-${name}`)),
+          ]),
+        ],
+        depth: {
+          operator: "max",
+          left: scaled(0.5, quantity<Dimension>("frameTube")),
+          right: scaled(0.5, gripDiameter),
+        },
+      },
+      ...(mounted
+        ? []
+        : WHEELCHAIR_SIDES.map(({ side }) => ({
+            parts: [`arm-${side}`, ...WHEELCHAIR_ARM_STATIONS.map(({ name }) => `arm-post-${side}-${name}`)],
+            depth: scaled(0.5, armThickness),
+          }))),
+    ],
     connections: [
       ...connections,
       ...wheels.connections,

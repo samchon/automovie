@@ -135,6 +135,11 @@ function wheelAndRudder(colors: Colors, build: Build): ShipFittings {
         })),
       ]),
     ],
+    fits: [
+      ...wheel.fits,
+      // The blade hangs from the middle of its stock.
+      { parts: ["rudder-blade", "rudder-stock"], depth: stock },
+    ],
     connections: [...boxes.connections, ...wheel.connections],
     repeats: wheel.repeats,
     joints: touching([
@@ -233,6 +238,18 @@ function steeringOar(colors: Colors, { steeringOar: oar, rudder, stand: area }: 
           ...wood,
         },
       ]),
+    ],
+    fits: [
+      // The blade and the tiller are let into the stock, and both arms into the ship's side.
+      { parts: ["rudder-blade", "rudder-stock", "tiller-bar"], depth: stock },
+      {
+        parts: ["hull-topsides", "rudder-arm-0"],
+        depth: sum<Dimension>(
+          scaled<Dimension>(0.5 * oar.lowerArm, difference<Dimension>(own("beam"), own("waterline"))),
+          rudder.arm,
+        ),
+      },
+      { parts: ["hull-topsides", "rudder-arm-1"], depth: oar.upperArm },
     ],
     connections: blade.connections,
     joints: [

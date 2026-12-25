@@ -105,6 +105,18 @@ export function declareWheelLocks(
         },
       ]),
     ),
+    // A bracket runs from the frame into its lever, and the lever into its shoe.
+    fits: WHEELCHAIR_SIDES.flatMap(({ side }) => [
+      {
+        parts: [`lock-bracket-${side}`, `post-${side}-front`, `rail-${side}-upper`, `rail-${side}-lower`],
+        depth: scaled(0.5, quantity<Dimension>("frameTube")),
+      },
+      {
+        parts: [`lock-bracket-${side}`, `lock-lever-${side}`, `lock-grip-${side}`],
+        depth: scaled(0.5, quantity<Dimension>("lockLever")),
+      },
+      { parts: [`lock-lever-${side}`, `lock-shoe-${side}`], depth: shoe },
+    ]),
     connections: [],
     joints: WHEELCHAIR_SIDES.map(({ side, sign }) => ({
       id: `${side}WheelLock` as const,

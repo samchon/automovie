@@ -219,6 +219,19 @@ export function declareCartCabin(
           }),
         ),
       ],
+      // The walls stand on the floor's edges and pass through each other at its corners.
+      fits: [
+        ...["front", "back"].map((end) => ({
+          parts: [`body-${end}`, ...CART_SIDES.map(({ side }) => `body-${side}-${end}`)],
+          depth: scaled(0.5, panel),
+        })),
+        // The irons start in the hind axle and are let into the floor's edge.
+        { parts: ["rear-axle", ...CART_SIDES.map(({ side }) => `hind-iron-${side}`)], depth: axle },
+        {
+          parts: ["body-floor", ...CART_SIDES.map(({ side }) => `hind-iron-${side}`)],
+          depth: scaled(0.5, quantity<Dimension>("ironDiameter")),
+        },
+      ],
       connections,
       sites: [
         sitting({
