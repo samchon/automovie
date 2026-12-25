@@ -21,9 +21,11 @@ import { toneHumanHair } from "./toneHumanHair";
  * hairs leave their length in a grid, more where the head behind them must not show: at
  * the back, the crown, the ears and before the shoulders. Its surface of equal density is
  * the core. Made from the hairs and not from the head, it keeps a part open and follows
- * long hair down. It is drawn in under the outermost hairs, for a field of density closes
- * outside the hairs that make it. Its light and its colour are those of the strips, or it
- * would show as a darker patch between them. Its pictures hold the streaks and the direction
+ * long hair down. Tied and loose hair each have a density that is usual for them, and the
+ * thinner of the two decides, or a dense tail would open holes in the loose hair beside it.
+ * It is drawn in under the outermost hairs, for a field of density closes outside the hairs
+ * that make it. Its light and its colour are those of the strips, or it would show as a
+ * darker patch between them. Its pictures hold the streaks and the direction
  * of the hairs and mask it out toward the hem and at the roots, where only strips and
  * strokes show: a closed surface that meets the scalp would draw a hard edge along the
  * hairline and the part.
@@ -48,7 +50,7 @@ export function coreHumanHair(
   blend: IHumanHairBlend | null,
 ): (NonNullable<IHumanHairCover["core"]> & IHumanHairMass) | null {
   if (hairs.length === 0) return null;
-  const { points, positions: way, keys }: IHumanHairStrands = strands;
+  const { points, positions: way, keys, locks }: IHumanHairStrands = strands;
   const low: number[] = [Infinity, Infinity, Infinity];
   const high: number[] = [-Infinity, -Infinity, -Infinity];
   for (const hair of hairs)
@@ -60,8 +62,11 @@ export function coreHumanHair(
   const [w, h, d]: number[] = low.map((from: number, k: number): number => Math.ceil((high[k]! - from) / cell) + 9);
   const origin: number[] = low.map((from: number): number => from - 4 * cell);
   const size: number = w! * h! * d!;
-  // Density, then the colour of the hair that makes it, its way to its tip and that from its root.
-  const fields: Float32Array[] = Array.from({ length: 6 }, (): Float32Array => new Float32Array(size));
+  const loose: number = hairs.filter((hair: number): boolean => locks?.tied[hair] !== 1).length;
+  const mixed: boolean = loose > 0 && loose < hairs.length;
+  // Density, then the colour of the hair that makes it, its way to its tip and that from its
+  // root, and where a cut is tied in part the density of its loose hair.
+  const fields: Float32Array[] = Array.from({ length: mixed ? 7 : 6 }, (): Float32Array => new Float32Array(size));
   const arc: Float64Array = new Float64Array(points);
   let reach: number = 0;
   for (const hair of hairs) {
@@ -89,6 +94,7 @@ export function coreHumanHair(
         const place: number = arc[k - 1]! + t * (arc[k]! - arc[k - 1]!);
         fields[4]![to]! += weight * (arc[points - 1]! - place);
         fields[5]![to]! += weight * place;
+        if (mixed && locks!.tied[hair] !== 1) fields[6]![to]! += weight;
       }
     }
   }
@@ -105,9 +111,9 @@ export function coreHumanHair(
     fields[i] = from;
   }
   const density: Float32Array = fields[0]!;
-  const occupied: Float32Array = density.filter((value: number): boolean => value > 0).sort();
-  if (occupied.length === 0) return null;
-  const threshold: number = Math.max(0.08, 0.88 * occupied[Math.floor(0.753 * occupied.length)]!);
+  const threshold: number = Math.max(0.08, 0.88 * Math.min(
+    ...(mixed ? [fields[6]!, density.map((value: number, at: number): number => value - fields[6]![at]!)] : [density]).map(usual),
+  ));
   const mass: Float32Array = density.slice();
   // The lower curtain of long hair behind the head closes at its own density.
   for (let at: number = 0; at < size; ++at) {
@@ -184,7 +190,7 @@ export function coreHumanHair(
     });
   }
   const shown: number[] = places.map((_: unknown, i: number): number => 
-    hem(places, i, tips[i]!, reach) * U.smoothstepBetween(0, ENTRY, runs[i]!));
+    hem(places, i, tips[i]!, reach) * U.smoothstepBetween(0, Math.min(ENTRY, reach / 4), reach * runs[i]!));
   const double = (values: readonly number[]): number[] => [...values, ...sources.map((i: number): number => values[i]!)];
   const charted: number[] = [...uvs, ...sources.flatMap((i: number): number[] => [uvs[2 * i]! + 1, uvs[2 * i + 1]!])];
   const join = (values: ArrayLike<number>): number[] => [
@@ -205,14 +211,23 @@ export function coreHumanHair(
    * favour the outermost. It goes in by two cells at most, which is as far as the grid
    * spreads a hair, and never out. Under that it leaves the strips a gap, or both would
    * lie at one depth and break through each other.
+   *
+   * On a face that looks outward it goes in square to itself. Where hair lies on a back or
+   * falls into a part, the way out of the head runs along the hair, and its neighbours up and
+   * down the slope would hold it over the strips. The inner face has the mass before it and
+   * goes the way of the head.
    */
   function sink(): void {
     const wide: number = 3 * cell;
     const range: number = Math.max(3, Math.ceil(DEEP / cell));
     for (let i: number = 0; i < count; ++i) {
-      const face: AutoMovieVector3Tuple = faceHumanHair(
+      const away: AutoMovieVector3Tuple = faceHumanHair(
         positions[3 * i]! - centre[0], positions[3 * i + 1]! - centre[1], positions[3 * i + 2]! - centre[2],
       );
+      const own: number = U.smoothstepBetween(0, 0.5, away.reduce((sum: number, value: number, axis: number): number =>
+        sum + value * normals[3 * i + axis]!, 0));
+      const mean: number[] = away.map((value: number, axis: number): number => value + own * (normals[3 * i + axis]! - value));
+      const face: number[] = mean.map((value: number): number => value / Math.hypot(...mean));
       const [cx, cy, cz]: number[] = origin.map((from: number, axis: number): number => Math.round((positions[3 * i + axis]! - from) / cell));
       let sum: number = 0;
       let norm: number = 0;
@@ -224,7 +239,7 @@ export function coreHumanHair(
             const ox: number = origin[0]! + cell * x - positions[3 * i]!;
             const oy: number = origin[1]! + cell * y - positions[3 * i + 1]!;
             const oz: number = origin[2]! + cell * z - positions[3 * i + 2]!;
-            const out: number = ox * face[0] + oy * face[1] + oz * face[2];
+            const out: number = ox * face[0]! + oy * face[1]! + oz * face[2]!;
             const aside: number = (ox * ox + oy * oy + oz * oz - out * out) / (wide * wide);
             if (Math.abs(out) > DEEP || aside >= 1) continue;
             const weight: number = hair * Math.exp(out / OUTER) * (1 - aside) ** 2;
@@ -259,6 +274,12 @@ export function coreHumanHair(
     }
     return apart / last;
   }
+}
+
+/** Density that only a quarter of the cells with hair pass, zero where none has any. */
+function usual(density: Float32Array): number {
+  const occupied: Float32Array = density.filter((value: number): boolean => value > 1e-6).sort();
+  return occupied[Math.floor(0.753 * occupied.length)] ?? 0;
 }
 
 /** Weight of a piece of hair, by its place from the middle of the head and along itself. */
@@ -367,8 +388,11 @@ const DEEP: number = 0.015;
 /** Distance of the source's strips over its core, from an eighth of their length on, metres. */
 const GAP: number = 0.0024;
 
-/** Share of a hair over which the source lets its strips enter where they are opaque. */
-const ENTRY: number = 0.018;
+/**
+ * Derived: way of a hair over which the source lets its strips enter where they are opaque, a
+ * share of 0.018 of its long hair, metres. It is a place on the scalp and grows with no hair.
+ */
+const ENTRY: number = 0.0054;
 
 /** Derived: length of the source's long hair, over which the width of its hem stands, metres. */
 const LONG: number = 0.3;

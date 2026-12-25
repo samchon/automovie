@@ -16,7 +16,7 @@ import { dyeHumanHair } from "./dyeHumanHair";
  * A hair is drawn as itself and three thin ones beside it, a little shorter, each along
  * its own way over the rows that the strip kept. Their optical depths add up before they
  * become a coverage, so a dense place closes and a thin one stays open. A strip fades
- * beside its hairs, at its root and at its tip, and its coverage is bounded, so no strip
+ * beside its hairs, over the first centimetre from its root and at its tip, and its coverage is bounded, so no strip
  * wipes out those under it. It also fades toward its own rims, or they would stand as
  * straight lines at the outline. Behind the head few strips overlap, so the rim is narrower
  * there. Directions are averaged as doubled angles, because a hair has
@@ -62,6 +62,7 @@ export function bakeHumanHairLocks(
     const axis: number = deep ? 1 : 0;
     const cells: Float32Array = new Float32Array(CELL * w * h);
     const sparse: number = Math.min(1, 0.35 + 0.08 * members.length);
+    const entry: number = Math.min(ENTRY, ROOT / length);
     const strength: number = diameter * (crossed ? 0.78 : 1) * sparse;
     const grain: Float64Array = streak(card, i, w);
     members.forEach((member: number, m: number): void => {
@@ -150,7 +151,7 @@ export function bakeHumanHairLocks(
         const t: number = (level + 0.5) / h;
         const opacity: number = MOST * Math.tanh((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST);
         const inside: number = U.smoothstepBetween(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
-        const shown: number = opacity * inside * (0.19 + 0.81 * U.smoothstepBetween(0, 0.047, t)) * (1 - U.smoothstepBetween(0.9, 1, t));
+        const shown: number = opacity * inside * (0.19 + 0.81 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.9, 1, t));
         shade[to + 3] = Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[inner]!));
         const cosine: number = over(3, 1);
         const sine: number = over(4, 0);
@@ -297,6 +298,10 @@ const FULL: number = 20_000;
 
 /** Greatest opacity of one strip. */
 const MOST: number = 0.62;
+
+/** Share of a strip over which it comes in at its root, and that way on the source's long hair, metres. */
+const ENTRY: number = 0.047;
+const ROOT: number = 0.0141;
 
 /** Optical depth of a strip over its coverage at a full cut. */
 const DEPTH: number = 0.55 + 0.83;
