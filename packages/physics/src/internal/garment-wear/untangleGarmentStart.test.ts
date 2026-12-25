@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { buildGarmentStartIncident } from "./buildGarmentStartIncident";
 import { clearGarmentStart } from "./clearGarmentStart";
 import type { GarmentPoint } from "./GarmentPoint";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
@@ -88,4 +89,139 @@ test("a face is moved off a body that only its middle meets, and nothing else mo
       const { gap } = body([0, 1, 2].map((k) => (u * a![k]! + v * b![k]! + (40 - u - v) * c![k]!) / 40) as unknown as GarmentPoint);
       assert.ok(gap > 0, `${gap}`);
     }
+});
+
+test("clearGarmentStart sparse round visits only the sorted incident face union", () => {
+  // Six faces over 15 vertices with well-separated x-bands:
+  // Face 0: [0, 1, 2], Face 1: [3, 4, 5], Face 2: [6, 7, 8],
+  // Face 3: [1, 8, 9] (shared by BOTH 1 and 8), Face 4: [10, 11, 12], Face 5: [1, 13, 14].
+  const points: (GarmentPoint | null)[] = [
+    [0.0, 0.0, 0.0],
+    [0.02, 0.0, 0.0],
+    [0.0, 0.02, 0.0],
+    [1.0, 0.0, 0.0],
+    [1.02, 0.0, 0.0],
+    [1.0, 0.02, 0.0],
+    [2.0, 0.0, 0.0],
+    [2.02, 0.0, 0.0],
+    [2.0, 0.02, 0.0],
+    [3.0, 0.0, 0.0],
+    [4.0, 0.0, 0.0],
+    [4.02, 0.0, 0.0],
+    [4.0, 0.02, 0.0],
+    [5.0, 0.0, 0.0],
+    [5.0, 0.02, 0.0],
+  ];
+  const faces: number[] = [
+    0, 1, 2,
+    3, 4, 5,
+    6, 7, 8,
+    1, 8, 9,
+    10, 11, 12,
+    1, 13, 14,
+  ];
+  const faceMiddles: GarmentPoint[] = [];
+  for (let f: number = 0; f < faces.length; f += 3) {
+    const a = points[faces[f]!]!;
+    const b = points[faces[f + 1]!]!;
+    const c = points[faces[f + 2]!]!;
+    faceMiddles.push([
+      (a[0] + b[0] + c[0]) / 3,
+      (a[1] + b[1] + c[1]) / 3,
+      (a[2] + b[2] + c[2]) / 3,
+    ]);
+  }
+  const probed: GarmentPoint[] = [];
+  const clearSurface = (point: GarmentPoint) => {
+    probed.push([point[0], point[1], point[2]]);
+    return {
+      gap: 10,
+      at: [0, 0, -10] as GarmentPoint,
+      normal: [0, 0, 1] as GarmentPoint,
+      out: [0, 0, 1] as GarmentPoint,
+    };
+  };
+  // Pass vertices in unsorted order [8, 1]; union of incident faces is [0, 2, 3, 5].
+  const incident = buildGarmentStartIncident(faces, points.length);
+  clearGarmentStart(points, faces, [clearSurface], 0.002, new Set([8, 1]), incident);
+  // First 2 probes are vertices 1 and 8 in ascending order; next 4 probes are faces [0, 2, 3, 5].
+  assert.equal(probed.length, 6);
+  assert.deepEqual(probed[0], points[1]);
+  assert.deepEqual(probed[1], points[8]);
+  assert.deepEqual(probed.slice(2), [
+    faceMiddles[0],
+    faceMiddles[2],
+    faceMiddles[3],
+    faceMiddles[5],
+  ]);
+});
+
+test("clearGarmentStart depth-1 centroid reuse makes 4 face probes on exact match and 5 on 1-ULP mismatch", () => {
+  const flatPlane = (probed: GarmentPoint[]) => (point: GarmentPoint) => {
+    probed.push([point[0], point[1], point[2]]);
+    return {
+      gap: 0.05,
+      at: [point[0], point[1], -0.05] as GarmentPoint,
+      normal: [0, 0, 1] as GarmentPoint,
+      out: [0, 0, 1] as GarmentPoint,
+    };
+  };
+
+  // Case 1: Exact binary64 match between prescreen (a+b+c)/3 and weighted thirds (1/3)*a + (1/3)*b + (1/3)*c.
+  // maxEdge = 0.1875 * sqrt(2) ~= 0.2652; limit = 4 * 0.04 = 0.16 => maxDepth = 1.
+  const exactPoints: (GarmentPoint | null)[] = [
+    [0, 0, 0],
+    [0.1875, 0, 0],
+    [0, 0.1875, 0],
+  ];
+  const exactPrescreenX: number = (exactPoints[0]![0] + exactPoints[1]![0] + exactPoints[2]![0]) / 3;
+  const exactWeightedX: number = (1 / 3) * exactPoints[0]![0] + (1 / 3) * exactPoints[1]![0] + (1 / 3) * exactPoints[2]![0];
+  assert.equal(Object.is(exactPrescreenX, exactWeightedX), true);
+
+  const exactProbed: GarmentPoint[] = [];
+  clearGarmentStart(exactPoints, [0, 1, 2], [flatPlane(exactProbed)], 0.04, new Set([0]));
+  // 1 vertex probe (vertex 0) + 4 face probes (1 prescreen reused at depth-0 AND central child + 3 corner children), instead of 6.
+  assert.equal(exactProbed.length, 1 + 4);
+
+  // Case 2: 1-ULP difference between prescreen (0.1+0.2+0.3)/3 and weighted thirds (1/3)*0.1 + (1/3)*0.2 + (1/3)*0.3.
+  // Depth-0 must NOT reuse prescreen; depth-1 central child DOES reuse depth-0 => 5 face probes.
+  const ulpPoints: (GarmentPoint | null)[] = [
+    [0.1, 0, 0],
+    [0.2, 0, 0],
+    [0.3, 0.1875, 0],
+  ];
+  const ulpPrescreenX: number = (ulpPoints[0]![0] + ulpPoints[1]![0] + ulpPoints[2]![0]) / 3;
+  const ulpWeightedX: number = (1 / 3) * ulpPoints[0]![0] + (1 / 3) * ulpPoints[1]![0] + (1 / 3) * ulpPoints[2]![0];
+  assert.equal(Object.is(ulpPrescreenX, ulpWeightedX), false);
+
+  const ulpProbed: GarmentPoint[] = [];
+  clearGarmentStart(ulpPoints, [0, 1, 2], [flatPlane(ulpProbed)], 0.04, new Set([0]));
+  // 1 vertex probe + 5 face probes (prescreen + depth-0 + 3 corner children; central child reuses depth-0).
+  assert.equal(ulpProbed.length, 1 + 5);
+  assert.equal(Object.is(ulpProbed[1]![0], ulpPrescreenX), true);
+  assert.equal(Object.is(ulpProbed[2]![0], ulpWeightedX), true);
+});
+
+test("clearGarmentStart with prebuilt incident index preserves exact in-place multi-round updates", () => {
+  const body = prepareGarmentDistance(box([0, 0, 0], [0.02, 0.02, 0.2]), false);
+  const faces: number[] = [0, 1, 2, 1, 2, 3, 4, 5, 6];
+  const initial = (): (GarmentPoint | null)[] => [
+    [-0.05, 0.015, 0],
+    [0.05, 0.015, 0],
+    [0.05, 0.015, 0.05],
+    [0.12, 0.015, 0.05],
+    [0.5, 0, 0],
+    [0.6, 0, 0],
+    [0.5, 0, 0.1],
+  ];
+  const withoutIncident = initial();
+  const withIncident = initial();
+  const incident = buildGarmentStartIncident(faces, withoutIncident.length);
+  clearGarmentStart(withoutIncident, faces, [body], 0.002);
+  clearGarmentStart(withIncident, faces, [body], 0.002, undefined, incident);
+  for (let i: number = 0; i < withoutIncident.length; ++i) {
+    for (let k: number = 0; k < 3; ++k) {
+      assert.equal(Object.is(withIncident[i]![k], withoutIncident[i]![k]), true);
+    }
+  }
 });

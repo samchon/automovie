@@ -61,15 +61,17 @@ export function untangleGarmentStart(props: {
     const [p, q] = [read(a), read(b)];
     return sum + AutoMovieGeometryMath.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
   }, 0) / edges.size;
-  const tree: IBoxTree = buildBoxTree(boundTriangles(0));
-  function boundTriangles(within: number): Float64Array {
-    return boundPoints([points], triangles, triangles.map(() => within));
+  const zeroMargins: readonly number[] = triangles.map(() => 0);
+  const wideMargins: readonly number[] = triangles.map(() => wide);
+  const tree: IBoxTree = buildBoxTree(boundTriangles(zeroMargins));
+  function boundTriangles(margins: readonly number[]): Float64Array {
+    return boundPoints([points], triangles, margins);
   }
   /** Prepare a reader of the faces whose boxes come as near to that of some particles, where everything lies now. */
   function searchNear(
-    within: number,
+    margins: readonly number[],
   ): (particles: readonly number[], visit: (face: number) => void) => void {
-    const boxes: Float64Array = boundTriangles(within);
+    const boxes: Float64Array = boundTriangles(margins);
     refitBoxTree(tree, boxes);
     return (particles, visit): void => {
       for (const face of findBoxes(tree, boxes, boundPoints([points], [particles], [0]), 0)) visit(face);
@@ -77,6 +79,7 @@ export function untangleGarmentStart(props: {
   }
   const moves: Float64Array = new Float64Array(points.length);
   const shares: Float64Array = new Float64Array(count);
+  const freshFlags: boolean[] = Array.from({ length: count }, () => false);
   /** Where the last round read the particles. A pair of which none has moved since lies as it did. */
   const seen: Float64Array = new Float64Array(points.length).fill(NaN);
   const move = (
@@ -103,15 +106,16 @@ export function untangleGarmentStart(props: {
       break;
     }
     const moved: Set<number> = new Set();
-    for (const [i, share] of shares.entries()) {
+    for (let i: number = 0; i < count; ++i) {
+      const share: number = shares[i]!;
       if (!share) continue;
       moved.add(i);
-      for (let k: number = 0; k < 3; ++k)
-        points[3 * i +
-        k]! += moves[3 * i +
-        k]! / share;
+      const base: number = 3 * i;
+      points[base] = points[base]! + moves[base]! / share;
+      points[base + 1] = points[base + 1]! + moves[base + 1]! / share;
+      points[base + 2] = points[base + 2]! + moves[base + 2]! / share;
     }
-    clear(moved);
+    if (moved.size > 0) clear(moved);
   }
   // A pair that was moved back to where it was crosses still, though no round reads it again.
   seen.fill(NaN);
@@ -119,16 +123,20 @@ export function untangleGarmentStart(props: {
 
   /** Tell which particles have moved since the last round, and note where all lie now. */
   function readFresh(): readonly boolean[] {
-    const fresh: boolean[] = Array.from({ length: count }, (_, i) =>
-      [0, 1, 2].some((k) => points[3 * i + k] !== seen[3 * i + k]),
-    );
+    for (let i: number = 0; i < count; ++i) {
+      const base: number = 3 * i;
+      freshFlags[i] =
+        points[base] !== seen[base] ||
+        points[base + 1] !== seen[base + 1] ||
+        points[base + 2] !== seen[base + 2];
+    }
     seen.set(points);
-    return fresh;
+    return freshFlags;
   }
   /** Move an edge and a face that cross toward the end of their crossing. */
   function shorten(fresh: readonly boolean[]): boolean {
     let found: boolean = false;
-    const near = searchNear(0);
+    const near = searchNear(zeroMargins);
     for (const edge of edges.values())
       if (fresh[edge.ends[0]] || fresh[edge.ends[1]])
         near(edge.ends, (slot) => part(edge, triangles[slot]!));
@@ -192,7 +200,7 @@ export function untangleGarmentStart(props: {
   /** Move the features of a pair apart that come closer than the cloth is thick. */
   function separate(fresh: readonly boolean[]): boolean {
     let found: boolean = false;
-    const near = searchNear(wide);
+    const near = searchNear(wideMargins);
     const weights: Float64Array = new Float64Array(3);
     for (let i: number = 0; i < count; ++i) if (fresh[i]) near([i], (slot) => raise(i, triangles[slot]!));
     // What stood still meets only the faces that moved.
