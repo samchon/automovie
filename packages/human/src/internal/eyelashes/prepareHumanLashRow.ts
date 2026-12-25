@@ -17,7 +17,8 @@ import { readHumanLashSeat } from "./readHumanLashSeat";
  * The front edge runs one margin ahead of the back one. The
  * follicles stand along it in ranks over the front of the margin, and each
  * shaft leaves straight ahead, curls away from the fissure and fans out toward
- * the canthi.
+ * the canthi. It never comes nearer to the ball than it left it: toward the outer corner the
+ * lid looks aside, and a shaft that went straight ahead would lie in its skin.
  *
  * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): its lashes and its
  *   lid, ported
@@ -119,6 +120,9 @@ export function prepareHumanLashRow(
       from[1] + t * (to[1] - from[1]),
       from[2] + t * (to[2] - from[2]),
     ]);
+    const seat: AutoMovieVector3Tuple = readHumanLashSeat(positions, { corners, weights });
+    const ray: AutoMovieVector3Tuple = V.sub(seat, eye);
+    const out: AutoMovieVector3Tuple = V.scale(ray, 1 / Math.hypot(...ray));
     const path: Float64Array = new Float64Array(3 * (law.segments + 1));
     let [x, y, z]: AutoMovieVector3Tuple = [0, 0, 0];
     for (let k: number = 1; k <= law.segments; ++k) {
@@ -128,9 +132,13 @@ export function prepareHumanLashRow(
         1.08 * u) +
         0.14 * Math.sin(62 * s) * u;
       const step: number = long / law.segments / Math.hypot(1, aside);
-      x += step * Math.cos(a);
-      y += step * away * Math.sin(a);
-      z += step * lateral * aside;
+      const way: AutoMovieVector3Tuple = [step * Math.cos(a), step * away * Math.sin(a), step * lateral * aside];
+      const short: number = Math.max(0, CLEAR * long / law.segments - V.dot(way, out));
+      const bent: AutoMovieVector3Tuple = V.add(way, V.scale(out, short));
+      const [dx, dy, dz]: AutoMovieVector3Tuple = V.scale(bent, long / law.segments / Math.hypot(...bent));
+      x += dx;
+      y += dy;
+      z += dz;
       path.set([x, y, z], 3 * k);
     }
     roots.push({
@@ -139,7 +147,7 @@ export function prepareHumanLashRow(
       order: roots.length,
       corners,
       weights,
-      seat: readHumanLashSeat(positions, { corners, weights }),
+      seat,
       length: long,
       path,
       radius: thick / 2,
@@ -147,6 +155,9 @@ export function prepareHumanLashRow(
   }
   return { side, row, eye, span, roots };
 }
+
+/** ESTIMATE: share of its way by which a lash goes out from the ball at least, 20 degrees over the lid. */
+const CLEAR: number = 0.34;
 
 /** One stream per row, so that no row moves another. */
 const SEEDS: Readonly<Record<"left" | "right", Readonly<Record<"upper" | "lower", number>>>> = {

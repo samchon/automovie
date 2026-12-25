@@ -239,13 +239,20 @@ test("each lid carries its own lashes on its skin, which curl away from the fiss
           assert.ok(nclose(on![k]!, corners.reduce((sum: number, corner: AutoMovieVector3Tuple, c: number): number =>
             sum + root.weights[c]! * corner[k]!, 0), 1e-15));
         assert.ok(away * on![1] > 0, `${set.side} ${row.row} ${order}`);
-        // The angle from straight ahead grows evenly along the shaft.
+        // Every piece goes out from the ball, and where the lid does not look aside the angle
+        // from straight ahead grows evenly along the shaft.
+        const shares: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number =>
+          p.reduce((sum: number, value: number, axis: number): number =>
+            sum + (value - way[k]![axis]!) * (on![axis]! - row.eye[axis]!), 0) / distance(p, way[k]!) / distance(on!, row.eye));
+        assert.ok(shares.every((share: number): boolean => share > 0.3), `${set.side} ${row.row} ${order}`);
         const rises: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number =>
           Math.atan2(away * (p[1] - way[k]![1]), p[0] - way[k]![0]));
         const step: number = rises[1]! - rises[0]!;
-        assert.ok(step > 0);
-        for (let k: number = 2; k < rises.length; ++k)
-          assert.ok(nclose(rises[k]! - rises[k - 1]!, step, 1e-9), `${set.side} ${row.row} ${order}`);
+        if (shares.every((share: number): boolean => share > 0.35)) {
+          assert.ok(step > 0);
+          for (let k: number = 2; k < rises.length; ++k)
+            assert.ok(nclose(rises[k]! - rises[k - 1]!, step, 1e-9), `${set.side} ${row.row} ${order}`);
+        }
         leans.push(lateral * (way.at(-1)![2] - on![2]) / root.length);
       });
       const tenth: number = Math.floor(leans.length / 10);
