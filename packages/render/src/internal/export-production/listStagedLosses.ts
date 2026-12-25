@@ -54,7 +54,7 @@ export function listStagedLosses(
     const at: number = rig.coordinates.findIndex(
       ({ motion: kind, of }): boolean => kind === "channel" && of === channel,
     );
-    if (at >= 0) return body.coordinates[at]! >= 0 || body.still[at]! !== 0;
+    if (at >= 0) return body.coordinates[at]! >= 0 || body.still[at] !== 0;
     return (rig.whole?.coordinates ?? []).some(
       ({ motion: kind, of }): boolean => kind === "channel" && of === channel,
     );
