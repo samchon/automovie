@@ -72,7 +72,7 @@ export function installEnvironment(
     readonly worldKey: string;
     readonly placements: IAutoMovieCompiledEnvironment["placements"];
   }
-  const retained: WeakMap<IAutoMovieCompiledEnvironment, IRetained> = new WeakMap();
+  const retainedSlot: symbol = Symbol("environment.snapshot");
   const layout = registry.register<IEnvironmentInput, IEnvironmentState, AutoMovieEnvironmentFindingKind,
     IEnvironmentState | null>({
     name: "environment.layout",
@@ -386,12 +386,17 @@ export function installEnvironment(
         { id, model },
       ) =>
         ({ id, model: pathValue(models, handleOf(model))! })) }));
-      retained.set(snapshot, {
-        state,
-        instances,
-        query: collisionIndex(state.collisions),
-        worldKey: world.value,
-        placements: snapshot.placements,
+      Object.defineProperty(snapshot, retainedSlot, {
+        value: {
+          state,
+          instances,
+          query: collisionIndex(state.collisions),
+          worldKey: world.value,
+          placements: snapshot.placements,
+        } satisfies IRetained,
+        enumerable: false,
+        configurable: false,
+        writable: false,
       });
       const heard = result.warnings && { warnings: result.warnings };
       return errors.length
@@ -465,7 +470,12 @@ export function installEnvironment(
         ? { success: true, value: key }
         : compile(key);
       if (snapshot.value === null) return unanswered(snapshot);
-      const entry = retained.get(snapshot.value);
+      const entry: IRetained | undefined = Object.hasOwn(
+        snapshot.value,
+        retainedSlot,
+      )
+        ? (Reflect.get(snapshot.value, retainedSlot) as IRetained)
+        : undefined;
       if (entry && snapshot.value.key === entry.state.layout.key)
         return beside<IRetained, Told>(snapshot, { success: true, value: entry });
       return {

@@ -75,7 +75,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   if (!input.repeats?.length)
     return { model: input, frame: () => undefined, path };
   const owners: Map<string, Row> = new Map();
-  const frames: WeakMap<object, { course: Course; index: number }> = new WeakMap();
+  const frames: Map<object, { course: Course; index: number }> = new Map();
   const templates = new Map(input.parts.map((part) => [part.id, part]));
   const rows: Row[] = [];
   let mass: number | undefined;

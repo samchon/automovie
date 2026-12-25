@@ -77,7 +77,7 @@ export function installModel(
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, Value | null>;
   type Asset = { scene: IAutoMovieModel; asset?: boolean };
   type Published = { readonly record: IModelRecord };
-  const publications: WeakMap<IAutoMovieModelPublication, Published> = new WeakMap();
+  const publicationSlot: symbol = Symbol("model.publication");
   const { kinds, archives } = indexProviders(registry, [
     GARMENT_PROVIDER,
     ...providers,
@@ -411,7 +411,12 @@ export function installModel(
           key: record.key,
           model: structuredClone(record.model),
         };
-        publications.set(publication, result.value);
+        Object.defineProperty(publication, publicationSlot, {
+          value: result.value,
+          enumerable: false,
+          configurable: false,
+          writable: false,
+        });
         const warnings = result.warnings && { warnings: [...result.warnings] };
         return result.success ? { success: true, value: publication, ...warnings }
           : { success: false, value: publication, errors: [...result.errors], ...warnings };
@@ -484,7 +489,12 @@ export function installModel(
       seed?: number, mounts: readonly (readonly string[])[] = [],
     ): Result<Value> {
       if (typeof source !== "string" && "key" in source) {
-        const published = publications.get(source);
+        const published: Published | undefined = Object.hasOwn(
+          source,
+          publicationSlot,
+        )
+          ? (Reflect.get(source, publicationSlot) as Published)
+          : undefined;
         if (!published || published.record.key !== source.key) return { success: false, value: null, errors: [
           familyFinding("model.publication", "reference", [], source.key,
             "Unknown model publication.", "Use the publication returned by this compiler."),

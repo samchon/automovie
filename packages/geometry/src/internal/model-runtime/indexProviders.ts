@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
-  IAutoMovieCompilerRequest,
 } from "@automovie/interface";
 
 import type { IModelSlot } from "./IModelSlot";
@@ -42,16 +41,26 @@ function bindOnce(
   registry: IAutoMovieCompilerRegistry,
   provider: IAutoMovieCompilerModelProvider,
 ): IModelSlot["view"] {
-  const views: WeakMap<IAutoMovieCompilerRequest, IAutoMovieCompilerModelProvider.IView> = new WeakMap();
+  const viewSlot: symbol = Symbol("model.provider.view");
   let bind: IModelSlot["view"] | undefined;
   return (request) => {
-    let view: IAutoMovieCompilerModelProvider.IView | undefined = views.get(
+    let view: IAutoMovieCompilerModelProvider.IView | undefined = Object.hasOwn(
       request,
-    );
+      viewSlot,
+    )
+      ? (Reflect.get(request, viewSlot) as IAutoMovieCompilerModelProvider.IView)
+      : undefined;
     if (!view) {
       bind ??= provider.install(registry);
       view = bind(request);
-      views.set(request, view);
+      if (Object.isExtensible(request)) {
+        Object.defineProperty(request, viewSlot, {
+          value: view,
+          enumerable: false,
+          configurable: false,
+          writable: false,
+        });
+      }
     }
     return view;
   };
