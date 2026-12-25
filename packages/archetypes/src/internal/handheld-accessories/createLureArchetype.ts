@@ -87,6 +87,21 @@ export function createLureArchetype(
         child: { part: "lip", align: { y: "max", z: "max" } },
       },
     ],
+    fits: [
+      { parts: ["body", "lip"], depth: quantity<Dimension>("wire") },
+      {
+        parts: ["body", "frontHook", "rearHook"],
+        depth: scaled<Dimension>(0.5, quantity("wire")),
+      },
+      {
+        parts: ["frontHook", "frontHookPoint"],
+        depth: scaled<Dimension>(0.5, quantity("wire")),
+      },
+      {
+        parts: ["rearHook", "rearHookPoint"],
+        depth: scaled<Dimension>(0.5, quantity("wire")),
+      },
+    ],
     joints: hooks.flatMap((hook) => hook.joints),
     sites: touching([
       {

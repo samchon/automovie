@@ -56,6 +56,7 @@ export function createWatchArchetype(
       ...hands.parts,
     ],
     connections: [...strap.connections, ...hands.connections],
+    fits: strap.fits,
     ...(joints.length === 0 ? {} : { joints, rig: { couplings: hands.couplings } }),
     sites: touching([
       {

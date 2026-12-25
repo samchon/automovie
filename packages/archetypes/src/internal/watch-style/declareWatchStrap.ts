@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -31,11 +32,18 @@ export function declareWatchStrap(
 ): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
+  fits: Node<IAutoMovieModelFit>[];
   wear: Node<IAutoMovieModelAnchor>;
   clasp: Node<IAutoMovieModelSite<AutoMovieArchetypeWatch.Affordance>>;
 } {
   const thickness = quantity("thickness");
   const strapWidth = quantity("strapWidth");
+  const buckleFit: Node<IAutoMovieModelFit>[] = [
+    {
+      parts: ["strap", "buckle"],
+      depth: { operator: "min", left: thickness, right: quantity("buckleThickness") },
+    },
+  ];
   const handle = {
     id: "clasp",
     symmetry: "none",
@@ -71,6 +79,7 @@ export function declareWatchStrap(
           child: { part: "buckle", align: { y: "min", z: "max" } },
         },
       ],
+      fits: buckleFit,
       wear: { part: "strap", align: { y: "min" } },
       clasp: {
         ...handle,
@@ -128,6 +137,7 @@ export function declareWatchStrap(
         child: { part: "buckle", align: { y: "min" } },
       },
     ],
+    fits: buckleFit,
     wear: { part: null, offset: { y: difference(top, thickness) } },
     clasp: {
       ...handle,

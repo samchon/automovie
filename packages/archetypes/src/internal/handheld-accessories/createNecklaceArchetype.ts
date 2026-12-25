@@ -247,6 +247,18 @@ export function createNecklaceArchetype(
         child: { part: "pendant", turn: { x: 90 } },
       },
     ],
+    fits: [
+      { parts: ["loop", "pendant"], depth: thread },
+      ...(closing === null
+        ? []
+        : [
+            { parts: ["loop", "claspBody"], depth: thread },
+            {
+              parts: ["claspBody", "claspGate"],
+              depth: scaled<NecklaceDimension>(closing.gate, clasp),
+            },
+          ]),
+    ],
     sites: touching([
       {
         id: "wear",

@@ -269,6 +269,10 @@ export function createFireExtinguisherArchetype(
         child: { part: "pinRing" },
       },
     ],
+    fits: [
+      { parts: ["pin", "cheekLeft", "cheekRight"], depth: pinRadius },
+      { parts: ["pin", "pinRing"], depth: scaled(0.5, q("ringWire")) },
+    ],
     joints: [
       {
         id: "lever",

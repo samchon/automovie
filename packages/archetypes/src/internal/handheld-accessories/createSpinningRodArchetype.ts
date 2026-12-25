@@ -324,6 +324,14 @@ export function createSpinningRodArchetype(
         child: { part: "guide" },
       },
     ],
+    fits: [
+      { parts: ["axle", "arm"], depth: rod },
+      { parts: ["arm", "knob"], depth: rod },
+      { parts: ["rod", "foot"], depth: blank },
+      ...(bow === undefined
+        ? [{ parts: ["line-spool", "line-rod"], depth: line }]
+        : []),
+    ],
     joints: [
       {
         id: "crank",

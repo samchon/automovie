@@ -327,6 +327,15 @@ export function createZipperPouchArchetype(
         }),
       ),
     ],
+    fits: [
+      { parts: ["bottom", "wall--1", "wall-1", "end--1", "end-1"], depth: SKIN },
+      { parts: ["end--1", "seam-end--1"], depth: SKIN },
+      { parts: ["end-1", "seam-end-1"], depth: SKIN },
+      {
+        parts: ["slider-stem", "tab"],
+        depth: scaled(0.5, quantity("tabThickness")),
+      },
+    ],
     joints: [
       {
         id: "zipper",

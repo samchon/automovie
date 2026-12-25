@@ -358,6 +358,17 @@ export function createDressGloveArchetype(
     },
     parts,
     connections,
+    fits: fingers.flatMap(({ digit, rows }) =>
+      rows.map(({ id }, index) => ({
+        parts: [
+          index === 0 ? (digit === 1 ? "palm" : "web") : rows[index - 1]!.id,
+          id,
+          `${id}Ball`,
+          `${id}Socket`,
+        ],
+        depth: thickness,
+      })),
+    ),
     joints: fingers.flatMap(({ digit, rows }) =>
       rows.map(({ id, joint, bend }, index) => ({
         id: joint,

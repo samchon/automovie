@@ -110,6 +110,13 @@ export function createHairdryer(
       ],
     },
     relations: [{ type: "apart", things: ["powerSwitch"], from: ["housing"] }],
+    fits: [
+      {
+        parts: ["grilleSpoke", "grilleRing", "motor", "housing"],
+        depth: scaled(Math.max(form.spokeWire, form.grilleWire), bodyRadius),
+      },
+      { parts: ["housing", "handle"], depth: scaled(form.root, bodyRadius) },
+    ],
     parts: [
       {
         id: "housing",

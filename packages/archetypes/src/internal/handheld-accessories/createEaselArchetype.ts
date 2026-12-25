@@ -107,6 +107,7 @@ export function createEaselArchetype(
       },
     },
     relations: [{ type: "above", things: ["ledge"] }],
+    fits: [{ parts: ["crossbar", "legBack"], depth: half }],
     parts: [
       boxPart("leg-1", bar, top, bar, colors.wood),
       boxPart("leg1", bar, top, bar, colors.wood),

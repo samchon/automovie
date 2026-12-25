@@ -190,6 +190,10 @@ export function createBelt(
         child: { part: "keeper" },
       },
     ],
+    fits: [
+      { parts: ["strap", "buckle"], depth: scaled(0.5 * bar, thickness) },
+      { parts: ["strap", "keeper"], depth: thickness },
+    ],
     ...(closing === undefined || closing.form.length === 0
       ? {}
       : {
