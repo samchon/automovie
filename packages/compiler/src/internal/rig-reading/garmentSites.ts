@@ -28,8 +28,10 @@ export function garmentSites(
   sites: readonly IAutoMovieGarmentTopology.ISite[],
   { id, rest, material }: Pick<IAutoMovieRigLooseSheet, "id" | "material" | "rest">,
   numbers: readonly number[],
+  fastened?: readonly string[],
 ): readonly IAutoMovieRigSite[] {
-  return sites.flatMap((site): readonly IAutoMovieRigSite[] => {
+  return sites.flatMap((raw): readonly IAutoMovieRigSite[] => {
+    const site: IAutoMovieGarmentTopology.ISite = AutoMovieGeometryGarment.resolveSite(raw, fastened);
     const frame: IAutoMovieRigidTransform | null = AutoMovieGeometryGarment.readSite(site, placeOf);
     if (frame === null) return [];
     const shares: Map<number, number> = new Map();

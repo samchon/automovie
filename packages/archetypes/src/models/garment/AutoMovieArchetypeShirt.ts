@@ -244,6 +244,18 @@ export namespace AutoMovieArchetypeShirt {
     readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
     /** What the cuffs are cut from, such as a rib knit. Absent: the same fabric. */
     readonly cuffFabric?: IAutoMovieGarmentFabric;
+    /**
+     * Depth of a separate hem band sewn along the bottom of the torso, included in `torso`,
+     * such as the ribbed waistband of a hoodie, cardigan or jacket. Absent without
+     * `hemFabric`: the torso runs straight to the hem. Absent with `hemFabric`: takes `band`.
+     */
+    readonly hemBand?: number;
+    /**
+     * What a separate hem band is cut from, such as a rib knit. Stating this cuts a hem band
+     * of depth `hemBand ?? band` with `plies.hem` cloths; absent without `hemBand`, the torso
+     * runs to the hem in the garment's cloth.
+     */
+    readonly hemFabric?: IAutoMovieGarmentFabric;
     /** Hem to shoulder tip. */
     readonly torso: number;
     /**
@@ -270,7 +282,7 @@ export namespace AutoMovieArchetypeShirt {
     readonly stations: readonly number[];
     /**
      * Each button, in the frame of a ledge: `+X` along the edge, `+Y` away from the cloth and
-     * `+Z` out of it. Absent: a plastic disc 11 mm wide, on a coat 20 mm.
+     * `+Z` out of it. Absent: an estimated plastic disc 11 mm wide, on a coat 20 mm.
      */
     readonly button?: IAutoMovieGarmentSolid.IBody;
     /**

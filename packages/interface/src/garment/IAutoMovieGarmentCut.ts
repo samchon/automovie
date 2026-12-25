@@ -131,6 +131,18 @@ export namespace IAutoMovieGarmentCut {
     readonly depth: number | null;
 
     readonly place: ILine | IAutoMovieGarmentSite.IOpening;
+
+    /**
+     * Further places in order of closing, each reached when its closure is shut. Absent:
+     * the site stays at `place`.
+     */
+    readonly stops?: readonly ISiteStop[];
+  }
+
+  /** One further place of a site on flat cloth, reached when its closure is shut. */
+  export interface ISiteStop {
+    readonly closure: string;
+    readonly place: ILine;
   }
 
   /** A solid part in the frame of the site that it follows, metres. */

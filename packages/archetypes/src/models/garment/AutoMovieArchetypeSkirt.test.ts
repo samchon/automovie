@@ -120,6 +120,10 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     // The zip and the waist bound one opening, and the hem the other.
     assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).sort(), [["hem"], ["waist", "zip"]]);
     assert.ok(sites.some(({ id }) => id === "zipPull"));
+    assert.deepEqual(
+      sites.find(({ id }) => id === "zipPull")!.stops!.map(({ closure }) => closure),
+      ["zip.0", "zip.1", "zip.2", "zip.waist"],
+    );
     assert.deepEqual(cut.value.solids!.map(({ id }) => id), ["zipPull"]);
     for (const [zip, path] of [[[0.5, 0.4], "$.zip[1]"], [[1], "$.zip[0]"]] as const)
       assert.deepEqual(fields(refused(cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ zip }))))), [path]);

@@ -249,6 +249,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       gone.add(overlay.id);
     }
     const sites: Map<string, IAutoMovieGarmentCut.ISite> = new Map();
+    const stopIndex: Map<IAutoMovieGarmentCut.ISiteStop, number> = new Map();
     for (const [i, site] of (garment.sites ?? []).entries()) {
       const at: Path = ["sites", i];
       attempt(at, () => {
@@ -256,8 +257,38 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         if (site.at.type === "opening" && clear.openings.has(site.at.opening) ||
           site.at.type === "run" && clear.runs.has(`${site.at.piece}.${site.at.run}`))
           return;
-        if (named("site", at, site.id, sites))
-          sites.set(site.id, keep(at, cutSite(site, reversed, charts, new Set(openings.keys()), values, near)));
+        if (!named("site", at, site.id, sites)) return;
+        const keptIndices: number[] = [];
+        const prepared = site.type === "ledge" && site.stops
+          ? {
+              ...site,
+              stops: site.stops.filter((stop, j) => {
+                if (stop.at.type === "run" && clear.runs.has(`${stop.at.piece}.${stop.at.run}`))
+                  return false;
+                keptIndices.push(j);
+                return true;
+              }),
+            }
+          : site;
+        const failed: Set<number> = new Set();
+        const cut = cutSite(
+          prepared,
+          reversed,
+          charts,
+          new Set(openings.keys()),
+          values,
+          near,
+          (index, error) => {
+            failed.add(index);
+            leaveOut([...at, "stops", keptIndices[index]!], error);
+          },
+        );
+        if (cut.stops) {
+          let k: number = 0;
+          for (let index: number = 0; index < keptIndices.length; ++index)
+            if (!failed.has(index)) stopIndex.set(cut.stops[k++]!, keptIndices[index]!);
+        }
+        sites.set(site.id, keep(at, cut));
       });
     }
     const lost = ({ opening }: IAutoMovieGarmentFinish): boolean =>
@@ -352,10 +383,45 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       }
     }
     const { panels: marked, topology } = sewn;
+    const closureIds: ReadonlySet<string> = new Set(closures.map(({ id }) => id));
     const places: IAutoMovieGarmentTopology.ISite[] = [];
-    if (topology) for (const [id, site] of sites)
-      if (!attempt(origins.get(site)!, () => places.push(cutPlace(site, topology, panels, near))))
+    for (const [id, site] of sites) {
+      const origin: Path = origins.get(site)!;
+      let checked: IAutoMovieGarmentCut.ISite = site;
+      if (site.stops?.length) {
+        const valid: IAutoMovieGarmentCut.ISiteStop[] = [];
+        for (const stop of site.stops) {
+          if (closureIds.has(stop.closure)) valid.push(stop);
+          else
+            tell(
+              "reference",
+              [...origin, "stops", stopIndex.get(stop)!, "closure"],
+              stop.closure,
+              "The stop names no closure of this cut. It is left out, and the rest is cut.",
+              "Name a closure of the garment.",
+            );
+        }
+        if (valid.length !== site.stops.length) {
+          const { stops: _dropped, ...rest } = site;
+          checked = valid.length > 0 ? { ...rest, stops: valid } : rest;
+          sites.set(id, checked);
+        }
+      }
+      if (!topology) continue;
+      const dropped: Set<IAutoMovieGarmentCut.ISiteStop> = new Set();
+      if (!attempt(origin, () => places.push(
+        cutPlace(checked, topology, panels, near, (stop, error) => {
+          dropped.add(stop);
+          leaveOut([...origin, "stops", stopIndex.get(stop)!], error);
+        }),
+      ))) {
         sites.delete(id);
+      } else if (dropped.size > 0 && checked.stops) {
+        const kept = checked.stops.filter((stop) => !dropped.has(stop));
+        const { stops: _old, ...rest } = checked;
+        sites.set(id, kept.length > 0 ? { ...rest, stops: kept } : rest);
+      }
+    }
     const solids: Map<string, IAutoMovieGarmentCut.ISolid> = new Map();
     for (const [i, solid] of (garment.solids ?? []).entries()) {
       const at: Path = ["solids", i];

@@ -175,8 +175,8 @@ export namespace AutoMovieArchetypeSkirt {
      */
     readonly zip?: readonly number[];
     /**
-     * The slider of the zip, in the frame of the site `zipPull`: `+X` down the side, `+Y` away
-     * from the front and `+Z` out of it. Absent: a metal one with a pull 30 mm long.
+     * The slider of the zip, in the frame of the site `zipPull`: `+X` up the side, `+Y` away
+     * from the front and `+Z` out of it. Absent: an estimated metal one with a pull 30 mm long.
      */
     readonly slider?: IAutoMovieGarmentSolid.IBody;
   }

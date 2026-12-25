@@ -139,6 +139,10 @@ describe("AutoMovieArchetypeTrousers", (): void => {
       [["fly", "waist"], ["left.cuff"], ["right.cuff"]]);
     // A button on the band and a slider under the teeth, or a button in place of each tooth.
     assert.deepEqual([sewn.value.solids, cut.value.solids!.map(({ id }) => id)], [undefined, ["waistButton", "zipPull"]]);
+    assert.deepEqual(
+      cut.value.sites.find(({ id }) => id === "zipPull")!.stops!.map(({ closure }) => closure),
+      ["fly.0", "fly.1"],
+    );
     const buttoned = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.3, 0.65], slider: null }));
     assert.ok(buttoned.success, JSON.stringify(buttoned));
     assert.deepEqual(buttoned.value.solids!.map(({ id }) => id), ["waistButton", "flyButton0", "flyButton1"]);

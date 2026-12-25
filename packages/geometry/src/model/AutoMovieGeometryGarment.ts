@@ -13,7 +13,10 @@ import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
 import { installCut } from "../internal/garment-cut/installCut";
 import { nameGarmentPart } from "../internal/garment-cut/nameGarmentPart";
 import { placeGarmentSolids } from "../internal/garment-cut/placeGarmentSolids";
-import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
+import {
+  readGarmentSite,
+  resolveGarmentSite,
+} from "../internal/garment-cut/readGarmentSite";
 import { finishGarments } from "../internal/garment-finish/finishGarments";
 
 /** Flat garment construction shared with the dressing compiler. */
@@ -58,15 +61,29 @@ export namespace AutoMovieGeometryGarment {
   }
 
   /**
+   * Pick the active place of a site for the closures that are shut. Where a face site
+   * lists stops along closures, the last shut one takes the place of its base place.
+   */
+  export function resolveSite(
+    site: IAutoMovieGarmentTopology.ISite,
+    fastened?: readonly string[],
+  ): IAutoMovieGarmentTopology.ISite {
+    return resolveGarmentSite(site, fastened);
+  }
+
+  /**
    * Read a named site's frame from the cloth's particles, in their space, with
    * the axes that `IAutoMovieGarmentSite` states. Only the site's own particles
    * are read. Returns `null` while its face or mouth is folded to nothing.
+   *
+   * @param fastened Ids of closures that are shut, moving any site that lists stops for them.
    */
   export function readSite(
     site: IAutoMovieGarmentTopology.ISite,
     at: (particle: number) => IAutoMovieVector3,
+    fastened?: readonly string[],
   ): IAutoMovieRigidTransform | null {
-    return readGarmentSite(site, at);
+    return readGarmentSite(site, at, fastened);
   }
 
   /**
@@ -84,12 +101,14 @@ export namespace AutoMovieGeometryGarment {
    * solid whose site is folded to nothing is left out.
    *
    * @param positions Where each draw vertex of the cloth lies, as `XYZ` triples.
+   * @param fastened Ids of closures that are shut, moving any solid whose site lists stops for them.
    */
   export function placeSolids(
     layer: string,
     cut: Pick<IAutoMovieGarmentCut, "solids" | "topology">,
     positions: ArrayLike<number>,
+    fastened?: readonly string[],
   ): ReturnType<typeof placeGarmentSolids> {
-    return placeGarmentSolids(layer, cut, positions);
+    return placeGarmentSolids(layer, cut, positions, fastened);
   }
 }

@@ -90,9 +90,10 @@ export namespace AutoMovieArchetypeCoat {
     readonly loop?: number;
     /**
      * A buckle on the left end, in the frame of the site `beltLeft`: `+X` along the end, `+Y`
-     * away from the belt and `+Z` out of it. Absent: the belt has none, as one that is tied.
+     * away from the belt and `+Z` out of it. Null: the belt has none, as one that is tied.
+     * Absent: an estimated metal frame sized to the belt's width.
      */
-    readonly buckle?: IAutoMovieGarmentSolid.IBody;
+    readonly buckle?: IAutoMovieGarmentSolid.IBody | null;
   }
 
   /**
@@ -110,8 +111,9 @@ export namespace AutoMovieArchetypeCoat {
      */
     readonly zip?: boolean;
     /**
-     * The slider of the zipper, in the frame of the site `zipPull`: `+X` up the teeth, `+Y`
-     * away from the left front and `+Z` out of it. Absent: a metal one with a pull 30 mm long.
+     * The slider of the zipper, in the frame of the site `zipPull`: `+X` down the teeth, `+Y`
+     * away from the left front and `+Z` out of it. Absent: an estimated metal one with a pull
+     * 30 mm long.
      */
     readonly slider?: IAutoMovieGarmentSolid.IBody;
     /**

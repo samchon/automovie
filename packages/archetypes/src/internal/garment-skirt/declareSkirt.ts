@@ -353,7 +353,35 @@ export function declareSkirt(
       ...skirtSites(),
       ...bags.flatMap(({ sites }) => sites),
       ...(draft.zip
-        ? [{ type: "ledge", id: "zipPull", at: { type: "run", piece: "front", run: "left.hip" } } as const]
+        ? [
+            {
+              type: "ledge" as const,
+              id: "zipPull",
+              at: { type: "run" as const, piece: "front", run: "left.hip" },
+              stops: [
+                ...draft.zip.map((_, i) => ({
+                  closure: `zip.${i}`,
+                  at: {
+                    type: "run" as const,
+                    piece: "front",
+                    run: i === 0 ? "left.hip" : `left.hip.${i}`,
+                    from: 0.99,
+                    to: 1,
+                  },
+                })),
+                {
+                  closure: "zip.waist",
+                  at: {
+                    type: "run" as const,
+                    piece: "front",
+                    run: `left.hip.${draft.zip.length}`,
+                    from: 0.99,
+                    to: 1,
+                  },
+                },
+              ],
+            },
+          ]
         : []),
     ],
     ...(draft.zip && { solids: [solidAt("zipPull", draft.slider ?? GARMENT_FASTENERS.slider)] }),

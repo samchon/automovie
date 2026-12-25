@@ -21,6 +21,7 @@ export function placeGarmentSolids(
   layer: string,
   { solids, topology }: Pick<IAutoMovieGarmentCut, "solids" | "topology">,
   positions: ArrayLike<number>,
+  fastened?: readonly string[],
 ): { readonly parts: readonly IAutoMovieModelPart[]; readonly materials: readonly IAutoMovieMaterial[] } {
   const parts: IAutoMovieModelPart[] = [];
   const materials: IAutoMovieMaterial[] = [];
@@ -31,10 +32,14 @@ export function placeGarmentSolids(
   for (const { id, site: host, forms, material } of solids) {
     const site = topology.sites.find((one) => one.id === host);
     const frame: IAutoMovieRigidTransform | null = site
-      ? readGarmentSite(site, (particle) => {
-          const at: number = 3 * rows[particle]!;
-          return { x: positions[at]!, y: positions[at + 1]!, z: positions[at + 2]! };
-        })
+      ? readGarmentSite(
+          site,
+          (particle) => {
+            const at: number = 3 * rows[particle]!;
+            return { x: positions[at]!, y: positions[at + 1]!, z: positions[at + 2]! };
+          },
+          fastened,
+        )
       : null;
     if (!frame) continue;
     const own: string = nameGarmentPart(layer, id);

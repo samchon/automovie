@@ -52,9 +52,9 @@ export function dressingScene(
   }
   for (const [index, mesh] of dressed.body.entries())
     append(`body.${index}`, "body", mesh);
-  for (const { id, cut, surface } of dressed.layers) {
+  for (const { id, cut, support, surface } of dressed.layers) {
     append(AutoMovieGeometryGarment.namePart(id), id, surface.mesh, layers.find((layer) => layer.id === id)!.color);
-    const solids = AutoMovieGeometryGarment.placeSolids(id, cut, surface.mesh.positions);
+    const solids = AutoMovieGeometryGarment.placeSolids(id, cut, surface.mesh.positions, support.fastened);
     parts.push(...structuredClone(solids.parts));
     materials.push(...structuredClone(solids.materials));
   }

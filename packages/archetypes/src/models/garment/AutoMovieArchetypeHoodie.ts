@@ -92,8 +92,9 @@ export namespace AutoMovieArchetypeHoodie {
     /** Heights of the zipper's teeth above the hem, increasing. */
     readonly stations: readonly number[];
     /**
-     * The slider of the zipper, in the frame of the site `zip`: `+X` up the teeth, `+Y` away
-     * from the left front and `+Z` out of it. Absent: a metal one with a pull 30 mm long.
+     * The slider of the zipper, in the frame of the site `zip`: `+X` down the teeth, `+Y` away
+     * from the left front and `+Z` out of it. Absent: an estimated metal one with a pull 30 mm
+     * long.
      */
     readonly slider?: IAutoMovieGarmentSolid.IBody;
   }

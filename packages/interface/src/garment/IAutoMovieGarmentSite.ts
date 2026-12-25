@@ -33,6 +33,23 @@ export namespace IAutoMovieGarmentSite {
    */
   export interface ILedge extends IBase<"ledge"> {
     readonly at: IRun | ILine;
+
+    /**
+     * Further places of the site in order of closing, each reached when its closure is shut.
+     * While any of them is shut, the site and every solid on it lie at the last shut one.
+     * Absent: the site stays at `at`.
+     */
+    readonly stops?: readonly IStop[];
+  }
+
+  /**
+   * Where a site lies once the named closure is shut. In an ordered list, the site takes
+   * the last stop whose closure is shut; when none is shut, it stays at `at`.
+   */
+  export interface IStop {
+    /** Id of one of the garment's closures. */
+    readonly closure: string;
+    readonly at: IRun | ILine;
   }
 
   /**

@@ -399,6 +399,26 @@ test("dressing scenes draw the solids of a layer at their sites, each with its o
   // The first corner of the patch lies at z = 1, and the stud 1 cm out of it.
   const { x, y, z } = scene.parts[1]!.transform!.translation;
   assert.ok(Math.hypot(x, y, z - 1.01) < 1e-9);
+  // Closing a stop carries the solid to that stop's place on the cloth.
+  const travelling: typeof patch = {
+    ...worn,
+    support: { ...worn.support, fastened: ["top"] },
+    cut: {
+      ...worn.cut,
+      topology: {
+        ...worn.cut.topology!,
+        sites: [{
+          type: "face", id: "corner", side: "outer", normal: "z", particles: [0, 1, 2], weights: [1, 0, 0], along: [1, 0],
+          stops: [{ closure: "top", particles: [0, 1, 2], weights: [0, 0, 1], along: [1, 0] }],
+        }],
+      },
+    },
+  };
+  const shut: ReturnType<typeof dressingScene> = dressingScene("outfit", [layer], {
+    body: [], layers: [travelling], coverage: [], report: null,
+  });
+  const top = shut.parts[1]!.transform!.translation;
+  assert.ok(Math.hypot(top.x, top.y - 1, top.z - 1.01) < 1e-9);
 });
 
 test("dressing scenes keep static skin and garment meshes separate and detach draw colours", (): void => {

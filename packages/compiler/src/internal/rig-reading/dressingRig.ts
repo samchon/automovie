@@ -73,6 +73,7 @@ export function dressingRig(
       drawn,
       sheet,
       points,
+      shut,
     );
     if (placed.length < drawn.length)
       losses.push([layer.id, "A site whose cloth is folded to nothing has no frame and is left out."]);

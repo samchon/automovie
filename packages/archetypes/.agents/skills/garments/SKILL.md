@@ -24,10 +24,15 @@ Reference wearer measurements without copying or estimating them.
 - When the front and back runs from the reference level differ, move both faces by half the difference so that the side seams are equal, and leave no quarter without width.
 - Redraft when proportions change. Grade by uniform scaling only if widths, rises and seam runs share one scale factor.
 - Declare each seam's runs in sewing order, with corresponding notches on both stitch lines.
+- Where a hem band, cuff or trim is cut from another cloth, such as ribbing, make it its own piece and declare its `fabric` and `plies` on that piece rather than altering the whole garment's cloth.
 
-## Supports
+## Supports and solid parts
 
 Declare where the item rests on a hanger, where it can be gripped and which regions support it when worn, and for each closure the joined edges and free opening. Grip, release and fastening belong to the motion SDK.
+
+- Declare stiff fasteners and hardware (buttons, zipper sliders, buckles, rivets) as `solids` (`IAutoMovieGarmentSolid`) fixed to their sites, with shape, offset, turn, mass and material. Every site named for a fastener carries its solid so that a hand closing on the site takes the real part.
+- Where a solid travels as closures shut, such as a zipper slider climbing along its teeth, declare the ordered `stops` on its site (`{ closure, at }`) so closing carries both the site and its solid to the last shut stop.
+- Mark unmeasured default fastener sizes, densities and finishes as estimates (`ESTIMATE`) that an author can replace through the family's parameters.
 
 ## Check the fit
 

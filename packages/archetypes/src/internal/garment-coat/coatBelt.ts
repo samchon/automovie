@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
+import { defaultBeltBuckle } from "../garment-pattern/GARMENT_FASTENERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
@@ -24,8 +25,13 @@ const SIDES = [
  *
  * It reads the figure `<side>.hem.back` that `declareShirt` states.
  */
-export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
+export function coatBelt(
+  belt: Coat.IBelt,
+  allowance: number,
+  hemDepth: number = 0,
+): IGarmentPart {
   const { level, width, girth, loop = 1 / 2, buckle } = belt;
+  const solid = buckle === null ? undefined : buckle ?? (width > 0 ? defaultBeltBuckle(width) : undefined);
   const open = { allowance, opening: "belt" };
   const back = (side: string, share: number, at: number = 0): Coordinate => ({
     at,
@@ -114,7 +120,7 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
         at: { type: "run", piece: `${side}.belt`, run: "end" },
       }),
     ),
-    ...(buckle && { solids: [solidAt("beltLeft", buckle)] }),
+    ...(solid && { solids: [solidAt("beltLeft", solid)] }),
     limits: [
       ...garmentLimits("belt", belt, ["width"], {
         above: 0,
@@ -123,7 +129,7 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
       {
         path: "belt.level",
         value: level,
-        above: 0,
+        above: hemDepth,
         below: "underarm",
         reason: "the belt lies between the hem and the armhole",
       },

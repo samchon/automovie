@@ -67,7 +67,7 @@ export function declareTrousers(
   const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
   const { button = GARMENT_FASTENERS.trouserButton, slider = GARMENT_FASTENERS.slider } = params;
   // The fly's places, each from its upper end to its lower one on the left lip.
-  const lip = (id: string, from: string, to: string): IAutoMovieGarmentSite => ({
+  const lip = (id: string, from: string, to: string): IAutoMovieGarmentSite.ILedge => ({
     type: "ledge", id, at: { type: "line", piece: "leftFront", points: [from, to] },
   });
   const fastened: readonly IAutoMovieGarmentSite[] = params.fly
@@ -75,7 +75,19 @@ export function declareTrousers(
         lip("waistButton", "waistIn.fit", "fly.band"),
         ...(slider === null
           ? params.fly.map((_, i) => lip(`flyButton${i}`, `fly.${i}`, `fly.${i}.low`))
-          : [lip("zipPull", "fly.0", "start.fit")]),
+          : [
+              {
+                ...lip("zipPull", "fly.0", "start.fit"),
+                stops: params.fly.map((_, i) => ({
+                  closure: `fly.${i}`,
+                  at: {
+                    type: "line" as const,
+                    piece: "leftFront",
+                    points: [`fly.${i}`, `fly.${i}.low`],
+                  },
+                })),
+              },
+            ]),
       ]
     : [];
   const centre = ["rise", "crotch"];
@@ -317,12 +329,12 @@ function piece(
       ...(fly ?? []).map((fraction, i) => ({
         type: "toward" as const, id: `fly.${i}`, from: top("start"), to: top("waistIn"), fraction,
       })),
-      // Where the band ends on the fly, and beside each of its buttons the point that gives the way down.
+      // Where the band ends on the fly, and beside each tooth or button the point that gives the way down.
       ...(fly ? [
         { type: "toward" as const, id: "fly.band", from: top("waistIn"), to: top("start"), length: params.band },
-        ...(params.slider === null ? fly.map((_, i) => ({
+        ...fly.map((_, i) => ({
           type: "toward" as const, id: `fly.${i}.low`, from: `fly.${i}`, to: top("start"), fraction: 1 / 100,
-        })) : []),
+        })),
       ] : []),
     ],
     ...(pocket && { openings: [pocketMouth(pocket)] }),

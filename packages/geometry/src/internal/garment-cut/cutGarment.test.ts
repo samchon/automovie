@@ -358,6 +358,48 @@ test("a solid that cannot be had is told and left out, and the rest is cut", ():
   assert.deepEqual(result.value!.solids!.map(({ id, mass }) => [id, mass]), [["light", 0]]);
 });
 
+test("a site with stops moves with its solid to the last shut closure, and unknown stop closures are left out", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base,
+    pieces: [rectangle("a"), rectangle("b")],
+    closures: [
+      { id: "low", left: { panel: "a", point: { x: 0, y: 0.4 } }, right: { panel: "b", point: { x: 2, y: 0.4 } } },
+      { id: "high", left: { panel: "a", point: { x: 0, y: 0.8 } }, right: { panel: "b", point: { x: 2, y: 0.8 } } },
+    ],
+    sites: [{
+      type: "ledge",
+      id: "pull",
+      at: { type: "line", piece: "a", points: [{ x: 0, y: 0.2 }, { x: 0, y: 0.1 }] },
+      stops: [
+        { closure: "low", at: { type: "line", piece: "a", points: [{ x: 0, y: 0.45 }, { x: 0, y: 0.35 }] } },
+        { closure: "high", at: { type: "line", piece: "a", points: [{ x: 0, y: 0.85 }, { x: 0, y: 0.75 }] } },
+      ],
+    }],
+    solids: [{ id: "pull", site: "pull", shape: { type: "sphere", radius: 0.01 }, mass: 0.004 }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { flat } = result.value.topology!;
+  const positions: number[] = flat.flatMap(({ x, y }) => [x, y, 0]);
+  const yAt = (fastened?: readonly string[]): number =>
+    AutoMovieGeometryGarment.placeSolids("coat", result.value, positions, fastened).parts[0]!.transform!.translation.y;
+  assert.ok(Math.abs(yAt() - 0.15) < 1e-9);
+  assert.ok(Math.abs(yAt([]) - 0.15) < 1e-9);
+  assert.ok(Math.abs(yAt(["low"]) - 0.4) < 1e-9);
+  assert.ok(Math.abs(yAt(["low", "high"]) - 0.8) < 1e-9);
+  const bad = cutGarment({ sections: {}, garment: {
+    ...base,
+    sites: [{
+      type: "ledge",
+      id: "pull",
+      at: { type: "run", piece: "front", run: "right" },
+      stops: [{ closure: "missing", at: { type: "run", piece: "front", run: "right" } }],
+    }],
+  } });
+  assert.ok(!bad.success);
+  assert.deepEqual(bad.errors.map(({ kind, segments }) => [kind, segments]), [["reference", ["sites", 0, "stops", 0, "closure"]]]);
+  assert.equal(bad.value!.sites[0]!.stops, undefined);
+});
+
 test("each site keeps to its place and axes on cloth that is turned, moved and bent", (): void => {
   const line = (points: IAutoMovieVector2[]) => ({ type: "line", piece: "front", points }) as const;
   const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {

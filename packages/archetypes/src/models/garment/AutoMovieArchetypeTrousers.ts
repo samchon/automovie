@@ -241,13 +241,14 @@ export namespace AutoMovieArchetypeTrousers {
     readonly fly?: readonly number[];
     /**
      * The button of the waistband over a fly, in the frame of the site `waistButton`: `+X`
-     * up the edge, `+Y` away from the left front and `+Z` out of it. Absent: a metal disc
-     * 17 mm wide.
+     * down the edge, `+Y` away from the left front and `+Z` out of it. Absent: an estimated
+     * metal disc 17 mm wide.
      */
     readonly button?: IAutoMovieGarmentSolid.IBody;
     /**
      * The slider of a fly with teeth, in the like frame of the site `zipPull`. Null: the fly
-     * has a `button` at each station instead. Absent: a metal one with a pull 30 mm long.
+     * has a `button` at each station instead. Absent: an estimated metal one with a pull 30 mm
+     * long.
      */
     readonly slider?: IAutoMovieGarmentSolid.IBody | null;
     readonly left: ILeg;

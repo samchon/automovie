@@ -48,18 +48,33 @@ export namespace IAutoMovieGarmentTopology {
    */
   export type ISite = IFaceSite | IMouthSite;
 
-  /** The middle of a drawn line, or the centre of a surface. */
-  export interface IFaceSite {
-    readonly type: "face";
-
-    /** The cut's site. */
-    readonly id: string;
-
+  /** A place on one face of the sewn cloth, carried by its three particles. */
+  export interface IFacePlace {
     /** Particles of the face that holds the site, counterclockwise seen from its outer side. */
     readonly particles: readonly [number, number, number];
 
     /** Share of each particle in the site's place. Their sum is one. */
     readonly weights: readonly [number, number, number];
+
+    /**
+     * A flat direction of the face, as multiples of its edges from the first
+     * particle to the second and to the third. It is the direction of the drawn
+     * line, or on a surface the chart's `+Y`.
+     */
+    readonly along: readonly [number, number];
+  }
+
+  /** One stop of a face site, reached when its closure is shut. */
+  export interface IFaceStop extends IFacePlace {
+    readonly closure: string;
+  }
+
+  /** The middle of a drawn line, or the centre of a surface. */
+  export interface IFaceSite extends IFacePlace {
+    readonly type: "face";
+
+    /** The cut's site. */
+    readonly id: string;
 
     /** The side of the cloth that the frame points out of. */
     readonly side: "outer" | "inner";
@@ -71,11 +86,10 @@ export namespace IAutoMovieGarmentTopology {
     readonly normal: "y" | "z";
 
     /**
-     * A flat direction of the face, as multiples of its edges from the first
-     * particle to the second and to the third. It is the direction of the drawn
-     * line, or on a surface the chart's `+Y`.
+     * Further places in order of closing. While any of their closures is shut, the site
+     * lies at the last shut one. Absent: it stays at its base place.
      */
-    readonly along: readonly [number, number];
+    readonly stops?: readonly IFaceStop[];
   }
 
   /** The whole of an opening. */
