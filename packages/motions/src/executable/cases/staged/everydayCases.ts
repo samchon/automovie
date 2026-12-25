@@ -15,6 +15,8 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AutoMovieMotionSeat } from "../../../templates/locomotion/floor/AutoMovieMotionSeat";
+import { AutoMovieMotionStance } from "../../../templates/locomotion/walking/AutoMovieMotionStance";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -35,6 +37,7 @@ import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
+import { seatOf } from "./seatOf";
 import { seatWay } from "./seatWay";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
@@ -49,7 +52,7 @@ import { HANGING } from "../../../internal/whole-body/HANGING";
 import { ON_FACE } from "./ON_FACE";
 
 /**
- * What a person does all day: stands, shifts the weight, tilts the head, sits down and looks about,
+ * What a person does all day: stands, shifts the weight, tilts the head, sits down and gets up, looks about,
  * swipes, types, leans and pats, and what lives over a person who only stands.
  *
  * All sizes, degrees and seconds are chosen.
@@ -57,7 +60,7 @@ import { ON_FACE } from "./ON_FACE";
  */
 export function everydayCases(): readonly IStagedCase[] {
   return [
-    ...SIDES.flatMap((side) => [shifts(side, false), shifts(side, true)]), ...tilts(), standingCase("everyday-stand", 2, () => []), sits(), turnsSeated(),
+    ...SIDES.flatMap((side) => [shifts(side, false), shifts(side, true)]), ...tilts(), stands(), sits(), turnsSeated(),
     swipes("right"), swipes("left"), types("standing"), types("seated"), types("pause"), leansBack(), leansForearm(), pats("right"), pats("left"), ...layers(),
   ];
 }
@@ -80,14 +83,20 @@ function tilts(): readonly IStagedCase[] {
   return [tilt("left", -15, [0.4, 0.4, 0.4]), tilt("right", 15, [0.4, 0.4, 0.4]), tilt("long-look", 15, [0.3, 1, 0.6])];
 }
 
+function stands(): IStagedCase {
+  return standingCase("everyday-stand", 2, () => [], () => [AutoMovieMotionStance.still({ id: "a stands", location: here(), from: STAGE_START, body: "a", lasts: null })]);
+}
+
+/** Down on the seat, a short rest, and up again. */
 function sits(): IStagedCase {
-  const down = seatWay.sitting();
-  return seatWay.before(setCase("everyday-sit", {
-    positions: [
-      { ...seatWay.lowering(), name: "lowers", arrives: 0.45 }, { ...seatWay.sitting(0.15), name: "seatContact", arrives: 0.45 }, { ...down, name: "seated", arrives: 0.5 }, { ...down, name: "kept", arrives: 0.5 },
+  const seat = { body: "a", on: seatOf.TOP } as const;
+  return seatWay.before(companyCase("everyday-sit", {
+    seconds: 1.4 + 0.6 + 1.4 + 0.4, persons: [{ id: "a", moves: true }],
+    does: () => [
+      AutoMovieMotionSeat.sit({ ...seat, id: "sits", location: here(), from: STAGE_START, until: at("rises/begin"), seconds: 1.4 }),
+      AutoMovieMotionSeat.rise({ ...seat, id: "rises", location: here(), from: at("sits/end", 0.6), seconds: 1.4 }),
+      seen.moved(onPart("a"), STAGE_START.id, "sits/sits", { most: limbs.leg(-0.33) }, AXES.up), seen.moved(onPart("a"), "sits/sits", "rises/stands", { least: limbs.leg(0.33) }, AXES.up),
     ],
-    contacts: [...seatWay.feet(), seatWay.bears({ from: "seatContact", to: null, sets: "lowers" })], balanced: [{ bodies: ["a"], from: "begin", to: "lowers" }],
-    also: [seen.moved(onPart("a"), "set/begin", "set/seated", { most: limbs.leg(-0.33) }, AXES.up)],
   }));
 }
 

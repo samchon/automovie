@@ -1,13 +1,15 @@
+import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { AutoMovieMotionKneel } from "../../../templates/locomotion/floor/AutoMovieMotionKneel";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
 import { FACES } from "../../../internal/expression/FACES";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
+import { companyCase } from "./companyCase";
 import { legSeen } from "./legSeen";
 import { playRows } from "./playRows";
-import { setCase } from "./setCase";
 import { still } from "../../../internal/expression/still";
 
 /** Crouches, and kneels on one knee or on both. All shares, degrees and seconds are chosen. */
@@ -32,22 +34,33 @@ export function kneelCases(): readonly IStagedCase[] {
 
 /** @param knee Degrees of both knees at the lowest. */
 function crouch(name: string, way: kneelWays.ICrouch, knee: readonly [number, number]): IStagedCase {
-  return setCase(name, { ...WAYS.crouch(way), also: SIDES.map((side) => legSeen.bent(side, "set/lowest", ...knee)) });
+  const { lowers, holds, rises } = way.seconds;
+  return companyCase(name, {
+    seconds: STILL + lowers + holds + (rises ?? 0) + 0.3, persons: [{ id: "a", moves: true }],
+    does: () => [AutoMovieMotionKneel.crouch({ ...way, ...WHO, location: here() }), ...SIDES.map((side) => legSeen.bent(side, "set/lowest", ...knee))],
+  });
 }
 
 /** @param wears What comes as the body settles, and stays. */
 function kneel(name: string, way: kneelWays.IKneel, wears?: playRows.IShown): IStagedCase {
   const [down, settled] = kneelWays.lasts(way);
-  return setCase(name, {
-    ...WAYS.kneel(way), also: [
+  const { step, lower, hold } = way.seconds;
+  return companyCase(name, {
+    seconds: STILL + down + settled + hold + (way.rises === true ? lower + step + 0.4 : 0) + 0.3, persons: [{ id: "a", moves: true }],
+    does: () => [
+      AutoMovieMotionKneel.kneel({ ...way, ...WHO, location: here() }),
       // The other foot stands before its knee.
       legSeen.levelThigh(otherOf(way.side), "set/down", 15), ...(way.on === "heels" ? SIDES.map((leg) => legSeen.bent(leg, "set/settled", ...DEEP)) : []),
-      ...(wears === undefined ? [] : [playRows("wears", setCase.BEGIN + down, [[0, still(wears)], [settled, wears], [way.seconds.hold, wears]])]),
+      ...(wears === undefined ? [] : [playRows("wears", STILL + down, [[0, still(wears)], [settled, wears], [way.seconds.hold, wears]])]),
     ],
   });
 }
 
-const WAYS = kneelWays({ body: "a", stood: STAGE_START, ground: GROUND_TOP });
+/** The person `a` who has stood since the begin: the act `set`. */
+const WHO = { id: "set", from: STAGE_START, body: "a", ground: GROUND_TOP } as const;
+
+/** Seconds for which the act stands before it sets out. */
+const STILL: number = 0.3;
 
 /** Degrees of a knee that is folded as far as it goes. A deep squat needs 140, and this joint ends at 139.8. */
 const DEEP = [139, 140] as const;

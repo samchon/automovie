@@ -80,11 +80,11 @@ export namespace rollWay {
     });
   }
 
-  /** The breast looks along a direction within 40 degrees. */
-  export function faces(direction: keyof typeof AXES, when: string | readonly [from: string, to: string]): IAutoMovieStagingStatement {
+  /** The breast looks along a direction within 40 degrees. `null`, to the end of the staging. */
+  export function faces(direction: keyof typeof AXES, when: string | readonly [from: string, to: string | null]): IAutoMovieStagingStatement {
     const along: IAutoMovieVector3 = AXES[direction];
-    const [one, other] = typeof when === "string" ? [when, null] : when;
-    return promised(`the breast looks ${direction} at ${one.replaceAll("/", " ")}`, here(), other === null ? at(one) : during(at(one), at(other)), { type: "angle", a: { type: "world" }, axisA: along, b: onPart("a", "chest"), axisB: AXES.ahead }, { most: 40 });
+    const [one, span] = typeof when === "string" ? [when, at(when)] : [when[0], during(at(when[0]), when[1] === null ? null : at(when[1]))];
+    return promised(`the breast looks ${direction} at ${one.replaceAll("/", " ")}`, here(), span, { type: "angle", a: { type: "world" }, axisA: along, b: onPart("a", "chest"), axisB: AXES.ahead }, { most: 40 });
   }
 
   /** The trunk is level within some degrees. */

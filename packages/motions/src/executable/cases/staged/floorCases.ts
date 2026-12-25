@@ -9,7 +9,9 @@ import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionFloor } from "../../../templates/locomotion/floor/AutoMovieMotionFloor";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
@@ -19,6 +21,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
+import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
@@ -103,12 +106,12 @@ function fromFours(): IStagedCase {
 
 /** The palms come to the ground while both shins are still over it, and the knees after them. */
 function crawlsDown(): IStagedCase {
-  const down: floorWay.IWay = floorWay.fours();
-  return setCase("floor-crawl-down", {
-    positions: [...down.positions, { ...floorWay.allFours(), name: "held", arrives: 0.6 }], contacts: [...down.contacts, ...FOURS.map((part) => down.on(part, null))], balanced: down.balanced,
-    also: [
-      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND_TOP, AXES.up, "set/folds", { least: -0.01, most: 0.02 }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, "set/folds", { least: limbs.metre(0.15) }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, ["set/fours", "set/held"], { least: -0.02, most: 0.03 })]),
-      rollWay.faces("down", ["set/fours", "set/held"]),
+  return companyCase("floor-crawl-down", {
+    seconds: 3.6, persons: [{ id: "a", moves: true }],
+    does: () => [
+      AutoMovieMotionFloor.down({ id: "set", location: here(), from: STAGE_START, body: "a", onto: "fours", ground: GROUND_TOP }),
+      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND_TOP, AXES.up, "set/folds", { least: -0.01, most: 0.02 }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, "set/folds", { least: limbs.metre(0.15) }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, ["set/fours", null], { least: -0.02, most: 0.03 })]),
+      rollWay.faces("down", ["set/fours", null]),
     ],
   });
 }

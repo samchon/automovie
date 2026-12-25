@@ -3,7 +3,9 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { AutoMovieMotionStance } from "../../../templates/locomotion/walking/AutoMovieMotionStance";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
@@ -13,10 +15,10 @@ import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
+import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
-import { stanceWay } from "./stanceWay";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
@@ -31,11 +33,12 @@ export function footholdCases(): readonly IStagedCase[] {
 /** One foot goes back, the hips sink between both, and the palms look ahead before the breast. */
 function braces(kind: "push" | "impact"): IStagedCase {
   const hands = onSides({ fingers: FINGERS.five, at: { out: limbs.arm(0.28), up: limbs.arm(0.03), ahead: kind === "push" ? limbs.arm(0.73) : limbs.arm(0.59), fingers: { x: 0.1, y: 1, z: 0.15 }, palm: AXES.ahead } });
-  const pose = { hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }), arms: HANGING, hands } as const;
-  const way = stanceWay.into({ by: limbs.legOf("a"), right: { x: -0.05, z: -0.42 }, pose });
-  return setCase(`standing-brace-${kind}`, {
-    positions: [...way.positions, { ...pose, name: "holds", arrives: 1.5 }], contacts: [...way.contacts, ...way.on(null)],
-    balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }],
+  return handCase(`standing-brace-${kind}`, {
+    // The hands are there with the foot.
+    back: null, strokes: [{ arrives: 0.95, lasts: 1.5, hands }],
+    stands: () => [AutoMovieMotionStance.into({
+      id: "set", location: here(), from: STAGE_START, body: "a", right: limbs.legs({ x: -0.05, z: -0.42 }), hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }),
+    })],
     also: [seen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), seen.moved(onPart("a"), "gesture/begin", "set/stance", { most: limbs.leg(-0.044) }, AXES.up)],
   });
 }
