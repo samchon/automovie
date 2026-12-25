@@ -269,3 +269,32 @@ test("keeps scale-aware exterior seeds accurate on a tiny +-2^-60 closed box", (
   }
   assert.ok(volume6 > 0, `expected positive closed volume, got ${volume6}`);
 });
+
+test("sparse adjacency and parallel heap keep welded seam vertices identical and deterministic across repeated runs", () => {
+  const tree = (): ILoftComposition => ({
+    type: "union",
+    radius: WIDTH,
+    children: [ball("left", [-6, 0, 0], 10), ball("right", [6, 0, 0], 10)],
+  });
+  const first = shareLoftSkin(tree()) as ILoftComposition.IBlend;
+  const second = shareLoftSkin(tree()) as ILoftComposition.IBlend;
+  const leftFirst = first.children[0] as ILoftComposition.IPart;
+  const leftSecond = second.children[0] as ILoftComposition.IPart;
+  assert.deepEqual(leftFirst.holds, leftSecond.holds);
+  assert.deepEqual(leftFirst.folds, leftSecond.folds);
+
+  // Coincident seam vertices on the loft must share identical welded Dijkstra holds.
+  const { positions } = leftFirst.solid;
+  const byCoord: Map<string, number> = new Map();
+  let duplicatesChecked: number = 0;
+  for (let v: number = 0; v < positions.length / 3; ++v) {
+    const key: string = `${positions[3 * v]!},${positions[3 * v + 1]!},${positions[3 * v + 2]!}`;
+    const prev: number | undefined = byCoord.get(key);
+    if (prev === undefined) byCoord.set(key, v);
+    else {
+      ++duplicatesChecked;
+      assert.equal(leftFirst.holds![v], leftFirst.holds![prev]);
+    }
+  }
+  assert.ok(duplicatesChecked > 0, "expected welded duplicate loft vertices");
+});

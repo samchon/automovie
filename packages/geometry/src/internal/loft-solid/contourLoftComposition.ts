@@ -7,6 +7,7 @@ import type { ILoftCrossing } from "./ILoftCrossing";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
+import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { enterLoftFrame } from "./enterLoftFrame";
 import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
 import { groupLoftSheets } from "./groupLoftSheets";
@@ -252,6 +253,7 @@ export function contourLoftComposition(
     passed.set(size, new Set());
   }
   const slopeScratch: Float64Array = new Float64Array(3);
+  const centerWinds: Map<ILoftComposition.IPart, ILoftWindingEvidence> = new Map();
   (function divide(
     around: ILoftComposition,
     x: number,
@@ -262,15 +264,35 @@ export function contourLoftComposition(
     if (x + size <= from0) return;
     // Half the diagonal and as much again: a blend is steeper than a distance.
     const reach: number = 1.5 * size * unit;
-    const centre: ILoftComposition.IReading | null = read(around, x + size / 2, y + size / 2, z + size / 2, reach);
+    const cx: number = origin[0]! + (x + size / 2) * unit;
+    const cy: number = origin[1]! + (y + size / 2) * unit;
+    const cz: number = origin[2]! + (z + size / 2) * unit;
+    centerWinds.clear();
+    const centre: ILoftComposition.IReading | null = readLoftComposition(
+      around,
+      cx,
+      cy,
+      cz,
+      reach,
+      centerWinds,
+    );
     if (!centre || Math.abs(centre.distance) > reach) {
+      centerWinds.clear();
       passed.get(size)!.add(code(x, y, z));
       return;
     }
     // Queries in the cell and beside it look two sizes far.
-    const [cx, cy, cz] = [x, y, z].map((v, a) => origin[a]! + unit * (v + size / 2)) as [number, number, number];
     const near: ILoftComposition =
-      pruneLoftComposition(around, cx, cy, cz, BESIDE * size * unit, 2 * size * unit) ?? around;
+      pruneLoftComposition(
+        around,
+        cx,
+        cy,
+        cz,
+        BESIDE * size * unit,
+        2 * size * unit,
+        centerWinds,
+      ) ?? around;
+    centerWinds.clear();
     // Cells shrink to the finest detail where the surface turns inside them.
     let finest: number = Infinity;
     for (const { part, weight } of centre.parts)

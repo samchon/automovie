@@ -22,4 +22,9 @@ export interface ILoftSolid {
    * per reordered triangle), matching `prepareLoftTriangleCoeffs`.
    */
   readonly triangleCoeffs?: Float64Array;
+  /**
+   * Optional conservative oriented slab bounds per BVH node (5 `Float64`s per
+   * node: `[ux, uy, uz, lo, hi]`), matching `prepareLoftNodeSlabs`.
+   */
+  readonly nodeSlabs?: Float64Array;
 }

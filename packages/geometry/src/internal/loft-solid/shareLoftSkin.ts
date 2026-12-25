@@ -294,75 +294,187 @@ interface IWays {
   readonly from: Int32Array;
 }
 
+/** Duplicate-free ordered sparse adjacency rows for a solid's welded vertices. */
+interface IVertexLinks {
+  readonly same: Int32Array;
+  readonly offsets: Int32Array;
+  readonly neighbors: Int32Array;
+  readonly weights: Float64Array;
+}
+
 /** Neighbours of every vertex and the ways to them. Vertices on one place are one. */
-function linkVertices({ positions, triangles }: ILoftSolid): { same: Int32Array; links: Map<number, number>[] } {
+function linkVertices({ positions, triangles }: ILoftSolid): IVertexLinks {
+  const vertexCount: number = positions.length / 3;
   const places: Map<string, number> = new Map();
-  const same: Int32Array = Int32Array.from({ length: positions.length / 3 }, (_, v) => {
-    const key: string = positions.subarray(3 * v, 3 * v + 3).join();
+  const same: Int32Array = new Int32Array(vertexCount);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const o: number = 3 * v;
+    const key: string = `${positions[o]!},${positions[o + 1]!},${positions[o + 2]!}`;
     const first: number | undefined = places.get(key);
-    if (first === undefined) places.set(key, v);
-    return first ?? v;
-  });
-  const links: Map<number, number>[] = Array.from(same, () => new Map());
-  for (let i = 0; i < triangles.length; ++i) {
-    const [a, b] = [same[triangles[i]!]!, same[triangles[i % 3 === 2 ? i - 2 : i + 1]!]!];
+    if (first === undefined) {
+      places.set(key, v);
+      same[v] = v;
+    } else {
+      same[v] = first;
+    }
+  }
+  // Pass 1: count raw undirected edge entries per welded vertex.
+  const counts: Int32Array = new Int32Array(vertexCount);
+  for (let i: number = 0; i < triangles.length; ++i) {
+    const a: number = same[triangles[i]!]!;
+    const b: number = same[triangles[i % 3 === 2 ? i - 2 : i + 1]!]!;
+    if (a === b) continue;
+    counts[a] = counts[a]! + 1;
+    counts[b] = counts[b]! + 1;
+  }
+  const rawOffsets: Int32Array = new Int32Array(vertexCount + 1);
+  for (let v: number = 0; v < vertexCount; ++v)
+    rawOffsets[v + 1] = rawOffsets[v]! + counts[v]!;
+  const totalRaw: number = rawOffsets[vertexCount]!;
+  const rawTo: Int32Array = new Int32Array(totalRaw);
+  const rawWay: Float64Array = new Float64Array(totalRaw);
+  const cursor: Int32Array = rawOffsets.slice(0, vertexCount);
+  // Pass 2: fill raw adjacency in exact triangle traversal order.
+  for (let i: number = 0; i < triangles.length; ++i) {
+    const a: number = same[triangles[i]!]!;
+    const b: number = same[triangles[i % 3 === 2 ? i - 2 : i + 1]!]!;
+    if (a === b) continue;
     const way: number = hypotBinary64(
       positions[3 * a]! - positions[3 * b]!,
       positions[3 * a + 1]! - positions[3 * b + 1]!,
       positions[3 * a + 2]! - positions[3 * b + 2]!,
     );
-    links[a]!.set(b, way);
-    links[b]!.set(a, way);
+    const pa: number = cursor[a]!;
+    cursor[a] = pa + 1;
+    rawTo[pa] = b;
+    rawWay[pa] = way;
+    const pb: number = cursor[b]!;
+    cursor[b] = pb + 1;
+    rawTo[pb] = a;
+    rawWay[pb] = way;
   }
-  return { same, links };
+  // Pass 3: compact in-place into duplicate-free rows preserving exact first-insertion order.
+  const seen: Int32Array = new Int32Array(vertexCount).fill(-1);
+  const offsets: Int32Array = new Int32Array(vertexCount + 1);
+  let write: number = 0;
+  for (let u: number = 0; u < vertexCount; ++u) {
+    offsets[u] = write;
+    const start: number = rawOffsets[u]!;
+    const end: number = rawOffsets[u + 1]!;
+    for (let k: number = start; k < end; ++k) {
+      const nb: number = rawTo[k]!;
+      if (seen[nb] === u) continue;
+      seen[nb] = u;
+      rawTo[write] = nb;
+      rawWay[write] = rawWay[k]!;
+      ++write;
+    }
+  }
+  offsets[vertexCount] = write;
+  return {
+    same,
+    offsets,
+    neighbors: rawTo.subarray(0, write),
+    weights: rawWay.subarray(0, write),
+  };
 }
 
 /**
  * Shortest way over the edges from every vertex to the nearest source (Dijkstra).
  * A source may start with a way of its own. A vertex that starts at infinity is none.
  */
-function measureWays({ same, links }: ReturnType<typeof linkVertices>, start: (v: number) => number): IWays {
-  const ways: Float64Array = new Float64Array(same.length).fill(Infinity);
-  const from: Int32Array = Int32Array.from(same.keys());
-  const heap: [way: number, v: number][] = [];
+function measureWays(
+  { same, offsets, neighbors, weights }: IVertexLinks,
+  start: (v: number) => number,
+): IWays {
+  const vertexCount: number = same.length;
+  const ways: Float64Array = new Float64Array(vertexCount).fill(Infinity);
+  const from: Int32Array = new Int32Array(vertexCount);
+  for (let v: number = 0; v < vertexCount; ++v) from[v] = v;
+
+  let heapCap: number = Math.max(64, vertexCount);
+  let heapWay: Float64Array = new Float64Array(heapCap);
+  let heapNode: Int32Array = new Int32Array(heapCap);
+  let heapSize: number = 0;
+
   const push = (way: number, v: number): void => {
-    let i: number = heap.push([way, v]) - 1;
-    for (let up = (i - 1) >> 1; i > 0 && heap[up]![0] > way; up = (i - 1) >> 1) {
-      [heap[i], heap[up]] = [heap[up]!, heap[i]!];
+    if (heapSize === heapCap) {
+      heapCap <<= 1;
+      const nextWay: Float64Array = new Float64Array(heapCap);
+      const nextNode: Int32Array = new Int32Array(heapCap);
+      nextWay.set(heapWay);
+      nextNode.set(heapNode);
+      heapWay = nextWay;
+      heapNode = nextNode;
+    }
+    let i: number = heapSize++;
+    while (i > 0) {
+      const up: number = (i - 1) >> 1;
+      if (!(heapWay[up]! > way)) break;
+      heapWay[i] = heapWay[up]!;
+      heapNode[i] = heapNode[up]!;
       i = up;
     }
+    heapWay[i] = way;
+    heapNode[i] = v;
   };
-  const pop = (): [number, number] => {
-    const top: [number, number] = heap[0]!;
-    const tail: [number, number] = heap.pop()!;
-    if (heap.length) {
-      heap[0] = tail;
-      for (let i = 0; ;) {
-        let next: number = i;
-        for (const child of [2 * i + 1, 2 * i + 2]) if (child < heap.length && heap[child]![0] < heap[next]![0]) next = child;
-        if (next === i) break;
-        [heap[i], heap[next]] = [heap[next]!, heap[i]!];
-        i = next;
-      }
-    }
-    return top;
-  };
-  same.forEach((first, v) => {
+
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const first: number = same[v]!;
     const own: number = start(v);
-    if (own >= ways[first]!) return;
+    if (own >= ways[first]!) continue;
     ways[first] = own;
     from[first] = v;
     push(own, first);
-  });
-  while (heap.length) {
-    const [way, v] = pop();
+  }
+
+  while (heapSize > 0) {
+    const way: number = heapWay[0]!;
+    const v: number = heapNode[0]!;
+    --heapSize;
+    if (heapSize > 0) {
+      const tailWay: number = heapWay[heapSize]!;
+      const tailNode: number = heapNode[heapSize]!;
+      let i: number = 0;
+      for (;;) {
+        const left: number = (i << 1) + 1;
+        if (left >= heapSize) break;
+        let next: number = i;
+        let bestWay: number = tailWay;
+        if (heapWay[left]! < bestWay) {
+          next = left;
+          bestWay = heapWay[left]!;
+        }
+        const right: number = left + 1;
+        if (right < heapSize && heapWay[right]! < bestWay) next = right;
+        if (next === i) break;
+        heapWay[i] = heapWay[next]!;
+        heapNode[i] = heapNode[next]!;
+        i = next;
+      }
+      heapWay[i] = tailWay;
+      heapNode[i] = tailNode;
+    }
     if (way > ways[v]!) continue;
-    for (const [next, step] of links[v]!) {
-      if (way + step >= ways[next]!) continue;
-      ways[next] = way + step;
-      from[next] = from[v]!;
-      push(way + step, next);
+    const rowStart: number = offsets[v]!;
+    const rowEnd: number = offsets[v + 1]!;
+    const source: number = from[v]!;
+    for (let k: number = rowStart; k < rowEnd; ++k) {
+      const next: number = neighbors[k]!;
+      const total: number = way + weights[k]!;
+      if (total >= ways[next]!) continue;
+      ways[next] = total;
+      from[next] = source;
+      push(total, next);
     }
   }
-  return { ways: ways.map((_, v) => ways[same[v]!]!), from: from.map((_, v) => from[same[v]!]!) };
+
+  const outWays: Float64Array = new Float64Array(vertexCount);
+  const outFrom: Int32Array = new Int32Array(vertexCount);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const first: number = same[v]!;
+    outWays[v] = ways[first]!;
+    outFrom[v] = from[first]!;
+  }
+  return { ways: outWays, from: outFrom };
 }

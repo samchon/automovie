@@ -9,6 +9,7 @@ import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { crossLoftOutline } from "./crossLoftOutline";
 import { listOppositeLoftPoints } from "./listOppositeLoftPoints";
 import { measureLoftOutline } from "./measureLoftOutline";
+import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
 import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
 import { weighCubicKnots } from "./weighCubicKnots";
@@ -330,6 +331,11 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     positions,
     triangles,
   );
+  const dipoles: Float64Array = sumTriangleDipoles(
+    positions,
+    hierarchy.triangles,
+    hierarchy.nodes,
+  );
   return {
     detail: sketch.detail,
     positions,
@@ -338,7 +344,13 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     period: tips ? 0 : n,
     rise,
     ...hierarchy,
-    dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
+    dipoles,
     triangleCoeffs: prepareLoftTriangleCoeffs(positions, hierarchy.triangles),
+    nodeSlabs: prepareLoftNodeSlabs(
+      positions,
+      hierarchy.triangles,
+      hierarchy.nodes,
+      dipoles,
+    ),
   };
 }

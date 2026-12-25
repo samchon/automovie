@@ -1,4 +1,5 @@
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { boundLoftSolid } from "./boundLoftSolid";
 import { enterLoftFrame } from "./enterLoftFrame";
 import { windLoftSolid } from "./windLoftSolid";
@@ -24,7 +25,13 @@ const LEAF_LIST_CAP: number = 16;
  * subtrees keep only their compact LCA root.
  */
 export function pruneLoftComposition(
-  tree: ILoftComposition, x: number, y: number, z: number, spread: number, limit: number,
+  tree: ILoftComposition,
+  x: number,
+  y: number,
+  z: number,
+  spread: number,
+  limit: number,
+  windingEvidence?: ReadonlyMap<ILoftComposition.IPart, ILoftWindingEvidence>,
 ): ILoftComposition | null {
   if (tree.type === "part") {
     if (tree.root === null) return tree;
@@ -32,15 +39,19 @@ export function pruneLoftComposition(
     const [px, py, pz] = enterLoftFrame(tree.frame, x, y, z);
     const reach: number = spread + limit + solid.rise;
     const reach2: number = reach * reach;
-    const canFilterLeaves: boolean =
+    let canFilterLeaves: boolean = false;
+    if (
       tree.leaves !== undefined &&
       tree.middle !== undefined &&
       tree.reach !== undefined &&
-      tree.reach >= reach &&
-      (px - tree.middle.x) ** 2 +
-        (py - tree.middle.y) ** 2 +
-        (pz - tree.middle.z) ** 2 <=
-        (tree.reach - reach) ** 2;
+      tree.reach >= reach
+    ) {
+      const mx: number = px - tree.middle.x;
+      const my: number = py - tree.middle.y;
+      const mz: number = pz - tree.middle.z;
+      const margin: number = tree.reach - reach;
+      canFilterLeaves = mx * mx + my * my + mz * mz <= margin * margin;
+    }
     let root: number | null = null;
     let leaves: Int32Array | undefined;
     if (canFilterLeaves) {
@@ -118,7 +129,19 @@ export function pruneLoftComposition(
         }
       }
     }
-    const turns: number = windLoftSolid(tree, px, py, pz);
+    const evidence: ILoftWindingEvidence | undefined = windingEvidence?.get(tree);
+    const turns: number =
+      evidence !== undefined &&
+      evidence.x === px &&
+      evidence.y === py &&
+      evidence.z === pz &&
+      evidence.solid === tree.solid &&
+      evidence.root === tree.root &&
+      evidence.middle === tree.middle &&
+      evidence.leaves === tree.leaves &&
+      evidence.reach === tree.reach
+        ? evidence.turns
+        : windLoftSolid(tree, px, py, pz);
     if (root === null && turns <= 0) return null;
     if (root === null) {
       const { leaves: _leaves, reach: _reach, ...rest } = tree;
@@ -151,6 +174,7 @@ export function pruneLoftComposition(
       z,
       spread,
       limit + radius,
+      windingEvidence,
     );
     const full: boolean = kept?.type === "part" && kept.root === null;
     if (tree.type === "union") {

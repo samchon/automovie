@@ -1,16 +1,24 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { assert, describe, expect, it } from "vitest";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
+import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { boundLoftSolid } from "./boundLoftSolid";
 import { contourLoftComposition } from "./contourLoftComposition";
 import { crossLoftSolid } from "./crossLoftSolid";
+import { measureLoftFold } from "./measureLoftFold";
+import { nearestLoftTriangle } from "./nearestLoftTriangle";
+import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
 import { prepareLoftSolid } from "./prepareLoftSolid";
+import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
+import { sumTriangleDipoles } from "./sumTriangleDipoles";
 import { windLoftSolid } from "./windLoftSolid";
 
 function ball([x, y, z]: AutoMovieVector3Tuple, radius: number, detail: number): ILoftSolid {
@@ -515,5 +523,258 @@ describe("pruneLoftComposition", () => {
     expect(fastMesh.normals).toEqual(slowMesh.normals);
     expect(fastMesh.indices).toEqual(slowMesh.indices);
     expect(fastMesh.owners).toEqual(slowMesh.owners);
+  });
+
+  it("skips winding in measureLoftFold on rejected planar hits and matches signed readLoftSolid", () => {
+    const solid: ILoftSolid = ball([0, 0, 0], 10, 2);
+    // Count crossLoftSolid winds via solid.triangles reads: measureLoftFold reads
+    // `solid.triangles` once on entry, nearestLoftTriangle uses `triangleCoeffs`,
+    // and each crossLoftSolid call reads `solid.triangles` once.
+    let triangleReads: number = 0;
+    const rawTriangles: Int32Array = solid.triangles;
+    const tracked: ILoftSolid = { ...solid };
+    Object.defineProperty(tracked, "triangles", {
+      get(): Int32Array {
+        ++triangleReads;
+        return rawTriangles;
+      },
+      enumerable: true,
+      configurable: true,
+    });
+    // Convex vertex on a sphere: outer normal faces away from the solid -> ahead <= 0 -> 0 winds.
+    const r: number = measureLoftFold(tracked, 0, 8);
+    expect(r).toBe(8);
+    expect(triangleReads).toBe(1);
+
+    // Folded gutter bar: witness-first measureLoftFold matches reference signed readLoftSolid bit-for-bit.
+    const round: [number, number][] = Array.from({ length: 13 }, (_, i): [number, number] => [
+      3 * Math.cos((Math.PI * i) / 12),
+      -3 * Math.sin((Math.PI * i) / 12),
+    ]);
+    const outline: [number, number][] = [
+      ...round,
+      [-6, 0],
+      [-9, 0],
+      [-12, 0],
+      [-12, -6],
+      [-12, -12],
+      [0, -12],
+      [12, -12],
+      [12, -6],
+      [12, 0],
+      [9, 0],
+      [6, 0],
+    ];
+    const gutter: ILoftSolid = prepareLoftSolid({
+      detail: 1.5,
+      rows: Array.from({ length: 7 }, (_, i) =>
+        outline.map(([x, z]): AutoMovieVector3Tuple => [x, 4 * i, z]),
+      ),
+      start: [0, 0, -7],
+      end: [0, 24, -7],
+    });
+    const refFold = (v: number, limit: number): number => {
+      const o: number = 3 * v;
+      const px: number = gutter.positions[o]!;
+      const py: number = gutter.positions[o + 1]!;
+      const pz: number = gutter.positions[o + 2]!;
+      const nx: number = gutter.normals[o]!;
+      const ny: number = gutter.normals[o + 1]!;
+      const nz: number = gutter.normals[o + 2]!;
+      const middle = {
+        x: gutter.bounds[3]! + 1 + 0.13 * (gutter.bounds[3]! - gutter.bounds[0]! + 1),
+        y: gutter.bounds[1]! + 0.37 * (gutter.bounds[4]! - gutter.bounds[1]! + 1),
+        z: gutter.bounds[2]! + 0.29 * (gutter.bounds[5]! - gutter.bounds[2]! + 1),
+        turns: 0,
+      };
+      const query = { solid: gutter, root: 0, middle } as const;
+      let rad: number = limit;
+      const apartFlat: number = cosBinary64(32 * DEG2RAD);
+      const apartSame: number = cosBinary64(20 * DEG2RAD);
+      for (let step: number = 0; step < 30; ++step) {
+        const reading = readLoftSolid(query, px + rad * nx, py + rad * ny, pz + rad * nz, rad);
+        if (!reading || reading.distance >= rad - gutter.rise) break;
+        const [v0, v1, v2] = reading.vertices;
+        const [s0, s1, s2] = reading.shares;
+        const wx: number = s0 * gutter.positions[3 * v0]! + s1 * gutter.positions[3 * v1]! + s2 * gutter.positions[3 * v2]! - px;
+        const wy: number = s0 * gutter.positions[3 * v0 + 1]! + s1 * gutter.positions[3 * v1 + 1]! + s2 * gutter.positions[3 * v2 + 1]! - py;
+        const wz: number = s0 * gutter.positions[3 * v0 + 2]! + s1 * gutter.positions[3 * v1 + 2]! + s2 * gutter.positions[3 * v2 + 2]! - pz;
+        const sq: number = wx * wx + wy * wy + wz * wz;
+        const ah: number = wx * nx + wy * ny + wz * nz;
+        if (ah <= 0) break;
+        const next: number = sq / (2 * ah);
+        if (next >= rad) break;
+        const cos: number = 1 - sq / (2 * next * next);
+        if (cos > (step ? apartSame : apartFlat)) break;
+        rad = next;
+      }
+      return rad;
+    };
+    const vCount: number = gutter.positions.length / 3;
+    for (let v: number = 0; v < vCount; v += 7) {
+      expect(measureLoftFold(gutter, v, 8)).toBe(refFold(v, 8));
+    }
+  });
+
+  it("culls sloped planar BVH nodes with zero triangle measures while preserving equal-distance ties", () => {
+    // 1. Sloped planar leaf on x + y = 0 spanning AABB [0, -4, 0]..[4, 0, 4].
+    // Query at (3.5, -0.5, 2) lies strictly INSIDE the AABB (aabbDist = 0) but
+    // at perpendicular distance 3 / sqrt(2) ~= 2.1213 > limit = 1.0 from the plane.
+    const planePos: Float64Array = Float64Array.from([
+      0, 0, 0,
+      4, -4, 0,
+      0, 0, 4,
+      4, -4, 4,
+    ]);
+    const planeNorm: Float64Array = Float64Array.from([
+      Math.SQRT1_2, Math.SQRT1_2, 0,
+      Math.SQRT1_2, Math.SQRT1_2, 0,
+      Math.SQRT1_2, Math.SQRT1_2, 0,
+      Math.SQRT1_2, Math.SQRT1_2, 0,
+    ]);
+    const planeTris: Int32Array = Int32Array.from([0, 1, 2, 1, 3, 2]);
+    const planeNodes: Int32Array = Int32Array.from([0, -2]);
+    const planeBounds: Float64Array = Float64Array.from([0, -4, 0, 4, 0, 4]);
+    const planeDipoles: Float64Array = sumTriangleDipoles(planePos, planeTris, planeNodes);
+    const rawCoeffs: Float64Array = prepareLoftTriangleCoeffs(planePos, planeTris);
+    const planeSlabs: Float64Array = prepareLoftNodeSlabs(planePos, planeTris, planeNodes, planeDipoles);
+    let coeffReads: number = 0;
+    const countedCoeffs: Float64Array = new Proxy(rawCoeffs, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++coeffReads;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const slopedSolid: ILoftSolid = {
+      detail: 1,
+      positions: planePos,
+      normals: planeNorm,
+      charts: new Float64Array(8),
+      period: 0,
+      rise: 0,
+      triangles: planeTris,
+      bounds: planeBounds,
+      nodes: planeNodes,
+      dipoles: planeDipoles,
+      triangleCoeffs: countedCoeffs,
+      nodeSlabs: planeSlabs,
+    };
+    const hit: Float64Array = new Float64Array(3);
+    expect(boundLoftSolid(slopedSolid, 0, 3.5, -0.5, 2)).toBe(0);
+    expect(nearestLoftTriangle({ solid: slopedSolid, root: 0 }, 3.5, -0.5, 2, 1.0, hit)).toBe(-1);
+    expect(coeffReads).toBe(0);
+
+    // Without oriented slabs, AABB-only traversal must measure the triangles inside the AABB.
+    const { nodeSlabs: _noSlabs, ...unslabbbed } = slopedSolid;
+    expect(nearestLoftTriangle({ solid: unslabbbed, root: 0 }, 3.5, -0.5, 2, 1.0, hit)).toBe(-1);
+    expect(coeffReads).toBeGreaterThan(0);
+
+    // 2. Equal-distance tie across two parallel sloped leaves (x + y = -2 and x + y = +2),
+    // with higher triangle index k = 1 listed FIRST in child order: slab bound must visit
+    // BOTH leaves and still return lowest index k = 0.
+    const tiePos: Float64Array = Float64Array.from([
+      // Tri 0 on x + y = -2
+      -4, 2, 0,
+      2, -4, 0,
+      -4, 2, 4,
+      // Tri 1 on x + y = +2
+      -2, 4, 0,
+      4, -2, 0,
+      -2, 4, 4,
+    ]);
+    const tieTris: Int32Array = Int32Array.from([0, 1, 2, 3, 4, 5]);
+    // Node 0: internal (first child = node 2 holding k=1, second child = node 1 holding k=0).
+    const tieNodes: Int32Array = Int32Array.from([2, 1, 0, -1, 1, -1]);
+    const tieBounds: Float64Array = Float64Array.from([
+      -4, -4, 0, 4, 4, 4,
+      -4, -4, 0, 2, 2, 4,
+      -2, -2, 0, 4, 4, 4,
+    ]);
+    const tieDipoles: Float64Array = sumTriangleDipoles(tiePos, tieTris, tieNodes);
+    const tieSolid: ILoftSolid = {
+      detail: 1,
+      positions: tiePos,
+      normals: new Float64Array(18),
+      charts: new Float64Array(12),
+      period: 0,
+      rise: 0,
+      triangles: tieTris,
+      bounds: tieBounds,
+      nodes: tieNodes,
+      dipoles: tieDipoles,
+      triangleCoeffs: prepareLoftTriangleCoeffs(tiePos, tieTris),
+      nodeSlabs: prepareLoftNodeSlabs(tiePos, tieTris, tieNodes, tieDipoles),
+    };
+    const tieHit: Float64Array = new Float64Array(3);
+    const tieNearest: number = nearestLoftTriangle({ solid: tieSolid, root: 0 }, 0, 0, 2, Infinity, tieHit);
+    expect(tieNearest).toBe(0);
+    expect(Math.abs(tieHit[0]! - 2)).toBeLessThan(1e-12);
+
+    // 3. Bit-identical readLoftSolid parity with vs without nodeSlabs on a curved lofted solid.
+    const sphere: ILoftSolid = ball([4, 0, 0], 10, 2);
+    const { nodeSlabs: _s, ...sphereNoSlabs } = sphere;
+    for (const [qx, qy, qz, lim] of [
+      [14, 0, 0, 2],
+      [11, 5, 2, 3],
+      [16, 4, -3, 10],
+      [4, 0, 0, 1],
+      [4, 0, 0, Infinity],
+    ] as const) {
+      expect(readLoftSolid({ solid: sphere, root: 0 }, qx, qy, qz, lim)).toEqual(
+        readLoftSolid({ solid: sphereNoSlabs, root: 0 }, qx, qy, qz, lim),
+      );
+    }
+  });
+
+  it("reuses direct per-center winding evidence only on identical part and coordinates, never bound-only shortcuts", () => {
+    const solid: ILoftSolid = ball([4, 0, 0], 10, 2);
+    let dipoleReads: number = 0;
+    const rawDipoles: Float64Array = solid.dipoles;
+    const tracked: ILoftSolid = { ...solid };
+    Object.defineProperty(tracked, "dipoles", {
+      get(): Float64Array {
+        ++dipoleReads;
+        return rawDipoles;
+      },
+      enumerable: true,
+      configurable: true,
+    });
+    const node: ILoftComposition.IPart = {
+      type: "part",
+      name: "tracked",
+      solid: tracked,
+      frame: null,
+      root: 0,
+    };
+    // 1. Bound-only reject strictly outside root AABB must never record winding evidence.
+    const farEvidence: Map<ILoftComposition.IPart, ILoftWindingEvidence> = new Map();
+    expect(readLoftComposition(node, 40, 0, 0, 1, farEvidence)).toBeNull();
+    expect(farEvidence.size).toBe(0);
+    expect(dipoleReads).toBe(0);
+
+    // 2. Identical (center, part) evaluates winding once across read + prune.
+    const evidence: Map<ILoftComposition.IPart, ILoftWindingEvidence> = new Map();
+    const reading = readLoftComposition(node, 11, 2, 0, 5, evidence);
+    expect(reading).not.toBeNull();
+    expect(dipoleReads).toBe(1);
+    expect(evidence.has(node)).toBe(true);
+    const pruned = pruneLoftComposition(node, 11, 2, 0, 2, 5, evidence);
+    expect(pruned).not.toBeNull();
+    expect(dipoleReads).toBe(1);
+    const baseline = pruneLoftComposition(node, 11, 2, 0, 2, 5);
+    expect(dipoleReads).toBe(2);
+    assert(pruned?.type === "part" && baseline?.type === "part");
+    expect(pruned.root).toBe(baseline.root);
+    expect(pruned.leaves).toEqual(baseline.leaves);
+    expect(pruned.reach).toBe(baseline.reach);
+    expect(pruned.middle).toEqual(baseline.middle);
+
+    // 3. Differing coordinates or differing part identity must not reuse cached winding.
+    pruneLoftComposition(node, 11.25, 2, 0, 2, 5, evidence);
+    expect(dipoleReads).toBe(3);
+    const copyPart: ILoftComposition.IPart = { ...node };
+    pruneLoftComposition(copyPart, 11, 2, 0, 2, 5, evidence);
+    expect(dipoleReads).toBe(4);
   });
 });
