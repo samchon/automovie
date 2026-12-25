@@ -129,11 +129,14 @@ export function fitCurve(props: {
     const isMet: boolean = worst <= 1;
     const nextStreak: number =
       depth > 0 && worst >= STALL * parentMiss ? stallStreak + 1 : 0;
-    const stalled: boolean =
-      depth >= STALL_DEPTH && nextStreak >= STALL_STREAK;
     const middle: number = start + (end - start) / 2;
     const canHalve: boolean = middle > start && middle < end;
-    if (isMet || !canHalve || length <= shortest || depth === HALVINGS || unmet === UNMET || stalled) {
+    // Only stop at `shortest` once halving no longer reduces the miss, so smooth
+    // short knot spans (< tolerance.time) can refine instead of raising false `undecided`.
+    const stalled: boolean =
+      (depth >= STALL_DEPTH && nextStreak >= STALL_STREAK) ||
+      (length <= shortest && depth > 0 && worst >= STALL * parentMiss);
+    if (isMet || !canHalve || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         props.tell(
           stagingFinding({

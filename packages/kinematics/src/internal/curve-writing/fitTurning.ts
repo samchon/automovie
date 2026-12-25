@@ -121,17 +121,22 @@ export function fitTurning(
     // Compare length-independent raw turning miss so halving `length` never inflates the stall test.
     const nextStreak: number =
       depth > 0 && worstRaw >= STALL * parentRawMiss ? stallStreak + 1 : 0;
+    const middle: number = start + length / 2;
+    const canHalve: boolean = middle > start && middle < end;
+    // Only stop at `shortest` once halving no longer reduces the miss, so smooth
+    // short knot spans (< tolerance.time) can refine instead of raising false `undecided`.
     const stalled: boolean =
-      depth >= STALL_DEPTH && nextStreak >= STALL_STREAK;
-    if (isMet || length <= shortest || depth === HALVINGS || unmet === UNMET || stalled) {
+      (depth >= STALL_DEPTH && nextStreak >= STALL_STREAK) ||
+      (length <= shortest && depth > 0 && worstRaw >= STALL * parentRawMiss);
+    if (isMet || !canHalve || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         tell(
           stagingFinding({
             kind: "undecided",
             segments: [],
-            value: (start + end) / 2,
+            value: middle,
             expected: "A turning of the bodies without a jump",
-            reason: `The angular momentum of the bodies could not be followed near ${(start + end) / 2} s. The nearest curve counts.`,
+            reason: `The angular momentum of the bodies could not be followed near ${middle} s. The nearest curve counts.`,
             fix: "Give the movement of the joints there more time.",
           }),
         );
@@ -139,7 +144,6 @@ export function fitTurning(
       coefficients.push(...piece);
       return { success: true, value: null };
     }
-    const middle: number = start + length / 2;
     const midLeft: IAutoMovieStagingResult<IMassState> = read(middle, "left");
     if (!midLeft.success) return midLeft;
     const first: IAutoMovieStagingResult<null> = lay(

@@ -202,4 +202,83 @@ describe("A curve of a movement that is known at every second", (): void => {
     assert.equal(splitReads, 4 * leaves + 1, `expected exact 4L+1=${4 * leaves + 1} reads, got ${splitReads}`);
     assert.equal(highFreq.value.coefficients.length, 4 * leaves);
   });
+
+  test("fitTurning and fitCurve refine smooth spans shorter than shortest without false undecided, while stopping stalled jumps", (): void => {
+    // A smooth quartic turning transient over a 0.00018 s span (< shortest = 0.001 s)
+    // exceeds the cubic error bound at depth 0, then drops 8x per halving and converges
+    // cleanly without raising a false `undecided` finding.
+    const span: number = 0.00018;
+    const smoothTurning = fitTurning(
+      [0, span],
+      (second) => {
+        const s: number = second / span;
+        const s2: number = s * s;
+        return {
+          success: true,
+          value: {
+            mass: 10,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: { x: 0.02 * s2 * s2, y: 0, z: 0 },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      ({ reason }) => assert.fail(`unexpected turning finding on smooth short span: ${reason}`),
+      0.001,
+    );
+    assert.ok(smoothTurning.success);
+    assert.ok(smoothTurning.value.times.length > 2, "expected refinement below shortest on smooth span");
+
+    // Same for fitCurve on a smooth quartic span shorter than shortest.
+    const smoothCurve = fitCurve({
+      kind: "scalar",
+      seconds: [0, span],
+      tolerance: 1e-4,
+      shortest: 0.001,
+      name: "Smooth short span",
+      tell: ({ reason }) => assert.fail(`unexpected curve finding on smooth short span: ${reason}`),
+      read: (second) => {
+        const s: number = second / span;
+        const s2: number = s * s;
+        return {
+          success: true,
+          value: {
+            values: Float64Array.of(0.05 * s2 * s2),
+            rates: Float64Array.of((0.2 * s2 * s) / span),
+          },
+        };
+      },
+    });
+    assert.ok(smoothCurve.success);
+    assert.ok(smoothCurve.value.times.length > 2);
+
+    // A genuine jump discontinuity on a short span (< shortest) stalls immediately at depth 1.
+    let jumpReads: number = 0;
+    const jumpFindings: number[] = [];
+    const jumpedShort = fitTurning(
+      [0, span],
+      (second) => {
+        ++jumpReads;
+        const step: number = second < span / 2 ? 0 : 2;
+        return {
+          success: true,
+          value: {
+            mass: 10,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: { x: step, y: 0, z: 0 },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      (finding) => jumpFindings.push(Number(finding.value)),
+      0.001,
+    );
+    assert.ok(jumpedShort.success);
+    assert.equal(jumpFindings.length, 1);
+    assert.ok(jumpReads < 40, `expected bounded reads on short-span jump, got ${jumpReads}`);
+  });
 });
