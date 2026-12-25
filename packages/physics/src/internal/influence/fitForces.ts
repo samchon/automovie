@@ -179,7 +179,10 @@ export function fitForces(
           measureAt(written, q3Time - start, q3Val),
         );
 
-        const stalled: boolean = depth >= 1 && error >= 0.9 * parentError;
+        const stalled: boolean =
+          depth >= 5 &&
+          error >= 0.9 * parentError &&
+          error <= 1.15 * parentError;
         const nextStall: number = stalled ? stallCount + 1 : 0;
         const canSplit: boolean =
           error > 1 &&
@@ -206,7 +209,6 @@ export function fitForces(
               parentError: error,
               stallCount: nextStall,
               fromVal: from,
-              toVal: midVal,
               midVal: q1Val,
             },
           );

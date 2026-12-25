@@ -27,6 +27,7 @@ export function comeToRest(
   const frames: ILooseTold[] = [];
   const known: ILooseKnown = { span: null, watch: null };
   let state: ILooseState = from;
+  let lastProjected: ILooseState = from;
   let holds: ILooseSpan = span;
   /** Where everything was at the second from which nothing has gone farther than the way. */
   let mark: ILooseState = from;
@@ -51,10 +52,14 @@ export function comeToRest(
       budget,
       known,
     );
-    if (!read) break;
+    if (!read) {
+      state = lastProjected;
+      break;
+    }
     const { start: begin, end, fault } = read;
     frames.push({ start: begin, end, fault });
     ({ span: holds, state } = read);
+    lastProjected = state;
     const stepDelta: number = measureApart(one, state, beforeStep);
     const markDelta: number = measureApart(one, state, mark);
     if (markDelta > way) {

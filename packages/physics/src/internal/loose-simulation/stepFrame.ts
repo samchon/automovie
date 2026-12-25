@@ -63,6 +63,9 @@ function chooseStepCount(
   const hasContactsOrConstraints: boolean =
     span.pairs.length > 0 ||
     span.meets.length > 0 ||
+    span.system.holds.some((node) => node >= 0) ||
+    span.pushes.length > 0 ||
+    span.outside.some((outside) => outside !== null) ||
     hasClosing ||
     one.joints.some(({ off }) => off === null) ||
     cords.length > 0;

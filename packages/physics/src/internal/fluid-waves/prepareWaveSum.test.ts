@@ -113,7 +113,7 @@ test("throws on an unrepresentable phase, particle, normal or inverse", () => {
   const singular = wave({ phase: Math.PI / 4, shiftX: 1, xx: 4 });
   assert.throws(() => prepareWaveSum(0, 0, 0, 1, [singular]).at(0, 0, 0), {
     message:
-      "The fluid surface inverse could not resolve the rest coordinates and wave phase to film resolution.",
+      "The fluid surface inverse could not resolve the rest coordinates and the wave phase.",
   });
 });
 
