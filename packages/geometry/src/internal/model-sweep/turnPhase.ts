@@ -46,11 +46,9 @@ export function turnPhase(
 
   function bound(u: F, side: -1 | 1): F {
     // atan(t) = pi/4 - atan((1-t)/(1+t)) keeps the series argument
-    // at most 1/2. For x(t)=t, CppAD 8141417b atan_op.hpp:38-57 gives
-    // the alternating odd powers by (1+t^2) atan'(t) = 1. Bound the
+    // at most 1/2. (1+t^2) atan'(t) = 1 gives its alternating odd powers. Bound the
     // remainder between successive sums. Round every signed term
     // outward and stop when the entire tail fits in one grid unit.
-    // See test_more/general/atan.cpp:27-49 for the inverse identity.
     const reduced: boolean = 2n * u.numerator > u.denominator;
     const x: F = reduced ? divide(sub(one, u), add(one, u)) : u;
     const direction: number = reduced ? -side : side;
