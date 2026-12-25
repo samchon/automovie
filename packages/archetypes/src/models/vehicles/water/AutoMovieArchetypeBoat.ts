@@ -479,9 +479,6 @@ export namespace AutoMovieArchetypeBoat {
     /** The bottom board's thickness, metres. */
     bottom: number;
 
-    /** The share of the length over which the sides run parallel amidships. */
-    middle: number;
-
     /** The floorboards' shares of the beam and length and their thickness. */
     floor: Readonly<ISizesFloor>;
 
