@@ -87,26 +87,41 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
       : timed;
   };
 
-  /** Set the times of another state without the touches that these times lead elsewhere. */
+  /**
+   * Set the times of another state without the touches that these times lead elsewhere.
+   *
+   * When `initial` is supplied from a retiming step that already solved the same
+   * durations, limits, wanted bounds and touches, test its schedule directly and
+   * re-solve only if a touch is actually dropped or truncated.
+   */
   const renew = (
     before: AutoMovieKinematicsStepPlaying.ITimed,
     next: AutoMovieKinematicsStepPlaying.IPassState,
+    initial?: AutoMovieKinematicsStepPlaying.ITimed,
   ): IAutoMovieStagingResult<Omit<AutoMovieKinematicsStepPlaying.IRetimed, "type">> => {
     let state: AutoMovieKinematicsStepPlaying.IPassState = next;
+    let current: AutoMovieKinematicsStepPlaying.ITimed | undefined = initial;
     // Each turn leaves out a touch or the end of one, so there are no more of them than of these.
     for (;;) {
-      const timed: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(state);
-      if (!timed.success) return timed;
+      let resolved: AutoMovieKinematicsStepPlaying.ITimed;
+      if (current !== undefined) {
+        resolved = current;
+        current = undefined;
+      } else {
+        const solved: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(state);
+        if (!solved.success) return solved;
+        resolved = solved.value;
+      }
       const known: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = state.touches ?? [];
       const touches: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = AutoMovieKinematicsTouchFinding.keep({
         touches: known,
         before: before.schedule.seconds,
-        after: timed.value.schedule.seconds,
+        after: resolved.schedule.seconds,
         count: staging.moments.length,
         tolerance: staging.staging.tolerance.time,
       });
       if (touches === known)
-        return { success: true, value: { timed: timed.value, state } };
+        return { success: true, value: { timed: resolved, state } };
       const left: ReadonlySet<AutoMovieKinematicsTouchFinding.IFoundTouch["a"]> = new Set(
         touches.map(({ a }) => a),
       );
@@ -139,10 +154,15 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
       if ((next.touches ?? []).length === 0) ({ timed, state } = one);
       else {
         // Other seconds are another movement, whose touches count anew. Such rounds are counted themselves.
-        const renewed: ReturnType<typeof renew> = renew(timed, {
-          ...next,
-          counts: new Map([...next.counts].filter(([kind]) => kind !== TOUCHES)),
-        });
+        // `one.timed` was already solved for `next`'s durations/limits/wanted/touches (`setTimes` does not read `counts`).
+        const renewed: ReturnType<typeof renew> = renew(
+          timed,
+          {
+            ...next,
+            counts: new Map([...next.counts].filter(([kind]) => kind !== TOUCHES)),
+          },
+          one.timed,
+        );
         if (!renewed.success) return renewed;
         ({ timed, state } = renewed.value);
       }

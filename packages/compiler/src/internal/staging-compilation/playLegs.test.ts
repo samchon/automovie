@@ -1,16 +1,26 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
+  IAutoMovieResolvedDecision,
   IAutoMovieResolvedPieces,
   IAutoMovieStaging,
   IAutoMovieStagingPredicate,
+  IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMovementJoining } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsMovementJoining,
+  AutoMovieKinematicsMovementWriting,
+  AutoMovieKinematicsStagingOpening,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { createDatabase } from "../records/createDatabase";
 import { playInLegs } from "../test/playInLegs";
+import { read } from "../test/read";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
@@ -20,6 +30,11 @@ import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { plannedHorizon } from "./plannedHorizon";
+import { playLeg } from "./playLeg";
+import { playLegs } from "./playLegs";
+import { preparePlannedHorizon } from "./preparePlannedHorizon";
+import { registerPasses } from "./registerPasses";
 
 type Played = ReturnType<typeof playInLegs>;
 
@@ -142,5 +157,135 @@ describe("A staging that is played from one decision to the next", (): void => {
     const [whole, cut] = [playInLegs(stage(statements(null))), playInLegs(stage(statements("half way")))];
     assert.deepEqual(upTo(cut, "box", event), upTo(whole, "box", event));
     assert.deepEqual(cut.legs[1]!.bodies, ["box"]);
+  });
+
+  test("preparePlannedHorizon scans static choices/cycles/durations once per leg while playLegs still re-evaluates dynamic events per step (Rank #5)", (): void => {
+    const choice: IAutoMovieStagingStatement = {
+      type: "choice",
+      id: "chooses",
+      at: atMoment("half"),
+      groups: [
+        { id: "far", when: beyond(1), statements: [goes("reaches", "box", atMoment("half", 1), 2)] },
+        { id: "near", statements: [goes("stays", "other", atMoment("half", 1), 0)] },
+      ],
+    };
+    const db = createDatabase();
+    try {
+      const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+      read(db, (context) => {
+        const passes = register(context);
+        const opened = AutoMovieKinematicsStagingOpening.read({
+          passes,
+          staging: stage([choice]),
+          rig: () => { throw new Error("inline rigs only"); },
+        });
+        assert.ok(opened.success);
+        const baseStaging = opened.value.staging;
+
+        // Wrap static collections with counting getters to prove `preparePlannedHorizon` reads them ONCE
+        // across repeated per-step `read()` calls while matching `plannedHorizon` identically.
+        let choiceReads: number = 0;
+        let cycleReads: number = 0;
+        let durationReads: number = 0;
+        const instrumented = Object.create(baseStaging) as typeof baseStaging;
+        Object.defineProperties(instrumented, {
+          choices: { enumerable: true, get() { ++choiceReads; return baseStaging.choices; } },
+          cycles: { enumerable: true, get() { ++cycleReads; return baseStaging.cycles; } },
+          durations: { enumerable: true, get() { ++durationReads; return baseStaging.durations; } },
+        });
+        const leg: AutoMovieKinematicsStepPlaying.ILeg = {
+          second: -Infinity,
+          by: null,
+          decided: [],
+          passed: new Map(),
+          curved: new Map(),
+          locks: [],
+        };
+        const plan = preparePlannedHorizon({ staging: instrumented, leg, horizon: 10 });
+        assert.equal(choiceReads, 1);
+        assert.equal(cycleReads, 1);
+        assert.equal(durationReads, 1);
+
+        const seconds = Float64Array.from(baseStaging.moments, (_, i) => (i === 1 ? 4 : i));
+        const timed = {
+          staging: baseStaging,
+          schedule: { seconds, phases: [] },
+        } as unknown as Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule">;
+
+        for (let step: number = 0; step < 10; ++step) {
+          const got = plan.read({ timed, cut: null });
+          const expected = plannedHorizon({ staging: baseStaging, timed, cut: null, leg, horizon: 10 });
+          assert.deepEqual(got, expected);
+          assert.equal(got.hasDynamic, false);
+        }
+        // Zero additional scans of static collections during all 10 per-step reads!
+        assert.equal(choiceReads, 1);
+        assert.equal(cycleReads, 1);
+        assert.equal(durationReads, 1);
+
+        // End-to-end playLegs guard: static choice leg skips draft on repeated `ends` calls,
+        // while dynamic event leg still drafts & re-evaluates on every `ends` call.
+        for (const [label, stmts, expectDrafts] of [
+          ["static-choice", [choice], false],
+          ["dynamic-event", [...half, goes("reaches", "box", atMoment("half way", 1), 3)], true],
+        ] as const) {
+          const currentStage = stage(stmts);
+          const declared = AutoMovieKinematicsStagingOpening.read({
+            passes,
+            staging: currentStage,
+            rig: () => { throw new Error("inline rigs only"); },
+          });
+          assert.ok(declared.success);
+          const rigs = Object.fromEntries(declared.value.staging.bodies.map(({ id, rig }) => [id, rig]));
+          const readLeg = (
+            decided: readonly IAutoMovieResolvedDecision[],
+          ): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ILegRead> => {
+            if (decided.length === 0) return { success: true, value: declared.value };
+            const again = passes.readStaging(`${label}/${decided.length}`, { staging: currentStage, rigs, decided });
+            assert.ok(again.success);
+            const foundReads = passes.findReads(`${label}/${decided.length}`, { staging: again.value });
+            assert.ok(foundReads.success);
+            return { success: true, value: { staging: again.value, reads: foundReads.value } };
+          };
+          let inEnds: boolean = false;
+          let endsDrafts: number = 0;
+          let extraEndsCalls: number = 0;
+          const legResult = playLegs({
+            passes,
+            read: readLeg,
+            play: (asked) =>
+              playLeg({
+                ...asked,
+                ends: (state) => {
+                  inEnds = true;
+                  try {
+                    const first = asked.ends(state);
+                    const second = asked.ends(state);
+                    const third = asked.ends(state);
+                    ++extraEndsCalls;
+                    assert.equal(second, first, `${label} repeated ends mismatch`);
+                    assert.equal(third, first, `${label} repeated ends mismatch`);
+                    return first;
+                  } finally {
+                    inEnds = false;
+                  }
+                },
+              }),
+            write: (t, m, l, end) =>
+              AutoMovieKinematicsMovementWriting.write(t, m, { name: currentStage.id, loose: l, ...(end === undefined ? {} : { end }) }),
+            draft: (t, m, l, end) => {
+              if (inEnds) ++endsDrafts;
+              return AutoMovieKinematicsMovementWriting.write(t, m, { name: null, loose: l, ...(end === undefined ? {} : { end }) });
+            },
+          });
+          assert.ok(legResult.success);
+          assert.ok(extraEndsCalls > 0);
+          if (!expectDrafts) assert.equal(endsDrafts, 0);
+          else assert.ok(endsDrafts >= 3);
+        }
+      });
+    } finally {
+      db.close();
+    }
   });
 });

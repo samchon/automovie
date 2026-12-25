@@ -35,7 +35,7 @@ import { openedOf } from "./openedOf";
 import { passMoments } from "./passMoments";
 import { passTies } from "./passTies";
 import { placeTold } from "./placeTold";
-import { plannedHorizon } from "./plannedHorizon";
+import { preparePlannedHorizon } from "./preparePlannedHorizon";
 import { readBegunTies } from "./readBegunTies";
 
 /**
@@ -167,6 +167,10 @@ export function playLegs(props: {
       ties,
       openedOf(staging, last?.declared.state ?? null),
     );
+    const horizonPlan = preparePlannedHorizon({ staging, leg, keys, horizon });
+    let lastAt: AutoMovieKinematicsStepPlaying.ITimed | undefined;
+    let lastDeclared: AutoMovieKinematicsStepPlaying.ITimed | undefined;
+    let lastPlanned: { readonly second: number; readonly hasDynamic: boolean } | undefined;
     const answer: IAutoMovieStagingResult<ILegPlayed> = props.play({
       staging: engaged,
       ...(engaged === staging ? {} : { rigs: staging.bodies.map(({ rig }) => rig) }),
@@ -176,14 +180,16 @@ export function playLegs(props: {
       state,
       open,
       ends: ({ timed: at, movement, loose, done }) => {
-        const timed: AutoMovieKinematicsStepPlaying.ITimed = declare(at);
-        const planned = plannedHorizon({
-          staging,
-          timed,
-          cut: timed.cut,
-          leg,
-          horizon,
-        });
+        if (at !== lastAt) {
+          lastAt = at;
+          lastDeclared = declare(at);
+          lastPlanned = horizonPlan.read({
+            timed: lastDeclared,
+            cut: lastDeclared.cut,
+          });
+        }
+        const timed: AutoMovieKinematicsStepPlaying.ITimed = lastDeclared!;
+        const planned = lastPlanned!;
         if (!planned.hasDynamic) return planned.second;
         const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = [...(opened?.opened.loose ?? []), ...loose].flatMap(
           (one) => one.runs,
