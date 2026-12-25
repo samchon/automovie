@@ -12,8 +12,8 @@ const REACH: number = 20;
 const LOOK = { color: "#3a332c", roughness: 0.8 } as const;
 
 /**
- * A lead or a rope that is only drawn between the places that its stops are given: each stretch hangs in the curve of its
- * length, or is straight where the places are as far apart as that. Nothing of it is simulated.
+ * A lead, a rope or a belt that is only drawn between the places that its stops are given: each stretch hangs in the curve of
+ * its length, or is straight where the places are as far apart as that. Nothing of it is simulated.
  *
  * Each stop is a site with the axes of the world, which the acts of a case lead. It has no weight and touches nothing.
  */
@@ -31,7 +31,7 @@ export function hungLine({ id, matter, begins, stretches }: hungLine.ILine): IPl
       travel: REACH, reverse: REACH, carries: index === axes.length - 1 ? [knot(stop)] : [], rides: index === 0 ? null : `${stop} ${axes[index - 1]![0]}`,
     }))),
     sites: stops.map((stop) => ({ id: stop, at: { part: knot(stop) }, surface: { type: "point" as const } })),
-    lines: stretches.map(({ to, length }, index) => ({ id: `${to} stretch`, ...LOOK, from: { part: knot(stops[index]!) }, to: { part: knot(to) }, radius, length })),
+    lines: stretches.map(({ to, length }, index) => ({ id: `${to} stretch`, ...LOOK, from: { part: knot(stops[index]!) }, to: { part: knot(to) }, radius, ...(length === undefined ? {} : { length }) })),
     physics: null,
   };
   return placeModel({ declaration, at: ORIGIN, fixed: true });
@@ -55,7 +55,7 @@ export namespace hungLine {
   export interface IStretch {
     readonly to: string;
 
-    /** Metres of the line between both. */
-    readonly length: number;
+    /** Metres of the line between both. It is drawn tight when absent. */
+    readonly length?: number;
   }
 }
