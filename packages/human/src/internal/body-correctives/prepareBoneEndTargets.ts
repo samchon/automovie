@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath as M,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -22,12 +23,13 @@ import type { IBoneEnd } from "./IBoneEnd";
  * Two bones that meet in a hinge cover each other's ends while the limb is straight, so the
  * skin over the outside of the hinge is as narrow as what lies in front of it, such as a
  * kneecap. A bend slides the lower bone off, and the skin is then stretched over the end of the
- * upper one: a drum along the axis of the hinge, of the stated breadth and rounded at both
- * rims. One morph target for each hinge pushes the skin out onto that drum. It leaves skin
+ * upper one: a drum along the axis of the hinge, of the stated breadth and blunt to both
+ * sides. One morph target for each hinge pushes the skin out onto that drum. It leaves skin
  * that already lies on the drum or outside it where it is.
  *
- * The drum reaches as far to the open side as the skin at the joint does, and stands in the
- * middle of its breadth.
+ * At each place along the limb the drum reaches as far to the open side as the skin there does,
+ * so the bend keeps its outline from the side and only grows broader. It stands in the middle
+ * of the breadth at the joint.
  *
  * @param skin The rest skin, metres, and the greatest error of a point that is allowed.
  * @param rest The resolved bones of the rest pose.
@@ -93,16 +95,34 @@ export function prepareBoneEndTargets(
     const [low, high]: number[] = [Math.min(...xs), Math.max(...xs)];
     const middle: number = (low! + high!) / 2;
     const half: number = end.breadth / 2;
-    const depth: number = Math.max(...level.map(({ z }) => z));
-    if (!(half > 0 && depth > 0)) return [];
 
-    const rim: number = Math.min(end.rim * half, depth);
+    // How far the skin reaches to the open side at places along the limb, one level apart.
+    const step: number = LEVEL * length;
+    const rows: number[] = new Array<number>(2 * ROWS + 1).fill(0);
+    for (const { along, z } of near) {
+      const row: number = Math.round(along / step) + ROWS;
+      rows[row] = Math.max(rows[row]!, z);
+    }
+    const depths: readonly number[] = rows.map((own, i) =>
+      own / 2 + ((rows[i - 1] ?? own) + (rows[i + 1] ?? own)) / 4);
+    const depthAt = (along: number): number => {
+      const place: number = along / step + ROWS;
+      const row: number = Math.min(2 * ROWS - 1, Math.floor(place));
+      return depths[row]! + (place - row) * (depths[row + 1]! - depths[row]!);
+    };
+
     const moved: number[] = [];
     for (const { v, along, x: own, z } of near) {
       const x: number = own - middle;
       const from: number = Math.hypot(x, z);
-      if (z <= 0 || from === 0) continue;
-      const gap: number = drumAt(x / from, z / from, half, depth, rim) - from;
+      const depth: number = depthAt(along);
+      if (z <= 0 || depth <= 0) continue;
+      // The place on the drum in the direction of this one.
+      const share: number = M.pow(
+        M.pow(Math.abs(x) / half, end.square) + M.pow(z / depth, end.square),
+        1 / end.square,
+      );
+      const gap: number = from / share - from;
       if (gap <= 0) continue;
       // It sets in without a crease where the skin meets the drum.
       const push: number =
@@ -141,31 +161,20 @@ export function prepareBoneEndTargets(
   });
 }
 
-/**
- * How far the drum's surface lies from the hinge along a unit direction: a rectangle of half
- * the breadth to both sides and the depth ahead, whose two corners are rounded by the rim.
- */
-function drumAt(x: number, z: number, half: number, depth: number, rim: number): number {
-  const side: number = Math.abs(x);
-  const flat: number = Math.min(side > 0 ? half / side : Infinity, z > 0 ? depth / z : Infinity);
-  const [cx, cz]: readonly [number, number] = [half - rim, depth - rim];
-  if (flat * side <= cx || flat * z <= cz) return flat;
-  // Where the ray leaves the circle round the corner.
-  const along: number = side * cx + z * cz;
-  return along + Math.sqrt(Math.max(0, along * along - (cx * cx + cz * cz - rim * rim)));
-}
-
 /** Share of the bone above within which its limb's skin is read around the joint. */
 const NEAR: number = 0.25;
 
 /** The same share along the limb that counts as the level of the joint. */
 const LEVEL: number = 0.03;
 
+/** Levels to each side of the joint, enough for `NEAR`. */
+const ROWS: number = Math.ceil(NEAR / LEVEL) + 1;
+
 /** Share of half the breadth over which the push sets in. Own. */
 const SOFT: number = 0.05;
 
 /** Sine of the direction from the hinge's plane from which the push is whole. Own. */
-const SIDE: number = 0.35;
+const SIDE: number = 0.6;
 
 /** A vertex around a hinge: along the limb, across it and towards the open side. */
 interface ISample {

@@ -16,8 +16,8 @@ import type { IBoneEnd } from "./IBoneEnd";
  *
  * An elbow has no such end: the point of the ulna rides there at every bend.
  *
- * `rim`: Derived, the 20 to 25 mm that one condyle is broad, over half of a knee of 90 mm.
- * `reach` and `bared`: ESTIMATE.
+ * `square`, `reach` and `bared`: ESTIMATE. An exponent of 4 keeps nine tenths of the breadth as
+ * far behind the tip as a fifth of the depth.
  *
  * @param measures The person's measures, millimetres.
  */
@@ -28,8 +28,8 @@ export function humanBoneEnds(
   return (["left", "right"] as const).map((side): IBoneEnd => ({
     bone: `${side}LowerLeg`,
     breadth: kneeBreadth / 1000,
-    rim: 0.5,
-    reach: [0.6, 1.5],
+    square: 4,
+    reach: [0.3, 2.1],
     bared: [20, 90],
   }));
 }

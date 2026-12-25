@@ -21,7 +21,7 @@ const JOINTS = {
   rests: {},
 };
 
-const END: IBoneEnd = { bone: "hock", breadth: 0.1, rim: 0.5, reach: [0.6, 1.5], bared: [20, 90] };
+const END: IBoneEnd = { bone: "hock", breadth: 0.1, square: 4, reach: [0.6, 1.5], bared: [20, 90] };
 
 /** An upright round tube, around the leg or beside it. */
 function tube(offset: number = 0): { positions: number[]; normals: number[]; indices: number[]; accuracy: number } {
@@ -60,8 +60,8 @@ test("the open side of a bent hinge fills the corners of its drum and keeps brea
     assert.ok(x! + shift[0]! > -0.0501 && Math.abs(z! + shift[2]!) < 0.0501);
     most = Math.max(most, Math.hypot(...shift));
   }
-  // The rounded corner of the drum lies 0.0104 m outside the circle at 45 degrees.
-  assert.ok(most > 0.007 && most < 0.0104);
+  // At 45 degrees the drum lies 0.0095 m outside the circle.
+  assert.ok(most > 0.007 && most < 0.0095);
 });
 
 test("a hinge that no skin surrounds, and one that the rig lacks, have no target", (): void => {
