@@ -48,9 +48,38 @@ export interface IAutoMovieResolvedRig {
    * state its own.
    */
   readonly mass: number | null;
+
+  /**
+   * The rig with the links that were left out because they only follow, for whoever reads
+   * where all links are. Absent, none was left out.
+   */
+  readonly whole?: IAutoMovieResolvedRig.IWhole;
 }
 
 export namespace IAutoMovieResolvedRig {
+  /**
+   * A rig with all of its links. Those that were left out stand behind all others in every
+   * list, so each number of the rig without them means the same here.
+   *
+   * What was left out has no solid and no mass, and its coordinates follow by the couplings
+   * that were left out with it, each behind those that it reads.
+   */
+  export interface IWhole
+    extends Pick<
+      IAutoMovieResolvedRig,
+      "rig" | "links" | "coordinates" | "couplings"
+    > {
+    /** Digest of the rig as it was admitted, whatever was left out. Two motions of one body share it. */
+    readonly digest: string;
+
+    /** Number of the first link, coordinate and coupling that was left out. */
+    readonly first: {
+      readonly link: number;
+      readonly coordinate: number;
+      readonly coupling: number;
+    };
+  }
+
   /** A turn or length that several coordinates divide. */
   export interface IShare {
     /** Numbers of the coordinates. */
