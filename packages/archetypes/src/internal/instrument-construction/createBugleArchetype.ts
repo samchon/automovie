@@ -113,6 +113,16 @@ export function createBugleArchetype(
           minimum: params.tube,
           reason: "The folded run lies beside the mouthpiece's.",
         },
+        {
+          terms: { length: 1, bell: -(1 - build.fold) / 2 },
+          minimum: params.flare + outer + cup,
+          reason: "The mouthpiece's run reaches the front bend.",
+        },
+        {
+          terms: { length: 1, bell: -0.5 },
+          minimum: params.flare + params.tube,
+          reason: "The folded run reaches from bend to bend.",
+        },
       ],
     },
     parts: [
