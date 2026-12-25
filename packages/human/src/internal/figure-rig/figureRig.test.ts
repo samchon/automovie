@@ -305,10 +305,24 @@ describe("The rig of a person", (): void => {
       ["nose", { x: 0, y: 0, z: 1 }], ["sternum", { x: 0, y: 0, z: 1 }], ["lowerBack", { x: 0, y: 0, z: -1 }],
       ["crown", { x: 0, y: 1, z: 0 }], ["seat", { x: 0, y: -1, z: 0 }], ["leftEar", { x: 1, y: 0, z: 0 }],
       ["rightHip", { x: -1, y: 0, z: 0 }], ["leftKnee", { x: 0, y: 0, z: 1 }], ["leftIndexPad", { x: 0, y: -1, z: 0 }],
+      ["leftUpperArmFront", { x: 0, y: 0, z: 1 }], ["leftUpperArmInner", { x: 0, y: -1, z: 0 }],
     ];
     for (const [id, way] of looks) assert.ok(V.dot(placed(id).out, way) > 0.5, id);
     assert.ok(placed("crown").at.y > placed("nose").at.y && placed("nose").at.y > placed("chin").at.y);
     assert.deepEqual(["leftCheek", "rightKnee", "liver", "seat"].map((id) => images.get(id)), ["rightCheek", "leftKnee", "spleen", undefined]);
+    for (const [leftId, rightId] of [
+      ["leftEyelid", "rightEyelid"],
+      ["leftLashLine", "rightLashLine"],
+    ] as const) {
+      assert.equal(images.get(leftId), rightId);
+      const mine = placed(leftId);
+      const image = placed(rightId);
+      assert.ok(V.distance(mine.at, { ...image.at, x: -image.at.x }) < 0.001, leftId);
+      assert.ok(V.distance(mine.out, { ...image.out, x: -image.out.x }) < 0.001, leftId);
+      assert.ok(mine.out.z > 0.5, leftId);
+    }
+    assert.ok(placed("leftEyelid").at.y > placed("leftLashLine").at.y);
+    assert.ok(placed("leftLashLine").at.z > rest.get("leftEye")!.position.z);
   });
 
   test("a body whose shared surfaces fail names each place that it lacks", (): void => {

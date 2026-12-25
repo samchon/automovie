@@ -183,6 +183,24 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
       },
       direction: AutoMovieGeometryVector3.create(0, 1, 0),
     });
+    set("upperArmFront", {
+      station: {
+        type: "station",
+        bone: s("UpperArm"),
+        toward: s("LowerArm"),
+        share: 0.5,
+      },
+      direction: AutoMovieGeometryVector3.create(0, 0, 1),
+    });
+    set("upperArmInner", {
+      station: {
+        type: "station",
+        bone: s("UpperArm"),
+        toward: s("LowerArm"),
+        share: 0.5,
+      },
+      direction: AutoMovieGeometryVector3.create(0, -1, 0),
+    });
     set("elbow", {
       station: {
         type: "station",

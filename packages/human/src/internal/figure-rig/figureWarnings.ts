@@ -134,7 +134,7 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
 const ROUNDED: readonly (keyof typeof AutoMovieHumanRigIds.SITES)[] = [
   "crown", "forehead", "face", "noseBridge", "nose", "chin", "headBack", "throat", "nape",
   ...(["left", "right"] as const).flatMap((side) => ([
-    "Jaw", "Cheek", "Temple", "Ear", "Neck", "Ribs", "Hip", "ShoulderTop", "UpperArmOuter", "Elbow", "Forearm", "Wrist",
+    "Jaw", "Cheek", "Temple", "Ear", "Neck", "Ribs", "Hip", "ShoulderTop", "UpperArmOuter", "UpperArmFront", "UpperArmInner", "Elbow", "Forearm", "Wrist",
     "ThumbPad", "IndexPad", "MiddlePad", "RingPad", "LittlePad", "ThighFront", "ThighOuter", "ThighInner", "Knee", "Shin", "Calf",
   ] as const).map((part) => `${side}${part}` as const)),
 ];
