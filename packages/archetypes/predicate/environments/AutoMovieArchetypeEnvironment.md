@@ -128,9 +128,9 @@ The tree takes its kind's dimensions and is declared through the tree family.
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-In `src/internal/vegetation-geometry/treeBiomass.ts:24-60`, a species allometry computes the dry mass of tree and trunk from the trunk's diameter, a mass formula. Repair: give the compiler the species law, or take both dry masses from the author.
+No expression in the source it reaches computes mass, support, clearance, fit or placement in declaration code. The tree's published Jenkins (2003) dry-mass and trunk-mass relations in `src/internal/vegetation-geometry/TREE_BIOMASS.ts` are declarative `IAutoMovieModelLaw` constants on `draw.choices.kind.options` evaluated by the compiler's S0a `drawModel`/`modelLaw` (`treeBiomass.ts` was removed).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 

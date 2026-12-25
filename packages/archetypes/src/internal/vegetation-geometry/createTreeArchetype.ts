@@ -11,9 +11,9 @@ import { countLimit } from "../authored-measures/countLimit";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TREE_BANDS } from "./TREE_BANDS";
+import { TREE_BIOMASS } from "./TREE_BIOMASS";
 import { TREE_UNITS } from "./TREE_UNITS";
 import { declareTree } from "./declareTree";
-import { treeBiomass } from "./treeBiomass";
 
 /** Declare dry biomass by species and bind each limb measurement to its authored value. */
 export function createTreeArchetype(
@@ -25,6 +25,9 @@ export function createTreeArchetype(
   const option = (
     name: AutoMovieArchetypeTree.Kind,
   ): IAutoMovieModelOption<Dimension> => ({
+    // A published kind declares its Jenkins (2003) dry-mass laws on its option;
+    // another species states both dry masses directly.
+    ...(species === undefined ? { laws: TREE_BIOMASS[name] } : {}),
     choices: {
       source: specimenChoice<Dimension>(source, TREE_BANDS[name], TREE_UNITS, {
         crownBase: ruleLimit<Dimension>(
@@ -90,13 +93,6 @@ export function createTreeArchetype(
         },
       },
     },
-    // A species with an equation of its own gives its two dry masses by it. For
-    // another one the author states them.
-    ...(species === undefined
-      ? {
-          laws: treeBiomass(kind),
-        }
-      : {}),
     constraints: [
       {
         terms: { dryMass: 1, dryStem: -1 },

@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `kind`, `source`
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/vegetation-geometry/treeBiomass.ts:24-60`, a species allometry declares Jenkins (2003) `IAutoMovieModelLaw` rows for `dryMass` and `dryStem` from `dbh`. Engine-blocked: the compiler owns no species biomass primitive, and requiring authors to state both dry masses directly would break callers that supply only `dbh`. Repair: move species allometry into the compiler or take both dry masses from callers.
+No expression in the source it reaches computes mass, support, clearance, fit or placement in declaration code. The published Jenkins (2003) dry-mass and trunk-mass relations in `src/internal/vegetation-geometry/TREE_BIOMASS.ts` are declarative `IAutoMovieModelLaw` constants on `draw.choices.kind.options` that the compiler's S0a `drawModel`/`modelLaw` evaluates, matching `TROUT_MASS` (`AutoMovieArchetypeFish`), `MAIL_THICKNESS` (`AutoMovieArchetypeArmour`) and `STONE_DIAMETER` (`AutoMovieArchetypeProjectile`); the 3 constraint rows bound authored dimension order and containment (`dryMass >= dryStem`, branch clearance above ground and seat within branch length).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
