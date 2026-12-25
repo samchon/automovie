@@ -7,6 +7,7 @@ import type {
 import { describe, test } from "vitest";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
@@ -38,6 +39,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   delete head.corneaBehindNasion;
   head.tragionTopOfHead = 0.56 * head.height;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[measures.sex === "female" ? 0 : 1];
+  const meanLength: number = HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
   const place = (change: Partial<IAutoMovieHumanHeadIdentity> = {}): IHumanSkeletonLaw.IHead =>
     humanHeadJointsOf(measures, { ...head, ...change });
   const joints: IHumanSkeletonLaw.IHead = place();
@@ -64,7 +66,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
 
   test("seats the skull behind and below tragion and the atlas six sevenths up the neck", () => {
     const [reach, rise] = line(joints.tragion, joints.skull);
-    near(reach, 0.31 * mean.infraorbitaleAhead / mean.headLength * head.length, "reach");
+    near(reach, 0.31 * mean.infraorbitaleAhead / meanLength * head.length, "reach");
     near(rise, -117, "rise");
     const [whole] = line(joints.neck, joints.skull);
     near(line(joints.neck, joints.atlas)[0], 6 / 7 * whole, "atlas");
@@ -72,7 +74,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   });
 
   test("opens the jaw about a point below its hinge and ends it at the head's height", () => {
-    const size: number = head.length / mean.headLength;
+    const size: number = head.length / meanLength;
     const hinge: AutoMovieVector3Tuple = [joints.jaw[0] + 0.2 * size, joints.jaw[1] + 32.4 * size, 0];
     near(line(joints.tragion, hinge)[0], 13 * size, "hinge");
     assert.ok(hinge[0] > joints.tragion[0] && hinge[1] > joints.tragion[1]);
@@ -133,7 +135,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
     const longer: IHumanSkeletonLaw.IHead = place({ length: head.length + more });
     assert.deepEqual(longer.neck, joints.neck);
     assert.deepEqual(longer.tragion, joints.tragion);
-    near(longer.chin[0] - joints.chin[0], more * (mean.menton[0] - mean.tragion[0]) / mean.headLength, "chin");
+    near(longer.chin[0] - joints.chin[0], more * (mean.menton[0] - mean.tragion[0]) / meanLength, "chin");
     const wider: IHumanSkeletonLaw.IHead =
       place({ face: { ...head.face, intercanthalWidth: head.face.intercanthalWidth + 4 } });
     near(wider.eyes.left.centre[2] - joints.eyes.left.centre[2], 2, "eye");

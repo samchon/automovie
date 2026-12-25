@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../eye-globe/resolveHumanEyeGlobe";
@@ -88,7 +89,7 @@ export function humanHeadJointsOf(
   const own: 0 | 1 = measures.sex === AutoMovieHumanSex.Female ? 0 : 1;
   const cervicale: number = measures.cervicaleForward;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
-  const size: number = head.length / mean.headLength;
+  const size: number = head.length / HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
 
   const forward: number = SUPRASTERNALE_FORWARD * measures.neckBaseCircumference;
   const down: number = measures.cervicaleHeight - measures.suprasternaleHeight;

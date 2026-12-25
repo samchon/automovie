@@ -1,10 +1,9 @@
 import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
-import type { HumanSexPair } from "../../body-anatomy/HumanSexPair";
 import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
+import { shareHumanHeadMean } from "../head-anatomy/shareHumanHeadMean";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
-import { HUMAN_HEAD_PROPORTIONS } from "../head-prior/HUMAN_HEAD_PROPORTIONS";
 import { shareHumanHeadboard } from "../head-prior/shareHumanHeadboard";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
 import { humanHeadMidlineOf } from "./humanHeadMidlineOf";
@@ -31,9 +30,6 @@ export function humanHeadLandmarksOf(
 ): IHumanHeadLandmarks {
   const own: 0 | 1 = measures.sex === "female" ? 0 : 1;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
-  function proportion(pair: HumanSexPair<number>): number {
-    return pair[own];
-  }
 
   const vertex: number = measures.stature;
   const { gx, snx, pgx, noseRise, menton, turn, pg, sto, sn, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
@@ -45,7 +41,7 @@ export function humanHeadLandmarksOf(
 
   // The pronasale closes the nasal triangle ahead of the nose's height.
   const bridge: number = head.nasalBridgeLength ??
-    proportion(HUMAN_HEAD_PROPORTIONS.nasalBridge) * nose;
+    shareHumanHeadMean(measures.sex, "nasalBridgeLength", "noseHeight") * nose;
   if (bridge <= Math.abs(nose - protrusion) || bridge >= nose + protrusion)
     throw new Error("The nasal bridge cannot form a nondegenerate nasal triangle");
   // Rounding may carry the cosine of a nearly flat triangle past one.
@@ -65,9 +61,9 @@ export function humanHeadLandmarksOf(
   const upperLip: number = head.face.mouth.upperVermilionHeight;
   const lowerLip: number = head.face.mouth.lowerVermilionHeight;
   const upperOffset: number = head.upperLipProtrusion ??
-    proportion(HUMAN_HEAD_PROPORTIONS.upperLip) * face;
+    shareHumanHeadMean(measures.sex, "upperLipProtrusion", "faceHeight") * face;
   const lowerOffset: number = head.lowerLipProtrusion ??
-    proportion(HUMAN_HEAD_PROPORTIONS.lowerLip) * face;
+    shareHumanHeadMean(measures.sex, "lowerLipProtrusion", "faceHeight") * face;
   // Without measured chords the straight line through both borders divides
   // their offsets in the ratio of the two vermilion heights.
   const stoOffset: number = measured === undefined

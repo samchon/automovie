@@ -2,12 +2,12 @@
  * Mean women's then men's heads, mm: each landmark's horizontal distance from
  * the back of the head, then its vertical distance from the top, with the head
  * in the Frankfort plane (Gordon et al. 1989, NATICK/TR-89/044, headboard
- * measurements H10 to H46, pp. 486-557; 2,208 women and 1,774 men), and the
- * same people's mean head length. Of infraorbitale only the horizontal distance is read.
+ * measurements H10 to H46, pp. 486-557; 2,208 women and 1,774 men). The same
+ * people's mean head length is that of `HUMAN_MEASURE_TABLE`. Of infraorbitale only
+ * the horizontal distance is read.
  */
 export const HUMAN_HEADBOARD_MEANS = [
   {
-    headLength: 187.22,
     glabella: [191, 88.3],
     sellion: [189, 105.3],
     subnasale: [195.7, 152.8],
@@ -21,7 +21,6 @@ export const HUMAN_HEADBOARD_MEANS = [
     gonion: [106.4, 181.9],
   },
   {
-    headLength: 197.11,
     glabella: [199.7, 96.2],
     sellion: [197, 112],
     subnasale: [203.5, 161.9],

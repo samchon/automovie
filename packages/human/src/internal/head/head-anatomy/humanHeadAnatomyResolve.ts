@@ -39,11 +39,12 @@ export function humanHeadAnatomyResolve(
   );
   const length: number = likely.headLength.value;
   const cephalicIndex: number = given.cephalicIndex ?? (100 * likely.headBreadth.value) / length;
-  const { headLength: meanLength, menton: [, meanHeight] }: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[k];
-  const height: number = given.height ?? length * meanHeight / meanLength;
+  const { headLength: [meanLength], headBreadth: [meanBreadth] } = HUMAN_MEASURE_TABLE[body.sex];
+  const { menton: [, meanHeight] }: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[k];
+  const height: number = given.height ?? length * meanHeight / meanLength!;
   const sizes: Record<"length" | "breadth" | "height" | "face", number> = {
-    length: length / meanLength,
-    breadth: length * cephalicIndex / 100 / HUMAN_MEASURE_TABLE[body.sex].headBreadth[0]!,
+    length: length / meanLength!,
+    breadth: length * cephalicIndex / 100 / meanBreadth!,
     height: height / meanHeight,
     face: 1,
   };

@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { humanHeadLandmarksOf } from "./humanHeadLandmarksOf";
@@ -18,7 +19,7 @@ const TRAGION: number = 1575;
 const TOLERANCE: number = 1e-9;
 
 type Point = [number, number];
-type Mark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "headLength" | "infraorbitaleAhead">;
+type Mark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "infraorbitaleAhead">;
 
 interface IFixture {
   /** Measures that replace the fixture's own, mm at scale one. */
@@ -210,11 +211,12 @@ describe("humanHeadLandmarksOf", () => {
 
   /** Offsets and shares worked from the report's mean heads, mm. */
   const SURVEY = HUMAN_HEADBOARD_MEANS.map((head, i) => {
+    const sex = i === 0 ? "female" : "male";
     /** Share of the way from `a` to `b` at which `p` stands. */
     const share = (p: Mark, a: Mark, b: Mark, axis: 0 | 1): number =>
       (head[p][axis] - head[a][axis]) / (head[b][axis] - head[a][axis]);
     return {
-      sex: i === 0 ? "female" : "male", length: head.headLength,
+      sex, length: HUMAN_MEASURE_TABLE[sex].headLength[0]!,
       glabella: head.glabella[0] - head.sellion[0],
       subnasale: head.subnasale[0] - head.glabella[0],
       pogonion: head.promenton[0] - head.glabella[0],

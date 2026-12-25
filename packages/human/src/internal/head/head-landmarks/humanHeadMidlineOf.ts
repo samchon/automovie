@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import type { HumanHeadboardLandmark } from "../head-prior/HumanHeadboardLandmark";
 import { shareHumanHeadboard } from "../head-prior/shareHumanHeadboard";
@@ -27,7 +28,7 @@ export function humanHeadMidlineOf(
     : 1];
   /** Mean distance of `a` ahead of `b`, at this head's length. */
   function ahead(a: HumanHeadboardLandmark, b: HumanHeadboardLandmark): number {
-    return ((mean[a][0] - mean[b][0]) * head.length) / mean.headLength;
+    return ((mean[a][0] - mean[b][0]) * head.length) / HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
   }
 
   const menton: number = measures.stature - head.height;
