@@ -10,6 +10,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { DOOR_BANDS } from "./DOOR_BANDS";
 import { DOOR_BUILD } from "./DOOR_BUILD";
 import { DOOR_DRAW_UNITS } from "./DOOR_DRAW_UNITS";
+import { DOOR_MOTIONS } from "./DOOR_MOTIONS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
@@ -37,6 +38,7 @@ export function createDoorArchetype(
   };
   const { width, height, thickness, mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
   const { kind = "hinged", hinge, hardware, deadbolt } = params;
+  const motion = DOOR_MOTIONS[kind];
   const latchBackset = sized(
     "backset",
     params.latchBackset,
@@ -140,12 +142,12 @@ export function createDoorArchetype(
             deadboltTurn: deadbolt.turn,
           }),
     },
-    ...(kind === "sliding" || deadbolt === undefined
+    ...(!motion.locks || hardware === undefined || deadbolt === undefined
       ? {}
       : {
           constraints: constrainDoorDeadbolt(hardware, build),
         }),
-    ...(kind === "sliding"
+    ...(motion.runs
       ? {}
       : {
           laws: {
@@ -228,7 +230,7 @@ export function createDoorArchetype(
       },
     },
   };
-  return declareDoor(params, draw, joint ?? (kind === "sliding" ? "slide" : "hinge"), build);
+  return declareDoor(params, draw, joint ?? motion.joint, build, motion);
 }
 
 /**

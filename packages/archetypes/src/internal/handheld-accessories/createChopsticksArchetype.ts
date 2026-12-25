@@ -13,11 +13,16 @@ import { CHOPSTICKS_SIZE } from "./CHOPSTICKS_SIZE";
 type Dimension = AutoMovieArchetypeChopsticks.Dimension;
 type Kind = AutoMovieArchetypeChopsticks.Kind;
 
-/** What both kinds have; only a pair opens. */
+/** What every kind has; only two sticks open. */
 const STICK = ["length", "diameter", "hold", "gripLength", "mass"] as const;
-const KINDS: Readonly<Record<Kind, readonly Dimension[]>> = {
-  pair: [...STICK, "spread"],
-  single: STICK,
+const KINDS: Readonly<
+  Record<
+    Kind,
+    Readonly<{ name: string; sticks: 1 | 2; sizes: readonly Dimension[] }>
+  >
+> = {
+  pair: { name: "chopsticks", sticks: 2, sizes: [...STICK, "spread"] },
+  single: { name: "chopstick", sticks: 1, sizes: STICK },
 };
 
 /**
@@ -33,11 +38,13 @@ export function createChopsticksArchetype(
   const { spread: opening, mass, ...stick } = CHOPSTICKS_SIZE;
   const colors = { ...CHOPSTICKS_COLORS, ...params.colors };
   const kind: Kind = params.kind ?? "pair";
-  const pair: boolean = kind === "pair";
+  const { name, sticks } = KINDS[kind];
+  const pair: boolean = sticks > 1;
   const fixed: Partial<Record<Dimension, number>> = {
     ...stick,
-    // One stick weighs half the pair.
-    ...(pair ? { spread: opening, mass } : { mass: 0.5 * mass }),
+    // The authored mass is that of two sticks.
+    mass: (sticks / 2) * mass,
+    ...(pair ? { spread: opening } : {}),
     ...params.fixed,
   };
   const length = quantity<Dimension>("length");
@@ -54,7 +61,7 @@ export function createChopsticksArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "chopsticks",
-    name: pair ? "chopsticks" : "chopstick",
+    name,
     draw: authoredKindDraw<Dimension, Kind>(
       "chopsticks",
       {
@@ -65,7 +72,7 @@ export function createChopsticksArchetype(
         spread: "degrees",
         mass: "kg",
       },
-      KINDS,
+      { pair: KINDS.pair.sizes, single: KINDS.single.sizes },
       kind,
       fixed,
       undefined,

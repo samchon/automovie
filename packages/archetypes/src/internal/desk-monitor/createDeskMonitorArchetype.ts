@@ -62,6 +62,32 @@ const SECOND = {
 } as const;
 
 /**
+ * The sizes of each kind and its panels, each `place` of a pitch from the middle.
+ * Several panels hang on one crossbar.
+ */
+const KINDS: Readonly<
+  Record<
+    AutoMovieArchetypeDeskMonitor.Kind,
+    Readonly<{
+      sizes: readonly Dimension[];
+      panels: readonly Readonly<{
+        ids: typeof FIRST | typeof SECOND;
+        place: number;
+      }>[];
+    }>
+  >
+> = {
+  single: { sizes: SINGLE, panels: [{ ids: FIRST, place: 0 }] },
+  dualStand: {
+    sizes: [...SINGLE, "screenGap"],
+    panels: [
+      { ids: FIRST, place: 0.5 },
+      { ids: SECOND, place: -0.5 },
+    ],
+  },
+};
+
+/**
  * One or two flat panels facing `+Z` on a tilt head, whose column slides in a
  * sleeve on a flat base.
  */
@@ -86,7 +112,6 @@ export function createDeskMonitorArchetype(
   const baseThickness = quantity<Dimension>("baseThickness");
   const buttonDiameter = quantity<Dimension>("buttonDiameter");
   const pitch = sum(panelWidth, quantity<Dimension>("screenGap"));
-  const dual = params.kind === "dualStand";
 
   const middle = sum(baseThickness, standHeight);
   const screenWidth = difference(panelWidth, scaled(2, bezel));
@@ -95,12 +120,12 @@ export function createDeskMonitorArchetype(
   const depthAt = (share: number) =>
     sum(columnWidth, scaled(share, panelThickness));
   const outline = roundedOutline(panelWidth, panelHeight, bezel);
-  const screens = dual
-    ? [
-        { ids: FIRST, x: scaled(0.5, pitch) },
-        { ids: SECOND, x: scaled(-0.5, pitch) },
-      ]
-    : [{ ids: FIRST, x: 0 }];
+  const screens = KINDS[params.kind].panels.map(({ ids, place }) => ({
+    ids,
+    // A panel by itself has no gap beside it, so no pitch.
+    x: place === 0 ? 0 : scaled(place, pitch),
+  }));
+  const barred: boolean = screens.length > 1;
   const upright = {
     out: { x: 0, y: 0, z: 1 },
     along: { x: 0, y: 1, z: 0 },
@@ -113,7 +138,7 @@ export function createDeskMonitorArchetype(
     draw: authoredKindDraw<Dimension, AutoMovieArchetypeDeskMonitor.Kind>(
       "deskMonitor",
       MONITOR_UNITS,
-      { single: SINGLE, dualStand: [...SINGLE, "screenGap"] },
+      { single: KINDS.single.sizes, dualStand: KINDS.dualStand.sizes },
       params.kind,
       params,
       seed,
@@ -189,7 +214,7 @@ export function createDeskMonitorArchetype(
         scaled(edge.head, columnWidth),
         colors.stand,
       ),
-      ...(dual
+      ...(barred
         ? [
             bevelledBlock<Dimension>(
               "crossbar",
@@ -236,7 +261,7 @@ export function createDeskMonitorArchetype(
       placeAt("sleeve", { y: baseThickness }),
       placeAt("column", { y: baseThickness }),
       placeAt("tiltHead", { y: middle }, { z: "min" }),
-      ...(dual
+      ...(barred
         ? [
             placeAt<Dimension>(
               "crossbar",
@@ -283,7 +308,7 @@ export function createDeskMonitorArchetype(
         reverse: quantity<Dimension>("tiltBack"),
         carries: [
           "tiltHead",
-          ...(dual ? ["crossbar"] : []),
+          ...(barred ? ["crossbar"] : []),
           ...screens.flatMap(({ ids }) => [ids.panel, ids.frame, ids.glass]),
         ],
         rides: "height",

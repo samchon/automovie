@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { SCENIC_STANDARD_FORMS } from "./SCENIC_STANDARD_FORMS";
 import { SCENIC_STANDARD_UNITS } from "./SCENIC_STANDARD_UNITS";
 import { declareScenicStandard } from "./declareScenicStandard";
 
@@ -17,6 +18,7 @@ export function createScenicStandardArchetype(
     sheet: undefined,
     ...params,
   };
+  const form = SCENIC_STANDARD_FORMS[kind];
   return declareScenicStandard({
     family: "scenicStandard",
     units: SCENIC_STANDARD_UNITS,
@@ -28,7 +30,7 @@ export function createScenicStandardArchetype(
       headSpan: authoredLimit("m", "Measured width of the head."),
       faceDepth: authoredLimit("m", "Measured panel thickness."),
       mass: authoredLimit("kg", "Complete standard."),
-      ...(kind === "banner"
+      ...(form.crossbar
         ? {
             crossbarDiameter: {
               ...authoredLimit("m", "Crossbar let into the staff behind the banner."),
@@ -39,7 +41,7 @@ export function createScenicStandardArchetype(
     },
     // The head hangs half a staff's thickness below the staff's top.
     laws: {
-      ...(kind === "banner"
+      ...(form.crossbar
         ? { crossbarDiameter: { operator: "*", left: 1, right: { dimension: "shaftDiameter" } } }
         : {}),
       headEnd: {
@@ -49,5 +51,5 @@ export function createScenicStandardArchetype(
       },
     },
     choices: { kind: { value: kind, options: { banner: {}, roundel: {} } } },
-  }, { location, id, kind, sheet, colors });
+  }, { location, id, kind, sheet, colors }, form);
 }

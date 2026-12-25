@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import type { IScenicStandardForm } from "./IScenicStandardForm";
 import { SCENIC_STANDARD_COLORS } from "./SCENIC_STANDARD_COLORS";
 
 /**
@@ -17,6 +18,7 @@ export function declareScenicStandard(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeScenicStandard.Dimension>,
   params: Pick<AutoMovieArchetypeScenicStandard.IParams, "id" | "location" | "kind" | "colors"> &
     Pick<AutoMovieArchetypeScenicStandard.IBannerParams, "sheet">,
+  { name, crossbar }: Readonly<IScenicStandardForm>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScenicStandard.Affordance,
   AutoMovieArchetypeScenicStandard.Dimension
@@ -26,7 +28,6 @@ export function declareScenicStandard(
   const headSpan = { dimension: "headSpan" } as const;
   const faceDepth = { dimension: "faceDepth" } as const;
   const mass = { dimension: "mass" } as const;
-  const banner = params.kind === "banner";
   const { panel, staff } = { ...SCENIC_STANDARD_COLORS[params.kind], staff: undefined, ...params.colors };
   const wood = staff === undefined ? {} : { color: staff };
   const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
@@ -41,11 +42,11 @@ export function declareScenicStandard(
   const front = { part: "shaft", align: { y: "max", z: "max" } } as const;
   return {
     type: "model", id: params.id ?? "scenicStandard", location: params.location,
-    name: banner ? "scenic banner" : "scenic roundel",
+    name,
     draw,
     parts: [
       { id: "shaft", shape: { type: "cylinder", radius, height: length }, ...wood },
-      ...(banner
+      ...(crossbar
         ? ([
             {
               id: "crossbar",
@@ -95,7 +96,7 @@ export function declareScenicStandard(
     ],
     connections: [
       { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
-      ...(banner
+      ...(crossbar
         ? ([
             {
               parent: { ...front, offset: { y: drop } },
@@ -117,7 +118,7 @@ export function declareScenicStandard(
         aperture: shaftDiameter,
         length: clear,
       },
-      ...(banner
+      ...(crossbar
         ? ([
             {
               id: "seam",
@@ -135,7 +136,7 @@ export function declareScenicStandard(
         id: "face",
         at: {
           part: "panel",
-          align: banner ? { z: "max" } : { y: "max" },
+          align: crossbar ? { z: "max" } : { y: "max" },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 } },
         },

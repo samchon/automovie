@@ -23,6 +23,14 @@ type Dimension = AutoMovieArchetypeHeadphones.Dimension;
 type Affordance = AutoMovieArchetypeHeadphones.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
+/** The pads of each kind whose author states none. */
+const PADS: Readonly<
+  Record<
+    AutoMovieArchetypeHeadphones.Kind,
+    NonNullable<AutoMovieArchetypeHeadphones.IParams["pads"]>
+  >
+> = { overEar: "ring", onEar: "flat" };
+
 /** The two sides, the wearer's left toward `+X`. */
 const SIDES = [
   { side: "Left", sign: 1 },
@@ -45,7 +53,7 @@ export function createHeadphonesArchetype(
     spread,
     build: made,
     colors,
-    pads = params.kind === "overEar" ? "ring" : "flat",
+    pads = PADS[params.kind],
     ...sizes
   } = params;
   const build = { ...HEADPHONES_BUILD, ...made };

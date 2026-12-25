@@ -15,12 +15,11 @@ import type { WornPropDrawKind } from "./WornPropDrawKind";
 
 type Stated = Readonly<Partial<Record<WornPropDrawDimension, number>>>;
 
-/** The shell's outline over its rim's, authored where the author states none. */
-const HELMET_SHARES = {
-  browShare: 0.86,
-  domeShare: 0.55,
-  topShare: 0.12,
-} as const;
+/** The sizes of each kind that are authored where the author states none. */
+const REFERENCES: Readonly<Partial<Record<WornPropDrawKind, Stated>>> = {
+  // The shell's outline over its rim's.
+  helmet: { browShare: 0.86, domeShare: 0.55, topShare: 0.12 },
+};
 
 /** Why each lesser size that an author states is above zero. */
 const LESSER: Readonly<Partial<Record<WornPropDrawDimension, string>>> = {
@@ -52,6 +51,58 @@ const PIECES: Readonly<Partial<Record<string, WornPropDrawDimension>>> = {
   hourLength: "minuteLength",
   handWidth: "minuteLength",
   handHeight: "minuteLength",
+};
+
+/** The sizes that a piece is stated by; what is said of an absent piece is left out. */
+const WHOLE: ReadonlySet<string | undefined> = new Set(Object.values(PIECES));
+
+/** What the sizes of one kind owe to each other. */
+const CONSTRAINTS: Readonly<
+  Record<
+    Exclude<WornPropDrawKind, "hat">,
+    readonly IAutoMovieModelConstraint<WornPropDrawDimension>[]
+  >
+> = {
+  helmet: [
+    {
+      terms: { height: 1, domeHeight: -1 },
+      minimum: 0,
+      reason: "The cap lies over the head.",
+    },
+    {
+      terms: { domeHeight: 1, browHeight: -1 },
+      minimum: 0,
+      reason: "The dome closes over the brow.",
+    },
+    {
+      terms: { browShare: 1, domeShare: -1 },
+      minimum: 0,
+      reason: "The shell narrows from the brow to the dome.",
+    },
+    {
+      terms: { domeShare: 1, topShare: -1 },
+      minimum: 0,
+      reason: "The shell narrows from the dome to its top.",
+    },
+  ],
+  watch: [
+    {
+      terms: { width: 0.5, minuteLength: -1 },
+      minimum: 0,
+      reason: "The minute hand turns inside the dial's width.",
+    },
+    {
+      terms: { caseLength: 0.5, minuteLength: -1 },
+      minimum: 0,
+      reason: "The minute hand turns inside the dial's length.",
+    },
+    {
+      terms: { minuteLength: 1, hourLength: -1 },
+      minimum: 0,
+      reason: "The hour hand is the shorter one.",
+    },
+  ],
+  spectacles: [],
 };
 
 /**
@@ -139,61 +190,10 @@ export function drawWearable(
         ])),
       },
     },
-    constraints: constraintsOf(kind, fixed),
+    constraints: CONSTRAINTS[kind].filter(({ terms }) =>
+      Object.keys(terms).every((size) => !WHOLE.has(size) || fixed[size as WornPropDrawDimension] !== undefined),
+    ),
   };
-  return kind === "helmet" ? withReference(draw, HELMET_SHARES) : draw;
-}
-
-/** What the sizes of one kind owe to each other. */
-function constraintsOf(
-  kind: Exclude<WornPropDrawKind, "hat">,
-  stated: Stated,
-): readonly IAutoMovieModelConstraint<WornPropDrawDimension>[] {
-  switch (kind) {
-    case "helmet":
-      return [
-        {
-          terms: { height: 1, domeHeight: -1 },
-          minimum: 0,
-          reason: "The cap lies over the head.",
-        },
-        {
-          terms: { domeHeight: 1, browHeight: -1 },
-          minimum: 0,
-          reason: "The dome closes over the brow.",
-        },
-        {
-          terms: { browShare: 1, domeShare: -1 },
-          minimum: 0,
-          reason: "The shell narrows from the brow to the dome.",
-        },
-        {
-          terms: { domeShare: 1, topShare: -1 },
-          minimum: 0,
-          reason: "The shell narrows from the dome to its top.",
-        },
-      ];
-    case "watch":
-      return stated.minuteLength === undefined
-        ? []
-        : [
-            {
-              terms: { width: 0.5, minuteLength: -1 },
-              minimum: 0,
-              reason: "The minute hand turns inside the dial's width.",
-            },
-            {
-              terms: { caseLength: 0.5, minuteLength: -1 },
-              minimum: 0,
-              reason: "The minute hand turns inside the dial's length.",
-            },
-            {
-              terms: { minuteLength: 1, hourLength: -1 },
-              minimum: 0,
-              reason: "The hour hand is the shorter one.",
-            },
-          ];
-    case "spectacles":
-      return [];
-  }
+  const reference = REFERENCES[kind];
+  return reference === undefined ? draw : withReference(draw, reference);
 }

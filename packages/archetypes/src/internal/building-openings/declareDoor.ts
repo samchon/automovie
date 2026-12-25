@@ -15,6 +15,7 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { shutUntil } from "../rig-ties/shutUntil";
 import { DOOR_COLORS } from "./DOOR_COLORS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
+import type { IDoorMotion } from "./IDoorMotion";
 
 /**
  * A leaf in a frame of two jambs and a head. A sliding leaf runs out between the
@@ -33,6 +34,7 @@ export function declareDoor(
   draw: IAutoMovieModelDraw<DoorDrawDimension>,
   joint: "leaf" | "hinge" | "slide",
   build: AutoMovieArchetypeDoor.IBuild,
+  { name, runs: sliding, locks }: Readonly<IDoorMotion>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
   DoorDrawDimension
@@ -40,9 +42,9 @@ export function declareDoor(
   type Node<T> = IAutoMovieModelDeclaration.INode<T, DoorDrawDimension>;
   type Length = IAutoMovieModelDeclaration.IBind<number, DoorDrawDimension>;
   const colors = { ...DOOR_COLORS, ...params.colors };
-  const { id = "door", location, kind, hinge } = params;
-  const hardware = kind === "sliding" ? undefined : params.hardware;
-  const deadbolt = kind === "sliding" ? undefined : params.deadbolt;
+  const { id = "door", location, hinge } = params;
+  const hardware = locks ? params.hardware : undefined;
+  const deadbolt = locks ? params.deadbolt : undefined;
   const { jamb: JAMB, bar: BAR, plate, pull, latchBolt, strike } = build;
   const {
     rose: ROSE_DEPTH,
@@ -54,7 +56,6 @@ export function declareDoor(
   const thickness = { dimension: "thickness" } as const;
   const backset = { dimension: "backset" } as const;
   const grip = { dimension: "grip" } as const;
-  const sliding = kind === "sliding";
   const turns = hardware === "lever" || hardware === "knob";
   const grasp: Length = hardware === "plate"
     ? pull.y
@@ -516,7 +517,7 @@ export function declareDoor(
     type: "model",
     location,
     id,
-    name: sliding ? "sliding door" : "hinged door",
+    name,
     draw,
     parts,
     connections,

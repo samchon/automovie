@@ -34,6 +34,13 @@ const SPECIAL: Limits = {
   thwarts: countLimit<Dimension>(1, "The crew sits on thwarts."),
 };
 
+/** What each published kind is called. */
+const NAMES: Readonly<Record<keyof typeof BOAT_FORMS, string>> = {
+  rowboat: "rowboat",
+  canoe: "canoe",
+  launch: "pulling boat",
+};
+
 /** An open boat with the seats of its crew and, where they row, its oars. */
 export function createBoatArchetype(
   params: AutoMovieArchetypeBoat.IParams,
@@ -46,9 +53,7 @@ export function createBoatArchetype(
     name:
       params.kind === "own"
         ? (params.name ?? "boat")
-        : params.kind === "launch"
-          ? "pulling boat"
-          : params.kind,
+        : NAMES[params.kind],
     thwarts,
     oared: form.rowing !== "paddles" && params.oars !== "none",
     colors: { ...BOAT_COLORS, ...params.colors },

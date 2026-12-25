@@ -42,7 +42,11 @@ export function createCleaningArchetype(
       },
     },
   };
-  const { kind } = params;
+  const { kind, sheet, squeeze } = {
+    sheet: undefined,
+    squeeze: undefined,
+    ...params,
+  };
   const form: AutoMovieArchetypeCleaning.IForm = {
     ...CLEANING_FORMS[kind],
     ...params.form,
@@ -61,11 +65,9 @@ export function createCleaningArchetype(
         id: kind,
         shape: { type: "box", width, height: thickness, depth: length },
         color: params.color ?? form.color,
-        ...(params.kind === "cloth"
-          ? sheetOf(params.sheet, "z", ["grip"])
-          : params.squeeze === undefined
-            ? {}
-            : { yields: params.squeeze }),
+        ...(squeeze === undefined
+          ? sheetOf(sheet, "z", ["grip"])
+          : { yields: squeeze }),
       },
     ],
     connections: [

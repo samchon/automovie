@@ -15,6 +15,12 @@ import { STAGE_FOOTWEAR_COLORS } from "./STAGE_FOOTWEAR_COLORS";
 type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
+/** What each kind is called. */
+const NAMES: Readonly<Record<AutoMovieArchetypeStageFootwear.Kind, string>> = {
+  shoe: "stage slip-on shoe",
+  sock: "stage ankle sock",
+};
+
 /** An outline drawn in X and Z and raised along Y. */
 const LEVEL = { x: 90 } as const;
 
@@ -75,7 +81,7 @@ export function declareStageFootwear(
     type: "model",
     location: params.location,
     id: params.id ?? `stage-${kind}`,
-    name: kind === "shoe" ? "stage slip-on shoe" : "stage ankle sock",
+    name: NAMES[kind],
     draw,
     parts: [
       {

@@ -39,6 +39,20 @@ const COMMON = [
   "mass",
 ] as const;
 
+/** The name of each kind and its sizes; a stand with a ring's sizes has the ring. */
+const KINDS: Readonly<
+  Record<
+    AutoMovieArchetypeCameraStand.Kind,
+    Readonly<{ name: string; sizes: readonly Dimension[] }>
+  >
+> = {
+  tripod: { name: "camera tripod", sizes: COMMON },
+  ringLightStand: {
+    name: "ring light stand",
+    sizes: [...COMMON, "ringDiameter", "ringThickness"],
+  },
+};
+
 /**
  * A telescoping tripod with a sprung clamp for a phone or small camera on a pan
  * and tilt head, facing `+Z`. The ring light stands on the same head, the clamp
@@ -62,7 +76,8 @@ export function createCameraStandArchetype(
   const switchDiameter = quantity<Dimension>("switchDiameter");
   const ringDiameter = quantity<Dimension>("ringDiameter");
   const ringThickness = quantity<Dimension>("ringThickness");
-  const ringed = params.kind === "ringLightStand";
+  const { name, sizes } = KINDS[params.kind];
+  const ringed: boolean = sizes.includes("ringDiameter");
 
   const build = { ...CAMERA_STAND_BUILD, ...params.build };
   const colors = { ...CAMERA_STAND_COLORS, ...params.colors };
@@ -109,13 +124,13 @@ export function createCameraStandArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "cameraStand",
-    name: ringed ? "ring light stand" : "camera tripod",
+    name,
     draw: authoredKindDraw<Dimension, AutoMovieArchetypeCameraStand.Kind>(
       "cameraStand",
       CAMERA_STAND_UNITS,
       {
-        tripod: COMMON,
-        ringLightStand: [...COMMON, "ringDiameter", "ringThickness"],
+        tripod: KINDS.tripod.sizes,
+        ringLightStand: KINDS.ringLightStand.sizes,
       },
       params.kind,
       params,
