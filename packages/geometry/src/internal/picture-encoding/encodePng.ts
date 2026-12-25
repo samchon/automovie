@@ -18,16 +18,19 @@ const ADLER_BASE: number = 65521;
  */
 export function encodePng(props: IAutoMovieEncodePng.IProps): string {
   const { width, height, channels, pixels } = props;
-  if (width < 1)
+  if (!Number.isSafeInteger(width) || width < 1 || width > 0x7fffffff)
     throw new Error(`png width must be a positive integer, got ${width}`);
-  if (height < 1)
+  if (!Number.isSafeInteger(height) || height < 1 || height > 0x7fffffff)
     throw new Error(`png height must be a positive integer, got ${height}`);
   if (![1, 2, 3, 4].includes(channels))
     throw new Error(`png channels must be 1 to 4, got ${channels}`);
   const stride: number = width * channels;
-  if (pixels.length !== stride * height)
+  const expectedBytes: number = stride * height;
+  if (!Number.isSafeInteger(expectedBytes))
+    throw new Error(`png dimensions exceed representable buffer size`);
+  if (pixels.length !== expectedBytes)
     throw new Error(
-      `png pixels must hold ${stride * height} bytes, got ${pixels.length}`,
+      `png pixels must hold ${expectedBytes} bytes, got ${pixels.length}`,
     );
 
   const rowBytes: number = stride + 1;

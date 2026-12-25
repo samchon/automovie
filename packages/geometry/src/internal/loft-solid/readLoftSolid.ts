@@ -29,9 +29,10 @@ export function readLoftSolid(
     return { distance: -Infinity, normal: [0, 0, 0], vertices: [0, 0, 0], shares: [1, 0, 0] };
   // The curved surface stands off its triangles by the rise at most.
   const reach: number = Math.max(0, limit) + solid.rise;
-  let best: number = reach * reach;
+  const limit2: number = reach * reach;
+  let best: number = limit2;
   // Early root AABB reject: strictly outside root AABB implies winding === 0 and no nearby triangle.
-  if (limit < Infinity && reach > 0 && boundLoftSolid(solid, 0, x, y, z) >= best)
+  if (limit < Infinity && reach > 0 && boundLoftSolid(solid, 0, x, y, z) >= limit2)
     return null;
   const { positions, normals, triangles, nodes } = solid;
   let nearest: number = -1;
@@ -48,13 +49,16 @@ export function readLoftSolid(
   if (canUseLeaves) {
     for (let i: number = 0; i < leaves!.length; ++i) {
       const leaf: number = leaves![i]!;
-      if (boundLoftSolid(solid, leaf, x, y, z) >= best) continue;
+      const leafDist: number = boundLoftSolid(solid, leaf, x, y, z);
+      if (leafDist >= limit2 || leafDist > best) continue;
       const first: number = nodes[2 * leaf]!;
       const end: number = first - nodes[2 * leaf + 1]!;
       for (let k: number = first; k < end; ++k) {
         measure(solid, k, x, y, z);
-        if (shared[0]! >= best) continue;
-        best = shared[0]!;
+        const d: number = shared[0]!;
+        if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
+          continue;
+        best = d;
         nearest = k;
         s1 = shared[1]!;
         s2 = shared[2]!;
@@ -62,12 +66,13 @@ export function readLoftSolid(
     }
   } else {
     const rootDist: number = boundLoftSolid(solid, root, x, y, z);
-    if (rootDist < best) {
+    if (rootDist < limit2) {
       let top: number = 1;
       stack[0] = root;
       least[0] = rootDist;
       while (top > 0) {
-        if (least[--top]! >= best) continue;
+        const nodeDist: number = least[--top]!;
+        if (nodeDist >= limit2 || nodeDist > best) continue;
         const node: number = stack[top]!;
         const first: number = nodes[2 * node]!;
         const second: number = nodes[2 * node + 1]!;
@@ -76,20 +81,20 @@ export function readLoftSolid(
           const two: number = boundLoftSolid(solid, second, x, y, z);
           // The closer child comes next. Its answer often rules out the other.
           if (one < two) {
-            if (two < best) {
+            if (two < limit2 && two <= best) {
               stack[top] = second;
               least[top++] = two;
             }
-            if (one < best) {
+            if (one < limit2 && one <= best) {
               stack[top] = first;
               least[top++] = one;
             }
           } else {
-            if (one < best) {
+            if (one < limit2 && one <= best) {
               stack[top] = first;
               least[top++] = one;
             }
-            if (two < best) {
+            if (two < limit2 && two <= best) {
               stack[top] = second;
               least[top++] = two;
             }
@@ -99,8 +104,10 @@ export function readLoftSolid(
         const end: number = first - second;
         for (let k: number = first; k < end; ++k) {
           measure(solid, k, x, y, z);
-          if (shared[0]! >= best) continue;
-          best = shared[0]!;
+          const d: number = shared[0]!;
+          if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
+            continue;
+          best = d;
           nearest = k;
           s1 = shared[1]!;
           s2 = shared[2]!;

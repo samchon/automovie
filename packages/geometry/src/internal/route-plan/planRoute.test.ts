@@ -426,4 +426,114 @@ describe("planRoute", () => {
     assert.equal(error.limit, null);
     assert.equal(error.bound, 3);
   });
+
+  it("verifies exact segment-to-wall clearance, staggered/sealed mazes, zero-slope plane equivalence, distant translation, and relaxed excess ordering", () => {
+    /** Exact minimum Euclidean distance from 2D segment (ax,az)-(bx,bz) to axis-aligned box [x0,x1] x [z0,z1]. */
+    function segmentBoxDistance(
+      ax: number, az: number, bx: number, bz: number,
+      x0: number, x1: number, z0: number, z1: number,
+    ): number {
+      const pointDist = (x: number, z: number): number =>
+        Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+      const dx: number = bx - ax;
+      const dz: number = bz - az;
+      const cand: number[] = [0, 1];
+      if (dx !== 0) {
+        for (const x of [x0, x1]) {
+          const t: number = (x - ax) / dx;
+          if (t > 0 && t < 1) cand.push(t);
+        }
+      }
+      if (dz !== 0) {
+        for (const z of [z0, z1]) {
+          const t: number = (z - az) / dz;
+          if (t > 0 && t < 1) cand.push(t);
+        }
+      }
+      // Closest approach to each of the four box corners.
+      const len2: number = dx * dx + dz * dz;
+      if (len2 > 0) {
+        for (const cx of [x0, x1])
+          for (const cz of [z0, z1]) {
+            const t: number = ((cx - ax) * dx + (cz - az) * dz) / len2;
+            if (t > 0 && t < 1) cand.push(t);
+          }
+      }
+      let best: number = Infinity;
+      for (const t of cand) best = Math.min(best, pointDist(ax + t * dx, az + t * dz));
+      return best;
+    }
+
+    // 1. Exact analytic clearance + replay determinism on the 0.7 m door.
+    const props = through(0.7);
+    const route = found(props);
+    assert.deepEqual(found(props), route);
+    for (const { from, to } of route.pieces) {
+      const leftDist: number = segmentBoxDistance(
+        from.position.x, from.position.z, to.position.x, to.position.z,
+        -3, -0.35, -0.05, 0.05,
+      );
+      const rightDist: number = segmentBoxDistance(
+        from.position.x, from.position.z, to.position.x, to.position.z,
+        0.35, 3, -0.05, 0.05,
+      );
+      assert.ok(Math.min(leftDist, rightDist) >= 0.3 - 1e-6, `analytic clearance ${Math.min(leftDist, rightDist)}`);
+    }
+
+    // 2. Staggered two-wall maze succeeds; constant ground matches zero-slope plane; sealed maze is blocked.
+    const staggered = (rule: IAutoMovieHeightRule, sealed: boolean): Shape[] => [
+      floor("floor", [-3, 3], [-3, 3], rule),
+      solid("wall1", [-3, 0.8], [0, 2.5], [-0.85, -0.75]),
+      solid("wall2", sealed ? [-3, 3] : [-0.8, 3], [0, 2.5], [0.75, 0.85]),
+    ];
+    const mazeConst = found({
+      scene: staggered({ kind: "constant", value: 0 }, false),
+      body: walker, spacing: 0.2, most: 20_000,
+      from: { position: { x: -1.6, y: 0, z: -2 } }, to: { position: { x: 1.6, y: 0, z: 2 } },
+    });
+    const mazePlane = found({
+      scene: staggered({ kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 }, false),
+      body: walker, spacing: 0.2, most: 20_000,
+      from: { position: { x: -1.6, y: 0, z: -2 } }, to: { position: { x: 1.6, y: 0, z: 2 } },
+    });
+    near(mazePlane.length, mazeConst.length, 1e-6);
+    assert.equal(refused({
+      scene: staggered({ kind: "constant", value: 0 }, true),
+      body: walker, spacing: 0.2, most: 20_000,
+      from: { position: { x: -1.6, y: 0, z: -2 } }, to: { position: { x: 1.6, y: 0, z: 2 } },
+    }).kind, "blocked");
+
+    // 3. Distant translated scene produces the same route length as the origin scene.
+    const shiftX: number = 1000;
+    const shiftZ: number = -750;
+    const shifted = found({
+      scene: [
+        floor("floor", [shiftX - 3, shiftX + 3], [shiftZ - 3, shiftZ + 3]),
+        solid("left", [shiftX - 3, shiftX - 0.35], [0, 2.5], [shiftZ - 0.05, shiftZ + 0.05]),
+        solid("right", [shiftX + 0.35, shiftX + 3], [0, 2.5], [shiftZ - 0.05, shiftZ + 0.05]),
+      ],
+      body: walker, spacing: 0.1, most: 20_000,
+      from: { position: { x: shiftX + 0.02, y: 0, z: shiftZ - 2 } },
+      to: { position: { x: shiftX + 1, y: 0, z: shiftZ + 2 } },
+    });
+    near(shifted.length, route.length, 1e-6);
+
+    // 4. Relaxed blocker diagnosis: short narrow door (0.45 m) vs longer wider door (0.56 m)
+    //    must report the smaller worst excess (0.56 m door, missing 0.04 m, not 0.15 m).
+    const twoDoors: Shape[] = [
+      floor("floor", [-4, 4], [-3, 3]),
+      solid("outerLeft", [-4, -0.225], [0, 2.5], [-0.05, 0.05]),
+      solid("divider", [0.225, 2.0 - 0.28], [0, 2.5], [-0.05, 0.05]),
+      solid("outerRight", [2.0 + 0.28, 4], [0, 2.5], [-0.05, 0.05]),
+    ];
+    const relaxed = refused({
+      scene: twoDoors, body: walker, spacing: 0.1, most: 20_000,
+      from: { position: { x: 0, y: 0, z: -2 } }, to: { position: { x: 0, y: 0, z: 2 } },
+    });
+    assert.equal(relaxed.kind, "blocked");
+    assert.equal(relaxed.limit, "room");
+    near(relaxed.measured, 0.56, 0.02);
+    near(relaxed.bound, 0.6);
+    assert.ok(relaxed.solid === "divider" || relaxed.solid === "outerRight");
+  });
 });

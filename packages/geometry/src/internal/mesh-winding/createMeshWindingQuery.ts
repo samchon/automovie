@@ -6,7 +6,9 @@ import type {
 import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 import { orient2d } from "../binary64/orient2d";
 import { orient3d } from "../binary64/orient3d";
@@ -171,6 +173,15 @@ function exactOrient3dSign(
       [-az, by, cx],
     ]) ?? 0
   );
+}
+
+/** Exact power-of-two factor mapping `maxAbs` into `[1, 2]` (or `1` when already safe). */
+function powerScaleFor(maxAbs: number): number {
+  if (!(maxAbs > 0) || !Number.isFinite(maxAbs)) return 1;
+  if (maxAbs > 1e-80 && maxAbs < 1e80) return 1;
+  const exp: number = decomposeFiniteBinary64(maxAbs).exponent + 52;
+  const shift: number = Math.max(-1022, Math.min(1023, -exp));
+  return powerOfTwo(shift);
 }
 
 function hashEdgePair(u: number, v: number): number {
@@ -372,9 +383,24 @@ export function createMeshWindingQuery(
     const acx: number = cx - ax;
     const acy: number = cy - ay;
     const acz: number = cz - az;
-    const nx: number = aby * acz - abz * acy;
-    const ny: number = abz * acx - abx * acz;
-    const nz: number = abx * acy - aby * acx;
+    const edgeMax: number = Math.max(
+      Math.abs(abx),
+      Math.abs(aby),
+      Math.abs(abz),
+      Math.abs(acx),
+      Math.abs(acy),
+      Math.abs(acz),
+    );
+    const edgeScale: number = powerScaleFor(edgeMax);
+    const sabx: number = abx * edgeScale;
+    const saby: number = aby * edgeScale;
+    const sabz: number = abz * edgeScale;
+    const sacx: number = acx * edgeScale;
+    const sacy: number = acy * edgeScale;
+    const sacz: number = acz * edgeScale;
+    const nx: number = saby * sacz - sabz * sacy;
+    const ny: number = sabz * sacx - sabx * sacz;
+    const nz: number = sabx * sacy - saby * sacx;
     const anx: number = nx < 0 ? -nx : nx;
     const any: number = ny < 0 ? -ny : ny;
     const anz: number = nz < 0 ? -nz : nz;
@@ -388,6 +414,9 @@ export function createMeshWindingQuery(
           : hypotBinary64(nx, ny, nz);
     // A triangle without area covers no solid angle from anywhere.
     if (nLen === 0) continue;
+    const unx: number = nx / nLen;
+    const uny: number = ny / nLen;
+    const unz: number = nz / nLen;
     const pa: number = exactVertexId(ax, ay, az);
     const pb: number = exactVertexId(bx, by, bz);
     const pc: number = exactVertexId(cx, cy, cz);
@@ -425,10 +454,10 @@ export function createMeshWindingQuery(
     buffer[write + 6] = cx;
     buffer[write + 7] = cy;
     buffer[write + 8] = cz;
-    buffer[write + 9] = nx;
-    buffer[write + 10] = ny;
-    buffer[write + 11] = nz;
-    buffer[write + 12] = rounding * nLen;
+    buffer[write + 9] = unx;
+    buffer[write + 10] = uny;
+    buffer[write + 11] = unz;
+    buffer[write + 12] = rounding;
     write += STRIDE;
     keptIndices[3 * keptTris] = ia;
     keptIndices[3 * keptTris + 1] = ib;
@@ -490,23 +519,39 @@ export function createMeshWindingQuery(
           const ny: number = triangles[at + 10]!;
           const nz: number = triangles[at + 11]!;
           const slack: number = triangles[at + 12]!;
-          const planeDot: number = ux * nx + uy * ny + uz * nz;
+          const triMax: number = Math.max(
+            Math.abs(ux),
+            Math.abs(uy),
+            Math.abs(uz),
+            Math.abs(vx),
+            Math.abs(vy),
+            Math.abs(vz),
+            Math.abs(wx),
+            Math.abs(wy),
+            Math.abs(wz),
+          );
+          const triScale: number = powerScaleFor(triMax);
+          const sux: number = ux * triScale;
+          const suy: number = uy * triScale;
+          const suz: number = uz * triScale;
+          const planeDot: number = sux * nx + suy * ny + suz * nz;
+          const scaledSlack: number = slack * triScale;
           if (
-            (planeDot < 0 ? -planeDot : planeDot) <= slack &&
+            (planeDot < 0 ? -planeDot : planeDot) <= scaledSlack &&
             onTriangle(
-              ux,
-              uy,
-              uz,
-              vx,
-              vy,
-              vz,
-              wx,
-              wy,
-              wz,
+              sux,
+              suy,
+              suz,
+              vx * triScale,
+              vy * triScale,
+              vz * triScale,
+              wx * triScale,
+              wy * triScale,
+              wz * triScale,
               nx,
               ny,
               nz,
-              rounding,
+              scaledSlack,
             )
           )
             surface = true;
@@ -514,19 +559,36 @@ export function createMeshWindingQuery(
 
         // Van Oosterom and Strackee: tan(omega / 2) = [u v w] / (|u||v||w| +
         // (u.v)|w| + (u.w)|v| + (v.w)|u|), with u, v, w the corners seen from
-        // the point; atan2 keeps the half-angle's quadrant.
+        // the point; atan2 keeps the half-angle's quadrant. Exact power-of-two
+        // per-corner scaling keeps triple/denominator in normal binary64 range.
+        const maxU: number = Math.max(Math.abs(ux), Math.abs(uy), Math.abs(uz));
+        const maxV: number = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
+        const maxW: number = Math.max(Math.abs(wx), Math.abs(wy), Math.abs(wz));
+        if (maxU === 0 || maxV === 0 || maxW === 0) continue;
+        const ku: number = powerScaleFor(maxU);
+        const kv: number = powerScaleFor(maxV);
+        const kw: number = powerScaleFor(maxW);
+        const sux: number = ux * ku;
+        const suy: number = uy * ku;
+        const suz: number = uz * ku;
+        const svx: number = vx * kv;
+        const svy: number = vy * kv;
+        const svz: number = vz * kv;
+        const swx: number = wx * kw;
+        const swy: number = wy * kw;
+        const swz: number = wz * kw;
         const triple: number =
-          ux * (vy * wz - vz * wy) +
-          uy * (vz * wx - vx * wz) +
-          uz * (vx * wy - vy * wx);
-        const lu: number = Math.sqrt(ux * ux + uy * uy + uz * uz);
-        const lv: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
-        const lw: number = Math.sqrt(wx * wx + wy * wy + wz * wz);
+          sux * (svy * swz - svz * swy) +
+          suy * (svz * swx - svx * swz) +
+          suz * (svx * swy - svy * swx);
+        const lu: number = Math.sqrt(sux * sux + suy * suy + suz * suz);
+        const lv: number = Math.sqrt(svx * svx + svy * svy + svz * svz);
+        const lw: number = Math.sqrt(swx * swx + swy * swy + swz * swz);
         const denominator: number =
           lu * lv * lw +
-          (ux * vx + uy * vy + uz * vz) * lw +
-          (ux * wx + uy * wy + uz * wz) * lv +
-          (vx * wx + vy * wy + vz * wz) * lu;
+          (sux * svx + suy * svy + suz * svz) * lw +
+          (sux * swx + suy * swy + suz * swz) * lv +
+          (svx * swx + svy * swy + svz * swz) * lu;
         if (triple !== 0 || denominator <= 0)
           angles += 2 * atan2Binary64(triple, denominator);
       }
@@ -653,23 +715,45 @@ export function createMeshWindingQuery(
           const ny: number = triangles[at + 10]!;
           const nz: number = triangles[at + 11]!;
           const slack: number = triangles[at + 12]!;
-          const planeDot: number = ux * nx + uy * ny + uz * nz;
+          const vx: number = triangles[at + 3]! - px;
+          const vy: number = triangles[at + 4]! - py;
+          const vz: number = triangles[at + 5]! - pz;
+          const wx: number = triangles[at + 6]! - px;
+          const wy: number = triangles[at + 7]! - py;
+          const wz: number = triangles[at + 8]! - pz;
+          const triMax: number = Math.max(
+            Math.abs(ux),
+            Math.abs(uy),
+            Math.abs(uz),
+            Math.abs(vx),
+            Math.abs(vy),
+            Math.abs(vz),
+            Math.abs(wx),
+            Math.abs(wy),
+            Math.abs(wz),
+          );
+          const triScale: number = powerScaleFor(triMax);
+          const sux: number = ux * triScale;
+          const suy: number = uy * triScale;
+          const suz: number = uz * triScale;
+          const planeDot: number = sux * nx + suy * ny + suz * nz;
+          const scaledSlack: number = slack * triScale;
           if (
-            (planeDot < 0 ? -planeDot : planeDot) <= slack &&
+            (planeDot < 0 ? -planeDot : planeDot) <= scaledSlack &&
             onTriangle(
-              ux,
-              uy,
-              uz,
-              triangles[at + 3]! - px,
-              triangles[at + 4]! - py,
-              triangles[at + 5]! - pz,
-              triangles[at + 6]! - px,
-              triangles[at + 7]! - py,
-              triangles[at + 8]! - pz,
+              sux,
+              suy,
+              suz,
+              vx * triScale,
+              vy * triScale,
+              vz * triScale,
+              wx * triScale,
+              wy * triScale,
+              wz * triScale,
               nx,
               ny,
               nz,
-              rounding,
+              scaledSlack,
             )
           ) {
             return true;

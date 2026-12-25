@@ -51,7 +51,79 @@ test("a symmetric composition keeps each half on its own side of the plane, howe
     const query = createSignedMeshQuery({
       positions: [...mesh.positions], normals: null, uvs: null, indices: [...mesh.indices], skin: null,
     }, { boundary: "closed" });
-    assert.ok(query);
+    assert.ok(query([x, 0, 0]).signedDistance < -1, `right lobe interior at x=${x}`);
+    assert.ok(query([-x, 0, 0]).signedDistance < -1, `left lobe interior at x=${x}`);
+    assert.ok(query([0, 0, 0]).signedDistance < 0, `bridge interior at x=${x}`);
+    assert.ok(query([0, 20, 0]).signedDistance > 5, `exterior above bridge at x=${x}`);
+    // Verify single connected outward component, Euler chi = 2, simple manifold edges,
+    // nondegenerate faces, positive signed volume, and mirrored part provenance.
+    const vertCount: number = mesh.positions.length / 3;
+    const faceCount: number = mesh.indices.length / 3;
+    const directed: Map<string, number> = new Map();
+    const undirected: Set<string> = new Set();
+    const parent: Int32Array = Int32Array.from({ length: vertCount }, (_, v) => v);
+    const find = (v: number): number => {
+      while (parent[v] !== v) {
+        parent[v] = parent[parent[v]!]!;
+        v = parent[v]!;
+      }
+      return v;
+    };
+    let volume6: number = 0;
+    for (let i: number = 0; i < mesh.indices.length; i += 3) {
+      const a: number = mesh.indices[i]!;
+      const b: number = mesh.indices[i + 1]!;
+      const c: number = mesh.indices[i + 2]!;
+      const ax: number = mesh.positions[3 * a]!;
+      const ay: number = mesh.positions[3 * a + 1]!;
+      const az: number = mesh.positions[3 * a + 2]!;
+      const bx: number = mesh.positions[3 * b]!;
+      const by: number = mesh.positions[3 * b + 1]!;
+      const bz: number = mesh.positions[3 * b + 2]!;
+      const cx: number = mesh.positions[3 * c]!;
+      const cy: number = mesh.positions[3 * c + 1]!;
+      const cz: number = mesh.positions[3 * c + 2]!;
+      const ux: number = bx - ax;
+      const uy: number = by - ay;
+      const uz: number = bz - az;
+      const vx: number = cx - ax;
+      const vy: number = cy - ay;
+      const vz: number = cz - az;
+      const area2: number = Math.hypot(
+        uy * vz - uz * vy,
+        uz * vx - ux * vz,
+        ux * vy - uy * vx,
+      );
+      assert.ok(area2 > 0, `degenerate face ${i / 3} on x=${x}`);
+      volume6 +=
+        ax * (by * cz - bz * cy) +
+        ay * (bz * cx - bx * cz) +
+        az * (bx * cy - by * cx);
+      for (const [u, v] of [[a, b], [b, c], [c, a]] as const) {
+        const key: string = `${u},${v}`;
+        directed.set(key, (directed.get(key) ?? 0) + 1);
+        undirected.add(u < v ? `${u},${v}` : `${v},${u}`);
+        const ru: number = find(u);
+        const rv: number = find(v);
+        if (ru !== rv) parent[ru] = rv;
+      }
+    }
+    assert.ok(volume6 > 0, `positive signed volume for x=${x}`);
+    for (const [edge, times] of directed) {
+      const [u, v] = edge.split(",");
+      assert.equal(times, 1, `edge ${edge} appeared ${times} times on x=${x}`);
+      assert.equal(directed.get(`${v},${u}`), 1, `edge ${edge} missing opposite twin on x=${x}`);
+    }
+    const roots: Set<number> = new Set();
+    for (let v: number = 0; v < vertCount; ++v) roots.add(find(v));
+    assert.equal(roots.size, 1, `single connected component on x=${x}`);
+    assert.equal(vertCount - undirected.size + faceCount, 2, `Euler chi = 2 on x=${x}`);
+    const halfVerts: number = vertCount / 2;
+    for (let v: number = 0; v < halfVerts; ++v) {
+      const ownName: string = mesh.parts[mesh.owners[v]!]!;
+      const twinName: string = mesh.parts[mesh.owners[halfVerts + v]!]!;
+      assert.equal(twinName, ownName === "ball" ? "ball.right" : "ball");
+    }
   }
 });
 
@@ -71,7 +143,8 @@ test("no face lies turned over where cells of very different sizes meet, and the
     }
   for (const [edge, times] of edges) {
     const [a, b] = edge.split(",");
-    assert.equal(edges.get(`${b},${a}`), times, `edge ${edge} is open`);
+    assert.equal(times, 1, `edge ${edge} appeared ${times} times`);
+    assert.equal(edges.get(`${b},${a}`), 1, `edge ${edge} is open or non-manifold`);
   }
   // The circle has the radius 8, and both balls reach it.
   let least: number = Infinity;

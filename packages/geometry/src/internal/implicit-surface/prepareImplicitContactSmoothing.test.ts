@@ -328,9 +328,26 @@ describe("prepareImplicitContactSmoothing", (): void => {
       for (let k: number = 0; k < 3; ++k)
         assert.ok(Math.abs(got[k]! - expected[k]!) <= 1e-14);
     }
+
+    // Explicit improper reflection (negate X axis) transforms output shifts identically.
+    const reflectedPos: number[] = [];
+    for (let k: number = 0; k < sheet.positions.length; k += 3) {
+      reflectedPos.push(-sheet.positions[k]!, sheet.positions[k + 1]!, sheet.positions[k + 2]!);
+    }
+    const reflectedEntries: [number, number, number, number][] = entries.map(
+      ([v, dx, dy, dz]): [number, number, number, number] => [v, -dx, dy, dz],
+    );
+    const reflected = runSmooth(smoother, reflectedPos, reflectedEntries);
+    assert.deepEqual([...reflected.keys()], [...reference.keys()]);
+    for (const [v, d] of reference) {
+      const got = reflected.get(v)!;
+      assert.ok(Math.abs(got[0] + d[0]) <= 1e-14);
+      assert.ok(Math.abs(got[1] - d[1]) <= 1e-14);
+      assert.ok(Math.abs(got[2] - d[2]) <= 1e-14);
+    }
   });
 
-  test("obeys the maximum principle and stays 1-Lipschitz on curved tilted contact normals", (): void => {
+  test("obeys the maximum principle, preserves exits and seam caps, and stays 1-Lipschitz on curved and opposing normals", (): void => {
     const sheet: ISheet = buildSheet();
     const smoother = prepareImplicitContactSmoothing(sheet.rings);
     const delta: number = 1e-4;
@@ -338,8 +355,9 @@ describe("prepareImplicitContactSmoothing", (): void => {
     let previous: Map<number, [number, number, number]> | undefined;
     for (let step: number = 0; step <= 20; ++step) {
       const entries: [number, number, number, number][] = [];
-      const peak: number = 0.01 + step * delta;
+      const peak: number = 0.01;
       const flank: number = step * delta;
+      // Keep peak fixed while perturbing only the tilted neighbour from 0 -> 20 * delta.
       for (const v of sheet.at(5, 6)) entries.push([v, 0, 0, -peak]);
       if (flank > 0)
         for (const v of sheet.at(6, 6))
@@ -350,6 +368,24 @@ describe("prepareImplicitContactSmoothing", (): void => {
             -flank * Math.cos(tilt),
           ]);
       const current = runSmooth(smoother, sheet.positions, entries);
+      // Require nonempty output, outward exit projection at pressed sources, and at least one moved belt vertex.
+      assert.ok(current.size > entries.length);
+      for (const v of sheet.at(5, 6)) {
+        const d = current.get(v);
+        assert.ok(d !== undefined && -d[2] >= peak - 1e-12);
+      }
+      if (flank > 0) {
+        for (const v of sheet.at(6, 6)) {
+          const d = current.get(v);
+          assert.ok(
+            d !== undefined &&
+              d[0] * Math.sin(tilt) - d[2] * Math.cos(tilt) >= flank - 1e-12,
+          );
+        }
+      }
+      const beltVertex: number = sheet.at(7, 6)[0]!;
+      const beltShift = current.get(beltVertex);
+      assert.ok(beltShift !== undefined && Math.hypot(beltShift[0], beltShift[1], beltShift[2]) > 0);
       for (const [v, d] of current) {
         const mag: number = Math.hypot(d[0], d[1], d[2]);
         assert.ok(
@@ -378,5 +414,30 @@ describe("prepareImplicitContactSmoothing", (): void => {
       }
       previous = current;
     }
+
+    // Opposing normals cancel cleanly at the midpoint belt vertex without NaN or blow-up.
+    const opposingEntries: [number, number, number, number][] = [
+      ...sheet.at(4, 6).map((v): [number, number, number, number] => [v, 0, 0, 0.01]),
+      ...sheet.at(8, 6).map((v): [number, number, number, number] => [v, 0, 0, -0.01]),
+    ];
+    const opposing = runSmooth(smoother, sheet.positions, opposingEntries);
+    for (const [, d] of opposing) {
+      assert.ok(d.every(Number.isFinite));
+      assert.ok(Math.hypot(d[0], d[1], d[2]) <= 0.01 + 1e-12);
+    }
+    const midShift = opposing.get(sheet.at(6, 6)[0]!) ?? [0, 0, 0];
+    assert.ok(Math.hypot(midShift[0], midShift[1], midShift[2]) <= 1e-12);
+
+    // Seam geodesic budget caps belt displacements strictly to the vertex budget.
+    const seamCap: number = 0.002;
+    const capped = runSmooth(
+      smoother,
+      sheet.positions,
+      sheet.at(5, 6).map((v): [number, number, number, number] => [v, 0, 0, -0.02]),
+      (v) => (sheet.at(5, 6).includes(v) ? Infinity : seamCap),
+    );
+    for (const [v, d] of capped)
+      if (!sheet.at(5, 6).includes(v))
+        assert.ok(Math.hypot(d[0], d[1], d[2]) <= seamCap + 1e-12);
   });
 });

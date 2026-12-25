@@ -1,9 +1,21 @@
 
 import assert from "node:assert/strict";
+import { inflateSync } from "node:zlib";
 import { test } from "vitest";
 import { encodePng } from "./encodePng";
 
 const decode = (text: string): Uint8Array => Uint8Array.from(atob(text), (c: string): number => c.charCodeAt(0));
+
+/** Independent bitwise IEEE 802.3 CRC-32 oracle (no shared table with production). */
+function oracleCrc32(bytes: Uint8Array): number {
+  let crc: number = 0xffffffff;
+  for (let i: number = 0; i < bytes.length; ++i) {
+    crc ^= bytes[i]!;
+    for (let bit: number = 0; bit < 8; ++bit)
+      crc = (crc & 1) !== 0 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 
 void test("writes the signature, the IHDR facts and a stored zlib stream", () => {
   const file = decode(encodePng({ width: 2, height: 1, channels: 3, pixels: new Uint8Array([1, 2, 3, 4, 5, 6]) }));
@@ -27,9 +39,125 @@ void test("maps one to four channels to grey, grey-alpha, RGB and RGBA", () => {
     assert.equal(decode(encodePng({ width: 1, height: 1, channels, pixels: new Uint8Array(channels) }))[25], type);
 });
 
-void test("refuses a non-positive size, a channel count outside 1 to 4 and a short buffer", () => {
-  assert.throws(() => encodePng({ width: 0, height: 1, channels: 1, pixels: new Uint8Array(0) }), /width/);
-  assert.throws(() => encodePng({ width: 1, height: 0, channels: 1, pixels: new Uint8Array(0) }), /height/);
-  assert.throws(() => encodePng({ width: 1, height: 1, channels: 5 as 4, pixels: new Uint8Array(5) }), /channels/);
+void test("refuses non-integer, non-positive, non-finite dimensions before reading pixels", () => {
+  const poisoned = (len: number): Uint8Array =>
+    new Proxy(new Uint8Array(len), {
+      get(target: Uint8Array, prop: string | symbol, receiver: unknown): unknown {
+        if (prop === "subarray" || (typeof prop === "string" && /^\d+$/.test(prop)))
+          throw new Error(`unexpected pixel access: ${String(prop)}`);
+        const value: unknown = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+      },
+    });
+  assert.throws(() => encodePng({ width: 0, height: 1, channels: 1, pixels: poisoned(0) }), /width/);
+  assert.throws(() => encodePng({ width: 1.5, height: 1, channels: 2, pixels: poisoned(3) }), /width/);
+  assert.throws(() => encodePng({ width: Number.NaN, height: 1, channels: 1, pixels: poisoned(1) }), /width/);
+  assert.throws(() => encodePng({ width: Infinity, height: 1, channels: 1, pixels: poisoned(1) }), /width/);
+  assert.throws(() => encodePng({ width: Number.MAX_SAFE_INTEGER + 1, height: 1, channels: 1, pixels: poisoned(1) }), /width/);
+  assert.throws(() => encodePng({ width: 1, height: 0, channels: 1, pixels: poisoned(0) }), /height/);
+  assert.throws(() => encodePng({ width: 2, height: 1.5, channels: 1, pixels: poisoned(3) }), /height/);
+  assert.throws(() => encodePng({ width: 1, height: Number.NaN, channels: 1, pixels: poisoned(1) }), /height/);
+  assert.throws(() => encodePng({ width: 1, height: Infinity, channels: 1, pixels: poisoned(1) }), /height/);
+  assert.throws(() => encodePng({ width: 1, height: Number.MAX_SAFE_INTEGER + 1, channels: 1, pixels: poisoned(1) }), /height/);
+  assert.throws(() => encodePng({ width: 1, height: 1, channels: 5 as 4, pixels: poisoned(5) }), /channels/);
   assert.throws(() => encodePng({ width: 2, height: 2, channels: 1, pixels: new Uint8Array(3) }), /4 bytes, got 3/);
+});
+
+void test("encodes multi-block and Adler-NMAX boundary streams with exact CRC, inflate, BFINAL, file length, and single-pass reads", () => {
+  // Cover Adler-32 NMAX boundaries (raw R = 5551/5552/5553), 65535-byte deflate block
+  // boundaries (R = 65534/65535/65536), block ending on a filter byte (rowBytes=32767, height=3),
+  // and mid-row block split (rowBytes=32768, height=2).
+  const cases: readonly [width: number, height: number, channels: 1 | 2 | 3 | 4][] = [
+    [5550, 1, 1],
+    [5551, 1, 1],
+    [5552, 1, 1],
+    [65533, 1, 1],
+    [65534, 1, 1],
+    [65535, 1, 1],
+    [32766, 3, 1],
+    [32767, 2, 1],
+  ];
+  for (const [width, height, channels] of cases) {
+    const stride: number = width * channels;
+    const pixelBytes: number = stride * height;
+    const rawLength: number = (stride + 1) * height;
+    const blocks: number = Math.ceil(rawLength / 65535);
+    const backing: Uint8Array = new Uint8Array(pixelBytes + 32).fill(0xee);
+    const slice: Uint8Array = backing.subarray(11, 11 + pixelBytes);
+    for (let i: number = 0; i < pixelBytes; ++i) slice[i] = (i * 53 + 7) & 0xff;
+    const windows: [number, number][] = [];
+    const tracked: Uint8Array = new Proxy(slice, {
+      get(target: Uint8Array, prop: string | symbol, receiver: unknown): unknown {
+        if (prop === "subarray") {
+          return (start?: number, end?: number): Uint8Array => {
+            const s: number = start ?? 0;
+            const e: number = end ?? target.length;
+            windows.push([s, e]);
+            return target.subarray(s, e);
+          };
+        }
+        const value: unknown = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+      },
+    });
+
+    const file: Uint8Array = decode(encodePng({ width, height, channels, pixels: tracked }));
+    // Exact file length: signature(8) + IHDR(25) + IDAT(12 + 2 + R + 5*blocks + 4) + IEND(12) = 63 + R + 5*blocks.
+    assert.equal(file.length, 63 + rawLength + 5 * blocks);
+
+    // Every subarray window must be contiguous, cover [0, pixelBytes) once, and stay <= height + blocks - 1.
+    assert.ok(windows.length <= height + blocks - 1, `${windows.length} > ${height + blocks - 1}`);
+    let cursor: number = 0;
+    for (const [s, e] of windows) {
+      assert.equal(s, cursor);
+      assert.ok(e > s);
+      cursor = e;
+    }
+    assert.equal(cursor, pixelBytes);
+    // Sentinel bytes outside the pixel subarray remain untouched.
+    for (let i: number = 0; i < 11; ++i) assert.equal(backing[i], 0xee);
+    for (let i: number = 11 + pixelBytes; i < backing.length; ++i) assert.equal(backing[i], 0xee);
+
+    // Independently verify every chunk CRC-32 and stored deflate block framing.
+    const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+    let pos: number = 8;
+    let idatData: Uint8Array | undefined;
+    const chunkTypes: string[] = [];
+    while (pos < file.length) {
+      const len: number = view.getUint32(pos);
+      const type: string = String.fromCharCode(...file.subarray(pos + 4, pos + 8));
+      chunkTypes.push(type);
+      const expectedCrc: number = oracleCrc32(file.subarray(pos + 4, pos + 8 + len));
+      assert.equal(view.getUint32(pos + 8 + len), expectedCrc, `CRC mismatch in ${type}`);
+      if (type === "IDAT") idatData = file.subarray(pos + 8, pos + 8 + len);
+      pos += 12 + len;
+    }
+    assert.deepEqual(chunkTypes, ["IHDR", "IDAT", "IEND"]);
+    assert.ok(idatData !== undefined);
+
+    // Verify stored block headers: LEN/NLEN complement and BFINAL === 1 strictly on the final block.
+    let zPos: number = 2;
+    let seenBlocks: number = 0;
+    while (zPos < idatData.length - 4) {
+      const header: number = idatData[zPos]!;
+      const len: number = idatData[zPos + 1]! | (idatData[zPos + 2]! << 8);
+      const nlen: number = idatData[zPos + 3]! | (idatData[zPos + 4]! << 8);
+      assert.equal((len ^ nlen) & 0xffff, 0xffff);
+      const isLast: boolean = zPos + 5 + len === idatData.length - 4;
+      assert.equal(header, isLast ? 1 : 0);
+      zPos += 5 + len;
+      ++seenBlocks;
+    }
+    assert.equal(seenBlocks, blocks);
+
+    // Independently inflate IDAT and verify every filter byte is 0 and every pixel byte matches.
+    const inflated: Uint8Array = inflateSync(idatData);
+    assert.equal(inflated.length, rawLength);
+    for (let row: number = 0; row < height; ++row) {
+      const rowStart: number = row * (stride + 1);
+      assert.equal(inflated[rowStart], 0);
+      for (let col: number = 0; col < stride; ++col)
+        assert.equal(inflated[rowStart + 1 + col], slice[row * stride + col]);
+    }
+  }
 });

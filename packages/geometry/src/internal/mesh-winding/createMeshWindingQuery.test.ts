@@ -124,13 +124,20 @@ describe("createMeshWindingQuery", () => {
 
     const closedQuery = createMeshWindingQuery(mesh(verts, tris));
     const inside = closedQuery([0.1, -0.2, 0.15]);
-    near(inside.winding, 1);
+    assert.equal(inside.winding, 1);
     assert.deepEqual([inside.surface, inside.inside], [false, true]);
-    // Inside AABB but outside the sphere still gives exact 0 on closed meshes.
+    // Inside AABB but outside the sphere still gives exact integer 0 on closed meshes.
     const cornerOutside = closedQuery([0.9, 0.9, 0.9]);
-    near(cornerOutside.winding, 0);
+    assert.equal(cornerOutside.winding, 0);
     assert.deepEqual([cornerOutside.surface, cornerOutside.inside], [false, false]);
-    // Overlapping closed high-triangle shells give exact integer winding 2, 1, 0.
+    // Reversed closed high-triangle shell gives exact -1.
+    const reversedTris: number[] = tris.map(
+      (_: number, at: number): number => tris[at - 2 * (at % 3) + 2]!,
+    );
+    const reversedQuery = createMeshWindingQuery(mesh(verts, reversedTris));
+    assert.equal(reversedQuery([0.1, -0.2, 0.15]).winding, -1);
+    assert.equal(reversedQuery([0.1, -0.2, 0.15]).inside, true);
+    // Overlapping closed high-triangle shells give exact integer winding 2, 1, 0, and cancellation = 0.
     const shiftedVerts: number[] = [
       ...verts,
       ...verts.map((v: number, idx: number): number => (idx % 3 === 0 ? v + 0.5 : v)),
@@ -141,17 +148,60 @@ describe("createMeshWindingQuery", () => {
       ...tris.map((t: number): number => t + vertCount),
     ];
     const overlapQuery = createMeshWindingQuery(mesh(shiftedVerts, shiftedTris));
-    near(overlapQuery([0.25, 0, 0]).winding, 2);
-    near(overlapQuery([-0.75, 0, 0]).winding, 1);
-    near(overlapQuery([1.25, 0, 0]).winding, 1);
-    near(overlapQuery([0.25, 0.95, 0.95]).winding, 0);
+    assert.equal(overlapQuery([0.25, 0, 0]).winding, 2);
+    assert.equal(overlapQuery([-0.75, 0, 0]).winding, 1);
+    assert.equal(overlapQuery([1.25, 0, 0]).winding, 1);
+    assert.equal(overlapQuery([0.25, 0.95, 0.95]).winding, 0);
+    const cancelledQuery = createMeshWindingQuery(
+      mesh(
+        [...verts, ...verts],
+        [...tris, ...reversedTris.map((t: number): number => t + vertCount)],
+      ),
+    );
+    assert.equal(cancelledQuery([0.1, -0.2, 0.15]).winding, 0);
+    assert.equal(cancelledQuery([0.1, -0.2, 0.15]).inside, false);
     // Outside closed AABB short-circuits directly to exact 0.
     assert.deepStrictEqual(closedQuery([5, 5, 5]), { winding: 0, surface: false, inside: false });
     // Point on a vertex/face is detected as surface via BVH surface check.
     const onVert = closedQuery([1, 0, 0]);
     assert.deepEqual([onVert.surface, onVert.inside], [true, false]);
 
-    // Open upper hemisphere (64 triangles) has winding 0.5 at the origin.
+    // Independent normalized Van Oosterom-Strackee brute-force sum for open meshes.
+    const bruteForceWinding = (
+      p: readonly number[],
+      idx: readonly number[],
+      q: readonly [number, number, number],
+    ): number => {
+      let omega: number = 0;
+      for (let t: number = 0; t < idx.length; t += 3) {
+        const ia: number = 3 * idx[t]!;
+        const ib: number = 3 * idx[t + 1]!;
+        const ic: number = 3 * idx[t + 2]!;
+        const norm = (k: number): [number, number, number] => {
+          const dx: number = p[k]! - q[0];
+          const dy: number = p[k + 1]! - q[1];
+          const dz: number = p[k + 2]! - q[2];
+          const d: number = Math.hypot(dx, dy, dz);
+          return [dx / d, dy / d, dz / d];
+        };
+        const [ux, uy, uz] = norm(ia);
+        const [vx, vy, vz] = norm(ib);
+        const [wx, wy, wz] = norm(ic);
+        const det: number =
+          ux * (vy * wz - vz * wy) +
+          uy * (vz * wx - vx * wz) +
+          uz * (vx * wy - vy * wx);
+        const den: number =
+          1 +
+          (ux * vx + uy * vy + uz * vz) +
+          (ux * wx + uy * wy + uz * wz) +
+          (vx * wx + vy * wy + vz * wz);
+        omega += 2 * Math.atan2(det, den);
+      }
+      return omega / (4 * Math.PI);
+    };
+
+    // Open upper hemisphere (64 triangles) matches independent brute-force sum at origin and far outside.
     const hemiTris: number[] = [];
     for (let t: number = 0; t < tris.length; t += 3) {
       const a: number = tris[t]!;
@@ -162,11 +212,112 @@ describe("createMeshWindingQuery", () => {
       }
     }
     const openQuery = createMeshWindingQuery(mesh(verts, hemiTris));
-    const origin = openQuery([0, 0, 0]);
-    assert.ok(Math.abs(origin.winding - 0.5) < 2e-3, `${origin.winding}`);
-    const farOutside = openQuery([0, 0, -5]);
-    assert.ok(farOutside.winding > 0 && farOutside.winding < 0.05, `${farOutside.winding}`);
-    assert.equal(farOutside.inside, false);
+    for (const probe of [[0, 0, 0], [0.2, -0.1, 0.3], [0, 0, -5]] as const) {
+      const got = openQuery(probe);
+      const ref: number = bruteForceWinding(verts, hemiTris, probe);
+      assert.ok(Math.abs(got.winding - ref) < 2e-3, `${probe}: ${got.winding} vs ${ref}`);
+      assert.equal(got.surface, false);
+    }
+  });
+
+  test("preserves exact power-of-two scale invariance and avoids overflow on small meshes at s = 2^350", () => {
+    // Open triangle [(1,0,0), (0,1,0), (1,0,1)] at origin subtends half an octant (winding 1/16).
+    // Five copies total 5/16 (< 0.5 -> outside); unscaled binary64 overflows triple/denom to +Inf
+    // at s = 2^350 and erroneously gives 5/8 (false inside = true).
+    const baseTri: readonly number[] = [1, 0, 0, 0, 1, 0, 1, 0, 1];
+    const fiveCopies = (scale: number, reverse: boolean = false) => {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (let k: number = 0; k < 5; ++k) {
+        for (const c of baseTri) positions.push(c * scale);
+        indices.push(3 * k, reverse ? 3 * k + 2 : 3 * k + 1, reverse ? 3 * k + 1 : 3 * k + 2);
+      }
+      return mesh(positions, indices);
+    };
+    for (const scale of [2 ** -350, 1, 2 ** 350]) {
+      const fwd = createMeshWindingQuery(fiveCopies(scale))([0, 0, 0]);
+      assert.ok(Number.isFinite(fwd.winding));
+      near(fwd.winding, 5 / 16);
+      assert.deepEqual([fwd.surface, fwd.inside], [false, false]);
+      const rev = createMeshWindingQuery(fiveCopies(scale, true))([0, 0, 0]);
+      near(rev.winding, -5 / 16);
+      assert.deepEqual([rev.surface, rev.inside], [false, false]);
+    }
+  });
+
+  test("matches across the 32 vs 33 kept-face boundary, signed-zero seams, mixed-X 3D faces, and extreme dyadic scales", () => {
+    // Build a closed cube plus extra cubes to straddle 32 vs 33 kept triangles, with signed-zero seam copies.
+    const addCubes = (count: number, scale: number = 1, degenerates: number = 0) => {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (let c: number = 0; c < count; ++c) {
+        const base: number = positions.length / 3;
+        const shift: number = c * 3 * scale;
+        for (let at: number = 0; at < CUBE.length; at += 3) {
+          const x: number = CUBE[at]! * scale + shift;
+          const y: number = CUBE[at + 1]! * scale;
+          const z: number = CUBE[at + 2]! * scale;
+          positions.push(x === 0 && c === 0 ? -0 : x, y, z);
+        }
+        for (const idx of CUBE_INDICES) indices.push(base + idx);
+      }
+      for (let d: number = 0; d < degenerates; ++d) indices.push(0, 1, 1);
+      return mesh(positions, indices);
+    };
+    // 2 cubes = 24 tris (<= 32 exact branch); 3 cubes = 36 tris (> 32 BVH closedWinding branch).
+    // Adding 10 degenerate triangles to 2 cubes still keeps 24 <= 32.
+    const q24 = createMeshWindingQuery(addCubes(2, 1, 10));
+    const q36 = createMeshWindingQuery(addCubes(3, 1, 0));
+    for (const [p, expected] of [
+      [[0.5, 0.5, 0.5], 1],
+      [[3.5, 0.5, 0.5], 1],
+      [[1.5, 0.5, 0.5], 0],
+    ] as const) {
+      near(q24(p).winding, expected);
+      assert.equal(q36(p).winding, expected);
+      assert.equal(q36(p).inside, expected === 1);
+    }
+
+    // Dyadic tetrahedron with mixed-X faces straddling px, scaled by 2^+-210 (exercises exact 3D BigInt fallback)
+    // and 2^+-340 (exercises exact 2D BigInt fallback), plus 3 unit cubes so keptTris = 40 > 32.
+    const tetVerts = (s: number): number[] => [
+      // Tetrahedron covering x in [-s, +s], with slanted mixed-X faces meeting along YZ diagonal y = z.
+      -s, 0, 0,
+      s, 0, 0,
+      0, s, s,
+      0, -s, s,
+    ];
+    const tetTris: readonly number[] = [
+      0, 3, 2,
+      1, 2, 3,
+      0, 2, 1,
+      0, 1, 3,
+    ];
+    for (const s of [1, 2 ** 210, 2 ** -210, 2 ** 340, 2 ** -340]) {
+      const positions: number[] = [...tetVerts(s)];
+      const indices: number[] = [...tetTris];
+      for (const offset of [-10, -8, -6]) {
+        const base: number = positions.length / 3;
+        for (let at: number = 0; at < CUBE.length; at += 3) {
+          positions.push(
+            (CUBE[at]! + offset) * s,
+            CUBE[at + 1]! * s,
+            CUBE[at + 2]! * s,
+          );
+        }
+        for (const idx of CUBE_INDICES) indices.push(base + idx);
+      }
+      const q = createMeshWindingQuery(mesh(positions, indices));
+      // Interior point (0, 0, 0.25*s) straddles the mixed-X faces (minX = -s <= 0 < s = maxX)
+      // and lies directly on the shared YZ symmetry plane y = 0.
+      const inside = q([0, 0, 0.25 * s]);
+      assert.equal(inside.winding, 1, `scale ${s}`);
+      assert.deepEqual([inside.surface, inside.inside], [false, true]);
+      // Exterior point inside combined AABB on exact YZ tie line y = 0, z = 0.5*s, x = 0.75*s (outside tet since x + z > s).
+      const outside = q([0.75 * s, 0, 0.5 * s]);
+      assert.equal(outside.winding, 0, `scale ${s}`);
+      assert.deepEqual([outside.surface, outside.inside], [false, false]);
+    }
   });
 
   test("does not falsely treat a sub-micrometre open mesh as closed", () => {

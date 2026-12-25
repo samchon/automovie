@@ -103,8 +103,8 @@ export function pruneLoftComposition(
               }
               kept.push(cur);
             } else {
-              // Visit `second` before `first` to match `readLoftSolid` BVH tie order.
-              stack.push(first, second);
+              // Visit `first` before `second` in canonical ascending leaf/triangle order.
+              stack.push(second, first);
             }
           }
           if (!overflow) {

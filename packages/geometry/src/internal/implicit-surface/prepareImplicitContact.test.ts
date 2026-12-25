@@ -1165,4 +1165,30 @@ describe("prepareImplicitContact", () => {
       assert.equal(projected.vertices.length, 0, `${delta} m past the gap`);
     }
   });
+
+  test("moves no vertex when posed past twice clearance, pushes when brought inside, and replays identically after separation", (): void => {
+    const project = apart.prepare();
+    const fresh = apart.prepare();
+
+    // 1. Posed at 2 * clearance + 1e-4 (clearly separated beyond rest): zero shifts.
+    const clearPose: IAutoMovieResolvedBone[] = apart.pose(2 * CLEARANCE + 1e-4, 0.35 * Math.PI);
+    const clearSkin: Float64Array = apart.skin(clearPose);
+    assert.equal(project(clearPose, clearSkin).vertices.length, 0);
+
+    // 2. Positive control: moved into contact (-2 mm penetration) produces nonempty outward pushes.
+    const hitPose: IAutoMovieResolvedBone[] = apart.pose(-0.002, 0.35 * Math.PI);
+    const hitSkin: Float64Array = apart.skin(hitPose);
+    const hitResult: IProjected = project(hitPose, hitSkin);
+    assert.ok(hitResult.vertices.length > 0);
+    assert.ok(largest(hitResult) > 5e-4);
+
+    // 3. Separate back beyond 2 * clearance and replay: matches a fresh projector bit-identically.
+    const apartPose: IAutoMovieResolvedBone[] = apart.pose(0.02, 0.35 * Math.PI);
+    const apartSkin: Float64Array = apart.skin(apartPose);
+    assert.equal(project(apartPose, apartSkin).vertices.length, 0);
+    const replay: IProjected = project(hitPose, hitSkin);
+    const freshHit: IProjected = fresh(hitPose, hitSkin);
+    assert.deepEqual(replay.vertices, freshHit.vertices);
+    assert.deepEqual(replay.shifts, freshHit.shifts);
+  });
 });

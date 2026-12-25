@@ -9,6 +9,7 @@ import { crossLoftSolid } from "./crossLoftSolid";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
+import { readLoftSolid } from "./readLoftSolid";
 import { windLoftSolid } from "./windLoftSolid";
 
 function ball([x, y, z]: AutoMovieVector3Tuple, radius: number, detail: number): ILoftSolid {
@@ -135,7 +136,69 @@ describe("pruneLoftComposition", () => {
     for (let node: number = 0; node < solid.nodes.length / 2; ++node)
       if (solid.nodes[2 * node + 1]! < 0) leaves.push(node);
     const allLeaves: Int32Array = Int32Array.from(leaves);
-    // Test segments parallel to Y (dy === +0) and subnormal dy whose fy lies on a leaf's minY < maxY.
+    // Construct an exact-zero slab plane (minCoord = 0, maxCoord = 1) per axis
+    // so segment 0 -> +-Number.MIN_VALUE has genuine nonzero subnormal delta and
+    // non-finite reciprocal (1 / d === +-Infinity) on every axis and both directions.
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const a0: number = (axis + 1) % 3;
+      const a1: number = (axis + 2) % 3;
+      const p0: [number, number, number] = [0, 0, 0];
+      const p1: [number, number, number] = [0, 0, 0];
+      const p2: [number, number, number] = [0, 0, 0];
+      p0[axis] = 0; p0[a0] = -2; p0[a1] = -2;
+      p1[axis] = 0; p1[a0] = 4; p1[a1] = -2;
+      p2[axis] = 0; p2[a0] = -2; p2[a1] = 4;
+      const p3: [number, number, number] = [p0[0], p0[1], p0[2]];
+      p3[axis] = 1;
+      const slabSolid: ILoftSolid = {
+        detail: 1,
+        positions: Float64Array.from([...p0, ...p1, ...p2, ...p3]),
+        normals: Float64Array.from([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
+        charts: Float64Array.from([0, 0, 0, 0, 0, 0, 0, 0]),
+        period: 0,
+        rise: 0,
+        triangles: Int32Array.from([0, 1, 2]),
+        bounds: Float64Array.from([
+          Math.min(p0[0], p1[0], p2[0], p3[0]),
+          Math.min(p0[1], p1[1], p2[1], p3[1]),
+          Math.min(p0[2], p1[2], p2[2], p3[2]),
+          Math.max(p0[0], p1[0], p2[0], p3[0]),
+          Math.max(p0[1], p1[1], p2[1], p3[1]),
+          Math.max(p0[2], p1[2], p2[2], p3[2]),
+        ]),
+        nodes: Int32Array.from([0, -1]),
+        dipoles: new Float64Array(7),
+      };
+      const slabLeaves: Int32Array = Int32Array.of(0);
+      for (const delta of [Number.MIN_VALUE, -Number.MIN_VALUE]) {
+        expect(delta).not.toBe(0);
+        expect(Number.isFinite(1 / delta)).toBe(false);
+        const start: [number, number, number] = [0, 0, 0];
+        const end: [number, number, number] = [0, 0, 0];
+        // Cross along a0 while moving from 0 to delta on the slab's zero-boundary axis.
+        start[axis] = 0; start[a0] = -3; start[a1] = 0;
+        end[axis] = delta; end[a0] = 3; end[a1] = 0;
+        const bvhFwd: number = crossLoftSolid(slabSolid, 0, ...start, ...end);
+        const listFwd: number = crossLoftSolid(slabSolid, 0, ...start, ...end, slabLeaves);
+        expect(listFwd).toBe(bvhFwd);
+        const bvhRev: number = crossLoftSolid(slabSolid, 0, ...end, ...start);
+        const listRev: number = crossLoftSolid(slabSolid, 0, ...end, ...start, slabLeaves);
+        expect(listRev).toBe(bvhRev);
+        expect(bvhFwd + bvhRev).toBe(0);
+        // Cross directly through the triangle along `axis` with subnormal offset on a0.
+        const cStart: [number, number, number] = [0, 0, 0];
+        const cEnd: [number, number, number] = [0, 0, 0];
+        cStart[axis] = -1; cStart[a0] = 0; cStart[a1] = 0;
+        cEnd[axis] = 1; cEnd[a0] = delta; cEnd[a1] = 0;
+        const hitBvh: number = crossLoftSolid(slabSolid, 0, ...cStart, ...cEnd);
+        const hitList: number = crossLoftSolid(slabSolid, 0, ...cStart, ...cEnd, slabLeaves);
+        expect(Math.abs(hitBvh)).toBe(1);
+        expect(hitList).toBe(hitBvh);
+        expect(crossLoftSolid(slabSolid, 0, ...cEnd, ...cStart)).toBe(-hitBvh);
+        expect(crossLoftSolid(slabSolid, 0, ...cEnd, ...cStart, slabLeaves)).toBe(-hitBvh);
+      }
+    }
+    // Verify parallel slab crossings on the closed ball mesh too.
     let checkedInterior: number = 0;
     for (let i: number = 0; i < leaves.length; ++i) {
       const k6: number = 6 * leaves[i]!;
@@ -148,11 +211,6 @@ describe("pruneLoftComposition", () => {
       expect(byLeaves).toBe(byBvh);
       if (minY * minY + cz * cz < 80) {
         expect(byBvh).toBe(1);
-        expect(byLeaves).toBe(1);
-        // Subnormal dy (1 / dy === Infinity) must not clip out crossings.
-        const subDy: number = Number.MIN_VALUE;
-        expect(crossLoftSolid(solid, 0, 0, minY, cz, 20, minY + subDy, cz)).toBe(1);
-        expect(crossLoftSolid(solid, 0, 0, minY, cz, 20, minY + subDy, cz, allLeaves)).toBe(1);
         ++checkedInterior;
       }
     }
@@ -161,5 +219,243 @@ describe("pruneLoftComposition", () => {
     const wide: ILoftComposition | null = pruneLoftComposition(part("ball", solid), 0, 0, 0, 20, 20);
     assert(wide !== null && wide.type === "part");
     expect(wide.leaves).toBeUndefined();
+  });
+
+  it("matches full readLoftSolid witness on equidistant triangles regardless of child AABB order", () => {
+    // Two triangles at exact equal distance 1 from (0, 0, 0):
+    // - Triangle 0 (first child): plane x = 1, AABB x in [1, 1], y in [-1, 1], z in [-1, 1] (dist^2 = 1).
+    // - Triangle 1 (second child): plane x = -1, AABB x in [-1, -1], y in [0, 2], z in [-1, 1] (dist^2 = 1),
+    //   shifted slightly farther on a probe at (0, -0.5, 0) where first has AABB dist^2 = 1 < second AABB dist^2 = 1.25.
+    // At (0, 0, 0) both triangles are equidistant (dist^2 = 1); both BVH and leaf list must pick the exact same witness.
+    const solid: ILoftSolid = {
+      detail: 1,
+      positions: Float64Array.from([
+        1, -1, -1, 1, 1, -1, 1, 0, 1,
+        -1, -1, -1, -1, 0, 1, -1, 1, -1,
+      ]),
+      normals: Float64Array.from([
+        1, 0, 0, 1, 0, 0, 1, 0, 0,
+        -1, 0, 0, -1, 0, 0, -1, 0, 0,
+      ]),
+      charts: new Float64Array(12),
+      period: 0,
+      rise: 0,
+      triangles: Int32Array.from([0, 1, 2, 3, 4, 5]),
+      bounds: Float64Array.from([
+        -1, -1, -1, 1, 1, 1, // node 0 (root)
+        1, -1, -1, 1, 1, 1, // node 1 (first child: closer AABB at y = -0.5)
+        -1, -1, -1, -1, 1, 1, // node 2 (second child)
+      ]),
+      nodes: Int32Array.from([1, 2, 0, -1, 1, -1]),
+      dipoles: new Float64Array(21),
+    };
+    const fullPart: ILoftComposition.IPart = {
+      type: "part",
+      name: "tie",
+      solid,
+      frame: null,
+      root: 0,
+      middle: { x: 0, y: 0, z: 0, turns: 0 },
+    };
+    const pruned: ILoftComposition | null = pruneLoftComposition(fullPart, 0, 0, 0, 2, 2);
+    assert(pruned !== null && pruned.type === "part" && pruned.leaves !== undefined);
+    // Test both equidistant center (0, 0, 0) and shifted points where first vs second AABB is closer,
+    // plus fallback when querying outside cached reach.
+    for (const [qx, qy, qz, lim] of [
+      [0, 0, 0, 2],
+      [0, 0.25, 0, 2],
+      [0, -0.25, 0, 2],
+      [0, 0, 0, 5], // exceeds pruned reach -> falls back to root BVH
+    ] as const) {
+      const ref = readLoftSolid(fullPart, qx, qy, qz, lim);
+      const got = readLoftSolid(pruned, qx, qy, qz, lim);
+      expect(got).toEqual(ref);
+    }
+    // Also verify exact weighted part provenance after nested, reflected pruning on `figure()`.
+    const tree: ILoftComposition = figure();
+    const wide = pruneLoftComposition(tree, -4, 0, 0, 3, 3);
+    const narrow = wide && pruneLoftComposition(wide, -4.3, 0.2, -0.1, 1, 2);
+    assert(narrow !== null);
+    const fullRead = readLoftComposition(tree, -4.3, 0.2, -0.1, 2);
+    const prunedRead = readLoftComposition(narrow, -4.3, 0.2, -0.1, 2);
+    assert(fullRead !== null && prunedRead !== null);
+    expect(Math.abs(prunedRead.distance - fullRead.distance)).toBeLessThanOrEqual(ROUNDING);
+    const weightsOf = (r: ILoftComposition.IReading): [string, number][] =>
+      r.parts.map((e): [string, number] => [e.part.name, e.weight]).sort((a, b) => a[0].localeCompare(b[0]));
+    const fullW = weightsOf(fullRead);
+    const prunedW = weightsOf(prunedRead);
+    expect(prunedW.map(([n]) => n)).toEqual(fullW.map(([n]) => n));
+    for (let i: number = 0; i < fullW.length; ++i)
+      expect(Math.abs(prunedW[i]![1] - fullW[i]![1])).toBeLessThanOrEqual(ROUNDING);
+  });
+
+  it("bounds BVH bound-reads and caps materialized leaf lists on synthetic 16/17/64/256-leaf trees", () => {
+    /** Build a balanced binary BVH with `leafCount` single-triangle leaves at supplied leaf boxes. */
+    function buildSyntheticSolid(
+      leafBoxes: readonly (readonly [number, number, number, number, number, number])[],
+    ): { solid: ILoftSolid; getBoundReads(): number; resetBoundReads(): void } {
+      const n: number = leafBoxes.length;
+      const positions: number[] = [];
+      const normals: number[] = [];
+      const triangles: number[] = [];
+      for (let i: number = 0; i < n; ++i) {
+        const [x0, y0, z0, x1, y1, z1] = leafBoxes[i]!;
+        const v: number = 3 * i;
+        positions.push(x0, y0, z0, x1, y0, z0, x0, y1, z1);
+        normals.push(0, 0, 1, 0, 0, 1, 0, 0, 1);
+        triangles.push(v, v + 1, v + 2);
+      }
+      const nodeBounds: number[] = [];
+      const nodes: number[] = [];
+      function build(from: number, to: number): number {
+        const id: number = nodes.length / 2;
+        nodes.push(0, 0);
+        nodeBounds.push(0, 0, 0, 0, 0, 0);
+        if (to - from === 1) {
+          nodes[2 * id] = from;
+          nodes[2 * id + 1] = -1;
+          const b = leafBoxes[from]!;
+          for (let k: number = 0; k < 6; ++k) nodeBounds[6 * id + k] = b[k]!;
+          return id;
+        }
+        const mid: number = (from + to) >> 1;
+        const left: number = build(from, mid);
+        const right: number = build(mid, to);
+        nodes[2 * id] = left;
+        nodes[2 * id + 1] = right;
+        for (let k: number = 0; k < 3; ++k) {
+          nodeBounds[6 * id + k] = Math.min(nodeBounds[6 * left + k]!, nodeBounds[6 * right + k]!);
+          nodeBounds[6 * id + 3 + k] = Math.max(nodeBounds[6 * left + 3 + k]!, nodeBounds[6 * right + 3 + k]!);
+        }
+        return id;
+      }
+      build(0, n);
+      const rawBounds: Float64Array = Float64Array.from(nodeBounds);
+      let boundReads: number = 0;
+      const solid: ILoftSolid = {
+        detail: 1,
+        positions: Float64Array.from(positions),
+        normals: Float64Array.from(normals),
+        charts: new Float64Array(2 * 3 * n),
+        period: 0,
+        rise: 0,
+        triangles: Int32Array.from(triangles),
+        bounds: rawBounds,
+        nodes: Int32Array.from(nodes),
+        dipoles: new Float64Array(7 * (nodes.length / 2)),
+      };
+      Object.defineProperty(solid, "bounds", {
+        get(): Float64Array {
+          ++boundReads;
+          return rawBounds;
+        },
+        enumerable: true,
+        configurable: true,
+      });
+      return {
+        solid,
+        getBoundReads: (): number => boundReads,
+        resetBoundReads: (): void => {
+          boundReads = 0;
+        },
+      };
+    }
+
+    // 1. Overlapping leaves at sizes 16, 17, 64, 256:
+    //    - 16 leaves: materialized compact list of length 16.
+    //    - 17, 64, 256 leaves: no materialized list or stale reach; bound reads <= 3 + 64 + 1 = 68.
+    for (const count of [16, 17, 64, 256] as const) {
+      const boxes: [number, number, number, number, number, number][] = Array.from(
+        { length: count },
+        (_, i): [number, number, number, number, number, number] => [
+          0.01 * i, 0, 0, 0.01 * i + 0.1, 0.1, 0.1,
+        ],
+      );
+      const { solid, getBoundReads, resetBoundReads } = buildSyntheticSolid(boxes);
+      const input: ILoftComposition.IPart = {
+        type: "part",
+        name: `syn-${count}`,
+        solid,
+        frame: null,
+        root: 0,
+        middle: { x: 0, y: 0, z: 0, turns: 0 },
+      };
+      resetBoundReads();
+      const pruned = pruneLoftComposition(input, 0, 0, 0, 5, 5);
+      const reads: number = getBoundReads();
+      assert(pruned !== null && pruned.type === "part");
+      // Root split hits both children: <= 3 descent + 64 gather + 1 wind = 68 bound reads.
+      expect(reads).toBeLessThanOrEqual(68);
+      if (count <= 16) {
+        expect(pruned.leaves?.length).toBe(16);
+        expect(pruned.reach).toBe(10);
+      } else {
+        expect(pruned.leaves).toBeUndefined();
+        expect(pruned.reach).toBeUndefined();
+        expect(pruned.root).toBe(0);
+      }
+      // Nested prune must never attach a leaf list > 16 and must match full reading.
+      const nested = pruneLoftComposition(pruned, 0, 0, 0, 4, 4);
+      assert(nested !== null && nested.type === "part");
+      if (nested.leaves !== undefined) expect(nested.leaves.length).toBeLessThanOrEqual(16);
+      expect(readLoftSolid(nested, 0, 0, 0, 4)).toEqual(readLoftSolid(input, 0, 0, 0, 4));
+    }
+
+    // 2. Internal target subtree (16 leaves packed near x=100 inside a 256-leaf tree):
+    //    descends 4 levels (<= 3 * 5 = 15 descent + 64 gather + 1 wind = 80 bound reads)
+    //    and materializes exactly 16 leaves under the subtree LCA.
+    const subtreeBoxes: [number, number, number, number, number, number][] = Array.from(
+      { length: 256 },
+      (_, i): [number, number, number, number, number, number] =>
+        i >= 16 && i < 32
+          ? [100 + 0.01 * (i - 16), 0, 0, 100.1 + 0.01 * (i - 16), 0.1, 0.1]
+          : [-100 - i, 0, 0, -99.9 - i, 0.1, 0.1],
+    );
+    const sub = buildSyntheticSolid(subtreeBoxes);
+    const subInput: ILoftComposition.IPart = {
+      type: "part",
+      name: "sub-16",
+      solid: sub.solid,
+      frame: null,
+      root: 0,
+      middle: { x: 100, y: 0, z: 0, turns: 0 },
+    };
+    sub.resetBoundReads();
+    const subPruned = pruneLoftComposition(subInput, 100, 0, 0, 1, 1);
+    const subReads: number = sub.getBoundReads();
+    assert(subPruned !== null && subPruned.type === "part");
+    expect(subPruned.root).not.toBe(0);
+    expect(subPruned.leaves?.length).toBe(16);
+    expect(subReads).toBeLessThanOrEqual(3 * 5 + 64 + 1);
+    expect(readLoftSolid(subPruned, 100, 0, 0, 1)).toEqual(readLoftSolid(subInput, 100, 0, 0, 1));
+
+    // 3. Sparse traversal (>64 visited nodes with <=16 true hits):
+    //    spread 16 near leaves evenly across a 256-leaf tree (1 every 16 leaves)
+    //    so every internal node near the top overlaps, exceeding the 64-step cap
+    //    and falling back cleanly to compact LCA without retaining a leaf list.
+    const sparseBoxes: [number, number, number, number, number, number][] = Array.from(
+      { length: 256 },
+      (_, i): [number, number, number, number, number, number] =>
+        i % 16 === 0
+          ? [0.01 * (i / 16), 0, 0, 0.01 * (i / 16) + 0.1, 0.1, 0.1]
+          : [500 + i, 500, 500, 500.1 + i, 500.1, 500.1],
+    );
+    const sparse = buildSyntheticSolid(sparseBoxes);
+    const sparseInput: ILoftComposition.IPart = {
+      type: "part",
+      name: "sparse-16",
+      solid: sparse.solid,
+      frame: null,
+      root: 0,
+      middle: { x: 0, y: 0, z: 0, turns: 0 },
+    };
+    sparse.resetBoundReads();
+    const sparsePruned = pruneLoftComposition(sparseInput, 0, 0, 0, 1, 1);
+    const sparseReads: number = sparse.getBoundReads();
+    assert(sparsePruned !== null && sparsePruned.type === "part");
+    expect(sparsePruned.leaves).toBeUndefined();
+    expect(sparsePruned.reach).toBeUndefined();
+    expect(sparseReads).toBeLessThanOrEqual(68);
+    expect(readLoftSolid(sparsePruned, 0, 0, 0, 1)).toEqual(readLoftSolid(sparseInput, 0, 0, 0, 1));
   });
 });
