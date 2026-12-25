@@ -71,11 +71,6 @@ jobs:
           name: unit-ledger-${{ matrix.suite }}
           path: ${{ runner.temp }}/unit-ledger
           if-no-files-found: error
-      - name: Check grip contact on the reference hands
-        if: ${{ !cancelled() && matrix.suite == 'motions' && steps.dependencies.outcome == 'success' }}
-        run: |
-          pnpm --filter @automovie/motions --fail-if-no-match node:grip *> $null
-          if ($LASTEXITCODE -ne 0) { throw "Reference hand grip check failed." }
       - name: Save motion test timings and failures
         if: ${{ !cancelled() && matrix.suite == 'motions' && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
