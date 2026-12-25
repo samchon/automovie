@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieFilmFrameClock,
   IAutoMovieProductionFrameRate,
@@ -17,7 +18,10 @@ export function numericRate(
 ): ReturnType<IAutoMovieFilmFrameClock["rate"]> {
   const excessive: boolean = fps > Number(MAXIMUM_AVRATIONAL_TERM) + 3;
   if (fps > 0 && !excessive) {
-    const exponent: number = Math.max(0, Math.floor(Math.log2(fps)) + 1);
+    const exponent: number = Math.max(
+      0,
+      AutoMovieGeometryMath.decomposeFiniteBinary64(fps).exponent + 53,
+    );
     const denominator: bigint = 1n << BigInt(61 - exponent);
     const numerator: bigint = BigInt(
       Math.floor(fps * Number(denominator) + 0.5),

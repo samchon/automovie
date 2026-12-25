@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDialogueActivityRange } from "@automovie/interface";
 
 /**
@@ -33,7 +34,8 @@ export function dialogueActivity(
   const loudness: number = mean(first * Math.sqrt(0.1));
   return frames.map((level): number => {
     if (level <= 0) return 0;
-    const above: number = 20 * Math.log10(level / loudness);
+    const above: number =
+      (20 * AutoMovieGeometryMath.log(level / loudness)) / Math.LN10;
     return Math.min(
       1,
       Math.max(0, (above + closedBelowDb) / (openAboveDb + closedBelowDb)),

@@ -1,7 +1,8 @@
 import type { IAutoMovieFilmView } from "@automovie/interface";
 
-// Filament 4955d40315e8 Exposure.cpp:26–47,81–93 and details/Camera.cpp:312–315.
 /**
+ * Compute pupil diameter and linear exposure gain from aperture, shutter and ISO.
+ *
  * @reference [Filament](https://github.com/google/filament): the exposure of a lens and
  * a shutter
  */

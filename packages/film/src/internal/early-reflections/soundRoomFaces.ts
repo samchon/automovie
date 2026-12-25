@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieModelMaterial,
   IAutoMovieEnvironmentRoomFace,
@@ -104,7 +107,8 @@ function at({ bands }: IAutoMovieSoundAbsorption, hz: number): number {
   const above: IAutoMovieSoundAbsorption.IBand = bands[next]!;
   const below: IAutoMovieSoundAbsorption.IBand | undefined = bands[next - 1];
   if (!below) return above.absorption;
-  const share: number = Math.log2(hz / below.hz) /
-    Math.log2(above.hz / below.hz);
+  const share: number =
+    AutoMovieGeometryMath.log(hz / below.hz) /
+    AutoMovieGeometryMath.log(above.hz / below.hz);
   return below.absorption + share * (above.absorption - below.absorption);
 }

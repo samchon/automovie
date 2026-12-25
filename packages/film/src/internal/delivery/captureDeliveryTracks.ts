@@ -20,8 +20,8 @@ import { trackResidual } from "./trackResidual";
  * Capture and pack the given channels of one span. The answer is a loss when
  * one of them, or the clip, has no value to write.
  *
- * glTF f6925ecaa292 Specification.adoc:3158–3168,3223–3233 and
- * glTF-Validator 40a561dad1bf animation.dart:235–262.
+ * @reference [glTF](https://github.com/KhronosGroup/glTF): animation sampler key rules
+ * @reference [glTF-Validator](https://github.com/KhronosGroup/glTF-Validator): animation channel validation
  */
 export function captureDeliveryTracks(
   span: IDeliverySpan,

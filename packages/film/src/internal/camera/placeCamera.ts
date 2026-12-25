@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -35,7 +36,7 @@ export function placeCamera(
       }
     : origin;
   const { x, y, z, w } = frame.rotation;
-  if (Math.hypot(x, y, z, w) === 0) return null;
+  if (AutoMovieGeometryMath.hypot(x, y, z, w) === 0) return null;
   const normalized: IAutoMovieResolvedCamera = {
     position: frame.position,
     rotation: AutoMovieGeometryQuaternion.normalize(frame.rotation),

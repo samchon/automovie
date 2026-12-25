@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFog } from "@automovie/interface";
 
 /**
@@ -16,7 +17,9 @@ export function sceneFogTransmittance(
 ): number {
   if (fog === null || fog === undefined) return 1;
   if (fog.medium)
-    return Math.exp(-(fog.medium.absorption + fog.medium.scattering) * lengthMeters);
+    return AutoMovieGeometryMath.exp(
+      -(fog.medium.absorption + fog.medium.scattering) * lengthMeters,
+    );
   const opticalDepth: number = fog.density * depthMeters;
-  return Math.exp(-(opticalDepth * opticalDepth));
+  return AutoMovieGeometryMath.exp(-(opticalDepth * opticalDepth));
 }

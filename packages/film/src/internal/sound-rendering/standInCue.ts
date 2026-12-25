@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieProductionSoundCue,
   IAutoMovieRandom,
@@ -49,7 +50,8 @@ export function standInCue(
       const at: number = range.source.start + index;
       let value: number = noise === 0 ? 0 : noise * seededNoise(stream, at);
       for (const [hz, amplitude] of tones)
-        value += amplitude * Math.sin((2 * Math.PI * hz * at) / sampleRate);
+        value +=
+          amplitude * AutoMovieGeometryMath.sin((2 * Math.PI * hz * at) / sampleRate);
       return value;
     },
   );

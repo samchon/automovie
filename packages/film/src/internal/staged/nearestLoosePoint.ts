@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -13,7 +14,11 @@ export function nearestLoosePoint(
   let index: number = -1;
   let distance: number = Infinity;
   for (let i: number = 0; 3 * i < (points?.length ?? 0); ++i) {
-    const away: number = Math.hypot(points![3 * i]! - x, points![3 * i + 1]! - y, points![3 * i + 2]! - z);
+    const away: number = AutoMovieGeometryMath.hypot(
+      points![3 * i]! - x,
+      points![3 * i + 1]! - y,
+      points![3 * i + 2]! - z,
+    );
     if (away < distance) [index, distance] = [i, away];
   }
   return index < 0 ? null : { index, distance };

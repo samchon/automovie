@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import type { IRoomToneSlope } from "./IRoomToneSlope";
 
@@ -22,15 +25,15 @@ export function prepareRoomToneSlope(
   rate: number,
   bandsHz: readonly number[],
 ): readonly IRoomToneSlope[] {
-  const rise: number = 10 * Math.log10(2);
+  const rise: number = (10 * AutoMovieGeometryMath.log(2)) / Math.LN10;
   const halfSpread: number = powBinary64(2, (tilt - rise) / (2 * rise) / 2);
   const slope: IRoomToneSlope[] = [];
   for (const hz of bandsHz) {
     const poleHz: number = hz * halfSpread;
     const zeroHz: number = hz / halfSpread;
     if (Math.max(poleHz, zeroHz) >= rate / 2) break;
-    const pole: number = Math.tan((Math.PI * poleHz) / rate);
-    const zero: number = Math.tan((Math.PI * zeroHz) / rate);
+    const pole: number = AutoMovieGeometryMath.tan((Math.PI * poleHz) / rate);
+    const zero: number = AutoMovieGeometryMath.tan((Math.PI * zeroHz) / rate);
     slope.push({
       b0: (1 + zero) / (1 + pole),
       b1: (zero - 1) / (1 + pole),

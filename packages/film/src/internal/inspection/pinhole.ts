@@ -10,9 +10,10 @@ import type {
 
 import { refuse } from "../diagnostics/refuse";
 
-// three.js 7817146e973c Matrix4.js:1142–1184 and COLMAP f2b7f77805e3
-// sensor/models/jacobian.h:161–182. Convert from right/up/back to right/down/forward.
 /**
+ * Convert a right/up/back perspective view and projection matrix pair into a
+ * right/down/forward pinhole identity.
+ *
  * @reference [three.js](https://github.com/mrdoob/three.js): the projection of a camera
  * @reference [COLMAP](https://github.com/colmap/colmap): the pinhole and its derivative
  */
@@ -46,8 +47,7 @@ export function pinhole(
   const x: IAutoMovieVector3 = column(0);
   const y: IAutoMovieVector3 = column(4);
   const z: IAutoMovieVector3 = column(8);
-  // Eigen 0688b92c9ce4 Dot.h:610–618, NumTraits.h:296–300. COLMAP
-  // f2b7f77805e3 matrix_test.cc:14–26 checks orthogonality and handedness.
+  // Verify orthonormality and right-handedness of the camera basis.
   const precision: number = 1e-12;
   const basis: IAutoMovieVector3[] = [x, y, z];
   for (const [i, axis] of basis.entries()) {

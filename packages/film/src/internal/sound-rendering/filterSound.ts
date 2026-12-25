@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSoundNodeFilter } from "@automovie/interface";
 
 /**
@@ -24,8 +25,8 @@ export function filterSound(
     if (frequency !== corner) {
       corner = frequency;
       const omega: number = (2 * Math.PI * frequency) / sampleRate;
-      const cosine: number = Math.cos(omega);
-      const alpha: number = Math.sin(omega) / (2 * q);
+      const cosine: number = AutoMovieGeometryMath.cos(omega);
+      const alpha: number = AutoMovieGeometryMath.sin(omega) / (2 * q);
       const a0: number = 1 + alpha;
       const edge: number = filter.pass === "low" ? 1 - cosine : 1 + cosine;
       b0 = (filter.pass === "band" ? alpha : edge / 2) / a0;

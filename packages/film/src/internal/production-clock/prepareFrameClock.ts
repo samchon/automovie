@@ -5,15 +5,12 @@ import type { IPreparedFrameClock } from "./IPreparedFrameClock";
 import { admitProductionFrameRate } from "./admitProductionFrameRate";
 import { scaleClockRatio } from "./scaleClockRatio";
 
-// OpenTimelineIO 363d71e8a986 src/opentime/rationalTime.h:63–76 and
-// tests/test_opentime.py:108–121. GStreamer 46ac40e2df22
-// subprojects/gst-plugins-base/gst-libs/gst/video/video-info.c:1580–1603
-// scales each boundary from its index, never from the previous rounded time.
 /**
+ * Prepare a rational frame clock that scales each frame boundary directly from
+ * its index rather than accumulating rounded timestamps.
+ *
  * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
  * the times of a rational rate
- * @reference [GStreamer](https://github.com/GStreamer/gstreamer): each boundary scaled
- * from its index, its principle alone
  */
 export function prepareFrameClock(
   input: IAutoMovieProductionFrameRate,

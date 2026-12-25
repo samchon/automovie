@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -108,7 +111,13 @@ export function verifyDeliveryObservations(
       scale = hermite(declared, spline!.values[lo]!, spline!.values[hi]!, span,
         span === 0 ? 0 : (seconds - spline!.times[lo]!) / span);
       // Dividing a short polynomial by its length magnifies its rounding.
-      if (turns) scale /= Math.hypot(...declared);
+      if (turns)
+        scale /= AutoMovieGeometryMath.hypot(
+          declared[0]!,
+          declared[1]!,
+          declared[2]!,
+          declared[3]!,
+        );
     } else {
       interpolate(actual, data, width * left, data, width * right, left, u);
       if (adaptive < 0) {

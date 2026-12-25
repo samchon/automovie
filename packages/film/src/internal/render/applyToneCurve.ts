@@ -70,7 +70,8 @@ function agx(
   // The floor keeps log2 off zero and negative values, as the shader does.
   const encoded: [number, number, number] = map(inset, (x: number): number =>
     AutoMovieGeometryMath.clampUnitInterval(
-      (Math.log2(Math.max(x, 1e-10)) - AGX_MIN_EV) / (AGX_MAX_EV - AGX_MIN_EV),
+      (AutoMovieGeometryMath.log(Math.max(x, 1e-10)) / Math.LN2 - AGX_MIN_EV) /
+        (AGX_MAX_EV - AGX_MIN_EV),
     ),
   );
   const contrasted: [number, number, number] = map(

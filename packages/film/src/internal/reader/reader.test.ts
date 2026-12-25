@@ -1,13 +1,24 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieSequence } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
+  IAutoMovieSequence,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IBinding } from "../binding/IBinding";
+import type { filmQueries } from "../binding/filmQueries";
+import { exposure } from "../camera/exposure";
+import { projection } from "../camera/projection";
 import { pushPosition } from "../camera/pushPosition";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { layoutEdit } from "../edit-clock/layoutEdit";
+import { postMotion } from "../test/staged/postMotion";
 import type { IShotReader } from "./IShotReader";
 import { ProductionReader } from "./ProductionReader";
 import { gridSamples } from "./gridSamples";
+import { prepareProduction } from "./prepareProduction";
 import { readBatch } from "./readBatch";
 
 test("batch reads evaluate each instant once and own duplicate buffers and findings", (): void => {
@@ -87,4 +98,131 @@ test("keeps the opening sample apart from the encoded grid", (): void => {
       { filmSecond: 0.001, productionSecond: null, origin: { type: "start" } },
     ]);
   }
+});
+
+test("prepareProduction populates ProductionReader.cuts across a hard cut in the same scene", (): void => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const motion: IAutoMovieStagedMotion = postMotion(origin, origin);
+  const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+    id: "film",
+    name: null,
+    type: "sequence",
+    rate: { numerator: 24, denominator: 1 },
+    entries: [
+      {
+        type: "play",
+        id: "wide",
+        shot: { type: "reference", target: "shot", id: "shot-wide" },
+        trim: { type: "seconds", start: 0, duration: 1 },
+        playbackRate: 1,
+        transition: null,
+      },
+      {
+        type: "play",
+        id: "close",
+        shot: { type: "reference", target: "shot", id: "shot-close" },
+        trim: { type: "seconds", start: 1, duration: 1 },
+        playbackRate: 1,
+        transition: null,
+      },
+    ],
+  };
+  const source = { start: exactSeconds(0), end: exactSeconds(2), events: [] };
+  const edit: ReturnType<typeof layoutEdit> = layoutEdit(
+    sequence,
+    new Map([
+      ["wide", source],
+      ["close", source],
+    ]),
+  );
+  assert.ok(edit.success);
+
+  function binding(id: string, z: number): IBinding {
+    return {
+      scene: { target: "scene", id: "yard", scope: [] },
+      environment: null,
+      range: source,
+      staging: {
+        selection: { target: "staging", id: "yard" },
+        tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 },
+        replaces: new Map(),
+        grounds: new Set(),
+      },
+      shot: {
+        id,
+        lightSet: null,
+        lens: {
+          near: 0.1,
+          far: 100,
+          focalLength: 50,
+          sensorWidth: 50,
+          sensorHeight: 50,
+          shiftX: 0,
+          shiftY: 0,
+        },
+        exposure: { aperture: 5.6, shutter: 0.02, iso: 100, circleOfConfusion: 0.03 },
+        focus: { type: "distance", metres: z },
+        clearance: { type: "refuse", radius: 0 },
+        solve: { type: "continuous" },
+        subjects: [
+          {
+            id: "post",
+            frames: [
+              { type: "body", body: "post", frame: "top" },
+              { type: "body", body: "post", frame: "base" },
+            ],
+            hard: null,
+            dead: null,
+          },
+        ],
+        events: [],
+        placement: {
+          type: "fixed",
+          frame: {
+            position: { x: 0, y: 0.5, z },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
+      },
+    } as unknown as IBinding;
+  }
+
+  const request: IAutoMovieCompilerRequest = {
+    staging: {
+      compile: () => ({ success: true, value: { motion, report: { statements: [] } } }),
+    },
+  } as unknown as IAutoMovieCompilerRequest;
+  const queries: ReturnType<typeof filmQueries> = {
+    projection: (_req: unknown, lens: Parameters<typeof projection>[0]) => ({
+      success: true,
+      value: projection(lens),
+    }),
+    exposure: (_req: unknown, input: Parameters<typeof exposure>[0]) => ({
+      success: true,
+      value: exposure(input),
+    }),
+  } as unknown as ReturnType<typeof filmQueries>;
+
+  const prepared: ReturnType<typeof prepareProduction> = prepareProduction(
+    request,
+    queries,
+    {
+      edit: edit.value,
+      sequence,
+      bindings: new Map([
+        ["wide", binding("shot-wide", 4)],
+        ["close", binding("shot-close", 2)],
+      ]),
+    },
+  );
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  assert.equal(prepared.value.cuts.length, 1);
+  const [cut] = prepared.value.cuts;
+  assert.equal(cut!.outgoing, "wide");
+  assert.equal(cut!.incoming, "close");
+  assert.equal(cut!.subjects.length, 1);
+  assert.equal(cut!.subjects[0]!.id, "post");
+  assert.equal(cut!.subjects[0]!.missing, null);
+  assert.ok(Math.abs(cut!.subjects[0]!.size! - 1) < 1e-12);
+  assert.ok(Math.abs(cut!.subjects[0]!.turn!) < 1e-12);
 });

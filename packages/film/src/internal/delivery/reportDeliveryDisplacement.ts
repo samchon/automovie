@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieExportOutcome,
   IAutoMovieFilmDeliveryPlan,
@@ -7,10 +8,12 @@ import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import { deliveryNodes } from "./deliveryNodes";
 
-// ACL rigid_shell_utils.h and the exchange reportGltfDisplacement corpus.
-// Propagate the longest descendant path through the sampled node origins.
-// This does not bound a skin or the regions between observations.
-/** @reference [ACL](https://github.com/nfrechette/acl): the error of a rigid shell */
+/**
+ * Propagate the longest descendant path through the sampled node origins to
+ * bound rigid-shell displacement. Does not bound skins or between-sample gaps.
+ *
+ * @reference [ACL](https://github.com/nfrechette/acl): the error of a rigid shell
+ */
 export function reportDeliveryDisplacement(
   resources: readonly IAutoMovieFilmDeliveryPlan.IResource[], document: string, capture: IDeliveryCapture,
   rotations: ReadonlyMap<number, number>, outcomes: IAutoMovieExportOutcome[],
@@ -27,17 +30,17 @@ export function reportDeliveryDisplacement(
     const { matrix: m, translation: t, scale: s } = node;
     length.push(
       m
-        ? Math.hypot(m[12]!, m[13]!, m[14]!)
+        ? AutoMovieGeometryMath.hypot(m[12]!, m[13]!, m[14]!)
         : t
-          ? Math.hypot(t[0]!, t[1]!, t[2]!)
+          ? AutoMovieGeometryMath.hypot(t[0]!, t[1]!, t[2]!)
           : 0,
     );
     scale.push(
       m
         ? Math.max(
-            Math.hypot(m[0]!, m[1]!, m[2]!),
-            Math.hypot(m[4]!, m[5]!, m[6]!),
-            Math.hypot(m[8]!, m[9]!, m[10]!),
+            AutoMovieGeometryMath.hypot(m[0]!, m[1]!, m[2]!),
+            AutoMovieGeometryMath.hypot(m[4]!, m[5]!, m[6]!),
+            AutoMovieGeometryMath.hypot(m[8]!, m[9]!, m[10]!),
           )
         : s
           ? Math.max(s[0]!, s[1]!, s[2]!)
@@ -71,8 +74,12 @@ export function reportDeliveryDisplacement(
           norm =
             sq >= 1e-300 && sq <= 1e300
               ? Math.sqrt(sq)
-              : Math.hypot(vx, vy, vz);
-        } else norm = Math.hypot(...v);
+              : AutoMovieGeometryMath.hypot(vx, vy, vz);
+        } else {
+          norm = 0;
+          for (let k: number = 0; k < v.length; ++k)
+            norm = AutoMovieGeometryMath.hypot(norm, v[k]!);
+        }
         if (norm > maximum) maximum = norm;
       }
       length[channel.node] = maximum;
@@ -99,9 +106,8 @@ export function reportDeliveryDisplacement(
     const outcome: IAutoMovieExportOutcome = outcomes[index]!;
     const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
     if (evidence.type !== "measured") return false;
-    const displacement: number = reach[node]! *
-      (2 *
-      Math.sin(evidence.maximum / 2));
+    const displacement: number =
+      reach[node]! * (2 * AutoMovieGeometryMath.sin(evidence.maximum / 2));
     // Reject own-arithmetic overflow of the descendant displacement bound.
     if (displacement < Infinity) {
       outcomes[index] = { ...outcome, evidence: [{ ...evidence, witness: [...evidence.witness,

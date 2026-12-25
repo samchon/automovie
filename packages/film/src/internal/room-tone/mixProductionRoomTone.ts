@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieProductionFrameRate,
@@ -166,9 +169,13 @@ export function mixProductionRoomTone(
     for (let at: number = first; at < last; ++at) {
       let value: number = level * loop[(at - first) % loop.length]!;
       if (at < fadeIn + rise)
-        value *= Math.sin((Math.PI / 2) * ((at - fadeIn + 0.5) / rise));
+        value *= AutoMovieGeometryMath.sin(
+          (Math.PI / 2) * ((at - fadeIn + 0.5) / rise),
+        );
       if (at >= fadeOut)
-        value *= Math.cos((Math.PI / 2) * ((at - fadeOut + 0.5) / fall));
+        value *= AutoMovieGeometryMath.cos(
+          (Math.PI / 2) * ((at - fadeOut + 0.5) / fall),
+        );
       for (let channel: number = 0; channel < channels; ++channel) {
         const out: number = at * channels + channel;
         pcm[out] = pcm[out]! + value * everywhere[channel]!;

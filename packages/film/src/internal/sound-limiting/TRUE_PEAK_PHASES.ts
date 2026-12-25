@@ -26,7 +26,7 @@ export const TRUE_PEAK_PHASES: readonly Float64Array[] =
         const t: number = phase / 4 - j;
         const ratio: number = t / 12;
         taps[j + 11] =
-          ((Math.sin(Math.PI * t) / (Math.PI * t)) *
+          ((AutoMovieGeometryMath.sin(Math.PI * t) / (Math.PI * t)) *
             kaiserBesselI0(
               beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)),
             )) /

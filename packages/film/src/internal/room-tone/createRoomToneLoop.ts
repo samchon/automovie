@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRandom } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRandom,
+} from "@automovie/geometry";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
@@ -62,8 +65,9 @@ export function createRoomToneLoop(props: {
   const loop: Float64Array = samples.slice(runIn, runIn + size);
   for (let index: number = 0; index < fade; ++index) {
     const angle: number = (Math.PI / 2) * ((index + 0.5) / fade);
-    loop[index] = loop[index]! * Math.sin(angle) +
-      samples[runIn + size + index]! * Math.cos(angle);
+    loop[index] =
+      loop[index]! * AutoMovieGeometryMath.sin(angle) +
+      samples[runIn + size + index]! * AutoMovieGeometryMath.cos(angle);
   }
   let energy: number = 0;
   for (const sample of loop) energy += sample * sample;

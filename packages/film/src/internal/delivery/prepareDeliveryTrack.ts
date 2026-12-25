@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieExportMetric,
   IAutoMovieCamera,
@@ -55,7 +56,12 @@ export function prepareDeliveryTrack(
       return true;
     };
     if (path === "rotation") accepts = (tuple): boolean => {
-      const norm: number = Math.hypot(tuple[0]!, tuple[1]!, tuple[2]!, tuple[3]!);
+      const norm: number = AutoMovieGeometryMath.hypot(
+        tuple[0]!,
+        tuple[1]!,
+        tuple[2]!,
+        tuple[3]!,
+      );
       // The knots of a cubic turn enter its polynomial as they are written, and
       // the recipient divides by the length afterwards.
       if (interpolation === "CUBICSPLINE") {
@@ -93,7 +99,7 @@ export function prepareDeliveryTrack(
       const depthValid: boolean = encodedDepth > 0 && encodedDepth < Infinity;
       accepts = (tuple): boolean => {
         const fov: number = Math.fround(tuple[0]!);
-        const y: number = 1 / Math.tan(fov / 2);
+        const y: number = 1 / AutoMovieGeometryMath.tan(fov / 2);
         const fy: number = Math.fround(y);
         const fx: number = Math.fround(y / aspect);
         // Reject binary32 conversion overflow on perspective projection entries.
@@ -127,8 +133,10 @@ export function prepareDeliveryTrack(
           const a: number = Math.fround(outer);
           const b: number = Math.fround(inner);
           return outer > 0 && outer <= Math.PI / 2 && a <= Math.PI / 2 && b < a &&
-            Math.fround(Math.cos(inner)) > Math.fround(Math.cos(outer)) &&
-            Math.fround(Math.cos(b)) > Math.fround(Math.cos(a));
+            Math.fround(AutoMovieGeometryMath.cos(inner)) >
+              Math.fround(AutoMovieGeometryMath.cos(outer)) &&
+            Math.fround(AutoMovieGeometryMath.cos(b)) >
+              Math.fround(AutoMovieGeometryMath.cos(a));
         };
       } else if (path === "color") {
         accepts = (tuple): boolean => {

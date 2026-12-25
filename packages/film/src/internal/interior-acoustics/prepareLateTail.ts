@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
 
 import type { ILateTail } from "./ILateTail";
@@ -57,7 +60,13 @@ export function prepareLateTail(
   const low: number = bands?.[0]?.reverberationTimeSeconds ?? reverberationSeconds;
   const { hz = 0, reverberationTimeSeconds: high = low } = bands?.at(-1) ?? {};
   const poles: readonly number[] = lengths.map((length): number =>
-    poleOf(left(length, low), left(length, high), Math.cos((2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate)));
+    poleOf(
+      left(length, low),
+      left(length, high),
+      AutoMovieGeometryMath.cos(
+        (2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate,
+      ),
+    ));
   const gains: readonly number[] = lengths.map((length, i): number => left(length, low) * (1 - poles[i]!));
   const frames: number = Math.ceil(Math.max(low, high) * sampleRate) + lengths[0]!;
 

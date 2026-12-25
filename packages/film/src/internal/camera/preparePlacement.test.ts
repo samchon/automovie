@@ -271,4 +271,39 @@ test("around blends direction, log distance and picture place about a region", (
   assert.ok(keyPlan.success);
   const keyMid = keyPlan.value(sample(12, 0), NO_PARENT, placeCamera)!;
   assert.ok(vclose(keyMid.position, { x: 4 * Math.SQRT1_2, y: 1, z: 4 * Math.SQRT1_2 }, 1e-12));
+
+  // Absent region on a non-final key is reported with its key path and falls back to direct blend.
+  const missingKeyAround: Extract<Placement, { type: "keys" }> = {
+    type: "keys",
+    keys: [
+      { seconds: 1, placement: fixedA, around: "unknown" },
+      { seconds: 3, placement: fixedB },
+    ],
+  };
+  const missKeyPlan = preparePlacement(missingKeyAround, inputs, gate, 10, [10, 14]);
+  assert.ok(!missKeyPlan.success && missKeyPlan.value);
+  assert.deepEqual(missKeyPlan.errors.map((error) => error.segments), [
+    ["placement", "keys", 0, "around"],
+  ]);
+  assert.ok(vclose(missKeyPlan.value(sample(12, 0), NO_PARENT, placeCamera)!.position, { x: 2, y: 1, z: 2 }, 1e-12));
+
+  // Behind-camera centre returns null during the around blend.
+  const facingAway: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: {
+      position: { x: 0, y: 1, z: 4 },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+    },
+  };
+  const behindMove: Move = {
+    type: "move",
+    start: 1,
+    end: 3,
+    from: facingAway,
+    to: fixedB,
+    around: "body",
+  };
+  const behindPlan = preparePlacement(behindMove, inputs, gate, 10, [10, 14]);
+  assert.ok(behindPlan.success);
+  assert.equal(behindPlan.value(sample(12, 0), NO_PARENT, placeCamera), null);
 });

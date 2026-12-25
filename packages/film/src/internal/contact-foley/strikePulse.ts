@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieEventSound } from "@automovie/interface";
 
 /**
@@ -22,6 +23,7 @@ export function strikePulse(
     (_: unknown, index: number): number =>
       count === 1
         ? 1
-        : (1 - Math.cos((2 * Math.PI * (index + 0.5)) / count)) / count,
+        : (1 - AutoMovieGeometryMath.cos((2 * Math.PI * (index + 0.5)) / count)) /
+          count,
   );
 }

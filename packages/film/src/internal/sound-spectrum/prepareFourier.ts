@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IFourier } from "./IFourier";
 
 /** Prepare the Fourier transform of the smallest power of two that holds `length`. */
@@ -7,8 +9,8 @@ export function prepareFourier(length: number): IFourier {
   const cosine: Float64Array = new Float64Array(size / 2);
   const sine: Float64Array = new Float64Array(size / 2);
   for (let k: number = 0; k < cosine.length; ++k) {
-    cosine[k] = Math.cos((2 * Math.PI * k) / size);
-    sine[k] = -Math.sin((2 * Math.PI * k) / size);
+    cosine[k] = AutoMovieGeometryMath.cos((2 * Math.PI * k) / size);
+    sine[k] = -AutoMovieGeometryMath.sin((2 * Math.PI * k) / size);
   }
 
   function forward(re: Float64Array, im: Float64Array): void {

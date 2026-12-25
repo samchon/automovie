@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IRoomToneSlope } from "./IRoomToneSlope";
 
 /**
@@ -9,5 +11,7 @@ export function roomToneRunIn(slope: readonly IRoomToneSlope[]): number {
   const radius: number = Math.max(
     ...slope.map((section: IRoomToneSlope): number => Math.abs(section.a1)),
   );
-  return Math.ceil(Math.log(1e-6) / Math.log(radius));
+  return Math.ceil(
+    AutoMovieGeometryMath.log(1e-6) / AutoMovieGeometryMath.log(radius),
+  );
 }

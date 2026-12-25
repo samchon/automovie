@@ -68,10 +68,10 @@ export function prepareFlameSurface(
   const widths: number[] = [];
   // Closer rings near the ends, where the outline turns fastest.
   for (let i: number = 1; i < RINGS; ++i) {
-    const s: number = (1 - Math.cos(Math.PI * i / RINGS)) / 2;
+    const s: number = (1 - AutoMovieGeometryMath.cos((Math.PI * i) / RINGS)) / 2;
     levels.push(s);
     // The widest place is 1 / e of the height.
-    widths.push(Math.sqrt(-Math.E * s * Math.log(s)));
+    widths.push(Math.sqrt(-Math.E * s * AutoMovieGeometryMath.log(s)));
   }
   const still: number = Math.PI / 4 * silhouette(levels, widths);
   if (heatRelease === undefined) {
@@ -128,8 +128,8 @@ export function prepareFlameSurface(
     const angle: number = 2 * Math.PI * (i + layout(1)) / 6;
     const away: number = i ? 2 * bed / 3 : 0;
     return {
-      x: away * Math.cos(angle),
-      z: away * Math.sin(angle),
+      x: away * AutoMovieGeometryMath.cos(angle),
+      z: away * AutoMovieGeometryMath.sin(angle),
       height: i ? outer : height,
       east: eddies(seed(String(i), "east")),
       south: eddies(seed(String(i), "south")),
@@ -145,7 +145,8 @@ export function prepareFlameSurface(
     mean,
     read(second: number): IFlameSurface.ISample {
       const mesh: IMesh = { positions: [], normals: [], indices: [], uvs: null, skin: null };
-      const swell: number = 1 + swing * Math.sin(2 * Math.PI * rate * second + phase);
+      const swell: number =
+        1 + swing * AutoMovieGeometryMath.sin(2 * Math.PI * rate * second + phase);
       for (const item of tongues)
         revolve(mesh, { x: item.x, y: 0, z: item.z, radius: 0 }, [...levels, 1].map((
           s: number,
@@ -198,11 +199,11 @@ function eddies(seed: string): (at: number) => number {
     const part: number = at - index;
     const turn: number = Math.PI / 2 * part * part * (3 - 2 * part);
     // A uniform value has a variance of 1 / 12.
-    return Math.sqrt(12) *
-      ((draw(index) -
-      0.5) * Math.cos(turn) +
-      (draw(index + 1) -
-      0.5) * Math.sin(turn));
+    return (
+      Math.sqrt(12) *
+      ((draw(index) - 0.5) * AutoMovieGeometryMath.cos(turn) +
+        (draw(index + 1) - 0.5) * AutoMovieGeometryMath.sin(turn))
+    );
   };
 }
 
@@ -243,8 +244,8 @@ function revolve(
     const below: IRing = rings[i - 1] ?? seat;
     const above: IRing = rings[i + 1]!;
     for (let j: number = 0; j < CORNERS; ++j) {
-      const cos: number = Math.cos(2 * Math.PI * j / CORNERS);
-      const sin: number = Math.sin(2 * Math.PI * j / CORNERS);
+      const cos: number = AutoMovieGeometryMath.cos((2 * Math.PI * j) / CORNERS);
+      const sin: number = AutoMovieGeometryMath.sin((2 * Math.PI * j) / CORNERS);
       positions.push(
         ring.x + ring.radius * cos,
         ring.y,
@@ -257,7 +258,7 @@ function revolve(
         below.x) * cos +
         (above.z -
         below.z) * sin;
-      const length: number = Math.hypot(rise, out);
+      const length: number = AutoMovieGeometryMath.hypot(rise, out);
       normals.push(rise * cos / length, -out / length, rise * sin / length);
       const here: number = base + 1 + i * CORNERS + j;
       const next: number = base + 1 + i * CORNERS + (j + 1) % CORNERS;
@@ -266,7 +267,7 @@ function revolve(
       else indices.push(here, here + CORNERS, next, next, here + CORNERS, next + CORNERS);
     }
   }
-  const end: number = Math.hypot(
+  const end: number = AutoMovieGeometryMath.hypot(
     tip.x - under.x,
     tip.y - under.y,
     tip.z - under.z,
@@ -285,7 +286,11 @@ function disc(radius: number): IAutoMovieMesh {
   const indices: number[] = [];
   for (let j: number = 0; j < CORNERS; ++j) {
     const angle: number = 2 * Math.PI * j / CORNERS;
-    positions.push(radius * Math.cos(angle), 0, radius * Math.sin(angle));
+    positions.push(
+      radius * AutoMovieGeometryMath.cos(angle),
+      0,
+      radius * AutoMovieGeometryMath.sin(angle),
+    );
     normals.push(0, 1, 0);
     indices.push(0, 1 + (j + 1) % CORNERS, 1 + j);
   }

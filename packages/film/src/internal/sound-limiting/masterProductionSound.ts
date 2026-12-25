@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMasterProductionSound,
@@ -81,7 +84,10 @@ export function masterProductionSound(
     }
     // What lies 70 LU under the loudest sample is silence to the absolute gate,
     // so no gain above the one that lifts it to the ceiling adds a sound.
-    const highest: number = loudness.ceilingDbtp - 20 * Math.log10(peak) + 70;
+    const highest: number =
+      loudness.ceilingDbtp -
+      (20 * AutoMovieGeometryMath.log(peak)) / Math.LN10 +
+      70;
     // Quiet blocks that begin to count can throw the loudness past the target.
     // Each such turn halves the largest step, so the corrections end.
     let step: number = target - mixLufs;

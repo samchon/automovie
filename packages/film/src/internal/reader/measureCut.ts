@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFilmCutMeasure,
   IAutoMovieVector3,
@@ -22,7 +25,7 @@ function arrangement(
   if (!camera || !a || !b) return { side: null, first: null };
   const x: number = b.centre.x - a.centre.x;
   const z: number = b.centre.z - a.centre.z;
-  const length: number = Math.hypot(x, z);
+  const length: number = AutoMovieGeometryMath.hypot(x, z);
   // Distance of the camera from the upright plane through both, positive on the right.
   const away: number =
     ((camera.z - a.centre.z) * x - (camera.x - a.centre.x) * z) / length;
@@ -53,9 +56,9 @@ export function measureCut(
         id,
         missing: null,
         size: before.height > 0 && after.height > 0
-          ? Math.log2(after.height / before.height)
+          ? AutoMovieGeometryMath.log(after.height / before.height) / Math.LN2
           : null,
-        turn: Math.atan2(
+        turn: AutoMovieGeometryMath.atan2(
           AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(from, to)),
           AutoMovieGeometryVector3.dot(from, to),
         ),

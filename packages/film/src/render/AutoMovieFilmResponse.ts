@@ -225,7 +225,7 @@ export namespace AutoMovieFilmResponse {
         ? 0
         : GATE_HEIGHT /
           2 /
-          Math.tan((props.fovY * Math.PI) / 360) /
+          AutoMovieGeometryMath.tan((props.fovY * Math.PI) / 360) /
           lens.fNumber /
           2;
     const stride: number = coprimeNear(count, count * GOLDEN);
@@ -436,7 +436,10 @@ export namespace AutoMovieFilmResponse {
       Math.abs(a) > Math.abs(b)
         ? [a, (Math.PI / 4) * (b / a)]
         : [b, Math.PI / 2 - (Math.PI / 4) * (a / b)];
-    return [r * Math.cos(phi), r * Math.sin(phi)];
+    return [
+      r * AutoMovieGeometryMath.cos(phi),
+      r * AutoMovieGeometryMath.sin(phi),
+    ];
   }
 
   /*

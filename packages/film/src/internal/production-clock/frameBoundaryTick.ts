@@ -1,9 +1,6 @@
-// For the integral step already admitted by the decoded media clock.
-// GStreamer 46ac40e2df22 gst/gstutils.c:615–670. A rounded product outside
-// the safe integer range cannot identify one output tick.
 /**
- * @reference [GStreamer](https://github.com/GStreamer/gstreamer): the scaling of a
- * clock, its principle alone
+ * Multiply a non-negative frame index by a positive integer tick step,
+ * returning null if the product leaves the safe integer range.
  */
 export function frameBoundaryTick(frame: number, step: number): number | null {
   if (

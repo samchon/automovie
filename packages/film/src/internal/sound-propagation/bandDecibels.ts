@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Prepare the level in decibels at any frequency from the levels of bands.
  *
@@ -7,13 +9,16 @@
 export function bandDecibels(
   bands: readonly { readonly hz: number; readonly gain: number }[],
 ): (hz: number) => number {
-  const places: number[] = bands.map(({ hz }): number => Math.log2(hz));
+  const places: number[] = bands.map(
+    ({ hz }): number => AutoMovieGeometryMath.log(hz) / Math.LN2,
+  );
   // A band without any sound left lies 200 dB down.
   const levels: number[] = bands.map(
-    ({ gain }): number => 20 * Math.log10(Math.max(gain, 1e-10)),
+    ({ gain }): number =>
+      (20 * AutoMovieGeometryMath.log(Math.max(gain, 1e-10))) / Math.LN10,
   );
   return (hz: number): number => {
-    const place: number = Math.log2(hz);
+    const place: number = AutoMovieGeometryMath.log(hz) / Math.LN2;
     let next: number = 0;
     while (next < places.length && places[next]! < place) ++next;
     if (next === 0) return levels[0]!;

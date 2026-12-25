@@ -62,7 +62,7 @@ export function sampleSoundOccurrence(
     delta,
   );
   const spreadRadiusMeters: number = Math.sqrt(mass.variance);
-  const rmsDistanceMeters: number = Math.hypot(
+  const rmsDistanceMeters: number = AutoMovieGeometryMath.hypot(
     distanceMeters,
     spreadRadiusMeters,
   );

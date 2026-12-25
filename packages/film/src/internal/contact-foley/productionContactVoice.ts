@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
 
 import { CONTACT_MODES } from "./CONTACT_MODES";
@@ -63,6 +64,6 @@ export function productionContactVoice(
     modes,
     burstSeconds,
     level: strike?.impulse ?? impactSpeed,
-    seconds: Math.log(1000) * slowest + (strike?.seconds ?? 0),
+    seconds: AutoMovieGeometryMath.log(1000) * slowest + (strike?.seconds ?? 0),
   };
 }

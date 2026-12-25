@@ -27,7 +27,8 @@ export function applyFilmLook(
   if (input !== "picture")
     value = value.map(
       (light: number): number =>
-        (Math.log2(Math.max(light, DARK)) - input.minimum) /
+        (AutoMovieGeometryMath.log(Math.max(light, DARK)) / Math.LN2 -
+          input.minimum) /
         (input.maximum - input.minimum),
     ) as IColor;
   if (look.curves !== undefined) {

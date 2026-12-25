@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /**
@@ -17,13 +18,18 @@ export function prepareDeliveryArc(
   const y: number = b.y * sign;
   const z: number = b.z * sign;
   const w: number = b.w * sign;
-  const angle: number = 2 *
-    Math.asin(Math.hypot(a.x - x, a.y - y, a.z - z, a.w - w) / 2);
+  const angle: number =
+    2 *
+    AutoMovieGeometryMath.asin(
+      AutoMovieGeometryMath.hypot(a.x - x, a.y - y, a.z - z, a.w - w) / 2,
+    );
   if (angle === 0) return (): IAutoMovieQuaternion => a;
-  const denominator: number = Math.sin(angle);
+  const denominator: number = AutoMovieGeometryMath.sin(angle);
   return (ratio: number): IAutoMovieQuaternion => {
-    const left: number = Math.sin((1 - ratio) * angle) / denominator;
-    const right: number = Math.sin(ratio * angle) / denominator;
+    const left: number =
+      AutoMovieGeometryMath.sin((1 - ratio) * angle) / denominator;
+    const right: number =
+      AutoMovieGeometryMath.sin(ratio * angle) / denominator;
     return {
       x: left * a.x + right * x,
       y: left * a.y + right * y,

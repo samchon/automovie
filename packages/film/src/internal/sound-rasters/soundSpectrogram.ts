@@ -29,7 +29,8 @@ export function soundSpectrogram(
   const window: Float64Array = new Float64Array(windowLength);
   for (let tap: number = 0; tap < windowLength; ++tap)
     window[tap] =
-      0.5 - 0.5 * Math.cos((2 * Math.PI * (firstOffset + tap)) / 255);
+      0.5 -
+      0.5 * AutoMovieGeometryMath.cos((2 * Math.PI * (firstOffset + tap)) / 255);
   const phases: ([cosine: Float64Array, sine: Float64Array] | undefined)[] =
     new Array(129);
   const weightedBuffer: Float64Array = new Float64Array(windowLength);
@@ -72,8 +73,8 @@ export function soundSpectrogram(
             for (let tap: number = 0; tap < windowLength; ++tap) {
               const angle: number =
                 (2 * Math.PI * bin * (firstOffset + tap)) / windowSize;
-              cosine[tap] = Math.cos(angle);
-              sine[tap] = Math.sin(angle);
+              cosine[tap] = AutoMovieGeometryMath.cos(angle);
+              sine[tap] = AutoMovieGeometryMath.sin(angle);
             }
             phase = [cosine, sine];
             phases[bin] = phase;
@@ -87,7 +88,12 @@ export function soundSpectrogram(
           }
         }
         level = clamp(
-          (20 * Math.log10(Math.hypot(real, imaginary) / 128 + 1e-7) + 100) /
+          ((20 *
+            AutoMovieGeometryMath.log(
+              AutoMovieGeometryMath.hypot(real, imaginary) / 128 + 1e-7,
+            )) /
+            Math.LN10 +
+            100) /
             100,
           0,
           1,

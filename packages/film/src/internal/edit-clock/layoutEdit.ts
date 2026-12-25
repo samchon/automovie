@@ -41,14 +41,8 @@ import { subtractTime } from "./subtractTime";
  * @param sources The part of its shot that each play and clip can show, or null
  *   for one whose shot already has its findings.
  * @param failures Why the shot of an entry cannot be bound, by its position.
- */
-// OpenTimelineIO 363d71e8a986 track.cpp:221–271 and item.cpp:60–85.
-// GES 46ac40e2df22 ges-auto-transition.c:62–89 and ges-timeline-tree.c:856–907.
-/**
  * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
  * the ranges of a track and its transitions
- * @reference [GStreamer](https://github.com/GStreamer/gstreamer): the automatic
- * transition of its editing services, its principle alone
  */
 export function layoutEdit(
   sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence>,

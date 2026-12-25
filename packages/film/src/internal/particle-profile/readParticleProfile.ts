@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieEffectRecipe,
   IAutoMovieMesh,
@@ -26,7 +27,12 @@ export function readParticleProfile(
     const [a, b, c] = [0, 1, 2].map((k) => point(shape, corners[i + k]!)) as [IPoint, IPoint, IPoint];
     const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    area += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    area +=
+      AutoMovieGeometryMath.hypot(
+        uy * vz - uz * vy,
+        uz * vx - ux * vz,
+        ux * vy - uy * vx,
+      ) / 2;
     // An edge that two triangles run in opposite ways is closed.
     for (const [from, to] of [[a, b], [b, c], [c, a]] as const)
       if (!open.delete(`${to}|${from}`)) open.add(`${from}|${to}`);

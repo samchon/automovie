@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEffectParticle,
   IAutoMovieEffectRecipe,
@@ -32,14 +35,18 @@ export function prepareParticlePlacement(
     let length: number = size;
     if (rotation !== undefined) ({ x, y, z } = axes(rotation));
     else if (stretch !== null) {
-      const speed: number = Math.hypot(velocity.x, velocity.y, velocity.z);
+      const speed: number = AutoMovieGeometryMath.hypot(
+        velocity.x,
+        velocity.y,
+        velocity.z,
+      );
       const eyeX: number = camera.position.x - position.x;
       const eyeY: number = camera.position.y - position.y;
       const eyeZ: number = camera.position.z - position.z;
       const sideX: number = velocity.y * eyeZ - velocity.z * eyeY;
       const sideY: number = velocity.z * eyeX - velocity.x * eyeZ;
       const sideZ: number = velocity.x * eyeY - velocity.y * eyeX;
-      const side: number = Math.hypot(sideX, sideY, sideZ);
+      const side: number = AutoMovieGeometryMath.hypot(sideX, sideY, sideZ);
       if (side > 0) {
         x = { x: sideX / side, y: sideY / side, z: sideZ / side };
         y = { x: velocity.x / speed, y: velocity.y / speed, z: velocity.z / speed };
