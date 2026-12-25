@@ -8,21 +8,27 @@ import type {
 import { worldHeightfieldFinding } from "./worldHeightfieldFinding";
 import { writeWorldHeightfieldAxis } from "./writeWorldHeightfieldAxis";
 
-/** Bake row-major samples after both lattice axes can be represented. */
+/**
+ * Bake row-major samples on a uniform 2D Cartesian lattice after verifying
+ * representable axis coordinates and finite elevations.
+ *
+ * @reference Regular bilinear heightfield lattice sampling on Cartesian axes
+ *   (Ericson 2004, "Real-Time Collision Detection", §7.1).
+ */
 export function prepareWorldHeightfield(
   input: IAutoMovieWorldHeightfield.IInput,
 ): IAutoMovieResult<IAutoMovieWorldSurface, IAutoMovieConstraintError, null> {
   const { id, columns, rows, origin, spacing }: IAutoMovieWorldHeightfield.IInput = input;
   const errors: IAutoMovieConstraintError[] = [];
   for (const axis of ["x", "z"] as const)
-    if (spacing[axis] <= 0)
+    if (!(spacing[axis] > 0 && spacing[axis] < Infinity))
       errors.push(worldHeightfieldFinding(
         `$input.spacing.${axis}`, spacing[axis], "Positive spacing in metres",
         `World heightfield "${id}" requires an origin and positive spacing.`,
         "Set the spacing to the positive distance between adjacent samples.",
       ));
   for (const dimension of ["columns", "rows"] as const)
-    if (input[dimension] < 2)
+    if (!Number.isSafeInteger(input[dimension]) || input[dimension] < 2)
       errors.push(worldHeightfieldFinding(
         `$input.${dimension}`, input[dimension], "At least two lattice samples",
         `World heightfield "${id}" requires at least two sample columns and rows.`,
@@ -70,7 +76,7 @@ export function prepareWorldHeightfield(
   for (let row: number = 0; row < rows; ++row)
     for (let column: number = 0; column < columns; ++column) {
       const height: number = input.height({ x: x[column]!, z: z[row]! });
-      if (Math.abs(height) >= Infinity)
+      if (!Number.isFinite(height))
         return {
           success: false,
           value: null,

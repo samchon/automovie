@@ -1,6 +1,14 @@
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 
+/**
+ * Closed-form cosine-weighted hemisphere slice visibility integral over
+ * clamped horizon angles `[low, high]` around projected slice normal `normal`.
+ *
+ * @reference Jiménez, Wu, Pesce & Jarabo (2016), "Practical Real-Time
+ *   Strategies for Accurate Indirect Occlusion", SIGGRAPH 2016 Physically Based
+ *   Shading Course, eq. (7).
+ */
 export function sliceVisibility(
   normal: number,
   length: number,

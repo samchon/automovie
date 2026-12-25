@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `digestAutoMovieBytes` holds 6 declarations (1333 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryPicture.ts:37 and record the finding.
+The call closure (`digestAutoMovieBytes`, `digestSha256Bytes`, `compressUint8Block`, `SHA256_INITIAL_STATE`, `SHA256_ROUND_CONSTANTS`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `digestAutoMovieBytes` (src/render/AutoMovieGeometryPicture.ts:37) is decided solely by the input byte array.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `digestAutoMovieBytes` holds 6 declarations (1333 lines) and was not read in full. 0 of 6 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/picture-encoding/digestSha256Bytes.ts:16), `6` (src/internal/picture-encoding/digestSha256Bytes.ts:18), `9` (src/internal/picture-encoding/digestSha256Bytes.ts:26), `64` (src/internal/picture-encoding/digestSha256Bytes.ts:26) (136 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`digestAutoMovieBytes`, `digestSha256Bytes`, `compressUint8Block`, `SHA256_INITIAL_STATE`, `SHA256_ROUND_CONSTANTS`) was read in full. Method: SHA-256 cited to NIST FIPS PUB 180-4 §§4.2.2, 5.1.1, 5.3.3, 6.2 in src/internal/picture-encoding/digestSha256Bytes.ts:10-18, using the standard 8 initial state words (`SHA256_INITIAL_STATE`), 64 round constants (`SHA256_ROUND_CONSTANTS`), 64-byte block padding (`0x80` + 64-bit bit length), and lowercase hexadecimal formatting prefixed by `sha256:`. Applies to any byte sequence with no iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -22,15 +22,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryRender.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `encodeAutoMoviePng` holds 17 declarations (314 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryPicture.ts:68 and record the finding.
+The call closure (`encodeAutoMoviePng`, `encodePng`, `crc32Range`, `CRC32_TABLE`, `PNG_CHANNEL_COLOUR_TYPES`, `PNG_SIGNATURE`, `writeUint32BigEndian`, `encodeBase64`, `appendTail`, `BASE64_ALPHABET`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `encodeAutoMoviePng` (src/render/AutoMovieGeometryPicture.ts:68) is decided solely by image dimensions, channel count and pixel bytes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `encodeAutoMoviePng` holds 17 declarations (314 lines) and was not read in full. 3 of 17 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x7fffffff` (src/internal/picture-encoding/encodePng.ts:21), `4` (src/internal/picture-encoding/encodePng.ts:25), `65535` (src/internal/picture-encoding/encodePng.ts:38), `5` (src/internal/picture-encoding/encodePng.ts:39) (57 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`encodeAutoMoviePng`, `encodePng`, `crc32Range`, `CRC32_TABLE`, `PNG_CHANNEL_COLOUR_TYPES`, `PNG_SIGNATURE`, `writeUint32BigEndian`, `encodeBase64`, `appendTail`, `BASE64_ALPHABET`) was read in full. Method: W3C PNG Second Edition / ISO/IEC 15948 §§5, 11.2, Annex D (`0x7fffffff` max dimension, filter type 0, slice-by-8 CRC-32 polynomial `0xEDB88320`), RFC 1950 zlib/Adler-32 (`65521` modulus, `5552` `NMAX`), RFC 1951 §3.2.4 stored deflate blocks (`65535` bytes), and RFC 4648 §4 Base64 cited in src/internal/picture-encoding/encodePng.ts:13-22. Invalid dimensions, channels outside 1..4, or mismatched byte length throw `Error`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

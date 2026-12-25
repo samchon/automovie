@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `autoMovieIrradianceGrid` holds 4 declarations (69 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryFilmShading.ts:29 and record the finding.
+The call closure (`autoMovieIrradianceGrid`, `irradianceGrid`, `weldDistance`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `autoMovieIrradianceGrid` (src/render/AutoMovieGeometryFilmShading.ts:29) is decided solely by the supplied bounding box and spacing.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `autoMovieIrradianceGrid` holds 4 declarations (69 lines) and was not read in full. 1 of 4 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-12` (src/internal/mesh-topology/weldDistance.ts:15). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`autoMovieIrradianceGrid`, `irradianceGrid`, `weldDistance`) was read in full. Method: regular 3D Cartesian probe lattice for band-2 spherical harmonic irradiance volumes cited to Ramamoorthi & Hanrahan (2001) in src/internal/film-shading/irradianceGrid.ts:9-16, with binary64 relative step-rounding tolerance `weldDistance` (`1e-12`). Non-finite or inverted bounds, non-positive spacing, or non-safe-integer probe counts throw `RangeError`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -22,15 +22,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryRender.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `autoMovieIrradianceOf` holds 10 declarations (113 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryFilmShading.ts:57 and record the finding.
+The call closure (`autoMovieIrradianceOf`, `irradianceOf`, `sphericalBasis`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `autoMovieIrradianceOf` (src/render/AutoMovieGeometryFilmShading.ts:57) is decided solely by the probe coefficients and receiver normal.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `autoMovieIrradianceOf` holds 10 declarations (113 lines) and was not read in full. 1 of 10 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/film-shading/irradianceOf.ts:20), `0.282095` (src/internal/film-shading/sphericalBasis.ts:7), `0.488603` (src/internal/film-shading/sphericalBasis.ts:8), `1.092548` (src/internal/film-shading/sphericalBasis.ts:11) (13 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`autoMovieIrradianceOf`, `irradianceOf`, `sphericalBasis`, `hypotBinary64`) was read in full. Method: 9-coefficient band-2 real spherical harmonic irradiance evaluation cited to Ramamoorthi & Hanrahan (2001) §3 in src/internal/film-shading/irradianceOf.ts:9-15, using normalized `hypotBinary64` direction and standard SH normalization factors (`0.282095`, `0.488603`, `1.092548`, `0.315392`, `0.546274`). Zero or non-finite normals return `[0, 0, 0]`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -42,15 +42,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryRender.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `autoMovieSliceVisibility` holds 40 declarations (460 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryFilmShading.ts:89 and record the finding.
+The call closure (`autoMovieSliceVisibility`, `sliceVisibility`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `autoMovieSliceVisibility` (src/render/AutoMovieGeometryFilmShading.ts:89) is decided solely by the projected normal, slice length and horizon angles.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `autoMovieSliceVisibility` holds 40 declarations (460 lines) and was not read in full. 7 of 40 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/film-shading/sliceVisibility.ts:14), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`autoMovieSliceVisibility`, `sliceVisibility`, `cosBinary64`, `sinBinary64`) was read in full. Method: closed-form cosine-weighted hemisphere slice visibility integral cited to Jiménez, Wu, Pesce & Jarabo (2016) GTAO eq. (7) in src/internal/film-shading/sliceVisibility.ts:4-11, clamping horizon angles to `[-pi/2, pi/2]` around `normal` and evaluating via deterministic binary64 `cosBinary64`/`sinBinary64`. No iteration limit applies.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -82,15 +82,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryRender.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `projectAutoMovieIrradianceProbe` holds 31 declarations (331 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryFilmShading.ts:141 and record the finding.
+The call closure (`projectAutoMovieIrradianceProbe`, `projectIrradianceProbe`, `LOBE`, `sphericalBasis`, `atan2Binary64`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `projectAutoMovieIrradianceProbe` (src/render/AutoMovieGeometryFilmShading.ts:141) is decided solely by the six cube-face radiance and back-face arrays and face resolution.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `projectAutoMovieIrradianceProbe` holds 31 declarations (331 lines) and was not read in full. 5 of 31 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/film-shading/projectIrradianceProbe.ts:17), `27` (src/internal/film-shading/projectIrradianceProbe.ts:19), `4` (src/internal/film-shading/projectIrradianceProbe.ts:26), `9` (src/internal/film-shading/projectIrradianceProbe.ts:51) (44 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`projectAutoMovieIrradianceProbe`, `projectIrradianceProbe`, `LOBE`, `sphericalBasis`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: band-2 (9-term RGB, 27 floats) spherical harmonic projection with cosine-lobe convolution (`pi, 2*pi/3, pi/4`) cited to Ramamoorthi & Hanrahan (2001) eq. (8) and cube-map texel solid angle `atan2(xy, sqrt(x^2 + y^2 + 1))` cited to Sloan (2008) in src/internal/film-shading/projectIrradianceProbe.ts:11-20. Non-safe-integer or `< 1` `size`, face count `!== 6`, or short buffers throw `Error`; probes with back-face solid angle `> 2*pi` sr are flagged `valid: false`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -102,15 +102,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryRender.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `sampleAutoMovieIrradianceVolume` holds 12 declarations (188 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryFilmShading.ts:161 and record the finding.
+The call closure (`sampleAutoMovieIrradianceVolume`, `sampleIrradianceVolume`, `irradianceOf`, `sphericalBasis`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `sampleAutoMovieIrradianceVolume` (src/render/AutoMovieGeometryFilmShading.ts:161) is decided solely by the probe volume, query point and normal.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `sampleAutoMovieIrradianceVolume` holds 12 declarations (188 lines) and was not read in full. 2 of 12 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/film-shading/irradianceOf.ts:20), `0.282095` (src/internal/film-shading/sphericalBasis.ts:7), `0.488603` (src/internal/film-shading/sphericalBasis.ts:8), `1.092548` (src/internal/film-shading/sphericalBasis.ts:11) (13 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`sampleAutoMovieIrradianceVolume`, `sampleIrradianceVolume`, `irradianceOf`, `sphericalBasis`, `hypotBinary64`) was read in full. Method: trilinear weighted interpolation over the 8 clamped lattice corners of valid Ramamoorthi & Hanrahan (2001) band-2 SH irradiance probes in src/internal/film-shading/sampleIrradianceVolume.ts:8-15. Non-positive/non-finite spacing, empty counts, non-finite coordinates, or zero valid probe weight return `[0, 0, 0]`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

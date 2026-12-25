@@ -5,6 +5,12 @@ import type {
 
 import { compareRenderTarget } from "./compareRenderTarget";
 
+/**
+ * One-line summary of render target freshness or drift from
+ * {@link compareRenderTarget}.
+ *
+ * @reference RFC 8785 (JSON Canonicalization Scheme, JCS).
+ */
 export function renderTargetSummary(
   props: IAutoMovieCompareRenderTarget.IProps,
 ): string {

@@ -11,6 +11,9 @@ const K_INT32: Int32Array = new Int32Array(
  * SHA-256 (FIPS 180-4) of a byte sequence, as `sha256:` and lowercase
  * hexadecimal. Whole blocks are read straight from the input; only the final
  * one or two padded blocks are copied.
+ *
+ * @reference NIST FIPS PUB 180-4 (2015), "Secure Hash Standard (SHS)", §§4.2.2,
+ *   5.1.1, 5.3.3, 6.2.
  */
 export function digestSha256Bytes(bytes: Uint8Array): string {
   const state: Int32Array = new Int32Array(8);

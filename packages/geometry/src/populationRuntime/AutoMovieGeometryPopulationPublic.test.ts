@@ -129,4 +129,138 @@ describe("AutoMovieGeometryPopulationFormation public API", (): void => {
     assert.ok(box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z);
     assert.ok(Math.abs(box.min.y - 3) < 1e-12 && Math.abs(box.max.y - 5) < 1e-12);
   });
+
+  test("formationGroundRelief, slot position/rotation, hero composition, cadence segments, and slot motions hold across unrelated layouts", (): void => {
+    const flatGround = {
+      surface: {
+        id: "slope",
+        polygon: [
+          { x: -10, z: -10 },
+          { x: 10, z: -10 },
+          { x: 10, z: 10 },
+          { x: -10, z: 10 },
+        ],
+        height: { kind: "plane" as const, originHeight: 0, slopeX: 0.5, slopeZ: 0 },
+        walkable: true,
+      },
+    };
+    const formation = {
+      id: "unit-a",
+      seed: 1,
+      count: 4,
+      layout: { kind: "grid" as const, rows: 2, columns: 2, spacing: { x: 2, z: 2 } },
+      anchor: { x: 0, y: 0, z: 0 },
+      facingDeg: 0,
+      lean: 0.5,
+      ground: [flatGround.surface],
+    };
+
+    // Relief relative to anchor over sloped surface and 0 with no ground.
+    assert.ok(
+      Math.abs(
+        AutoMovieGeometryPopulationFormation.formationGroundRelief(formation, {
+          x: 4,
+          z: 0,
+        }) - 2,
+      ) < 1e-9,
+    );
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.formationGroundRelief(
+        { anchor: { x: 0, y: 0, z: 0 } },
+        { x: 4, z: 0 },
+      ),
+      0,
+    );
+
+    // Slot position and rotation over sloped ground vs out-of-range slot refusal.
+    const posAt = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(formation);
+    const p0 = posAt(0);
+    const p1 = posAt(1);
+    assert.notDeepEqual(p0, p1);
+    assert.throws(() => posAt(99), RangeError);
+
+    const rotAt = AutoMovieGeometryPopulationFormation.prepareFormationSlotRotation(formation);
+    const q = rotAt({ x: 1, z: 0 });
+    const qNorm: number = Math.hypot(q.x, q.y, q.z, q.w);
+    assert.ok(Math.abs(qNorm - 1) < 1e-9);
+    const qUpright = AutoMovieGeometryPopulationFormation.prepareFormationSlotRotation({
+      facingDeg: 0,
+      lean: 0,
+    })({ x: 1, z: 0 });
+    assert.ok(Math.abs(qUpright.w - 1) < 1e-9);
+
+    // Hero transform composition preserves authored displacement and rotates yaw.
+    const composeHero = AutoMovieGeometryPopulationFormation.prepareComposeFormationHeroTransform(
+      {
+        translation: { x: 1, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      { x: 0, y: 0, z: 0 },
+      0,
+    );
+    const hero = composeHero(
+      {
+        translation: { x: 1.5, y: 0.2, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 2, y: 2, z: 2 },
+      },
+      {
+        translation: { x: 3, y: 1, z: 0 },
+        facingOffsetDeg: 90,
+        spacingScale: { lateral: 1, depth: 1 },
+      },
+    );
+    assert.deepEqual(hero.scale, { x: 2, y: 2, z: 2 });
+    assert.ok(Math.abs(hero.translation.y - 1.2) < 1e-9);
+
+    // Formation motion cadence segments (positive travel and empty for negative time).
+    const cadence = AutoMovieGeometryPopulationFormation.prepareFormationMotionSegments(
+      [
+        {
+          id: "move",
+          formation: "unit-a",
+          start: 0,
+          end: 2,
+          from: {
+            translation: { x: 0, y: 0, z: 0 },
+            facingOffsetDeg: 0,
+            spacingScale: { lateral: 1, depth: 1 },
+          },
+          to: {
+            translation: { x: 4, y: 0, z: 0 },
+            facingOffsetDeg: 90,
+            spacingScale: { lateral: 1, depth: 1 },
+          },
+          easing: "linear",
+        },
+      ],
+      "unit-a",
+    );
+    const segs = cadence(2);
+    assert.ok(segs.length >= 1 && Math.abs(segs[0]!.distance - 4) < 1e-9);
+    assert.deepEqual(cadence(-1), []);
+
+    // Slot motions reader returns displaced state for selected slot and identity for unselected slot.
+    const slotReaders = AutoMovieGeometryPopulationFormation.prepareSampleFormationSlotMotions(
+      [
+        {
+          id: "cue-1",
+          formation: "unit-a",
+          slots: [1],
+          start: 0,
+          end: 2,
+          from: { offset: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0, present: true },
+          to: { offset: { x: 2, y: 0, z: 0 }, facingOffsetDeg: 30, present: true },
+          easing: "linear",
+        },
+      ],
+      "unit-a",
+      [1],
+    );
+    const s1 = slotReaders(1)(1);
+    assert.ok(Math.abs(s1.offset.x - 1) < 1e-9);
+    const sUnselected = slotReaders(0)(1);
+    assert.equal(sUnselected.offset.x, 0);
+  });
 });

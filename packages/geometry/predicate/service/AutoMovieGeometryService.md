@@ -14,9 +14,9 @@ Unproven. The call closure of `appendServiceCrossings` holds 121 declarations (3
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `appendServiceCrossings` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/service-crossings/appendServiceCrossings.test.ts). Repair: add a test of src/service/AutoMovieGeometryService.ts:113 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/service/AutoMovieGeometryServicePublic.test.ts on unsleeved and sleeved boundary crossings between spaces.
 
-- satisfied: false
+- satisfied: true
 
 # src/service/AutoMovieGeometryService.ts#AutoMovieGeometryService.appendServiceInsideSpace
 
@@ -34,9 +34,9 @@ Unproven. The call closure of `appendServiceInsideSpace` holds 120 declarations 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `appendServiceInsideSpace` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/service-crossings/appendServiceInsideSpace.test.ts). Repair: add a test of src/service/AutoMovieGeometryService.ts:136 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/service/AutoMovieGeometryServicePublic.test.ts on interior and exterior points against declared space volumes.
 
-- satisfied: false
+- satisfied: true
 
 # src/service/AutoMovieGeometryService.ts#AutoMovieGeometryService.appendServiceNetworkCapacity
 
@@ -94,9 +94,9 @@ Unproven. The call closure of `appendServiceNetworkNodes` holds 122 declarations
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `appendServiceNetworkNodes` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/service-network/appendServiceNetworkNodes.test.ts). Repair: add a test of src/service/AutoMovieGeometryService.ts:165 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/service/AutoMovieGeometryServicePublic.test.ts verifying node/port admission and first-path recording.
 
-- satisfied: false
+- satisfied: true
 
 # src/service/AutoMovieGeometryService.ts#AutoMovieGeometryService.appendServiceNetworkSegments
 
@@ -114,9 +114,9 @@ Unproven. The call closure of `appendServiceNetworkSegments` holds 154 declarati
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `appendServiceNetworkSegments` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/service-network/appendServiceNetworkSegments.test.ts). Repair: add a test of src/service/AutoMovieGeometryService.ts:176 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/service/AutoMovieGeometryServicePublic.test.ts verifying segment admission and cited sleeve sets.
 
-- satisfied: false
+- satisfied: true
 
 # src/service/AutoMovieGeometryService.ts#AutoMovieGeometryService.appendServiceNetworkSystems
 
@@ -134,9 +134,9 @@ Unproven. The call closure of `appendServiceNetworkSystems` holds 3 declarations
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `appendServiceNetworkSystems` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/service-network/appendServiceNetworkSystems.test.ts). Repair: add a test of src/service/AutoMovieGeometryService.ts:183 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/service/AutoMovieGeometryServicePublic.test.ts across valid system declarations and undeclared-medium violations.
 
-- satisfied: false
+- satisfied: true
 
 # src/service/AutoMovieGeometryService.ts#AutoMovieGeometryService.appendServiceSleeveOnFace
 
@@ -214,9 +214,9 @@ The call closure (`portOwners`, `portOwners`, `indexServicePorts`) was read in f
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `portOwners` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/service-network/indexServicePorts.test.ts). Repair: add a test of src/service/AutoMovieGeometryService.ts:258 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/service/AutoMovieGeometryServicePublic.test.ts on populated and empty networks.
 
-- satisfied: false
+- satisfied: true
 
 # src/service/AutoMovieGeometryService.ts#AutoMovieGeometryService.portRecords
 
@@ -234,9 +234,9 @@ The call closure (`portRecords`, `portRecords`, `indexServicePorts`) was read in
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `portRecords` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/service-network/appendServiceNetworkSegments.test.ts, src/internal/service-network/indexServicePorts.test.ts). Repair: add a test of src/service/AutoMovieGeometryService.ts:265 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/service/AutoMovieGeometryServicePublic.test.ts on populated and empty networks.
 
-- satisfied: false
+- satisfied: true
 
 # src/service/AutoMovieGeometryService.ts#AutoMovieGeometryService.routeDistanceSquared
 
@@ -254,9 +254,9 @@ Unproven. The call closure of `routeDistanceSquared` holds 4 declarations (62 li
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `routeDistanceSquared` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/service-geometry/routeDistanceSquared.test.ts). Repair: add a test of src/service/AutoMovieGeometryService.ts:276 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/service/AutoMovieGeometryServicePublic.test.ts across oblique 3D polylines (on-segment `0` and offset squared distances) and single-point routes returning `Infinity`.
 
-- satisfied: false
+- satisfied: true
 
 # src/service/AutoMovieGeometryService.ts#AutoMovieGeometryService.routeLength
 
@@ -274,9 +274,9 @@ Unproven. The call closure of `routeLength` holds 9 declarations (75 lines) and 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `routeLength` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/service-geometry/routeLength.test.ts). Repair: add a test of src/service/AutoMovieGeometryService.ts:284 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/service/AutoMovieGeometryServicePublic.test.ts across oblique 3D polylines and single-point routes returning `0`.
 
-- satisfied: false
+- satisfied: true
 
 # src/service/AutoMovieGeometryService.ts#AutoMovieGeometryService.serviceAnalysisSupport
 

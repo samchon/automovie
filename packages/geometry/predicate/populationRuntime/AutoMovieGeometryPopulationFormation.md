@@ -134,9 +134,9 @@ Unproven. The call closure of `formationGroundRelief` holds 160 declarations (29
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `formationGroundRelief` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/population-formation/formationGroundRelief.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:229 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts over sloped ground and absent ground returning `0`.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.formationSlotPosition
 
@@ -174,9 +174,9 @@ Unproven. The call closure of `prepareComposeFormationHeroTransform` holds 101 d
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareComposeFormationHeroTransform` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/population-formation/prepareComposeFormationHeroTransform.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:137 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts composing authored displacement, scale, and yaw motion.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.prepareFormationMotionSegments
 
@@ -194,9 +194,9 @@ Unproven. The call closure of `prepareFormationMotionSegments` holds 53 declarat
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareFormationMotionSegments` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/population-formation/prepareFormationMotionSegments.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:181 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts across positive-travel cues and negative times returning `[]`.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition
 
@@ -214,9 +214,9 @@ Unproven. The call closure of `prepareFormationSlotPosition` holds 320 declarati
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareFormationSlotPosition` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/population-formation/prepareFormationSlotPosition.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:267 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts across grid slots over sloped ground and out-of-range slot `RangeError`.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.prepareFormationSlotRotation
 
@@ -234,9 +234,9 @@ Unproven. The call closure of `prepareFormationSlotRotation` holds 196 declarati
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareFormationSlotRotation` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/population-formation/prepareFormationSlotRotation.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:283 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts across sloped ground with lean and upright rotation without ground.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.preparePlaceFormationSlot
 
@@ -334,9 +334,9 @@ Unproven. The call closure of `prepareSampleFormationSlotMotions` holds 116 decl
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSampleFormationSlotMotions` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/population-formation/prepareSampleFormationSlotMotions.test.ts). Repair: add a test of src/populationRuntime/AutoMovieGeometryPopulationFormation.ts:473 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/populationRuntime/AutoMovieGeometryPopulationPublic.test.ts across selected moving slots and unselected slots returning identity state.
 
-- satisfied: false
+- satisfied: true
 
 # src/populationRuntime/AutoMovieGeometryPopulationFormation.ts#AutoMovieGeometryPopulationFormation.prepareTransformFormationBounds
 

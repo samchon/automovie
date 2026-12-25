@@ -88,6 +88,7 @@ describe("AutoMovieGeometryLayoutCheck", () => {
       [{ a: "a", b: "c", start: 0, end: 1, reason: "" }, "$input.allowances[0].b", /unknown "c"/],
       [{ a: "a", b: "a", start: 0, end: 1, reason: "" }, "$input.allowances[0].b", /twice/],
       [{ a: "a", b: "b", start: 1, end: 0, reason: "" }, "$input.allowances[0].end", /at 1 s or later/],
+      [{ a: "a", b: "b", start: Number.NaN, end: 1, reason: "" }, "$input.allowances[0].end", /NaN/],
     ];
     for (const [allowance, path, message] of cases) {
       const result = AutoMovieGeometryLayoutCheck.check({ items, allowances: [allowance] });

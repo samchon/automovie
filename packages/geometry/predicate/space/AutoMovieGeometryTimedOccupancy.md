@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `join` holds 7 declarations (196 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/space/AutoMovieGeometryTimedOccupancy.ts:26 and record the finding.
+The call closure (`join`, `joinTimedOccupancy`, `intersects`, `readItems`, `compareCodeUnits`, `violation`, `foldConstraintFindings`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `join` (src/space/AutoMovieGeometryTimedOccupancy.ts:26) is decided solely by the supplied item ids, time intervals and axis-aligned bounds.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `join` holds 7 declarations (196 lines) and was not read in full. 1 of 7 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`join`, `joinTimedOccupancy`, `intersects`, `readItems`, `compareCodeUnits`, `violation`, `foldConstraintFindings`) was read in full. Method: single-list temporal sort-and-sweep with closed AABB intersection ported from Scalable-CCD (`sort_and_sweep`, `AABB::intersects`) cited in src/internal/timed-occupancy/joinTimedOccupancy.ts:13-33. Duplicate ids, non-finite or inverted intervals, and non-finite or inverted boxes are reported as findings and excluded while joining the valid items.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `join` (src/space/AutoMovieGeometryTimedOccupancy.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/space/AutoMovieGeometryTimedOccupancy.ts:26 and name it here.
+Verified through the public namespace in src/space/AutoMovieGeometryTimedOccupancy.test.ts across disjoint/touching/overlapping intervals, permutation invariance, 20 seeded random configurations against brute force, empty input, and duplicate/inverted/non-finite item exclusions.
 
-- satisfied: false
+- satisfied: true

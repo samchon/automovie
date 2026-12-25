@@ -251,6 +251,84 @@ describe("AutoMovieGeometryFilmShading", (): void => {
     assert.ok(
       Math.abs(AutoMovieGeometryFilmShading.autoMovieSliceVisibility(0, 1, 0, 0)) < 1e-12,
     );
+
+    // Non-finite, non-positive, and non-integer boundary guards.
+    assert.throws(() =>
+      AutoMovieGeometryFilmShading.autoMovieIrradianceGrid({
+        layer: 1,
+        revision: "r1",
+        min: { x: 0, y: 0, z: 0 },
+        max: { x: 1, y: 1, z: 1 },
+        spacing: 0,
+      }),
+      RangeError,
+    );
+    assert.throws(() =>
+      AutoMovieGeometryFilmShading.autoMovieIrradianceGrid({
+        layer: 1,
+        revision: "r1",
+        min: { x: 2, y: 0, z: 0 },
+        max: { x: 1, y: 1, z: 1 },
+        spacing: 0.5,
+      }),
+      RangeError,
+    );
+    assert.throws(() =>
+      AutoMovieGeometryFilmShading.autoMovieIrradianceGrid({
+        layer: 1,
+        revision: "r1",
+        min: { x: Number.NaN, y: 0, z: 0 },
+        max: { x: 1, y: 1, z: 1 },
+        spacing: 0.5,
+      }),
+      RangeError,
+    );
+    assert.deepEqual(
+      AutoMovieGeometryFilmShading.autoMovieIrradianceOf(openProbe, { x: 0, y: 0, z: 0 }),
+      [0, 0, 0],
+    );
+    assert.deepEqual(
+      AutoMovieGeometryFilmShading.autoMovieIrradianceOf(openProbe, { x: Number.NaN, y: 1, z: 0 }),
+      [0, 0, 0],
+    );
+    assert.throws(() =>
+      AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
+        size: 1.5,
+        faces: cubeFaces(false),
+      }),
+    );
+    assert.throws(() =>
+      AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
+        size: Number.NaN,
+        faces: cubeFaces(false),
+      }),
+    );
+    assert.deepEqual(
+      AutoMovieGeometryFilmShading.sampleAutoMovieIrradianceVolume({
+        volume: {
+          min: { x: 0, y: 0, z: 0 },
+          spacing: 0,
+          counts: { x: 1, y: 1, z: 1 },
+          probes: [openProbe],
+        },
+        point: { x: 0, y: 0, z: 0 },
+        normal: { x: 0, y: 1, z: 0 },
+      }),
+      [0, 0, 0],
+    );
+    assert.deepEqual(
+      AutoMovieGeometryFilmShading.sampleAutoMovieIrradianceVolume({
+        volume: {
+          min: { x: 0, y: 0, z: 0 },
+          spacing: 1,
+          counts: { x: 1, y: 1, z: 1 },
+          probes: [openProbe],
+        },
+        point: { x: Number.NaN, y: 0, z: 0 },
+        normal: { x: 0, y: 1, z: 0 },
+      }),
+      [0, 0, 0],
+    );
   });
 });
 
@@ -308,5 +386,26 @@ describe("AutoMovieGeometryRenderTarget", (): void => {
       current: t2,
     });
     assert.ok(summary.includes(t1.digest) && summary.includes(t2.digest));
+
+    // Reject NaN, Infinity, and fractional dimensions/ratios cleanly.
+    for (const badSettings of [
+      { width: Number.NaN, height: 360, pixelRatio: 1, exposure: 1 },
+      { width: 640.5, height: 360, pixelRatio: 1, exposure: 1 },
+      { width: 640, height: 360, pixelRatio: Number.NaN, exposure: 1 },
+      { width: 640, height: 360, pixelRatio: 1, exposure: Infinity },
+    ] as const) {
+      assert.throws(() =>
+        AutoMovieGeometryRenderTarget.sealAutoMovieRenderTarget({
+          renderer: { api: "webgl2", vendor: "v", device: "d" },
+          settings: {
+            ...badSettings,
+            shadowType: "none",
+            toneMapping: "none",
+          },
+          assets,
+          textureDigest: `sha256:${"0".repeat(64)}`,
+        }),
+      );
+    }
   });
 });

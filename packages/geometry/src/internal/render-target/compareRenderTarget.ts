@@ -8,6 +8,12 @@ import {
 import { canonicalize } from "../canonical-json/canonicalize";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
+/**
+ * Structural diff of two render target records using RFC 8785 canonical JSON
+ * formatting and deterministic UTF-16 code-unit ordering of drift entries.
+ *
+ * @reference RFC 8785 (JSON Canonicalization Scheme, JCS).
+ */
 export function compareRenderTarget(
   props: IAutoMovieCompareRenderTarget.IProps,
 ): IAutoMovieCompareRenderTarget.IResult {

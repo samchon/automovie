@@ -1,7 +1,11 @@
 import { AutoMovieGeometryCanonicalJsonError } from "../../text/AutoMovieGeometryCanonicalJsonError";
 
-/*
- * JSON escape syntax can encode lone surrogates, but this protocol cannot.
+/**
+ * Reject lone UTF-16 surrogates (`0xD800..0xDFFF`) so strings hold valid
+ * Unicode scalar values before canonical serialization.
+ *
+ * @reference The Unicode Standard §3.9 (UTF-16 surrogate pairs `0xD800..0xDBFF`
+ *   followed by `0xDC00..0xDFFF`); RFC 8259 §8.1.
  */
 export function assertScalarString(value: string, role: string): void {
   for (let index: number = 0; index < value.length; ++index) {

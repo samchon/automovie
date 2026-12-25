@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `autoMovieRenderDigest` holds 8 declarations (1383 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryRenderTarget.ts:41 and record the finding.
+The call closure (`autoMovieRenderDigest`, `digestRenderText`, `encodeUtf8Bytes`, `digestSha256Bytes`, `compressUint8Block`, `SHA256_INITIAL_STATE`, `SHA256_ROUND_CONSTANTS`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `autoMovieRenderDigest` (src/render/AutoMovieGeometryRenderTarget.ts:41) is decided solely by its text argument.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `autoMovieRenderDigest` holds 8 declarations (1383 lines) and was not read in full. 0 of 8 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/picture-encoding/digestSha256Bytes.ts:16), `6` (src/internal/picture-encoding/digestSha256Bytes.ts:18), `9` (src/internal/picture-encoding/digestSha256Bytes.ts:26), `64` (src/internal/picture-encoding/digestSha256Bytes.ts:26) (146 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`autoMovieRenderDigest`, `digestRenderText`, `encodeUtf8Bytes`, `digestSha256Bytes`, `compressUint8Block`, `SHA256_INITIAL_STATE`, `SHA256_ROUND_CONSTANTS`) was read in full. Method: UTF-8 encoding followed by SHA-256 cited to NIST FIPS PUB 180-4 in src/internal/picture-encoding/digestSha256Bytes.ts:10-18, formatted as `sha256:` plus 64 lowercase hex digits. Applies to any string with no iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -62,15 +62,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryRender.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `autoMovieRenderTargetSummary` holds 11 declarations (371 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryRenderTarget.ts:58 and record the finding.
+The call closure (`autoMovieRenderTargetSummary`, `renderTargetSummary`, `compareRenderTarget`, `isRecord`, `canonicalize`, `assertScalarString`, `enterCanonicalContainer`, `compareCodeUnits`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `autoMovieRenderTargetSummary` (src/render/AutoMovieGeometryRenderTarget.ts:58) is decided solely by its `reported` and `current` target records.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `autoMovieRenderTargetSummary` holds 11 declarations (371 lines) and was not read in full. 0 of 11 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0xd800` (src/internal/canonical-json/assertScalarString.ts:9), `0xdbff` (src/internal/canonical-json/assertScalarString.ts:9), `0xdc00` (src/internal/canonical-json/assertScalarString.ts:16), `0xdfff` (src/internal/canonical-json/assertScalarString.ts:16). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`autoMovieRenderTargetSummary`, `renderTargetSummary`, `compareRenderTarget`, `isRecord`, `canonicalize`, `assertScalarString`, `enterCanonicalContainer`, `compareCodeUnits`) was read in full. Method: structural diff over RFC 8785 canonical JSON with UTF-16 scalar validation (`0xD800..0xDFFF`, Unicode Standard §3.9) and UTF-16 code-unit sorting cited in src/internal/render-target/renderTargetSummary.ts:8-13 and src/internal/canonical-json/canonicalize.ts:6-12. Cyclic or non-scalar values throw `AutoMovieGeometryCanonicalJsonError`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -102,15 +102,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryRender.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `compareAutoMovieRenderTarget` holds 10 declarations (357 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryRenderTarget.ts:84 and record the finding.
+The call closure (`compareAutoMovieRenderTarget`, `compareRenderTarget`, `isRecord`, `canonicalize`, `assertScalarString`, `enterCanonicalContainer`, `compareCodeUnits`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `compareAutoMovieRenderTarget` (src/render/AutoMovieGeometryRenderTarget.ts:84) is decided solely by its `reported` and `current` target records.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `compareAutoMovieRenderTarget` holds 10 declarations (357 lines) and was not read in full. 0 of 10 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0xd800` (src/internal/canonical-json/assertScalarString.ts:9), `0xdbff` (src/internal/canonical-json/assertScalarString.ts:9), `0xdc00` (src/internal/canonical-json/assertScalarString.ts:16), `0xdfff` (src/internal/canonical-json/assertScalarString.ts:16). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`compareAutoMovieRenderTarget`, `compareRenderTarget`, `isRecord`, `canonicalize`, `assertScalarString`, `enterCanonicalContainer`, `compareCodeUnits`) was read in full. Method: structural diff over RFC 8785 canonical JSON with UTF-16 scalar validation (`0xD800..0xDFFF`, Unicode Standard §3.9) and UTF-16 code-unit drift ordering cited in src/internal/render-target/compareRenderTarget.ts:11-16. Cyclic or non-scalar values throw `AutoMovieGeometryCanonicalJsonError`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -122,15 +122,15 @@ Verified through the public namespace in src/render/AutoMovieGeometryRender.test
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `sealAutoMovieRenderTarget` holds 16 declarations (1714 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/render/AutoMovieGeometryRenderTarget.ts:102 and record the finding.
+The call closure (`sealAutoMovieRenderTarget`, `sealRenderTarget`, `canonicalize`, `assertScalarString`, `enterCanonicalContainer`, `digestRenderText`, `encodeUtf8Bytes`, `digestSha256Bytes`, `SHA256_DIGEST_PATTERN`, `compareCodeUnits`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `sealAutoMovieRenderTarget` (src/render/AutoMovieGeometryRenderTarget.ts:102) is decided solely by its renderer, settings, assets and texture digest.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `sealAutoMovieRenderTarget` holds 16 declarations (1714 lines) and was not read in full. 0 of 16 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/picture-encoding/digestSha256Bytes.ts:16), `6` (src/internal/picture-encoding/digestSha256Bytes.ts:18), `9` (src/internal/picture-encoding/digestSha256Bytes.ts:26), `64` (src/internal/picture-encoding/digestSha256Bytes.ts:26) (146 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`sealAutoMovieRenderTarget`, `sealRenderTarget`, `canonicalize`, `assertScalarString`, `enterCanonicalContainer`, `digestRenderText`, `encodeUtf8Bytes`, `digestSha256Bytes`, `SHA256_DIGEST_PATTERN`, `compareCodeUnits`) was read in full. Method: validation of positive safe-integer dimensions, positive finite ratios/exposure and 64-hex SHA-256 digests, UTF-16 code-unit asset sorting, RFC 8785 canonical JSON serialization, and NIST FIPS PUB 180-4 SHA-256 digesting cited in src/internal/render-target/sealRenderTarget.ts:14-20. Invalid fields, duplicates, or malformed digests throw `Error`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

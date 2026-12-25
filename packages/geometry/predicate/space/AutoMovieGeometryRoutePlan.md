@@ -14,6 +14,6 @@ Unproven. The call closure of `plan` holds 390 declarations (12416 lines) and wa
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `plan` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/route-plan/askRoute.test.ts). Repair: add a test of src/space/AutoMovieGeometryRoutePlan.ts:33 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/space/AutoMovieGeometryRoutePlan.test.ts across unrelated body shapes (single-contact sphere and four-contact box with distinct turning radii and headings) and invalid requests (zero spacing, empty shapes/contacts, sideways-only courses) returning `null` with constraint errors.
 
-- satisfied: false
+- satisfied: true

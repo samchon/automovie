@@ -15,6 +15,10 @@ const ADLER_BASE: number = 65521;
  * one `IDAT` of stored deflate blocks with its Adler-32, and `IEND`, each
  * scanline with filter type 0 (PNG sections 5, 11.2; RFC 1950; RFC 1951
  * section 3.2.4).
+ *
+ * @reference W3C PNG Second Edition / ISO/IEC 15948 §§5, 11.2, Annex D;
+ *   RFC 1950 (zlib / Adler-32); RFC 1951 §3.2.4 (stored deflate blocks);
+ *   RFC 4648 §4 (Base64).
  */
 export function encodePng(props: IAutoMovieEncodePng.IProps): string {
   const { width, height, channels, pixels } = props;

@@ -22,6 +22,10 @@ import { joinTimedOccupancy } from "./joinTimedOccupancy";
  * An item that cannot be joined is left out with its findings, and so is an
  * allowance that names an unknown item, names one item twice or ends before it
  * starts. The others are checked.
+ *
+ * @reference [Scalable-CCD](https://github.com/Continuous-Collision-Detection/Scalable-CCD)
+ *   sort-and-sweep via {@link joinTimedOccupancy}, followed by sorted closed
+ *   interval set difference.
  */
 export function checkLayout(
   request: IAutoMovieLayoutCheck.IRequest,
@@ -56,7 +60,13 @@ export function checkLayout(
       violations.push(
         violation("type", `${path}.b`, `An allowance must name two items, not "${allowance.a}" twice; it is left out`, allowance.b),
       );
-    if (allowance.start > allowance.end)
+    if (
+      !(
+        Number.isFinite(allowance.start) &&
+        Number.isFinite(allowance.end) &&
+        allowance.start <= allowance.end
+      )
+    )
       violations.push(
         violation("range", `${path}.end`, `An allowance must end at ${allowance.start} s or later, not at ${allowance.end} s; it is left out`, allowance.end),
       );
