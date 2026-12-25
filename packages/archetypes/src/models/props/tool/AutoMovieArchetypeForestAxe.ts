@@ -1,6 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
+import { FOREST_AXE_BANDS } from "../../../internal/hand-tool-geometry/FOREST_AXE_BANDS";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { FOREST_AXE_COLORS } from "../../../internal/hand-tool-geometry/FOREST_AXE_COLORS";
 import { createForestAxeArchetype } from "../../../internal/hand-tool-geometry/createForestAxeArchetype";
@@ -89,4 +96,13 @@ export namespace AutoMovieArchetypeForestAxe {
     | "headMass"
     | "length"
     | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LONG_IMPLEMENT_DRAW_UNITS;
+
+  /** The published ranges of a forest axe. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = FOREST_AXE_BANDS;
 }

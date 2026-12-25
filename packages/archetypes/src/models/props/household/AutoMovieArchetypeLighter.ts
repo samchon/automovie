@@ -1,14 +1,18 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import type { SmokingPropDrawModel } from "../../../internal/handheld-accessories/SmokingPropDrawModel";
 import { LIGHTER_BUILD } from "../../../internal/handheld-accessories/LIGHTER_BUILD";
 import { LIGHTER_COLORS } from "../../../internal/handheld-accessories/LIGHTER_COLORS";
+import { SMOKING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/SMOKING_PROP_DRAW_MODELS";
+import { SMOKING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/SMOKING_PROP_DRAW_UNITS";
+import type { SmokingPropDrawDimension } from "../../../internal/handheld-accessories/SmokingPropDrawDimension";
+import type { SmokingPropDrawFigures } from "../../../internal/handheld-accessories/SmokingPropDrawFigures";
+import type { SmokingPropDrawModel } from "../../../internal/handheld-accessories/SmokingPropDrawModel";
 import { createLighterArchetype } from "../../../internal/handheld-accessories/createLighterArchetype";
-import type { AutoMovieArchetypeSmoking } from "../equipment/AutoMovieArchetypeSmoking";
 
 /** Declares a pocket lighter with its wheel and button. */
 export namespace AutoMovieArchetypeLighter {
@@ -24,7 +28,7 @@ export namespace AutoMovieArchetypeLighter {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLighter.Affordance,
-    AutoMovieArchetypeSmoking.Dimension
+    SmokingPropDrawDimension
   > {
     return createLighterArchetype(params, seed);
   }
@@ -110,6 +114,25 @@ export namespace AutoMovieArchetypeLighter {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
+    buttonDepth: SMOKING_PROP_DRAW_UNITS.buttonDepth,
+    buttonHeight: SMOKING_PROP_DRAW_UNITS.buttonHeight,
+    buttonTravel: SMOKING_PROP_DRAW_UNITS.buttonTravel,
+    diameter: SMOKING_PROP_DRAW_UNITS.diameter,
+    flameHeight: SMOKING_PROP_DRAW_UNITS.flameHeight,
+    length: SMOKING_PROP_DRAW_UNITS.length,
+    mass: SMOKING_PROP_DRAW_UNITS.mass,
+    wheelDiameter: SMOKING_PROP_DRAW_UNITS.wheelDiameter,
+    wheelWidth: SMOKING_PROP_DRAW_UNITS.wheelWidth,
+    width: SMOKING_PROP_DRAW_UNITS.width,
+  };
+
+  /** The BIC lighter models with their read figures. */
+  export const MODELS: Readonly<
+    Record<Exclude<SmokingPropDrawModel, "specimen">, SmokingPropDrawFigures>
+  > = SMOKING_PROP_DRAW_MODELS.lighter;
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {

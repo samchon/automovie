@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
 import type { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -11,6 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { LIGHTER_BUILD } from "./LIGHTER_BUILD";
 import { LIGHTER_COLORS } from "./LIGHTER_COLORS";
+import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
 import { drawSmoking } from "./drawSmoking";
 
 /**
@@ -128,7 +128,7 @@ export function createLighterArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeSmoking.Dimension;
+type Dimension = SmokingPropDrawDimension;
 /** An estimated press of the gas button and the flame's place above it, metres. */
 const BUTTON_TRAVEL: number = 0.003;
 

@@ -15,14 +15,13 @@ import { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovi
 import { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
 import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
 import { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
-import { AutoMovieArchetypeLongTool } from "../../models/props/tool/AutoMovieArchetypeLongTool";
+import { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
 import { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
 import { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
 import { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
 import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
 import { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
 import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
-import { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchetypeTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
@@ -845,7 +844,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-long-tool-broom": {
-    create: () => AutoMovieArchetypeLongTool.create(LONG_TOOL_INPUTS.broom, 1),
+    create: () => AutoMovieArchetypeBroom.create(LONG_TOOL_INPUTS.broom, 1),
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-shaving-razor-of-an-own-size-tilted": {
@@ -1014,7 +1013,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-tool-dispatch-hammer": {
-    create: () => AutoMovieArchetypeTool.create({ ...TOOL_INPUTS.hammer }, 1),
+    create: () => AutoMovieArchetypeHammer.create({ ...TOOL_INPUTS.hammer }, 1),
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-swaddled-infant": {

@@ -11,7 +11,6 @@ import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArche
 import { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
 import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
-import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { faultyCases } from "./internal/faultyCases";
@@ -446,7 +445,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
-        equals: AutoMovieArchetypeClub.SWEET,
+        equals: AutoMovieArchetypeBaseballBat.REFERENCE.sweet,
         within: 1e-9,
       },
     ],

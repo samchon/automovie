@@ -1,7 +1,14 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { THROWERS_BANDS } from "../../../internal/handheld-accessories/THROWERS_BANDS";
 import { STAGE_SLING_COLORS } from "../../../internal/hand-tool-geometry/STAGE_SLING_COLORS";
 import { createStageSlingArchetype } from "../../../internal/hand-tool-geometry/createStageSlingArchetype";
 
@@ -54,6 +61,15 @@ export namespace AutoMovieArchetypeStageSling {
     | "pouchLength"
     | "pouchWidth"
     | "shaftDiameter";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LONG_IMPLEMENT_DRAW_UNITS;
+
+  /** The published figures of a sling. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = THROWERS_BANDS.sling;
 
   /** The scene id, the dimensions to fix and the colors. */
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "sling" }>, "kind"> & {

@@ -1,7 +1,6 @@
 export * from "./AutoMovieArchetypeArmour";
 export * from "./AutoMovieArchetypeBow";
 export * from "./AutoMovieArchetypeCannon";
-export * from "./AutoMovieArchetypeClub";
 export * from "./AutoMovieArchetypeHandgun";
 export * from "./AutoMovieArchetypeHolster";
 export * from "./AutoMovieArchetypeLongGun";

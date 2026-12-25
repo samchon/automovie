@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
+import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 
@@ -21,14 +21,13 @@ export const batCases: Readonly<Record<string, IArchetypeCase>> =
         ["s155", 13302],
         ["t153", 13117],
         ["t156", 13527],
-      ] satisfies [AutoMovieArchetypeClub.IKindModels["bat"], number][]
+      ] satisfies [AutoMovieArchetypeBaseballBat.Model, number][]
     ).map(
       ([model, measured]): [string, IArchetypeCase] => [
         `bat-${model}`,
         {
           create: () =>
-            AutoMovieArchetypeClub.create({
-              kind: "bat",
+            AutoMovieArchetypeBaseballBat.create({
               model,
               ...SPORT_INPUTS.baseballBat,
             }),

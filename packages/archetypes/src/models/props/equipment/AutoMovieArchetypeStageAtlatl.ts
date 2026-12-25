@@ -1,7 +1,14 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { THROWERS_BANDS } from "../../../internal/handheld-accessories/THROWERS_BANDS";
 import { ATLATL_SPUR } from "../../../internal/hand-tool-geometry/ATLATL_SPUR";
 import { STAGE_ATLATL_BUILD } from "../../../internal/hand-tool-geometry/STAGE_ATLATL_BUILD";
 import { STAGE_ATLATL_COLORS } from "../../../internal/hand-tool-geometry/STAGE_ATLATL_COLORS";
@@ -57,6 +64,15 @@ export namespace AutoMovieArchetypeStageAtlatl {
     | "spurLength"
     | "spurWidth"
     | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LONG_IMPLEMENT_DRAW_UNITS;
+
+  /** The published figures of an atlatl. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = THROWERS_BANDS.atlatl;
 
   /** The estimated spur of an atlatl whose author measured none, metres. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = ATLATL_SPUR;

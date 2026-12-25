@@ -1,6 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
+import { FIELD_IMPLEMENTS_BANDS } from "../../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_BANDS";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { STAGE_SPONGE_RAMMER_BUILD } from "../../../internal/hand-tool-geometry/STAGE_SPONGE_RAMMER_BUILD";
 import { STAGE_SPONGE_RAMMER_COLORS } from "../../../internal/hand-tool-geometry/STAGE_SPONGE_RAMMER_COLORS";
@@ -56,6 +63,15 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
     | "spongeDiameter"
     | "loops"
     | "woolMass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LONG_IMPLEMENT_DRAW_UNITS;
+
+  /** The published figures of a sponge and rammer. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = FIELD_IMPLEMENTS_BANDS.spongeRammer;
 
   /** The scene id, the dimensions to fix, the build and the colors. */
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "spongeRammer" }>, "kind"> & {

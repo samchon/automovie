@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
@@ -8,6 +7,7 @@ import { withReference } from "../authored-measures/withReference";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "./CLUB_REFERENCE";
+import type { ClubDimension } from "./ClubDimension";
 import { declarePracticeBaton } from "./declarePracticeBaton";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -73,4 +73,4 @@ export function createPracticeBatonArchetype(
   );
 }
 
-type Dimension = AutoMovieArchetypeClub.Dimension;
+type Dimension = ClubDimension;

@@ -103,7 +103,6 @@ const VARIANTS: Readonly<
     highJump: { kind: "highJump", ...SPORT_INPUTS.highJump },
     poleVault: { kind: "poleVault", ...SPORT_INPUTS.poleVault },
   },
-  AutoMovieArchetypeLongTool: LONG_TOOL_INPUTS,
   AutoMovieArchetypePaper: {
     sheet: { ...STATIONERY_INPUTS.paper, format: "sheet" },
     foldedMap: { ...STATIONERY_INPUTS.map, format: "foldedMap" },
@@ -128,7 +127,6 @@ const VARIANTS: Readonly<
     singleLoop: { drape: "singleLoop" },
     parisKnot: { drape: "parisKnot" },
   },
-  AutoMovieArchetypeTool: TOOL_INPUTS,
   AutoMovieArchetypeHat: {
     // By its head and its brim, as its maker measures a hat.
     brimHat: {
@@ -153,10 +151,6 @@ const VARIANTS: Readonly<
     apple: { kind: "apple" },
     drumstick: ACCESSORY_INPUTS.food.drumstick,
   },
-  AutoMovieArchetypeSmoking: {
-    cigarette: { kind: "cigarette", ...ACCESSORY_INPUTS.smoking.cigarette },
-    lighter: { kind: "lighter" },
-  },
   AutoMovieArchetypeSwitch: MOUNTED_FIXTURE_INPUTS.switch,
   AutoMovieArchetypeCookingPot: {
     saucepan: CONTAINER_INPUTS.vessel.saucepan,
@@ -173,10 +167,6 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeWeaponLoop: {
     belt: { kind: "belt", ...COSTUME_INPUTS.beltLoop },
     back: { kind: "back", ...COSTUME_INPUTS.backLoop },
-  },
-  AutoMovieArchetypeClub: {
-    bat: { kind: "bat", ...SPORT_INPUTS.baseballBat },
-    baton: { kind: "baton", mass: 0.55 },
   },
   AutoMovieArchetypeBow: {
     longbow: { kind: "longbow", nockHeight: 0.012 },
@@ -306,6 +296,13 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeLaptop: KEYBOARD_INPUTS.laptop,
   AutoMovieArchetypeFingerRing: { wire: 0.002, mass: 0.005 },
   AutoMovieArchetypeFootballFlag: SPORT_INPUTS.footballFlag,
+  AutoMovieArchetypeForestAxe: LONG_TOOL_INPUTS.forestAxe,
+  AutoMovieArchetypeFork: TOOL_INPUTS.fork,
+  AutoMovieArchetypeLadle: TOOL_INPUTS.ladle,
+  AutoMovieArchetypeScrewdriver: TOOL_INPUTS.screwdriver,
+  AutoMovieArchetypeStageAtlatl: LONG_TOOL_INPUTS.atlatl,
+  AutoMovieArchetypeStagePrimingWire: TOOL_INPUTS.primingWire,
+  AutoMovieArchetypeStageSling: LONG_TOOL_INPUTS.sling,
   AutoMovieArchetypeGroomingBrush: { mass: 0.2, backThickness: 0.02 },
   AutoMovieArchetypeHammerThrow: SPORT_INPUTS.hammerThrow,
   AutoMovieArchetypeHandcuffs: WRIST_INPUTS["700C"],

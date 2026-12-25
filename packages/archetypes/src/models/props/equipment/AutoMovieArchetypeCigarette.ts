@@ -1,9 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { CIGARETTE_COLORS } from "../../../internal/handheld-accessories/CIGARETTE_COLORS";
 import type { ISmokingPropDrawParams } from "../../../internal/handheld-accessories/ISmokingPropDrawParams";
+import { SMOKING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/SMOKING_PROP_DRAW_UNITS";
+import type { SmokingPropDrawDimension } from "../../../internal/handheld-accessories/SmokingPropDrawDimension";
 import { createCigaretteArchetype } from "../../../internal/handheld-accessories/createCigaretteArchetype";
-import type { AutoMovieArchetypeSmoking } from "./AutoMovieArchetypeSmoking";
 
 /** Declares a cigarette, with its filter and the end that burns. */
 export namespace AutoMovieArchetypeCigarette {
@@ -20,10 +24,19 @@ export namespace AutoMovieArchetypeCigarette {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCigarette.Affordance,
-    AutoMovieArchetypeSmoking.Dimension
+    SmokingPropDrawDimension
   > {
     return createCigaretteArchetype(params, seed);
   }
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
+    diameter: SMOKING_PROP_DRAW_UNITS.diameter,
+    filter: SMOKING_PROP_DRAW_UNITS.filter,
+    length: SMOKING_PROP_DRAW_UNITS.length,
+    mass: SMOKING_PROP_DRAW_UNITS.mass,
+    pinch: SMOKING_PROP_DRAW_UNITS.pinch,
+  };
 
   /** What of a cigarette has a colour of its own. */
   export type Colored = keyof typeof CIGARETTE_COLORS;

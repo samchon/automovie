@@ -8,8 +8,8 @@ import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
+import type { ClubDimension } from "../../internal/stage-prop-geometry/ClubDimension";
 import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
-import type { AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
 import { PRACTICE_BATON_COLORS } from "../../internal/stage-prop-geometry/PRACTICE_BATON_COLORS";
 
 /** A straight practice baton. */
@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypePracticeBaton {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePracticeBaton.Affordance,
-    AutoMovieArchetypeClub.Dimension
+    ClubDimension
   > {
     return createPracticeBatonArchetype(params, seed);
   }
@@ -86,6 +86,14 @@ export namespace AutoMovieArchetypePracticeBaton {
    * - `mp26`: a 26 in baton.
    */
   export type Model = keyof typeof CLUB_BUILD_MODELS.baton;
+
+  /**
+   * The recorded Monadnock MP24 and MP26 batons' lengths
+   * (https://www.defense-technology.com/?p=2138).
+   */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = CLUB_BUILD_MODELS.baton;
 
   /** The baton's sizes and identity. */
   export interface IParams extends Partial<Record<Shape | Followed, number>> {

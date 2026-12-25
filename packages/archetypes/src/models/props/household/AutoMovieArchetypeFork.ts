@@ -1,8 +1,15 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
+import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { FORK_COLORS } from "../../../internal/hand-tool-geometry/FORK_COLORS";
+import { TOOL_BANDS } from "../../../internal/hand-tool-geometry/TOOL_BANDS";
 import { createForkArchetype } from "../../../internal/hand-tool-geometry/createForkArchetype";
 
 /** Constructs a steel fork with a precision grip and axial tines contact. */
@@ -28,7 +35,7 @@ export namespace AutoMovieArchetypeFork {
   /** Precision `grip` near the tines and axial `face` at their positive-Y tip. */
   export type Affordance = "face" | "grip";
 
-  /** The dimensions a fork reads, as `AutoMovieArchetypeTool.Dimension` states them. */
+  /** The dimensions a fork reads, metres and kilograms. */
   export type Dimension =
     | "blade"
     | "bladeWidth"
@@ -38,6 +45,15 @@ export namespace AutoMovieArchetypeFork {
     | "gripLength"
     | "length"
     | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HAND_TOOL_DRAW_UNITS;
+
+  /** The published figures of a fork. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = TOOL_BANDS.fork;
 
   /**
    * The parts that have a color of their own:

@@ -14,7 +14,6 @@ import { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMov
 import { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
 import { AutoMovieArchetypeKendoKote } from "../../models/sport/equipment/AutoMovieArchetypeKendoKote";
 import { AutoMovieArchetypeKendoTare } from "../../models/sport/equipment/AutoMovieArchetypeKendoTare";
-import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
 import { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
@@ -1346,9 +1345,8 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "weapon-club-bat": {
     create: () =>
-      AutoMovieArchetypeClub.create(
+      AutoMovieArchetypeBaseballBat.create(
         {
-          kind: "bat",
           ...SPORT_INPUTS.baseballBat,
         },
         1,
@@ -1362,7 +1360,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
-        equals: AutoMovieArchetypeClub.SWEET,
+        equals: AutoMovieArchetypeBaseballBat.REFERENCE.sweet,
         within: 1e-9,
       },
       {

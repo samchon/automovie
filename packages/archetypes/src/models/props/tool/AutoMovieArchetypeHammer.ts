@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
+import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { HAMMER_COLORS } from "../../../internal/hand-tool-geometry/HAMMER_COLORS";
@@ -31,7 +35,7 @@ export namespace AutoMovieArchetypeHammer {
   /** Power `grip` near the shaft butt and positive-Z head `face`. */
   export type Affordance = "face" | "grip";
 
-  /** The dimensions a hammer reads, as `AutoMovieArchetypeTool.Dimension` states them. */
+  /** The dimensions a hammer reads, metres and kilograms. */
   export type Dimension =
     | "headMass"
     | "headHeight"
@@ -46,6 +50,10 @@ export namespace AutoMovieArchetypeHammer {
     | "gripLength"
     | "length"
     | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HAND_TOOL_DRAW_UNITS;
 
   /**
    * The parts that have a color of their own:

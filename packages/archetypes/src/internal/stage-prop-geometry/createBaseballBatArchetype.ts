@@ -5,7 +5,6 @@ import type {
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
-import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { modelChoice } from "../authored-measures/modelChoice";
@@ -16,9 +15,10 @@ import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "./CLUB_REFERENCE";
 import { CLUB_RULE_SOURCE } from "./CLUB_RULE_SOURCE";
+import type { ClubDimension } from "./ClubDimension";
 import { declareBaseballBat } from "./declareBaseballBat";
 
-type Dimension = AutoMovieArchetypeClub.Dimension;
+type Dimension = ClubDimension;
 
 /** How the parts of a bat follow one another along it. */
 const FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [

@@ -1,6 +1,10 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { MOP_COLORS } from "../../../internal/hand-tool-geometry/MOP_COLORS";
 import { createMopArchetype } from "../../../internal/hand-tool-geometry/createMopArchetype";
@@ -70,6 +74,10 @@ export namespace AutoMovieArchetypeMop {
     | "crossHeight"
     | "footWidth"
     | "footHeight";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LONG_IMPLEMENT_DRAW_UNITS;
 
   /**
    * The parts that have a color of their own:

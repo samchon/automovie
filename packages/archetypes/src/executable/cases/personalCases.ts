@@ -7,7 +7,7 @@ import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetyp
 import { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
 import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
 import { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
-import { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
+import { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
 import { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
 import { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
 import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
@@ -852,13 +852,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-smoking-lighter": {
-    create: () =>
-      AutoMovieArchetypeSmoking.create(
-        {
-          kind: "lighter",
-        },
-        1,
-      ),
+    create: () => AutoMovieArchetypeLighter.create({}, 1),
     promises: [
       RESTING,
       spans("y", "length"),

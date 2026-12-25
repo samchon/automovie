@@ -1,7 +1,6 @@
 /**
- * The hand tools' kinds, documented on `AutoMovieArchetypeTool.Kind`: the
- * tools `hammer`, `saw` and `screwdriver`, the cutlery `spoon`, `fork`,
- * `ladle` and `knife`, and the stage `primingWire`.
+ * The hand tools' kinds: the tools `hammer`, `saw` and `screwdriver`, the
+ * cutlery `spoon`, `fork`, `ladle` and `knife`, and the stage `primingWire`.
  */
 export type HandToolDrawKind =
   | "hammer"
