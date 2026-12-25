@@ -2,6 +2,7 @@ import type { IEdge } from "./IEdge";
 import type { IPlace } from "./IPlace";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
+import { durabilityOfEdges } from "./durabilityOfEdges";
 import { inputHolds } from "./inputHolds";
 import { layOver } from "./layOver";
 import { runRecord } from "./runRecord";
@@ -30,6 +31,7 @@ export function testRecord(
     if (
       (record.durability === 1 || record.durability === 2) &&
       place.chain.length === 0 &&
+      record.verified < place.forest.stamp &&
       place.forest.changedAt[record.durability] <= record.verified
     ) {
       record.verified = place.forest.stamp;
@@ -41,6 +43,8 @@ export function testRecord(
       runRecord(request, record, place);
       return "ran";
     }
+    // A child can keep its answer while changing which inputs it reads.
+    record.durability = durabilityOfEdges(record.edges);
   }
   record.verified = place.forest.stamp;
   record.used = request.number;
