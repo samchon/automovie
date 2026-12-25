@@ -71,12 +71,17 @@ export function boundApproaches(
       );
       const meet: IApproachPlan.IMeet = plan.meets[place]!;
       if (meet.beside.length > 0) continue;
-      const rate: number = rateAlong(led, one);
+      const rawRate: number = rateAlong(led, one);
+      const rate: number = Math.abs(rawRate) <= 1e-9 ? 0 : rawRate;
+      const statement = staging.statements[meet.statement]!.statement;
+      const fastest: boolean =
+        statement.type === "path" && statement.pace.type === "fastest";
       const need: IAutoMovieStagingResult<INeed | null> = needOf(
         one,
         way,
         rate,
         meet.time,
+        fastest,
       );
       if (!need.success) return need;
       if (need.value === null) continue;
@@ -114,6 +119,7 @@ export function boundApproaches(
     way: number,
     rate: number,
     { peak, share }: IApproachPlan.IMeet["time"],
+    fastest: boolean,
   ): IAutoMovieStagingResult<INeed | null> {
     const { id, rig } = staging.bodies[body]!;
     const { speed, acceleration } = coordinateLimits(
@@ -123,6 +129,24 @@ export function boundApproaches(
     );
     if (rate !== 0)
       return { success: true, value: speed === null ? null : { seconds: way / speed.limit.value, limit: speed } };
+    if (fastest) {
+      if (speed === null && acceleration === null)
+        return { success: true, value: null };
+      if (acceleration === null)
+        return { success: true, value: { seconds: way / speed!.limit.value, limit: speed! } };
+      const a: number = acceleration.limit.value;
+      if (speed === null)
+        return { success: true, value: { seconds: 2 * Math.sqrt(way / a), limit: acceleration } };
+      const v: number = speed.limit.value;
+      // Rest-to-rest triangular or trapezoidal minimum time under constant speed and acceleration limits.
+      return {
+        success: true,
+        value:
+          way <= (v * v) / a
+            ? { seconds: 2 * Math.sqrt(way / a), limit: acceleration }
+            : { seconds: way / v + v / a, limit: speed },
+      };
+    }
     const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
       {
         peak,
