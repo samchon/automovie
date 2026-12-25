@@ -1,6 +1,9 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingNumber, IAutoMovieVector3 } from "@automovie/interface";
 
+import { grip } from "../../internal/handling/grip";
+import { pistolGrip } from "../../internal/shooting/pistolGrip";
 import { triggerDrawn } from "../../internal/shooting/triggerDrawn";
+import { attentionParts } from "../../internal/social/attentionParts";
 import { AHEAD } from "../../internal/statement/AHEAD";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
@@ -20,15 +23,12 @@ import { otherOf } from "../../internal/whole-body/otherOf";
 import { outOf } from "../../internal/whole-body/outOf";
 import type { sized } from "../../internal/whole-body/sized";
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import type { IAutoMovieMotionBody } from "../IAutoMovieMotionBody";
-import { AutoMovieMotionGrip } from "../interaction/handling/AutoMovieMotionGrip";
-import { AutoMovieMotionAttention } from "../interaction/social/AutoMovieMotionAttention";
 import { AutoMovieMotionShooting } from "./AutoMovieMotionShooting";
 
 /**
@@ -53,29 +53,6 @@ export namespace AutoMovieMotionPistol {
 
     /** Metres along the grip from its site to the hand. 0 when absent. */
     readonly x?: number;
-  }
-
-  /** Whose hand is on which pistol. */
-  export interface IGrip extends IHandGrip {
-    readonly body: IAutoMovieMotionBody;
-
-    /** Id of the pistol. */
-    readonly gun: string;
-
-    /** The hand that shoots. The right one when absent. */
-    readonly side?: AutoMovieBodySide;
-
-    /** The hand that is meant. That which shoots when absent. */
-    readonly hand?: AutoMovieBodySide;
-  }
-
-  /** The hand that shoots round the grip from behind and its own side, and the other one over its fingers. `a` belongs to the pistol. */
-  export function grip({ body, gun, radius, round, x, side = "right", hand = side }: IGrip): IAutoMovieMotionJoin {
-    // Both hands have the thumb at the top. What is one side of the grip for the right hand is the other one for the left.
-    return AutoMovieMotionGrip.bar({
-      body, side: hand, on: shifted(onPart(gun, "grip"), undefined, turnedBy("x", hand === "right" ? round : -round)),
-      turn: hand === "left" ? 180 : 0, radius, ...(x === undefined ? {} : { x }), ...(hand === side ? { hold: "firm" } : {}),
-    });
   }
 
   /** What every act with a pistol takes. */
@@ -209,18 +186,18 @@ function raised(given: IRaised, how: AutoMovieMotionPistol.Carriage, until: IAut
   const hands = { location, from: at("begin"), lasts: null, stance: UNSTATED };
   const other: AutoMovieBodySide = otherOf(side);
   return [
-    AutoMovieMotionContact.hold({ ...AutoMovieMotionPistol.grip({ body, gun, side, ...grips.primary }), ...hands, id: "held", lead: 0 }),
-    AutoMovieMotionClosing.close({ ...AutoMovieMotionGrip.closes({ body, side, on: gun, digits: GRIP_DIGITS }), id: "hand", location, from: at("begin"), arrives: 0.1, closes: 0.2, lasts: null }),
-    AutoMovieMotionContact.hold({ ...AutoMovieMotionPistol.grip({ body, gun, side, hand: other, ...grips.support }), ...hands, id: "helped", arrives, lead: 1 }),
-    AutoMovieMotionClosing.close({ ...AutoMovieMotionGrip.closes({ body, side: other, on: gun }), id: "supportHand", location, from: at("begin"), arrives, closes: 0.2, lasts: null }),
+    AutoMovieMotionContact.hold({ ...pistolGrip({ body, gun, side, ...grips.primary }), ...hands, id: "held", lead: 0 }),
+    AutoMovieMotionClosing.close({ ...grip.closes({ body, side, on: gun, digits: GRIP_DIGITS }), id: "hand", location, from: at("begin"), arrives: 0.1, closes: 0.2, lasts: null }),
+    AutoMovieMotionContact.hold({ ...pistolGrip({ body, gun, side, hand: other, ...grips.support }), ...hands, id: "helped", arrives, lead: 1 }),
+    AutoMovieMotionClosing.close({ ...grip.closes({ body, side: other, on: gun }), id: "supportHand", location, from: at("begin"), arrives, closes: 0.2, lasts: null }),
     AutoMovieMotionReach.bring({ id: "sights", location, from: at("begin"), end: onPart(gun, "sight"), target: placeOf(given, how), hold: within(2), arrives, stays: until, stance: UNSTATED }),
-    ...(toward === undefined ? [] : AutoMovieMotionAttention.parts(body, toward).map((look, index) => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: 0.5, lasts: null }))),
+    ...(toward === undefined ? [] : attentionParts(body, toward).map((look, index) => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: 0.5, lasts: null }))),
   ];
 }
 
 /** Digits of the hand that shoots take a shape and keep it. */
 function shapes({ body, side = "right", location }: IRaised, id: string, fingers: IFingers, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
-  const [first, ...others] = AutoMovieMotionGrip.bends({ body, side }, fingers);
+  const [first, ...others] = grip.bends({ body, side }, fingers);
   return AutoMovieMotionPosture.show({ id, location, from: at("begin"), bends: [first!, ...others], arrives: 0.2, lasts });
 }
 

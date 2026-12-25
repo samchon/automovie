@@ -1,23 +1,3 @@
-# src/primitives/variation/AutoMovieMotionVariation.ts#AutoMovieMotionVariation.between
-
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-It states no outcome and returns no declaration: it returns a plain table of numbers mixed from two tables (`AutoMovieMotionVariation.ts:41-44`), although every public motion function returns only declaration nodes and references. Move the mix to the caller or an internal helper, or declare the skill numbers so that the compiler can mix them.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
-
-The linear mix of two sets of the author by the share of the author reads no body (`AutoMovieMotionVariation.ts:43`).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionVariation.test.ts:38-44` covers the two ends and the middle, and `variationCases.ts:53` plays the mixed set.
-
-- satisfied: true
-
 # src/primitives/variation/AutoMovieMotionVariation.ts#AutoMovieMotionVariation.offPlace
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary

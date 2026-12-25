@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
@@ -70,7 +71,7 @@ export namespace goesAlong {
 
   /** Seconds that a walk takes. */
   export function lasts(walk: Pick<IWalk, "steps" | "seconds" | "paces">): number {
-    return AutoMovieMotionWalk.lasts({ steps: stepsOf({ ...walk, step: 0 }), seconds: walk.seconds, still: 0 });
+    return walkHelpers.lasts({ steps: stepsOf({ ...walk, step: 0 }), seconds: walk.seconds, still: 0 });
   }
 }
 

@@ -62,9 +62,9 @@ Ends, balanced bodies and pose are inputs. The builder maps each end to one rela
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The holder change is declared, but `place` accepts only a frame and a target (`AutoMovieMotionContact.ts:163`), so the author cannot state the tolerance of that place or any direction of it, while turns are forced open by `placed` (`internal/statement/placed.ts`). Give `place` optional `hold` and `tolerance` and pass them into the goal at `AutoMovieMotionContact.ts:198`.
+States the giver and receiver contacts, their overlap and the optional hand-over `place` goal with authored `hold` directions and `tolerance` (`AutoMovieMotionContact.ts:163-204`, `internal/statement/placed.ts`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

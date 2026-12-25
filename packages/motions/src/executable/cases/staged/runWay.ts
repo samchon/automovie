@@ -1,5 +1,6 @@
 import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { runHelpers } from "../../../internal/locomotion/runHelpers";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionRun } from "../../../templates/locomotion/walking/AutoMovieMotionRun";
@@ -7,7 +8,7 @@ import { AutoMovieMotionRun } from "../../../templates/locomotion/walking/AutoMo
 /** `AutoMovieMotionRun` for the person `a`, whose places count from the begin of the staging. */
 export namespace runWay {
   export type IStep = AutoMovieMotionRun.IStep;
-  export type IParts = AutoMovieMotionRun.IParts;
+  export type IParts = runHelpers.IParts;
 
   export interface IRun extends Omit<AutoMovieMotionRun.IRun, "body"> {
     readonly person?: string;
@@ -19,7 +20,7 @@ export namespace runWay {
   }
 
   export function parts({ person = "a", ...run }: IRun): IParts {
-    return AutoMovieMotionRun.parts({ ...run, body: person, stood: STAGE_START });
+    return runHelpers.parts({ ...run, body: person, stood: STAGE_START });
   }
 
   export function runs({ id = "goes", from = STAGE_START, person = "a", ...run }: IRun & ICalled): IAutoMovieStagingGroup {
@@ -30,5 +31,6 @@ export namespace runWay {
     return AutoMovieMotionRun.runAndStop({ ...run, id, location: here(), from, body: person, stood: STAGE_START });
   }
 
-  export const { paced, lasts, HALT } = AutoMovieMotionRun;
+  export const { paced, lasts } = runHelpers;
+  export const { HALT } = AutoMovieMotionRun;
 }

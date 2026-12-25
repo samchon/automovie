@@ -29,7 +29,7 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionGesture } from "../../expression/expressive/AutoMovieMotionGesture";
-import { AutoMovieMotionGrip } from "../../interaction/handling/AutoMovieMotionGrip";
+import { grip } from "../../../internal/handling/grip";
 
 /**
  * Exercises by their names, from a person who stands: squats, lunges, push-ups, crunches, holds,
@@ -70,7 +70,7 @@ export namespace AutoMovieMotionExercise {
     /**
      * Ids of what each hand holds, the same one twice for a bar in both. The digits close on it
      * until they touch it, and its weight counts for the balance. The hold itself is an act of its own, such as
-     * `AutoMovieMotionContact.hold` with `AutoMovieMotionGrip.bar`.
+     * `AutoMovieMotionContact.hold` with `grip.bar`.
      */
     readonly loads?: Readonly<Partial<Record<AutoMovieBodySide, string>>>;
 
@@ -116,7 +116,7 @@ export namespace AutoMovieMotionExercise {
         body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
       }));
       const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => loads[hand] ?? []))];
-      const closes = SIDES.flatMap((hand) => (loads[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...AutoMovieMotionGrip.closes({ body, side: hand, on: loads[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: STILL / 3, closes: (2 * STILL) / 3, lasts: null })]));
+      const closes = SIDES.flatMap((hand) => (loads[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: loads[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: STILL / 3, closes: (2 * STILL) / 3, lasts: null })]));
       if (repeat !== undefined && seconds === undefined) {
         const who = { body, stood };
         const { hipsAt, massOver, chestAt, trunkAt } = standsOn(who);
@@ -198,10 +198,10 @@ function strokesOf(
     return {
       arrives, lasts: 0, shakes: [],
       places: [
-        ...shown.flatMap(({ side, at: place }) => (place === undefined ? [] : [{ end: onPart(body, `${side}Palm`), target: AutoMovieMotionGrip.placeFor({ ...place, body, side }), hold: NEARLY, stance: UNSTATED }])),
+        ...shown.flatMap(({ side, at: place }) => (place === undefined ? [] : [{ end: onPart(body, `${side}Palm`), target: grip.placeFor({ ...place, body, side }), hold: NEARLY, stance: UNSTATED }])),
         ...meets.map(([end, target, hold]) => ({ end: onPart(body, end), target, hold, stance: UNSTATED })),
       ],
-      shape: shown.flatMap(({ side, arm, fingers }) => [...(arm === undefined ? [] : armBends({ body, side }, arm)), ...AutoMovieMotionGrip.bends({ body, side }, fingers)]),
+      shape: shown.flatMap(({ side, arm, fingers }) => [...(arm === undefined ? [] : armBends({ body, side }, arm)), ...grip.bends({ body, side }, fingers)]),
     };
   });
 }

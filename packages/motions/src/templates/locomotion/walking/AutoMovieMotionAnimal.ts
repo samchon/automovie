@@ -4,6 +4,7 @@ import { ANIMAL_ACTS } from "../../../internal/legged/ANIMAL_ACTS";
 import { ANIMAL_GAITS } from "../../../internal/legged/ANIMAL_GAITS";
 import type { IAnimalAct } from "../../../internal/legged/IAnimalAct";
 import type { IAnimalGait } from "../../../internal/legged/IAnimalGait";
+import { legsHelpers } from "../../../internal/legged/legsHelpers";
 import { mirrorAct } from "../../../internal/legged/mirrorAct";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -98,7 +99,7 @@ export namespace AutoMovieMotionAnimal {
         : { type: "carried", frame: pivotAtBegin, from: base, to: rides };
       const near = { distance: 0.02 * size, angle: 4 } as const;
       const foothold = (foot: string, goes?: IAnimalAct.IPlace, turn: number = 0): IAutoMovieFrameReference => {
-        const stood: IAutoMovieFrameReference = AutoMovieMotionLegs.foothold({ body, foot, stood: at("begin"), ...(goes === undefined ? {} : { goes: scaled(goes, size) }) });
+        const stood: IAutoMovieFrameReference = legsHelpers.foothold({ body, foot, stood: at("begin"), ...(goes === undefined ? {} : { goes: scaled(goes, size) }) });
         return turn === 0 ? stood : { type: "carried", frame: stood, from: pivotAtBegin, to: shifted(pivotAtBegin, undefined, turnedBy("y", turn)) };
       };
       const carriedFoot = (foot: string): IAutoMovieFrameReference => ({
@@ -161,22 +162,6 @@ export namespace AutoMovieMotionAnimal {
         ],
       };
     });
-  }
-
-  /** Seconds of an act. */
-  export function lasts(what: IActName | IRow): number {
-    return rowOf(what).beats.reduce((sum, { arrives }) => sum + arrives, 0);
-  }
-
-  /**
-   * A gait for a body of a size, in the words of `AutoMovieMotionLegs.go`.
-   *
-   * @param gait Its name or a row.
-   * @param size Metres of a share of 1, such as the height of a trunk or the length of an insect.
-   */
-  export function gait(gait: IGaitName | IGait, size: number): Pick<AutoMovieMotionLegs.IGo, "feet" | "period" | "duty" | "lift"> & { readonly stride: { readonly x: number; readonly z: number }; readonly sinks: number; readonly near: number } {
-    const { feet, stride: { x = 0, z = 0 }, period, swings, duty, lift, sinks = 0 }: IAnimalGait = typeof gait === "string" ? ANIMAL_GAITS[gait] : gait;
-    return { feet, stride: { x: x * size, z: z * size }, period: swings === undefined ? period : { type: "pendulum", as: "time", length: size, share: period }, duty, lift: lift * size, sinks: sinks * size, near: 0.02 * size };
   }
 
   /** The row of every named act, to go through them all or to begin a row of one's own from. */

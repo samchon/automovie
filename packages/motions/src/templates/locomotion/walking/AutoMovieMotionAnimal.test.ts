@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 import { test } from "vitest";
 
+import { animalHelpers } from "../../../internal/legged/animalHelpers";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -14,9 +15,9 @@ function flatten(statements: readonly IAutoMovieStagingStatement[]): readonly IA
   return statements.flatMap((statement) => (statement.type === "group" ? [statement, ...flatten(statement.statements)] : [statement]));
 }
 
-test("AutoMovieMotionAnimal.gait scales near tolerance, stride, lift and sink by body size", (): void => {
-  const horse = AutoMovieMotionAnimal.gait("walk", 1.5);
-  const foal = AutoMovieMotionAnimal.gait("walk", 0.6);
+test("animalHelpers.gait scales near tolerance, stride, lift and sink by body size", (): void => {
+  const horse = animalHelpers.gait("walk", 1.5);
+  const foal = animalHelpers.gait("walk", 0.6);
   assert.ok(Math.abs(horse.near - 0.02 * 1.5) <= 1e-12);
   assert.ok(Math.abs(foal.near - 0.02 * 0.6) <= 1e-12);
   assert.ok(Math.abs(horse.lift / foal.lift - 1.5 / 0.6) <= 1e-12);

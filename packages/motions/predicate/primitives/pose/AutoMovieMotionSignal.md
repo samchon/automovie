@@ -22,9 +22,9 @@ The key times are arithmetic on the authored cue times and `change`, following t
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The outcome is that coordinates follow the signal through their tables, but keys are emitted only at the sample seconds (`AutoMovieMotionSignal.ts:165-168`). Where the number crosses a table row between two samples, the declared values leave the table: with the samples 600 to 1400 and a first row at 800 (`AutoMovieMotionSignal.test.ts:76-82`), the stick already moves at 0.75 s although the table holds it until the number passes 800. Emit a key at each second at which the number crosses a row, or declare the table to the compiler.
+States each track's owned or added keys at every sample second and at every exact second where the piecewise-linear signal crosses a table row (`AutoMovieMotionSignal.ts:163-167`, `internal/signal/measureTrack.ts`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

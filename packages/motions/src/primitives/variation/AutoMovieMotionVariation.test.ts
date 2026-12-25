@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { at } from "../../internal/statement/at";
+import { betweenSkill } from "../../internal/variation/betweenSkill";
 import { drawnOff } from "../../internal/variation/drawnOff";
 import { AutoMovieMotionVariation } from "./AutoMovieMotionVariation";
 
@@ -37,9 +38,8 @@ describe("Deviations of a body and of an occasion", (): void => {
 
   test("two sets are mixed evenly", (): void => {
     const [one, other] = [{ place: 0.02, time: 0.05 }, { place: 0.01, time: 0.01 }];
-    const { between } = AutoMovieMotionVariation;
-    assert.deepEqual([between(one, other, 0), between(one, other, 1)], [one, other]);
-    const middle = between(one, other, 0.5);
+    assert.deepEqual([betweenSkill(one, other, 0), betweenSkill(one, other, 1)], [one, other]);
+    const middle = betweenSkill(one, other, 0.5);
     assert.ok(Math.abs(middle.place - 0.015) < 1e-12 && Math.abs(middle.time - 0.03) < 1e-12);
   });
 });

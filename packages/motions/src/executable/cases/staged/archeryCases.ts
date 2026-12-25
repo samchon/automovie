@@ -1,4 +1,4 @@
-import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeBow, AutoMovieArchetypeHolster, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
 import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -152,7 +152,7 @@ function raised(arrives: number): AutoMovieMotionReach.IThrough.IPlace {
 
 /** The head and the eyes are on the mark from early on. */
 function watches(): readonly IAutoMovieStagingGroup[] {
-  return AutoMovieMotionAttention.parts("a", MARK).map((look, index) => AutoMovieMotionReach.look({ ...look, id: `watches${index}`, location: here(), from: BEGIN, arrives: 0.6, lasts: null }));
+  return attentionParts("a", MARK).map((look, index) => AutoMovieMotionReach.look({ ...look, id: `watches${index}`, location: here(), from: BEGIN, arrives: 0.6, lasts: null }));
 }
 
 /** The pads of the thumb and two fingers on the shaft just ahead of the nock. */

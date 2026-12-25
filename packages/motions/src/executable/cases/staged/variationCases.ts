@@ -11,6 +11,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { betweenSkill } from "../../../internal/variation/betweenSkill";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
 import { AXES } from "./AXES";
@@ -50,7 +51,7 @@ interface ISkill {
 const [NOVICE, ELITE] = [{ place: 0.02, time: 0.05 }, { place: 0.008, time: 0.02 }];
 
 /** The sets by their names. */
-const SKILLS = { novice: NOVICE, practised: AutoMovieMotionVariation.between(NOVICE, ELITE, 0.5), elite: ELITE, steady: { place: 0, time: 0 } } as const satisfies Record<string, ISkill>;
+const SKILLS = { novice: NOVICE, practised: betweenSkill(NOVICE, ELITE, 0.5), elite: ELITE, steady: { place: 0, time: 0 } } as const satisfies Record<string, ISkill>;
 const LEVELS = ["novice", "practised", "elite", "steady"] as const;
 type ILevel = (typeof LEVELS)[number];
 

@@ -1,10 +1,11 @@
-import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { BLOWS } from "../../../internal/fight/BLOWS";
 import type { IBlow } from "../../../internal/fight/IBlow";
 import { fightCourse } from "../../../internal/fight/fightCourse";
 import { fistRaised } from "../../../internal/fight/fistRaised";
 import { strikingEnd } from "../../../internal/fight/strikingEnd";
+import { grip } from "../../../internal/handling/grip";
 import { OPEN_PLACE } from "../../../internal/statement/OPEN_PLACE";
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
@@ -33,7 +34,6 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
-import { AutoMovieMotionGrip } from "../../interaction/handling/AutoMovieMotionGrip";
 import { AutoMovieMotionStriking } from "./AutoMovieMotionStriking";
 
 /**
@@ -163,18 +163,6 @@ export namespace AutoMovieMotionFight {
       };
     });
   }
-
-  /** Whose blow it is, and when that body stood where it strikes from. */
-  export interface IPartner {
-    readonly body: IAutoMovieMotionBody;
-    readonly kind: Kind;
-    readonly stood: IAutoMovieInstantReference;
-  }
-
-  /** Where the hips of a partner of the same size are for a blow: so far ahead that it lands, and facing back. */
-  export function partner({ body, kind, stood }: IPartner): IAutoMovieFrameOffset {
-    return shifted(held(onPart(body), stood), { z: limbsOf(body).leg(BLOWS[kind].distance) }, turnedBy("y", 180));
-  }
 }
 
 /** A hand before the jaw from the moment of the stance on, in its shape. */
@@ -188,7 +176,7 @@ function fist({ location, body, side, shape, lasts }: Pick<IAutoMovieMotionStart
     AutoMovieMotionStriking.guard({
       id: `${side}Fist`, location, from: at("begin"), goes: null, raises: [{ ...fistRaised(body, side), arrives }], arrives, lasts, sways: [], looks: [], stance: UNSTATED,
     }),
-    AutoMovieMotionPosture.show({ id: `${side}Hand`, location, from: at("begin"), bends: AutoMovieMotionGrip.shape({ body, side }, shape), arrives: 0.4, lasts: null }),
+    AutoMovieMotionPosture.show({ id: `${side}Hand`, location, from: at("begin"), bends: grip.shape({ body, side }, shape), arrives: 0.4, lasts: null }),
   ];
 }
 

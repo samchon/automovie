@@ -1,7 +1,6 @@
 import type { IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { EXPRESSIONS } from "../../../internal/expression/EXPRESSIONS";
-import { FACES } from "../../../internal/expression/FACES";
+import { expressionHelpers } from "../../../internal/expression/expressionHelpers";
 import type { IExpression as Expression } from "../../../internal/expression/IExpression";
 import type { IShown as Shown } from "../../../internal/expression/IShown";
 import { pair } from "../../../internal/expression/pair";
@@ -34,12 +33,7 @@ export namespace AutoMovieMotionExpression {
   export type IBlinks = Expression.IBlinks;
 
   /** A face that has a name. */
-  export type Name = keyof typeof EXPRESSIONS | keyof typeof FACES;
-
-  /** The face of a name. */
-  export function named(name: Name): IExpression {
-    return name in EXPRESSIONS ? EXPRESSIONS[name as keyof typeof EXPRESSIONS] : { intensity: 1, times: [0.3, 1.5, 0.5], shows: FACES[name as keyof typeof FACES] };
-  }
+  export type Name = expressionHelpers.Name;
 
   /** Who shows which face, and when. */
   export interface IShow extends IAutoMovieMotionStart {
@@ -72,7 +66,7 @@ export namespace AutoMovieMotionExpression {
   export function show(props: IShow): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ body, face, intensity, rises, holds, falls, toward }) => {
-      const worn: IExpression = typeof face === "string" ? named(face) : face;
+      const worn: IExpression = typeof face === "string" ? expressionHelpers.named(face) : face;
       const { times: [rise, hold, leave], shows, turns = {}, follow, blinks } = worn;
       const { lag, linger } = follow ?? { lag: 0, linger: 0 };
       const sized = (weights: IShown): IShown => Object.fromEntries(Object.entries(weights).map(([key, weight]) => [key, (intensity ?? worn.intensity) * weight]));
@@ -81,7 +75,7 @@ export namespace AutoMovieMotionExpression {
         keys: [{ when: 0, values: valuesOf(body, still(shown)) }, { when: there, values: valuesOf(body, shown) }, { when: at("leaves"), values: valuesOf(body, shown) }, { when: gone, values: valuesOf(body, still(shown)) }],
       })];
       return {
-        moments: [comes("shown", at("begin"), rises ?? rise), comes("leaves", at("shown"), holds ?? lag + hold + blinksLast(blinks)), comes("gone", at("leaves"), falls ?? leave), after("end", at("gone"), linger)],
+        moments: [comes("shown", at("begin"), rises ?? rise), comes("leaves", at("shown"), holds ?? lag + hold + expressionHelpers.blinksLast(blinks)), comes("gone", at("leaves"), falls ?? leave), after("end", at("gone"), linger)],
         way: [
           ...envelope("face", 0, { ...sized(shows), ...turns }, at("shown"), at("gone")),
           ...(follow === undefined ? [] : envelope("trail", lag, sized(follow.shows), at("shown", lag), at("gone", linger))),
@@ -90,12 +84,6 @@ export namespace AutoMovieMotionExpression {
         ],
       };
     });
-  }
-
-  /** Seconds of a face with its own times. */
-  export function lasts(face: Name | IExpression): number {
-    const { times: [rise, hold, leave], follow, blinks }: IExpression = typeof face === "string" ? named(face) : face;
-    return rise + (follow?.lag ?? 0) + hold + blinksLast(blinks) + leave + (follow?.linger ?? 0);
   }
 
   /** Lids that blink. */
@@ -122,12 +110,5 @@ export namespace AutoMovieMotionExpression {
         ]).flat(),
       ],
     });
-  }
-
-  /** Seconds of all blinks. */
-  export function blinksLast(blinks: IBlinks | undefined): number {
-    if (blinks === undefined) return 0;
-    const { count, gap, close, dwell, open } = blinks;
-    return count * (close + dwell + open) + (count - 1) * gap;
   }
 }

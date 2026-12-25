@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { runHelpers } from "../../../internal/locomotion/runHelpers";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionRun } from "./AutoMovieMotionRun";
 
-const run = { body: "a", stood: STAGE_START, by: "leg", steps: AutoMovieMotionRun.paced([[0.8, 0.28, 0.05], [1, 0.25, 0.1], [0.8, 0.28, 0.05]]) } as const;
+const run = { body: "a", stood: STAGE_START, by: "leg", steps: runHelpers.paced([[0.8, 0.28, 0.05], [1, 0.25, 0.1], [0.8, 0.28, 0.05]]) } as const;
 
 /** The turns to the left that the beats of a run and its stop state for the hips and the chest. */
 const turnsOf = (trunk?: AutoMovieMotionRun.IRun["trunk"]): Readonly<Record<string, readonly [hips: unknown, chest: unknown]>> => {
-  const { beats, halt } = AutoMovieMotionRun.parts({ ...run, ...(trunk === undefined ? {} : { trunk }) });
+  const { beats, halt } = runHelpers.parts({ ...run, ...(trunk === undefined ? {} : { trunk }) });
   return Object.fromEntries([...beats, ...halt.beats].map(({ name, root, named }) => [
     name, [root?.facing, named.find(({ frame }) => JSON.stringify(frame) === JSON.stringify(onPart("a", "chest")))?.facing],
   ]));
@@ -22,7 +23,7 @@ test("as a foot leaves, pelvis and chest are turned to the side of the foot that
   assert.deepEqual(leaves2, [6, 18]);
   assert.deepEqual(mid1, [0, undefined]);
   assert.deepEqual(stands, [0, 0]);
-  const { beats } = AutoMovieMotionRun.parts({ ...run, trunk: AutoMovieMotionRun.TRUNK });
+  const { beats } = runHelpers.parts({ ...run, trunk: AutoMovieMotionRun.TRUNK });
   assert.equal(beats.find(({ name }) => name === "leaves1")!.root?.place, undefined);
   assert.equal(beats.find(({ name }) => name === "leaves2")!.root?.place, undefined);
   assert.notEqual(beats.find(({ name }) => name === "mid1")!.root?.place, undefined);
@@ -35,7 +36,7 @@ test("the trunk is not turned where nothing is stated, and turns as stated when 
   }
   assert.deepEqual(turnsOf(AutoMovieMotionRun.TRUNK).leaves2, [6, 17.5]);
   const [first, second, third] = run.steps;
-  const { beats } = AutoMovieMotionRun.parts({
+  const { beats } = runHelpers.parts({
     ...run,
     trunk: AutoMovieMotionRun.TRUNK,
     steps: [first, { ...second!, trunk: null }, third!],
@@ -47,7 +48,7 @@ test("the trunk is not turned where nothing is stated, and turns as stated when 
 
 test("swings are declared per run or step as joint bends, halting hangs both arms, and leg solving stays in the compiler", (): void => {
   const [first, second, third] = run.steps;
-  const { beats, halt } = AutoMovieMotionRun.parts({
+  const { beats, halt } = runHelpers.parts({
     ...run,
     swings: ["left"],
     steps: [first, { ...second!, swings: [] }, { ...third!, swings: ["right"] }],

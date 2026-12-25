@@ -38,22 +38,3 @@ It chooses the left foot, the ground and the default part of the partner and the
 
 - satisfied: false
 
-# src/templates/activity/striking/AutoMovieMotionFight.ts#AutoMovieMotionFight.partner
-
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`partner` returns one frame offset, not an action (`AutoMovieMotionFight.ts:175`). Required: move it out of the published motion templates or let an act take it.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-The distance is a chosen share of the leg for a partner of the same size (`AutoMovieMotionFight.ts:176`, `internal/fight/BLOWS.ts:10`). Required: state the distance from the author or the two bodies' sites.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-No test calls `partner`. Required: play it through the SDK. The suite was not run in this review.
-
-- satisfied: false

@@ -1,4 +1,4 @@
-import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
@@ -170,7 +170,7 @@ function guard(): IStagedCase {
       ...["a", "b"].map((person) => standsUntil(person, at(STAGE_START.id, 0.6))), goesAlong({ person: "b", id: "drives", from: at(STAGE_START.id, 0.6), way: { x: -0.64, z: 0.77 }, step, steps: 5, seconds }),
       goesAlong({ person: "a", id: "slides", from: at(STAGE_START.id, 0.6), way: { x: 0.63, z: -0.78 }, step: 0.315, steps: 5, seconds, first: "left" }),
       AutoMovieMotionStriking.guard({
-        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), goes: null, arrives: lasts, lasts: null, sways: [], looks: AutoMovieMotionAttention.parts("a", onPart("b", "sternum")), stance: UNSTATED,
+        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), goes: null, arrives: lasts, lasts: null, sways: [], looks: attentionParts("a", onPart("b", "sternum")), stance: UNSTATED,
         raises: [
           // A metre of the 4.9 m to the basket.
           propAct.comes(onPart("a"), { type: "between", members: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, 0, -3)), weight: 0.204 }] }, lasts, ON_THE_WAY),

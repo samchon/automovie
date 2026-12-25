@@ -38,22 +38,3 @@ An absent `follows` becomes 0.2 s and the carrier takes `delay` 0.12 s, `factor`
 
 - satisfied: false
 
-# src/templates/interaction/social/AutoMovieMotionAttention.ts#AutoMovieMotionAttention.parts
-
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-It returns look declarations without identity for another act instead of one group (`AutoMovieMotionAttention.ts:117-123`). Make it internal to the acts that take looks.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-It names the head and both eyes on the authored place.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-No colocated test calls it. The suite was not run in this review.
-
-- satisfied: false

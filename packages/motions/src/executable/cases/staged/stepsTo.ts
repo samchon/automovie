@@ -1,5 +1,6 @@
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
@@ -38,6 +39,6 @@ export namespace stepsTo {
 
   /** Seconds from the begin to a landing, the last one when no number is stated. */
   export function lasts({ steps, seconds }: Pick<IWay, "steps" | "seconds">, count?: number): number {
-    return AutoMovieMotionWalk.marksLast({ marks: steps, seconds }, count);
+    return walkHelpers.marksLast({ marks: steps, seconds }, count);
   }
 }

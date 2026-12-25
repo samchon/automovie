@@ -4,6 +4,7 @@ import type {
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingPace,
   IAutoMovieStagingValue,
   IAutoMovieStagingTolerance,
   IAutoMovieVector3,
@@ -110,6 +111,9 @@ export namespace AutoMovieMotionTravel {
     /** The joint. */
     readonly joint: IJoint;
 
+    /** How time runs between the stated values. */
+    readonly pace: IAutoMovieStagingPace;
+
     /**
      * Seconds since the begin, each with its value in degrees or metres.
      *
@@ -172,8 +176,8 @@ export namespace AutoMovieMotionTravel {
           ...turns.map(({ joint, rate }: ITurn, index: number): StatementDraft => ({
             type: "path", id: `turns${index}`, during: all, pace: { type: "keyed" }, course: { type: "rate", coordinate: { body, ...joint }, rate },
           })),
-          ...keys.map(({ joint, values }: IKeys, index: number): StatementDraft => ({
-            type: "keys", id: `keys${index}`, body, pace: { type: "eased" },
+          ...keys.map(({ joint, pace, values }: IKeys, index: number): StatementDraft => ({
+            type: "keys", id: `keys${index}`, body, pace,
             keys: values.map(([seconds, value]: readonly [number, number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
           })),
           ...beats.map(({ joints, period, trails = 0, ahead = 0, ramp = period / 2, from = 0, to = whole }: IBeat, index: number): StatementDraft => AutoMovieMotionPosture.layOver({

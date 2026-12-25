@@ -2,6 +2,7 @@ import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automo
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { jumpTop } from "../../../internal/locomotion/jumpTop";
 import { AutoMovieMotionJump } from "../../../templates/locomotion/airborne/AutoMovieMotionJump";
 
 /** `AutoMovieMotionJump` for the person `a` while the hands do something else: the act `goes`. */
@@ -15,5 +16,5 @@ export namespace jumpWay {
     readonly from?: IAutoMovieInstantReference;
   }
 
-  export const { top } = AutoMovieMotionJump;
+  export const top = jumpTop;
 }

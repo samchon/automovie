@@ -27,7 +27,7 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = 
       id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: [first!, ...others], faces, lasts: lasts ?? null,
       ...(rolls.length === 0 ? {} : { rolls: { on: GROUND_TOP, treads: rolls.map((wheel) => onPart(id, `${wheel}#tread`)) } }),
       turns: Object.entries(turns).map(([joint, rate]) => ({ joint: jointOf(joint), rate })),
-      keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), values })),
+      keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), pace: { type: "eased" as const }, values })),
       beats: beats.map(({ joints, stops, ...beat }) => ({ ...beat, ...(stops === undefined ? {} : { to: stops }), joints: Object.entries(joints).map(([joint, size]) => ({ ...jointOf(joint), size })) })),
     }),
     ...(others.length === 0 ? [] : [seen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),

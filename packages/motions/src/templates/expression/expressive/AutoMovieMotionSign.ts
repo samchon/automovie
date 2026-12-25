@@ -33,7 +33,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { sideOfPart } from "../../../internal/whole-body/sideOfPart";
-import { AutoMovieMotionGrip } from "../../interaction/handling/AutoMovieMotionGrip";
+import { grip } from "../../../internal/handling/grip";
 import { AutoMovieMotionAttention } from "../../interaction/social/AutoMovieMotionAttention";
 import { AutoMovieMotionGesture } from "./AutoMovieMotionGesture";
 
@@ -149,13 +149,13 @@ export namespace AutoMovieMotionSign {
   export function point({ body, toward, side, with: by = "index", arrives = 0.5, lasts: stays = 0.5, back = 0.5, stood, ...start }: IPoint): IAutoMovieStagingGroup {
     const palm: boolean = by === "palm";
     return AutoMovieMotionGesture.gesture({
-      ...start, stance: UNSTATED, strokes: [{ arrives, lasts: stays, places: [], shakes: [], shape: AutoMovieMotionGrip.shape({ body, side }, POINTED[by]) }],
+      ...start, stance: UNSTATED, strokes: [{ arrives, lasts: stays, places: [], shakes: [], shape: grip.shape({ body, side }, POINTED[by]) }],
       aims: [
         { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: 3, arrives },
         // An open palm is turned up, as far as the arm allows.
         ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, { y: 1 }), within: 45, arrives }] : []),
       ],
-      returns: back === null ? [] : [AutoMovieMotionGrip.home({ body, side, stood: stood ?? start.from, arrives: back })],
+      returns: back === null ? [] : [grip.home({ body, side, stood: stood ?? start.from, arrives: back })],
     });
   }
 
@@ -168,7 +168,7 @@ export namespace AutoMovieMotionSign {
     readonly to?: number;
 
     /** The hands: flat beside a length, or cupped round a ball. Flat when absent. */
-    readonly fingers?: AutoMovieMotionGrip.Shape;
+    readonly fingers?: grip.Shape;
   }
 
   /**
@@ -179,15 +179,15 @@ export namespace AutoMovieMotionSign {
   export function size({ body, metres, to, fingers = "flat", arrives = 0.5, lasts: stays = 0.5, back = 0.5, stood, ...start }: ISize): IAutoMovieStagingGroup {
     const { arm } = limbsOf(body);
     const apart = (width: number, when: AutoMovieMotionWhen, stands: AutoMovieMotionWhen): AutoMovieMotionGesture.IStroke => ({
-      arrives: when, lasts: stands, shakes: [], shape: SIDES.flatMap((side) => AutoMovieMotionGrip.shape({ body, side }, fingers)),
+      arrives: when, lasts: stands, shakes: [], shape: SIDES.flatMap((side) => grip.shape({ body, side }, fingers)),
       places: SIDES.map((side) => ({
         end: onPart(body, `${side}Palm`), hold: NEARLY, stance: UNSTATED,
-        target: AutoMovieMotionGrip.placeFor({ body, side, out: width / 2, up: arm(-0.09), ahead: arm(0.5), fingers: { x: 0, y: 0.25, z: 1 }, palm: { x: -1, y: 0, z: 0 } }),
+        target: grip.placeFor({ body, side, out: width / 2, up: arm(-0.09), ahead: arm(0.5), fingers: { x: 0, y: 0.25, z: 1 }, palm: { x: -1, y: 0, z: 0 } }),
       })),
     });
     return AutoMovieMotionGesture.gesture({
       ...start, aims: [], stance: UNSTATED, strokes: to === undefined ? [apart(metres, arrives, stays)] : [apart(metres, arrives, 0), apart(to, 0.4, stays)],
-      returns: back === null ? [] : SIDES.map((side) => AutoMovieMotionGrip.home({ body, side, stood: stood ?? start.from, arrives: back })),
+      returns: back === null ? [] : SIDES.map((side) => grip.home({ body, side, stood: stood ?? start.from, arrives: back })),
     });
   }
 }
@@ -237,7 +237,7 @@ function shown(props: IShow): IAutoMovieStagingGroup {
           const last: boolean = index === said.length - 1;
           const suffix: string = said.length === 1 ? "" : String(index);
           const seen: IAutoMovieFrameReference | null = toward ?? (looks === undefined ? null : onPart(body, Sign.named(looks, side)));
-          const homeReturns = back === null || !last ? [] : hands.map((role) => AutoMovieMotionGrip.home({ body, side: sideOf(role, side), stood, arrives: back }));
+          const homeReturns = back === null || !last ? [] : hands.map((role) => grip.home({ body, side: sideOf(role, side), stood, arrives: back }));
           const placesOf = (pose: Sign.IPose): AutoMovieMotionGesture.IStroke["places"] => [
             ...roles.flatMap((role) => placed(body, side, role, pose[role]?.at)),
             ...(touches ? [] : (pose.meets ?? []).map(({ end, hold = TURNED, ...meet }) => ({ end: onPart(body, Sign.named(end, side)), target: facing(skin(body, side, meet)), hold, stance: UNSTATED }))),
@@ -250,7 +250,7 @@ function shown(props: IShow): IAutoMovieStagingGroup {
               const [first, ...others] = poses.map((pose, order): AutoMovieMotionGesture.IStroke => ({
                 arrives: order === 0 ? shows(index) : cycle / 2, lasts: order < poses.length - 1 || lasts === 0 ? 0 : left(index), shakes: [],
                 places: placesOf(pose),
-                shape: roles.flatMap((role) => AutoMovieMotionGrip.bends({ body, side: sideOf(role, side) }, poses.slice(0, order + 1).reduce<IFingers>((kept, before) => before[role]?.fingers ?? kept, {}))),
+                shape: roles.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, poses.slice(0, order + 1).reduce<IFingers>((kept, before) => before[role]?.fingers ?? kept, {}))),
               }));
               return [AutoMovieMotionGesture.gesture({
                 id: `strokes${suffix}`, location, from: from(index), strokes: [first!, ...others], aims: [], stance: UNSTATED, returns: homeReturns,
@@ -294,8 +294,8 @@ function periodicHand({
   const nearPlaces = placesOf(near);
   const farPlaces = placesOf(far);
   const fingersVary: boolean = roles.some((role) => far[role]?.fingers !== undefined);
-  const nearBends: readonly IAutoMovieMotionBend[] = roles.flatMap((role) => AutoMovieMotionGrip.bends({ body, side: sideOf(role, side) }, near[role]?.fingers ?? {}));
-  const farBends: readonly IAutoMovieMotionBend[] = roles.flatMap((role) => AutoMovieMotionGrip.bends({ body, side: sideOf(role, side) }, far[role]?.fingers ?? near[role]?.fingers ?? {}));
+  const nearBends: readonly IAutoMovieMotionBend[] = roles.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, near[role]?.fingers ?? {}));
+  const farBends: readonly IAutoMovieMotionBend[] = roles.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, far[role]?.fingers ?? near[role]?.fingers ?? {}));
   const repeatPlaces = [
     ...farPlaces.map(({ stance: _s, ...place }): AutoMovieMotionReach.IRepeat.IPlace => ({ ...place, share: 0.5, sets: 1 })),
     ...nearPlaces.map(({ stance: _s, ...place }): AutoMovieMotionReach.IRepeat.IPlace => ({ ...place, share: 1, sets: null })),
@@ -372,7 +372,7 @@ function placed(body: IAutoMovieMotionBody, side: AutoMovieBodySide, role: Role,
   const { arm } = limbsOf(body);
   return [{
     end: onPart(body, Sign.named(`${role}${surface}`, side)), hold: rolls ? ALONG : NEARLY, stance: UNSTATED,
-    target: AutoMovieMotionGrip.placeFor({ body, side: sideOf(role, side), from: from.endsWith("Temple") ? besideTemple(body, Sign.named(from, side)) : from, surface, out: arm(out), up: arm(up), ahead: arm(ahead), ...directions }),
+    target: grip.placeFor({ body, side: sideOf(role, side), from: from.endsWith("Temple") ? besideTemple(body, Sign.named(from, side)) : from, surface, out: arm(out), up: arm(up), ahead: arm(ahead), ...directions }),
   }];
 }
 

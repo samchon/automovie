@@ -18,7 +18,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
-import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
+import { grip } from "../../../internal/handling/grip";
 import type { IArm } from "../../../internal/whole-body/IArm";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -224,7 +224,7 @@ function doubleScull(): IStagedCase {
       ...thingMoves({ thing: boat(), marks: [{ at: 0 }], lasts: catches + 2 * stroke + 0.3, keys }),
       ...STATIONS.flatMap(({ id }) => [
         rows(id, { catches, drives, returns }),
-        ...SIDES.map((side) => AutoMovieMotionPosture.show({ id: `${id} ${side} closes`, location: here(), from: at(`${id} rows/still`), bends: AutoMovieMotionGrip.shape({ body: id, side }, "gripped"), arrives: catches - 0.3, lasts: null })),
+        ...SIDES.map((side) => AutoMovieMotionPosture.show({ id: `${id} ${side} closes`, location: here(), from: at(`${id} rows/still`), bends: grip.shape({ body: id, side }, "gripped"), arrives: catches - 0.3, lasts: null })),
         seen.moved(tip(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 1.5 }, AXES.back), seen.moved(tip(id), `${id} rows/finish1`, `${id} rows/catch2`, { least: 1.5 }, AXES.ahead),
         seen.moved(onPart(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 0.4, most: 0.52 }, AXES.ahead),
       ]),

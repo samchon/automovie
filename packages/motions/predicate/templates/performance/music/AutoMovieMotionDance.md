@@ -18,26 +18,6 @@ An absent `lift` becomes 0.03 legs and an absent `air` 0.25 s (`AutoMovieMotionD
 
 - satisfied: false
 
-# src/templates/performance/music/AutoMovieMotionDance.ts#AutoMovieMotionDance.footAfter
-
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-It returns a place as numbers and declares nothing (`AutoMovieMotionDance.ts:154-156`). Make it internal.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-It reads the last authored footfall of one side.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-No test calls it. The suite was not run in this review.
-
-- satisfied: false
-
 # src/templates/performance/music/AutoMovieMotionDance.ts#AutoMovieMotionDance.sway
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
@@ -58,22 +38,3 @@ The cycle positions are data of the action scaled by the authored `aside` and `s
 
 - satisfied: false
 
-# src/templates/performance/music/AutoMovieMotionDance.ts#AutoMovieMotionDance.roundOf
-
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-It returns a turned place as numbers, not a declaration (`AutoMovieMotionDance.ts:270-272`). Remove the public wrapper.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-It rotates an authored place by the authored degrees.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-No test calls it. The suite was not run in this review.
-
-- satisfied: false

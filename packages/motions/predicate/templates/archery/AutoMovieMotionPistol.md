@@ -1,23 +1,3 @@
-# src/templates/archery/AutoMovieMotionPistol.ts#AutoMovieMotionPistol.grip
-
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`grip` returns one join of hand and pistol, not an action (`AutoMovieMotionPistol.ts:73`). Required: move it out of the published motion templates or keep it an internal part of the acts.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-It chooses the right hand when `side` is absent, the turn of 180 degrees for the left hand and the `firm` hold of the shooting hand (`AutoMovieMotionPistol.ts:73-78`). Required: take these from the author.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-No test calls `grip`; only the staged cases use it. Required: play it through the SDK. The suite was not run in this review.
-
-- satisfied: false
-
 # src/templates/archery/AutoMovieMotionPistol.ts#AutoMovieMotionPistol.carry
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition

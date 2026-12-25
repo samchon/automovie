@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISignalTrack } from "../../internal/signal/ISignalTrack";
-import { readTable } from "../../internal/signal/readTable";
+import { measureTrack } from "../../internal/signal/measureTrack";
 import { signalled } from "../../internal/signal/signalled";
 import { spanCues } from "../../internal/signal/spanCues";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
@@ -162,10 +162,7 @@ export namespace AutoMovieMotionSignal {
       lasts: samples[samples.length - 1]!.second,
       tracks: reads.map(({ rows, ...read }: IMeasure.IRead): ISignalTrack => ({
         ...read,
-        keys: samples.map(({ second, number }: IMeasure.ISample) => ({
-          second,
-          value: readTable(rows, number),
-        })),
+        keys: measureTrack(samples, rows),
       })),
     });
   }

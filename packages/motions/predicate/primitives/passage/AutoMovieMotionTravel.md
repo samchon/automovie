@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The way, attitude, turning, keyed and beating parts are declared, but the time law of `keys` is fixed to `eased` (`AutoMovieMotionTravel.ts:176`), so the author cannot state how a rudder, boom or door moves between its values. Add a `pace` to `IKeys` and pass it through.
+States the way, attitude, rolling treads, turning rates, keyed joints with their authored `pace` (`AutoMovieMotionTravel.ts:175-180`), and beating additions.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

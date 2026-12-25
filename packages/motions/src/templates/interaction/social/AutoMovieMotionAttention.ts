@@ -1,18 +1,16 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { attentionParts } from "../../../internal/social/attentionParts";
 import { act } from "../../../internal/statement/act";
-import { AHEAD } from "../../../internal/statement/AHEAD";
 import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
 import { lasts as staying } from "../../../internal/statement/lasts";
 import { meets } from "../../../internal/statement/meets";
-import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
-import type { AutoMovieMotionSocial } from "./AutoMovieMotionSocial";
 import { AutoMovieMotionTrail } from "./AutoMovieMotionTrail";
 
 /**
@@ -39,7 +37,7 @@ export namespace AutoMovieMotionAttention {
     const { location } = props;
     return act(props, ({ body, toward, arrives, lasts, approach, rank }) => {
       const { moments, end } = meets("arrival", arrives, lasts);
-      return { moments, way: EYES.map((eye) => AutoMovieMotionReach.look({ ...look(body, eye, toward), ...stated({ approach, rank }), location, from: at("begin"), arrives: at("arrival"), lasts: stays(lasts, end) })) };
+      return { moments, way: attentionParts.EYES.map((eye) => AutoMovieMotionReach.look({ ...attentionParts.look(body, eye, toward), ...stated({ approach, rank }), location, from: at("begin"), arrives: at("arrival"), lasts: stays(lasts, end) })) };
     });
   }
 
@@ -96,8 +94,8 @@ export namespace AutoMovieMotionAttention {
       return {
         moments: [comes("arrival", at("begin"), arrives), comes("turned", at("arrival"), follows), ...moments],
         way: [
-          ...EYES.map((eye) => AutoMovieMotionReach.look({ ...look(body, eye, toward), ...on, arrives: at("arrival"), lasts: lasts === 0 ? at("turned") : on.lasts })),
-          AutoMovieMotionReach.look({ ...look(body, "head", toward), ...on, arrives: at("turned") }),
+          ...attentionParts.EYES.map((eye) => AutoMovieMotionReach.look({ ...attentionParts.look(body, eye, toward), ...on, arrives: at("arrival"), lasts: lasts === 0 ? at("turned") : on.lasts })),
+          AutoMovieMotionReach.look({ ...attentionParts.look(body, "head", toward), ...on, arrives: at("turned") }),
           ...(carrier === undefined ? [] : AXES.map((axis) => AutoMovieMotionTrail.trail({
             id: `carrier_${axis}`,
             location,
@@ -112,27 +110,9 @@ export namespace AutoMovieMotionAttention {
       };
     });
   }
-
-  /** What of a body points at a place: the head and both eyes, for an act that takes looks as parts. */
-  export function parts(body: IAutoMovieMotionBody, toward: IAutoMovieFrameReference): readonly [head: AutoMovieMotionSocial.IAttends, ...eyes: AutoMovieMotionSocial.IAttends[]] {
-    const part = (name: Part): AutoMovieMotionSocial.IAttends => {
-      const { id: _, ...points } = look(body, name, toward);
-      return points;
-    };
-    return [part("head"), ...EYES.map(part)];
-  }
 }
 
-type Part = "head" | "leftEye" | "rightEye";
-const EYES = ["leftEye", "rightEye"] as const;
 const AXES = ["twist", "flexion"] as const;
-
-/** One part that points. The head comes near enough for eyes that reach the place with ease. */
-function look(body: IAutoMovieMotionBody, part: Part, toward: IAutoMovieFrameReference): Required<Pick<AutoMovieMotionReach.ILook, "id" | "frame" | "axis" | "toward" | "within" | "by">> {
-  const by = (joints: readonly string[]): readonly IAutoMovieCoordinateReference[] => joints.flatMap((joint) => ["twist", "flexion"].map((axis) => bodyOf.joint(body, joint, axis)));
-  const [within, joints] = part === "head" ? [15, ["neck", "head"]] as const : [1, [part]] as const;
-  return { id: part, frame: onPart(body, part), axis: AHEAD, toward, within, by: by(joints) };
-}
 
 /** How long a look of the act stays: to the end of the act, or as long as the staging, or not at all. */
 function stays(lasts: AutoMovieMotionWhen | null, end: IAutoMovieInstantReference | null): AutoMovieMotionWhen | null {

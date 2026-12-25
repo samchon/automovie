@@ -18,22 +18,3 @@ The builder shapes balance by hand from the dip: the hips go back by `0.8 * dips
 
 - satisfied: false
 
-# src/templates/locomotion/airborne/AutoMovieMotionJump.ts#AutoMovieMotionJump.top
-
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-It declares no action and returns a bare number of seconds (`AutoMovieMotionJump.ts:91-93`), although a public motion function returns only declarations and references. Make it internal or name the moment `air` of the group instead.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-It repeats the clock of the jump as `STILL + SINKS + PUSHES + flight / 2`, which is wrong as soon as `still`, `sinks`, `pushes` or `step` differ from the usual ones. Let callers refer to the moment `<id>/air`.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-No test calls it. The suite was not run in this review.
-
-- satisfied: false

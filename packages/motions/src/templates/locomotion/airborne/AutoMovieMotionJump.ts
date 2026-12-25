@@ -86,11 +86,6 @@ export namespace AutoMovieMotionJump {
       ],
     });
   }
-
-  /** Seconds until `air` for a jump off both feet with the usual times. */
-  export function top(flight: number): number {
-    return STILL + SINKS + PUSHES + flight / 2;
-  }
 }
 
 /** The usual seconds of standing, of sinking and of the push. */

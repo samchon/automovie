@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { footAfter } from "../../../internal/dance/footAfter";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
@@ -17,7 +18,6 @@ import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { otherOf } from "../../../internal/whole-body/otherOf";
-import { roundOf as turnedPlace } from "../../../internal/whole-body/roundOf";
 import type { sized } from "../../../internal/whole-body/sized";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
@@ -150,11 +150,6 @@ export namespace AutoMovieMotionDance {
     });
   }
 
-  /** Where a foot is after so many footfalls. */
-  export function footAfter(steps: readonly IStep[], side: AutoMovieBodySide, count: number): IPlace {
-    return steps.slice(0, count).filter((step) => step.side === side).at(-1)?.foot ?? {};
-  }
-
   /** Both feet stay and the hips go somewhere on each beat. */
   export interface ISway extends IAutoMovieMotionStart, IDancer {
     /** Seconds until the first beat, and from one beat to the next. */
@@ -264,11 +259,6 @@ export namespace AutoMovieMotionDance {
         ],
       };
     });
-  }
-
-  /** A place turned to the left about the upright through the origin. */
-  export function roundOf(place: Omit<IPlace, "turn">, degrees: number): { readonly x: number; readonly z: number } {
-    return turnedPlace(place, degrees);
   }
 }
 

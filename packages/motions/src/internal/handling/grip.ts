@@ -8,40 +8,37 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ZERO } from "../../../internal/statement/ZERO";
-import { bodyOf } from "../../../internal/statement/bodyOf";
-import { bounded } from "../../../internal/statement/bounded";
-import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
-import { onPart } from "../../../internal/statement/onPart";
-import { shifted } from "../../../internal/statement/shifted";
-import { turnedBy } from "../../../internal/statement/turnedBy";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
-import type { IFingers as Fingers } from "../../../internal/whole-body/IFingers";
-import { limbsOf } from "../../../internal/whole-body/limbsOf";
-import { sized } from "../../../internal/whole-body/sized";
-import { squareTo } from "../../../internal/whole-body/squareTo";
-import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
-import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
-import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
-import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
-import { outOf } from "../../../internal/whole-body/outOf";
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { AHEAD } from "../../../internal/statement/AHEAD";
-import { UP } from "../../../internal/statement/UP";
+import { AHEAD } from "../statement/AHEAD";
+import { ORIGIN } from "../statement/ORIGIN";
+import { UNSTATED } from "../statement/UNSTATED";
+import { UP } from "../statement/UP";
+import { ZERO } from "../statement/ZERO";
+import { bodyOf } from "../statement/bodyOf";
+import { bounded } from "../statement/bounded";
+import { facing } from "../statement/facing";
+import { held } from "../statement/held";
+import { onPart } from "../statement/onPart";
+import { shifted } from "../statement/shifted";
+import { turnedBy } from "../statement/turnedBy";
+import { FINGERS } from "../whole-body/FINGERS";
+import type { IFingers as Fingers } from "../whole-body/IFingers";
+import { limbsOf } from "../whole-body/limbsOf";
+import { outOf } from "../whole-body/outOf";
+import { sized } from "../whole-body/sized";
+import { squareTo } from "../whole-body/squareTo";
+import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
+import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
+import type { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
+import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
 /**
- * How a hand holds a thing, for the acts that take a grip, a contact or a closing hand.
- *
- * The body has the sites of a person, or says which of its own take their place: `leftPalm` and `leftIndexPad` with their right partners,
- * and the joints of its digits, such as `leftIndexProximal`.
+ * Internal hand-grip helpers shared by motion templates and staged cases.
  */
-export namespace AutoMovieMotionGrip {
+export namespace grip {
   /** Whose hand. */
   export interface IHand {
     readonly body: IAutoMovieMotionBody;
@@ -50,26 +47,10 @@ export namespace AutoMovieMotionGrip {
 
   /** A hand round a bar, a handle or a rail, whose length runs along the `+X` of its site. */
   export interface IBar extends IHand {
-    /** The site of the bar, which lies in its middle line. */
     readonly on: IAutoMovieFrameReference;
-
-    /** Metres from the middle line to the surface of the bar at that place, as the declaration of the thing states it. */
     readonly radius: number;
-
-    /** Metres along the bar from the site to the hand. 0 when absent. */
     readonly x?: number;
-
-    /**
-     * Degrees about the normal of the site by which the hand is turned. At 0 the thumb of a left hand
-     * and the little finger of a right one lie toward `-X`, and at 180 toward `+X`. 0 when absent.
-     */
     readonly turn?: number;
-
-    /**
-     * How the hand may turn. `free`, it lies anywhere round the bar and nearly square to it, as on a
-     * round bar that it hangs from. `firm`, it leads the thing in all directions and gives a little.
-     * `free` when absent.
-     */
     readonly hold?: "free" | "firm";
   }
 
@@ -85,22 +66,11 @@ export namespace AutoMovieMotionGrip {
 
   /** The pads of the digits on something thin, or a palm on a face of it. */
   export interface IThin extends IHand {
-    /** Frame of the thing in whose axes the rest is stated. */
     readonly on: IAutoMovieFrameReference;
-
-    /** Where in that frame the thing is held. Its origin when absent. */
     readonly at?: IAutoMovieVector3;
-
-    /** Direction out of the thing toward the palm. `+Y`, as at a site, when absent. */
     readonly out?: IAutoMovieVector3;
-
-    /** Direction of the fingers, square to it. `+Z` when absent. */
     readonly fingers?: IAutoMovieVector3;
-
-    /** From the palm to that place: `y` out of the palm, `z` toward the fingers. Between the pads when absent. */
     readonly before?: IAutoMovieFrameOffset.IShift;
-
-    /** What the hand holds. All directions when absent. */
     readonly hold?: IAutoMovieDirections;
   }
 
@@ -108,7 +78,6 @@ export namespace AutoMovieMotionGrip {
   export function thin({ body, side, on, out = UP, fingers = AHEAD, at = ORIGIN, before = pads({ body, side }), hold = {} }: IThin): IAutoMovieMotionJoin {
     return {
       a: shifted(onPart(body, `${side}Palm`), before), hold,
-      // The palm looks against the normal of the place that it holds.
       b: { type: "offset", from: on, by: { position: at, rotation: squareTo(fingers, { x: -out.x, y: -out.y, z: -out.z }) } },
     };
   }
@@ -147,56 +116,13 @@ export namespace AutoMovieMotionGrip {
 
   /** Which digits close on what. */
   export interface ICloses extends IHand {
-    /** The body that is grasped. */
     readonly on: string;
-
-    /**
-     * The digits that close. All five when absent.
-     *
-     * @minItems 1
-     */
     readonly digits?: readonly (typeof DIGITS)[number][];
-
-    /** Shape of the hand before it closes and after it has let go. Wide enough for a bottle when absent. */
     readonly open?: Shape;
-
-    /**
-     * Seconds by which each digit has closed later than the first one, for a hand that closes digit
-     * by digit. One that is not named closes with the first one.
-     *
-     * @minimum 0
-     */
     readonly later?: Readonly<Partial<Record<(typeof DIGITS)[number], number>>>;
-
-    /**
-     * Metres by which skin and thing may press into each other, more where one of them is soft. Two
-     * millimetres when absent, for a hard thing.
-     *
-     * @minimum 0
-     */
     readonly depth?: number;
-
-    /**
-     * Metres from the surface at which a segment still counts as closed. A centimetre and a half
-     * when absent.
-     *
-     * @exclusiveMinimum 0
-     */
     readonly spread?: number;
-
-    /**
-     * Seconds before the end of the hold at which the digits begin to open. 0.15 when absent.
-     *
-     * @exclusiveMinimum 0
-     */
     readonly begins?: number;
-
-    /**
-     * Seconds after the end of the hold for which digits and thing still stop each other. 0.05 when
-     * absent.
-     *
-     * @minimum 0
-     */
     readonly solid?: number;
   }
 
@@ -215,21 +141,12 @@ export namespace AutoMovieMotionGrip {
 
   /** Where the surface of a hand is, where its fingers point and what its palm looks at. */
   export interface IPlace extends IHand {
-    /** Link in whose axes the place is measured, or a frame with `+X` to the left, `+Y` up and `+Z` ahead. The chest when absent. */
     readonly from?: string | IAutoMovieFrameReference;
-
-    /** Surface that is there. The palm when absent. */
     readonly surface?: "Palm" | "IndexTip" | "MiddleTip";
-
-    /** To the own side of the hand, negative across the body. */
     readonly out: sized.ILength;
     readonly up: sized.ILength;
     readonly ahead: sized.ILength;
-
-    /** Direction of the fingers, which is kept. `x` goes to the own side of the hand. */
     readonly fingers: IAutoMovieVector3;
-
-    /** Direction that the palm looks in, as near as the fingers allow. */
     readonly palm: IAutoMovieVector3;
   }
 
@@ -238,7 +155,6 @@ export namespace AutoMovieMotionGrip {
     const sign: number = outOf(side);
     const sided = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: sign * x, y, z });
     const flat = squareTo(sided(fingers), sided(palm));
-    // The tip of a digit points along its +Y, and its +Z looks away from the palm.
     const { x, y, z, w } = flat, half: number = Math.SQRT1_2;
     return shifted(
       typeof from === "string" ? onPart(body, from) : from, { x: sized.times(out, sign), y: up, z: ahead },
@@ -253,10 +169,7 @@ export namespace AutoMovieMotionGrip {
 
   /** A hand that goes back to where it was. */
   export interface IHome extends IHand {
-    /** The moment at which it was there. */
     readonly stood: IAutoMovieInstantReference;
-
-    /** Seconds of the way. */
     readonly arrives: number;
   }
 
@@ -267,12 +180,11 @@ export namespace AutoMovieMotionGrip {
   }
 }
 
-function placeOf({ on, x = 0, turn = 0 }: AutoMovieMotionGrip.IBar): IAutoMovieFrameReference {
+function placeOf({ on, x = 0, turn = 0 }: grip.IBar): IAutoMovieFrameReference {
   return shifted(on, { x }, turnedBy("y", turn));
 }
 
-/** The middle line of what the hand closes on, as seen from the palm. */
-function closedOn({ body, side, radius }: AutoMovieMotionGrip.IBar): IAutoMovieFrameReference {
+function closedOn({ body, side, radius }: grip.IBar): IAutoMovieFrameReference {
   return shifted(onPart(body, `${side}Palm`), { y: radius });
 }
 

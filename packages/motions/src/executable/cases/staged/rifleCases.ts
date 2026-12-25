@@ -1,4 +1,4 @@
-import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -108,7 +108,7 @@ function laidIn(): IStagedCase {
       AutoMovieMotionFace.present({
         id: "raises", location: here(), from: BEGIN, shows: { type: "laid", touch: { a: pocket, b: onPart("rifle", "butt"), hold: propAct.nearly(35) } }, arrives: 0.8, helps: [supports(ALONE)],
         aims: [
-          { frame: onPart("rifle", "mouth"), axis: AXES.up, toward: markOf(ALONE), within: 2, arrives: 0.8 }, ...AutoMovieMotionAttention.parts("a", markOf(ALONE)).map((look) => ({ ...look, arrives: 0.7 })),
+          { frame: onPart("rifle", "mouth"), axis: AXES.up, toward: markOf(ALONE), within: 2, arrives: 0.8 }, ...attentionParts("a", markOf(ALONE)).map((look) => ({ ...look, arrives: 0.7 })),
         ],
         works: [], lasts: 1.2, returns: [], stance: UNSTATED,
       }),
@@ -198,7 +198,7 @@ function supports({ person, rifle: thing, side }: ISoldier): AutoMovieMotionFace
 function brought(soldier: ISoldier, carriage: ICarriage, id: string, from: IAutoMovieInstantReference, lasts: AutoMovieMotionWhen): IAutoMovieStagingGroup {
   return AutoMovieMotionFace.present({
     id, location: here(), from, shows: { type: "placed", end: onPart(soldier.rifle, "grip"), target: carried(soldier, carriage), hold: propAct.within(2) }, arrives: 0.8, helps: [supports(soldier)],
-    aims: AutoMovieMotionAttention.parts(soldier.person, markOf(soldier)).map((look) => ({ ...look, arrives: 0.7 })), works: [], lasts, returns: [], stance: UNSTATED,
+    aims: attentionParts(soldier.person, markOf(soldier)).map((look) => ({ ...look, arrives: 0.7 })), works: [], lasts, returns: [], stance: UNSTATED,
   });
 }
 

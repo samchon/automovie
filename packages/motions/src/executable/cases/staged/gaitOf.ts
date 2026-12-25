@@ -1,13 +1,14 @@
 import type { IAutoMovieDirections } from "@automovie/interface";
 
+import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 
-/** `AutoMovieMotionWalk.cycle` for a person of a case, in metres of the scene and with the left foot first. */
-export function gaitOf({ person = "a", step, seconds, steps, way = 1, lifts = 0.05 }: gaitOf.IGait): ReturnType<typeof AutoMovieMotionWalk.cycle> {
-  return AutoMovieMotionWalk.cycle({
+/** `walkHelpers.cycle` for a person of a case, in metres of the scene and with the left foot first. */
+export function gaitOf({ person = "a", step, seconds, steps, way = 1, lifts = 0.05 }: gaitOf.IGait): ReturnType<typeof walkHelpers.cycle> {
+  return walkHelpers.cycle({
     step: way * step,
     seconds,
     count: steps,
@@ -23,7 +24,7 @@ export function gaitOf({ person = "a", step, seconds, steps, way = 1, lifts = 0.
 }
 export namespace gaitOf {
   /** How somebody goes. */
-  export interface IGait extends Pick<AutoMovieMotionWalk.ICycle, "seconds"> {
+  export interface IGait extends Pick<walkHelpers.ICycle, "seconds"> {
     /** The person `a` when absent. */
     readonly person?: string;
 

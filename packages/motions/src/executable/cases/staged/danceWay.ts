@@ -2,6 +2,7 @@ import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGr
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { roundOf as turnedPlace } from "../../../internal/whole-body/roundOf";
 import { AutoMovieMotionDance } from "../../../templates/performance/music/AutoMovieMotionDance";
 import { outOf } from "../../../internal/whole-body/outOf";
 
@@ -28,7 +29,7 @@ export namespace danceWay {
     return { x: x + turned.x - rests.x, z: z + turned.z - rests.z, turn };
   }
 
-  export const { roundOf } = AutoMovieMotionDance;
+  export const roundOf = turnedPlace;
 
   export type ISway = Omit<AutoMovieMotionDance.ISway, "id" | "location" | "from" | "until" | "body" | "stood">;
 

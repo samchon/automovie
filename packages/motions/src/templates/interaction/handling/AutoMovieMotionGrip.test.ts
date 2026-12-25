@@ -9,9 +9,9 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { grip } from "../../../internal/handling/grip";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
-import { AutoMovieMotionGrip } from "./AutoMovieMotionGrip";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
 useStageCompiler();
@@ -28,7 +28,7 @@ const RADII = [0.0368, 0.0398] as const;
 describe("A hand that closes on a ball in its palm", (): void => {
   test.each((["f-average", "m-large"] as const).flatMap((person) => RADII.map((radius) => [person, radius] as const)))("every digit of %s touches a ball of %d m or is bent as far as it goes, and none enters it", (person, radius): void => {
     const { body, declaration } = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
-    const grasp = AutoMovieMotionGrip.closes({ body: "a", side: "right", on: "ball" });
+    const grasp = grip.closes({ body: "a", side: "right", on: "ball" });
     const [first, ...others] = grasp.members.map((member) => ({ ...member, spread: TOUCHES }));
     const played = playActs({
       seconds: 1.5, gravity: 0, declarations: [declaration!], bodies: [{ ...body, fixed: true }, ball(radius)],
