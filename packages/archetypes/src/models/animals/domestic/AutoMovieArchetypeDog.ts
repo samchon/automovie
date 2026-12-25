@@ -119,10 +119,6 @@ export namespace AutoMovieArchetypeDog {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    cohort: kindsOf<DogCohort>({
-      pet: true,
-      show: true,
-      sled: true,
-    }),
+    cohort: kindsOf<DogCohort>(DOG_RECIPE_MODELS),
   } as const;
 }
