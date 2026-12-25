@@ -10,6 +10,10 @@ import type {
 } from "@automovie/interface";
 
 const { SCENE_CHANNELS, resolveChannel, writeChannel } = AutoMovieGeometryAnimationChannelsOperations;
+const LIGHT_MOTION_CHANNELS: typeof SCENE_CHANNELS = {
+  type: "record",
+  fields: { lights: SCENE_CHANNELS.fields.lights! },
+};
 const ClipPlaybackInputError = AutoMovieGeometryKeyframesOperations.ClipPlaybackInputError;
 const prepareSampleClip = AutoMovieGeometryKeyframesOperations.prepareSampleClip;
 const withArticle = AutoMovieGeometryText.withArticle;
@@ -54,7 +58,7 @@ export function resolveShotLighting(
       const { interpolation } = clip.tracks[track]!;
       const target: ReturnType<typeof resolveChannel> = resolveChannel(
         scene,
-        SCENE_CHANNELS,
+        LIGHT_MOTION_CHANNELS,
         { channel, interpolation },
       );
       if (target.type === "target") {
