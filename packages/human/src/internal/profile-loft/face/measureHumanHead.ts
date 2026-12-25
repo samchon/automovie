@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
@@ -57,17 +58,36 @@ export function measureHumanHead(
   /** How far the nose of the person stands out against that of the form. */
   const out: number = (pronasale[2] - subnasale[2]) / (own.pronasale[2] - own.subnasale[2]);
   const stomionPoint: AutoMovieVector3Tuple = put(landmarks.stomion);
+  const labraleSuperius: AutoMovieVector3Tuple = put(landmarks.labraleSuperius);
+  const labraleInferius: AutoMovieVector3Tuple = put(landmarks.labraleInferius);
+  const pogonion: AutoMovieVector3Tuple = put(landmarks.pogonion);
+  // Mentolabial sulcus (sublabiale) lies ~48% down the labraleInferius–pogonion
+  // chord, recessed ~4.0–5.0 mm (0.038 * faceHeight) posteriorly perpendicular to
+  // the chord (Farkas 1994; Powell & Humphreys 1984).
+  const slDz: number = pogonion[2] - labraleInferius[2];
+  const slDy: number = pogonion[1] - labraleInferius[1];
+  const slLen: number = AutoMovieGeometryMath.hypot(slDz, slDy) || 1;
+  const slDepth: number = 0.038 * head.faceHeight;
+  const sublabiale: AutoMovieVector3Tuple = [
+    0,
+    labraleInferius[1] + 0.48 * slDy - slDepth * (slDz / slLen),
+    labraleInferius[2] + 0.48 * slDz + slDepth * (slDy / slLen),
+  ];
   const [, up, forward] = put(landmarks.tragion);
+  const lawGonion: AutoMovieVector3Tuple = put(landmarks.gonion);
   // The mandibular angle (gonion) lies anterior to the C1 atlas vertebra (Gray's Anatomy; Farkas 1994),
   // keeping the oropharyngeal posterior wall anterior to C1/skull even on large-vault pediatric or high-BMI builds.
+  // Placing the soft-tissue gonial corner 72% of the way from tragion to the bony ANSUR gonion gives a
+  // 118–127° gonial angle across both female and male builds (Farkas 1994).
   const atlasAhead: number = ahead + Math.max(joints.atlas[0], joints.skull[0]) - landmarks.nasion[0];
+  const gonionAhead: number = forward + 0.72 * (lawGonion[2] - forward);
   return { stomion: stomionPoint[1], tragion: [humanBitragionBreadth(measures.sex, head) / 2, up, forward], goals: {
     vertex: beside(0, own.vertex), opisthocranion: beside(0, own.opisthocranion),
     eurion: beside(head.length * head.cephalicIndex / 200, own.eurion),
     glabella, nasion: [0, height, ahead], pronasale, subnasale,
     alare: [head.face.nose.width / 2, level(own.alare[1]), subnasale[2] + out * (own.alare[2] - own.subnasale[2])],
-    labraleSuperius: put(landmarks.labraleSuperius), stomion: stomionPoint, labraleInferius: put(landmarks.labraleInferius),
-    pogonion: put(landmarks.pogonion), menton,
+    labraleSuperius, stomion: stomionPoint, labraleInferius, sublabiale,
+    pogonion, menton,
     zygion: beside(head.faceWidth / 2, own.zygion),
     frontotemporale: beside(head.minimumFrontalWidth / 2, own.frontotemporale),
     gonion: [
@@ -75,10 +95,7 @@ export function measureHumanHead(
       // Mandibular angle lies above menton (~25–35% of lower facial height menton–subnasale; Farkas 1994).
       // Guard against backward-tilted neck sections placing own.gonion below own.menton.
       Math.max(menton[1] + 0.25 * (subnasale[1] - menton[1]), level(own.gonion[1])),
-      Math.max(
-        atlasAhead + 0.005 * head.length,
-        back + head.length * (own.gonion[2] - own.opisthocranion[2]) / (own.glabella[2] - own.opisthocranion[2]),
-      ),
+      Math.max(atlasAhead + 0.005 * head.length, gonionAhead),
     ],
   } };
 }

@@ -44,7 +44,7 @@ describe("openHumanLids", () => {
   });
 
   test("takes a stated default for the lid of a person who states nothing", () => {
-    assert.deepEqual(skin({}), skin({ canthalTilt: 6.4, creaseHeight: 0.1009 * LENGTH, creaseDepth: 0.00347 * LENGTH }));
+    assert.deepEqual(skin({}), skin({ canthalTilt: 6.4, creaseHeight: 0.25 * LENGTH, creaseDepth: 0.055 * LENGTH }));
   });
 
   test("creases the skin as deep and as high as the person states", () => {

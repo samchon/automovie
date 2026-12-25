@@ -29,8 +29,8 @@ const CLOSE: number = 0.188;
  * than `full`. Shares of the opening's length. ESTIMATE: read on one woman, who
  * shows 2 to 3 mm of skin below it.
  */
-const CREASE: number = 0.0309;
-const FOLD = { depth: 0.0112, over: 0.0364, wide: 0.0695, full: 0.00347 } as const;
+const CREASE: number = 0.036;
+const FOLD = { depth: 0.018, over: 0.042, wide: 0.072, full: 0.055 } as const;
 
 /** The margin between both edges is this much fuller than a straight line, as a share of the opening's length. ESTIMATE: read on one woman. */
 const FULL: number = 0.00905;
@@ -76,14 +76,15 @@ function sketch(
   // Way out of the opening, square to an ellipse of its length and height on the line between the corners.
   const [from, to]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [margin(0, lid), margin(1, lid)];
   const line: number = from[1] + (to[1] - from[1]) * (edge[0] - from[0]) / (to[0] - from[0]);
-  const [x, y]: [number, number] = [(edge[0] - middle[0]) / half[0] ** 2, (edge[1] - line) / half[1] ** 2];
+  const [x, y]: [number, number] = [(edge[0] - middle[0]) / (half[0] * half[0]), (edge[1] - line) / (half[1] * half[1])];
   const size: number = AutoMovieGeometryMath.hypot(x, y) || 1;
   const [left, up]: [number, number] = [x / size, y / size];
   const wide: number = breadth(left, up);
   const lies = (x: number, y: number): number => head.front(Math.max(0, eye[0] + x), eye[1] + y) - eye[2];
   const own: number = edge[2] - lies(edge[0], edge[1]);
   const fades: number = left * left * FADES.aside + up * up * (up > 0 ? FADES.up : FADES.down);
-  const over: number = Math.max(0, up) ** 2;
+  const upClamped: number = Math.max(0, up);
+  const over: number = upClamped * upClamped;
   /** Share at which the points lie closest: over the eye the crease, and never the margin itself. */
   const close: number = CLOSE + over * (Math.max(CLOSE / 2, crease.height / wide) - CLOSE);
   /** Keep the first skin station near the lash margin so a high crease never stretches the rounded margin upward. */
@@ -99,9 +100,11 @@ function sketch(
         : 1 - (1 - place) * (1 - close) / (1 - CLOSE);
     const off: number = part * wide;
     const at: [number, number] = [edge[0] + off * left, edge[1] + off * up];
+    const foldRatio: number = (off - crease.height - FOLD.over * length) / (FOLD.wide * length);
+    const creaseRatio: number = (off - crease.height) / (CREASE * length);
     const fold: number = over * (
-      folded * AutoMovieGeometryMath.exp(-(((off - crease.height - FOLD.over * length) / (FOLD.wide * length)) ** 2))
-      - crease.depth * AutoMovieGeometryMath.exp(-(((off - crease.height) / (CREASE * length)) ** 2)));
+      folded * AutoMovieGeometryMath.exp(-(foldRatio * foldRatio))
+      - crease.depth * AutoMovieGeometryMath.exp(-(creaseRatio * creaseRatio)));
     return [at[0], at[1], lies(at[0], at[1]) + own * thick(part / fades) + fold
       - (part > lap ? lapHumanSkin((part - lap) / (1 - lap)) * head.steep(Math.max(0, eye[0] + at[0]), eye[1] + at[1]) : 0)];
   });

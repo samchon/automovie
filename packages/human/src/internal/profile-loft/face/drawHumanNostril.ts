@@ -34,6 +34,14 @@ const PASSAGE: readonly (readonly [deep: number, size: number])[] = [[0.12, 1], 
 const DOME: number = 0.66;
 /** Before the skin the cutter narrows to this size at this share of the wing's distance, so it touches nothing but the opening. */
 const BEFORE: readonly [out: number, size: number] = [0.16, 0.8];
+/**
+ * Nostril base tilt relative to the Frankfort horizontal: the anatomical nasal
+ * sill and columellar base slope gently upward (~10–15°), far shallower than
+ * the subnasale-to-pronasale tip chord (35–47°), so nostrils face downward
+ * rather than forward (Farkas 1994).
+ */
+const SILL_TILT_SHARE: number = 0.35;
+const MAX_SILL_TILT: number = 15 * Math.PI / 180;
 /** Halvings of the way on which the skin is looked for. */
 const ROUNDS: number = 24;
 
@@ -52,8 +60,10 @@ export function drawHumanNostril(
   const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * opening));
   const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], DETAIL_SHARE * opening));
   const turned: number = (nose.nostrilAngle ?? TURN) * Math.PI / 180;
-  const columella: AutoMovieVector3Tuple = V.unit([0, pronasale[1] - subnasale[1], pronasale[2] - subnasale[2]]) ?? [0, 0, 1];
-  /** Way out of the nose, square to the columella. */
+  const rawTilt: number = AutoMovieGeometryMath.atan2(pronasale[1] - subnasale[1], Math.max(1e-3, pronasale[2] - subnasale[2]));
+  const sillTilt: number = Math.max(-MAX_SILL_TILT, Math.min(MAX_SILL_TILT, SILL_TILT_SHARE * rawTilt));
+  const columella: AutoMovieVector3Tuple = [0, AutoMovieGeometryMath.sin(sillTilt), AutoMovieGeometryMath.cos(sillTilt)];
+  /** Way out of the nose, square to the nasal sill plane. */
   const out: AutoMovieVector3Tuple = [0, -columella[2], columella[1]];
   const lay = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
     let [low, high]: [number, number] = [-wing, wing];

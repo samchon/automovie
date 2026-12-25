@@ -24,12 +24,12 @@ const RED: readonly number[] = [0.16, 0.34, 0.52, 0.7, 0.86, 0.95];
  * border, and stand the second shares of it before the border and the contact.
  * ESTIMATE: read on one woman.
  */
-const UPPER = { over: [0.478, 0.98], stand: [0.043, 0.637] } as const;
-const LOWER = { over: [0.2, 0.932], stand: [0.299, 0.36] } as const;
+const UPPER = { over: [0.478, 0.98], stand: [0.22, 0.68] } as const;
+const LOWER = { over: [0.22, 0.932], stand: [0.4, 0.46] } as const;
 
-/** Places of the skin outside the red as shares of its breadth, and the lift of the border as a share of the mouth's width. ESTIMATE: read on one woman. */
+/** Places of the skin outside the red as shares of its breadth, and the lift of the border (white roll) as a share of the mouth's width. */
 const BESIDE: readonly number[] = [1, 0.8, 0.6, 0.4, 0.2];
-const ROLL: number = 0.00276;
+const ROLL: number = 0.011;
 /** The red stands out less and less towards the corners: 1 - side ^ this. The lips press on each other less even before that. ESTIMATE: read on one woman. */
 const FLAT: number = 4.958;
 const PRESS: number = 2;
@@ -65,7 +65,8 @@ export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGe
 
 /** Depth of the body behind the border. */
 function behind({ half, breadth }: IHumanMouth, x: number): number {
-  return BEHIND * 2 * half * Math.sqrt(Math.max(0, 1 - (Math.max(0, x - half) / breadth) ** 2));
+  const ratio: number = Math.max(0, x - half) / breadth;
+  return BEHIND * 2 * half * Math.sqrt(Math.max(0, 1 - ratio * ratio));
 }
 
 /** Line where the lips meet, and the skin past its end. */
@@ -107,12 +108,13 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
   return [
     ...BESIDE.map((share): AutoMovieVector2Tuple => {
       // Past the corner the breadth lies on a circle round it.
-      const up: number = top + away * share * Math.sqrt(Math.max(floorSq, mouth.breadth ** 2 - past ** 2));
+      const up: number = top + away * share * Math.sqrt(Math.max(floorSq, mouth.breadth * mouth.breadth - past * past));
       return [up, skinAt(head, mouth, x, up)];
     }),
     [border[0], border[1] + roll],
     ...RED.map((t): AutoMovieVector2Tuple => {
-      const shares: readonly number[] = [(1 - t) * (1 - t) ** 2, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t * t * t];
+      const oneMinus: number = 1 - t;
+      const shares: readonly number[] = [oneMinus * oneMinus * oneMinus, 3 * t * oneMinus * oneMinus, 3 * t * t * oneMinus, t * t * t];
       const mix = (axis: 0 | 1): number => course.reduce((sum, point, i) => sum + shares[i]! * point[axis], 0);
       return [mix(0), mix(1)];
     }),

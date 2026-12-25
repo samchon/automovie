@@ -12,14 +12,18 @@ const LOWER = { power: 2.487, fullness: 0.6 } as const;
  * the mouth, and how far the border rises to them as a share of its height where
  * the person states no height.
  */
-const BOW = { rise: 0.12, side: 0.2, wide: 0.13 } as const;
-/** The corners lie this share of the mouth's width below stomion where the person states no way. */
-const FALL: number = 0.065;
+const BOW = { rise: 0.23, side: 0.2, wide: 0.13 } as const;
+/**
+ * The corners lie this share of the mouth's width below stomion where the
+ * person states no drop (~0.9 mm relaxed neutral commissure on a 50 mm mouth;
+ * Farkas 1994).
+ */
+const FALL: number = 0.018;
 /**
  * The lips meet this share of their height behind their borders, and only the
  * second share of that in the corners. The rest fades with this power of the side.
  */
-const DEPTH: number = 0.303;
+const DEPTH: number = 0.25;
 const SHALLOW: number = 0.099;
 const NARROW: number = 3.563;
 /** The tubercle of the upper lip pushes the line down at the midline: a share of the mouth's width where the person states no height, and its width as a share of half the mouth. */
@@ -33,7 +37,7 @@ const TUBERCLE = { low: 0.012, wide: 0.237 } as const;
 const CUT_SHARE: number = 0.9 / 50;
 const CUT_BOUNDS: readonly [min: number, max: number] = [0.65, 1.15];
 /** Depth of the slit behind the contact, as a share of the mouth's width. */
-const BEHIND: number = 0.1673;
+const BEHIND: number = 0.21;
 /** Share of that depth in the corners, where the cheeks lie behind the lips. */
 const CHEEK: number = 0.45;
 /** The lips are closed over the first share of that depth and have parted at the second. */
