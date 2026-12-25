@@ -213,7 +213,11 @@ export function mergeConvexPolygons(
 
   function findPoly(p: number): number {
     let root: number = p;
-    while (parent[root]! !== root) root = parent[root]!;
+    let nextRoot: number = parent[root]!;
+    while (nextRoot !== root) {
+      root = nextRoot;
+      nextRoot = parent[root]!;
+    }
     let curr: number = p;
     while (curr !== root) {
       const next: number = parent[curr]!;
