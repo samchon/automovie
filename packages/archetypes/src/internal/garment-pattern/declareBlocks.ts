@@ -51,14 +51,14 @@ export function declareBlocks(
             opening: "hem",
             allowance,
           },
-          { id: "right", from: { x: share(hem, 0.5), y: 0 }, allowance },
+          { id: "right", from: { x: share(hem, 0.5), y: 0 }, opening: "right", allowance },
           {
             id: "waist",
             from: { x: share(width, 0.5), y: length },
             opening: "waist",
             allowance,
           },
-          { id: "left", from: { x: share(width, -0.5), y: length }, allowance },
+          { id: "left", from: { x: share(width, -0.5), y: length }, opening: "left", allowance },
         ],
         darts:
           dart === undefined

@@ -89,10 +89,22 @@ export function trouserPockets(
           of: [{ measure: "y", from: { x: 0, y: 0 }, to: "side.out", times: 1 }],
         },
       },
-      { ...shift("pocketEnd", "pocketSide", 180, clear), when: wide(true) },
-      { ...shift("pocketEnd", "side.out", 180, clear), when: wide(false) },
+      { ...shift("pocketEndRaw", "pocketSide", 180, clear), when: wide(true) },
+      { ...shift("pocketEndRaw", "side.out", 180, clear), when: wide(false) },
       shift(reach, start, turned(180), share((1 - from) * bag)),
       ...(darted ? [beside("pocketTop", start, 2), beside("pocketBag", reach, 1)] : []),
+      // Keep the lower outer corner outside the upper mouth corner so an out-of-bounds
+      // mouth dropped by `leaveOpenings` never turns its bag into a self-crossing bowtie.
+      {
+        type: "clamp",
+        id: "pocketEnd",
+        point: "pocketEndRaw",
+        axis: "x",
+        minimum: {
+          at: 0,
+          of: [{ measure: "x", from: { x: 0, y: 0 }, to: "pocketTop", times: 1 }],
+        },
+      },
       ...slantedBag("", depth, clear),
     ];
   }

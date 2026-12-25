@@ -156,7 +156,7 @@ export function declareShirt(
                         ["centre"],
                       ),
                       sewRuns(
-                        `${side}.placket.band`,
+                        `${side}.placket.hem.band`,
                         `${side}.placket`,
                         `${side}.placket.hem`,
                         ["band"],
@@ -173,7 +173,7 @@ export function declareShirt(
                     ]),
                 sewRuns(`${side}.hem.side`, `${side}.${a}.hem`, `${side}.${b}.hem`, ["side"]),
                 ...FACES.map((face) =>
-                  sewRuns(`${side}.${face}.band`, `${side}.${face}`, `${side}.${face}.hem`, ["band"]),
+                  sewRuns(`${side}.${face}.hem.band`, `${side}.${face}`, `${side}.${face}.hem`, ["band"]),
                 ),
               ]
             : []),
