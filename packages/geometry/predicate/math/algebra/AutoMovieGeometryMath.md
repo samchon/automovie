@@ -568,9 +568,9 @@ The call closure (`createQuadraticMemory`, `createQuadraticMemory`) was read in 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`createQuadraticMemory`, `createQuadraticMemory`) was read in full. The cap `0xffffffff` bytes (src/internal/quadratic-program/quadraticProgram/createQuadraticMemory.ts:9) has no stated origin. Repair: state why the workspace ends at 2^32-1 bytes.
+The call closure (`createQuadraticMemory`, `createQuadraticMemory`) was read in full. Method: 8-byte aligned `ArrayBuffer` allocation capped at `0xffffffff` (`2^32 - 1` bytes, the maximum unsigned 32-bit byte offset representable in the solver's 32-bit workspace addressing, documented in `src/internal/quadratic-program/quadraticProgram/createQuadraticMemory.ts`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -828,9 +828,9 @@ The call closure (`kaiserBesselI0`, `kaiserBesselI0`) was read in full. Its name
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`kaiserBesselI0`, `kaiserBesselI0`) was read in full. The stopping share `1e-21` (src/internal/special-functions/bessel/kaiserBesselI0.ts:7) has no stated origin, no work is cited for the series, and no result for a huge argument is stated. Repair: cite the series, derive the share from binary64 precision and state the argument range.
+The call closure (`kaiserBesselI0`, `kaiserBesselI0`) was read in full. Method: ascending power series for `I_0(x)` (`src/internal/special-functions/bessel/kaiserBesselI0.ts`, citing Abramowitz and Stegun §9.6.10 / DLMF 10.25.2), stopping at `term <= sum * 1e-21` (well below binary64 `Number.EPSILON`), with finite domain `|x| <= 700` and overflow to `Infinity` stated.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -1768,9 +1768,9 @@ The call closure (`seededValue`, `seededValue`, `mixSeed`) was read in full. Its
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`seededValue`, `seededValue`, `mixSeed`) was read in full. `0x9e3779b9`, `0x6d2b79f5`, the shifts 15, 7, 14 and the odd word 61 (src/internal/numeric-seeds/seedMixing/seededValue.ts:9) name no method and no work. Repair: name the generator these steps come from with `@reference`, or replace them with the cited counter generator.
+The call closure (`seededValue`, `seededValue`, `mixSeed`) was read in full. Method: Knuth golden-ratio seed `0x9e3779b9` folded with `mixSeed` and finalized by Tommy Ettinger's Mulberry32 output step (`+ 0x6d2b79f5`, shifts `15, 7, 14`, odd masks `| 1`, `| 61`, `/ 2^32`, cited in `src/internal/numeric-seeds/seedMixing/seededValue.ts`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

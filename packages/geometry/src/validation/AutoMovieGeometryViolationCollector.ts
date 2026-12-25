@@ -62,7 +62,7 @@ export class AutoMovieGeometryViolationCollector
 
   /**
    * Range check `[min, max]`; pushes a `range` violation unless `value` lies
-   * inside it.
+   * inside it (`NaN` always fails).
    */
   public range(
     path: string,
@@ -71,7 +71,7 @@ export class AutoMovieGeometryViolationCollector
     max: number,
     label: string = "value",
   ): void {
-    if (!(value < min || value > max)) return;
+    if (value >= min && value <= max) return;
 
     const interval: string = `[${min}, ${max}]`;
     const actual: string = describeInvalidValue(value);
@@ -130,7 +130,7 @@ export class AutoMovieGeometryViolationCollector
     value: number | undefined,
     label: string,
   ): void {
-    if (value === undefined || value <= 0)
+    if (value === undefined || !Number.isFinite(value) || value <= 0)
       this.push(
         "range",
         path,
@@ -140,8 +140,9 @@ export class AutoMovieGeometryViolationCollector
   }
 
   /**
-   * Pushes a `range` violation at `path` when a quaternion's norm differs from
-   * 1 by more than `1e-6`, reporting the norm.
+   * Pushes a `range` violation at `path` when a quaternion has non-finite
+   * components or its norm differs from 1 by more than `1e-6`, reporting the
+   * norm.
    *
    * @param path Violation path of the checked rotation.
    * @param value Quaternion that must be a unit rotation.
@@ -153,7 +154,7 @@ export class AutoMovieGeometryViolationCollector
     label: string,
   ): void {
     const norm: number = hypotBinary64(value.x, value.y, value.z, value.w);
-    if (Math.abs(norm - 1) > UNIT_TOLERANCE)
+    if (!Number.isFinite(norm) || Math.abs(norm - 1) > UNIT_TOLERANCE)
       this.push(
         "range",
         path,

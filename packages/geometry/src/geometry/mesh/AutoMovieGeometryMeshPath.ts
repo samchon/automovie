@@ -6,6 +6,8 @@ import type {
   IAutoMovieMillimeterMesh,
 } from "@automovie/interface";
 
+import { ascendLoopSupport } from "../../internal/mesh-path/ascendLoopSupport";
+import { newellPolygonVector } from "../../internal/mesh-path/newellPolygonVector";
 import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
 import { placeInRing } from "../../internal/planar-outline/placeInRing";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
@@ -232,25 +234,7 @@ export namespace AutoMovieGeometryMeshPath {
     start: number,
     tolerance: number,
   ): number {
-    const N: number = loop.length;
-    /** Read loop point `i`'s height along the direction. */
-    function h(i: number): number {
-      return along(loop[i]!, direction);
-    }
-    let best: number = start;
-    for (const step of [1, N - 1]) {
-      let top: number = start;
-      for (
-        let k: number = 1, i: number = (start + step) % N;
-        k < N;
-        ++k, i = (i + step) % N
-      ) {
-        if (h(i) < h(top) - tolerance) break;
-        if (h(i) > h(top)) top = i;
-      }
-      if (h(top) > h(best)) best = top;
-    }
-    return best;
+    return ascendLoopSupport(loop, direction, start, tolerance);
   }
 
   /**
@@ -379,15 +363,7 @@ export namespace AutoMovieGeometryMeshPath {
   export function newell(
     points: readonly AutoMovieVector3Tuple[],
   ): AutoMovieVector3Tuple {
-    const out: AutoMovieVector3Tuple = [0, 0, 0];
-    for (let i: number = 0; i < points.length; ++i) {
-      const p: AutoMovieVector3Tuple = points[i]!;
-      const q: AutoMovieVector3Tuple = points[(i + 1) % points.length]!;
-      out[0] += (p[1] - q[1]) * (p[2] + q[2]);
-      out[1] += (p[2] - q[2]) * (p[0] + q[0]);
-      out[2] += (p[0] - q[0]) * (p[1] + q[1]);
-    }
-    return out;
+    return newellPolygonVector(points);
   }
 
   /**

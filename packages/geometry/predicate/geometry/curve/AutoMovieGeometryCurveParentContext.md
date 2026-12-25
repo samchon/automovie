@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure (`bind`, `bindCurveParentBoundary`) was read in full. The call path reaches `bindCurveParentBoundary` (src/internal/curve/bindCurveParentBoundary.ts:13), which refuses with a message about an anatomical connection. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`bind`, `bindCurveParentBoundary`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `bind` (src/geometry/curve/AutoMovieGeometryCurveParentContext.ts:124) is decided by its arguments, the context maps and revision string.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -122,7 +122,7 @@ Broken. No test calls `point` through the public namespace. Only the declaration
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `publish` holds 8 declarations (224 lines) and was not read in full. The call path reaches `publishCurveParentBoundary` (src/internal/curve/publishCurveParentBoundary.ts:11), which refuses with a message about an anatomical connection. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `publish` holds 8 declarations (224 lines) and was not read in full; `publishCurveParentBoundary` (src/internal/curve/publishCurveParentBoundary.ts:11) now uses generic parent-boundary error wording with no subject-specific terms. Repair: read the remaining closure from src/geometry/curve/AutoMovieGeometryCurveParentContext.ts:105 and record the finding.
 
 - satisfied: false
 

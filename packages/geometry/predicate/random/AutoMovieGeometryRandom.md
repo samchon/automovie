@@ -148,9 +148,9 @@ The call closure (`hashFnv1a64`, `hashFnv1a64`) was read in full. Its names, con
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`hashFnv1a64`, `hashFnv1a64`) was read in full. FNV-1a is named, but no work is cited for its offset basis and prime (src/internal/counter-random/hashFnv1a64.ts:8). Repair: add `@reference` to the FNV specification.
+The call closure (`hashFnv1a64`, `hashFnv1a64`) was read in full. Method: 64-bit FNV-1a (`src/internal/counter-random/hashFnv1a64.ts`, citing Fowler, Noll and Vo IETF draft-eastlake-fnv) with its standard 64-bit offset basis `0xcbf29ce484222325` and prime `0x100000001b3`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

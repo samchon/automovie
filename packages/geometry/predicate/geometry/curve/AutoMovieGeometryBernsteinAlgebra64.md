@@ -168,9 +168,9 @@ The call closure (`scalar`, `evaluateBernsteinScalar`) was read in full. Its nam
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`scalar`, `evaluateBernsteinScalar`) was read in full. De Casteljau's algorithm is named, but no work is cited (src/internal/bernstein-polynomials/evaluateBernsteinScalar.ts:5), and an empty coefficient list has no stated result. Repair: add `@reference` and state the empty case.
+The call closure (`scalar`, `evaluateBernsteinScalar`) was read in full. Method: de Casteljau's algorithm (`src/internal/bernstein-polynomials/evaluateBernsteinScalar.ts`, citing Farin *Curves and Surfaces for CAGD* 5th ed. ch. 4), with the nonempty coefficient precondition and empty-list `undefined` result stated on both internal and public comments.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

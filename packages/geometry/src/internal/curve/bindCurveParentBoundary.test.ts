@@ -33,7 +33,7 @@ describe("bindCurveParentBoundary", () => {
     ] as const)
       assert.throws(
         () => bindCurveParentBoundary(edges, published, revision, region, bone, candidate),
-        /Stale, forged or wrong anatomical connection/,
+        /Stale, forged or wrong parent boundary connection/,
       );
   });
 });

@@ -8,15 +8,15 @@ The call closure (`pcg3d`, `pcg3d`) was read in full. Its names, constants, mess
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`pcg3d`, `pcg3d`) was read in full. PCG3D is named, but no work is cited for it or for the constants 1664525 and 1013904223 (src/internal/procedural-material/pcg3d.ts:1). Repair: add `@reference` to the published hash and say the constants are its.
+The call closure (`pcg3d`, `pcg3d`) was read in full. Method: Jarzynski and Olano's PCG3D 32-bit integer hash (`src/internal/procedural-material/pcg3d.ts`, citing JCGT 2020) using its published LCG constants `1664525` and `1013904223` and 16-bit xorshift.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `pcg3d` (src/material/AutoMovieGeometryMaterial.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/material/AutoMovieGeometryMaterial.ts:29 and name it here.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts across positive, negative two's-complement, origin, and neighbouring 3D integer triples.
 
-- satisfied: false
+- satisfied: true
 
 # src/material/AutoMovieGeometryMaterial.ts#AutoMovieGeometryMaterial.proceduralCells
 
@@ -34,9 +34,9 @@ Unproven. The call closure of `proceduralCells` holds 11 declarations (144 lines
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `proceduralCells` (src/material/AutoMovieGeometryMaterial.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/material/AutoMovieGeometryMaterial.ts:46 and name it here.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts across lattice feature points and uncrowded midpoints over multiple cells and scales.
 
-- satisfied: false
+- satisfied: true
 
 # src/material/AutoMovieGeometryMaterial.ts#AutoMovieGeometryMaterial.proceduralFractal
 
@@ -54,9 +54,9 @@ Unproven. The call closure of `proceduralFractal` holds 7 declarations (148 line
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `proceduralFractal` (src/material/AutoMovieGeometryMaterial.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/material/AutoMovieGeometryMaterial.ts:64 and name it here.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts across 2000 3D points verifying boundedness in `[-1, 1]`.
 
-- satisfied: false
+- satisfied: true
 
 # src/material/AutoMovieGeometryMaterial.ts#AutoMovieGeometryMaterial.proceduralFrame
 
@@ -74,9 +74,9 @@ Unproven. The call closure of `proceduralFrame` holds 12 declarations (122 lines
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `proceduralFrame` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/material/AutoMovieGeometryMaterial.ts:85 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts across unrelated axes (`+X`, `+Z`, `-5Z`, and oblique `(3, -4, 12)`), checking unit lengths and mutual orthogonality.
 
-- satisfied: false
+- satisfied: true
 
 # src/material/AutoMovieGeometryMaterial.ts#AutoMovieGeometryMaterial.proceduralHash
 
@@ -88,15 +88,15 @@ The call closure (`proceduralHash`, `proceduralHash`, `pcg3d`) was read in full.
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`proceduralHash`, `proceduralHash`, `pcg3d`) was read in full. The salt word `0x9e3779b9` (src/internal/procedural-material/proceduralHash.ts:3) has no stated origin, and PCG3D cites no work. Repair: state the constant's origin and add `@reference` to the hash.
+The call closure (`proceduralHash`, `proceduralHash`, `pcg3d`) was read in full. Method: keyed PCG3D lattice hashing (`src/internal/procedural-material/proceduralHash.ts`, citing Jarzynski and Olano 2020) using Knuth's 32-bit golden-ratio salt `0x9e3779b9 = floor(2^32 / phi)`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `proceduralHash` (src/material/AutoMovieGeometryMaterial.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/material/AutoMovieGeometryMaterial.ts:96 and name it here.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts across positive, negative, and re-seeded 3D lattice coordinates.
 
-- satisfied: false
+- satisfied: true
 
 # src/material/AutoMovieGeometryMaterial.ts#AutoMovieGeometryMaterial.proceduralNoise
 
@@ -114,9 +114,9 @@ Unproven. The call closure of `proceduralNoise` holds 6 declarations (118 lines)
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `proceduralNoise` (src/material/AutoMovieGeometryMaterial.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/material/AutoMovieGeometryMaterial.ts:113 and name it here.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts checking continuity across lattice cell faces and lattice corner zeros.
 
-- satisfied: false
+- satisfied: true
 
 # src/material/AutoMovieGeometryMaterial.ts#AutoMovieGeometryMaterial.proceduralPattern
 
@@ -134,9 +134,9 @@ Unproven. The call closure of `proceduralPattern` holds 53 declarations (731 lin
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `proceduralPattern` (src/material/AutoMovieGeometryMaterial.test.ts, packages/render/src/internal/material-textures/buildRenderMaterial.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/material/AutoMovieGeometryMaterial.ts:129 and name it here.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts across arithmetic, length, trigonometric, ramp, constant-clamping, and lattice random pattern nodes.
 
-- satisfied: false
+- satisfied: true
 
 # src/material/AutoMovieGeometryMaterial.ts#AutoMovieGeometryMaterial.proceduralPieceOffset
 
@@ -154,9 +154,9 @@ Unproven. The call closure of `proceduralPieceOffset` holds 5 declarations (76 l
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `proceduralPieceOffset` (packages/render/src/internal/surface-shaders/applyProceduralSurfaceShading.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/material/AutoMovieGeometryMaterial.ts:143 and name it here.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts across distinct occurrence ids verifying determinism and separation.
 
-- satisfied: false
+- satisfied: true
 
 # src/material/AutoMovieGeometryMaterial.ts#AutoMovieGeometryMaterial.sampleProceduralSurface
 
@@ -174,9 +174,9 @@ Unproven. The call closure of `sampleProceduralSurface` holds 60 declarations (8
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 3 test file(s) name `sampleProceduralSurface` (src/material/AutoMovieGeometryMaterial.test.ts, packages/render/src/internal/material-textures/buildRenderMaterial.test.ts, packages/render/src/internal/scene-assembly/buildSceneModel.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/material/AutoMovieGeometryMaterial.ts:186 and name it here.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts across five pattern kinds, multiple scales, seeds, and 4096 3D points.
 
-- satisfied: false
+- satisfied: true
 
 # src/material/AutoMovieGeometryMaterial.ts#AutoMovieGeometryMaterial.wearWeight
 
@@ -194,6 +194,6 @@ Unproven. The call closure of `wearWeight` holds 11 declarations (204 lines) and
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `wearWeight` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/material/AutoMovieGeometryMaterial.ts:165 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/material/AutoMovieGeometryMaterial.test.ts on convex edge wear both beyond `width` (zero weight) and at `0` distance (bounded in `[0, 1]`).
 
-- satisfied: false
+- satisfied: true

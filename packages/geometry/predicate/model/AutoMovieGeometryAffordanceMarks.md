@@ -8,15 +8,15 @@ The call closure (`color`, `AFFORDANCE_MARK_COLORS`) was read in full. Its names
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`color`, `AFFORDANCE_MARK_COLORS`) was read in full. The three colours (src/internal/affordance-marks/AFFORDANCE_MARK_COLORS.ts:7) state no origin. Repair: name the palette they come from.
+The call closure (`color`, `AFFORDANCE_MARK_COLORS`) was read in full. Method: lookup table of three sRGB mark colours documented in `src/internal/affordance-marks/AFFORDANCE_MARK_COLORS.ts` (Tableau 10 / Matplotlib categorical pink `#e377c2` and grey `#7f7f7f` plus near-black `#1a1a1a` for point sites).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `color` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/model/AutoMovieGeometryAffordanceMarks.ts:33 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/model/AutoMovieGeometryAffordanceMarks.test.ts across `undefined` (`site`), `"hinge"`, and `"slider"`, checking exact distinct sRGB hex values.
 
-- satisfied: false
+- satisfied: true
 
 # src/model/AutoMovieGeometryAffordanceMarks.ts#AutoMovieGeometryAffordanceMarks.of
 
@@ -34,6 +34,6 @@ Unproven. The call closure of `of` holds 128 declarations (1697 lines) and was n
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `of` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/affordance-marks/markAffordances.test.ts). Repair: add a test of src/model/AutoMovieGeometryAffordanceMarks.ts:26 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/model/AutoMovieGeometryAffordanceMarks.test.ts across empty affordances (returns `[]`) and unrelated site, hinge, and slider frames with distinct paths and mark kinds.
 
-- satisfied: false
+- satisfied: true

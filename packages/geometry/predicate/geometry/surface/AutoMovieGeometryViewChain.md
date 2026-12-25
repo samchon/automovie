@@ -8,9 +8,9 @@ The call closure (`evaluate`, `evaluate`) was read in full. Its names, constants
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`evaluate`, `evaluate`) was read in full. The point is a rational quadratic Bezier (src/internal/conic/engineViewChain/evaluate.ts:6), but neither the method nor a work is named, and the zero-denominator result is unstated. Repair: name the conic form with `@reference` and state the admissible weights.
+The call closure (`evaluate`, `evaluate`) was read in full. Method: rational quadratic Bezier conic form (`src/internal/conic/engineViewChain/evaluate.ts`, citing Farin and Hansford *The Essentials of CAGD* ch. 13), with endpoint weights 1 and positive middle weight `arc.weight > 0` stated to ensure a positive denominator on `[0, 1]`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

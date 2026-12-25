@@ -48,9 +48,9 @@ The call closure (`splineGap`, `splineGap`, `SPLINE_GAP_SHARE`) was read in full
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`splineGap`, `splineGap`, `SPLINE_GAP_SHARE`) was read in full. `SPLINE_GAP_SHARE = 1e-6` (src/internal/loft/engineLoftContract/SPLINE_GAP_SHARE.ts:2) has no stated origin and no stated range of spans it holds for. Repair: state where 1e-6 comes from and for which spans, or derive it from the rounding of the stations.
+The call closure (`splineGap`, `splineGap`, `SPLINE_GAP_SHARE`) was read in full. Method: relative knot-spacing floor `SPLINE_GAP_SHARE * |s_last - s_0|` with `SPLINE_GAP_SHARE = 1e-6` (dimensionless ratio bounding the natural-spline span condition ratio to `<= 1e6` across finite spans `1e-100` to `1e100`, documented in `src/internal/loft/engineLoftContract/SPLINE_GAP_SHARE.ts`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

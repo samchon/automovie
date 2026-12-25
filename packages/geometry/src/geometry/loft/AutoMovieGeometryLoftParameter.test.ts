@@ -7,7 +7,7 @@ import type { IAutoMovieLoftParameter } from "./IAutoMovieLoftParameter";
 
 describe("AutoMovieGeometryLoftParameter.phases", () => {
   test("keeps quarter-turn phases across cyclic starts and both sides of the seam", () => {
-    const rules: IAutoMovieLoftParameter.Rule[] = ["arclength", "sagittal", "polar"];
+    const rules: IAutoMovieLoftParameter.Rule[] = ["arclength", "halves", "polar"];
     for (const rule of rules)
       for (const [scale, sign] of [0.001, 1, 1000].flatMap((scale: number) =>
         [-1, 0, 1].map((sign: number) => [scale, sign] as const),

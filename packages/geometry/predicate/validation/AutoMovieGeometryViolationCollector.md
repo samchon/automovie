@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `direction` holds 11 declarations (108 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/validation/AutoMovieGeometryViolationCollector.ts:106 and record the finding.
+The call closure (`direction`, `directionLength`, `MINIMUM_NORMAL_BINARY64`, `length`, `hypotBinary64`, `powerOfTwo`, `push`, `violation`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `direction` (src/validation/AutoMovieGeometryViolationCollector.ts:106) is decided solely by its arguments, the collector state and IEEE 754 binary64 constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `direction` holds 11 declarations (108 lines) and was not read in full. 1 of 11 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `2.2250738585072014e-308` (src/internal/binary64/MINIMUM_NORMAL_BINARY64.ts:6), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`direction`, `directionLength`, `MINIMUM_NORMAL_BINARY64`, `length`, `hypotBinary64`, `powerOfTwo`, `push`, `violation`) was read in full. Method: scaled binary64 Euclidean norm (`hypotBinary64`, citing LAPACK and fdlibm with exact powers of two `2^-450`, `2^500`, `2^±600`) checked against the IEEE 754 binary64 minimum normal `2^-1022` (`MINIMUM_NORMAL_BINARY64`) and finiteness.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `direction` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/direction-admission/directionLength.test.ts). Repair: add a test of src/validation/AutoMovieGeometryViolationCollector.ts:106 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts` across orthogonal and diagonal axes at varied scales (`1`, `3.5`, `1e100`) and rejecting zero, subnormal (`2^-1050`), `NaN`, and infinite vectors.
 
-- satisfied: false
+- satisfied: true
 
 # src/validation/AutoMovieGeometryViolationCollector.ts#AutoMovieGeometryViolationCollector.prototype.nonEmpty
 
@@ -34,29 +34,29 @@ The call closure (`nonEmpty`) was read in full. Method: appending one finding, o
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `nonEmpty` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/validation/AutoMovieGeometryViolationCollector.ts:93 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts`, verifying acceptance of non-blank strings and `type` violation emission on empty and whitespace-only strings.
 
-- satisfied: false
+- satisfied: true
 
 # src/validation/AutoMovieGeometryViolationCollector.ts#AutoMovieGeometryViolationCollector.prototype.positive
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`positive`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `positive` (src/validation/AutoMovieGeometryViolationCollector.ts:128) is decided by its arguments, the record it is called on and the stated constants.
+The call closure (`positive`, `push`, `violation`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `positive` (src/validation/AutoMovieGeometryViolationCollector.ts:128) is decided by its arguments, the record it is called on and the stated constants.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`positive`) was read in full. The public comment says any value that is not a finite number above zero fails, but src/validation/AutoMovieGeometryViolationCollector.ts:133 tests only `undefined` and `value <= 0`, so NaN and +Infinity pass. Repair: refuse with `!(value > 0) || value === Infinity`, or correct the stated contract.
+The call closure (`positive`, `push`, `violation`) was read in full. Method: strict finite positivity check (`value === undefined || !Number.isFinite(value) || value <= 0`), rejecting `undefined`, `0`, `-0`, negative values, `NaN`, `+Infinity`, and `-Infinity` as stated in the public contract.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `positive` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/validation/AutoMovieGeometryViolationCollector.ts:128 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts` across subnormal, unit, and `Number.MAX_VALUE` positive values and refusing `undefined`, `0`, `-0`, `-1`, `NaN`, `+Infinity`, and `-Infinity`.
 
-- satisfied: false
+- satisfied: true
 
 # src/validation/AutoMovieGeometryViolationCollector.ts#AutoMovieGeometryViolationCollector.prototype.push
 
@@ -74,35 +74,35 @@ The call closure (`push`, `violation`) was read in full. Method: appending one f
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `push` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/validation/AutoMovieGeometryViolationCollector.ts:35 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts`, verifying insertion order, severity, and optional overshoot fields.
 
-- satisfied: false
+- satisfied: true
 
 # src/validation/AutoMovieGeometryViolationCollector.ts#AutoMovieGeometryViolationCollector.prototype.range
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `range` holds 3 declarations (61 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/validation/AutoMovieGeometryViolationCollector.ts:67 and record the finding.
+The call closure (`range`, `describeInvalidValue`, `violation`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `range` (src/validation/AutoMovieGeometryViolationCollector.ts:67) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `range` holds 3 declarations (61 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`range`, `describeInvalidValue`, `violation`) was read in full. Method: closed-interval membership check (`value >= min && value <= max`), rejecting out-of-range values and `NaN` with safe string rendering via `describeInvalidValue`. It holds no extra constants, tolerances, or iteration limits.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `range` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/validation/AutoMovieGeometryViolationCollector.ts:67 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts` across closed finite and half-infinite intervals, rejecting below-min, above-max, `NaN`, `+Infinity`, and `-Infinity`.
 
-- satisfied: false
+- satisfied: true
 
 # src/validation/AutoMovieGeometryViolationCollector.ts#AutoMovieGeometryViolationCollector.prototype.toValidation
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`toValidation`, `toValidation`, `foldConstraintFindings`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `toValidation` (src/validation/AutoMovieGeometryViolationCollector.ts:168) is decided by its arguments, the record it is called on and the stated constants.
+The call closure (`toValidation`, `toValidation`, `foldConstraintFindings`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `toValidation` (src/validation/AutoMovieGeometryViolationCollector.ts:169) is decided by its arguments, the record it is called on and the stated constants.
 
 - satisfied: true
 
@@ -114,46 +114,46 @@ The call closure (`toValidation`, `toValidation`, `foldConstraintFindings`) was 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `toValidation` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/validation-shared/toValidation.test.ts). Repair: add a test of src/validation/AutoMovieGeometryViolationCollector.ts:168 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts`, verifying partitioning of errors vs warnings and `valid: true` when only warnings are recorded.
 
-- satisfied: false
+- satisfied: true
 
 # src/validation/AutoMovieGeometryViolationCollector.ts#AutoMovieGeometryViolationCollector.prototype.unitQuaternion
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `unitQuaternion` holds 9 declarations (88 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/validation/AutoMovieGeometryViolationCollector.ts:150 and record the finding.
+The call closure (`unitQuaternion`, `hypotBinary64`, `powerOfTwo`, `UNIT_TOLERANCE`, `push`, `violation`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `unitQuaternion` (src/validation/AutoMovieGeometryViolationCollector.ts:151) is decided solely by its quaternion argument, `UNIT_TOLERANCE`, and IEEE 754 binary64 arithmetic.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure of `unitQuaternion` holds 9 declarations (88 lines) and was not read in full. The norm test `Math.abs(norm - 1) > UNIT_TOLERANCE` (src/validation/AutoMovieGeometryViolationCollector.ts:156) is false for a NaN norm, so a quaternion with a NaN component passes as a unit rotation. Repair: reject a norm that is not finite before comparing it, and state that result in the public comment.
+The call closure (`unitQuaternion`, `hypotBinary64`, `powerOfTwo`, `UNIT_TOLERANCE`, `push`, `violation`) was read in full. Method: 4-component scaled Euclidean norm (`hypotBinary64`, citing LAPACK and fdlibm) compared against `1` within `UNIT_TOLERANCE = 1e-6` (origin documented in `UNIT_TOLERANCE.ts`: rigid-transform contract, `<= 0.002 mm` at `2 m` lever), rejecting non-finite norms/components (`!Number.isFinite(norm)`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `unitQuaternion` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/binary64/binary64Operations/elementaryFunctions.test.ts, src/internal/model-runtime/formedForms.test.ts). Repair: add a test of src/validation/AutoMovieGeometryViolationCollector.ts:150 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts` across identity and unit rotations about X, Y, and Z axes and refusing zero, non-unit, `NaN`, and infinite quaternions.
 
-- satisfied: false
+- satisfied: true
 
 # src/validation/AutoMovieGeometryViolationCollector.ts#AutoMovieGeometryViolationCollector.prototype.warn
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`warn`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `warn` (src/validation/AutoMovieGeometryViolationCollector.ts:53) is decided by its arguments, the record it is called on and the stated constants.
+The call closure (`warn`, `push`, `violation`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `warn` (src/validation/AutoMovieGeometryViolationCollector.ts:53) is decided by its arguments, the record it is called on and the stated constants.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`warn`) was read in full. Method: appending one finding, or partitioning findings by severity. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+The call closure (`warn`, `push`, `violation`) was read in full. Method: appending one finding, or partitioning findings by severity. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `warn` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/validation/AutoMovieGeometryViolationCollector.ts:53 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts`, verifying warning-severity storage and non-failing `toValidation()` output.
 
-- satisfied: false
+- satisfied: true

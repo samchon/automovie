@@ -2,7 +2,16 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
-/** Read an arc's point at a parameter in `[0, 1]`, in chart millimetres. */
+/**
+ * Evaluate a rational quadratic Bezier conic arc with endpoint weights 1 and
+ * middle weight `arc.weight > 0` at `t` in `[0, 1]`, in chart millimetres.
+ *
+ * Positive middle weight guarantees a strictly positive denominator
+ * `(1 - t)^2 + 2 w (1 - t) t + t^2 > 0` on `[0, 1]`; weights `<= -1` can
+ * vanish on `[0, 1]` and are outside the admitted conic domain.
+ *
+ * @reference [Farin and Hansford, The Essentials of CAGD](https://doi.org/10.1201/9781439864210): chapter 13 rational quadratic Bezier conic form
+ */
 export function evaluate(
   arc: IAutoMovieViewChain.IArc,
   t: number,

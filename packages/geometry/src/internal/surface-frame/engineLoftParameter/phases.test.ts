@@ -11,6 +11,6 @@ test("reads polar phases about the area centroid", () => {
   close(phases("polar", [[2, 1], [1, 2], [0, 1], [1, 0]]), [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]);
 });
 
-test("anchors sagittal phases at the centroid's crossings", () => {
-  close(phases("sagittal", [[3, 2], [2, 3], [1, 2], [2, 1]]), [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]);
+test("anchors split-half phases at the centroid's crossings", () => {
+  close(phases("halves", [[3, 2], [2, 3], [1, 2], [2, 1]]), [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]);
 });

@@ -145,10 +145,11 @@ export namespace AutoMovieGeometryViewChain {
   }
 
   /**
-   * A point of an arc at parameter t in [0, 1].
+   * A point of a rational quadratic conic arc (`arc.weight > 0`, ensuring a
+   * strictly positive denominator) at parameter `t` in `[0, 1]`.
    *
-   * @param arc The arc.
-   * @param t The parameter.
+   * @param arc The arc with positive middle weight.
+   * @param t The parameter in `[0, 1]`.
    * @returns The point, chart millimetres.
    */
   export function evaluate(

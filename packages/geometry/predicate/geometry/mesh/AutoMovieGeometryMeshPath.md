@@ -8,9 +8,9 @@ The call closure (`ascend`, `h`, `along`) was read in full. Its names, constants
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`ascend`, `h`, `along`) was read in full. The hill walk with a persistence tolerance (src/geometry/mesh/AutoMovieGeometryMeshPath.ts:229) cites no published method or work. Repair: move it under src/internal/ and cite the persistence work it follows.
+The call closure (`ascend`, `ascendLoopSupport`) was read in full. Method: 1D superlevel-set persistence loop climb (`src/internal/mesh-path/ascendLoopSupport.ts`, citing Edelsbrunner, Letscher and Zomorodian 2002), parameterized solely by caller `tolerance`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -68,9 +68,9 @@ The call closure (`newell`) was read in full. Its names, constants, messages and
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`newell`) was read in full. Newell's method is named, but no work is cited. Repair: cite the work (link and what was taken) on an internal declaration that holds the loop, which now sits in the public file src/geometry/mesh/AutoMovieGeometryMeshPath.ts:379.
+The call closure (`newell`, `newellPolygonVector`) was read in full. Method: Newell's polygon vector area formula (`src/internal/mesh-path/newellPolygonVector.ts`, citing Tampieri, *Graphics Gems III* 1992); returns `[0, 0, 0]` for fewer than three vertices.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

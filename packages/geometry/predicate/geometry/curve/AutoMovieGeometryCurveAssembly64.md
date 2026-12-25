@@ -22,7 +22,7 @@ Unproven at the declaration. `construct` (src/geometry/curve/AutoMovieGeometryCu
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `generate` holds 22 declarations (748 lines) and was not read in full. The call path reaches `publishCurveParentBoundary` (src/internal/curve/publishCurveParentBoundary.ts:11), which refuses with a message about an anatomical connection. 1 more declarations on the path carry such knowledge, among them `bindCurveParentBoundary`. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `generate` holds 22 declarations (748 lines) and was not read in full; `publishCurveParentBoundary` and `bindCurveParentBoundary` now use generic parent-boundary error wording with no subject-specific terms. Repair: read the remaining closure from src/geometry/curve/AutoMovieGeometryCurveAssembly64.ts:17 and record the finding.
 
 - satisfied: false
 

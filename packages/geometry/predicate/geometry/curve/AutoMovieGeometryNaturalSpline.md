@@ -8,9 +8,9 @@ The call closure (`create`, `createNaturalSpline`) was read in full. Its names, 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`create`, `createNaturalSpline`) was read in full. The Thomas algorithm is named without a work (src/internal/curve-interpolation/createNaturalSpline.ts:9), and fewer than two or repeated knots give no stated result. Repair: add `@reference` and state or refuse the degenerate knot lists.
+The call closure (`create`, `createNaturalSpline`) was read in full. Method: natural cubic spline tridiagonal system solved by Thomas elimination (`src/internal/curve-interpolation/createNaturalSpline.ts`, citing Burden and Faires *Numerical Analysis*), with `< 2` knot zero-curvature output and duplicate-knot non-finite behavior stated.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

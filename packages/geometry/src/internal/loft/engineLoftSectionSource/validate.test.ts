@@ -71,7 +71,7 @@ describe("validate", () => {
   });
 
   test("refuses a changed basis or rule by the chain's name", () => {
-    assert.match(readGeometryRefusal(validate({ ...bound, rule: "sagittal" }, 0, 1)), /native source of torso has a changed basis\/rule/);
+    assert.match(readGeometryRefusal(validate({ ...bound, rule: "halves" }, 0, 1)), /native source of torso has a changed basis\/rule/);
     const { basis: _, ...harmonic } = bound;
     assert.match(readGeometryRefusal(validate(harmonic, 0, 1)), /changed basis\/rule/);
   });

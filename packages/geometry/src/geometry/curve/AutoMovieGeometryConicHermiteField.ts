@@ -8,7 +8,10 @@ import type { IAutoMovieConicHermiteField } from "./IAutoMovieConicHermiteField"
 
 /** Shared projective G2 geometry at an already selected numeric clock. */
 export namespace AutoMovieGeometryConicHermiteField {
-  /** Stable logarithm of a positive sum with a primal scaling gauge. */
+  /**
+   * Stable logarithm of a positive sum with a primal scaling gauge. An empty
+   * list returns `-Infinity`.
+   */
   export function logSum<T>(
     ops: IAutoMovieAlgebra<T>,
     values: readonly T[],

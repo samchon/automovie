@@ -30,12 +30,12 @@ export function binary64SumProductsSign(
   for (let at: number = 0; at < terms.length; ++at) {
     const factors: readonly number[] = terms[at]!;
     let product: number = 1;
-    for (let of: number = 0; of < factors.length; ++of) {
-      if (factors[of] === 0) {
+    for (let factorIndex: number = 0; factorIndex < factors.length; ++factorIndex) {
+      if (factors[factorIndex] === 0) {
         product = 0;
         break;
       }
-      product *= factors[of]!;
+      product *= factors[factorIndex]!;
       // A smaller product may have lost bits to gradual underflow, which no
       // relative error bound covers.
       if (Math.abs(product) < MINIMUM_NORMAL_BINARY64) resolved = false;

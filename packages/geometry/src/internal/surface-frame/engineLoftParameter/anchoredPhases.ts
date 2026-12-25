@@ -2,10 +2,11 @@ import type { IAnchoredCrossing } from "./IAnchoredCrossing";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
- * Read arclength phases from the sagittal plane's front crossing.
+ * Read arclength phases from the extreme `+X` crossing of the axis plane
+ * `z = axis z`.
  *
- * With `halves`, the back crossing pins phase pi and each half maps alone
- * (`sagittal`); otherwise the whole outline maps at once (`arclength`).
+ * With `halves`, the extreme `-X` crossing pins phase pi and each half maps
+ * alone (`"halves"`); otherwise the whole outline maps at once (`"arclength"`).
  */
 export function anchoredPhases(
   polygon: readonly (readonly [number, number])[],
@@ -30,7 +31,7 @@ export function anchoredPhases(
     }
   }
   if (crossings.length < 2)
-    throw new Error("Sagittal phase needs a section crossing its axis plane");
+    throw new Error("Anchored phase needs a section crossing its axis plane");
 
   // The front anchor is the most forward crossing, the back anchor the
   // most rearward one; inner crossings of a recess are ignored.

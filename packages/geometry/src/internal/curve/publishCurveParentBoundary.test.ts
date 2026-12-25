@@ -50,7 +50,7 @@ describe("publishCurveParentBoundary", () => {
     assert.equal(published.get("neck"), operator);
     assert.throws(
       () => publishCurveParentBoundary(edges, published, "r1", "trunk", "spine", boundary()),
-      /Wrong or repeated anatomical boundary owner/,
+      /Wrong or repeated parent boundary owner/,
     );
   });
 
@@ -58,11 +58,11 @@ describe("publishCurveParentBoundary", () => {
     const edges = new Map([["neck", edge]]);
     assert.throws(
       () => publishCurveParentBoundary(edges, new Map(), "r1", "head", "spine", boundary()),
-      /Wrong or repeated anatomical boundary owner/,
+      /Wrong or repeated parent boundary owner/,
     );
     assert.throws(
       () => publishCurveParentBoundary(edges, new Map(), "r1", "trunk", "spine", boundary("waist")),
-      /Wrong or repeated anatomical boundary owner/,
+      /Wrong or repeated parent boundary owner/,
     );
     assert.throws(
       () => publishCurveParentBoundary(edges, new Map(), "r1", "trunk", "spine", { ...boundary(), fullJ: [] }),

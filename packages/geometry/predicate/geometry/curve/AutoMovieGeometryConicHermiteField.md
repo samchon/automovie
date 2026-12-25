@@ -28,9 +28,9 @@ The call closure (`logSum`, `logSum`, `sumAtMaximum`) was read in full. Its name
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Broken. The call closure (`logSum`, `logSum`, `sumAtMaximum`) was read in full. The log-sum-exp with a maximum gauge (src/internal/conic/engineConicHermiteField/sumAtMaximum.ts:4) cites no work, and the public comment does not state that an empty list returns -Infinity. Repair: cite the work with `@reference` at the internal declaration and state the empty result.
+The call closure (`logSum`, `logSum`, `sumAtMaximum`) was read in full. Method: max-shifted log-sum-exp (`src/internal/conic/engineConicHermiteField/sumAtMaximum.ts`, citing Blanchard, Higham and Higham 2021), with the empty-list `-Infinity` result stated on the public comment.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

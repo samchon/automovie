@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieGeometryCurveParentContext } from "../../geometry/curve/AutoMovieGeometryCurveParentContext";
 
 /**
- * Bind a published parent boundary to a child region's bone.
+ * Bind a published parent boundary to a child region's link.
  *
  * Throws for an unknown edge or a publication it does not match.
  */
@@ -32,6 +32,6 @@ export function bindCurveParentBoundary(
     operator.contextRevision !== revision ||
     published.get(edge.id) !== operator
   )
-    throw new Error("Stale, forged or wrong anatomical connection");
+    throw new Error("Stale, forged or wrong parent boundary connection");
   return operator.value;
 }

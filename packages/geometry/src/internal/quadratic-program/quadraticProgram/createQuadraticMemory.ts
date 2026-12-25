@@ -3,8 +3,10 @@ import type { IAutoMovieCreateQuadraticMemory } from "../../../math/algebra/IAut
 /**
  * Create the zeroed workspace of one solve.
  *
- * Byte requests are positive integers up to 2^32-1, rounded up for float64
- * alignment. Nothing survives between solves.
+ * Byte requests are positive integers up to `0xffffffff` (`2^32 - 1` bytes, the
+ * maximum unsigned 32-bit byte offset representable by the solver's 32-bit
+ * workspace addressing), rounded up to 8-byte alignment for `Float64Array`
+ * views. Nothing survives between solves.
  */
 export function createQuadraticMemory(
   bytes: number,

@@ -22,7 +22,7 @@ Broken. No test calls `centroid` through the public namespace. Only the declarat
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `phases` holds 39 declarations (531 lines) and was not read in full. The call path reaches `phases` (src/internal/surface-frame/engineLoftParameter/phases.ts:12), which has a `sagittal` section rule, an anatomical plane made for a torso with arms. 1 more declarations on the path carry such knowledge, among them `anchoredPhases`. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Unproven. The call closure of `phases` holds 39 declarations (531 lines) and was not read in full; the rule previously named `sagittal` was renamed to geometric `halves` (`src/internal/surface-frame/engineLoftParameter/phases.ts` and `anchoredPhases.ts`) with no anatomical terms remaining in those declarations. Repair: read the remaining closure from src/geometry/loft/AutoMovieGeometryLoftParameter.ts:54 and record the finding.
 
 - satisfied: false
 
