@@ -54,8 +54,8 @@ export namespace AutoMovieMotionLegs {
     /** How much lower the trunk is on the way, so that a leg reaches ahead and back. 0 when absent. */
     readonly sinks?: sized.ILength;
 
-    /** Metres by which the trunk may lie off its way: 0.02, as for a body of a metre, when absent. */
-    readonly near?: number;
+    /** Metres or body length by which the trunk may lie off its way. The staging's tolerance when absent. */
+    readonly near?: IAutoMovieStagingNumber;
   }
 
   /**
@@ -65,7 +65,7 @@ export namespace AutoMovieMotionLegs {
    */
   export function go(props: IGo): IAutoMovieStagingGroup {
     const { location, body } = props;
-    return act(props, ({ trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, lift, sinks = 0, near = 0.02 }) => {
+    return act(props, ({ trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, lift, sinks = 0, near }) => {
       const far: number = passed({ feet, passes });
       const start: IAutoMovieInstantReference = at("begin");
       /** So many passes after the begin. */
@@ -84,7 +84,7 @@ export namespace AutoMovieMotionLegs {
         moments: [after("end", at("way/steps/end"), 0)],
         way: [
           {
-            type: "path" as const, id: "goes", during: during(start, at("end")), pace: { type: "keyed" as const }, tolerance: { distance: near, angle: 4 },
+            type: "path" as const, id: "goes", during: during(start, at("end")), pace: { type: "keyed" as const }, tolerance: { ...(near === undefined ? {} : { distance: near }), angle: 4 },
             course: {
               type: "points" as const, frame: trunk, in: held(trunk, start), points: [point(0, 0, start), point(0.25, sinks, passesOn(0.25)), point(far, sinks, at("end"))],
               attitude: { type: "keyed" as const, keys: [{ at: start, rotation: LEVEL }] },

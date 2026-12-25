@@ -6,8 +6,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 
 /** `AutoMovieMotionWalk.cycle` for a person of a case, in metres of the scene and with the left foot first. */
-export function gaitOf({ person = "a", step, seconds, steps, way = 1 }: gaitOf.IGait): ReturnType<typeof AutoMovieMotionWalk.cycle> {
-  return AutoMovieMotionWalk.cycle({ step: way * step, seconds, count: steps, body: person, stood: STAGE_START, by: "scene", first: "left", shared: 0.2, hold: gaitOf.LEVEL });
+export function gaitOf({ person = "a", step, seconds, steps, way = 1, lifts = 0.05 }: gaitOf.IGait): ReturnType<typeof AutoMovieMotionWalk.cycle> {
+  return AutoMovieMotionWalk.cycle({ step: way * step, seconds, count: steps, body: person, stood: STAGE_START, by: "scene", first: "left", shared: 0.2, hold: gaitOf.LEVEL, lifts });
 }
 export namespace gaitOf {
   /** How somebody goes. */
@@ -28,6 +28,9 @@ export namespace gaitOf {
      * @multipleOf 2
      */
     readonly steps: number;
+
+    /** Metres by which a foot goes straight up before it swings and comes straight down. 0.05 when absent. */
+    readonly lifts?: number;
   }
 
   /** Seconds that the steps take. */

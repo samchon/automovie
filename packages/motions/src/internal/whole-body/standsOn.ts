@@ -27,12 +27,6 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
     hipsAt: ({ x = 0, y = 0, z = 0 }: sized.IOpenShift, over?: sized.IShift): IAutoMovieMotionPlacing =>
       ({ frame: onPart(body), in: from(undefined, over), place: { ...along("x", x), ...along("y", y), ...along("z", z) }, facing: 0, spread: spreads.hips }),
 
-    /** The hips over what bears the body, such as one sole, or both by their shares. Their height is open. */
-    hipsOver: (parts: standsOn.IBears): IAutoMovieMotionPlacing => {
-      const members = Object.entries(parts).map(([part, weight]) => ({ frame: facing(onPart(body, part)), weight }));
-      return { frame: onPart(body), in: members.length === 1 ? members[0]!.frame : { type: "between", members }, place: { x: 0, z: 0 }, spread: spreads.hips };
-    },
-
     /** The common centre of mass over what bears the body, such as one sole, or both by their shares. Its height is open. */
     massOver: (parts: standsOn.IBears, carries?: readonly string[]): IAutoMovieMotionPlacing => {
       const members = Object.entries(parts).map(([part, weight]) => ({ frame: facing(onPart(body, part)), weight }));

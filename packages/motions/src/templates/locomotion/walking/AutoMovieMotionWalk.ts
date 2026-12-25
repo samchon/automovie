@@ -222,7 +222,7 @@ export namespace AutoMovieMotionWalk {
   export function parts({ body: person, stood: stoodAt, steps, by, seconds, still = 0.3, settles, on, hold: holds, toes = 0, lifts = 0.055, passes = 0, loads = LOAD, shared = SHARED, lowers, bobs = 0.02, sinks = 0, leans = 0, arms = { swings: 0.28 }, trunk = null, carries = [] }: IWalk & IStood): IParts {
     const limbs = limbsOf(person);
     const spreads = spreadsOf(person);
-    const { hipsOver } = standsOn({ body: person, stood: stoodAt });
+    const { massOver } = standsOn({ body: person, stood: stoodAt });
     const leg = limbs.leg;
     const stancePivot: IAutoMovieFrameReference = {
       type: "aligned",
@@ -299,7 +299,7 @@ export namespace AutoMovieMotionWalk {
       const [left, comes] = [middle(before), middle(index)];
       const swings: number = ((1 - shared) * own) / 2;
       const [half, higher] = lowers === undefined ? [undefined, undefined] : [lowers / 2, lowers + bobs];
-      const staysOver = hipsOver({ [`${otherOf(side)}Sole`]: 1 });
+      const staysOver = massOver({ [`${otherOf(side)}Sole`]: 1 }, carries);
       const stepTrunk: ITrunk | null = ownTrunk !== undefined ? ownTrunk : trunk;
       const { pelvis, chest: shoulders } = (last && settles === undefined) || stepTrunk === null ? { pelvis: 0, chest: 0 } : stepTrunk;
       const sign: number = outOf(side);
@@ -382,8 +382,8 @@ export namespace AutoMovieMotionWalk {
     /** Legs by which the hips are higher on the way, negative when lower. -0.035 when absent. */
     readonly lowers?: number;
 
-    /** Metres by which a foot goes straight up before it swings and comes straight down. 0.05 when absent. */
-    readonly lifts?: number;
+    /** Metres by which a foot goes straight up before it swings and comes straight down. */
+    readonly lifts: number;
   }
 
   /**
@@ -392,8 +392,9 @@ export namespace AutoMovieMotionWalk {
    * one step apart. It lasts one step longer than their number, and nothing turns the trunk, since
    * the hands of such an act are on what it moves.
    */
-  export function cycle({ body, stood, by, step, count, seconds, first = "right", shared = SHARED, on = step < 0 ? BACK : ROLLS, hold: holds, lowers = -0.035, lifts = 0.05 }: ICycle): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
+  export function cycle({ body, stood, by, step, count, seconds, first = "right", shared = SHARED, on = step < 0 ? BACK : ROLLS, hold: holds, lowers = -0.035, lifts }: ICycle): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
     const limbs = limbsOf(body);
+    const spreads = spreadsOf(body);
     const root: IAutoMovieFrameReference = held(onPart(body), stood);
     const treaded: readonly ITread[] = typeof on === "string" ? [{ part: on }] : on;
     /** A part of a sole on the ground, so many steps ahead of where it stood. */
@@ -429,7 +430,7 @@ export namespace AutoMovieMotionWalk {
       }),
       carrier: {
         course: { type: "points", frame: onPart(body), in: root, attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, points: [point(0), point(count - 0.5)] },
-        pace: { type: "eased" }, tolerance: { distance: 0.03, angle: 5 },
+        pace: { type: "eased" }, tolerance: { distance: spreads.sole.distance, angle: 5 },
       },
       balanced: [],
     };

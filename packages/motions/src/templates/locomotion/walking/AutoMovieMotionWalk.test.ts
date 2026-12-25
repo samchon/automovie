@@ -94,11 +94,12 @@ test("the trunk is not turned where nothing is stated, and turns when TRUNK is p
   near(facings({ trunk: AutoMovieMotionWalk.TRUNK }, "chest").land1, -AutoMovieMotionWalk.TRUNK.chest);
 });
 
-test("even steps roll within a pass, and both feet end where they last landed", (): void => {
-  const gait = { body: "a", stood: STAGE_START, by: "scene", step: 0.5, count: 4, seconds: 0.5, shared: 0.2 } as const;
-  const { ends, count, beside, period } = AutoMovieMotionWalk.cycle(gait);
+test("even steps roll within a pass, scale carrier tolerance by leg length, and end where both feet last landed", (): void => {
+  const gait = { body: "a", stood: STAGE_START, by: "scene", step: 0.5, count: 4, seconds: 0.5, shared: 0.2, lifts: 0.05 } as const;
+  const { ends, count, beside, period, carrier } = AutoMovieMotionWalk.cycle(gait);
   assert.equal(count, 2);
   assert.deepEqual(period, { least: 1, most: 1 });
+  assert.equal(typeof carrier?.tolerance?.distance, "object");
   assert.deepEqual(ends.map(({ id, phase }) => [id, phase]), [["right", 0], ["left", 0.5]]);
   for (const { contacts } of ends) assert.deepEqual(contacts.map(({ from, to }) => [from, to]), [[0.4, 0.9], [0.5, 1]]);
   // At the begin and at the end each foot has its heel and its toes.

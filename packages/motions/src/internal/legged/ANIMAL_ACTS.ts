@@ -153,7 +153,7 @@ const LIES: IAnimalAct = {
 /** The hind legs fold until the haunches rest, and the fore legs stay. */
 const SITS: IAnimalAct = {
   over: FORE,
-  stands: { leftHind: [{}, { from: "sits", at: { z: 0.2 }, sets: "folds" }], rightHind: [{}, { from: "sits", at: { z: 0.2 }, sets: "folds" }] },
+  stands: { leftHind: [{ to: "folds" }, { from: "sits", at: { z: 0.2 }, sets: "folds" }], rightHind: [{ to: "folds" }, { from: "sits", at: { z: 0.2 }, sets: "folds" }] },
   rests: [{ site: "haunches", from: "sits", sets: "folds" }],
   beats: [
     { name: "folds", arrives: 0.4, trunk: { y: null, pitch: 12 } },
@@ -177,7 +177,7 @@ const FALLS: IAnimalAct = {
 /** Fore quarters down, as before a play or a rider: one fore leg goes ahead and the other one kneels. */
 const BOWS: IAnimalAct = {
   over: HIND,
-  stands: { leftFore: [{ to: "gathers" }, { from: "bows", at: { z: 0.25 } }, { from: "rises", at: {} }], rightFore: [{ to: "gathers" }, { from: "rises", at: {} }] },
+  stands: { leftFore: [{ to: "gathers" }, { from: "bows", to: "holds", at: { z: 0.25 } }, { from: "rises", at: {} }], rightFore: [{ to: "gathers" }, { from: "rises", at: {} }] },
   beats: [
     { name: "gathers", arrives: 0.4, trunk: { y: -0.03, z: -0.05 } },
     { name: "bows", arrives: 0.8, trunk: { y: -0.1, z: -0.1, pitch: -28 }, raised: { rightFore: { y: 0.05, z: -0.35 } }, bends: { "neck.x": 35 } },
