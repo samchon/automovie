@@ -42,6 +42,11 @@ export function createCheckoutCounterArchetype(
     left: { operator: "/", left: beltLength, right: 2 },
     right: beltRadius,
   } as const;
+  const beltLap = {
+    operator: "+",
+    left: { operator: "*", left: 2, right: { operator: "-", left: beltLength, right: beltThickness } },
+    right: { operator: "*", left: Math.PI, right: beltThickness },
+  } as const;
   const plateTop = { operator: "-", left: height, right: inlayProud } as const;
   const plateBottom = {
     operator: "-",
@@ -124,6 +129,20 @@ export function createCheckoutCounterArchetype(
         color: painted.belt,
       },
       {
+        id: "belt-rib",
+        drawn: true,
+        // In the copy's frame on the oval: +X points into the belt, +Y across
+        // its width toward -Z and +Z along its travel toward +X.
+        shape: {
+          type: "box",
+          width: BELT_RIB.height,
+          height: beltWidth,
+          depth: beltRadius,
+        },
+        surface: "rubber",
+        color: painted.belt,
+      },
+      {
         id: "scanner-bed",
         shape: {
           type: "box",
@@ -197,6 +216,40 @@ export function createCheckoutCounterArchetype(
         parent: { part: "top", align: { x: "center", y: "min", z: "max" } },
         child: { part: "ledge", align: { x: "center", y: "max", z: "min" } },
       },
+      {
+        parent: { part: null },
+        child: { part: "belt-rib", align: { x: "max" } },
+      },
+    ],
+    repeats: [
+      {
+        parts: ["belt-rib"],
+        at: {
+          part: "belt",
+          align: { x: "center", y: "center", z: "center" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: -1, z: 0 } },
+        },
+        course: {
+          type: "oval",
+          radius: beltRadius,
+          lap: beltLap,
+        },
+        // Equal steps over the whole way round, by a hair closer than their pitch.
+        spacing: { most: BELT_RIB.pitch },
+        travels: { id: "band", by: { of: "run" }, step: BELT_RIB.pitch },
+        sites: touching([
+          {
+            id: "slat",
+            at: {
+              part: null,
+              facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            },
+            width: BELT_RIB.pitch,
+            depth: beltWidth,
+          },
+        ]),
+      },
     ],
     relations: [
       { type: "on", things: ["scanner-bed"], of: "top" },
@@ -249,6 +302,10 @@ export function createCheckoutCounterArchetype(
         depth: ledgeDepth,
       },
     ]),
+    rig: { channels: [{ id: "run", unit: "m", range: null, rest: 0 }] },
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
+
+/** Pitch and raised height of the belt's moulded grip ribs, metres (estimated). */
+const BELT_RIB = { pitch: 0.1, height: 0.001 } as const;
