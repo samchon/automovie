@@ -16,10 +16,10 @@ import { describe, test } from "vitest";
 import { modelSource } from "../test/modelSource";
 import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
-import { cordWay } from "./cordWay";
 import { modelRig } from "./modelRig";
 
 const cordCourse = AutoMovieGeometryCordCourseOperations.cordCourse;
+const cordWay = AutoMovieGeometryCordCourseOperations.cordWay;
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 const still = { position: { x: 0, y: 0, z: 0 }, rotation: upright };

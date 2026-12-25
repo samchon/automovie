@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
@@ -10,7 +11,6 @@ import type {
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
-import { jointMotion } from "./jointMotion";
 import { rigidFrame } from "./rigidFrame";
 
 /**
@@ -67,7 +67,7 @@ export function modelTree(
       parent,
       child: id,
       frame,
-      motion: motion ?? jointMotion(axes, coupled.has(id)),
+      motion: motion ?? AutoMovieGeometryRigReadingOperations.resolveJointMotion(axes, coupled.has(id)),
     });
     frames.set(
       id,

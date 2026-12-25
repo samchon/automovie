@@ -196,7 +196,7 @@ export function modelCords(
       material: `${line.id}#surface`,
       radius: line.section === null
         ? line.radius!
-        : Math.sqrt((line.section.width * line.section.thickness) / Math.PI),
+        : AutoMoviePhysicsCordMechanics.equivalentCircularRadius(line.section),
       density,
       stretch: matter.stretch,
       bend: matter.bend,
@@ -226,7 +226,11 @@ export function modelCords(
     return {
       out: Float64Array.from({ length: 3 * count }, (_, k) => side[k % 3]!),
       thickness,
-      bend: bend * (width / thickness) ** 2,
+      bend: AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
+        bend,
+        width,
+        thickness,
+      }),
     };
   }
 

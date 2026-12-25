@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometrySurfaceClearanceOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieModelPlace,
   IAutoMovieRigSite,
@@ -11,7 +14,6 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { contactLink } from "./contactLink";
-import { faceAt } from "./faceAt";
 import { rigFinding } from "./rigFinding";
 import { rigidFrame } from "./rigidFrame";
 import { siteId } from "./siteId";
@@ -64,7 +66,7 @@ export function modelSites(
         id: link,
         frame: AutoMovieGeometryRigidTransform.prepareRelative(tree.frames.get(link)!)(frame),
       },
-      surface: stated ?? faceAt(frame, solids),
+      surface: stated ?? AutoMovieGeometrySurfaceClearanceOperations.contactFacePatch(frame, solids),
       ...(solids.length === 0 ? {} : { material: solids[0]!.material }),
       ...(turns === null ? {} : { turns }),
       ...(holds === undefined ? {} : { holds }),

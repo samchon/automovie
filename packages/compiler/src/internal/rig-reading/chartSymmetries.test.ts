@@ -1,10 +1,12 @@
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieModelProducts, IAutoMovieRigJoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IOpenRig } from "./IOpenRig";
 import { chartSymmetries } from "./chartSymmetries";
-import { jointMotion } from "./jointMotion";
+
+const jointMotion = AutoMovieGeometryRigReadingOperations.resolveJointMotion;
 
 const still = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 

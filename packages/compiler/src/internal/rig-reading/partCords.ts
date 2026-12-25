@@ -21,7 +21,6 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { carriedParts } from "./carriedParts";
-import { cordWay } from "./cordWay";
 import { limpParts } from "./limpParts";
 import { looseId } from "./looseId";
 import { rigLosses } from "./rigLosses";
@@ -97,7 +96,7 @@ export function partCords(
     const own: number = weigh(parts);
     if (own <= 0) return "A limp part without a mass stays rigid.";
     const carried: readonly string[] = (give.carries ?? []).filter((part) => !parts.includes(part));
-    const way = cordWay(course);
+    const way = AutoMovieGeometryCordCourseOperations.cordWay(course);
     const { closed } = course;
     const holds: readonly IHold[] = give.held.flatMap((contact): readonly IHold[] => {
       const site: IAutoMovieRigSite | undefined = sites.find((one) => one.id === siteId(tree, contact));
@@ -209,11 +208,10 @@ export function partCords(
       index: number,
     ): IAutoMovieVector3 {
       const { out } = flat[way.side((ways[index]! + (ways[index + 1] ?? way.length)) / 2)]!;
-      const along: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
-        AutoMovieGeometryVector3.subtract(points[(index + 1) % points.length]!, points[index]!),
-      );
-      return AutoMovieGeometryVector3.normalize(
-        AutoMovieGeometryVector3.addScaled(out, along, -AutoMovieGeometryVector3.dot(out, along)),
+      return AutoMovieGeometryCordCourseOperations.orthogonalizeSegmentNormal(
+        out,
+        points[index]!,
+        points[(index + 1) % points.length]!,
       );
     }
 
