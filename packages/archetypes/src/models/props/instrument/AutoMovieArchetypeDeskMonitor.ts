@@ -11,7 +11,7 @@ import { MONITOR_COLORS } from "../../../internal/desk-monitor/MONITOR_COLORS";
 import { MONITOR_UNITS } from "../../../internal/desk-monitor/MONITOR_UNITS";
 import { createDeskMonitorArchetype } from "../../../internal/desk-monitor/createDeskMonitorArchetype";
 
-/** Declares a desk monitor, single or a pair on one stand. */
+/** Declares a desk monitor of one panel or of several side by side on one stand. */
 export namespace AutoMovieArchetypeDeskMonitor {
   /**
    * Declare a monitor facing `+Z` on a base that rests at height zero.
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
     return createDeskMonitorArchetype(params, seed);
   }
 
-  /** One panel, or two panels on one crossbar. */
+  /** One panel, or two panels on one crossbar, unless `panels` counts them. */
   export type Kind = "single" | "dualStand";
 
   /**
@@ -36,6 +36,8 @@ export namespace AutoMovieArchetypeDeskMonitor {
    * - `bezelGrip`, `secondBezelGrip`: the top edge of a panel.
    * - `powerButton`, `secondPowerButton`: buttons under a panel, pressed up.
    * - `powerInlet`, `secondPowerInlet`: the sockets at the back that take a cord.
+   * - `screen3`, `bezelGrip3`, `powerButton3`, `powerInlet3` and on: the same of the
+   *   third panel and of each further one. The panels are counted from `+X`.
    * - `baseSupport`: the underside of the base.
    * - `height`, `tilt`: the column's draw and the panels' nod, positive forward.
    */
@@ -48,13 +50,15 @@ export namespace AutoMovieArchetypeDeskMonitor {
     | "secondPowerButton"
     | "powerInlet"
     | "secondPowerInlet"
+    | `${"screen" | "bezelGrip" | "powerButton" | "powerInlet"}${number}`
     | "baseSupport"
     | "height"
     | "tilt";
 
   /**
    * Sizes in metres, turns in degrees and the mass in kilograms. `standHeight`
-   * is the height of the panel's middle above the base.
+   * is the height of the panel's middle above the base, and `screenGap` the room
+   * between two neighbouring panels.
    */
   export type Dimension =
     | "panelWidth"
@@ -81,6 +85,15 @@ export namespace AutoMovieArchetypeDeskMonitor {
     id?: string;
     kind: Kind;
 
+    /**
+     * How many panels stand side by side; the kind's one or two when absent. More
+     * than one have a `screenGap` between them.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    panels?: number;
+
     /** What the monitor is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
@@ -99,7 +112,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
     /** The tilt head. */
     head: IHead;
 
-    /** The crossbar of two panels. */
+    /** The crossbar of several panels. */
     bar: IBar;
 
     /** The panel in depth. */
@@ -124,7 +137,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
     height: number;
   }
 
-  /** The crossbar that carries two panels. */
+  /** The crossbar that carries several panels. */
   export interface IBar {
     height: number;
     depth: number;

@@ -77,6 +77,20 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "deskMonitor-three-panels": {
+    create: () => AutoMovieArchetypeDeskMonitor.create({ kind: "dualStand", panels: 3, ...D }),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("screen3", "z", 0),
+      ...placedAt("secondScreen", { x: 0 }),
+      {
+        name: "the second and the third panel stand the stated gap apart",
+        read: { type: "gap", from: ["secondPanel"], to: ["panel3"] },
+        equals: D.screenGap,
+        within: 1e-6,
+      },
+    ],
+  },
   "deskMonitor-raised": {
     create: () => monitor("single"),
     state: travelEndState("height"),

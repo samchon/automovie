@@ -39,8 +39,28 @@ const SINGLE = [
   "mass",
 ] as const;
 
-/** The names of what belongs to the first panel and to the second. */
-const FIRST = {
+/** The sizes of several panels on one crossbar. */
+const ROW: readonly Dimension[] = [...SINGLE, "screenGap"];
+
+/** The panels of each kind whose author does not count them. */
+const PANELS: Readonly<Record<AutoMovieArchetypeDeskMonitor.Kind, number>> = {
+  single: 1,
+  dualStand: 2,
+};
+
+/** The names of what belongs to one panel. */
+interface IPanelNames {
+  readonly panel: string;
+  readonly frame: string;
+  readonly glass: string;
+  readonly cap: string;
+  readonly screen: AutoMovieArchetypeDeskMonitor.Affordance;
+  readonly bezelGrip: AutoMovieArchetypeDeskMonitor.Affordance;
+  readonly powerButton: AutoMovieArchetypeDeskMonitor.Affordance;
+  readonly inlet: AutoMovieArchetypeDeskMonitor.Affordance;
+}
+
+const FIRST: IPanelNames = {
   panel: "panel",
   frame: "frame",
   glass: "glass",
@@ -49,8 +69,8 @@ const FIRST = {
   bezelGrip: "bezelGrip",
   powerButton: "powerButton",
   inlet: "powerInlet",
-} as const;
-const SECOND = {
+};
+const SECOND: IPanelNames = {
   panel: "secondPanel",
   frame: "secondFrame",
   glass: "secondGlass",
@@ -59,37 +79,28 @@ const SECOND = {
   bezelGrip: "secondBezelGrip",
   powerButton: "secondPowerButton",
   inlet: "secondPowerInlet",
-} as const;
-
-/**
- * The sizes of each kind and its panels, each `place` of a pitch from the middle.
- * Several panels hang on one crossbar.
- */
-const KINDS: Readonly<
-  Record<
-    AutoMovieArchetypeDeskMonitor.Kind,
-    Readonly<{
-      sizes: readonly Dimension[];
-      panels: readonly Readonly<{
-        ids: typeof FIRST | typeof SECOND;
-        place: number;
-      }>[];
-    }>
-  >
-> = {
-  single: { sizes: SINGLE, panels: [{ ids: FIRST, place: 0 }] },
-  dualStand: {
-    sizes: [...SINGLE, "screenGap"],
-    panels: [
-      { ids: FIRST, place: 0.5 },
-      { ids: SECOND, place: -0.5 },
-    ],
-  },
 };
 
+/** The names of a panel by its order from `+X`; from the third on they are counted. */
+function panelNames(index: number): IPanelNames {
+  if (index === 0) return FIRST;
+  if (index === 1) return SECOND;
+  const count = index + 1;
+  return {
+    panel: `panel${count}`,
+    frame: `frame${count}`,
+    glass: `glass${count}`,
+    cap: `powerCap${count}`,
+    screen: `screen${count}`,
+    bezelGrip: `bezelGrip${count}`,
+    powerButton: `powerButton${count}`,
+    inlet: `powerInlet${count}`,
+  };
+}
+
 /**
- * One or two flat panels facing `+Z` on a tilt head, whose column slides in a
- * sleeve on a flat base.
+ * Flat panels side by side, facing `+Z` on a tilt head, whose column slides in a
+ * sleeve on a flat base. Several panels hang on one crossbar.
  */
 export function createDeskMonitorArchetype(
   params: AutoMovieArchetypeDeskMonitor.IParams,
@@ -120,12 +131,17 @@ export function createDeskMonitorArchetype(
   const depthAt = (share: number) =>
     sum(columnWidth, scaled(share, panelThickness));
   const outline = roundedOutline(panelWidth, panelHeight, bezel);
-  const screens = KINDS[params.kind].panels.map(({ ids, place }) => ({
-    ids,
-    // A panel by itself has no gap beside it, so no pitch.
-    x: place === 0 ? 0 : scaled(place, pitch),
-  }));
-  const barred: boolean = screens.length > 1;
+  const count: number = params.panels ?? PANELS[params.kind];
+  const screens = Array.from({ length: count }, (_, index) => {
+    /** Its middle from the row's, in pitches. */
+    const place: number = (count - 1) / 2 - index;
+    return {
+      ids: panelNames(index),
+      // A panel by itself has no gap beside it, so no pitch.
+      x: place === 0 ? 0 : scaled(place, pitch),
+    };
+  });
+  const barred: boolean = count > 1;
   const upright = {
     out: { x: 0, y: 0, z: 1 },
     along: { x: 0, y: 1, z: 0 },
@@ -138,7 +154,8 @@ export function createDeskMonitorArchetype(
     draw: authoredKindDraw<Dimension, AutoMovieArchetypeDeskMonitor.Kind>(
       "deskMonitor",
       MONITOR_UNITS,
-      { single: KINDS.single.sizes, dualStand: KINDS.dualStand.sizes },
+      // The kind that is not chosen names the gap, which one panel alone then reports.
+      { single: ROW, dualStand: ROW, [params.kind]: barred ? ROW : SINGLE },
       params.kind,
       params,
       seed,
@@ -219,7 +236,7 @@ export function createDeskMonitorArchetype(
             bevelledBlock<Dimension>(
               "crossbar",
               {
-                x: pitch,
+                x: scaled(count - 1, pitch),
                 y: scaled(build.bar.height, columnWidth),
                 z: scaled(build.bar.depth, columnWidth),
               },
