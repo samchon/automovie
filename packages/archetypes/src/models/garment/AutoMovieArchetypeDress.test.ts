@@ -77,7 +77,7 @@ describe("AutoMovieArchetypeDress", (): void => {
 
   it("cuts a sleeveless dress with open armholes and no sleeves", (): void => {
     const base = dressParams();
-    const { left: _l, band: _b, ...bodice } = base.bodice as AutoMovieArchetypeDress.ISleevedBodice;
+    const { left: _l, band: _b, cuffFabric: _cf, ...bodice } = base.bodice as AutoMovieArchetypeDress.ISleevedBodice;
     const result = cutGarment(
       AutoMovieArchetypeDress.draft(undefined, {
         ...base,
