@@ -28,8 +28,8 @@ import { placeAlongGun } from "./placeAlongGun";
  *
  * @param form What it is built of. A gun loaded at its muzzle has a solid receiver,
  *   a plugged bore and its ramrod in the fore-end.
- * @param build The measures of its build, authored and not read at a source.
- * @param lock The measures of its mechanisms, authored as well.
+ * @param build The measures of its build, estimates where no source was read.
+ * @param lock The measures of its mechanisms, estimates as well.
  * @param hold The fore-end's middle along the gun, where the supporting hand
  *   takes it.
  * @param action Its mechanism.

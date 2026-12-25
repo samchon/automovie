@@ -6,7 +6,7 @@ import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "./CREATE_DOOR_MEASURES_PULL_HE
 
 /**
  * The build of a door. Frame, bolts and the deadbolt's small parts are
- * authored; the heights of plate and pull carry their sources in the constants
+ * estimates; the heights of plate and pull carry their sources in the constants
  * they come from.
  *
  * The `bar` is one of 20 to 25 mm, the pull's diameter seen only in a listing.

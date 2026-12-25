@@ -71,7 +71,7 @@ export function createPoolEdgeArchetype(
           },
         ],
       },
-      // The thickness of the platform's top is authored.
+      // The thickness of the platform's top is an estimate.
       { slab: 0.04 },
     ),
     params,

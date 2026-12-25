@@ -1,6 +1,6 @@
 import type { IMatchlockSizes } from "./IMatchlockSizes";
 
-/** Authored sizes of a matchlock's lock. */
+/** The sizes of a matchlock's lock. They are estimates that an author can state over. */
 export const MATCHLOCK_SIZES: Readonly<IMatchlockSizes> = {
   side: 0.025,
   behind: 0.04,

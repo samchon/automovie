@@ -15,7 +15,7 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  * @param height The grip's height.
  * @param color The grip's color.
  * @param fitting The trigger's color.
- * @param build The gun's authored build.
+ * @param build The gun's build.
  * @param well The wall round a magazine's well through the grip; a solid grip
  *   when absent.
  */

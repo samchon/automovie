@@ -11,7 +11,7 @@ const SHARED: Omit<AutoMovieArchetypeBag.IBuild, "wall" | "opening"> = {
   fork: BAG_FORK,
 };
 
-/** The build of each kind of bag. All of it is authored: none was measured. */
+/** The build of each kind of bag. The sizes are estimates that an author can state over. */
 export const BAG_BUILDS: Readonly<
   Record<AutoMovieArchetypeBag.Kind, AutoMovieArchetypeBag.IBuild>
 > = {

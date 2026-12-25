@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 
 /**
- * The pigeon's build, each measured value under its source. What is called authored was
- * not measured, and every value is a choice that its author may replace.
+ * The pigeon's build, each measured value under its source. Every other value
+ * is an estimate, and an author can state over each.
  */
 export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   // Johnston (1990), Variation in size and shape in pigeons, Columba livia, Wilson
@@ -23,9 +23,9 @@ export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   tibiaSlope: 30,
   // The least passive travel of three guineafowl in Kambic, Roberts and Gatesy
   // (2017), 3-D range of motion envelopes, J. Anat. 231:906-920 (DOI
-  // 10.1111/joa.12680): flexion of the knee and ankle 162 to 176, twist of the knee
-  // 78 to 88 and of the ankle 36 to 46, and sideways 35 to 45 at the hip, which the
-  // body hides here. Where rest lies within them is authored.
+  // 10.1111/joa.12680): flexion of the knee and ankle 162 to 176, twist of the
+  // knee 78 to 88 and of the ankle 36 to 46, and sideways 35 to 45 at the hip,
+  // which the body hides here. Where rest lies within them is an estimate.
   kneeFlexion: 162,
   kneeAbduction: 35,
   kneeTwist: 78,

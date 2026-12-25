@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 
 /**
- * The build of a piece of armour. All of it is authored except the palm's
+ * The build of a piece of armour. All of it is an estimate except the palm's
  * share: the museum records give no opening, hinge, travel or lining.
  *
  * `palm` is where the finger plates part from the back of the hand: a hand's

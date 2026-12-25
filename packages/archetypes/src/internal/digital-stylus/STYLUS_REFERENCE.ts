@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
 
-/** One authored layout of the nose, the eraser and the side button. */
+/**
+ * One layout of the nose, the eraser and the side button. Its sizes are
+ * estimates that an author can state over.
+ */
 export const STYLUS_REFERENCE: Readonly<
   Record<AutoMovieArchetypeStylus.Authored, number>
 > = {

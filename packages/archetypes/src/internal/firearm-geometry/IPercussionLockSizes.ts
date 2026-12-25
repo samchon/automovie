@@ -1,4 +1,4 @@
-/** The authored build of a percussion lock and its rifle's ramrod, metres and degrees. */
+/** The build of a percussion lock and its rifle's ramrod, metres and degrees. */
 export interface IPercussionLockSizes {
   /** The hammer off the barrel's line toward `-X`. */
   side: number;

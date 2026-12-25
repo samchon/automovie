@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
 
 /**
- * The build of a case. The latches and the corner strips are authored; the
+ * The build of a case. The latches and the corner strips are estimates; the
  * makers name them and give no size.
  *
  * @reference Bax Music, flight case hinges, Adam Hall 2508,

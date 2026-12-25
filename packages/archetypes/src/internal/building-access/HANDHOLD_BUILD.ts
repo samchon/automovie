@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
-/** The build of a hanging strap, authored but for its loop's height. */
+/** The build of a hanging strap, an estimate but for its loop's height. */
 export const HANDHOLD_BUILD: AutoMovieArchetypeHandhold.IBuild = {
   // HAPPICH's 200 mm drawing label, the grip at its foot.
   loop: 200 * AutoMovieArchetypeUnits.MILLIMETRE,

@@ -25,7 +25,7 @@ import type { IClamshell } from "./IClamshell";
  *
  * @param names The ids of the hinge, the base grip, the mirror face, the
  *   opening tab and, when the pan is a place, the pan.
- * @param made What the case is made to, over the authored build.
+ * @param made What the case is made to, over the stock build.
  * @param chosen What differs from its authored colors.
  * @returns The declared constraints, parts, connections, joint and sites.
  */

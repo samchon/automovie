@@ -1,10 +1,10 @@
 import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
 
 /**
- * The authored build of a microwave, its handle and keys among it. The maker's
- * sheet gives none of it; floor
- * and side take half of what cavity and cabinet differ by in height, and the
- * door half of what they differ by in depth.
+ * The build of a microwave, its handle and keys among it, an estimate. The
+ * maker's sheet gives none of it; floor and side take half of what cavity and
+ * cabinet differ by in height, and the door half of what they differ by in
+ * depth.
  */
 export const MICROWAVE_BUILD: AutoMovieArchetypeMicrowave.IBuild = {
   floor: 0.04,

@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 
-/** A mask's cords, wire and pleats where the author states none: all authored. */
+/**
+ * A mask's cords, wire and pleats where the author states none. The sizes are
+ * estimates that an author can state over.
+ */
 export const FACE_MASK_BUILD: Readonly<AutoMovieArchetypeFaceMask.IBuild> = {
   cord: 0.0012,
   cordDensity: 0.3,

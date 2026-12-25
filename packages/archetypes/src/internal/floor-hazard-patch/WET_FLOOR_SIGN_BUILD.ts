@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 
-/** A sign's cap, bar and warning where the author states none: all authored. */
+/**
+ * A sign's cap, bar and warning where the author states none. The sizes are
+ * estimates that an author can state over.
+ */
 export const WET_FLOOR_SIGN_BUILD: Readonly<AutoMovieArchetypeFloorHazardPatch.ISignBuild> = {
   bar: 0.12,
   rod: 0.009,

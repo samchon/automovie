@@ -2,7 +2,7 @@ import type { AutoMovieArchetypePourVessel } from "../../models/props/container/
 
 /**
  * The build of each serving vessel. The makers state outside sizes and masses
- * and none of these, so all of them are authored.
+ * and none of these, so all of them are estimates.
  */
 export const POUR_VESSEL_BUILDS: AutoMovieArchetypePourVessel.IBuilds = {
   cup: {

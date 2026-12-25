@@ -15,12 +15,12 @@ const FELTED = { ...INFLATED, color: "#d4e157" } as const;
 /**
  * What each ball is made of.
  *
- * The walls are authored, since no measured wall was read. An oval ball's panels,
- * lining and bladder take 4 mm together; between 2 and 6 mm a ball of that size
- * and mass changes its moment of inertia by about 4 %. A squash ball takes 6 mm,
- * at which rubber of 1100 kg/m3 weighs the 24 g of its rule at 40 mm across. The
- * other hollow balls are thin shells: the rubber and felt of a tennis ball lie
- * within a fifth of its radius.
+ * The walls are estimates, since no source for a wall was read. An oval ball's
+ * panels, lining and bladder take 4 mm together; between 2 and 6 mm a ball of
+ * that size and mass changes its moment of inertia by about 4 %. A squash ball
+ * takes 6 mm, at which rubber of 1100 kg/m3 weighs the 24 g of its rule at 40
+ * mm across. The other hollow balls are thin shells: the rubber and felt of a
+ * tennis ball lie within a fifth of its radius.
  *
  * The bounce of the cricket ball and of the field hockey ball is measured: 0.609
  * and 0.653 dropped 1.5 m onto steel (Haron and Ismail 2012, IOP Conf. Ser.:

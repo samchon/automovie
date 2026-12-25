@@ -56,7 +56,7 @@ interface IExtras {
 
 /**
  * Length and clearance of the handle a named bag has when its author gives
- * none. A backpack's is a short webbing loop, authored. A handle without a
+ * none. A backpack's is a short webbing loop, an estimate. A handle without a
  * length takes its share of the width.
  */
 const HANDLES: Readonly<

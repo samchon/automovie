@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 
-/** The authored build of a drawbridge whose author states none. */
+/** The build of a drawbridge whose author states none; the sizes are estimates. */
 export const DRAWBRIDGE_BUILD: AutoMovieArchetypeDrawbridge.IBuild = {
   planks: 14,
   joint: 0.008,

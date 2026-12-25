@@ -6,7 +6,7 @@ import { insulatedDensity } from "./insulatedDensity";
 const WALL: number = 0.04;
 
 /**
- * The build of a fridge-freezer. Walls, glass, doors and handles are authored.
+ * The build of a fridge-freezer. Walls, glass, doors and handles are estimates.
  *
  * @reference Bosch, KGN36NL30M,
  *   https://bosch-home.com/ae/en/mkt-product/fridges-freezers/fridge-freezers/freestanding-fridge-freezers-with-freezer-at-bottom/KGN36NL30M:

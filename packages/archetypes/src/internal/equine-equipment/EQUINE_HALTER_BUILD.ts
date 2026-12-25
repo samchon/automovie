@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeHalter } from "../../models/animals/equine/AutoMovieArchetypeHalter";
 
 /**
- * A halter's own sizes where the author states none: all of it is authored, since
- * the halter listings read give strap lengths only.
+ * A halter's own sizes where the author states none: all of it is an estimate,
+ * since the halter listings read give strap lengths only.
  */
 export const EQUINE_HALTER_BUILD: Readonly<AutoMovieArchetypeHalter.IBuild> = {
   width: 0.025,

@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container
 
 /**
  * The build of a molded crate. The crate's source gives its outside sizes and
- * its tare and none of these, so all of them are authored.
+ * its tare and none of these, so all of them are estimates.
  */
 export const MOLDED_CRATE_BUILD: AutoMovieArchetypeMoldedCrate.IBuild = {
   floor: 0.12,

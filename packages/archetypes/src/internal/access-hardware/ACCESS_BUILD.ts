@@ -1,7 +1,10 @@
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { KEY_BLADE_CORNERS } from "../device-parts/KEY_BLADE_CORNERS";
 
-/** Authored proportions of the hardware where its author gives none. */
+/**
+ * The proportions of the hardware where its author gives none. They are
+ * estimates that an author can state over.
+ */
 export const ACCESS_BUILD: Readonly<AutoMovieArchetypeAccessHardware.IBuild> = {
   cardCorner: 0.06,
   cardPinch: 0.8,

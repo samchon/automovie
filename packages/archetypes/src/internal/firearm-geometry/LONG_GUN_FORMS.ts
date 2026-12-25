@@ -3,7 +3,7 @@ import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 
 const WRIST = { bar: "wrist", lap: 0.02 } as const;
 
-/** What each kind is built of where its author says nothing; the laps are authored. */
+/** What each kind is built of where its author says nothing; the laps are estimates. */
 export const LONG_GUN_FORMS: Readonly<
   Record<AutoMovieArchetypeLongGun.Kind, AutoMovieArchetypeLongGun.IForm>
 > = {

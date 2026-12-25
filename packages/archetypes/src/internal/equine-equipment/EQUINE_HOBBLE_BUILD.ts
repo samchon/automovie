@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeHobble } from "../../models/animals/equine/AutoMovieArchetypeHobble";
 
 /**
- * A hobble's own sizes where the author states none: all of it is authored, since
- * no maker's listing read gives them.
+ * A hobble's own sizes where the author states none: all of it is an estimate,
+ * since no maker's listing read gives them.
  */
 export const EQUINE_HOBBLE_BUILD: Readonly<AutoMovieArchetypeHobble.IBuild> = {
   width: 0.05,

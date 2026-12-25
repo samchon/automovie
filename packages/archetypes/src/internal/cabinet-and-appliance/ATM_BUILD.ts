@@ -10,9 +10,9 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
  *   front of the No. 5 key, the slots and the screen (pp. 14-15); the slots'
  *   straight distances from the No. 5 key on the front elevation and the side
  *   their clock positions give (pp. 17-18). The screen's sides are those of its
- *   381 mm diagonal at 4:3, the shape of a 1024 by 768 panel. Everything else is
- *   authored: a slot's opening is a card's 86 mm, a note's length or a receipt's
- *   roll with room.
+ *   381 mm diagonal at 4:3, the shape of a 1024 by 768 panel. Everything else
+ *   is an estimate: a slot's opening is a card's 86 mm, a note's length or a
+ *   receipt's roll with room.
  */
 export const ATM_BUILD: AutoMovieArchetypeAtm.IBuild = {
   density: 400,

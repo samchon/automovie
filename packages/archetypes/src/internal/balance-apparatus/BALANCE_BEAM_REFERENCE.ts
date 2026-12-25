@@ -3,7 +3,8 @@
  * others, metres.
  *
  * The norm does not prescribe the base. It bounds the end's padding, the base's
- * width and the supports' width, and these authored sizes lie within its bounds.
+ * width and the supports' width, and these sizes are estimates within its
+ * bounds.
  *
  * @reference https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=64,
  *   WAG 3 §1.4, §2.2, §2.3 and §2.4: legs at most 125 cm wide that stay under the

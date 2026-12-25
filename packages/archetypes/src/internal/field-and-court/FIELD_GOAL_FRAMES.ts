@@ -1,9 +1,9 @@
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 
 /**
- * The name of each goal, the section and the colour of its posts and crossbar, and
- * the net behind them. The rules read give the mouths only, so every size of the
- * nets and their stays is authored.
+ * The name of each goal, the section and the colour of its posts and crossbar,
+ * and the net behind them. The rules read give the mouths only, so every size
+ * of the nets and their stays is an estimate.
  */
 export const FIELD_GOAL_FRAMES: Readonly<
   Record<AutoMovieArchetypeFieldGoal.Kind, Readonly<AutoMovieArchetypeFieldGoal.IFrame & { name: string; color: string; pocket: AutoMovieArchetypeFieldGoal.IPocket }>>

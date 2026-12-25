@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
 
-/** The build of each basket. All of it is authored: no basket was measured. */
+/** The build of each basket. The sizes are estimates that an author can state over. */
 export const SCENIC_BASKET_BUILDS: AutoMovieArchetypeScenicBasket.IBuilds = {
   coilBasket: {
     foot: 0.22,

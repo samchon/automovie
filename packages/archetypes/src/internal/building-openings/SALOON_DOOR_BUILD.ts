@@ -1,7 +1,8 @@
 import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
 
 /**
- * The build of a pair of saloon doors; the room round the leaves is authored.
+ * The build of a pair of saloon doors; the room round the leaves is an
+ * estimate.
  *
  * @reference Swinging Cafe Doors, Hardware Info,
  *   https://swingingcafedoors.com/hardware-info: the 125 degrees at which the

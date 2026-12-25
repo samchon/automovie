@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
  * `upper` one at the eyes and the `lower` one at the mouth, and the latitudes
  * of its visor, if it has one.
  *
- * All of it is authored: the records measure no opening. Sallet 25388 and
+ * All of it is an estimate: the records measure no opening. Sallet 25388 and
  * close-helmet 26508 are drawn with their visors and armet 23232 without one.
  * Each visor ends above its helmet's rim and behind its greatest depth.
  */

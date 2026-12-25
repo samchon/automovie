@@ -11,7 +11,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  * ajtack.com/products/aj-tack-stainless-steel-fillis-stirrup-irons), the lead's
  * 5/8 in (a Weaver Leather cotton lead, retailer listings) and the breeching's
  * inch behind the buttocks (FM 25-7 par. 13c(1), p. 31). All others are
- * authored.
+ * estimates.
  */
 export const EQUINE_FITTINGS: Readonly<AutoMovieArchetypeEquine.IFittings> = {
   tree: {

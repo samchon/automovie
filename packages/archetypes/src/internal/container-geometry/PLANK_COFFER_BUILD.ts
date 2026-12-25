@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
 
-/** The build of a plank coffer. All of it is authored: no coffer was measured. */
+/** The build of a plank coffer. The sizes are estimates that an author can state over. */
 export const PLANK_COFFER_BUILD: AutoMovieArchetypePlankCoffer.IBuild = {
   lid: 0.15,
   courses: 3,

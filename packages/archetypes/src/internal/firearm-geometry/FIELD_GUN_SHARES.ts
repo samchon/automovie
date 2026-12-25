@@ -5,7 +5,7 @@ import { FIELD_GUN_SERVICE } from "./FIELD_GUN_SERVICE";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
 
 /**
- * The 6-pdr field gun's build: its read figures, and authored shares for the
+ * The 6-pdr field gun's build: its read figures, and estimated shares for the
  * parts without one.
  *
  * - `cascabel`: the cascabel's knob radius as a share of the base-ring's.

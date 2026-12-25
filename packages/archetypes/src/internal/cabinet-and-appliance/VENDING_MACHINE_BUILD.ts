@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
 
 /**
- * The build of a snack vending machine, authored: the maker's brochure gives the
- * outer sizes alone.
+ * The build of a snack vending machine, an estimate: the maker's brochure gives
+ * the outer sizes alone.
  */
 export const VENDING_MACHINE_BUILD: AutoMovieArchetypeVendingMachine.IBuild = {
   density: 1000,

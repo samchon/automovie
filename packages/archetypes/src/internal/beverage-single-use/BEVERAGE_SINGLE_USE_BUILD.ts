@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 
-/** The build of a lid and of a can's opening, authored; no product was measured. */
+/**
+ * The build of a lid and of a can's opening. The sizes are estimates that an
+ * author can state over.
+ */
 export const BEVERAGE_SINGLE_USE_BUILD: AutoMovieArchetypeBeverageSingleUse.IBuilds =
   {
     lid: {

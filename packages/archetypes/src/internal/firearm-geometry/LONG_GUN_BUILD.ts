@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 
-/** Authored measures of a long gun's build where its author gives none, metres. */
+/**
+ * The measures of a long gun's build where its author gives none, metres. They
+ * are estimates that an author can state over.
+ */
 export const LONG_GUN_BUILD: Readonly<AutoMovieArchetypeLongGun.IBuild> = {
   barrelRadius: 0.011,
   windage: 0.0015,

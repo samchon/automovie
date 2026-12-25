@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 
-/** A trout's build; no specimen was measured, and every value is a choice that its author may replace. */
+/** A trout's build. The sizes are estimates that an author can state over. */
 export const FISH_BUILD: AutoMovieArchetypeFish.IBuild = {
   // Five hinges bent this far curl the body past a half turn, as a startled
   // fish's does.

@@ -1,8 +1,9 @@
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 
 /**
- * The floating goal behind its ruled mouth where the author states nothing else:
- * all authored. The rules give the mouth, the bars and the pocket's least depth.
+ * The floating goal behind its ruled mouth where the author states nothing
+ * else. The sizes are estimates that an author can state over. The rules give
+ * the mouth, the bars and the pocket's least depth.
  */
 export const WATER_POLO_GOAL_BUILD: Readonly<AutoMovieArchetypeWaterPoloGoal.IBuild> = {
   rows: 8,

@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
 /**
- * The chest pocket of a jacket. Its place and its width are shares of the front's width
- * at the chest. Its depth is authored.
+ * The chest pocket of a jacket. Its place and its width are shares of the
+ * front's width at the chest. Its depth is an estimate.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
  *   options of the chest pocket of its jacket

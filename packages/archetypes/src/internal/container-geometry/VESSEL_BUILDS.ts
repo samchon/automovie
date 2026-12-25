@@ -12,7 +12,7 @@ const LID = {
 
 /**
  * The build of each vessel. The makers state outside sizes and masses and none
- * of these, so all of them are authored.
+ * of these, so all of them are estimates.
  */
 export const VESSEL_BUILDS: AutoMovieArchetypeVessel.IBuilds = {
   bowl: {

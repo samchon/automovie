@@ -4,8 +4,8 @@ import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoM
 /**
  * The build of a light aircraft. The propeller's 76 in diameter, its 11.25 in
  * ground clearance and the 65 in wheelbase are those of the Cessna 172S
- * (Textron Aviation, 172S Pilot's Operating Handbook, section 1). The cabin, its
- * controls and the moving surfaces are authored; none was measured.
+ * (Textron Aviation, 172S Pilot's Operating Handbook, section 1). The cabin,
+ * its controls and the moving surfaces are estimates.
  */
 export const AIRCRAFT_BUILD: AutoMovieArchetypeAircraft.IBuild = {
   propeller: {

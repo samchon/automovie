@@ -1,4 +1,4 @@
-/** The authored build of a matchlock's lock, metres and degrees. */
+/** The build of a matchlock's lock, metres and degrees. */
 export interface IMatchlockSizes {
   /** The serpentine's pivot off the barrel's line toward `-X` and behind the breech. */
   side: number;

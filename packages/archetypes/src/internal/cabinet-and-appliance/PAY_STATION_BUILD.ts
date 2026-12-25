@@ -3,7 +3,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**
  * The build of a parking pay station. Its controls and where they stand on the
- * head are authored.
+ * head are estimates.
  *
  * @reference Parkeon/Flowbird, StradaPAL installation manual, p. 11,
  *   https://us.support.flowbird.group/hc/en-us/article_attachments/13368519985939:

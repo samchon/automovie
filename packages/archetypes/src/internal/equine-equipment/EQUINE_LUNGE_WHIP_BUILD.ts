@@ -4,9 +4,9 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 /**
  * A lunge whip's own sizes where the author states none.
  *
- * Read from the Weaver Leather lunge whip's retailer listing (Farm & Fleet): the
- * 65 in shaft, the 67 in lash and the 11 in popper. The handle, every thickness
- * and the mass are authored.
+ * Read from the Weaver Leather lunge whip's retailer listing (Farm & Fleet):
+ * the 65 in shaft, the 67 in lash and the 11 in popper. The handle, every
+ * thickness and the mass are estimates.
  */
 export const EQUINE_LUNGE_WHIP_BUILD: Readonly<AutoMovieArchetypeLungeWhip.IBuild> = {
   shaft: 65 * AutoMovieArchetypeUnits.INCH,

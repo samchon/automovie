@@ -17,7 +17,7 @@ const PLATFORM: AutoMovieArchetypeBed.IPlatformBuild = {
   mattressDensity: FOAM,
 };
 
-/** The authored build of each kind, with the measured or ruled values named. */
+/** The build of each kind, an estimate where no measured or ruled value is named. */
 export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
   single: PLATFORM,
   double: PLATFORM,
@@ -66,7 +66,8 @@ export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
     columnPlay: 0.001,
     deck: 0.04,
     panel: 0.02,
-    // BED_GOBED: backrest 0 to 60 degrees. Its share of the length is authored.
+    // BED_GOBED: backrest 0 to 60 degrees. Its share of the length is an
+    // estimate.
     backrest: 0.4,
     backrestTurn: 60,
     mattressDensity: FOAM,
