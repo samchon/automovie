@@ -137,6 +137,8 @@ export function createSeatbeltTongueArchetype(
         density: MATERIAL_DENSITIES.abs,
       },
     ],
+    // The grip is moulded round the plate.
+    fits: [{ parts: ["plate", "grip"], depth: scaled(0.5, gripThickness) }],
     connections: [
       { parent: { part: null }, child: { part: "plate" } },
       { parent: { part: null }, child: { part: "grip", align: { y: "min" } } },

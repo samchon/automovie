@@ -160,6 +160,8 @@ export function createBowtie(
         ...cordOf(matter, ["knot"]),
       },
     ],
+    // The band passes through the back of the knot.
+    fits: [{ parts: ["knot", "band"], depth: scaled(0.5, thickness) }],
     connections: [
       { parent: { part: null, offset: collar }, child: { part: "band" } },
     ],

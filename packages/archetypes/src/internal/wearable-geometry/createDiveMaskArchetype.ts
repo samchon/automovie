@@ -128,6 +128,8 @@ export function createDiveMaskArchetype(
         ...cordOf(matter, ["leftStrapMount", "rightStrapMount"]),
       },
     ],
+    // The strap draws in round the skirt's sides.
+    fits: [{ parts: ["skirt-left", "skirt-right", "strap"], depth: scaled(0.5, strap) }],
     connections: [
       ...(
         [

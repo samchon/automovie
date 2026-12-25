@@ -144,6 +144,13 @@ export function createScubaSetArchetype(
         ...cordOf(hose, ["hosePort"], ["second-stage"]),
       },
     ],
+    // The plate holds the cylinder's near side. The first stage sits on the valve, and
+    // the hose runs from its middle into the second stage.
+    fits: [
+      { parts: ["plate", "cylinder"], depth: scaled<Dimension>(0.25, diameter) },
+      { parts: ["valve", "first-stage", "hose"], depth: scaled<Dimension>(0.5, quantity<Dimension>("firstDiameter")) },
+      { parts: ["second-stage", "hose"], depth: scaled<Dimension>(0.5, quantity<Dimension>("secondDepth")) },
+    ],
     connections: [
       {
         parent: { part: null },

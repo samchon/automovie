@@ -221,6 +221,10 @@ export function declareSurfboard(
         }),
       ),
     ],
+    // Each fin's root is sunk in the board.
+    fits: row.length === 0
+      ? []
+      : [{ parts: ["tail", ...row.map(({ id }) => id)], depth: quantity<Dimension>("finRoot") }],
     connections: row.map(
       ({ id, x, inset }): Node<IAutoMovieModelConnection> => ({
         // The frame on the underside has `+Y` down and `+Z` toward the nose.

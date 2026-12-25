@@ -50,6 +50,10 @@ export function declareBoard(
           ]
         : []),
     ],
+    // The tray's back half holds the board's lower edge.
+    fits: form.tray
+      ? [{ parts: ["board", "tray"], depth: { operator: "*", left: 0.5, right: { dimension: "trayHeight" } } }]
+      : [],
     connections: [
       {
         parent: foot,

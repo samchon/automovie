@@ -60,6 +60,8 @@ export function declareDiscus(
         shape: { type: "torus", radius: seat, tube: bar },
       },
     ],
+    // The rim's inner half lies in the body.
+    fits: [{ parts: ["disc", "rim"], depth: bar }],
     connections: [
       { parent: { part: null }, child: { part: "disc" } },
       {

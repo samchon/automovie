@@ -196,6 +196,8 @@ export function createScoopArchetype(
       ],
     },
     parts,
+    // The handle starts in the middle of the wall.
+    fits: [{ parts: ["wall", "handle"], depth: halfWall }],
     connections,
     sites: touching(sites),
     physics: {

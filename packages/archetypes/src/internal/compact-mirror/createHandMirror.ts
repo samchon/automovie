@@ -139,6 +139,8 @@ export function createHandMirror(
         surface: "wood",
       },
     ],
+    // The handle starts in the middle of the frame.
+    fits: [{ parts: ["frame", "handle"], depth: scaled(0.5, frameWidth) }],
     connections: [
       { parent: { part: null }, child: { part: "frame", align: { y: "min" } } },
       { parent: { part: null }, child: { part: "back", align: { y: "min" } } },

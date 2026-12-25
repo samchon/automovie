@@ -146,6 +146,11 @@ export function declareShuttlecock(
         first: 1,
       },
     ],
+    // Each quill is set in the cork and carries its vane, which laps over the next.
+    fits: [
+      { parts: ["cork", "quill"], depth: quantity<Dimension>("seatDepth") },
+      { parts: ["quill", "vane"], depth: scaled(0.5, rootWidth) },
+    ],
     connections: [
       {
         parent: { part: null },

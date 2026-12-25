@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
@@ -36,12 +37,18 @@ export function declareBalustrades<D extends string>(props: {
   /** How far below its upper surface the band returns, metres. */
   drop: number;
   landing: number;
+  /** The caller's parts on one side: the handrail's runs, and the skirts beside the band. */
+  beside: (side: "left" | "right") => {
+    readonly rails: readonly string[];
+    readonly skirts: readonly string[];
+  };
   colors: Readonly<Record<"skirts" | "panels" | "rails", string>>;
 }): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
+  fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
 } {
-  const { line, side, rail, railDiameter, handrail, skirt, balustrade, drop, landing, colors } = props;
+  const { line, side, rail, railDiameter, handrail, skirt, balustrade, drop, landing, beside, colors } = props;
   const outer: Bind<D> = sum(side, rail);
   const deck: number = rail - skirt.gap;
   const first = line[0]!;
@@ -123,6 +130,15 @@ export function declareBalustrades<D extends string>(props: {
         color: colors.skirts,
       },
     ],
+    // The handrail goes round the panel's edge, and the deck meets the cladding and the
+    // skirts at their upper edges.
+    fits: SIDES.flatMap(([name]) => {
+      const { rails, skirts } = beside(name);
+      return [
+        { parts: [`${name}Panel`, ...ENDS.map(([end]) => `${name}${end}Newel`), ...rails], depth: railDiameter / 2 },
+        { parts: [`${name}Deck`, `${name}Cladding`, ...skirts], depth: skirt.thickness / 2 },
+      ];
+    }),
     connections: [
       ...SIDES.flatMap(([name, sign]) => [
         placeAt<D>(`${name}Panel`, { x: scaled(sign, difference(outer, balustrade.thickness / 2)) }, undefined, FORWARD),

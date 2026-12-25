@@ -263,6 +263,8 @@ export function createWornScarf(
           ]
         : []),
     ],
+    // The knot closes round the roll.
+    fits: knotted ? [{ parts: ["roll", "knot"], depth: half }] : [],
     connections: [
       { parent: { part: null }, child: { part: "roll" } },
       ...tails.map(({ connection }) => connection),

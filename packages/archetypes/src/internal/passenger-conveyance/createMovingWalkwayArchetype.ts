@@ -45,6 +45,7 @@ export function createMovingWalkwayArchetype(
   const balustrades = declareBalustrades<Dimension>({
     line: [{ y: 0, z: 0 }, { y: 0, z: length }],
     side, rail: railOffset, railDiameter, handrail, skirt, balustrade, drop, landing, colors,
+    beside: (name) => ({ rails: [`${name}Rail`], skirts: [`${name}Skirt`] }),
   });
   // Beside the pallets from comb to comb, and under each landing beside those that turn.
   const skirts = declareBoxes<Dimension>(
@@ -131,6 +132,12 @@ export function createMovingWalkwayArchetype(
           color: colors.rails,
         })),
       ),
+    ],
+    // The pallets turn down through the edges of the landing plates, as cleats through a comb,
+    // and their undersides close up where the band bends.
+    fits: [
+      ...balustrades.fits,
+      { parts: ["entryLanding", "exitLanding", "pallet"], depth: plate / 2 },
     ],
     connections: [
       ...plates.connections,

@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { declareBoredTube } from "./declareBoredTube";
@@ -67,6 +68,23 @@ export function declareMortar(
         length,
         scaled(muzzle, outer),
       ),
+    ],
+    // The breech lies in the bed as far as it reaches down from the trunnions.
+    fits: [
+      {
+        parts: ["bed", "tube"],
+        depth: {
+          operator: "max",
+          left: 0,
+          right: difference(
+            sum(
+              scaled(0.5 * Math.sin((laid * Math.PI) / 180), length),
+              scaled(Math.cos((laid * Math.PI) / 180), outer),
+            ),
+            scaled(mortar, bedWidth),
+          ),
+        },
+      },
     ],
     connections: [
       { parent: { part: null }, child: { part: "bed", align: { y: "min" } } },

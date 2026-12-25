@@ -137,6 +137,8 @@ export function createBaseballCap(
         ...look,
       },
     ],
+    // The visor is sewn into the crown's cloth.
+    fits: [{ parts: ["side", "visor"], depth: scaled(0.5, thickness) }],
     connections: [
       { parent: { part: null, offset: { y: wall } }, child: { part: "crown" } },
     ],

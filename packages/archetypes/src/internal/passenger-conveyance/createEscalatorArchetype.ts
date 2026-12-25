@@ -134,6 +134,10 @@ export function createEscalatorArchetype(
       { y: rise, z: sum(head, flat) },
     ],
     side, rail: railOffset, railDiameter, handrail, skirt, balustrade, drop, landing, colors,
+    beside: (name) => ({
+      rails: runs.map(({ run }) => `${name}${run}Rail`),
+      skirts: ["lowerPit", ...runs.map(({ run }) => run), "upperPit"].map((run) => `${name}${run}Skirt`),
+    }),
   });
   // The line through the middles of the treads, in pieces that are straight, each with
   // its middle, its length and its climb in radians.
@@ -270,6 +274,15 @@ export function createEscalatorArchetype(
           }));
         }),
       ),
+    ],
+    // The steps turn down through the edges of the landing plates, as cleats through a comb,
+    // and follow one another by a hair closer than their pitch.
+    fits: [
+      ...balustrades.fits,
+      {
+        parts: ["lowerLanding", "upperLanding", "step"],
+        depth: Math.max(plate, (pitch * pitch) / (2 * params.rise)),
+      },
     ],
     connections: [
       ...landings.connections,

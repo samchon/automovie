@@ -336,6 +336,8 @@ export function declarePadelCourt(
         ];
       }),
     ],
+    // The net's halves share a string, and their highest runs along the band's edge.
+    fits: [{ parts: ["netBand", ...halves.map(({ name }) => name)], depth: scaled(0.5, twine) }],
     connections: [
       { parent: { part: null }, child: { part: "net" } },
       ...halves.map(

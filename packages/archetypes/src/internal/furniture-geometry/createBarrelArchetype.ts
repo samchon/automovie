@@ -138,6 +138,8 @@ export function createBarrelArchetype(
       },
       ...(held?.parts ?? []),
     ],
+    // The drum is drawn closed, round what stands in it.
+    fits: held === null ? [] : [{ parts: [kind, "contents"], depth: radius }],
     connections: [
       { parent: { part: null }, child: { part: kind, align: { y: "min" } } },
       ...(held?.connections ?? []),

@@ -97,6 +97,8 @@ export function declareIceHockeyStick(
         },
       },
     ],
+    // The heel starts inside the blade.
+    fits: [{ parts: ["blade", "heel"], depth: scaled(0.5, thickness) }],
     connections: [
       {
         // The bar runs out to the toe on its edge and bends toward the face.

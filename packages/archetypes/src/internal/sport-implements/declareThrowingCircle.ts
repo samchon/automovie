@@ -114,7 +114,7 @@ function sectorLines(
 function declareRing(
   stop: boolean,
   colors: Colors,
-): Pick<Declaration, "parts" | "connections" | "relations" | "sites"> {
+): Pick<Declaration, "parts" | "fits" | "connections" | "relations" | "sites"> {
   const diameter = quantity<Dimension>("diameter");
   const radius = scaled(0.5, diameter);
   const lineHeight = quantity<Dimension>("lineHeight");
@@ -227,6 +227,8 @@ function declareRing(
           ] satisfies Node<IAutoMovieModelConnection>[])
         : []),
     ],
+    // Each line starts across the rim.
+    fits: [{ parts: ["rim", ...SIDES.map(({ name }) => `${name}Line`)], depth: rim }],
     // The sector opens beyond everything that stands round the circle.
     relations: [
       {

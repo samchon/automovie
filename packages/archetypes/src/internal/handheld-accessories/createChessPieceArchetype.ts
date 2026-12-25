@@ -21,9 +21,9 @@ type Kind = AutoMovieArchetypeChessPiece.Kind;
 const COMMON = ["height", "base", "foot", "stem", "collar", "mass"] as const;
 
 /**
- * Sizes every piece takes where its author states none: the base, within FIDE's 40
- * to 50 percent of the height, and authored shares of the height for the foot and
- * of the base for the stem and the collar.
+ * Sizes every piece takes where its author states none: the base, within FIDE's
+ * 40 to 50 percent of the height, and estimated shares of the height for the
+ * foot and of the base for the stem and the collar.
  */
 const SHARES = { base: 0.45, foot: 0.15, stem: 0.45, collar: 0.62 } as const;
 
@@ -166,6 +166,7 @@ export function createChessPieceArchetype(
       ...head.parts,
     ],
     repeats: head.repeats,
+    fits: head.fits,
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
       {

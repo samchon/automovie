@@ -165,6 +165,8 @@ export function createCheckoutCounterArchetype(
         color: painted.hook,
       },
     ],
+    // The belt is let into the top plate.
+    fits: [{ parts: ["top", "belt"], depth: beltThickness }],
     connections: [
       {
         parent: { part: null },

@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
@@ -16,6 +17,7 @@ type Dimension = AutoMovieArchetypeChessPiece.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Head = {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
+  fits?: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
   repeats?: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension>[];
 };
@@ -94,6 +96,11 @@ export function declareChessHead(
               color,
             },
       ],
+      // The points are balls half sunk in the head's top.
+      fits:
+        points === undefined
+          ? undefined
+          : [{ parts: ["head", "point"], depth: scaled(points.radius, radius) }],
       repeats:
         points === undefined
           ? undefined
