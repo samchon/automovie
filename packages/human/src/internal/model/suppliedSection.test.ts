@@ -33,3 +33,24 @@ test("a damaged mesh and out-of-range region both report their own source", (): 
   assert.deepEqual(result.errors[0]!.segments, ["wearer", "indices", 2]);
   assert.deepEqual(result.errors[1]!.segments, ["wearer", "vertices", 0]);
 });
+
+test("a supplied surface preserves declared joint pairs and rings, and reports invalid rings", (): void => {
+  const rings = {
+    trunk: {
+      points: [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }],
+      line: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+      front: { x: 0, y: 0, z: 1 },
+    },
+  };
+  const pairs = [["leftHip", "rightHip"]] as const;
+  const ok = suppliedWearer({ ...surface, pairs, rings });
+  assert.ok(ok.success);
+  assert.deepEqual(ok.value.pairs, pairs);
+  assert.deepEqual(ok.value.rings, rings);
+  const bad = suppliedWearer({
+    ...surface,
+    rings: { short: { points: [{ x: 0, y: 0, z: 0 }], line: [{ x: 0, y: 0, z: 0 }], front: { x: 0, y: 0, z: 1 } } },
+  });
+  assert.ok(!bad.success);
+  assert.deepEqual(bad.errors[0]!.segments, ["wearer", "rings", "short"]);
+});

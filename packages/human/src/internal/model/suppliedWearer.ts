@@ -26,7 +26,7 @@ export function suppliedWearer(
       ),
     );
   }
-  const { positions, indices, physicalVertices, joints, orientation } = input;
+  const { positions, indices, physicalVertices, joints, pairs, rings, frames, orientation } = input;
   const count: number = positions.length / 3;
   if (!Number.isSafeInteger(count) || count < 3)
     invalid("positions", "XYZ triples");
@@ -66,6 +66,28 @@ export function suppliedWearer(
   for (const point of Object.values(joints))
     if (point && !Number.isFinite(Math.hypot(point.x, point.y, point.z)))
       invalid("joints", "finite joint centres");
+  if (rings) {
+    for (const [name, ring] of Object.entries(rings)) {
+      const validVec = (v: { readonly x: number; readonly y: number; readonly z: number }): boolean =>
+        Number.isFinite(Math.hypot(v.x, v.y, v.z));
+      if (
+        ring.points.length < 3 ||
+        ring.line.length < 2 ||
+        !ring.points.every(validVec) ||
+        !ring.line.every(validVec) ||
+        !validVec(ring.front)
+      )
+        errors.push(
+          humanFinding(
+            "human.wearer",
+            "range",
+            ["wearer", "rings", name],
+            "a ring with at least 3 finite points, a 2-point finite line, and a finite front direction",
+            "Invalid supplied ring.",
+          ),
+        );
+    }
+  }
   if (errors.length) return { success: false, value: null, errors };
   return {
     success: true,
@@ -73,6 +95,9 @@ export function suppliedWearer(
       positions: Float64Array.from(positions),
       indices: Uint32Array.from(indices),
       joints: structuredClone(joints),
+      ...(pairs ? { pairs: structuredClone(pairs) } : {}),
+      ...(rings ? { rings: structuredClone(rings) } : {}),
+      ...(frames ? { frames: structuredClone(frames) } : {}),
       ...(orientation ? { orientation: structuredClone(orientation) } : {}),
       ...(physicalVertices ? { physicalVertices: {
         sources: physicalVertices.sources.map((
