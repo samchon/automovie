@@ -7,9 +7,7 @@ import type { IWheelchairSheetRow } from "./IWheelchairSheetRow";
  * again under the S-Ergo 115 on p. 68, so the sheet contradicts itself on
  * which model has them; they are left out and the conflict recorded.
  */
-export const WHEELCHAIR_SHEET_ROWS: Readonly<
-  Record<AutoMovieArchetypeWheelchair.Kind, readonly IWheelchairSheetRow[]>
-> = {
+export const WHEELCHAIR_SHEET_ROWS = {
   selfPropelled: [
     {
       series: "ergo3",
@@ -184,4 +182,6 @@ export const WHEELCHAIR_SHEET_ROWS: Readonly<
       ],
     },
   ],
-};
+} as const satisfies Readonly<
+  Record<AutoMovieArchetypeWheelchair.Kind, readonly IWheelchairSheetRow[]>
+>;

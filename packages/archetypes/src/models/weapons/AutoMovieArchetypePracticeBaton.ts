@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
@@ -84,7 +85,7 @@ export namespace AutoMovieArchetypePracticeBaton {
    * - `mp24`: a 24 in baton.
    * - `mp26`: a 26 in baton.
    */
-  export type Model = "mp24" | "mp26";
+  export type Model = keyof typeof CLUB_BUILD_MODELS.baton;
 
   /** The baton's sizes and identity. */
   export interface IParams extends Partial<Record<Shape | Followed, number>> {
@@ -118,9 +119,6 @@ export namespace AutoMovieArchetypePracticeBaton {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      mp24: true,
-      mp26: true,
-    }),
+    model: kindsOf<Model>(CLUB_BUILD_MODELS.baton),
   } as const;
 }

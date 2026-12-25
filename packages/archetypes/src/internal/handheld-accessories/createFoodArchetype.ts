@@ -105,7 +105,7 @@ function drawFood(
             choices: {
               model: modelChoice<AutoMovieArchetypeFood.Dimension>(
                 params.model,
-                FOOD_MODELS.apple!,
+                FOOD_MODELS.apple,
                 FOOD_UNITS,
                 {
                   diameter: "Measured apple diameter",

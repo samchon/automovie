@@ -19,14 +19,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
  *   https://www.directools.com/documents/all/LYON_5042_Specification_Sheet.pdf:
  *   the widths and depths of the 72 in single tier.
  */
-export const STORAGE_MODELS: Readonly<{
-  [K in AutoMovieArchetypeStorage.Kind]?: Readonly<
-    Record<
-      Exclude<AutoMovieArchetypeStorage.IKindModels[K], "specimen">,
-      Readonly<Partial<Record<AutoMovieArchetypeStorage.Dimension, number>>>
-    >
-  >;
-}> = {
+export const STORAGE_MODELS = {
   wardrobe: {
     "CLIP top 95": { swing: 95 },
     "CLIP top 110": { swing: 110 },
@@ -44,4 +37,18 @@ export const STORAGE_MODELS: Readonly<{
     "18x18": { width: 18 * INCH, depth: 18 * INCH },
     "18x21": { width: 18 * INCH, depth: 21 * INCH },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeStorage.Kind,
+      Readonly<
+        Record<
+          string,
+          Readonly<
+            Partial<Record<AutoMovieArchetypeStorage.Dimension, number>>
+          >
+        >
+      >
+    >
+  >
+>;

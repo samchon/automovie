@@ -137,27 +137,13 @@ export namespace AutoMovieArchetypeTable {
     bar: never;
 
     /** Delfield's 30, 36 and 50 in service counter lengths, or the author's. */
-    serviceCounter: "length30" | "length36" | "length50" | "specimen";
+    serviceCounter: keyof typeof TABLE_SIZES.serviceCounter | "specimen";
 
     /** None: a workbench has no read sizes. */
     workbench: never;
 
     /** Smith System's desk heights, 19 to 31 in in 1 in steps, or the author's. */
-    pupilDesk:
-      | "height19"
-      | "height20"
-      | "height21"
-      | "height22"
-      | "height23"
-      | "height24"
-      | "height25"
-      | "height26"
-      | "height27"
-      | "height28"
-      | "height29"
-      | "height30"
-      | "height31"
-      | "specimen";
+    pupilDesk: keyof typeof TABLE_SIZES.pupilDesk | "specimen";
 
     /** None: an altar has no read sizes. */
     altar: never;

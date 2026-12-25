@@ -90,7 +90,7 @@ export namespace AutoMovieArchetypeBin {
    * - `2yd`, `3yd`: Wastequip's 2 and 3 cubic yard front-load containers, for the
    *   `dumpster` kind.
    */
-  export type Model = "240L" | "360L" | "2yd" | "3yd";
+  export type Model = keyof typeof BIN_MODELS.wheelieBin | keyof typeof BIN_MODELS.dumpster;
 
   /**
    * The dimensions, metres unless stated. Each model gives `width`, `depth` and

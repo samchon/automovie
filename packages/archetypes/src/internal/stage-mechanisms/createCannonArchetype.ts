@@ -23,7 +23,7 @@ export function createCannonArchetype(
   params: AutoMovieArchetypeCannon.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { siege10, coehorn24 } = CANNON_MODELS.mortar!;
+  const { siege10, coehorn24 } = CANNON_MODELS.mortar;
 
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "cannon",

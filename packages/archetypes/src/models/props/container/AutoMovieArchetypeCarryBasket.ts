@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeCarryBasket {
    * width in centimetres. With `specimen` the author states width, depth and
    * height.
    */
-  export type Model = "specimen" | "risatorp25" | "risatorp42";
+  export type Model = keyof typeof BASKET_MODELS | "specimen";
 
   /**
    * Outer body width, depth, rim height, wall thickness, handle diameter and

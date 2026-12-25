@@ -75,21 +75,21 @@ type Doorways = Readonly<Record<string, IAutoMovieModelOption<Dimension>>>;
 function listCars(
   doorway: AutoMovieArchetypeElevator.Height | undefined,
 ): Record<string, IAutoMovieModelOption<Dimension>> {
-  const low: Doorways = { "2000": { figures: ELEVATOR_DOORS["2000"]! } };
+  const low: Doorways = { "2000": { figures: ELEVATOR_DOORS["2000"] } };
   const medium: Doorways = {
     ...low,
-    "2100": { figures: ELEVATOR_DOORS["2100"]! },
+    "2100": { figures: ELEVATOR_DOORS["2100"] },
   };
   const tall: Doorways = {
     ...medium,
-    "2200": { figures: ELEVATOR_DOORS["2200"]! },
+    "2200": { figures: ELEVATOR_DOORS["2200"] },
   };
   const high: Doorways = {
     ...tall,
-    "2300": { figures: ELEVATOR_DOORS["2300"]! },
+    "2300": { figures: ELEVATOR_DOORS["2300"] },
   };
-  const car = (height: AutoMovieArchetypeElevator.Height, options: Doorways) => ({
-    figures: ELEVATOR_CARS[height]!,
+  const car = (height: keyof typeof ELEVATOR_CARS, options: Doorways) => ({
+    figures: ELEVATOR_CARS[height],
     choices: { doorway: { value: doorway, options } },
   });
   return {

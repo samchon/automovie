@@ -74,7 +74,7 @@ export namespace AutoMovieArchetypeSled {
    * - `Echo Dog`: Rogue's Echo Dog sled, 36.5 in long, 25 in wide and 37.5 in
    *   tall.
    */
-  export type Model = "Slice" | "Echo Dog";
+  export type Model = keyof typeof SLED_MODELS;
 
   /**
    * Each sled's figures, metres and kilograms, by catalogue number: Rogue's Slice
@@ -128,9 +128,6 @@ export namespace AutoMovieArchetypeSled {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      Slice: true,
-      "Echo Dog": true,
-    }),
+    model: kindsOf<Model>(SLED_MODELS),
   } as const;
 }

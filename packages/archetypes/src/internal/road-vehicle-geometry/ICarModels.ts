@@ -14,7 +14,7 @@ export interface ICarModels {
       Readonly<
         Partial<
           Record<
-            AutoMovieArchetypeCar.Model,
+            string,
             Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>
           >
         >
@@ -26,7 +26,7 @@ export interface ICarModels {
   ranges: Readonly<
     Partial<
       Record<
-        AutoMovieArchetypeCar.Model,
+        string,
         Readonly<
           Partial<
             Record<AutoMovieArchetypeCar.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>
@@ -40,11 +40,11 @@ export interface ICarModels {
   tyres: Readonly<
     Partial<
       Record<
-        AutoMovieArchetypeCar.Model,
+        string,
         Readonly<
           Partial<
             Record<
-              AutoMovieArchetypeCar.Tyre,
+              string,
               Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>
             >
           >

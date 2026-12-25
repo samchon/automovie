@@ -8,18 +8,18 @@ import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMo
  *   https://api.nal.usda.gov/fdc/v1/food/171688: the width and the weight of
  *   its four whole-apple portions.
  */
-export const FOOD_MODELS: Readonly<{
-  [K in AutoMovieArchetypeFood.Kind]?: Readonly<
-    Record<
-      Exclude<AutoMovieArchetypeFood.IKindModels[K], "specimen">,
-      AutoMovieArchetypeFood.Figures
-    >
-  >;
-}> = {
+export const FOOD_MODELS = {
   apple: {
     extraSmall: { diameter: 2.5 * AutoMovieArchetypeUnits.INCH, mass: 0.101 },
     small: { diameter: 2.75 * AutoMovieArchetypeUnits.INCH, mass: 0.149 },
     medium: { diameter: 3 * AutoMovieArchetypeUnits.INCH, mass: 0.182 },
     large: { diameter: 3.25 * AutoMovieArchetypeUnits.INCH, mass: 0.223 },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeFood.Kind,
+      Readonly<Record<string, AutoMovieArchetypeFood.Figures>>
+    >
+  >
+>;

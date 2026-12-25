@@ -85,7 +85,7 @@ export function drawSmoking(
     choices: {
       model: modelChoice<SmokingPropDrawDimension>(
         params.model,
-        SMOKING_PROP_DRAW_MODELS.lighter!,
+        SMOKING_PROP_DRAW_MODELS.lighter,
         SMOKING_PROP_DRAW_UNITS,
         {
           length: "Measured lighter height",

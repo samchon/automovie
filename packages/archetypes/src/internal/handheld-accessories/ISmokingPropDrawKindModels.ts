@@ -1,3 +1,5 @@
+import type { SMOKING_PROP_DRAW_MODELS } from "./SMOKING_PROP_DRAW_MODELS";
+
 /*
  * The lighters read: BIC's Maxi J26 and Mini J25.
  */
@@ -7,5 +9,5 @@
  */
 export interface ISmokingPropDrawKindModels {
   cigarette: never;
-  lighter: "J26" | "J25" | "specimen";
+  lighter: keyof typeof SMOKING_PROP_DRAW_MODELS.lighter | "specimen";
 }

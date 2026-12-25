@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { STORAGE_FORMS } from "../../internal/storage-mechanisms/STORAGE_FORMS";
 import { STORAGE_REFERENCE } from "../../internal/storage-mechanisms/STORAGE_REFERENCE";
@@ -359,23 +360,16 @@ export namespace AutoMovieArchetypeStorage {
    */
   export interface IKindModels {
     /** The wardrobe catalogue models. */
-    wardrobe: "CLIP top 95" | "CLIP top 110" | "specimen";
+    wardrobe: keyof typeof STORAGE_MODELS.wardrobe | "specimen";
 
     /** The chest catalogue models, which set its 3832E drawer slide length. */
-    chest: "3832-E12" | "3832-E14" | "3832-E16" | "specimen";
+    chest: keyof typeof STORAGE_MODELS.chest | "specimen";
 
     /** None: a filing cabinet states its own travel. */
     filingCabinet: never;
 
     /** The Lyon locker body width by depth, in inches. */
-    locker:
-      | "12x12"
-      | "12x15"
-      | "12x18"
-      | "15x18"
-      | "18x18"
-      | "18x21"
-      | "specimen";
+    locker: keyof typeof STORAGE_MODELS.locker | "specimen";
 
     /** None: a bookcase states its own sizes. */
     bookcase: never;

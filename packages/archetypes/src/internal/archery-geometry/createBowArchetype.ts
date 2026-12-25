@@ -140,7 +140,7 @@ export function createBowArchetype(
                     weight: {
                       value: params.weight,
                       options: figureOptions<AutoMovieArchetypeBow.Dimension>(
-                        BOW_WEIGHTS.horseBow!,
+                        BOW_WEIGHTS.horseBow,
                       ),
                     },
                   },

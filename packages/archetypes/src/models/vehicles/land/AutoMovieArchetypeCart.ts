@@ -166,29 +166,19 @@ export namespace AutoMovieArchetypeCart {
    *   Stevens, and Peters broughams.
    */
   export type Model =
-    | "multiUse"
-    | "dennettGig"
-    | "edo89210382"
-    | "edo90360001"
-    | "powerhouse245268"
-    | "carter120"
-    | "carter121"
-    | "carter122"
-    | "carter161"
-    | "carter332"
-    | "carter333"
-    | "brewster"
-    | "minerStevens"
-    | "peters";
+    | keyof typeof CART_MODELS.figures.cart
+    | keyof typeof CART_MODELS.figures.rickshaw
+    | keyof typeof CART_MODELS.figures.chariot
+    | keyof typeof CART_MODELS.figures.carriage;
 
   /** A trolley's castors, by their wheels' diameter: 100 or 125 mm. */
-  export type Castor = "mm100" | "mm125";
+  export type Castor = keyof typeof CART_MODELS.castors.trolley;
 
   /**
    * A cart's read shafts, by their length: the multi-use cart's 89.5 or 93.5
    * in.
    */
-  export type Shaft = "in89" | "in93";
+  export type Shaft = keyof typeof CART_MODELS.shafts.multiUse;
 
   /**
    * The kinds of carrier:

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createHorseCartArchetype } from "../../../internal/wheeled-carriages/createHorseCartArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
@@ -32,7 +33,7 @@ export namespace AutoMovieArchetypeHorseCart {
    * The read carts, each picked whole: `multiUse`, a multi-use cart, and
    * `dennettGig`, the Dennett gig.
    */
-  export type Model = "multiUse" | "dennettGig";
+  export type Model = keyof typeof CART_MODELS.figures.cart;
 
   /**
    * The cart's dimensions, metres and the mass in kilograms, each as
@@ -90,9 +91,6 @@ export namespace AutoMovieArchetypeHorseCart {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      multiUse: true,
-      dennettGig: true,
-    }),
+    model: kindsOf<Model>(CART_MODELS.figures.cart),
   } as const;
 }

@@ -5,19 +5,7 @@ import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchet
  * A horse bow's draw weights as forces at 31 in, both makers' pages: "15 to
  * 60 lbs in 5 lb steps"; a longbow's draw is its model's.
  */
-export const BOW_WEIGHTS: Readonly<
-  Partial<
-    Record<
-      AutoMovieArchetypeBow.Kind,
-      Readonly<
-        Record<
-          AutoMovieArchetypeBow.Weight,
-          Readonly<Partial<Record<AutoMovieArchetypeBow.Dimension, number>>>
-        >
-      >
-    >
-  >
-> = {
+export const BOW_WEIGHTS = {
   horseBow: {
     lb15: { draw: 15 * AutoMovieArchetypeUnits.POUND_FORCE },
     lb20: { draw: 20 * AutoMovieArchetypeUnits.POUND_FORCE },
@@ -30,4 +18,16 @@ export const BOW_WEIGHTS: Readonly<
     lb55: { draw: 55 * AutoMovieArchetypeUnits.POUND_FORCE },
     lb60: { draw: 60 * AutoMovieArchetypeUnits.POUND_FORCE },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeBow.Kind,
+      Readonly<
+        Record<
+          string,
+          Readonly<Partial<Record<AutoMovieArchetypeBow.Dimension, number>>>
+        >
+      >
+    >
+  >
+>;

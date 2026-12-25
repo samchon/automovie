@@ -148,7 +148,7 @@ export function drawStationery(
             choices: {
               model: modelChoice<StationeryDrawDimension>(
                 model,
-                STATIONERY_DRAW_MODELS.clipboard!,
+                STATIONERY_DRAW_MODELS.clipboard,
                 STATIONERY_DRAW_UNITS,
                 { width, length, thickness, mass },
               ),

@@ -5,14 +5,7 @@ import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieAr
  * Each kind's listed sizes, each with the dimension it
  * fixes, metres; a kind not listed has none.
  */
-export const TABLE_SIZES: Readonly<{
-  [K in AutoMovieArchetypeTable.Kind]?: Readonly<
-    Record<
-      Exclude<AutoMovieArchetypeTable.IKindSizes[K], "specimen">,
-      Readonly<Partial<Record<AutoMovieArchetypeTable.Dimension, number>>>
-    >
-  >;
-}> = {
+export const TABLE_SIZES = {
   serviceCounter: {
     length30: { length: 30 * AutoMovieArchetypeUnits.INCH },
     length36: { length: 36 * AutoMovieArchetypeUnits.INCH },
@@ -33,4 +26,16 @@ export const TABLE_SIZES: Readonly<{
     height30: { height: 30 * AutoMovieArchetypeUnits.INCH },
     height31: { height: 31 * AutoMovieArchetypeUnits.INCH },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeTable.Kind,
+      Readonly<
+        Record<
+          string,
+          Readonly<Partial<Record<AutoMovieArchetypeTable.Dimension, number>>>
+        >
+      >
+    >
+  >
+>;

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { createHingedCabinetArchetype } from "../../internal/storage-mechanisms/createHingedCabinetArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
@@ -107,14 +108,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
    * Paired width and depth of a Lyon single-tier locker body in inches, or
    * `specimen` with the author's own `width` and `depth`.
    */
-  export type LockerSize =
-    | "12x12"
-    | "12x15"
-    | "12x18"
-    | "15x18"
-    | "18x18"
-    | "18x21"
-    | "specimen";
+  export type LockerSize = keyof typeof STORAGE_MODELS.locker | "specimen";
 
   /** Optional scene ID and the sizes both kinds have. */
   export type IBaseParams = Pick<

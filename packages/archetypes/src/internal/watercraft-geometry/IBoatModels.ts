@@ -1,20 +1,18 @@
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
-import type { AutoMovieArchetypeCanoe } from "../../models/vehicles/water/AutoMovieArchetypeCanoe";
-import type { AutoMovieArchetypeRowboat } from "../../models/vehicles/water/AutoMovieArchetypeRowboat";
 
 /** The read boats by kind, each whole; a launch is stated by its bands alone. */
 export interface IBoatModels {
   /** The read rowboats, each with the blades of its oars. */
   rowboat: Readonly<
     Record<
-      AutoMovieArchetypeRowboat.Model,
+      string,
       Readonly<Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>>
     >
   >;
 
   /** The read canoes. */
   canoe: Readonly<
-    Record<AutoMovieArchetypeCanoe.Model, Readonly<IBoatModels.ICanoe>>
+    Record<string, Readonly<IBoatModels.ICanoe>>
   >;
 }
 export namespace IBoatModels {
@@ -24,6 +22,6 @@ export namespace IBoatModels {
     number
   > {
     /** The mass of the hull in each layup, kilograms. */
-    layups: Readonly<Partial<Record<AutoMovieArchetypeBoat.Layup, number>>>;
+    layups: Readonly<Record<string, number>>;
   }
 }

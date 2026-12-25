@@ -7,14 +7,7 @@ import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchet
  * bow lengths and the matching 25 in riser (Hoyt, pp. 5, 15) and the horse bows' length and mass (Bogentandler,
  * the makers' figures); a bow length is taken as nock to nock.
  */
-export const BOW_MODELS: Readonly<{
-  [K in AutoMovieArchetypeBow.Kind]: Readonly<
-    Record<
-      AutoMovieArchetypeBow.IKindModels[K],
-      Readonly<Partial<Record<AutoMovieArchetypeBow.Dimension, number>>>
-    >
-  >;
-}> = {
+export const BOW_MODELS = {
   longbow: {
     s1: {
       mass: 0.905,
@@ -44,4 +37,14 @@ export const BOW_MODELS: Readonly<{
     zenith: { length: 48 * AutoMovieArchetypeUnits.INCH, mass: 0.315 },
   },
   crossbow: {},
-};
+} satisfies Readonly<
+  Record<
+    AutoMovieArchetypeBow.Kind,
+    Readonly<
+      Record<
+        string,
+        Readonly<Partial<Record<AutoMovieArchetypeBow.Dimension, number>>>
+      >
+    >
+  >
+>;

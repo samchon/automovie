@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
@@ -36,11 +37,7 @@ export namespace AutoMovieArchetypeCanoe {
    * `discovery169`, the Discovery 169, `spiritII`, the Spirit II, and
    * `minnesotaII`, the Minnesota II.
    */
-  export type Model =
-    | "prospector16"
-    | "discovery169"
-    | "spiritII"
-    | "minnesotaII";
+  export type Model = keyof typeof BOAT_MODELS.canoe;
 
   /**
    * The boats' shared dimensions, documented on
@@ -101,11 +98,6 @@ export namespace AutoMovieArchetypeCanoe {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      prospector16: true,
-      discovery169: true,
-      spiritII: true,
-      minnesotaII: true,
-    }),
+    model: kindsOf<Model>(BOAT_MODELS.canoe),
   } as const;
 }

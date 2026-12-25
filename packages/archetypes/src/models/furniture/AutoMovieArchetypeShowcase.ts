@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeShowcase {
    * - `PW/SC702`: the 70 in case.
    * - `specimen`: a case whose `length` and `mass` its author measured.
    */
-  export type Model = "PW/SC482" | "PW/SC702" | "specimen";
+  export type Model = keyof typeof SHOWCASE_MODELS | "specimen";
 
   /**
    * The sizes of a case, metres unless stated otherwise:

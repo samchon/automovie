@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeServingTray {
    *
    * With `specimen` the author states width, depth and height.
    */
-  export type Model = "specimen" | "smorling" | "grilltider" | "smula";
+  export type Model = keyof typeof TRAY_MODELS | "specimen";
 
   /** Outer width, depth, height and wall thickness in metres, mass in kg. */
   export type Dimension = "depth" | "height" | "wall" | "mass" | "width";

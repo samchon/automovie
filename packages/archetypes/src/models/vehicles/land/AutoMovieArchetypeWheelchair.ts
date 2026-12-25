@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { WheelchairSheetModel } from "../../../internal/mobility-aid-geometry/WheelchairSheetModel";
+import type { WHEELCHAIR_SHEET_ROWS } from "../../../internal/mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
 import { WHEELCHAIR_RECIPE_KINDS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_REFERENCE } from "../../../internal/wheeled-carriages/WHEELCHAIR_REFERENCE";
@@ -277,40 +279,14 @@ export namespace AutoMovieArchetypeWheelchair {
    */
   export interface IKindModels {
     /** The self-propelled series, seat widths and casters the sheet lists. */
-    selfPropelled:
-      | "ergo3-410-7"
-      | "ergo3-460-7"
-      | "ergo3-510-7"
-      | "ergo2-410-7"
-      | "ergo2-460-7"
-      | "ergo2-510-7"
-      | "sErgo125-400-7"
-      | "sErgo125-450-7"
-      | "sErgo125-500-7"
-      | "sErgo115-400-7"
-      | "sErgo115-450-7"
-      | "sErgo115-500-7";
+    selfPropelled: WheelchairSheetModel<
+      (typeof WHEELCHAIR_SHEET_ROWS.selfPropelled)[number]
+    >;
 
     /** The transport series, seat widths and casters the sheet lists. */
-    transport:
-      | "ergo3-410-6"
-      | "ergo3-460-6"
-      | "ergo3-510-6"
-      | "ergo3-410-7"
-      | "ergo3-460-7"
-      | "ergo3-510-7"
-      | "ergo2-410-6"
-      | "ergo2-460-6"
-      | "ergo2-510-6"
-      | "ergo2-410-7"
-      | "ergo2-460-7"
-      | "ergo2-510-7"
-      | "sErgo125-400-7"
-      | "sErgo125-450-7"
-      | "sErgo125-500-7"
-      | "sErgo115-400-7"
-      | "sErgo115-450-7"
-      | "sErgo115-500-7";
+    transport: WheelchairSheetModel<
+      (typeof WHEELCHAIR_SHEET_ROWS.transport)[number]
+    >;
   }
 
   /**

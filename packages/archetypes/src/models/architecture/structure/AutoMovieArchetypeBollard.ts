@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createBollardArchetype } from "../../../internal/street-fixtures/createBollardArchetype";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeBollard {
    * - `R-1007-08`: an 8.625 in pipe, 200 lb.
    * - `R-1007-10`: a 10.750 in pipe, 284 lb.
    */
-  export type Model = "R-1007-04" | "R-1007-06" | "R-1007-08" | "R-1007-10";
+  export type Model = keyof typeof STREET_FIXTURE_MODELS.bollard;
 
   /**
    * The affordance ids:
@@ -96,11 +97,6 @@ export namespace AutoMovieArchetypeBollard {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      "R-1007-04": true,
-      "R-1007-06": true,
-      "R-1007-08": true,
-      "R-1007-10": true,
-    }),
+    model: kindsOf<Model>(STREET_FIXTURE_MODELS.bollard),
   } as const;
 }

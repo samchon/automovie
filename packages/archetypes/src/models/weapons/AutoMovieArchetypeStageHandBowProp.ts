@@ -33,14 +33,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
    * Hoyt's 68 and 70 in recurves on a 25 in Grand Prix riser; a horse bow's
    * `warrior` and `zenith`, the Freddie Warrior and Zenith bows.
    */
-  export type Model =
-    | "s1"
-    | "s2"
-    | "s3"
-    | "hoyt68"
-    | "hoyt70"
-    | "warrior"
-    | "zenith";
+  export type Model = AutoMovieArchetypeBow.Model;
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw

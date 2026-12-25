@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
 import { BOAT_RECIPE_CANOE } from "../../../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
@@ -297,29 +298,12 @@ export namespace AutoMovieArchetypeBoat {
    * - `prospector16`, `discovery169`, `spiritII`, `minnesotaII`: the canoes'
    *   Prospector 16, Discovery 169, Spirit II and Minnesota II.
    */
-  export type Model =
-    | "thamesSkiff"
-    | "whitehallSkiff"
-    | "whitehall17"
-    | "prospector16"
-    | "discovery169"
-    | "spiritII"
-    | "minnesotaII";
+  export type Model = keyof typeof BOAT_MODELS.rowboat | keyof typeof BOAT_MODELS.canoe;
 
   /** A canoe's layups, each with its own read mass. */
-  export type Layup =
-    | "fiberglass"
-    | "tuffStuff"
-    | "tuffStuffExpedition"
-    | "aramidLite"
-    | "blueSteel"
-    | "polyethylene"
-    | "flexCore"
-    | "aramidUltraLight"
-    | "superLite"
-    | "intekPolyester"
-    | "intekCarbon"
-    | "intek";
+  export type Layup = {
+    [K in keyof typeof BOAT_MODELS.canoe]: keyof (typeof BOAT_MODELS.canoe)[K]["layups"];
+  }[keyof typeof BOAT_MODELS.canoe];
 
   /**
    * What a boat has: its stern and how its crew moves it. Each kind is one of them, and

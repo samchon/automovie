@@ -26,9 +26,19 @@ export const EXERCISE_MAT_SIZES = {
     "71in": { ...YOGA, length: 71 * INCH, mass: 3.4 },
     "85in": { ...YOGA, length: 85 * INCH, mass: 4.3 },
   },
-} as const satisfies {
-  [K in AutoMovieArchetypeExerciseMat.Kind]: Record<
-    AutoMovieArchetypeExerciseMat.IKindSizes[K],
-    Record<Exclude<AutoMovieArchetypeExerciseMat.Dimension, "roll" | "core">, number>
-  >;
-};
+} as const satisfies Readonly<
+  Record<
+    AutoMovieArchetypeExerciseMat.Kind,
+    Readonly<
+      Record<
+        string,
+        Readonly<
+          Record<
+            Exclude<AutoMovieArchetypeExerciseMat.Dimension, "roll" | "core">,
+            number
+          >
+        >
+      >
+    >
+  >
+>;

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
@@ -32,7 +33,7 @@ export namespace AutoMovieArchetypeStageRoundProp {
    * The read round shot: `sixPounder`, the 6-pdr. field gun's, and
    * `twelvePounder`, the 12-pdr. field gun's.
    */
-  export type Model = "sixPounder" | "twelvePounder";
+  export type Model = keyof typeof PROJECTILE_MODELS.roundShot;
 
   /**
    * The dimensions this producer resolves, in metres unless kilograms or

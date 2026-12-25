@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    * - `flexibleFlyer48`: the 48 in sled, 12 lb.
    * - `flexibleFlyer60`: the 60 in sled, 14 lb.
    */
-  export type Model = "flexibleFlyer54" | "flexibleFlyer48" | "flexibleFlyer60";
+  export type Model = keyof typeof RUNNER_SLED_MODELS;
 
   /**
    * Each sled's assembled figures: Paricon's items 1054,
@@ -155,10 +155,6 @@ export namespace AutoMovieArchetypeRunnerSled {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      flexibleFlyer54: true,
-      flexibleFlyer48: true,
-      flexibleFlyer60: true,
-    }),
+    model: kindsOf<Model>(RUNNER_SLED_MODELS),
   } as const;
 }

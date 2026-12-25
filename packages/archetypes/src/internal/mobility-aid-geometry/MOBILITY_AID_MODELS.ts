@@ -9,16 +9,11 @@ import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment
  *   the weights of the adult 10210-1 and the junior 10211-4ASM, read in the
  *   order of the sheet's item rows.
  */
-export const MOBILITY_AID_MODELS: Readonly<{
-  walker: Readonly<
-    Record<
-      AutoMovieArchetypeMobilityAid.Model,
-      AutoMovieArchetypeMobilityAid.Figures
-    >
-  >;
-}> = {
+export const MOBILITY_AID_MODELS = {
   walker: {
     adult: { mass: 7.5 * AutoMovieArchetypeUnits.POUND },
     junior: { mass: 7 * AutoMovieArchetypeUnits.POUND },
   },
-};
+} satisfies Readonly<
+  { walker: Readonly<Record<string, AutoMovieArchetypeMobilityAid.Figures>>; }
+>;

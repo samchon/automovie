@@ -90,7 +90,7 @@ export function createShieldArchetype(
                 choices: {
                   model: modelChoice<Dimension>(
                     params.model,
-                    SHIELD_MODELS.buckler!,
+                    SHIELD_MODELS.buckler,
                     SHIELD_UNITS,
                     sized,
                   ),

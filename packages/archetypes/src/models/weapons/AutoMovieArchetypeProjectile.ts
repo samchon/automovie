@@ -209,13 +209,13 @@ export namespace AutoMovieArchetypeProjectile {
     ball: never;
 
     /** The Westminster Abbey arrow and Mary Rose arrow AZ472/19. */
-    arrow: "westminster" | "az472";
+    arrow: keyof typeof PROJECTILE_MODELS.arrow;
 
     /** The bolts NMM 11461 and Met 33754. */
-    bolt: "nmm11461" | "met33754";
+    bolt: keyof typeof PROJECTILE_MODELS.bolt;
 
     /** The 6-pdr. and 12-pdr. field guns' shot. */
-    roundShot: "sixPounder" | "twelvePounder";
+    roundShot: keyof typeof PROJECTILE_MODELS.roundShot;
 
     /** None: a grenade has no read objects. */
     grenade: never;

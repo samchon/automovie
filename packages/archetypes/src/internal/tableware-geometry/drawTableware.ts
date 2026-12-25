@@ -15,6 +15,11 @@ import { TABLEWARE_MODELS } from "./TABLEWARE_MODELS";
 import { TABLEWARE_UNITS } from "./TABLEWARE_UNITS";
 
 type Dimension = AutoMovieArchetypeTableware.Dimension;
+
+/** The read models by kind; most kinds have none. */
+const LISTED: Readonly<
+  Partial<Record<AutoMovieArchetypeTableware.Kind, Readonly<Record<string, AutoMovieArchetypeTableware.Figures>>>>
+> = TABLEWARE_MODELS;
 type Outline = AutoMovieArchetypeTableware.IForm["outline"];
 
 /** The sizes of a piece's outline, beside its height, thickness and mass. */
@@ -105,7 +110,7 @@ export function drawTableware(
   const models:
     | Readonly<Record<string, AutoMovieArchetypeTableware.Figures>>
     | undefined =
-    params.kind === undefined ? undefined : TABLEWARE_MODELS[params.kind];
+    params.kind === undefined ? undefined : LISTED[params.kind];
   const measured: Readonly<Partial<Record<Dimension, string>>> = {
     ...MEASURED[outline],
     height: "Measure the rim above the table.",

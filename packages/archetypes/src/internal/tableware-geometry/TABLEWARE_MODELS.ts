@@ -14,14 +14,7 @@ import type { AutoMovieArchetypeTableware } from "../../models/props/household/A
  * @see https://thomas-porzellan.de/fr-fr/plat-34-cm/11900-800001-12734.html
  * @see https://www.rosenthal.de/en-gb/platter-33-cm/10480-408684-12733.html
  */
-export const TABLEWARE_MODELS: Readonly<{
-  [K in AutoMovieArchetypeTableware.Kind]?: Readonly<
-    Record<
-      Exclude<AutoMovieArchetypeTableware.IKindModels[K], "specimen">,
-      AutoMovieArchetypeTableware.Figures
-    >
-  >;
-}> = {
+export const TABLEWARE_MODELS = {
   plate: {
     sidePlate: { diameter: 0.2, height: 0.02, mass: 0.41 },
     dinnerPlate: { diameter: 0.27, height: 0.03, mass: 0.77 },
@@ -33,4 +26,11 @@ export const TABLEWARE_MODELS: Readonly<{
     loft34: { length: 0.338, width: 0.24, height: 0.031, mass: 0.965 },
     midas33: { length: 0.332, width: 0.212, height: 0.038, mass: 0.78 },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeTableware.Kind,
+      Readonly<Record<string, AutoMovieArchetypeTableware.Figures>>
+    >
+  >
+>;

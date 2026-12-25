@@ -1,5 +1,3 @@
-import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
-
 /**
  * Each Polanik block's figures, metres and kilograms: the
  * steel PBS-01 "with an 85 x 7.5 cm centre bar and 19 x 11.5 cm footplates,
@@ -11,14 +9,7 @@ import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/A
  * A plate's larger figure is its height along the face, its smaller its width
  * across the foot.
  */
-export const STARTING_BLOCK_MODELS: Readonly<
-  Record<
-    Exclude<AutoMovieArchetypeStartingBlock.Model, "specimen">,
-    Readonly<
-      Record<"rail" | "railLength" | "plateWidth" | "plateHeight" | "mass", number>
-    >
-  >
-> = {
+export const STARTING_BLOCK_MODELS = {
   "PBS-01": {
     rail: 0.075,
     railLength: 0.85,
@@ -33,4 +24,14 @@ export const STARTING_BLOCK_MODELS: Readonly<
     plateHeight: 0.245,
     mass: 5.4,
   },
-};
+} satisfies Readonly<
+  Record<
+    string,
+    Readonly<
+      Record<
+        "rail" | "railLength" | "plateWidth" | "plateHeight" | "mass",
+        number
+      >
+    >
+  >
+>;

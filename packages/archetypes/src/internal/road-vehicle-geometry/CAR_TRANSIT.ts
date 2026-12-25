@@ -16,12 +16,7 @@ type Sizes = Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
  *   = 5,450 mm.
  * - `tyres`: 215/65 R16C on its standard wheels, 215/60 R17C on its optional ones (p. 2).
  */
-export const CAR_TRANSIT: {
-  readonly source: IAutoMovieModelSource;
-  readonly l1: Sizes;
-  readonly l2: Sizes;
-  readonly tyres: Readonly<Partial<Record<AutoMovieArchetypeCar.Tyre, Sizes>>>;
-} = {
+export const CAR_TRANSIT = {
   source: {
     type: "web",
     title: "Ford Transit Custom 2023 technical specification, L1H1 van, p. 3",
@@ -54,4 +49,9 @@ export const CAR_TRANSIT: {
       wheelDiameter: 17 * AutoMovieArchetypeUnits.INCH + 2 * 215 * AutoMovieArchetypeUnits.MILLIMETRE * 60 / 100,
     },
   },
+} satisfies {
+  readonly source: IAutoMovieModelSource;
+  readonly l1: Sizes;
+  readonly l2: Sizes;
+  readonly tyres: Readonly<Record<string, Sizes>>;
 };

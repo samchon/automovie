@@ -129,7 +129,7 @@ export namespace AutoMovieArchetypeSki {
   > = SKI_UNITS;
 
   /** LINE Blend's lengths. */
-  export type Length = "163cm" | "169cm" | "175cm" | "180cm";
+  export type Length = keyof typeof SKI_LENGTHS;
 
   /** Each length LINE Blend lists, metres. */
   export const LENGTHS: Readonly<
@@ -172,11 +172,6 @@ export namespace AutoMovieArchetypeSki {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    size: kindsOf<Length>({
-      "163cm": true,
-      "169cm": true,
-      "175cm": true,
-      "180cm": true,
-    }),
+    size: kindsOf<Length>(SKI_LENGTHS),
   } as const;
 }

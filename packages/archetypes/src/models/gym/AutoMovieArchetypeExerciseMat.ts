@@ -40,10 +40,10 @@ export namespace AutoMovieArchetypeExerciseMat {
   /** The mats of each kind that were read, by their names in `SIZES`. */
   export interface IKindSizes {
     /** The Manduka PRO's 71 in and 85 in lengths. */
-    yoga: "71in" | "85in";
+    yoga: keyof typeof EXERCISE_MAT_SIZES.yoga;
 
     /** The two paired footprints of the thick mat. */
-    gym: "74in" | "73.2in";
+    gym: keyof typeof EXERCISE_MAT_SIZES.gym;
   }
 
   /** Catalogue lengths by model. */

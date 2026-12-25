@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { STATIONERY_DRAW_MODELS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLIPBOARD_COLORS } from "../../../internal/handheld-accessories/CLIPBOARD_COLORS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
@@ -102,9 +103,6 @@ export namespace AutoMovieArchetypeClipboard {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<StationeryDrawModel>({
-      "56055": true,
-      "604037": true,
-    }),
+    model: kindsOf<StationeryDrawModel>(STATIONERY_DRAW_MODELS.clipboard),
   } as const;
 }

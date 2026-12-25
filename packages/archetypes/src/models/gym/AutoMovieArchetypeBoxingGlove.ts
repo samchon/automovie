@@ -74,7 +74,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
   > = BOXING_GLOVE_UNITS;
 
   /** The glove weights the rules set. */
-  export type Weight = "8oz" | "10oz" | "12oz";
+  export type Weight = keyof typeof BOXING_GLOVE_WEIGHTS;
 
   /**
    * Each weight's mass, kilograms: IBA rule 45.6, "8, 10 and
@@ -131,10 +131,6 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    weight: kindsOf<Weight>({
-      "8oz": true,
-      "10oz": true,
-      "12oz": true,
-    }),
+    weight: kindsOf<Weight>(BOXING_GLOVE_WEIGHTS),
   } as const;
 }

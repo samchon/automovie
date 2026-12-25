@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createSignPostArchetype } from "../../../internal/street-fixtures/createSignPostArchetype";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
@@ -44,7 +45,7 @@ export namespace AutoMovieArchetypeSignPost {
    * - `STOP 30 in`: the 30 in sign.
    * - `STOP 36 in`: the 36 in sign.
    */
-  export type Model = "STOP 30 in" | "STOP 36 in";
+  export type Model = keyof typeof STREET_FIXTURE_MODELS.signPost;
 
   /**
    * The affordance ids:
@@ -112,9 +113,6 @@ export namespace AutoMovieArchetypeSignPost {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      "STOP 30 in": true,
-      "STOP 36 in": true,
-    }),
+    model: kindsOf<Model>(STREET_FIXTURE_MODELS.signPost),
   } as const;
 }

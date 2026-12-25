@@ -11,6 +11,10 @@ import { noted } from "../authored-measures/noted";
 import { CART_READINGS } from "./CART_READINGS";
 import { CART_MODELS } from "./CART_MODELS";
 import { CART_SOURCES } from "./CART_SOURCES";
+import type { ICartFigures } from "./ICartFigures";
+
+/** The read chariots, whose figures bound the ones a chariot's own row lacks. */
+const CHARIOTS: Readonly<Record<string, ICartFigures>> = CART_MODELS.figures.chariot;
 
 /**
  * The band of each free dimension of a cart, by kind, with the source it was
@@ -76,7 +80,7 @@ export const CART_BANDS: Readonly<
   rickshaw: {},
   chariot: {
     wheelDiameter: AutoMovieArchetypeBand.across(
-      CART_MODELS.figures.chariot,
+      CHARIOTS,
       "wheelDiameter",
       CART_SOURCES.chariot,
       { most: 0.97 },
@@ -84,18 +88,18 @@ export const CART_BANDS: Readonly<
     track: AutoMovieArchetypeBand.metres(1.57, 1.8, CART_SOURCES.chariot),
     floorWidth: AutoMovieArchetypeBand.metres(0.92, 1.11, CART_SOURCES.chariot),
     floorDepth: AutoMovieArchetypeBand.across(
-      CART_MODELS.figures.chariot,
+      CHARIOTS,
       "floorDepth",
       CART_SOURCES.chariot,
       { most: 0.54 },
     ),
     railHeight: AutoMovieArchetypeBand.across(
-      CART_MODELS.figures.chariot,
+      CHARIOTS,
       "railHeight",
       noted(CART_SOURCES.chariot, "Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none"),
     ),
     poleLength: AutoMovieArchetypeBand.across(
-      CART_MODELS.figures.chariot,
+      CHARIOTS,
       "poleLength",
       CART_SOURCES.chariot,
     ),

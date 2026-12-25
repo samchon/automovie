@@ -157,7 +157,7 @@ export function createPolearmArchetype(
                 choices: {
                   model: modelChoice<Dimension>(
                     kind === "spear" ? params.model : undefined,
-                    POLEARM_MODELS.spear!,
+                    POLEARM_MODELS.spear,
                     POLEARM_UNITS,
                     { ...head, mass },
                     {

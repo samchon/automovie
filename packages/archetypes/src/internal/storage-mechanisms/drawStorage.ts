@@ -20,6 +20,11 @@ import { storageSizes } from "./storageSizes";
 
 type Dimension = AutoMovieArchetypeStorage.Dimension;
 
+/** The read models by kind; most kinds have none. */
+const LISTED: Readonly<
+  Partial<Record<AutoMovieArchetypeStorage.Kind, Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>>>
+> = STORAGE_MODELS;
+
 /**
  * The dimensions of a piece of storage, which follow from the parts it has, and
  * the catalogue models of a named one.
@@ -36,7 +41,7 @@ export function drawStorage(
   const models: Readonly<
     Record<string, Readonly<Partial<Record<Dimension, number>>>>
   > =
-    params.form === undefined ? (STORAGE_MODELS[params.kind] ?? {}) : {};
+    params.form === undefined ? (LISTED[params.kind] ?? {}) : {};
   /** What a named model fixes and a specimen states. */
   const modelled: ReadonlySet<string> = new Set(
     Object.values(models).flatMap((figures) => Object.keys(figures)),

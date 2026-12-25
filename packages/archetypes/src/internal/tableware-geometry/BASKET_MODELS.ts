@@ -6,12 +6,7 @@ import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container
  * (https://www.ikea.com/au/en/p/risatorp-basket-white-60480544/,
  * https://www.ikea.com/gb/en/p/risatorp-basket-white-20527633/).
  */
-export const BASKET_MODELS: Readonly<
-  Record<
-    Exclude<AutoMovieArchetypeCarryBasket.Model, "specimen">,
-    AutoMovieArchetypeCarryBasket.Figures
-  >
-> = {
+export const BASKET_MODELS = {
   risatorp25: { width: 0.25, depth: 0.26, height: 0.18 },
   risatorp42: { width: 0.42, depth: 0.27, height: 0.23 },
-};
+} satisfies Readonly<Record<string, AutoMovieArchetypeCarryBasket.Figures>>;

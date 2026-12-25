@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeVaultingPole {
   > = VAULTING_POLE_UNITS;
 
   /** UCS Spirit's series read with a length. */
-  export type Series = "235" | "305" | "520";
+  export type Series = keyof typeof VAULTING_POLE_SERIES;
 
   /**
    * Each series' length, metres: UCS Spirit's poles run
@@ -156,10 +156,6 @@ export namespace AutoMovieArchetypeVaultingPole {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    series: kindsOf<Series>({
-      "235": true,
-      "305": true,
-      "520": true,
-    }),
+    series: kindsOf<Series>(VAULTING_POLE_SERIES),
   } as const;
 }

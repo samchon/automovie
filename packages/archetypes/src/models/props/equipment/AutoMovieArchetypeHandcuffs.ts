@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeHandcuffs {
    * - `700C`: the Model 700C, its cuffs joined by a short chain.
    * - `700C-6X`: the Model 700C-6X, its extended chain.
    */
-  export type Model = "700C" | "700C-6X";
+  export type Model = keyof typeof HANDCUFFS_MODELS;
 
   /** Manufacturer masses, maximum overall lengths and published chain lengths. */
   export const MODELS = HANDCUFFS_MODELS;
@@ -206,9 +206,6 @@ export namespace AutoMovieArchetypeHandcuffs {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      "700C": true,
-      "700C-6X": true,
-    }),
+    model: kindsOf<Model>(HANDCUFFS_MODELS),
   } as const;
 }

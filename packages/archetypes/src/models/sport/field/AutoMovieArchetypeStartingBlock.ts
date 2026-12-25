@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeStartingBlock {
    * - `specimen`: another block, whose `rail`, `railLength`, `plateWidth`,
    *   `plateHeight` and `mass` are then required.
    */
-  export type Model = "PBS-01" | "PBS15-02-W" | "specimen";
+  export type Model = keyof typeof STARTING_BLOCK_MODELS | "specimen";
 
   /**
    * Each block's figures, metres and kilograms: the steel

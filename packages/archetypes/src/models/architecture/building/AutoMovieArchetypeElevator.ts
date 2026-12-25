@@ -188,7 +188,7 @@ export namespace AutoMovieArchetypeElevator {
    * heights 2 000, 2 100, 2 200 and 2 300 mm; centre-opening doors
    * (https://www.kone.co.uk/Images/KONE-MonoSpace-4-DX-Core-and-Pro-Planning-Guide-GBIR_tcm45-139450.pdf).
    */
-  export type Height = "2000" | "2100" | "2200" | "2300" | "2400";
+  export type Height = keyof typeof ELEVATOR_DOORS | keyof typeof ELEVATOR_CARS;
 
   /**
    * The car heights inside the car, the MonoSpace 4 DX Pro's, metres, the least

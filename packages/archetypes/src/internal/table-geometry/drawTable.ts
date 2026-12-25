@@ -13,6 +13,11 @@ import { tableSizes } from "./tableSizes";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
 
+/** The read models by kind; most kinds have none. */
+const LISTED: Readonly<
+  Partial<Record<AutoMovieArchetypeTable.Kind, Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>>>
+> = TABLE_SIZES;
+
 /** How an author takes the sizes that few tables have a reference for. */
 const TAKEN: Readonly<Partial<Record<Dimension, string>>> = {
   mass: "Weigh the assembled table without shipping materials.",
@@ -33,7 +38,7 @@ export function drawTable(
   const listed: Readonly<
     Record<string, Readonly<Partial<Record<Dimension, number>>>>
   > =
-    params.form === undefined ? (TABLE_SIZES[params.kind] ?? {}) : {};
+    params.form === undefined ? (LISTED[params.kind] ?? {}) : {};
   /** What a listed size fixes and a specimen states. */
   const stepped: ReadonlySet<string> = new Set(
     Object.values(listed).flatMap((figures) => Object.keys(figures)),

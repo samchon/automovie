@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeCue {
   > = CUE_BUTTS;
 
   /** McDermott's shaft tip diameters. */
-  export type Shaft = "11.5mm" | "12mm" | "12.5mm" | "13mm";
+  export type Shaft = keyof typeof CUE_SHAFTS;
 
   /**
    * Each shaft's tip diameter, metres: McDermott's shaft
@@ -168,11 +168,6 @@ export namespace AutoMovieArchetypeCue {
       skinny: true,
       average: true,
     }),
-    shaft: kindsOf<Shaft>({
-      "11.5mm": true,
-      "12mm": true,
-      "12.5mm": true,
-      "13mm": true,
-    }),
+    shaft: kindsOf<Shaft>(CUE_SHAFTS),
   } as const;
 }

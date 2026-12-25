@@ -19,16 +19,7 @@ import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovi
  *   https://gutenberg.org/cache/epub/71575/pg71575.txt: the diameter and the
  *   weight of a 6-pounder's and a 12-pounder's solid shot.
  */
-export const PROJECTILE_MODELS: Readonly<{
-  [K in AutoMovieArchetypeProjectile.Kind]?: Readonly<
-    Record<
-      AutoMovieArchetypeProjectile.IKindModels[K],
-      Readonly<
-        Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>>
-      >
-    >
-  >;
-}> = {
+export const PROJECTILE_MODELS = {
   arrow: {
     westminster: { diameter: 0.011, mass: 0.05 },
     az472: { mass: 0.0625 },
@@ -51,4 +42,18 @@ export const PROJECTILE_MODELS: Readonly<{
       mass: 12.3 * AutoMovieArchetypeUnits.POUND,
     },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeProjectile.Kind,
+      Readonly<
+        Record<
+          string,
+          Readonly<
+            Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>>
+          >
+        >
+      >
+    >
+  >
+>;

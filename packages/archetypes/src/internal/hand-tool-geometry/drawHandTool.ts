@@ -149,7 +149,10 @@ export function drawHandTool(
       ),
     ],
   };
-  const models = figuresLeft(HAND_TOOL_DRAW_MODELS.knife!, params);
+  const models = figuresLeft<keyof typeof HAND_TOOL_DRAW_MODELS.knife, Dimension>(
+    HAND_TOOL_DRAW_MODELS.knife,
+    params,
+  );
 
   const bowl: Limits = {
     sheet: below("bowlDepth", "The bowl is deeper than its wall."),

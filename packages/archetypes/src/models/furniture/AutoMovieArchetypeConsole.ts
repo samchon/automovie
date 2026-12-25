@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeConsole {
     CONSOLE_UNITS;
 
   /** The widths of an E-SOC base console in inches, or one the author states. */
-  export type Size = "48in" | "60in" | "72in" | "specimen";
+  export type Size = keyof typeof CONSOLE_SIZES | "specimen";
 
   /** Converts the 48, 60 and 72 inch options to widths in metres. */
   export const SIZES: Readonly<

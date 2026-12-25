@@ -112,7 +112,7 @@ export function drawCareItem(
             choices: {
               model: modelChoice<GroomingPropDrawDimension>(
                 params.model,
-                GROOMING_PROP_DRAW_MODELS.tube!,
+                GROOMING_PROP_DRAW_MODELS.tube,
                 GROOMING_PROP_DRAW_UNITS,
                 { length: span, width: span },
                 Object.fromEntries(
@@ -137,7 +137,7 @@ export function drawCareItem(
             choices: {
               model: modelChoice<GroomingPropDrawDimension>(
                 params.model,
-                GROOMING_PROP_DRAW_MODELS.razor!,
+                GROOMING_PROP_DRAW_MODELS.razor,
                 GROOMING_PROP_DRAW_UNITS,
                 { length: span, mass },
               ),

@@ -99,10 +99,10 @@ export namespace AutoMovieArchetypeClub {
    */
   export interface IKindModels {
     /** The four maple bats S154, S155, T153 and T156. */
-    bat: "s154" | "s155" | "t153" | "t156";
+    bat: keyof typeof CLUB_BUILD_MODELS.bat;
 
     /** The Monadnock MP24 and MP26 batons. */
-    baton: "mp24" | "mp26";
+    baton: keyof typeof CLUB_BUILD_MODELS.baton;
   }
 
   /**

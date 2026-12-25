@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
@@ -34,7 +35,7 @@ export namespace AutoMovieArchetypeRowboat {
    * `whitehallSkiff`, a Whitehall skiff, and `whitehall17`, the Glen-L 17 ft
    * Whitehall.
    */
-  export type Model = "thamesSkiff" | "whitehallSkiff" | "whitehall17";
+  export type Model = keyof typeof BOAT_MODELS.rowboat;
 
   /**
    * The boats' shared dimensions, documented on
@@ -81,10 +82,6 @@ export namespace AutoMovieArchetypeRowboat {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      thamesSkiff: true,
-      whitehallSkiff: true,
-      whitehall17: true,
-    }),
+    model: kindsOf<Model>(BOAT_MODELS.rowboat),
   } as const;
 }

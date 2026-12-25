@@ -219,7 +219,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    * - `mt07`: the Yamaha MT-07 motorcycle.
    * - `pcx125`: the Honda PCX125 scooter.
    */
-  export type Model = "cb500Hornet" | "mt07" | "pcx125";
+  export type Model = keyof typeof MOTORCYCLE_MODELS.motorcycle | keyof typeof MOTORCYCLE_MODELS.scooter;
 
   /**
    * Each kind's read machines, each whole: its seat height, wheelbase, overall

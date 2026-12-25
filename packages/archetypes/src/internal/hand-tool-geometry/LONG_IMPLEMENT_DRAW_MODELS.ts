@@ -1,4 +1,3 @@
-import type { ILongImplementDrawKindModels } from "./ILongImplementDrawKindModels";
 import type { LongImplementDrawFigures } from "./LongImplementDrawFigures";
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 
@@ -9,9 +8,7 @@ import type { LongImplementDrawKind } from "./LongImplementDrawKind";
  *   https://www.daiwa.com/scandinavia/product/n753a5g: the length and weight of
  *   the seven rods, by their model numbers.
  */
-export const LONG_IMPLEMENT_DRAW_MODELS: Readonly<{
-  [K in LongImplementDrawKind]?: Readonly<Record<ILongImplementDrawKindModels[K], LongImplementDrawFigures>>;
-}> = {
+export const LONG_IMPLEMENT_DRAW_MODELS = {
   fishingRod: {
     NJX602MLFS: { length: 1.83, mass: 0.106 },
     NJX702MLFS: { length: 2.13, mass: 0.131 },
@@ -21,4 +18,11 @@ export const LONG_IMPLEMENT_DRAW_MODELS: Readonly<{
     NJX802HFS: { length: 2.44, mass: 0.165 },
     NJX902MLFS: { length: 2.74, mass: 0.178 },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      LongImplementDrawKind,
+      Readonly<Record<string, LongImplementDrawFigures>>
+    >
+  >
+>;

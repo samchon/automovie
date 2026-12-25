@@ -4,16 +4,7 @@ import { sizedBoardDimensions } from "./sizedBoardDimensions";
 /**
  * Each kind's standard sizes with the height and width each gives, metres.
  */
-export const BOARD_SIZES: Readonly<{
-  [K in AutoMovieArchetypeBoard.Kind]: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeBoard.IKindSizes[K],
-        Readonly<Partial<Record<AutoMovieArchetypeBoard.Dimension, number>>>
-      >
-    >
-  >;
-}> = {
+export const BOARD_SIZES = {
   whiteboard: sizedBoardDimensions([
     "24x36-7/16",
     "36-7/16x48-15/32",
@@ -47,4 +38,14 @@ export const BOARD_SIZES: Readonly<{
     "4x6ft",
     "4x8ft",
   ]),
-};
+} satisfies Readonly<
+  Record<
+    AutoMovieArchetypeBoard.Kind,
+    Readonly<
+      Record<
+        string,
+        Readonly<Partial<Record<AutoMovieArchetypeBoard.Dimension, number>>>
+      >
+    >
+  >
+>;

@@ -10,6 +10,7 @@ import { CART_MODELS } from "./CART_MODELS";
 import { CART_MODEL_LIMITS } from "./CART_MODEL_LIMITS";
 import { CART_UNITS } from "./CART_UNITS";
 import type { ICartFigures } from "./ICartFigures";
+import type { ICartModels } from "./ICartModels";
 import { fitCartShafts } from "./fitCartShafts";
 
 type Dimension = AutoMovieArchetypeCart.Dimension;
@@ -29,7 +30,7 @@ export function catalogueCart(
   params: Params,
   harnessed: boolean,
 ): Option {
-  const { figures, castors, shafts, ranges } = CART_MODELS;
+  const { figures, castors, shafts, ranges }: Readonly<ICartModels> = CART_MODELS;
   const models = figures[kind];
   const wheels = castors[kind];
   const { clearance, ...bands } = CART_BANDS[kind];

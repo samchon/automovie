@@ -17,6 +17,11 @@ import { drinkwareSizes } from "./drinkwareSizes";
 
 type Dimension = AutoMovieArchetypeDrinkware.Dimension;
 
+/** The read models by kind; most kinds have none. */
+const LISTED: Readonly<
+  Partial<Record<AutoMovieArchetypeDrinkware.Kind, Readonly<Record<string, AutoMovieArchetypeDrinkware.Figures>>>>
+> = DRINKWARE_MODELS;
+
 const share = (
   source: string,
   open?: "minimum" | "both",
@@ -130,7 +135,7 @@ export function drawDrinkware(
   const models: Readonly<
     Record<string, AutoMovieArchetypeDrinkware.Figures>
   > | undefined =
-    params.kind === undefined ? undefined : DRINKWARE_MODELS[params.kind];
+    params.kind === undefined ? undefined : LISTED[params.kind];
   const measured = models === undefined ? [] : MEASURED;
   // An upright wall is as wide at its floor and its rim as the body.
   const upright = (["floorDiameter", "rimDiameter"] as const).filter(

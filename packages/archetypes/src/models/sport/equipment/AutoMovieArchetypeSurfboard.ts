@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeSurfboard {
    * `specimen` is another board, of which the author states length, width and
    * thickness.
    */
-  export type Model = "5'10" | "6'0" | "6'2" | "specimen";
+  export type Model = keyof typeof SURFBOARD_MODELS | "specimen";
 
   /**
    * The fins under the tail: `none`, `single` in the middle, two at the `side`s,

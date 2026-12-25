@@ -211,10 +211,10 @@ export namespace AutoMovieArchetypeTableware {
    */
   export interface IKindModels {
     /** The round plate models, or the author's own plate. */
-    plate: "specimen" | "sidePlate" | "dinnerPlate" | "joyn27" | "sunnyDay27";
+    plate: keyof typeof TABLEWARE_MODELS.plate | "specimen";
 
     /** The rectangular serving platter models, or the author's own platter. */
-    platter: "specimen" | "serving27" | "loft34" | "midas33";
+    platter: keyof typeof TABLEWARE_MODELS.platter | "specimen";
 
     /** None: a saucer takes its sizes from its author or the reference. */
     saucer: never;

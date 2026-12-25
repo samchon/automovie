@@ -130,10 +130,10 @@ export namespace AutoMovieArchetypeStreetFixture {
    */
   export interface IKindModels {
     /** The MUTCD's 18 and 28 in cones. */
-    trafficCone: "cone 18 in" | "cone 28 in";
+    trafficCone: keyof typeof STREET_FIXTURE_MODELS.trafficCone;
 
     /** Reliance's R-1007 bollards. */
-    bollard: "R-1007-04" | "R-1007-06" | "R-1007-08" | "R-1007-10";
+    bollard: keyof typeof STREET_FIXTURE_MODELS.bollard;
 
     /** A hydrant has no read model names. */
     hydrant: never;
@@ -142,7 +142,7 @@ export namespace AutoMovieArchetypeStreetFixture {
     lampPost: never;
 
     /** The MUTCD's 30 and 36 in STOP signs. */
-    signPost: "STOP 30 in" | "STOP 36 in";
+    signPost: keyof typeof STREET_FIXTURE_MODELS.signPost;
   }
 
   /**

@@ -7,13 +7,8 @@ import type { AutoMovieArchetypeServingTray } from "../../models/props/household
  * https://www.ikea.com/gb/en/p/grilltider-serving-tray-stainless-steel-40615153/,
  * https://www.ikea.com/gb/en/p/smula-tray-transparent-40041131/).
  */
-export const TRAY_MODELS: Readonly<
-  Record<
-    Exclude<AutoMovieArchetypeServingTray.Model, "specimen">,
-    AutoMovieArchetypeServingTray.Figures
-  >
-> = {
+export const TRAY_MODELS = {
   smorling: { width: 0.36, depth: 0.2, height: 0.03 },
   grilltider: { width: 0.4, depth: 0.3, height: 0.02 },
   smula: { width: 0.52, depth: 0.35, height: 0.03 },
-};
+} satisfies Readonly<Record<string, AutoMovieArchetypeServingTray.Figures>>;

@@ -212,14 +212,14 @@ export function createMotorcycleArchetype(
         options: {
           motorcycle: {
             choices: { model: { value: model, options: {
-              cb500Hornet: { figures: MOTORCYCLE_MODELS.motorcycle.cb500Hornet! },
-              mt07: { figures: MOTORCYCLE_MODELS.motorcycle.mt07! },
+              cb500Hornet: { figures: MOTORCYCLE_MODELS.motorcycle.cb500Hornet },
+              mt07: { figures: MOTORCYCLE_MODELS.motorcycle.mt07 },
               specimen: rims,
             } } },
           },
           scooter: {
             choices: { model: { value: model, options: {
-              pcx125: { figures: MOTORCYCLE_MODELS.scooter.pcx125! },
+              pcx125: { figures: MOTORCYCLE_MODELS.scooter.pcx125 },
               specimen: rims,
             } } },
           },

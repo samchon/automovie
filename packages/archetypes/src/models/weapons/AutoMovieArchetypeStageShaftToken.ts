@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import { STAGE_SHAFT_TOKEN_KINDS } from "../../internal/stage-prop-geometry/STAGE_SHAFT_TOKEN_KINDS";
 import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
@@ -35,7 +36,7 @@ export namespace AutoMovieArchetypeStageShaftToken {
    * arrow, and `az472`, Mary Rose arrow AZ472/19; a bolt's `nmm11461` and
    * `met33754`, NMM 11461 and Met 33754.
    */
-  export type Model = "westminster" | "az472" | "nmm11461" | "met33754";
+  export type Model = keyof typeof PROJECTILE_MODELS.arrow | keyof typeof PROJECTILE_MODELS.bolt;
 
   /**
    * The dimensions this producer draws or requires, in metres unless kilograms

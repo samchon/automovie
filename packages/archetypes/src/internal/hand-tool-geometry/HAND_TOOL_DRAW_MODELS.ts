@@ -1,6 +1,5 @@
 import type { HandToolDrawFigures } from "./HandToolDrawFigures";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
-import type { IHandToolDrawKindModels } from "./IHandToolDrawKindModels";
 
 /**
  * Table knives, each with its own measures and mass.
@@ -12,9 +11,7 @@ import type { IHandToolDrawKindModels } from "./IHandToolDrawKindModels";
  *   https://www.johnlewis.com/robert-welch-malvern-stainless-steel-table-knife-12cm/p707599:
  *   the figures of `robertWelch`.
  */
-export const HAND_TOOL_DRAW_MODELS: Readonly<{
-  [K in HandToolDrawKind]?: Readonly<Record<IHandToolDrawKindModels[K], HandToolDrawFigures>>;
-}> = {
+export const HAND_TOOL_DRAW_MODELS = {
   knife: {
     eichenlaub: {
       length: 0.225,
@@ -29,4 +26,8 @@ export const HAND_TOOL_DRAW_MODELS: Readonly<{
       mass: 0.13,
     },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<HandToolDrawKind, Readonly<Record<string, HandToolDrawFigures>>>
+  >
+>;

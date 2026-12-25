@@ -154,7 +154,7 @@ export namespace AutoMovieArchetypeFood {
     bread: never;
 
     /** USDA's extra small, small, medium and large apple portions, or the author's own. */
-    apple: "extraSmall" | "small" | "medium" | "large" | "specimen";
+    apple: keyof typeof FOOD_MODELS.apple | "specimen";
 
     /** None: a drumstick has no read models. */
     drumstick: never;

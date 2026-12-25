@@ -251,13 +251,13 @@ export namespace AutoMovieArchetypeBow {
    */
   export interface IKindModels {
     /** The longbow approximations S1, S2 and S3. */
-    longbow: "s1" | "s2" | "s3";
+    longbow: keyof typeof BOW_MODELS.longbow;
 
     /** Hoyt's 68 and 70 in recurves on a 25 in Grand Prix riser. */
-    recurve: "hoyt68" | "hoyt70";
+    recurve: keyof typeof BOW_MODELS.recurve;
 
     /** The Freddie Warrior and Zenith horse bows. */
-    horseBow: "warrior" | "zenith";
+    horseBow: keyof typeof BOW_MODELS.horseBow;
 
     /** None: the crossbow has no read models. */
     crossbow: never;
@@ -271,17 +271,7 @@ export namespace AutoMovieArchetypeBow {
   export type Model = IKindModels[Kind];
 
   /** A horse bow's draw weights, its maker's 15 to 60 lb in 5 lb steps. */
-  export type Weight =
-    | "lb15"
-    | "lb20"
-    | "lb25"
-    | "lb30"
-    | "lb35"
-    | "lb40"
-    | "lb45"
-    | "lb50"
-    | "lb55"
-    | "lb60";
+  export type Weight = keyof typeof BOW_WEIGHTS.horseBow;
 
   /**
    * Each kind's models whole: the longbow approximations'

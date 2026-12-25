@@ -1,6 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { ICartModels } from "./ICartModels";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { ICartFigures } from "./ICartFigures";
+
+/** Rows by the names their articles go by. */
+type Named<T> = Readonly<Record<string, T>>;
 
 /**
  * The read carriers by kind, each whole, with the options picked on their own
@@ -42,7 +48,7 @@ import type { ICartModels } from "./ICartModels";
  *   https://thecarriagefoundation.org.uk/item/bow-fronted-double-brougham); the
  *   smaller wheel is taken as the front.
  */
-export const CART_MODELS: Readonly<ICartModels> = {
+export const CART_MODELS = {
   figures: {
     cart: {
       multiUse: {
@@ -151,4 +157,9 @@ export const CART_MODELS: Readonly<ICartModels> = {
       ),
     },
   },
+} satisfies {
+  readonly figures: Readonly<Partial<Record<AutoMovieArchetypeCart.Kind, Named<ICartFigures>>>>;
+  readonly castors: Readonly<Partial<Record<AutoMovieArchetypeCart.Kind, Named<ICartFigures>>>>;
+  readonly shafts: Named<Named<ICartFigures>>;
+  readonly ranges: Named<Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, IAutoMovieModelBand>>>>;
 };

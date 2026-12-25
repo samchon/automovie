@@ -182,7 +182,7 @@ export namespace AutoMovieArchetypeShield {
      * The Wallace Collection's bucklers A315 and A316, or one of the author's
      * own diameter and mass.
      */
-    buckler: "a315" | "a316" | "specimen";
+    buckler: keyof typeof SHIELD_MODELS.buckler | "specimen";
 
     /** None: a round shield has no read models. */
     round: never;

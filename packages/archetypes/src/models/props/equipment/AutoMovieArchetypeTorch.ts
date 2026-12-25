@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeTorch {
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
   /** Maglite 2-cell and 3-cell D LED models, `twoCellD` and `threeCellD`. */
-  export type Model = "twoCellD" | "threeCellD";
+  export type Model = keyof typeof TORCH_MODELS;
 
   /**
    * Whole flashlight dimensions and masses with batteries. The models share the
@@ -132,9 +132,6 @@ export namespace AutoMovieArchetypeTorch {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      twoCellD: true,
-      threeCellD: true,
-    }),
+    model: kindsOf<Model>(TORCH_MODELS),
   } as const;
 }

@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { BOARD_SIZE_INCHES as INCHES } from "./BOARD_SIZE_INCHES";
 
@@ -9,23 +8,16 @@ import { BOARD_SIZE_INCHES as INCHES } from "./BOARD_SIZE_INCHES";
  * @param names The kind's sizes.
  * @returns Each size's figures, in the given order.
  */
-export function sizedBoardDimensions(
-  names: readonly AutoMovieArchetypeBoard.Size[],
-): Readonly<
-  Partial<
-    Record<
-      AutoMovieArchetypeBoard.Size,
-      Readonly<Partial<Record<AutoMovieArchetypeBoard.Dimension, number>>>
-    >
-  >
-> {
+export function sizedBoardDimensions<Name extends keyof typeof INCHES>(
+  names: readonly Name[],
+): Readonly<Record<Name, Readonly<Record<"height" | "width", number>>>> {
   return Object.fromEntries(
-    names.map((name: AutoMovieArchetypeBoard.Size) => [
+    names.map((name) => [
       name,
       {
         height: INCHES[name][0] * AutoMovieArchetypeUnits.INCH,
         width: INCHES[name][1] * AutoMovieArchetypeUnits.INCH,
       },
     ]),
-  );
+  ) as Record<Name, Record<"height" | "width", number>>;
 }

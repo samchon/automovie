@@ -6,6 +6,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { CAR_RANGER_TYRES } from "../../../internal/road-vehicle-geometry/CAR_RANGER_TYRES";
+import type { CAR_TRANSIT } from "../../../internal/road-vehicle-geometry/CAR_TRANSIT";
+import type { CAR_MODELS } from "../../../internal/road-vehicle-geometry/CAR_MODELS";
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
 import { CAR_BODY_REFERENCE } from "../../../internal/road-vehicle-geometry/CAR_BODY_REFERENCE";
 import { CAR_BUILD } from "../../../internal/road-vehicle-geometry/CAR_BUILD";
@@ -471,25 +474,16 @@ export namespace AutoMovieArchetypeCar {
    * - `ranger4x2`, `ranger4x4`: a pickup's Ford Ranger 4x2 and 4x4.
    */
   export type Model =
-    | "jazzElegance"
-    | "jazzAdvance"
-    | "jazzCrosstarAdvance"
-    | "jazzAdvanceSport"
-    | "civicElegance"
-    | "civicSport"
-    | "civicAdvance"
-    | "corolla"
-    | "camry"
-    | "transitL1"
-    | "transitL2"
-    | "ranger4x2"
-    | "ranger4x4";
+    | keyof typeof CAR_MODELS.figures.hatchback
+    | keyof typeof CAR_MODELS.figures.sedan
+    | keyof typeof CAR_MODELS.figures.van
+    | keyof typeof CAR_MODELS.figures.pickup;
 
   /**
    * The tyres a model is offered on: the Transit's R16C and R17C, the Ranger's
    * R17 and R18.
    */
-  export type Tyre = "r16c" | "r17c" | "r17" | "r18";
+  export type Tyre = keyof typeof CAR_TRANSIT.tyres | keyof typeof CAR_RANGER_TYRES;
 
   /**
    * The band of each free dimension, by class; a read model's own figures and

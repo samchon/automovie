@@ -322,7 +322,7 @@ export namespace AutoMovieArchetypeDrinkware {
      * The longneck beer bottles read: O-I's 30416, 30242 and 30001, and Berlin
      * Packaging's Long Neck SE 330 ml.
      */
-    beerBottle: "specimen" | "oi30416" | "oi30242" | "oi30001" | "berlinSE330";
+    beerBottle: keyof typeof DRINKWARE_MODELS.beerBottle | "specimen";
 
     /** None: a water bottle has no read models. */
     waterBottle: never;

@@ -173,7 +173,7 @@ export namespace AutoMovieArchetypeMobilityAid {
     cane: never;
 
     /** Drive Medical's adult and junior deluxe folding walkers. */
-    walker: "adult" | "junior";
+    walker: keyof typeof MOBILITY_AID_MODELS.walker;
 
     /** None: an infusion stand has no read models. */
     infusionStand: never;

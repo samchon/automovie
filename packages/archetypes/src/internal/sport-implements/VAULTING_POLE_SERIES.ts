@@ -1,10 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 
 /** Each read pole series' length, metres, and its rating, kilograms, where read. */
-export const VAULTING_POLE_SERIES: Readonly<
-  Record<AutoMovieArchetypeVaultingPole.Series, Readonly<{ length: number; rating?: number }>>
-> = {
+export const VAULTING_POLE_SERIES = {
   "235": {
     length: 7 * AutoMovieArchetypeUnits.FOOT + 8 * AutoMovieArchetypeUnits.INCH,
   },
@@ -15,4 +12,4 @@ export const VAULTING_POLE_SERIES: Readonly<
   "520": {
     length: 17 * AutoMovieArchetypeUnits.FOOT + AutoMovieArchetypeUnits.INCH,
   },
-};
+} satisfies Readonly<Record<string, Readonly<{ length: number; rating?: number }>>>;

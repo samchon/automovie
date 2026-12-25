@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeSkateboard {
    * - `8.5x33.5`: Powell Peralta's Chin Mask, 8.5 by 33.5 in, with a 15 in
    *   wheelbase.
    */
-  export type Model = "7.75x31.75" | "8.5x33.5";
+  export type Model = keyof typeof SKATEBOARD_MODELS;
 
   /** What a size is where the author states none. */
   export const REFERENCE: Readonly<Record<Free, number>> = SKATEBOARD_REFERENCE;
@@ -197,9 +197,6 @@ export namespace AutoMovieArchetypeSkateboard {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      "7.75x31.75": true,
-      "8.5x33.5": true,
-    }),
+    model: kindsOf<Model>(SKATEBOARD_MODELS),
   } as const;
 }

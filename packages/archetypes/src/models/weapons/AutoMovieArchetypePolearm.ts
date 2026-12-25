@@ -99,10 +99,10 @@ export namespace AutoMovieArchetypePolearm {
      * Met 1989.220 and Museum Wales' medieval iron spearhead, or the author's
      * own head and mass.
      */
-    spear: "met1989" | "walesIron" | "specimen";
+    spear: keyof typeof POLEARM_MODELS.spear | "specimen";
 
     /** The Pattern 1894 of the Royal Armouries, or the author's own lance. */
-    lance: "pattern1894" | "specimen";
+    lance: keyof typeof POLEARM_MODELS.lance | "specimen";
   }
 
   /**

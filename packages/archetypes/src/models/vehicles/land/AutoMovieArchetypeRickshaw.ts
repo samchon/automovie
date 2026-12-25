@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createRickshawArchetype } from "../../../internal/wheeled-carriages/createRickshawArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypeRickshaw {
    * Edo-Tokyo Museum objects 89210382 and 90360001, and `powerhouse245268`, the
    * Powerhouse Museum's 245268.
    */
-  export type Model = "edo89210382" | "edo90360001" | "powerhouse245268";
+  export type Model = keyof typeof CART_MODELS.figures.rickshaw;
 
   /**
    * The rickshaw's dimensions, metres and the mass in kilograms, each as
@@ -86,10 +87,6 @@ export namespace AutoMovieArchetypeRickshaw {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      edo89210382: true,
-      edo90360001: true,
-      powerhouse245268: true,
-    }),
+    model: kindsOf<Model>(CART_MODELS.figures.rickshaw),
   } as const;
 }

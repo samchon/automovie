@@ -209,7 +209,10 @@ export function drawLongImplement(
     source: "The bristles stand in a block.",
   };
   const tufts: Limits = { tuft: length, tuftPitch: length };
-  const rods = figuresLeft(LONG_IMPLEMENT_DRAW_MODELS.fishingRod!, params);
+  const rods = figuresLeft<keyof typeof LONG_IMPLEMENT_DRAW_MODELS.fishingRod, Dimension>(
+    LONG_IMPLEMENT_DRAW_MODELS.fishingRod,
+    params,
+  );
 
   const options: Record<LongImplementDrawKind, IAutoMovieModelOption<Dimension>> = {
     broom: {

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CLUB_BUILD_MODELS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLUB_BUILD_UNITS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../../internal/stage-prop-geometry/CLUB_REFERENCE";
@@ -105,7 +106,7 @@ export namespace AutoMovieArchetypeBaseballBat {
    * - `t153`: 35.2 in, 34 oz.
    * - `t156`: 35.1 in, 34.5 oz.
    */
-  export type Model = "s154" | "s155" | "t153" | "t156";
+  export type Model = keyof typeof CLUB_BUILD_MODELS.bat;
 
   /** The bat's sizes and identity. */
   export interface IParams extends Partial<Record<Shape | Followed, number>> {
@@ -143,11 +144,6 @@ export namespace AutoMovieArchetypeBaseballBat {
    * of which the author states the sizes, is not among them.
    */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      s154: true,
-      s155: true,
-      t153: true,
-      t156: true,
-    }),
+    model: kindsOf<Model>(CLUB_BUILD_MODELS.bat),
   } as const;
 }

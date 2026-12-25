@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -40,7 +41,7 @@ export namespace AutoMovieArchetypeTrafficCone {
    * - `cone 18 in`: the 18 in cone.
    * - `cone 28 in`: the 28 in cone.
    */
-  export type Model = "cone 18 in" | "cone 28 in";
+  export type Model = keyof typeof STREET_FIXTURE_MODELS.trafficCone;
 
   /**
    * The affordance id `top`: the cone's tip at its `height`, a handle one hand
@@ -137,9 +138,6 @@ export namespace AutoMovieArchetypeTrafficCone {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<Model>({
-      "cone 18 in": true,
-      "cone 28 in": true,
-    }),
+    model: kindsOf<Model>(STREET_FIXTURE_MODELS.trafficCone),
   } as const;
 }

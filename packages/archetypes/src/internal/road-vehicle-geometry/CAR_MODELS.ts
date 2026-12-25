@@ -43,7 +43,7 @@ const HONDA: IAutoMovieModelSource = {
  * its trims, the range is that model's band; nothing is drawn across two
  * models.
  */
-export const CAR_MODELS: Readonly<ICarModels> = {
+export const CAR_MODELS = {
   figures: {
     hatchback: {
       jazzElegance: {
@@ -183,4 +183,4 @@ export const CAR_MODELS: Readonly<ICarModels> = {
     ranger4x2: CAR_RANGER_TYRES,
     ranger4x4: CAR_RANGER_TYRES,
   },
-};
+} satisfies Readonly<ICarModels>;

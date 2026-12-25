@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeCannon {
     navalGun: never;
 
     /** The US 10-inch siege mortar and the 24-pounder Coehorn, model 1841. */
-    mortar: "siege10" | "coehorn24";
+    mortar: keyof typeof CANNON_MODELS.mortar;
 
     /** None: a swivel gun has no read models. */
     swivelGun: never;
