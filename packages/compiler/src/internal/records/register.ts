@@ -19,6 +19,7 @@ import { findRecord } from "./findRecord";
 import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
+import { refreshInputCharge } from "./refreshInputCharge";
 import { runRecord } from "./runRecord";
 import { testRecord } from "./testRecord";
 import { workOf } from "./workOf";
@@ -168,6 +169,7 @@ function reuse(
   frame: IFrame,
 ): IAnswer {
   record.visited = true;
+  refreshInputCharge(store, record);
   store.observe?.(workOf(record, "reuse", frame.forest.revision));
   return answer;
 }

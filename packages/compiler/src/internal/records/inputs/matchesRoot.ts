@@ -50,26 +50,49 @@ export function matchesRoot(
       )
         return false;
       try {
-        if (isDetachedArrayBuffer(raw.buffer)) return false;
-        if (raw.byteLength !== saved.byteLength) return false;
+        const rawBuffer: ArrayBufferLike = readViewBuffer(raw);
+        if (isDetachedArrayBuffer(rawBuffer)) return false;
+        const rawSlice = readViewSlice(raw);
+        const savedSlice = readViewSlice(saved);
+        if (rawSlice.byteLength !== savedSlice.byteLength) return false;
         if (raw instanceof Float32Array && saved instanceof Float32Array) {
-          for (let i: number = 0; i < raw.length; ++i)
-            if (!Object.is(raw[i], saved[i])) return false;
+          const a = new Float32Array(
+            rawSlice.buffer,
+            rawSlice.byteOffset,
+            rawSlice.byteLength >>> 2,
+          );
+          const b = new Float32Array(
+            savedSlice.buffer,
+            savedSlice.byteOffset,
+            savedSlice.byteLength >>> 2,
+          );
+          for (let i: number = 0; i < a.length; ++i)
+            if (!Object.is(a[i], b[i])) return false;
           return true;
         }
         if (raw instanceof Float64Array && saved instanceof Float64Array) {
-          for (let i: number = 0; i < raw.length; ++i)
-            if (!Object.is(raw[i], saved[i])) return false;
+          const a = new Float64Array(
+            rawSlice.buffer,
+            rawSlice.byteOffset,
+            rawSlice.byteLength >>> 3,
+          );
+          const b = new Float64Array(
+            savedSlice.buffer,
+            savedSlice.byteOffset,
+            savedSlice.byteLength >>> 3,
+          );
+          for (let i: number = 0; i < a.length; ++i)
+            if (!Object.is(a[i], b[i])) return false;
           return true;
         }
         if (raw.constructor.name === "Float16Array")
           return sameFloat16(
-            new DataView(raw.buffer, raw.byteOffset, raw.byteLength),
-            new DataView(saved.buffer, saved.byteOffset, saved.byteLength),
+            new DataView(rawSlice.buffer, rawSlice.byteOffset, rawSlice.byteLength),
+            new DataView(savedSlice.buffer, savedSlice.byteOffset, savedSlice.byteLength),
           );
         return sameBytes(
-          new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength),
-          new Uint8Array(saved.buffer, saved.byteOffset, saved.byteLength),
+          new Uint8Array(rawSlice.buffer, rawSlice.byteOffset, rawSlice.byteLength),
+          new Uint8Array(savedSlice.buffer, savedSlice.byteOffset, savedSlice.byteLength),
         );
       } catch {
         return false;
@@ -167,6 +190,69 @@ const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
   Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
 const ARRAY_BUFFER_DETACHED: (() => boolean) | undefined =
   Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached")?.get;
+const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
+const TYPED_ARRAY_BUFFER: (() => ArrayBufferLike) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "buffer")?.get;
+const TYPED_ARRAY_BYTE_OFFSET: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "byteOffset")?.get;
+const TYPED_ARRAY_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "byteLength")?.get;
+const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "buffer")?.get;
+const DATA_VIEW_BYTE_OFFSET: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "byteOffset")?.get;
+const DATA_VIEW_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "byteLength")?.get;
+
+function readViewBuffer(view: ArrayBufferView): ArrayBufferLike {
+  if (DATA_VIEW_BUFFER !== undefined) {
+    try {
+      return DATA_VIEW_BUFFER.call(view);
+    } catch {
+      // Not a DataView; fall through to %TypedArray%.prototype.buffer.
+    }
+  }
+  if (TYPED_ARRAY_BUFFER !== undefined) return TYPED_ARRAY_BUFFER.call(view);
+  return view.buffer;
+}
+
+function readViewSlice(view: ArrayBufferView): {
+  readonly buffer: ArrayBufferLike;
+  readonly byteOffset: number;
+  readonly byteLength: number;
+} {
+  if (
+    DATA_VIEW_BUFFER !== undefined &&
+    DATA_VIEW_BYTE_OFFSET !== undefined &&
+    DATA_VIEW_BYTE_LENGTH !== undefined
+  ) {
+    try {
+      const buffer: ArrayBufferLike = DATA_VIEW_BUFFER.call(view);
+      return {
+        buffer,
+        byteOffset: DATA_VIEW_BYTE_OFFSET.call(view),
+        byteLength: DATA_VIEW_BYTE_LENGTH.call(view),
+      };
+    } catch {
+      // Not a DataView; fall through to %TypedArray% getters.
+    }
+  }
+  if (
+    TYPED_ARRAY_BUFFER !== undefined &&
+    TYPED_ARRAY_BYTE_OFFSET !== undefined &&
+    TYPED_ARRAY_BYTE_LENGTH !== undefined
+  )
+    return {
+      buffer: TYPED_ARRAY_BUFFER.call(view),
+      byteOffset: TYPED_ARRAY_BYTE_OFFSET.call(view),
+      byteLength: TYPED_ARRAY_BYTE_LENGTH.call(view),
+    };
+  return {
+    buffer: view.buffer,
+    byteOffset: view.byteOffset,
+    byteLength: view.byteLength,
+  };
+}
 
 function isArrayBuffer(value: unknown): value is ArrayBuffer {
   if (value === null || typeof value !== "object") return false;

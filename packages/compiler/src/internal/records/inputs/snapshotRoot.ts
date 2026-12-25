@@ -116,10 +116,10 @@ export function snapshotRoot(
   // structuredClone keeps shared storage and copies the entire buffer behind a
   // slice. Only the visible bytes are content.
   function copyBinary(value: ArrayBuffer | ArrayBufferView): unknown {
-    // Reject detached buffers (same-realm or cross-realm, including empty views)
-    // using the native ArrayBuffer slot before reading lengths or encoding.
+    // Reject detached buffers (same-realm or cross-realm, including empty views
+    // or views with shadowed `.buffer`) using intrinsic slot getters.
     const backing: ArrayBufferLike = ArrayBuffer.isView(value)
-      ? value.buffer
+      ? readViewBuffer(value)
       : value;
     if (isDetachedArrayBuffer(backing))
       return refuse(
@@ -131,12 +131,19 @@ export function snapshotRoot(
       );
     // A detached DataView throws on byteLength. Cloning tells a detached buffer
     // from an attached empty one.
-    if (ArrayBuffer.isView(value) && (!isArrayBuffer(value.buffer)
-        || (value.buffer.byteLength > 0 &&
-          value.byteLength !== value.buffer.byteLength))) {
-      const encoded = Plain.encodePlainContent(value);
-      bytes += value.byteLength;
-      return Plain.decodePlainContent(encoded.bytes);
+    if (ArrayBuffer.isView(value)) {
+      const slice = readViewSlice(value);
+      const backingLength: number = isArrayBuffer(slice.buffer)
+        ? readArrayBufferByteLength(slice.buffer)
+        : -1;
+      if (
+        backingLength < 0 ||
+        (backingLength > 0 && slice.byteLength !== backingLength)
+      ) {
+        const encoded = Plain.encodePlainContent(value);
+        bytes += slice.byteLength;
+        return Plain.decodePlainContent(encoded.bytes);
+      }
     }
     try {
       const copied = structuredClone(value);
@@ -440,6 +447,56 @@ const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
   Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
 const ARRAY_BUFFER_DETACHED: (() => boolean) | undefined =
   Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached")?.get;
+const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
+const TYPED_ARRAY_BUFFER: (() => ArrayBufferLike) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "buffer")?.get;
+const TYPED_ARRAY_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "byteLength")?.get;
+const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "buffer")?.get;
+const DATA_VIEW_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "byteLength")?.get;
+
+function readArrayBufferByteLength(buffer: ArrayBuffer): number {
+  return ARRAY_BUFFER_BYTE_LENGTH !== undefined
+    ? ARRAY_BUFFER_BYTE_LENGTH.call(buffer)
+    : buffer.byteLength;
+}
+
+function readViewBuffer(view: ArrayBufferView): ArrayBufferLike {
+  if (DATA_VIEW_BUFFER !== undefined) {
+    try {
+      return DATA_VIEW_BUFFER.call(view);
+    } catch {
+      // Not a DataView; fall through to %TypedArray%.prototype.buffer.
+    }
+  }
+  if (TYPED_ARRAY_BUFFER !== undefined) return TYPED_ARRAY_BUFFER.call(view);
+  return view.buffer;
+}
+
+function readViewSlice(view: ArrayBufferView): {
+  readonly buffer: ArrayBufferLike;
+  readonly byteLength: number;
+} {
+  if (DATA_VIEW_BUFFER !== undefined && DATA_VIEW_BYTE_LENGTH !== undefined) {
+    try {
+      const buffer: ArrayBufferLike = DATA_VIEW_BUFFER.call(view);
+      return { buffer, byteLength: DATA_VIEW_BYTE_LENGTH.call(view) };
+    } catch {
+      // Not a DataView; fall through to %TypedArray% getters.
+    }
+  }
+  if (
+    TYPED_ARRAY_BUFFER !== undefined &&
+    TYPED_ARRAY_BYTE_LENGTH !== undefined
+  )
+    return {
+      buffer: TYPED_ARRAY_BUFFER.call(view),
+      byteLength: TYPED_ARRAY_BYTE_LENGTH.call(view),
+    };
+  return { buffer: view.buffer, byteLength: view.byteLength };
+}
 
 function isArrayBuffer(value: unknown): value is ArrayBuffer {
   if (value === null || typeof value !== "object") return false;

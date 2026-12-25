@@ -5,6 +5,7 @@ import type { IRequest } from "./IRequest";
 import { durabilityOfEdges } from "./durabilityOfEdges";
 import { inputHolds } from "./inputHolds";
 import { layOver } from "./layOver";
+import { refreshInputCharge } from "./refreshInputCharge";
 import { runRecord } from "./runRecord";
 import { workOf } from "./workOf";
 
@@ -36,6 +37,7 @@ export function testRecord(
     ) {
       record.verified = place.forest.stamp;
       record.used = request.number;
+      refreshInputCharge(request.store, record);
       return "held";
     }
     if (!holds(request, record, place)) {
@@ -48,6 +50,7 @@ export function testRecord(
   }
   record.verified = place.forest.stamp;
   record.used = request.number;
+  refreshInputCharge(request.store, record);
   return "held";
 }
 

@@ -11,6 +11,7 @@ import { durabilityOfEdges } from "./durabilityOfEdges";
 import { linkEdges } from "./linkEdges";
 import { measureValue } from "./measureValue";
 import { placeOf } from "./placeOf";
+import { refreshInputCharge } from "./refreshInputCharge";
 
 /** Keep an answer with what it read. `input` is given when the record held another version. */
 export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, props: {
@@ -47,17 +48,10 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
       "input",
       new Map([...measured.owners, [input.key, measured.bytes]]),
     );
-  } else if (hasNewlyKept(store, record.inputObjects)) {
+  } else {
     // On revalidation (`testRecord -> runRecord` without `asked`), a child query or
     // `acceptAnswer` may have newly marked a retained input object as `kept`.
-    const measured = measureValue(store, record.key.input);
-    record.inputObjects = remainingNonKept(store, record.inputObjects);
-    charge(
-      store,
-      record,
-      "input",
-      new Map([...measured.owners, [record.key, measured.bytes]]),
-    );
+    refreshInputCharge(store, record);
   }
   linkEdges(request, record, edges);
   record.durability = durabilityOfEdges(edges);

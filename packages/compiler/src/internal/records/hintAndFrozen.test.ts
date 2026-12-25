@@ -321,6 +321,42 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       const r2 = read(db, (context) => revalOuter(context, { input: revalFrozen }));
       assert.ok(r2.success && r2.value === "reval:2");
       assert.equal(revalRecord.owners.input.get(revalRecord.key), 8);
+
+      // Held-parent path (`testRecord` returns `"held"` without re-executing parent):
+      // when a child re-runs, marks the shared frozen input as `kept`, and backdates
+      // an equal answer so the parent stays held, the parent must still refresh its
+      // retained input charge from 24 -> 8 without re-executing.
+      let heldParentRuns: number = 0;
+      const heldChild = db.register<readonly number[], number, never>({
+        name: "child.backdated",
+        execute: (context, { input }) => {
+          const name = context.member("sequence", "s")?.field("name")?.value as string;
+          if (name === "abcd") echo(context, { input });
+          return { success: true, value: input.length };
+        },
+      });
+      const heldParent = db.register<readonly number[], number, never>({
+        name: "parent.held",
+        execute: (context, { input }) => {
+          ++heldParentRuns;
+          const res = heldChild(context, { input });
+          return { success: true, value: res.success ? res.value : -1 };
+        },
+      });
+      const heldFrozen = Object.freeze([7, 8]);
+      const h1 = read(db, (context) => heldParent(context, { input: heldFrozen }));
+      assert.ok(h1.success && h1.value === 2);
+      assert.equal(heldParentRuns, 1);
+      const heldParentRecord = [...db.store.records.values()].find(
+        (one) => one.query.name === "parent.held",
+      );
+      assert.ok(heldParentRecord !== undefined);
+      assert.equal(heldParentRecord.owners.input.get(heldParentRecord.key), 24);
+      assert.ok(db.submit("", [sequence("s", "abcd")]).success);
+      const h2 = read(db, (context) => heldParent(context, { input: heldFrozen }));
+      assert.ok(h2.success && h2.value === 2);
+      assert.equal(heldParentRuns, 1);
+      assert.equal(heldParentRecord.owners.input.get(heldParentRecord.key), 8);
     } finally {
       db.close();
     }

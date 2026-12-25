@@ -295,6 +295,7 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   const detachedView = new Float32Array(new ArrayBuffer(0));
   structuredClone(detachedView.buffer, { transfer: [detachedView.buffer] });
   Object.defineProperty(detachedView.buffer, "detached", { value: false });
+  Object.defineProperty(detachedView, "buffer", { value: new ArrayBuffer(0) });
   const withDetachedView = stage(
     emptyAttached.value,
     [{ ...sequence, data: detachedView, raw: new ArrayBuffer(0) } as IAutoMovieSequence],
