@@ -1,6 +1,7 @@
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ILooseThread } from "./ILooseThread";
 import type { ILooseThreadMatter } from "./ILooseThreadMatter";
+import type { IThreadScratch } from "./IThreadScratch";
 
 /** Share of its number on the diagonal below which what is left of an edge is rounding. */
 const LEAST: number = 1 / 1_073_741_824;
@@ -18,19 +19,6 @@ const LEAST: number = 1 / 1_073_741_824;
  * @reference Baraff, Linear-time dynamics using Lagrange multipliers, SIGGRAPH 1996: the conditions of a chain in one pass.
  * @reference Macklin, Müller and Chentanez, XPBD, MIG 2016: a condition with a give and a damping in one step.
  */
-/** Substep-scoped reusable scratch buffers for {@link pullThread}. */
-export interface IThreadScratch {
-  lags: Float64Array;
-  gives: Float64Array;
-  ways: Float64Array;
-  whole: Float64Array;
-  beside: Float64Array;
-  right: Float64Array;
-  rim: Float64Array;
-  pivots: Float64Array;
-  pulls: Float64Array;
-}
-
 export function pullThread(
   sweep: ILooseSweep,
   { points, lengths, closed }: ILooseThread,

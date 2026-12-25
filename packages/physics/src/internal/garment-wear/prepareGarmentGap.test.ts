@@ -8,11 +8,9 @@ import assert from "node:assert/strict";
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import { test } from "vitest";
 
-import {
-  type IGarmentGapFactories,
-  prepareGarmentGap,
-  prepareGarmentGapWith,
-} from "./prepareGarmentGap";
+import type { IGarmentGapFactories } from "./IGarmentGapFactories";
+import { prepareGarmentGap } from "./prepareGarmentGap";
+import { prepareGarmentGapWith } from "./prepareGarmentGapWith";
 
 function measureGarmentGap({ outer, inner, solid }: {
   outer: IAutoMovieGarmentSolver.ISurface; inner: IAutoMovieGarmentSolver.ISurface; solid: boolean;

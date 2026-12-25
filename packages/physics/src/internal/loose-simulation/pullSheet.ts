@@ -6,11 +6,13 @@ import type { ILooseStrain } from "./ILooseStrain";
 import type { ILooseStrained } from "./ILooseStrained";
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ILooseThreadMatter } from "./ILooseThreadMatter";
+import type { ISheetScratch } from "./ISheetScratch";
+import type { IThreadScratch } from "./IThreadScratch";
 import { createStrained } from "./createStrained";
 import { meshSweepCost } from "./meshSweepCost";
 import { missMeshes } from "./missMeshes";
 import { moveRows } from "./moveRows";
-import { type IThreadScratch, pullThread } from "./pullThread";
+import { pullThread } from "./pullThread";
 import { readDrift } from "./readDrift";
 import { readThreadMatter } from "./readThreadMatter";
 import { strainFacet } from "./strainFacet";
@@ -30,15 +32,6 @@ import { strainFacet } from "./strainFacet";
  * @reference Macklin, Müller and Chentanez, XPBD, 2016, Eq. 18. Retain the force
  *   of each compliant constraint across corrections within the same step.
  */
-/** Substep-scoped reusable scratch buffers for {@link pullSheet}. */
-export interface ISheetScratch {
-  readonly strained: ILooseStrained;
-  readonly points: number[];
-  readonly all: IStrainRows;
-  readonly each: readonly IStrainRows[];
-  readonly alike: Float64Array;
-}
-
 export function pullSheet(
   sweep: ILooseSweep,
   own: ILooseMeshes.ISheet,

@@ -5,22 +5,12 @@ import type { ILooseStrain } from "./ILooseStrain";
 import type { ILooseStrained } from "./ILooseStrained";
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ILooseThreadMatter } from "./ILooseThreadMatter";
+import type { IMissScratch } from "./IMissScratch";
 import { createStrained } from "./createStrained";
 import { deformCell } from "./deformCell";
 import { keepSlopes } from "./keepSlopes";
 import { readThreadMatter } from "./readThreadMatter";
 import { strainFacet } from "./strainFacet";
-
-/** Substep-scoped reusable scratch buffers for {@link missMeshes}. */
-export interface IMissScratch {
-  readonly present: ILooseStrained;
-  readonly past: ILooseStrained;
-  readonly points: number[];
-  lags: Float64Array;
-  misses: Float64Array;
-  wanted: Float64Array;
-  far: Float64Array;
-}
 
 /**
  * Measure how far a small step leaves some point from where the matter between it and what holds it would have it, metres.
@@ -158,11 +148,11 @@ export function missMeshes(
           ? strainFacet(before, slopes, stays, cell, points, past).values
           : now;
       const w0: number = wanted[at]!;
-      if (w0 === w0) misses[at] = now[0]! - (w0 + l0 * old[0]!) / (1 + l0);
+      if (!Number.isNaN(w0)) misses[at] = now[0]! - (w0 + l0 * old[0]!) / (1 + l0);
       const w1: number = wanted[at + 1]!;
-      if (w1 === w1) misses[at + 1] = now[1]! - (w1 + l1 * old[1]!) / (1 + l1);
+      if (!Number.isNaN(w1)) misses[at + 1] = now[1]! - (w1 + l1 * old[1]!) / (1 + l1);
       const w2: number = wanted[at + 2]!;
-      if (w2 === w2) misses[at + 2] = now[2]! - (w2 + l2 * old[2]!) / (1 + l2);
+      if (!Number.isNaN(w2)) misses[at + 2] = now[2]! - (w2 + l2 * old[2]!) / (1 + l2);
     }
     const branches = orders[sheet.matter]!.branches;
     for (let i: number = 0; i < branches.length; ++i) {
