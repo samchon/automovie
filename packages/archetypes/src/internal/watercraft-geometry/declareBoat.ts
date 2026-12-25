@@ -243,6 +243,7 @@ export function declareBoat({
     ],
     connections: [...boxes.connections, ...(oars.connections ?? [])],
     joints: oars.joints ?? [],
+    relations: oars.relations ?? [],
     sites: touching([
       {
         id: "floor",

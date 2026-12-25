@@ -171,4 +171,13 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
       ...OAR_CLEARANCES,
     ],
   },
+  "rowboat-lock-sunk-into-its-rail": {
+    create: () =>
+      AutoMovieArchetypeBoat.create({
+        kind: "rowboat",
+        measurements: WATERCRAFT_INPUTS.boatMeasurements,
+        lock: 0.045,
+      }),
+    faults: "lock-right-saddle enters",
+  },
 };

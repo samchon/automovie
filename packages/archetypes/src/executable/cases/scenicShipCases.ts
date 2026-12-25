@@ -139,6 +139,10 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
       { walkway: 2 },
       "The passage runs between the benches of both sides.",
     ],
+    "scenic-ship-locks-sunk-into-the-deck": [
+      { lock: 0.04 },
+      "lock-port-0-saddle enters",
+    ],
   }),
   "scenic-ship-square-sail": {
     create: () =>

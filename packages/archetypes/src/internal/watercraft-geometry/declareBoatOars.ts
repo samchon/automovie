@@ -54,6 +54,19 @@ export function declareBoatOars(
     parts: oars.flatMap(({ parts }) => parts),
     connections: oars.flatMap(({ connections }) => connections),
     joints: oars.flatMap(({ joints }) => joints),
+    // The shank stands in the rail, and the saddle over it.
+    relations: (
+      [
+        ["left", "gunwale"],
+        ["right", "gunwale-right"],
+      ] as const
+    ).map(([side, rail]) => ({
+      type: "apart",
+      things: stations.map(
+        ({ bench }) => `lock-${side}${bench === "" ? "" : `-${bench}`}-saddle`,
+      ),
+      from: [rail],
+    })),
     sites: oars.flatMap(({ sites }) => sites),
   };
 }

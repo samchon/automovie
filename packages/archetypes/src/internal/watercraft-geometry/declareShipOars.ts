@@ -118,6 +118,14 @@ export function declareShipOars(
     parts: [...seats.parts, ...rows.flatMap(({ oar }) => oar.parts)],
     connections: [...seats.connections, ...rows.flatMap(({ oar }) => oar.connections)],
     joints: rows.flatMap(({ oar }) => oar.joints),
+    // The shank stands in the deck, and the saddle over it.
+    relations: [
+      {
+        type: "apart",
+        things: rows.map(({ name }) => `lock-${name}-saddle`),
+        from: ["hull-topsides"],
+      },
+    ],
     sites: rows.flatMap(({ name, oar }) => [
       sitting({
         id: `rower-${name}` as const,

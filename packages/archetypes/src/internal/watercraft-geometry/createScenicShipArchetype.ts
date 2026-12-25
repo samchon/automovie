@@ -74,6 +74,7 @@ export function createScenicShipArchetype(
         things: ["rail-starboard"],
         from: ["rail-port-aft", "rail-port-fore"],
       },
+      ...fittings.flatMap(({ relations }) => relations ?? []),
     ],
     sites: touching([
       {
