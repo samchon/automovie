@@ -18,10 +18,14 @@ import type { IImplicitContactRings } from "./IImplicitContactRings";
  *   weights: every slot farther than `PASSES` hops is provably zero, so there
  *   is no binary ring-membership switch and the diffusion is 1-Lipschitz across
  *   contact onset.
- * - Contact slots keep at least their projected exit along their exit normal
- *   while sliding tangentially in the crease tangent plane, and every slot
- *   stays within its rest seam geodesic budget; region border slots hold their
- *   projected displacement so shared seams never tear.
+ * - A 1-Lipschitz scalar obstacle diffusion grades the displacement envelope
+ *   `>= |base|` across the contact boundary while linear diffusion of the
+ *   displacement vector and its norm supplies a smooth, non-cancelling
+ *   direction `vec / mag`. Peak contact slots (`envelope === |base|`) keep
+ *   their projected exit without curved-normal energy pumping, rim and belt
+ *   slots inherit the coherent smoothed direction continuously across contact
+ *   onset, every slot stays within its rest seam geodesic budget, and region
+ *   border slots hold their projected displacement so shared seams never tear.
  * - Every moved slot is verified against the posed partner fields via
  *   continuous bisection backoff along the segment from its projected base to
  *   its smoothed shift, preventing smoothing from introducing any new partner
@@ -71,9 +75,14 @@ export function prepareImplicitContactSmoothing(
   const touchedSlots: number[] = [];
   const kind: number[] = [];
   const base: number[] = [];
+  const baseLen: number[] = [];
+  const envelope: number[] = [];
+  const nextEnvelope: number[] = [];
+  const vec: number[] = [];
+  const nextVec: number[] = [];
+  const mag: number[] = [];
+  const nextMag: number[] = [];
   const value: number[] = [];
-  const next: number[] = [];
-  const exit: number[] = [];
   const limit: number[] = [];
   const counts: number[] = [];
   const frontier: number[] = [];
@@ -134,9 +143,14 @@ export function prepareImplicitContactSmoothing(
         touchedSlots.push(s);
         kind.push(HELD);
         base.push(dx, dy, dz);
+        baseLen.push(0);
+        envelope.push(0);
+        nextEnvelope.push(0);
+        vec.push(0, 0, 0);
+        nextVec.push(0, 0, 0);
+        mag.push(0);
+        nextMag.push(0);
         value.push(0, 0, 0);
-        next.push(0, 0, 0);
-        exit.push(0, 0, 0, 0);
         limit.push(Infinity);
         counts.push(1);
         frontier.push(s);
@@ -150,7 +164,8 @@ export function prepareImplicitContactSmoothing(
 
     if (touchedSlots.length === 0) return;
 
-    // Initialize contact slots with averaged base shifts, exit planes and seam caps.
+    // Initialize contact slots with averaged base shifts, scalar obstacle floor
+    // and seam caps.
     for (let idx: number = 0; idx < touchedSlots.length; ++idx) {
       const s: number = touchedSlots[idx]!;
       const n: number = counts[idx]!;
@@ -160,24 +175,30 @@ export function prepareImplicitContactSmoothing(
       base[3 * idx] = bx;
       base[3 * idx + 1] = by;
       base[3 * idx + 2] = bz;
-      value[3 * idx] = bx;
-      value[3 * idx + 1] = by;
-      value[3 * idx + 2] = bz;
       const length: number = hypotBinary64(bx, by, bz);
+      baseLen[idx] = length;
+      envelope[idx] = length;
+      vec[3 * idx] = bx;
+      vec[3 * idx + 1] = by;
+      vec[3 * idx + 2] = bz;
+      mag[idx] = length;
       if (border[s] || !(length > 0)) {
         kind[idx] = HELD;
       } else {
         kind[idx] = CONTACT;
-        exit[4 * idx] = bx / length;
-        exit[4 * idx + 1] = by / length;
-        exit[4 * idx + 2] = bz / length;
-        exit[4 * idx + 3] = length;
         const cap: number = slotSeamLimit(s, seamLimit);
         limit[idx] = cap > length ? cap : length;
       }
     }
 
-    // 2. Sparse full-mesh-equivalent damped Jacobi diffusion passes.
+    // 2. Sparse full-mesh-equivalent damped Jacobi diffusion passes:
+    // - `envelope` solves the 1-Lipschitz scalar obstacle diffusion >= |base|
+    //   capped by the seam geodesic budget, grading contact cliffs across the
+    //   surrounding belt while satisfying the discrete maximum principle.
+    // - `vec` and `mag` diffuse the displacement vector and its scalar norm
+    //   linearly so `vec / mag` yields a smooth, non-cancelling unit/sub-unit
+    //   direction with zero normal-rotation singularity and zero curved-surface
+    //   energy pumping.
     for (let pass: number = 0; pass < PASSES; ++pass) {
       // Expand by one ring before each pass; every slot beyond this frontier
       // has zero neighbours and zero own value on this pass.
@@ -196,9 +217,14 @@ export function prepareImplicitContactSmoothing(
           touchedSlots.push(m);
           kind.push(border[m] ? HELD : BELT);
           base.push(0, 0, 0);
+          baseLen.push(0);
+          envelope.push(0);
+          nextEnvelope.push(0);
+          vec.push(0, 0, 0);
+          nextVec.push(0, 0, 0);
+          mag.push(0);
+          nextMag.push(0);
           value.push(0, 0, 0);
-          next.push(0, 0, 0);
-          exit.push(0, 0, 0, 0);
           limit.push(border[m] ? 0 : slotSeamLimit(m, seamLimit));
           counts.push(0);
           grown.push(m);
@@ -210,15 +236,19 @@ export function prepareImplicitContactSmoothing(
       for (let idx: number = 0; idx < touchedSlots.length; ++idx) {
         const k: number = kind[idx]!;
         if (k === HELD) {
-          next[3 * idx] = value[3 * idx]!;
-          next[3 * idx + 1] = value[3 * idx + 1]!;
-          next[3 * idx + 2] = value[3 * idx + 2]!;
+          nextEnvelope[idx] = envelope[idx]!;
+          nextVec[3 * idx] = vec[3 * idx]!;
+          nextVec[3 * idx + 1] = vec[3 * idx + 1]!;
+          nextVec[3 * idx + 2] = vec[3 * idx + 2]!;
+          nextMag[idx] = mag[idx]!;
           continue;
         }
         const s: number = touchedSlots[idx]!;
-        let mx: number = 0;
-        let my: number = 0;
-        let mz: number = 0;
+        let ms: number = 0;
+        let mvx: number = 0;
+        let mvy: number = 0;
+        let mvz: number = 0;
+        let mm: number = 0;
         for (
           let j: number = neighbourOffsets[s]!;
           j < neighbourOffsets[s + 1]!;
@@ -227,56 +257,52 @@ export function prepareImplicitContactSmoothing(
           const nbLocal: number = localOf[neighbours[j]!]!;
           if (nbLocal < 0) continue;
           const w: number = weights[j]!;
-          mx += w * value[3 * nbLocal]!;
-          my += w * value[3 * nbLocal + 1]!;
-          mz += w * value[3 * nbLocal + 2]!;
+          ms += w * envelope[nbLocal]!;
+          mvx += w * vec[3 * nbLocal]!;
+          mvy += w * vec[3 * nbLocal + 1]!;
+          mvz += w * vec[3 * nbLocal + 2]!;
+          mm += w * mag[nbLocal]!;
         }
-        let x: number = KEEP * value[3 * idx]! + DAMPING * mx;
-        let y: number = KEEP * value[3 * idx + 1]! + DAMPING * my;
-        let z: number = KEEP * value[3 * idx + 2]! + DAMPING * mz;
+        let nextS: number = KEEP * envelope[idx]! + DAMPING * ms;
+        const floor: number = baseLen[idx]!;
+        if (nextS < floor) nextS = floor;
         const cap: number = limit[idx]!;
-        if (k === CONTACT) {
-          const nx: number = exit[4 * idx]!;
-          const ny: number = exit[4 * idx + 1]!;
-          const nz: number = exit[4 * idx + 2]!;
-          const minExit: number = exit[4 * idx + 3]!;
-          const along: number = x * nx + y * ny + z * nz;
-          let normal: number = along > minExit ? along : minExit;
-          if (normal > cap) normal = cap;
-          let tx: number = x - along * nx;
-          let ty: number = y - along * ny;
-          let tz: number = z - along * nz;
-          if (cap < Infinity) {
-            const room: number = Math.sqrt(
-              Math.max(0, cap * cap - normal * normal),
-            );
-            const across: number = hypotBinary64(tx, ty, tz);
-            if (across > room && across > 0) {
-              const scale: number = room / across;
-              tx *= scale;
-              ty *= scale;
-              tz *= scale;
-            }
-          }
-          x = normal * nx + tx;
-          y = normal * ny + ty;
-          z = normal * nz + tz;
-        } else if (cap < Infinity) {
-          const length: number = hypotBinary64(x, y, z);
-          if (length > cap && length > 0) {
-            const scale: number = cap / length;
-            x *= scale;
-            y *= scale;
-            z *= scale;
-          }
-        }
-        next[3 * idx] = x;
-        next[3 * idx + 1] = y;
-        next[3 * idx + 2] = z;
+        if (nextS > cap) nextS = cap;
+        nextEnvelope[idx] = nextS;
+        nextVec[3 * idx] = KEEP * vec[3 * idx]! + DAMPING * mvx;
+        nextVec[3 * idx + 1] = KEEP * vec[3 * idx + 1]! + DAMPING * mvy;
+        nextVec[3 * idx + 2] = KEEP * vec[3 * idx + 2]! + DAMPING * mvz;
+        nextMag[idx] = KEEP * mag[idx]! + DAMPING * mm;
       }
 
+      for (let i: number = 0; i < touchedSlots.length; ++i) {
+        envelope[i] = nextEnvelope[i]!;
+        mag[i] = nextMag[i]!;
+      }
       for (let i: number = 0; i < 3 * touchedSlots.length; ++i)
-        value[i] = next[i]!;
+        vec[i] = nextVec[i]!;
+    }
+
+    // Reconstruct displacements: `base + (envelope - |base|) * (vec / mag)`.
+    // Peak/interior contact slots (`envelope === |base|`) keep `base` exactly
+    // without curved-normal energy pumping, while rim and belt slots inherit
+    // the coherent smoothed direction continuously across contact onset.
+    for (let idx: number = 0; idx < touchedSlots.length; ++idx) {
+      const bx: number = base[3 * idx]!;
+      const by: number = base[3 * idx + 1]!;
+      const bz: number = base[3 * idx + 2]!;
+      const extra: number = envelope[idx]! - baseLen[idx]!;
+      const m: number = mag[idx]!;
+      if (kind[idx] === HELD || !(extra > 0) || !(m > 0)) {
+        value[3 * idx] = bx;
+        value[3 * idx + 1] = by;
+        value[3 * idx + 2] = bz;
+      } else {
+        const scale: number = extra / m;
+        value[3 * idx] = bx + scale * vec[3 * idx]!;
+        value[3 * idx + 1] = by + scale * vec[3 * idx + 1]!;
+        value[3 * idx + 2] = bz + scale * vec[3 * idx + 2]!;
+      }
     }
 
     // 3. Partner-field safety backoff: keep every smoothed vertex outside all
@@ -356,9 +382,14 @@ export function prepareImplicitContactSmoothing(
     touchedSlots.length = 0;
     kind.length = 0;
     base.length = 0;
+    baseLen.length = 0;
+    envelope.length = 0;
+    nextEnvelope.length = 0;
+    vec.length = 0;
+    nextVec.length = 0;
+    mag.length = 0;
+    nextMag.length = 0;
     value.length = 0;
-    next.length = 0;
-    exit.length = 0;
     limit.length = 0;
     counts.length = 0;
     frontier.length = 0;

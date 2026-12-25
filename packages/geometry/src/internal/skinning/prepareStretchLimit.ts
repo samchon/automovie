@@ -143,9 +143,6 @@ export function prepareStretchLimit(
         let feasible: boolean = false;
         let target: number = 0;
         let energy: number = 0;
-        let prevEnergy: number = Infinity;
-        let bestRestartEnergy: number = Infinity;
-        let stalledRestarts: number = 0;
         let iteration: number = 0;
         for (let pass: number = 0;; ++pass) {
           violated = false;
@@ -176,39 +173,13 @@ export function prepareStretchLimit(
             if (rows) clip();
             break;
           }
-          if (pass === 0) {
-            target = energy / Math.E;
-            bestRestartEnergy = energy;
-            stalledRestarts = 0;
-            prevEnergy = energy;
-            iteration = 0;
-          } else if (iteration === budget) {
-            if (energy >= target) break;
-            if (energy < bestRestartEnergy * (1 - 1e-12)) {
-              bestRestartEnergy = energy;
-              stalledRestarts = 0;
+          if (pass === 0 || iteration === budget) {
+            if (pass > 0) {
+              if (energy >= target) break;
+              restart();
             }
-            restart();
             target = energy / Math.E;
-            prevEnergy = energy;
             iteration = 0;
-          } else if (iteration > 1 && energy > prevEnergy) {
-            // O'Donoghue & Candes (2015) function-value adaptive restart:
-            // drop Nesterov momentum immediately when objective overshoots.
-            // Exit early only after consecutive non-improving restarts;
-            // monotonically decreasing solves keep the full budget.
-            if (energy < bestRestartEnergy * (1 - 1e-12)) {
-              bestRestartEnergy = energy;
-              stalledRestarts = 0;
-            } else if (++stalledRestarts >= 2) {
-              break;
-            }
-            restart();
-            target = energy / Math.E;
-            prevEnergy = energy;
-            iteration = 0;
-          } else {
-            prevEnergy = energy;
           }
           if (inertia.length === iteration)
             inertia.push(iteration / (iteration + 3));

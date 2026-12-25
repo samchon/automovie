@@ -15,6 +15,8 @@ describe("circleSides", () => {
   });
 
   test("keeps a triangle for a deviation of the radius or more", () => {
-    assert.deepEqual([circleSides(1, 1), circleSides(1, 5), circleSides(1, 0.5)], [3, 3, 3]);
+    assert.deepEqual([circleSides(1, 1), circleSides(1, 5), circleSides(1, 0.5), circleSides(0, 0.001)], [3, 3, 3, 3]);
+    assert.throws(() => circleSides(-1, 0.001), RangeError);
+    assert.throws(() => circleSides(Number.MAX_VALUE, 0.001), RangeError);
   });
 });

@@ -329,4 +329,54 @@ describe("prepareImplicitContactSmoothing", (): void => {
         assert.ok(Math.abs(got[k]! - expected[k]!) <= 1e-14);
     }
   });
+
+  test("obeys the maximum principle and stays 1-Lipschitz on curved tilted contact normals", (): void => {
+    const sheet: ISheet = buildSheet();
+    const smoother = prepareImplicitContactSmoothing(sheet.rings);
+    const delta: number = 1e-4;
+    const tilt: number = Math.PI / 6; // 30 degrees between neighbouring exit normals
+    let previous: Map<number, [number, number, number]> | undefined;
+    for (let step: number = 0; step <= 20; ++step) {
+      const entries: [number, number, number, number][] = [];
+      const peak: number = 0.01 + step * delta;
+      const flank: number = step * delta;
+      for (const v of sheet.at(5, 6)) entries.push([v, 0, 0, -peak]);
+      if (flank > 0)
+        for (const v of sheet.at(6, 6))
+          entries.push([
+            v,
+            flank * Math.sin(tilt),
+            0,
+            -flank * Math.cos(tilt),
+          ]);
+      const current = runSmooth(smoother, sheet.positions, entries);
+      for (const [v, d] of current) {
+        const mag: number = Math.hypot(d[0], d[1], d[2]);
+        assert.ok(
+          mag <= peak + 1e-12,
+          `vertex ${v} exceeded max input magnitude on step ${step}: ${mag} > ${peak}`,
+        );
+      }
+      if (previous !== undefined) {
+        const allVerts: Set<number> = new Set([
+          ...previous.keys(),
+          ...current.keys(),
+        ]);
+        for (const v of allVerts) {
+          const a = previous.get(v) ?? [0, 0, 0];
+          const b = current.get(v) ?? [0, 0, 0];
+          const jump: number = Math.hypot(
+            b[0] - a[0],
+            b[1] - a[1],
+            b[2] - a[2],
+          );
+          assert.ok(
+            jump <= delta + 1e-12,
+            `vertex ${v} jumped ${jump} m on step ${step} (limit ${delta} m)`,
+          );
+        }
+      }
+      previous = current;
+    }
+  });
 });

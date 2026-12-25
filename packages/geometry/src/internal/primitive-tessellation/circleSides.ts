@@ -11,7 +11,7 @@ import { acosBinary64 } from "../binary64/binary64Operations";
 export function circleSides(radius: number, deviation: number): number {
   if (
     !Number.isFinite(radius) ||
-    radius <= 0 ||
+    radius < 0 ||
     !Number.isFinite(deviation) ||
     deviation <= 0
   )
