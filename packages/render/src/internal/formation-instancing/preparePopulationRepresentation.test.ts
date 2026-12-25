@@ -5,7 +5,15 @@ import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieCompiledPopulation,
   IAutoMovieModel,
+  IAutoMovieModelOutput,
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsMotionPlaying,
+  AutoMovieKinematicsRigAdmission,
+} from "@automovie/kinematics";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -243,62 +251,143 @@ describe("preparePopulationRepresentation", (): void => {
     const tube: IAutoMovieModel = { ...createSkinnedTubeModel(), id: runtimeModel };
     const loaded: IAutoMovieRenderModelObject = buildSceneModel(tube);
     loaded.object.updateMatrixWorld(true);
-    const drivenMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
+    const drivenMat: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({
       color: 0x336699,
-      opacity: 0.75,
+      opacity: 0.85,
+      transparent: true,
     });
     const priorColorHex: number = drivenMat.color.getHex();
     const priorOpacity: number = drivenMat.opacity;
     const partId: string = tube.parts[0]!.id;
     const partObj: THREE.Object3D = loaded.parts.get(partId)!;
+    const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> =
+      AutoMovieKinematicsRigAdmission.admit({
+        rig: {
+          type: "rig",
+          id: "tube-with-loose-and-channel",
+          links: [
+            { id: "hips", mass: null, solids: [] },
+            { id: "spine", mass: null, solids: [] },
+          ],
+          joints: [
+            {
+              id: "spine",
+              parent: "hips",
+              child: "spine",
+              frame: {
+                position: { x: 0, y: 1, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              motion: {
+                type: "axes",
+                axes: [
+                  {
+                    id: "flexion",
+                    motion: "turn",
+                    direction: { x: 1, y: 0, z: 0 },
+                    range: null,
+                    rest: 0,
+                  },
+                ],
+              },
+            },
+          ],
+          channels: [{ id: "fade", unit: "share", range: null, rest: 0 }],
+          materials: [{ id: "cord-mat" }],
+          loose: [
+            {
+              type: "cord",
+              id: partId,
+              parts: [partId],
+              rest: Float64Array.of(0, 0, 0, 0, 1, 0),
+              fixed: [],
+              material: "cord-mat",
+              closed: false,
+              radius: 0.05,
+              density: 0.1,
+              stretch: null,
+              bend: 0,
+              twist: 0,
+            },
+          ],
+        },
+      });
+    assert.ok(admitted.success);
+    const looseRig: IAutoMovieResolvedRig = admitted.value;
+    const interval = { start: 0, end: 1 };
+    const whole: Float64Array = Float64Array.of(0, 1);
+    const stagedMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "test",
+      digest: "",
+      interval,
+      relations: [],
+      events: [],
+      instants: [],
+      curves: [
+        { kind: "scalar", width: 1, times: whole, coefficients: Float64Array.of(0, 0, 0, 0) },
+        { kind: "scalar", width: 1, times: whole, coefficients: Float64Array.of(0.8, 0, 0, 0) },
+        { kind: "place", width: 3, times: whole, coefficients: new Float64Array(12) },
+        {
+          kind: "attitude",
+          width: 4,
+          times: whole,
+          coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+        },
+      ],
+      orders: [{ interval, bodies: Int32Array.of(0) }],
+      bodies: [
+        {
+          id: "tube",
+          rig: looseRig,
+          exists: [interval],
+          loose: [],
+          coordinates: Int32Array.of(0, 1),
+          still: new Float64Array(2),
+          placements: [{ type: "free", interval, place: 2, attitude: 3 }],
+        },
+      ],
+    };
+    const player: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =
+      AutoMovieKinematicsMotionPlaying.prepare({ motion: stagedMotion });
+    assert.ok(player.success);
+    const output: IAutoMovieModelOutput = {
+      channel: "fade",
+      factor: -0.5,
+      to: { type: "material", material: "paint", property: "opacity" },
+    };
     const borrowed: IAutoMovieRenderModelObject = {
       ...loaded,
-      outputs: [
-        {
-          from: { type: "coordinate", coordinate: "spine" },
-          to: { type: "material", material: "paint", property: "opacity" },
-          curve: { points: [{ at: 0, value: 0.1 }, { at: 1, value: 0.2 }] },
-        } as unknown as NonNullable<IAutoMovieRenderModelObject["outputs"]>[number],
-      ],
+      outputs: [output],
       materials: new Map([
         [
           "paint",
           {
-            stated: tube.materials[0]!,
+            stated: { ...tube.materials[0]!, opacity: 0.85 },
             drawn: [drivenMat],
           },
         ],
       ]),
     };
-    const { staged, motion } = foldStagedTube();
-    const looseRig = {
-      ...staged.rig,
-      rig: {
-        ...staged.rig.rig,
-        loose: [
-          {
-            type: "cord" as const,
-            id: partId,
-            parts: [partId],
-            rest: Float32Array.of(0, 0, 0, 0, 1, 0),
-            radius: 0.05,
-            bend: 0,
-            closed: false,
-            ends: "open" as const,
-          },
-        ],
-      },
-    };
     const priorChildCount: number = borrowed.object.children.length;
+    const cordPoints: Float32Array = Float32Array.of(0, 0, 0, 0, 1, 0);
     const cycles = new Map([
       [
         runtimeModel,
         [
           {
-            ...motion,
             name: "fold",
-            shown: { ...staged, rig: looseRig as unknown as typeof staged.rig },
+            shown: { rig: looseRig },
+            motion: stagedMotion,
+            body: 0,
+            interval,
             samples: 4,
+            read: (second: number, side: "left" | "right"): IAutoMovieStagedSampleBody => {
+              const sample: IAutoMovieStagedSampleBody = player.value.read({ second, side }).bodies[0]!;
+              return sample.type === "present"
+                ? { ...sample, loose: [cordPoints], cells: [null] }
+                : sample;
+            },
           },
         ],
       ],
