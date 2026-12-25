@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySingleRounding } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision as Scene, IAutoMovieSubjectBox } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -35,12 +36,12 @@ function envelope(
   };
 }
 
-/** Sixty-four roundings to the nearest number of single precision, as a share of the box's farthest coordinate. */
+/** Single-precision box margin read from its single owner. */
 function boxMargin(box: IAutoMovieSubjectBox): number {
-  return 64 / 2 ** 24 * Math.max(
-    Math.abs(box.min.x), Math.abs(box.max.x),
-    Math.abs(box.min.y), Math.abs(box.max.y),
-    Math.abs(box.min.z), Math.abs(box.max.z),
+  return AutoMovieGeometrySingleRounding.reach(
+    box.min.x, box.max.x,
+    box.min.y, box.max.y,
+    box.min.z, box.max.z,
   );
 }
 
