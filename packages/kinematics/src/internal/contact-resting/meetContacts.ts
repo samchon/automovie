@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import { sidesOf } from "../frame-moving/sidesOf";
 import { bodyOfBoth } from "../frame-owners/bodyOfBoth";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -45,6 +46,7 @@ export function meetContacts(
   const found: readonly IAskedDuration[] = listFound(state);
   const counts: Map<string, number> = new Map(state.counts);
   const asked: IAskedDuration[] = [];
+  const wanted: AutoMovieKinematicsMomentTimes.IWanted[] = [...state.wanted];
   const rounds: IAutoMovieStagingReportRound[] = [];
   for (const contact of timed.open) {
     const { statement } = contact;
@@ -63,7 +65,15 @@ export function meetContacts(
     if (answer.value === null) continue;
     const { from, to, least } = answer.value.bound;
     const missing: number = least - (seconds[to]! - seconds[from]!);
-    if (missing <= tolerance) continue;
+    // A reach starts with the time for its reference distance. The meeting can be closer.
+    const duration: number = staging.durations.findIndex(
+      (one) => one.to === to &&
+        seconds[one.from] === seconds[from] &&
+        one.prefers !== null &&
+        typeof one.prefers !== "number" &&
+        one.prefers.type === "reach",
+    );
+    if (missing <= tolerance && (duration === -1 || missing >= -tolerance)) continue;
     const goers: readonly number[] = [...new Set(reads.statements[statement]!.may.map((
       { body },
     ) => body))].filter(
@@ -73,6 +83,12 @@ export function meetContacts(
     const done: number = counts.get(key) ?? 0;
     if (done < Math.min(2, goers.length)) {
       asked.push(answer.value);
+      if (duration !== -1) {
+        const index: number = wanted.findIndex((one) => one.duration === duration);
+        const wish: AutoMovieKinematicsMomentTimes.IWanted = { duration, seconds: least };
+        if (index === -1) wanted.push(wish);
+        else wanted[index] = wish;
+      }
       counts.set(key, done + 1);
       continue;
     }
@@ -89,6 +105,7 @@ export function meetContacts(
   const next: IPassState = {
     ...state,
     counts,
+    wanted,
     durations: [...state.durations, ...markFound(state, asked)],
   };
   const times: IAutoMovieStagingResult<ITimed> = solve(next);

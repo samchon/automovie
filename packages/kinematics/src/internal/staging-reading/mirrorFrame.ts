@@ -21,6 +21,13 @@ export function mirrorFrame(
     case "body": {
       if (frame.body !== mirror.id) return { frame, turned: false };
       const { image, by } = mirrorBodyFrame(reading, mirror, segments, frame);
+      // An exact image needs no new frame around it on each pass of a symmetry.
+      const { position, rotation } = by;
+      if (
+        position.x === 0 && position.y === 0 && position.z === 0 &&
+        rotation.x === 0 && rotation.y === 0 && rotation.z === 0 && Math.abs(rotation.w) === 1
+      )
+        return { frame: image, turned: true };
       return { frame: { type: "offset", from: image, by }, turned: true };
     }
     case "base": {

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagingAddition,
@@ -8,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { standCurve } from "../internal/curve-writing/standCurve";
 import { drawChain } from "../internal/test/drawChain";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { placePart } from "../internal/test/placePart";
@@ -38,18 +40,22 @@ describe("Additions on frames over a finished movement", (): void => {
   /** Lift the tip over the chain at rest, by the same height all the time. */
   const raise = (stated: stateBodies.IStated, held: AutoMovieKinematicsMotionAddition.IRaising["held"], keys: readonly number[] = [1, 2, 3]): Raised => {
     const { staging, seconds, unknowns, pose, numbers } = stated;
+    const interval: IAutoMovieMotionInterval = { start: 0, end: END };
+    const fixed: boolean = staging.bodies[0]!.fixed;
     const { position, rotation } = placePart(staging, pose, "chain", "tip");
     const nothing: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     return AutoMovieKinematicsMotionAddition.raise({
       staging, seconds, held,
       pieces: [{
-        body: 0, interval: { start: 0, end: END }, holder: -1, place: null, attitude: null,
+        body: 0, interval, holder: -1,
+        place: fixed ? null : standCurve("place", [0, 0, 0], interval),
+        attitude: fixed ? null : standCurve("attitude", [0, 0, 0, 1], interval),
         coordinates: staging.bodies[0]!.rig.coordinates.map(() => null), still: pose.bodies[0]!.values,
       }],
       parts: [{
-        interval: { start: 0, end: END }, keys, ramp: RAMP,
+        interval, keys, ramp: RAMP,
         part: { statements: new Int32Array(), unknowns, after: new Int32Array() },
-        costs: new Float64Array(LINKS + (staging.bodies[0]!.fixed ? 0 : 6)).fill(1),
+        costs: new Float64Array(LINKS + (fixed ? 0 : 6)).fill(1),
         moved: () => [{
           statement: numbers.get("sways")!, target: 0, shift: true, turn: false,
           at: { position: { ...position, y: position.y + LIFT }, rotation }, velocity: { linear: nothing, angular: nothing },
@@ -89,7 +95,7 @@ describe("Additions on frames over a finished movement", (): void => {
   test("a held link stays and what carries on behind it follows the addition", (): void => {
     const stated = build(false);
     const raised = raise(stated, [{ body: 0, link: 1, interval: { start: 0, end: END } }]);
-    assert.ok(raised.success && (raised.warnings ?? []).length === 0);
+    assert.ok(raised.success && (raised.warnings ?? []).length === 0, JSON.stringify(raised.success ? raised.warnings : raised.errors));
     for (const second of [0, 1, 1.5, END]) {
       isNear(shiftOf(stated, raised, second, "link-1"), 0, 1e-3);
       isNear(shiftOf(stated, raised, second, "tip"), LIFT, 2e-3);

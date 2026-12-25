@@ -153,7 +153,14 @@ describe("Loose things that are run together", (): void => {
       type: "influence", id: "pushes", when: during,
       law: { type: "force", at: { type: "between", members: [{ frame: onBody("one"), weight: 1 }, { frame: onBody("other"), weight: 1 }] }, in: TRIAL_WORLD, force: { x: 0, y: 1, z: 0 } },
     };
-    assert.deepEqual(group(stones, [pushes]).bodies, [[0, 1]]);
+    // Free bodies can meet anywhere. Exclude all contact to isolate the joint effect of the push.
+    assert.deepEqual(group(stones, [pushes]).bodies, [[0, 1, 2]]);
+    const apart: readonly IAutoMovieStagingStatement[] = [
+      { type: "meeting", id: "pair", during, a: { bodies: ["one"] }, b: { bodies: ["other"] }, law: { type: "pass" } },
+      { type: "meeting", id: "rest", during, a: { bodies: ["one", "other"] }, b: { bodies: ["third"] }, law: { type: "pass" } },
+    ];
+    assert.deepEqual(group(stones, apart).bodies, []);
+    assert.deepEqual(group(stones, [...apart, pushes]).bodies, [[0, 1]]);
   });
 
   test("a part that is cut waits for what carries the edge, however far away that lies", (): void => {

@@ -137,8 +137,11 @@ export function stateProblem(
   );
   for (const { bodies: group } of masses) {
     for (const body of massGroup(ground.placing.relations, group)) {
-      if (!massMap.has(body))
-        massMap.set(body, weighLinks(staging.bodies[body]!.rig).masses);
+      if (!massMap.has(body)) {
+        const weighed = weighLinks(staging.bodies[body]!.rig);
+        massMap.set(body, weighed.masses);
+        findings.push(...weighed.findings);
+      }
     }
   }
   return {

@@ -174,6 +174,8 @@ export function timeFlights(
       );
       return [x, y, z];
     };
+    // A revised landing may lie anywhere in the staging, beyond the initial estimate.
+    const until: number = Math.max(end, seconds[1]!);
     const wishes: readonly IWish[] = [
       ...(top === null ? [] : [{ type: "height" as const, statement: top.statement, above: top.above }]),
       {
@@ -183,9 +185,9 @@ export function timeFlights(
         at: lineCurve(
           "place",
           start,
-          2 * end - start,
+          until,
           goes(start - end),
-          goes(end - start),
+          goes(until - end),
         ),
       },
     ];

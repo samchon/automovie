@@ -320,8 +320,10 @@ describe("Influences on bodies whose movement is known", (): void => {
       for (const second of [1.25, 2, 2.75])
         for (const body of [0, 1]) {
           const share: number = (body === 0 ? table : box) / (table + box);
-          // Each site stands beside the origin of its link, the top above it and the side along X.
-          const wanted: readonly number[] = body === 0 ? [0.1 * force.z, 0, -0.1 * force.x] : [0, -0.1 * force.z, 0.1 * force.y];
+          // Each share acts at the same weighted point, measured from its own link's origin.
+          const x: number = (box * (second + 0.1)) / (table + box) - (body === 0 ? 0 : second);
+          const y: number = (table * 0.1 + box) / (table + box) - (body === 0 ? 0 : 1);
+          const wanted: readonly number[] = [y * force.z, -x * force.z, x * force.y - y * force.x];
           sumOf(body, "force", second).forEach((value, axis) => near(value, share * [force.x, force.y, force.z][axis]!, most, `force ${axis} on ${body} at ${second} s`));
           sumOf(body, "moment", second).forEach((value, axis) => near(value, share * wanted[axis]!, most, `moment ${axis} on ${body} at ${second} s`));
         }
@@ -329,10 +331,14 @@ describe("Influences on bodies whose movement is known", (): void => {
 
   test("an impulse between two bodies is one law on both, and one body alone gets its own part", (): void => {
     const between = { type: "between", members: [{ frame: onBody("table"), weight: 1 }, { frame: onBody("box"), weight: 3 }] } as const;
-    const { timed, pieces } = stage([act("hit", { type: "impulse", at: between, in: TRIAL_WORLD, impulse: { x: 0, y: 8, z: 0 } }, "2", "3")]);
+    const { timed, pieces } = stage([{
+      type: "influence", id: "hit", when: { type: "moment", at: atMoment("2") },
+      law: { type: "impulse", at: between, in: TRIAL_WORLD, impulse: { x: 0, y: 8, z: 0 } },
+    }]);
     const pushOn = (bodies: readonly number[]): readonly (readonly [number, number])[] => {
       const answer = measureInfluence(timed, { pieces }, bodies, LIFE);
       assert.ok(answer.success);
+      for (const push of answer.value.pushes) assert.equal(push.second, 2);
       return answer.value.pushes.map(({ push: { on, impulse } }) => [on.body, impulse.y]);
     };
     for (const [bodies, wanted] of [[[0, 1], [[0, 2], [1, 6]]], [[1], [[1, 6]]]] as const) {

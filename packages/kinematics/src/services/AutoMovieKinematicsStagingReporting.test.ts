@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawFollowers } from "../internal/test/drawFollowers";
 import { stageBases } from "../internal/test/stageBases";
+import { TRIAL_ORIGIN } from "../internal/test/trial/TRIAL_ORIGIN";
 import { writeBoom } from "../internal/test/writeBoom";
 import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
@@ -34,20 +35,40 @@ describe("What a motion shows of its staging", (): void => {
   test("a measured border and the laws of a rod and of a swing are judged as the solve keeps them", (): void => {
     const border = { pole: { x: 0, y: 1, z: 0 }, from: { x: 0, y: 0, z: 1 }, rows: [{ at: 0, most: 50 }] };
     /** Lean the mast by an angle whose parts are as 3 to 4, while the crank turns. */
-    const lean = (angle: number, more: readonly { readonly of: string; readonly value: number }[] = []): readonly string[] => {
+    const lean = (angle: number, more: readonly { readonly of: string; readonly value: number }[] = []): IAutoMovieStagingReport["limits"] => {
       const mast = (share: number) => [{ of: "mast", axis: "x", value: 0.6 * share * angle }, { of: "mast", axis: "y", value: 0.8 * share * angle }];
       const { staging, schedule, ...rest } = stageBases([drawFollowers(border)], [[]], [
-        { from: 0, to: 4, keys: [[0, mast(0)], [2, mast(1)], [4, mast(0)]] },
+        { from: 0, to: 4, root: [[0, TRIAL_ORIGIN], [4, TRIAL_ORIGIN]], keys: [[0, mast(0)], [2, mast(1)], [4, mast(0)]] },
         { from: 0, to: 4, keys: [[0, [{ of: "crank", value: 0 }, ...more.map((one) => ({ ...one, value: 0 }))]], [4, [{ of: "crank", value: 400 }, ...more]]] },
       ], 5);
       const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, ...rest, carried: [] }));
       const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, loose: [], events: [] }));
       return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [] }))
-        .limits.filter(({ answer }) => answer.outcome.type !== "met").map(({ limit }) => `${limit.part}.${limit.field}`);
+        .limits;
     };
+    const names = (limits: IAutoMovieStagingReport["limits"]): readonly string[] =>
+      limits.map(({ limit }) => `${limit.part}.${limit.field}`);
     assert.deepEqual(lean(49), []);
-    assert.deepEqual(lean(52), ["mast.border"]);
-    assert.deepEqual(lean(49, [{ of: "piston", value: -0.1 }]), ["drive.rod"]);
+    const exceeded = lean(52);
+    assert.deepEqual(names(exceeded), ["mast.border"]);
+    assert.equal(exceeded[0]!.answer.outcome.type, "nearest");
+    const limits = lean(49, [{ of: "piston", value: -0.1 }]);
+    // The crank and piston start together, then cross the rod law during the turn.
+    // Each missed interval or undecided boundary gets its own answer.
+    let end: number = 0;
+    for (const { limit, answer } of limits) {
+      assert.deepEqual([limit.part, limit.field], ["drive", "rod"]);
+      assert.ok(answer.interval.start > 0 && answer.interval.start >= end);
+      assert.ok(answer.outcome.type === "nearest" || answer.outcome.type === "undecided");
+      end = answer.interval.end;
+    }
+    // Halfway the shaft is near its inner dead centre but the piston has travelled
+    // only half its stroke. At 400 degrees the shaft has passed its outer one.
+    for (const second of [2, 4]) {
+      const missed = limits.filter(({ answer: { interval, outcome } }) =>
+        interval.start <= second && second < interval.end && outcome.type === "nearest");
+      assert.deepEqual(names(missed), ["drive.rod"]);
+    }
   });
 
   test("every instant has its entry", (): void => {

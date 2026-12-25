@@ -1108,7 +1108,7 @@ describe("Reading of a staging", (): void => {
     }));
     const [none, once, twice] = [through(0), through(1), through(2)];
     const targetOf = (staging: IAutoMovieResolvedStaging, id: string): IAutoMovieResolvedFrame =>
-      staging.statements.find((one) => one.address.path.at(-1) === id)!.frames[1]!;
+      staging.statements.find((one) => one.address.path.at(-1) === id)!.frames[0]!;
 
     for (const [id, , mirroredX] of cases) {
       const mirrored = targetOf(once, id);

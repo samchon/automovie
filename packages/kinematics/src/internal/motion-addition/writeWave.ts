@@ -55,15 +55,18 @@ export function writeWave(
       (sum, { amplitude }, index) => sum + Math.abs(amplitude) * bend((whole * (index + 1)) / least.least, first / least.least, second / least.least, third / least.least),
       0,
     );
-    // When a single constant-period span covers an exact whole number of periods (>= 2),
-    // emit one period and encode the rest via `repeats`.
+    // The product may need every knot, even where the wave alone can repeat.
+    const count: number = Math.max(
+      countPieces(seconds, fourth, tolerance),
+      Math.ceil((seconds * first) / least.least),
+    );
+    if (times.length + count > MOST_PIECES) return times.length + count;
+    // Repeat only when the uniform partition also divides at each period.
     if (periods.times.length === 2 && first === 0) {
       const period: number = periods.coefficients[0]!;
-      const cycles: number = seconds / period;
-      const wholeCycles: number = Math.round(cycles);
-      if (wholeCycles >= 2 && Math.abs(cycles - wholeCycles) <= 1e-9) {
-        const countOne: number = countPieces(period, fourth, tolerance);
-        if (times.length + countOne > MOST_PIECES) return times.length + countOne;
+      const wholeCycles: number = Math.round(seconds / period);
+      if (wholeCycles >= 2 && wholeCycles * period === seconds && count % wholeCycles === 0) {
+        const countOne: number = count / wholeCycles;
         let [value, rate]: readonly [number, number] = read(0, period);
         for (let step: number = 1; step <= countOne; ++step) {
           const [u, before]: readonly [number, number] = [
@@ -82,11 +85,6 @@ export function writeWave(
         };
       }
     }
-    const count: number = Math.max(
-      countPieces(seconds, fourth, tolerance),
-      Math.ceil((seconds * first) / least.least),
-    );
-    if (times.length + count > MOST_PIECES) return times.length + count;
     let [value, rate]: readonly [number, number] = read(
       phase,
       cubicValue(periods.coefficients, 4 * piece, 0),

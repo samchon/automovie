@@ -72,7 +72,11 @@ export function findMeeting(
       joinCovers(goers, second + tolerance * EARLY_SHARE, recedes);
     if (left <= 0) {
       // Where what is covered jumps, no line leads there and the reading itself is the answer.
-      const met: number = before === null || !Number.isFinite(before.left - left)
+      const jumps: boolean = before !== null && goers.some(({ leaves, wants }) =>
+        wants?.power === 0 && before!.second + tolerance * EARLY_SHARE < leaves + wants.seconds &&
+        second + tolerance * EARLY_SHARE >= leaves + wants.seconds,
+      );
+      const met: number = before === null || jumps || !Number.isFinite(before.left - left)
         ? second
         : before.second + (second - before.second) * (before.left / (before.left - left));
       const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = met === second ? read : target(met);

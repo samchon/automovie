@@ -80,9 +80,12 @@ export function prepareGround(
     collectMassBodies(frames, thenRelations);
     collectMassBodies(held.flatMap(({ of }) => of), thenRelations);
   }
-  const precomputedMasses: ReadonlyMap<number, readonly IAutoMovieRigMass[]> = new Map(
-    Array.from(massBodies, (body) => [body, weighLinks(staging.bodies[body]!.rig).masses]),
-  );
+  const precomputedMasses: Map<number, readonly IAutoMovieRigMass[]> = new Map();
+  for (const body of massBodies) {
+    const weighed = weighLinks(staging.bodies[body]!.rig);
+    precomputedMasses.set(body, weighed.masses);
+    findings.push(...weighed.findings);
+  }
   const bases: IFrameScene["bases"] = props.bases !== null && based.length > 0
     ? sweepBodies(whole, props.bases, based.flatMap(({ of }) => of), null, true, null, precomputedMasses).links
     : null;

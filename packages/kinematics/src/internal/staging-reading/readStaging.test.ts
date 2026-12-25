@@ -143,7 +143,10 @@ describe("Reading without what cannot be read", (): void => {
       },
     });
     const { errors, value } = mended(stageSixLegged([START, wish("one", "tip-0", 1, false), wish("two", "upper-0", 0, false)]));
-    assert.deepEqual(errors.map(({ kind }) => kind), ["conflict"]);
+    assert.deepEqual(errors.map(({ kind, segments }) => [kind, segments]), [
+      ["range", ["statements", 1, "approach", "overlap"]],
+      ["conflict", ["statements", 2, "approach"]],
+    ]);
     assert.deepEqual(idsOf(value), ["start", "one", "two"]);
     assert.equal(value.leftOut, undefined);
 

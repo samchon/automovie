@@ -34,7 +34,7 @@ const RIG: IAutoMovieRig = {
 };
 const STAGE: IAutoMovieStaging = (() => {
   const drive: IAutoMovieStaging = createDrive([]);
-  const { start: _start, ...arm } = placeBody("arm", RIG, {}, true);
+  const arm = placeBody("arm", RIG, {}, true);
   return { ...drive, bodies: [arm, ...drive.bodies] };
 })();
 

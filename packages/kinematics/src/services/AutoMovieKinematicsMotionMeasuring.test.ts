@@ -21,7 +21,7 @@ describe("A measure of a motion", (): void => {
   const measure = (measured: IAutoMovieStagingMeasure, interval: IAutoMovieMotionInterval, question: AutoMovieKinematicsMotionMeasuring.IQuestion | null = null): IAutoMovieMeasured => {
     const { staging, schedule, motion } = writeBoom(30);
     return acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
-      staging, schedule, motion, interval, question, measure: 0, side: "right", resolution: 0.1,
+      staging, schedule, motion, interval, question, measure: 0, side: interval.start === motion.interval.end ? "left" : "right", resolution: 0.1,
       statement: askBoom(staging, { type: "within", measure: measured, within: { most: 0 }, tolerance: 0.1 }),
     }));
   };
@@ -92,8 +92,18 @@ describe("A measure of a motion", (): void => {
     const curved = ask({ question: { within: { most: { type: "keys", keys: [] } as never }, tolerance: 0 } });
     assert.deepEqual(refuseStaged(curved).map(({ kind }) => kind), ["unsupported"]);
     assert.deepEqual(curved.value, ask({}).value);
-    // No number stands for what nobody can measure.
-    for (const none of [ask({ measure: 5 }), ask({ statement: 1e6 }), ask({}, { type: "rate", of: { type: "rate", of: { type: "rate", of: angle } } })]) {
+    // Inject the unsupported third rate after resolution, which already refuses it.
+    const resolved = askBoom(staging, { type: "within", measure: angle, within: { most: 0 }, tolerance: 0.1 });
+    const { statement } = resolved;
+    assert.ok(statement.type === "condition" && statement.that.type === "within");
+    const third = ask({ statement: {
+      ...resolved,
+      statement: { ...statement, that: { ...statement.that, measure: {
+        type: "rate", of: { type: "rate", of: { type: "rate", of: statement.that.measure } },
+      } } },
+    } });
+    assert.equal(refuseStaged(third)[0]!.kind, "unsupported");
+    for (const none of [ask({ measure: 5 }), ask({ statement: 1e6 }), third]) {
       assert.equal(refuseStaged(none).length, 1);
       assert.equal(none.value, null);
     }
@@ -238,7 +248,9 @@ describe("A measure of a motion", (): void => {
       const leader = { type: "body", body: "cart", ...(frame === undefined ? {} : { frame }) } as const;
       const read = (second: number, order: 0 | 1): number => {
         const distance: IAutoMovieStagingMeasure = {
-          type: "distance", from: { type: "delayed", frame: leader, seconds }, to: leader, along: { x: 1, y: 0, z: 0 },
+          type: "distance", from: { type: "delayed", frame: leader, seconds }, to: leader,
+          // The tread's +Z points along world -X. The direction is local to the delayed frame.
+          along: frame === undefined ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: -1 },
         };
         const statement = askBoom(staging, {
           type: "within", tolerance: 0.001, within: { most: 9 }, measure: order === 0 ? distance : { type: "rate", of: distance },

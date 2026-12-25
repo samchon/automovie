@@ -38,7 +38,7 @@ const press = ({ load, coupling, drum, tray }: IPress, asked: "drum" | "tray", v
     joints: [
       {
         id: "drum", parent: "stand", child: "shaft", frame: STILL,
-        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0, ...(drum === undefined ? {} : { strength: gives(drum) }) }] },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -360, most: 360 }, rest: 0, ...(drum === undefined ? {} : { strength: gives(drum) }) }] },
       },
       {
         id: "tray", parent: "stand", child: "table", frame: STILL,
