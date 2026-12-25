@@ -11,7 +11,7 @@ import { type DogCohort } from "../../../internal/quadruped-anatomy/DogCohort";
 import { QUADRUPED_UNITS } from "../../../internal/quadruped-anatomy/QUADRUPED_UNITS";
 import { createDogArchetype } from "../../../internal/quadruped-anatomy/createDogArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
-import type { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
 
@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeDog {
     /** Authored neck fitting and lead. Omit it for a bare dog. */
     collar?: ICollar;
     /** A saddle, a harness or other tack, laid on this animal's own body. */
-    tack?: AutoMovieArchetypeEquine.IWornTack;
+    tack?: AutoMovieArchetypeEquid.IWornTack;
   }
 
   /**

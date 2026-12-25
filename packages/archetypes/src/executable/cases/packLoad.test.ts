@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
-import { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
+import { AutoMovieArchetypePackLoad } from "../../models/animals/equid/AutoMovieArchetypePackLoad";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
@@ -21,7 +21,7 @@ test("each loaded box fits the compiled pad and rests on its inner face", () => 
   const horse = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: { pack: pad } }, 77),
   ));
-  const { models } = AutoMovieArchetypeEquinePackLoad.prepare(pad, load);
+  const { models } = AutoMovieArchetypePackLoad.prepare(pad, load);
   for (const side of sides) {
     const site = horse.model.affordances.find(({ id }) => id === side);
     assert.ok(site);
@@ -46,7 +46,7 @@ for (const [axis, value] of [
   ["length", load.length + 0.001], ["height", load.height + 0.001],
 ] as const)
   test(`reports pack load ${axis} of ${value}`, () => {
-    const { models } = AutoMovieArchetypeEquinePackLoad.prepare(pad, { ...load, [axis]: value });
+    const { models } = AutoMovieArchetypePackLoad.prepare(pad, { ...load, [axis]: value });
     const result = compiler.model.compile(models.leftLoad);
     const faults = requireDrawnFaults(result);
     assert.ok(faults.some(({ segments }) => segments.includes(axis)), axis);

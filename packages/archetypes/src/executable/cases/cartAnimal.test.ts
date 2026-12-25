@@ -5,7 +5,7 @@ import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypePony } from "../../models/animals/equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypePony } from "../../models/animals/equid/AutoMovieArchetypePony";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";

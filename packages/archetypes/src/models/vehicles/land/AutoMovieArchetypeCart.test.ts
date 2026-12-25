@@ -13,7 +13,7 @@ import { cartAnimal } from "../../../executable/cases/internal/cartAnimal";
 import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../animals/equid/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";

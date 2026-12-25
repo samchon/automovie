@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHalter } from "../../models/animals/equine/AutoMovieArchetypeHalter";
+import { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { partReaches } from "./internal/partReaches";
 import { travelEndState } from "./internal/travelEndState";

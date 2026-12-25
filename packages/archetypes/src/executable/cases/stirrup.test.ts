@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";

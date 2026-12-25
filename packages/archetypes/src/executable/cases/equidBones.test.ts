@@ -8,7 +8,7 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
-import { AutoMovieArchetypePony } from "../../models/animals/equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypePony } from "../../models/animals/equid/AutoMovieArchetypePony";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());

@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import { EQUID_INPUTS } from "../../executable/cases/internal/EQUID_INPUTS";
 import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
 import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 
 const LOCKED = { least: 0, most: 0 } as const;

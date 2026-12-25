@@ -2,9 +2,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { QUADRUPED_KINDS } from "../../../internal/quadruped-anatomy/QUADRUPED_KINDS";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
-import { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "../equine/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePony } from "../equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeHorse } from "../equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypePony } from "../equid/AutoMovieArchetypePony";
 import { AutoMovieArchetypeCamel } from "../wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../wildlife/AutoMovieArchetypeDeer";
 import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
@@ -114,12 +114,12 @@ export namespace AutoMovieArchetypeQuadruped {
   /**
    * The joint and site ids of every kind, each kind building its own subset:
    * the joints under their bones' ids, the equids' tack contacts, documented on
-   * `AutoMovieArchetypeEquine.Affordance`, the other kinds' equipment
+   * `AutoMovieArchetypeEquid.Affordance`, the other kinds' equipment
    * contacts, documented on `AutoMovieArchetypeQuadrupedEquipment.Affordance`,
    * and the ox's own, documented on `AutoMovieArchetypeOx.Affordance`.
    */
   export type Affordance =
-    | AutoMovieArchetypeEquine.Affordance
+    | AutoMovieArchetypeEquid.Affordance
     | AutoMovieArchetypeOx.Affordance
     | CreateCohortQuadrupedAffordance;
 

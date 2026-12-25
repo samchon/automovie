@@ -742,7 +742,7 @@ export namespace AutoMovieArchetypeCart {
      * others:
      *
      * - Shafts are made to `withers`, `buttock`, `leftTug`, `leftTerret` and
-     *   `leftDraft`, as the tack of `AutoMovieArchetypeEquine` has them.
+     *   `leftDraft`, as the tack of `AutoMovieArchetypeEquid` has them.
      * - A fixed pole ends at the height of `withers`, or of `hitch` where there is none,
      *   which is the hook of an ox's yoke.
      */

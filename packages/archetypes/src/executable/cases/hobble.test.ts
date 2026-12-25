@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieArchetypeHobble } from "../../models/animals/equine/AutoMovieArchetypeHobble";
+import { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 

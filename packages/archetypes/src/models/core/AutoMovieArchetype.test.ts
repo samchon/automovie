@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeHobble } from "../animals/equine/AutoMovieArchetypeHobble";
+import { AutoMovieArchetypeHobble } from "../animals/equid/AutoMovieArchetypeHobble";
 import { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeLiddedCase } from "../props/container/AutoMovieArchetypeLiddedCase";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";

@@ -1,12 +1,12 @@
-import { AutoMovieArchetypeEquine, AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import { AutoMovieArchetypeEquid, AutoMovieArchetypeHorse } from "@automovie/archetypes";
 
 // Deliberately coarse test rigs, matching the archetype EQUID_INPUTS cases.
 // Only the bare adult uses the Jensen et al. warmblood cohort weight.
 const horse = {
   body: AutoMovieArchetypeHorse.BODY,
-  withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
-  girth: AutoMovieArchetypeEquine.JENSEN.girth,
-  mass: AutoMovieArchetypeEquine.JENSEN.mass,
+  withersHeight: AutoMovieArchetypeEquid.JENSEN.withers,
+  girth: AutoMovieArchetypeEquid.JENSEN.girth,
+  mass: AutoMovieArchetypeEquid.JENSEN.mass,
   saddleBehind: 0.45,
 } as const;
 
@@ -19,7 +19,7 @@ export const HORSE_INPUTS = {
   // Semina Ciências Agrárias 47(1), Table 6, colts at birth.
   // https://ojs.uel.br/revistas/uel/index.php/semagrarias/article/download/52486/53369/305878#page=12
   foal: { ...horse, age: 0, withersHeight: 0.9235, girth: 0.7504, mass: 34.31 },
-  // Independent synthetic fitted total in kg, as in equineTack.test.ts.
+  // Independent synthetic fitted total in kg, as in tack.test.ts.
   // No equipped animal was weighed in the bare cohort.
   harness: {
     body: AutoMovieArchetypeHorse.BODY,

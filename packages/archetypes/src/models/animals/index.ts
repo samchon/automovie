@@ -1,4 +1,4 @@
 export * from "./aquatic";
 export * from "./domestic";
-export * from "./equine";
+export * from "./equid";
 export * from "./wildlife";

@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeHorse } from "../../../models/animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../../models/animals/equid/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeMule } from "../../../models/animals/domestic/AutoMovieArchetypeMule";
-import type { AutoMovieArchetypeEquine } from "../../../models/animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquid } from "../../../models/animals/equid/AutoMovieArchetypeEquid";
 
 // Synthetic specimens for exercising independent inputs. The common rig and
 // fitting dimensions come from the original coarse models.
@@ -74,5 +74,5 @@ export const EQUID_INPUTS = {
         pad: { thick: 0.03, length: 0.6, width: 0.5 },
       },
     },
-  } satisfies Record<string, AutoMovieArchetypeEquine.ITack>,
+  } satisfies Record<string, AutoMovieArchetypeEquid.ITack>,
 } as const;

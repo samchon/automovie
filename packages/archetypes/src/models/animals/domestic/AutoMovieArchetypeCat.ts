@@ -6,7 +6,7 @@ import type {
 import { CAT_COLORS } from "../../../internal/quadruped-anatomy/CAT_COLORS";
 import { createCatArchetype } from "../../../internal/quadruped-anatomy/createCatArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
-import type { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** A bare adult domestic cat. */
@@ -59,6 +59,6 @@ export namespace AutoMovieArchetypeCat {
      * A harness or other tack, laid on this animal's own body. The whole weight
      * then needs `mass`.
      */
-    tack?: AutoMovieArchetypeEquine.IWornTack;
+    tack?: AutoMovieArchetypeEquid.IWornTack;
   }
 }

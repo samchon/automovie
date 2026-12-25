@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 
 /**
  * Authored construction choices, independent of the reference cohort's
@@ -24,5 +24,5 @@ export interface ICreateCohortQuadrupedParams {
   /** Explicit physical collar/lead dimensions; absent means no lead is drawn. */
   lead?: AutoMovieArchetypeQuadrupedLead.IParams;
   /** A saddle, a harness or other tack, laid on this animal's own body. */
-  tack?: AutoMovieArchetypeEquine.IWornTack;
+  tack?: AutoMovieArchetypeEquid.IWornTack;
 }

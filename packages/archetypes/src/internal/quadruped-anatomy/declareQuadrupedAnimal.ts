@@ -10,8 +10,8 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { QUADRUPED_RESTS } from "./QUADRUPED_RESTS";
-import { declareEquineTack } from "../equine-equipment/declareEquineTack";
-import { drawEquineTack } from "../equine-equipment/drawEquineTack";
+import { declareTack } from "../tack/declareTack";
+import { drawTack } from "../tack/drawTack";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -69,7 +69,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     const fragments = [...own, ...leadFragments, ...equipmentFragments];
     const worn = tack === undefined
       ? []
-      : declareEquineTack({ body, withersHeight: withers, saddleBehind: tack.saddleBehind }, tack);
+      : declareTack({ body, withersHeight: withers, saddleBehind: tack.saddleBehind }, tack);
     const carriedBy = (bone: "head" | "neck" | "hindquarters") =>
       [...fragments, ...worn].flatMap(({ carried }) => carried?.[bone] ?? []);
     const { trunk, track } = declareQuadrupedFrame({ body, withers, section: BARREL });
@@ -116,7 +116,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     };
     return {
       key, option, contacts: skeleton.contacts,
-      worn: drawEquineTack(worn),
+      worn: drawTack(worn),
       parts: [...skeleton.parts, ...[...fragments, ...worn].flatMap((f) => f.parts ?? [])].map((
         part,
       ) => ({ ...part, when })),

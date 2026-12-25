@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
+import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equid/AutoMovieArchetypeGroomingBrush";
 
 /** Each maker's three measurements of one body brush, metres. */
 export const GROOMING_BRUSH_MODELS = {

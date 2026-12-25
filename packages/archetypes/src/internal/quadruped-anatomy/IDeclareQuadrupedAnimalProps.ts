@@ -7,7 +7,7 @@ import type {
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
@@ -22,7 +22,7 @@ export interface IDeclareQuadrupedAnimalProps<Id extends string> {
   seed?: number;
   lead?: AutoMovieArchetypeQuadrupedLead.IParams;
   equipment?: AutoMovieArchetypeQuadrupedEquipment.IParams;
-  tack?: AutoMovieArchetypeEquine.IWornTack;
+  tack?: AutoMovieArchetypeEquid.IWornTack;
 
   /** What the joints of this kind of animal allow. */
   joints: IDeclareQuadrupedBodyProps["joints"];

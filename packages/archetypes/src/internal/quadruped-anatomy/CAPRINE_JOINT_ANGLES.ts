@@ -16,7 +16,7 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  * - Stifle: flexion 28.23 (5.65), extension 149.07 (18.46)
  * - Tarsus: flexion 27.33 (7.71), extension 162.27 (11.87)
  *
- * Each bound is two standard deviations past the mean, as the equine tables'.
+ * Each bound is two standard deviations past the mean, as the horse tables'.
  *
  * The study's thigh, 25.2 to 128.73, is an angle to the pelvis, for which the rig
  * has no bar, and it leaves the fetlocks out. No goniometry of the fetlocks of a
