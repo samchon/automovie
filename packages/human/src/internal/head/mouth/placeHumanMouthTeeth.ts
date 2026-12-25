@@ -13,16 +13,7 @@ import { humanBiteClearance } from "../mouth-construction/humanBiteClearance";
 import { humanToothLabialProfile } from "../mouth-construction/humanToothLabialProfile";
 import type { IHumanDentition } from "../mouth-prior/IHumanDentition";
 import { resolveHumanDentition } from "../mouth-prior/resolveHumanDentition";
-
-export interface IHumanPlacedDentition {
-  readonly dentition: IHumanDentition;
-  readonly cant: number;
-  readonly edge: [number, number];
-  readonly teeth: IAutoMovieHumanToothPlacement[];
-  readonly drop: number;
-  readonly profile: readonly (readonly [number, number])[];
-  readonly start: number;
-}
+import type { IHumanPlacedDentition } from "./IHumanPlacedDentition";
 
 /**
  * Resolve a person's dentition and place both dental arches behind the closed

@@ -1,14 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
+import type { IHumanOralCavityWinding } from "./IHumanOralCavityWinding";
 import { windHumanSurface } from "./windHumanSurface";
-
-export interface IHumanOralCavityWinding {
-  readonly closed: boolean;
-  readonly inside: boolean;
-  readonly winding: number;
-  readonly reason?: string;
-}
 
 /**
  * Evaluate solid-angle winding against a closed oral volume formed from the

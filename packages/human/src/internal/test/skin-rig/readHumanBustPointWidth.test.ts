@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { readHumanBustPointWidth } from "./readHumanSkinMeasures";
+import { readHumanBustPointWidth } from "./readHumanBustPointWidth";
 
 const NO_MARK: string = "no-mark";
 
