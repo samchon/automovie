@@ -3,7 +3,8 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFramebufferContext } from "../../scene/viewer/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/viewer/IAutoMovieRenderFramebufferRenderer";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import type { IFullFrame } from "../raster-processing/IFullFrame";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import type { IPrimaryFailure } from "./IPrimaryFailure";
 import type { IRelativeDepthScratch } from "./IRelativeDepthScratch";
 import { restoreRenderModeState } from "./restoreRenderModeState";
@@ -89,7 +90,6 @@ export function drawRelativeDepthPass(
     scratch.scene === undefined ||
     scratch.camera === undefined
   ) {
-    scratch.geometry = createScreenPlane("position");
     scratch.reduceMaterial = new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
       uniforms: {
@@ -117,9 +117,11 @@ export function drawRelativeDepthPass(
       toneMapped: false,
       blending: THREE.NoBlending,
     });
-    scratch.scene = new THREE.Scene();
-    scratch.scene.add(new THREE.Mesh(scratch.geometry, scratch.reduceMaterial));
-    scratch.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const full: IFullFrame<THREE.RawShaderMaterial> =
+      createFullFrame("position", scratch.reduceMaterial);
+    scratch.geometry = full.quad.geometry;
+    scratch.scene = full.frame;
+    scratch.camera = full.camera;
   }
 
   const restoreFramebuffer: () => void = captureFramebufferRestore(renderer);

@@ -2,7 +2,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import type { IFullFrame } from "../raster-processing/IFullFrame";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import { OUTLINE_SHADERS } from "./OUTLINE_SHADERS";
 
 /**
@@ -57,18 +58,8 @@ export function createOutlineDrawer(): IAutoMovieRenderPass.IDrawer {
     uWidth: { value: 1 },
     uOrigin: { value: new THREE.Vector2() },
   });
-  const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(createScreenPlane("position"), lines);
-  quad.frustumCulled = false;
-  const frame: THREE.Scene = new THREE.Scene().add(quad);
-  const still: THREE.OrthographicCamera = new THREE.OrthographicCamera(
-    -1,
-    1,
-    1,
-    -1,
-    0,
-    1,
-  );
+  const { quad, frame, camera: still }: IFullFrame<THREE.RawShaderMaterial> =
+    createFullFrame("position", lines);
 
   return {
     draw: (

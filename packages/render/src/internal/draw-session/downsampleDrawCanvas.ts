@@ -4,7 +4,8 @@ import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/viewer/IAu
 import { copyDisplayToTexture } from "../film-compositing/copyDisplayToTexture";
 import { DISPLAY_AVERAGE } from "../raster-processing/DISPLAY_AVERAGE";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import type { IFullFrame } from "../raster-processing/IFullFrame";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
@@ -88,7 +89,6 @@ export function downsampleDrawCanvas(
     downsampler.scene === undefined ||
     downsampler.camera === undefined
   ) {
-    downsampler.geometry = createScreenPlane("position");
     downsampler.material = new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
       uniforms: {
@@ -103,11 +103,11 @@ export function downsampleDrawCanvas(
       toneMapped: false,
       blending: THREE.NoBlending,
     });
-    downsampler.scene = new THREE.Scene();
-    downsampler.scene.add(
-      new THREE.Mesh(downsampler.geometry, downsampler.material),
-    );
-    downsampler.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const { quad, frame, camera }: IFullFrame<THREE.RawShaderMaterial> =
+      createFullFrame("position", downsampler.material);
+    downsampler.geometry = quad.geometry;
+    downsampler.scene = frame;
+    downsampler.camera = camera;
   }
 
   const restoreFramebuffer: () => void = captureFramebufferRestore(renderer);

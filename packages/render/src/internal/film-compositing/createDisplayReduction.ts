@@ -1,14 +1,15 @@
 import * as THREE from "three";
 
 import { DISPLAY_AVERAGE } from "../raster-processing/DISPLAY_AVERAGE";
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import type { IDisplayReduction } from "./IDisplayReduction";
 
 /** Open the average's program and quad; the copy is made by the first use. */
 export function createDisplayReduction(): IDisplayReduction {
-  const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(
-      createScreenPlane("position"),
+  return {
+    source: null,
+    ...createFullFrame(
+      "position",
       new THREE.RawShaderMaterial({
         glslVersion: THREE.GLSL3,
         uniforms: { source: { value: null }, factor: { value: 1 } },
@@ -19,15 +20,7 @@ export function createDisplayReduction(): IDisplayReduction {
         toneMapped: false,
         blending: THREE.NoBlending,
       }),
-    );
-  const frame: THREE.Scene = new THREE.Scene();
-  quad.frustumCulled = false;
-  frame.add(quad);
-  return {
-    source: null,
-    quad,
-    frame,
-    camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    ),
   };
 }
 

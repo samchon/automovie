@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import { FILM_OCCLUSION_DEFAULTS } from "./FILM_OCCLUSION_DEFAULTS";
 import { FILM_OCCLUSION_SHADERS } from "./FILM_OCCLUSION_SHADERS";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
@@ -32,15 +32,6 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
   const normal: THREE.MeshNormalMaterial = new THREE.MeshNormalMaterial({
     side: THREE.DoubleSide,
   });
-  const frame: THREE.Scene = new THREE.Scene();
-  const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(
-    -1,
-    1,
-    1,
-    -1,
-    0,
-    1,
-  );
   function material(
     fragment: string,
     values: Record<string, THREE.IUniform>,
@@ -78,10 +69,6 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     uInverseProjection: { value: blurInverseProjection },
     uResolution: { value: blurResolution },
   });
-  const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(createScreenPlane("uv"), occlusion);
-  quad.frustumCulled = false;
-  frame.add(quad);
   return {
     targets: null,
     probes: null,
@@ -99,8 +86,6 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     lastNormalVariants: new Set(),
     occlusion,
     blur,
-    quad,
-    frame,
-    camera,
+    ...createFullFrame("uv", occlusion),
   };
 }

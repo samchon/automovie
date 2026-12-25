@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import type { IFullFrame } from "../raster-processing/IFullFrame";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { admitDisplayCompositorSize } from "./admitDisplayCompositorSize";
 
@@ -39,7 +40,6 @@ export function createDisplayCompositor(
   height: number,
 ): IDisplayCompositor {
   admitDisplayCompositorSize(width, height);
-  const geometry: THREE.PlaneGeometry = createScreenPlane("uv");
   const sources: [THREE.FramebufferTexture, THREE.FramebufferTexture] = [
     new THREE.FramebufferTexture(width, height),
     new THREE.FramebufferTexture(width, height),
@@ -154,17 +154,17 @@ export function createDisplayCompositor(
     toneMapped: false,
     blending: THREE.NoBlending,
   });
-  const scene: THREE.Scene = new THREE.Scene();
-  scene.add(new THREE.Mesh(geometry, material));
+  const { quad, frame, camera }: IFullFrame<THREE.RawShaderMaterial> =
+    createFullFrame("uv", material);
   return {
     width,
     height,
     sources,
     backing: new THREE.FramebufferTexture(width, height),
     material,
-    geometry,
-    scene,
-    camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    geometry: quad.geometry,
+    scene: frame,
+    camera,
     disposed: false,
     disposalFailure: undefined,
     resizing: undefined,
