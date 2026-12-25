@@ -11,11 +11,11 @@ const FLOAT32: number = 0,
 /**
  * Read the main graph of a TensorFlow Lite file.
  *
- * The file is a FlatBuffer. Its tables number their fields in the order of
- * https://github.com/tensorflow/tensorflow/blob/v2.18.0/tensorflow/compiler/mlir/lite/schema/schema.fbs .
- * Stored values may be float32, float16 or int32. Quantized and sparse
- * graphs are refused.
+ * The file is a FlatBuffer whose tables number their fields in the order of the
+ * TensorFlow Lite FlatBuffer schema. Stored values may be float32, float16 or
+ * int32. Quantized and sparse graphs are refused.
  *
+ * @reference [TensorFlow](https://github.com/tensorflow/tensorflow): the Lite FlatBuffer schema field order
  * @param bytes The whole file.
  * @returns The graph.
  * @throws {Error} When the file is of another kind or stores other values.

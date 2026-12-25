@@ -51,7 +51,6 @@ import { fitRecoveryTangentPiece } from "./fitRecoveryTangentPiece";
  *   budgets. One without a meaning is assumed and named in the diagnostics.
  * @returns The fitted pieces with their witnesses and diagnostics; no source
  *   observation is kept.
- * @see https://github.com/erich666/GraphicsGems/blob/master/gems/FitCurves.c
  */
 export function approximateRecoveryCompactCurve(
   curve: IAutoMoviePiecewisePlanarCurveSource,

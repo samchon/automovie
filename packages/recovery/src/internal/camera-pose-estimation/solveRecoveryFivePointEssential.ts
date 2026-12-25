@@ -48,7 +48,7 @@ export function solveRecoveryFivePointEssential(
     9,
   );
   const found: number[][] = [];
-  if (!solveChart(basis, found)) {
+  if (!solveChart(basis, found) || found.length === 0) {
     for (let shift: number = 1; shift < 4; ++shift) {
       solveChart(
         [
@@ -78,15 +78,15 @@ function solveChart(
   found: number[][],
 ): boolean {
   const equations: number[][] = createEssentialEquations(basis);
-  const reduced: number[][] | null = reduceRows(
+  const reduced = reduceRows(
     equations.map((row: number[]): number[] => row.slice()),
   );
   if (reduced === null) return false;
   // The rows of x²z and x², of y²z and y², and of xyz and xy differ by a factor
   // z in their leading terms, which subtraction removes.
   const pairs: number[][][] = [4, 6, 8].map((at: number): number[][] => {
-    const upper: number[] = reduced[at]!.slice(10),
-      lower: number[] = reduced[at + 1]!.slice(10);
+    const upper: number[] = reduced.rows[at]!.slice(10),
+      lower: number[] = reduced.rows[at + 1]!.slice(10);
     return [
       [upper[2]!, upper[1]! - lower[2]!, upper[0]! - lower[1]!, -lower[0]!],
       [upper[5]!, upper[4]! - lower[5]!, upper[3]! - lower[4]!, -lower[3]!],
@@ -102,9 +102,10 @@ function solveChart(
   const largest: number = Math.max(...determinant.map(Math.abs));
   if (!(largest > 0 && largest < Infinity)) return false;
   let clean: boolean =
+    reduced.conditioned &&
     Math.abs(determinant[determinant.length - 1]!) > 1e-6 * largest;
   for (const z of findRealRoots(determinant)) {
-    if (Math.abs(z) > 10) clean = false;
+    if (Math.abs(z) > 2) clean = false;
     // The null vector of the three rows at z holds x, y and 1.
     const lines: AutoMovieVector3Tuple[] = pairs.map((
       row: number[][],
@@ -136,7 +137,7 @@ function solveChart(
       clean = false;
       continue;
     }
-    if (Math.abs(point[0]) > 10 || Math.abs(point[1]) > 10) clean = false;
+    if (Math.abs(point[0]) > 2 || Math.abs(point[1]) > 2) clean = false;
     const matrix: number[] = basis[0]!.map(
       (value: number, i: number): number => point[0] * value + point[1] * basis[1]![i]! + point[2] * basis[2]![i]! + basis[3]![i]!,
     );
@@ -279,22 +280,29 @@ function polish(
 /**
  * Gauss-Jordan elimination of the first ten columns; null when one has no pivot.
  *
- * A pivot at rounding is kept, unlike in a linear solve that has to be exact. It
- * belongs to a solution near infinity, and the others survive it.
+ * A pivot at rounding is kept so well-behaved roots in the same chart survive,
+ * while `conditioned` becomes `false` whenever any pivot falls below `1e-6` of
+ * its original column scale so the caller covers the remaining projective charts.
  */
-function reduceRows(rows: number[][]): number[][] | null {
+function reduceRows(
+  rows: number[][],
+): { readonly rows: number[][]; readonly conditioned: boolean } | null {
+  const columnScales: number[] = new Array<number>(10).fill(0);
+  for (let k: number = 0; k < 10; k++) {
+    let scale: number = 0;
+    for (let i: number = 0; i < 10; i++)
+      scale = Math.max(scale, Math.abs(rows[i]![k]!));
+    columnScales[k] = scale;
+  }
+  let conditioned: boolean = true;
   for (let k: number = 0; k < 10; k++) {
     let pivot: number = k;
-    for (let i: number = k +
-      1; i < 10; i++)
-      if (
-      Math.abs(rows[i]![k]!) >
-      Math.abs(rows[pivot]![k]!)
-    )
-      pivot = i;
+    for (let i: number = k + 1; i < 10; i++)
+      if (Math.abs(rows[i]![k]!) > Math.abs(rows[pivot]![k]!)) pivot = i;
     [rows[k], rows[pivot]] = [rows[pivot]!, rows[k]!];
     const lead: number = rows[k]![k]!;
     if (lead === 0) return null;
+    if (Math.abs(lead) < 1e-6 * columnScales[k]!) conditioned = false;
     rows[k] = rows[k]!.map((value: number): number => value / lead);
     rows.forEach((row: number[], i: number): void => {
       if (i === k) return;
@@ -306,7 +314,7 @@ function reduceRows(rows: number[][]): number[][] | null {
   return rows.every((row: number[]): boolean =>
     row.every((value: number): boolean => Math.abs(value) < Infinity),
   )
-    ? rows
+    ? { rows, conditioned }
     : null;
 }
 

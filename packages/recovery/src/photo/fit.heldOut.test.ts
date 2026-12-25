@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieHumanBodyAnatomy, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -10,10 +11,38 @@ import { fit, type IEdges, type IPhotoFace, type IPhotoFacePoint, type IPhotoRec
 type Torso = readonly [chest: number, chestDepth: number, waist: number, waistDepth: number, hip: number, buttockDepth: number];
 type Chords = readonly [cheek: number, jaw: number, mouth: number];
 
-// Human's male defaults at the same supplied 1750 mm stature, in mm.
-// humanBodyAnatomyPrepare at 581943f39c uses chest, waist and hip tapes
-// of 989.54, 838.34 and 981.44 mm for the six ANSUR caliper regressions.
-const DEFAULT_TORSO: Torso = [320.84682, 242.673166, 301.595124, 219.57101, 341.14336, 247.977488];
+/** Derive the live default male torso at 1750 mm stature from the compiler SDK. */
+function defaultTorso(): Torso {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const survey = compiler.model.product(
+      {
+        type: "human",
+        id: "baseline",
+        parameters: { sex: "male", body: { anatomy: { stature: 1750 } } },
+      },
+      { type: "anthropometry" },
+    );
+    if (!survey.success) assert.fail(JSON.stringify(survey.errors));
+    const keys = [
+      "chestBreadth",
+      "chestDepth",
+      "waistBreadth",
+      "waistDepth",
+      "hipBreadth",
+      "buttockDepth",
+    ] as const;
+    return keys.map((key): number => {
+      const entry = survey.value[key];
+      if (entry.type === "missing") assert.fail(`Missing baseline ${key}`);
+      return entry.value;
+    }) as unknown as Torso;
+  } finally {
+    compiler.close();
+  }
+}
+
+const DEFAULT_TORSO: Torso = defaultTorso();
 
 function chords(head: IAutoMovieHumanHeadIdentity): Chords {
   return [head.faceWidth, head.mandibularWidth, head.face.mouth.width];

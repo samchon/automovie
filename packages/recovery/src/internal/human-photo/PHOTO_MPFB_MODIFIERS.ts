@@ -1,7 +1,7 @@
 import type { MpfbModifier } from "../../photo/fit/MpfbModifier";
 
 /**
- * MPFB2 d9648f3, HumanService._parse_mhm_modifier_line and test/testdata/testchar.mhm.
+ * Macro modifier names for the human photo body controls.
  *
  * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the names and the
  * form of its modifiers

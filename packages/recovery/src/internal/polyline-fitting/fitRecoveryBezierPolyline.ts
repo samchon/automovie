@@ -311,7 +311,6 @@ function fit(
  * Solve arclength-weighted two-handle normal equations in the physical chart,
  * following Schneider's tangent-constrained adaptive fit. The local weighted
  * solve and the Bernstein chord estimate govern this implementation.
- * https://github.com/erich666/GraphicsGems/blob/master/gems/FitCurves.c
  *
  * @reference [Graphics Gems](https://github.com/erich666/GraphicsGems): the fit of two
  * handles along fixed tangents

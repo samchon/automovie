@@ -22,8 +22,7 @@ const UNKNOWN: IRecoverySettingRule = { above: 0, assumed: null };
  * Screen a physical target increment against competing camera, pose and shape changes.
  *
  * The least-squares residual is the projection off the resolved left
- * singular subspace, as in LAPACK DGELSS (Netlib LAPACK, BSD-3-Clause).
- * https://netlib.org/lapack/double/dgelss.f
+ * singular subspace, as in LAPACK DGELSS.
  * Unit normalization preserves nuisance spans. The target keeps its
  * physical scale. Numerical rank alone cannot establish a measurement.
  *

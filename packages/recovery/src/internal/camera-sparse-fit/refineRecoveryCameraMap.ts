@@ -356,7 +356,7 @@ export function refineRecoveryCameraMap(
   ): boolean {
     const { accepted, acuteParallaxRadians }: IAutoMovieRecoveryScenePointEvaluation =
       evaluateRecoveryScenePoint(point, observations, poses, charts, policy);
-    return accepted && acuteParallaxRadians! > policy.minimumPointParallaxRadians;
+    return accepted && acuteParallaxRadians! >= policy.minimumPointParallaxRadians;
   }
   /** Tell whether every landmark that a state admits is admitted still, so a map of accepted points stays one. */
   function holdPoints(from: IAutoMovieRecoveryMapState): (state: IAutoMovieRecoveryMapState) => boolean {

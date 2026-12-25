@@ -89,9 +89,17 @@ function retryAfterMs(
 ): number {
   const header: string | null = response.headers.get("retry-after");
   if (header !== null) {
-    const seconds: number = Number(header);
-    if (Number.isFinite(seconds) && seconds >= 0)
-      return Math.min(idle, seconds * 1000);
+    const trimmed: string = header.trim();
+    if (trimmed !== "") {
+      const seconds: number = Number(trimmed);
+      if (Number.isFinite(seconds)) {
+        if (seconds >= 0) return Math.min(idle, seconds * 1000);
+      } else {
+        const targetMs: number = Date.parse(trimmed);
+        if (Number.isFinite(targetMs))
+          return Math.min(idle, Math.max(0, targetMs - Date.now()));
+      }
+    }
   }
   return Math.min(idle, backoffMs * 2 ** attempt);
 }

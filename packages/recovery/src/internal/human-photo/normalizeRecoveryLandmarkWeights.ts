@@ -15,10 +15,7 @@ import type { ILandmarkWeightNormalizationResult } from "./ILandmarkWeightNormal
  *   `w_i = (s_i / median(s))^power / (relativeError * D)^2`.
  * The result does not change when all scores are multiplied by one number.
  *
- * The scheme and its evaluation in logarithms follow google/GNM commit
- * 786bc242b0c3 (Apache-2.0, Copyright 2026 Google LLC),
- * `gnm/prediction/fitter/processors/landmark_weights.py:92-170,345-437`. Its
- * scale of 25,000 for a face fitter is a relative error of
+ * A scale of 25,000 for a face fitter corresponds to a relative error of
  * `1 / sqrt(25000)`, 0.63 percent.
  *
  * Keep unweighted reprojection reporting in `AutoMovieRecoveryHumanPhoto.project`

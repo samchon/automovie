@@ -28,6 +28,7 @@ import { measureRecoveryFeatureOrientations } from "./measureRecoveryFeatureOrie
  *
  * @reference [Pillow](https://github.com/python-pillow/Pillow): the weights of a grey
  * value
+ * @reference [Pillow](https://github.com/python-pillow/Pillow): ITU-R BT.601 fixed-point luminance weights
  * @param budgetPath Address of the budget in the input, for its refusal.
  * @returns The features, in original integer-pixel-centre coordinates; no
  *   feature is a verified material identity.
@@ -42,8 +43,7 @@ export function extractRecoveryImageFeatures(
 ): IAutoMovieResult<IAutoMovieRecoveryImageFeaturesExtraction.IResult, IAutoMovieRecoveryError.ICameraBudget, null> {
   const { rgb8, width, height } = view;
   const { firstSigma, intervals, contrast, edgeRatio } = RECOVERY_SCALE_SPACE_RULES;
-  // Weights of ITU-R BT.601 as Pillow's fixed-point conversion has them:
-  // https://github.com/python-pillow/Pillow/blob/main/src/libImaging/Convert.c
+  // ITU-R BT.601 fixed-point luminance weights.
   const grey: Float64Array = Float64Array.from(
     { length: width * height },
     (_: unknown, at: number): number =>

@@ -142,8 +142,6 @@ export function fitPhotoSubject(
 /**
  * `max_num_iterations` of Ceres Solver.
  *
- * https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/include/ceres/solver.h
- *
  * @reference [Ceres Solver](https://github.com/ceres-solver/ceres-solver): the number
  * of rounds
  */

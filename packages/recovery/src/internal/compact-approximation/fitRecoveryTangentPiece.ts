@@ -27,7 +27,6 @@ import type { IRecoveryTangentEnd } from "./IRecoveryTangentEnd";
  * @param ends The source position and unit tangent at the start and at the end.
  * @returns The piece, or null when the interval does not determine it or a
  *   tangent would run backwards.
- * @see https://github.com/erich666/GraphicsGems/blob/master/gems/FitCurves.c
  * @see https://doi.org/10.1016/j.cagd.2012.03.001
  */
 export function fitRecoveryTangentPiece(

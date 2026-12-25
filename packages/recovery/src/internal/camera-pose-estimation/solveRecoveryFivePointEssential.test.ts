@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieRecoveryMapPose } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { createRecoveryMapPoses } from "../test/recovery/createRecoveryMapPoses";
 import { solveRecoveryFivePointEssential } from "./solveRecoveryFivePointEssential";
 
@@ -67,28 +68,86 @@ describe("solveRecoveryFivePointEssential", (): void => {
     assert.deepEqual(solveRecoveryFivePointEssential([ray, ray, ray, ray, ray], [ray, ray, ray, ray, ray], 64), []);
   });
 
-  test("recovers poses across symmetric and axis-aligned configurations where one affine chart degenerates", (): void => {
-    // Pure sideways translation along X with identity rotation and symmetric rays tests
-    // the projective chart fallback when one nullspace coordinate vanishes.
-    const sideways: IAutoMovieRecoveryMapPose = {
-      rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1],
-      translation: [1, 0, 0],
-    };
-    const expected: number[] = essential(sideways);
-    const points: AutoMovieVector3Tuple[] = [
-      [-1, -1, 4],
-      [1, -1, 5],
-      [1, 1, 6],
-      [-1, 1, 7],
-      [0, 0.5, 4.5],
+  test("recovers poses when the solution lies on or near chart 0 infinity (c3 ≈ 0 with c2 ≠ 0 and c2 ≈ 0)", (): void => {
+    const dot = (a: readonly number[], b: readonly number[]): number =>
+      a.reduce((sum: number, value: number, i: number): number => sum + value * b[i]!, 0);
+    const cases: readonly {
+      readonly name: string;
+      readonly pose: IAutoMovieRecoveryMapPose;
+      readonly points: readonly AutoMovieVector3Tuple[];
+      readonly expectC2Zero: boolean;
+    }[] = [
+      {
+        // Points in YZ plane (x = 0) with pure X translation force exact zero columns
+        // at indices 0, 3, 6 and E in col 5, so basis[2] = ±E (c2 ≠ 0) and basis[3] = e6 (c3 = 0).
+        name: "c3 = 0, c2 != 0",
+        pose: { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [1, 0, 0] },
+        points: [
+          [0, -2, 4],
+          [0, -1, 5],
+          [0, 0, 6],
+          [0, 1, 4.5],
+          [0, 2, 7],
+        ],
+        expectC2Zero: false,
+      },
+      {
+        // Points in XZ plane (y = 0) with pure Y translation force exact zero columns
+        // at indices 1, 4, 7 and E in col 2, so basis[1] = ±E and basis[2], basis[3] have c2 = c3 = 0.
+        name: "c3 = 0, c2 = 0",
+        pose: { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [0, 1, 0] },
+        points: [
+          [-2, 0, 4],
+          [-1, 0, 5],
+          [0, 0, 6],
+          [1, 0, 4.5],
+          [2, 0, 7],
+        ],
+        expectC2Zero: true,
+      },
+      {
+        // Small X perturbation breaks exact zero in c3 so chart 0 sees tiny ill-conditioned pivots.
+        name: "c3 ~ 1e-9, c2 = 0",
+        pose: { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [1e-9, 1, 0] },
+        points: [
+          [-2, 0, 4],
+          [-1, 0, 5],
+          [0, 0, 6],
+          [1, 0, 4.5],
+          [2, 0, 7],
+        ],
+        expectC2Zero: true,
+      },
     ];
-    const first: AutoMovieVector3Tuple[] = points.map(aim);
-    const second: AutoMovieVector3Tuple[] = points.map((p): AutoMovieVector3Tuple => aim(see(sideways, p)));
-    const found: number[][] = solveRecoveryFivePointEssential(first, second, 64);
-    assert.ok(
-      found.some((matrix: number[]): boolean =>
-        Math.abs(1 - Math.abs(matrix.reduce((sum: number, value: number, i: number): number => sum + value * expected[i]!, 0))) <= 1e-12,
-      ),
-    );
+    for (const item of cases) {
+      const expected: number[] = essential(item.pose);
+      const first: AutoMovieVector3Tuple[] = item.points.map(aim);
+      const second: AutoMovieVector3Tuple[] = item.points.map(
+        (p): AutoMovieVector3Tuple => aim(see(item.pose, p)),
+      );
+      const rows: number[][] = first.map(
+        (a: AutoMovieVector3Tuple, i: number): number[] =>
+          second[i]!.flatMap((b: number): number[] =>
+            a.map((value: number): number => b * value),
+          ),
+      );
+      const factors = decomposeRecoveryMatrix(rows, 64);
+      assert.equal(factors.numericalRank, 5, item.name);
+      const basis: readonly (readonly number[])[] = factors.rightColumns.slice(5, 9);
+      // Confirm the case actually places the true solution at or near chart 0's infinity.
+      assert.ok(Math.abs(dot(basis[3]!, expected)) < 1e-6, `${item.name}: c3`);
+      if (item.expectC2Zero)
+        assert.ok(Math.abs(dot(basis[2]!, expected)) < 1e-6, `${item.name}: c2`);
+      else
+        assert.ok(Math.abs(dot(basis[2]!, expected)) > 0.5, `${item.name}: c2`);
+      const found: number[][] = solveRecoveryFivePointEssential(first, second, 64);
+      assert.ok(
+        found.some(
+          (matrix: number[]): boolean =>
+            Math.abs(1 - Math.abs(dot(matrix, expected))) <= 1e-12,
+        ),
+        item.name,
+      );
+    }
   });
 });
