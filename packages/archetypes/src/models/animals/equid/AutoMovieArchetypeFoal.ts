@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { FOAL_MEASURES } from "../../../internal/equid-body/FOAL_MEASURES";
+import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { createFoalArchetype } from "../../../internal/tack/createFoalArchetype";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
 
@@ -58,4 +59,14 @@ export namespace AutoMovieArchetypeFoal {
   ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> {
     return createFoalArchetype(ARCHETYPE, params, WEANING, seed);
   }
+
+  /** Reference measurements in days, metres and kilograms. */
+  export const REFERENCE = {
+    body: HORSE_BODY,
+    age: 0,
+    withersHeight: 0.9235,
+    girth: 0.7504,
+    mass: 34.31,
+    saddleBehind: 0.45,
+  } as const;
 }

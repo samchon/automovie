@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { MULE_RECIPE_ARCHETYPE } from "../../../internal/quadruped-anatomy/MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_MEASURES } from "../../../internal/quadruped-anatomy/MULE_RECIPE_MEASURES";
 import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
@@ -20,4 +21,11 @@ export namespace AutoMovieArchetypeMule {
   ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> {
     return AutoMovieArchetypeEquid.equid(ARCHETYPE, params, seed);
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    body: HORSE_BODY,
+    ...MULE_RECIPE_MEASURES.female,
+    saddleBehind: 0.45,
+  } as const;
 }

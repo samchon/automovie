@@ -111,4 +111,14 @@ export namespace AutoMovieArchetypeSnake {
   export const BANDS: Readonly<
     Record<DrawnDimension, IAutoMovieModelBand>
   > = SNAKE_BANDS;
+
+  /** Reference mass and body radii in kilograms and metres. */
+  export const REFERENCE = {
+    mass: 0.45,
+    headRadius: 0.012,
+    radii: [
+      0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013,
+      0.013, 0.013, 0.013, 0.013, 0.008, 0.002,
+    ],
+  } as const;
 }

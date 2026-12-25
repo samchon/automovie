@@ -312,4 +312,15 @@ export namespace AutoMovieArchetypeGuitar {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = GUITAR_COLORS;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    bodyLength: 0.508,
+    bodyWidth: 0.396875,
+    bodyDepth: 0.123825,
+    mass: 1.9277675725,
+    neckThickness: 0.022,
+    head: 0.19,
+    headWidthRatio: 1.6,
+  } as const;
 }

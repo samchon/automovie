@@ -85,4 +85,15 @@ export namespace AutoMovieArchetypeViolinBow {
   ): IAutoMovieModelDeclaration<Affordance, never> {
     return createViolinBow(params);
   }
+
+  /** Reference measurements in metres. */
+  export const REFERENCE = {
+    radius: 0.004,
+    grip: 0.042,
+    frogWidth: 0.038,
+    frogDepth: 0.013,
+    tipWidth: 0.01,
+    ribbonThickness: 0.001,
+    ribbonWidth: 0.008,
+  } as const;
 }

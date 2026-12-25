@@ -140,4 +140,10 @@ export namespace AutoMovieArchetypeBarrel {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in kilograms. */
+  export const REFERENCE = {
+    steelDrum: {},
+    keg: { mass: 12 },
+  } as const;
 }

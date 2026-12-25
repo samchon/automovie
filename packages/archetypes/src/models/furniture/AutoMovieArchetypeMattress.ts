@@ -75,4 +75,7 @@ export namespace AutoMovieArchetypeMattress {
     /** Color of the ticking, as `#rrggbb`. */
     color?: string;
   };
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = { mass: 20, thickness: 0.2 } as const;
 }

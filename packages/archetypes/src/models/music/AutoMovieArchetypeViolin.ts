@@ -188,4 +188,7 @@ export namespace AutoMovieArchetypeViolin {
       "4/4": true,
     }),
   } as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = { scroll: 0.09, mass: 0.45 } as const;
 }

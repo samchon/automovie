@@ -155,4 +155,7 @@ export namespace AutoMovieArchetypeFlower {
   /** The oxeye daisy's published bands, with their sources. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     FLOWER_BANDS;
+
+  /** Reference live mass in kilograms. */
+  export const REFERENCE = { mass: 0.00213 } as const;
 }

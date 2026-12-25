@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { DONKEY_ARCHETYPE } from "../../../internal/quadruped-anatomy/DONKEY_ARCHETYPE";
+import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 
 /** A donkey of its author's measures, bare or under tack. */
@@ -15,4 +16,13 @@ export namespace AutoMovieArchetypeDonkey {
   ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> {
     return AutoMovieArchetypeEquid.equid(ARCHETYPE, params, seed);
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    body: HORSE_BODY,
+    withersHeight: 1.1262,
+    girth: 1.212,
+    mass: 151.4,
+    saddleBehind: 0.45,
+  } as const;
 }

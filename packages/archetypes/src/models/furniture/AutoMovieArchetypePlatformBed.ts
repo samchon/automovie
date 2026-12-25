@@ -129,4 +129,10 @@ export namespace AutoMovieArchetypePlatformBed {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = { single: BED_BANDS.single, double: BED_BANDS.double };
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    single: { mass: 40, thickness: 0.2 },
+    double: { mass: 60, thickness: 0.2 },
+  } as const;
 }

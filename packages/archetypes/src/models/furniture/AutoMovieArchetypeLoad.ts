@@ -146,4 +146,10 @@ export namespace AutoMovieArchetypeLoad {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    crate: { length: 0.6, depth: 0.4, height: 0.28, mass: 2.5, load: 0 },
+    sack: { length: 0.413, depth: 0.41, height: 0.15, mass: 25 },
+  } as const;
 }

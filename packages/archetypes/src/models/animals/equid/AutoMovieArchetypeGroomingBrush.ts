@@ -94,4 +94,7 @@ export namespace AutoMovieArchetypeGroomingBrush {
   export const CHOICES = {
     model: kindsOf<Exclude<Model, "specimen">>(GROOMING_BRUSH_MODELS),
   } as const;
+
+  /** Reference measurements in kilograms and metres. */
+  export const REFERENCE = { mass: 0.2, backThickness: 0.02 } as const;
 }

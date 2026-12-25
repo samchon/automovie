@@ -138,4 +138,13 @@ export namespace AutoMovieArchetypeBugle {
 
   /** The build of a bugle whose author states none; the sizes are estimates. */
   export const BUILD: IBuild = BUGLE_BUILD;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 0.381,
+    bell: 0.126,
+    mass: 0.68,
+    tube: 0.013,
+    flare: 0.06,
+  } as const;
 }

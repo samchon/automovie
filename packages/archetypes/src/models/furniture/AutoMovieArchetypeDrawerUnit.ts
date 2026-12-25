@@ -127,4 +127,16 @@ export namespace AutoMovieArchetypeDrawerUnit {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    chest: { mass: 35, height: 0.9 },
+    filingCabinet: {
+      mass: 50,
+      width: 0.381,
+      depth: 0.635,
+      height: 1.3208,
+      travel: 0.5969,
+    },
+  } as const;
 }

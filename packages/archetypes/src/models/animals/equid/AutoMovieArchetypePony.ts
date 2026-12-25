@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { PONY_RECIPE_MEASURES } from "../../../internal/quadruped-anatomy/PONY_RECIPE_MEASURES";
 import { createEquidArchetype } from "../../../internal/tack/createEquidArchetype";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
@@ -19,4 +20,13 @@ export namespace AutoMovieArchetypePony {
   ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> {
     return createEquidArchetype(ARCHETYPE, params, seed);
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    body: HORSE_BODY,
+    withersHeight: 1.2954,
+    girth: 1.6256,
+    mass: 327.5,
+    saddleBehind: 0.45,
+  } as const;
 }

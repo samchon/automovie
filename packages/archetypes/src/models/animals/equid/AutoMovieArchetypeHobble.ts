@@ -24,6 +24,7 @@ export namespace AutoMovieArchetypeHobble {
    */
   export function create(
     fit: AutoMovieArchetypeHobble.IFit,
+    seed?: number,
   ): IAutoMovieModelDeclaration<
     never,
     AutoMovieArchetypeHobble.Dimension
@@ -40,15 +41,15 @@ export namespace AutoMovieArchetypeHobble {
 
   export function create(
     ...args:
-      | [fit: AutoMovieArchetypeHobble.IFit]
+      | [fit: AutoMovieArchetypeHobble.IFit, seed?: number]
       | [cannon: number, params: AutoMovieArchetypeHobble.IParams]
   ): IAutoMovieModelDeclaration<
     never,
     AutoMovieArchetypeHobble.Dimension
   > {
-    return args.length === 1
-      ? declareHobble(args[0].cannon, args[0])
-      : declareHobble(args[0], args[1]);
+    return typeof args[0] === "number"
+      ? declareHobble(args[0], args[1] as AutoMovieArchetypeHobble.IParams)
+      : declareHobble(args[0].cannon, args[0]);
   }
 
   /** The measures a hobble is fitted to, metres. */
@@ -98,4 +99,7 @@ export namespace AutoMovieArchetypeHobble {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Reference cannon radius and strap length in metres. */
+  export const REFERENCE = { cannon: 0.03, strap: 0.35 } as const;
 }
