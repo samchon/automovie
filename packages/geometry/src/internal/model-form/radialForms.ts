@@ -99,11 +99,26 @@ export function radialForms(
         const before: number = result.length;
         if (full && !a.inner && !b.inner) {
           const cloud: IAutoMovieVector3[] = [];
+          const rings: IAutoMovieVector3[][] = [];
           for (const p of [a, b]) {
-            if (!p.outer) cloud.push({ x: 0, y: p.y, z: 0 });
-            else for (const d of directions) cloud.push(place(d, p.outer, p.y));
+            const ring: IAutoMovieVector3[] = [];
+            if (!p.outer) {
+              const apex: IAutoMovieVector3 = { x: 0, y: p.y, z: 0 };
+              cloud.push(apex);
+              for (let k: number = 0; k < directions.length; ++k) ring.push(apex);
+            } else {
+              for (const d of directions) {
+                const corner: IAutoMovieVector3 = place(d, p.outer, p.y);
+                cloud.push(corner);
+                ring.push(corner);
+              }
+            }
+            rings.push(ring);
           }
-          keep(cloud);
+          keep(cloud, [
+            { centre: { x: 0, y: a.y, z: 0 }, points: rings[0]! },
+            { centre: { x: 0, y: b.y, z: 0 }, points: rings[1]! },
+          ]);
         } else sectors([
           { x: a.inner ?? 0, y: a.y }, { x: a.outer, y: a.y },
           { x: b.outer, y: b.y }, { x: b.inner ?? 0, y: b.y },
@@ -254,14 +269,30 @@ export function radialForms(
       }
       for (let j: number = 0; j < rows; ++j)
         for (let i: number = 0; i < segments; ++i) {
+          const next: number = (i + 1) % directions.length;
           const corners: IAutoMovieVector3[] = [];
           for (const line of [rowsOfPoints[j]!, rowsOfPoints[j + 1]!])
-            for (const k of [i, (i + 1) % directions.length])
+            for (const k of [i, next])
               for (const r of [outer, inner]) {
                 const p: IAutoMovieVector3 = line[k]!;
                 corners.push({ x: p.x * r, y: p.y * r, z: p.z * r });
               }
-          keep(corners);
+          const meridian = (k: number): IAutoMovieVector3[] => {
+            const low: IAutoMovieVector3 = rowsOfPoints[j]![k]!;
+            const high: IAutoMovieVector3 = rowsOfPoints[j + 1]![k]!;
+            return [
+              { x: low.x * inner, y: low.y * inner, z: low.z * inner },
+              { x: low.x * outer, y: low.y * outer, z: low.z * outer },
+              { x: high.x * outer, y: high.y * outer, z: high.z * outer },
+              { x: high.x * inner, y: high.y * inner, z: high.z * inner },
+            ];
+          };
+          const before: IAutoMovieVector3[] = meridian(i);
+          const after: IAutoMovieVector3[] = meridian(next);
+          keep(corners, [
+            { centre: meanPoint(before), points: before },
+            { centre: meanPoint(after), points: after },
+          ]);
         }
       if (!result.length) tell("wall", "The dome has no volume");
       break;
@@ -294,19 +325,46 @@ export function radialForms(
 
   function sectors(profile: readonly IAutoMovieVector2[]): void {
     for (let i: number = 0; i < directions.length - (full ? 0 : 1); ++i) {
+      const next: number = (i + 1) % directions.length;
       const points: IAutoMovieVector3[] = [];
+      const before: IAutoMovieVector3[] = [];
+      const after: IAutoMovieVector3[] = [];
       for (const p of profile) {
-        points.push(place(directions[i]!, p.x, p.y));
-        if (p.x)
-          points.push(place(directions[(i + 1) % directions.length]!, p.x, p.y));
+        const first: IAutoMovieVector3 = place(directions[i]!, p.x, p.y);
+        const second: IAutoMovieVector3 = place(directions[next]!, p.x, p.y);
+        points.push(first);
+        if (p.x) points.push(second);
+        before.push(first);
+        after.push(second);
       }
-      keep(points);
+      keep(points, [
+        { centre: meanPoint(before), points: before },
+        { centre: meanPoint(after), points: after },
+      ]);
     }
   }
 
-  function keep(points: readonly IAutoMovieVector3[]): void {
+  function keep(
+    points: readonly IAutoMovieVector3[],
+    sections?: IModelForm.Ends,
+  ): void {
     const cell: IModelForm | null = convexCell(points);
-    if (cell !== null) result.push(cell);
+    if (cell !== null) result.push(sections ? { ...cell, sections } : cell);
+  }
+
+  function meanPoint(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
+    const p: IAutoMovieVector3 = points[0]!;
+    let dx: number = 0;
+    let dy: number = 0;
+    let dz: number = 0;
+    for (let i: number = 1; i < points.length; ++i) {
+      const q: IAutoMovieVector3 = points[i]!;
+      dx += q.x - p.x;
+      dy += q.y - p.y;
+      dz += q.z - p.z;
+    }
+    const share: number = 1 / points.length;
+    return { x: p.x + dx * share, y: p.y + dy * share, z: p.z + dz * share };
   }
 
   function place(

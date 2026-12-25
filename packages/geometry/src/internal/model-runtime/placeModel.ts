@@ -44,9 +44,11 @@ import { bendModel } from "./bendModel";
 import { checkModelClosure } from "./checkModelClosure";
 import { equationRows } from "./equationRows";
 import { expandModel } from "./expandModel";
+import { formedExtrusion } from "./formedExtrusion";
 import { formedForms } from "./formedForms";
 import { formingTarget } from "./formingTarget";
 import { invertFrame } from "./invertFrame";
+import { matchFormingShape } from "./matchFormingShape";
 import { modelAnchor } from "./modelAnchor";
 import { modelPartName } from "./modelPartName";
 import { movingParts } from "./movingParts";
@@ -583,7 +585,7 @@ export function placeModel(
       issues.attempt("model.bend", path(stated), () => bendModel(stated, shape, forms));
     const forming = formings.get(name);
     const formed = forming &&
-      issues.attempt("model.assembly", [...path(forming), "rows"], () => reshaped(forming, forms, index));
+      issues.attempt("model.assembly", [...path(forming), "rows"], () => reshaped(forming, shape, forms, index));
     if (stated || forming) tried.add(name);
     const item: IModelPlacement = {
       ...(bend && { bend }),
@@ -662,18 +664,40 @@ export function placeModel(
   /** The forms of a part with the targets of its other shapes, each read in the axes of its own. */
   function reshaped(
     forming: IAutoMovieModelForming,
+    own: IAutoMovieModelShape,
     forms: readonly IModelForm[],
     index: number,
   ): readonly IModelForm[] {
-    const shapes = forming.rows.flatMap(({ shape }, k) => {
+    const resolved: {
+      readonly row: number;
+      readonly name: string;
+      readonly shape: IAutoMovieModelShape;
+    }[] = forming.rows.flatMap(({ shape }, k) => {
+      if (!shape) return [];
       const at: Path = [...path(forming), "rows", k, "shape"];
-      const other = shape &&
-        issues.attempt("model.assembly", at, () => build(resolve(shape), false, index));
-      return other ? [{ name: formingTarget(forming.id, k), forms: other }] : [];
+      const next = issues.attempt("model.assembly", at, () =>
+        matchFormingShape(resolve(shape), own),
+      );
+      return next ? [{ row: k, name: formingTarget(forming.id, k), shape: next }] : [];
     });
-    return formedForms(forms, shapes, (name, reason) =>
-      issues.tell("model.assembly", "unsupported", [...path(forming), "rows"], reason, name),
-    );
+    const tell = (name: string, reason: string): void =>
+      issues.tell("model.assembly", "unsupported", [...path(forming), "rows"], reason, name);
+    if (own.type === "extrusion" && !own.course && own.depth !== undefined) {
+      const extruded: readonly IModelForm[] | null = formedExtrusion(
+        own,
+        resolved,
+        (row, run) =>
+          issues.attempt("model.assembly", [...path(forming), "rows", row, "shape"], run),
+        tell,
+      );
+      if (extruded !== null) return extruded;
+    }
+    const shapes = resolved.flatMap(({ row, name, shape }) => {
+      const at: Path = [...path(forming), "rows", row, "shape"];
+      const other = issues.attempt("model.assembly", at, () => build(shape, false, index));
+      return other ? [{ name, forms: other }] : [];
+    });
+    return formedForms(forms, shapes, tell);
   }
 
   function weighs(

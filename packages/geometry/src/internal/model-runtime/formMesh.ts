@@ -52,10 +52,11 @@ function joined([a, b]: Sections, out: boolean): IAutoMovieMesh {
 function outward([a, b]: Sections): boolean {
   const run: IAutoMovieVector3 = subtract(b.centre, a.centre);
   let area: number = 0;
-  for (const [i, point] of a.points.entries())
-    area += dot(run, cross(
-      subtract(point, a.centre),
-      subtract(a.points[(i + 1) % a.points.length]!, a.centre),
-    ));
+  for (const row of [a, b])
+    for (const [i, point] of row.points.entries())
+      area += dot(run, cross(
+        subtract(point, row.centre),
+        subtract(row.points[(i + 1) % row.points.length]!, row.centre),
+      ));
   return area > 0;
 }

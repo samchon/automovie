@@ -349,6 +349,10 @@ export function prismCell(
   };
   const frame: IAutoMovieTransform = identity();
   return {
+    sections: [
+      { centre: { x: cx, y: cy, z: -halfZ }, points: back },
+      { centre: { x: cx, y: cy, z: halfZ }, points: front },
+    ],
     geometry: cell.geometry,
     frame,
     cell,
