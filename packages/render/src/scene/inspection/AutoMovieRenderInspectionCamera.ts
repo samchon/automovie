@@ -764,22 +764,26 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /**
-   * Build fixed views named `station/<space id>/<station id>` in key order.
+   * Build fixed views named
+   * `station/<building id>/<space id>/<station id>` in key order, together
+   * with the production's own views.
    *
-   * Omit stations without a pose. Refuse illegal or duplicate names. Merge the
-   * result before production views when their names should take precedence.
+   * Omit stations without a pose. An own view takes the place of the station
+   * view of its name, and of two stations of one name the later stands. An id
+   * stays in the name as it is; a view request writes its `@`, `:`, `;`, `,`
+   * and whitespace as percent codes.
    *
    * @param groups Station results from the environment reader.
-   * @returns The station views by key, for {@link IResolveViewProps.views}.
-   * @throws {Error} Naming the space and station, when a key is not a legal
-   *   inspection view name because the space id holds `@`, `:`, `;`, `,` or
-   *   whitespace, or when two buildings owe one key because they share a space
-   *   id.
+   * @param own The production's own views by name.
+   * @returns The views by name, for {@link IResolveViewProps.views}.
    */
   export function stationViews(
     groups: readonly IStationGroup[],
+    own: Readonly<
+      Record<string, (seconds: number) => IAutoMovieRenderDrawView>
+    > = {},
   ): Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>> {
-    return planInspectionStationViews(groups);
+    return planInspectionStationViews(groups, own);
   }
 
   /**
