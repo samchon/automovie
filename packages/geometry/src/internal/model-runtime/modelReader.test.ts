@@ -561,7 +561,6 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
 
     const springExtent = reader.read({
       type: "extent",
-      geometry: "solids",
       parts: ["spring"],
       state: {},
       along: { x: 0, y: 1, z: 0 },
@@ -569,5 +568,18 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     assert.equal(springExtent.success, true);
     assert.ok(Math.abs(springExtent.value!.min) < 1e-9);
     assert.ok(Math.abs(springExtent.value!.max - 0.5) < 1e-9);
+    const springSolidExtent = reader.read({
+      type: "extent",
+      geometry: "solids",
+      parts: ["spring"],
+      state: {},
+      along: { x: 0, y: 1, z: 0 },
+    });
+    assert.equal(springSolidExtent.success, false);
+    assert.ok(
+      springSolidExtent.errors.some((e) =>
+        e.reason.includes("Missing collider on spring"),
+      ),
+    );
   });
 });

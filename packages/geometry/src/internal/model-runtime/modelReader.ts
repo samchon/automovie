@@ -413,10 +413,7 @@ export function modelReader(
               indexed.set(i, row);
             }
             if (!row.spans.length) {
-              if (
-                request.geometry === "solids" &&
-                !(request.parts !== null && spanIndex.has(part.id))
-              ) {
+              if (request.geometry === "solids") {
                 if (request.parts !== null)
                   lost("parts")(`Missing collider on ${part.id}`, part.id);
                 continue;
