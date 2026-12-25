@@ -48,7 +48,7 @@ export function humanBodyAnatomyPrepare(
     given.waistCircumference === undefined &&
     given.hipCircumference === undefined
   )
-    known.mass = humanMassOfFat(given.bodyFatPercentage, sex, estimateHumanMeasures(known, sex).stature.value);
+    known.mass = humanMassOfFat(given.bodyFatPercentage, sex, estimateHumanMeasures(known, sex).stature.value, params.body.ageYears);
   const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex);
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;

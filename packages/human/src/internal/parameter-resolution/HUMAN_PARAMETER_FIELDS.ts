@@ -104,6 +104,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           bodyFatPercentage: { type: "range", min: 0, max: 100, unit: "percent", optional: true },
         },
       },
+      ageYears: { type: "range", min: 0, max: Number.MAX_SAFE_INTEGER, integer: true, optional: true },
       posture: HUMAN_PARAMETER_POSTURE,
       jointRanges: { type: "record", optional: true, read: readHumanJointRanges },
     },

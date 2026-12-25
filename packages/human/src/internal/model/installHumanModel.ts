@@ -256,7 +256,7 @@ export function installHumanModel(
   >({
     name: "human.rig",
     execute: (context, key) => {
-      const { rig, bones, weights, sex, stature, jaw: hinge, face, eyeTurn, jointRanges } = key.input;
+      const { rig, bones, weights, sex, stature, jaw: hinge, face, eyeTurn, jointRanges, ageYears } = key.input;
       const person = humanoid(context, { input: rig });
       if (!person.success) return person;
       const { joints } = person.value;
@@ -280,10 +280,10 @@ export function installHumanModel(
             return x === undefined || y === undefined || z === undefined ? undefined : { x, y, z };
           }),
           person: masses.success && sex && stature ? {
-            male: sex === "male", height: stature / 1000, mass: masses.value.mass, age: weights.prior?.ageYears,
+            male: sex === "male", height: stature / 1000, mass: masses.value.mass, age: ageYears,
           } : null,
         });
-        return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made, weights.prior?.ageYears, face !== null)] };
+        return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made, ageYears, face !== null)] };
       } catch (error) {
         return {
           success: false, value: null,
@@ -976,6 +976,7 @@ export function installHumanModel(
                 face: face?.success ? humanFaceMarks(face.value.parameters) : null,
                 eyeTurn: face?.success ? face.value.parameters.head?.face?.eyeTurn : undefined,
                 jointRanges: member.child("parameters")?.child("body")?.child("jointRanges")?.value,
+                ageYears: member.field("prior")?.value?.ageYears ?? member.child("parameters")?.child("body")?.child("ageYears")?.value,
                 rig: rig.value, bones: bones.value,
                 weights: {
                   observations: observations?.length ? observations : undefined,
@@ -1065,6 +1066,8 @@ interface IFigure extends Pick<ISegments, "rig" | "bones"> {
   readonly eyeTurn: IAutoMovieHumanEyeTurn | undefined;
   /** Joints that go otherwise than usual, where that is stated. */
   readonly jointRanges: readonly IAutoMovieHumanJointRange[] | undefined;
+  /** Completed years, by the prior or else by the measures of the person. */
+  readonly ageYears: number | undefined;
 }
 
 interface ISection {

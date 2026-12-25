@@ -62,6 +62,22 @@ describe("the joints of a person who moves otherwise than most", (): void => {
       assert.deepEqual(RigPose.checkRigPose(poserOf(rig).rig, ask("rightLowerLeg", "flexion", 120)), []);
   });
 
+  test("the stated age of a person counts in the strength of the joints, after that of a prior", (): void => {
+    const { params, mass } = HUMAN_TEST_PEOPLE.averageMan;
+    const strengthsAt = (ageYears?: number, prior?: number): string => {
+      const result = compiler.model.product({
+        type: "human", id: "person", massKg: mass,
+        parameters: { ...params, body: { ...params.body, ...(ageYears === undefined ? {} : { ageYears }) } },
+        ...(prior === undefined ? {} : { prior: { type: "mass", massKg: mass, ageYears: prior } }),
+      }, { type: "rig" });
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      return JSON.stringify(result.value.joints!.map(({ motion }) =>
+        (motion.type === "axes" ? motion.axes : [motion.x, motion.y, motion.twist]).map(({ strength }) => strength)));
+    };
+    assert.notEqual(strengthsAt(20), strengthsAt(70));
+    assert.equal(strengthsAt(20, 70), strengthsAt(undefined, 70));
+  });
+
   test("a collarbone that cannot rise lets the arm rise without it", (): void => {
     const still: readonly IAutoMovieHumanJointRange[] = [{ joint: "leftShoulder", abduction: { min: 0, max: 0 } }];
     const riseOf = (rig: IAutoMovieRig): number => {

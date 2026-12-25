@@ -90,7 +90,10 @@ export function installHumanParameters(
         prior: member.field("prior")?.value,
       } });
       if (!anatomy.success) return anatomy;
-      const known: IParameters["body"] = { anatomy: humanSkinMeasurements(anatomy.value) };
+      const ageYears: number | undefined = parameters.child("body")!.child("ageYears")?.value;
+      const known: IParameters["body"] = {
+        anatomy: humanSkinMeasurements(anatomy.value), ...(ageYears === undefined ? {} : { ageYears }),
+      };
       const stated: IParameters = {
         body: known,
         ...completeHumanMeasures({
