@@ -1,3 +1,5 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseSettling } from "./ILooseSettling";
@@ -55,10 +57,31 @@ export function settleLoose(
   const span: ILooseSpan = prepareSpan(one, start, start + longest, laid);
   const wide: Float64Array = fitReach(one, span, laid, [start]);
   const warm: ILooseState = solveCatenaryRest(one, { ...laid, lengths: wide });
+  // Do not report overlaps on the unsettled initial guess (e.g. free bodies laid at the origin before settling).
+  const silent: ILooseCase = { ...one, report: one.report.open() };
+  const initialMarks = turnMarks(silent, span, warm, start, true);
+  // Under `start: "settled"`, active whole-attitude holds align the two ends rather than locking the unsettled guess.
+  const bonds: Float64Array = initialMarks.bonds.slice();
+  for (let hold: number = 0; hold < one.holds.length; ++hold) {
+    if (!one.holds[hold]!.turns) continue;
+    const at: number = 4 * hold;
+    if (
+      bonds[at] !== 0 ||
+      bonds[at + 1] !== 0 ||
+      bonds[at + 2] !== 0 ||
+      bonds[at + 3] !== 0
+    ) {
+      bonds[at] = 0;
+      bonds[at + 1] = 0;
+      bonds[at + 2] = 0;
+      bonds[at + 3] = 1;
+    }
+  }
   const begin: ILooseState = {
     ...warm,
-    ...turnMarks(one, span, warm, start, true),
-    laps: turnLaps(one, span, warm, start, true),
+    ...initialMarks,
+    bonds,
+    laps: turnLaps(silent, span, warm, start, true),
   };
 
   let state: ILooseState = begin;
@@ -172,10 +195,22 @@ function boundRest(
   return { shuts, longest: shuts + settles + WATCHED, way: MOVES * distance, lasts: WATCHED };
 }
 
-/** Read the size of the largest part, metres. A cord has its length, and bodies on joints all of theirs together. */
+/** Read the size of the largest part, metres. A cord has its length, and bodies on joints or ties all of theirs together. */
 function readSize(
-  { matters, cords, lengths, rest, rigids }: ILooseCase,
+  { matters, cords, lengths, rest, rigids, props }: ILooseCase,
 ): number {
+  let tied: number = 0;
+  const value: Float64Array = new Float64Array(1);
+  for (const law of props.laws) {
+    if (law.type !== "tie") continue;
+    let own: number;
+    if (typeof law.length === "number") own = law.length;
+    else {
+      Cubic.readStagedCurve(law.length, props.interval.start, "right", value);
+      own = value[0]!;
+    }
+    if (own > 0 && Number.isFinite(own)) tied += own;
+  }
   return Math.max(
     ...cords.map(({ start, pieces }) => lengths.subarray(start, start + pieces).reduce((
       sum,
@@ -188,7 +223,7 @@ function readSize(
       ) => first + point)], [0]);
       return Math.sqrt((box[3] - box[0]) ** 2 + (box[4] - box[1]) ** 2 + (box[5] - box[2]) ** 2);
     }),
-    // Bodies on joints may hang below each other.
-    rigids.reduce((sum, { reach }) => sum + 2 * reach, 0),
+    // Bodies on joints or ties may hang below each other.
+    rigids.reduce((sum, { reach }) => sum + 2 * reach, 0) + tied,
   );
 }

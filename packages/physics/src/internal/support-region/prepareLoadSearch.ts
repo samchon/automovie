@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
@@ -11,6 +10,103 @@ const ROWS: number = 4;
 
 /** Rounding of a few hundred four-term updates, below which a share is zero. */
 const ROUNDING: number = 256 * Number.EPSILON;
+
+/** Higham rounding factor matching `preparePivotGate(4)` with `NESTED_COORDINATE_OPERATIONS = 64`. */
+const PIVOT_ROUNDING: number = ((ROWS + 64) * Number.EPSILON) / 2;
+
+/**
+ * Factor a 4x4 row-major matrix in place by partial-pivot LU into `lu` and row permutation `piv`.
+ * Mirrors `eliminateDenseRows` + `preparePivotGate(4)` with zero heap allocations.
+ */
+function factor4x4(src: Float64Array, lu: Float64Array, piv: Int32Array): boolean {
+  for (let i: number = 0; i < 16; ++i) lu[i] = src[i]!;
+  piv[0] = 0;
+  piv[1] = 1;
+  piv[2] = 2;
+  piv[3] = 3;
+  let carried: number = 1;
+  for (let col: number = 0; col < 4; ++col) {
+    let best: number = col;
+    let bestAbs: number = Math.abs(lu[col * 4 + col]!);
+    for (let row: number = col + 1; row < 4; ++row) {
+      const cand: number = Math.abs(lu[row * 4 + col]!);
+      if (cand > bestAbs) {
+        bestAbs = cand;
+        best = row;
+      }
+    }
+    const leadOff: number = best * 4;
+    let taken: number = 0;
+    for (let prior: number = 0; prior < col; ++prior)
+      taken += Math.abs(lu[leadOff + prior]! * lu[prior * 4 + col]!);
+    const reach: number = Math.abs(lu[leadOff + col]!);
+    const gate: number = PIVOT_ROUNDING * (taken * carried);
+    if (!(reach > gate && reach < Infinity)) return false;
+    carried = Math.max(carried, taken / reach);
+    if (best !== col) {
+      const colOff: number = col * 4;
+      for (let k: number = 0; k < 4; ++k) {
+        const tmp: number = lu[colOff + k]!;
+        lu[colOff + k] = lu[leadOff + k]!;
+        lu[leadOff + k] = tmp;
+      }
+      const pTmp: number = piv[col]!;
+      piv[col] = piv[best]!;
+      piv[best] = pTmp;
+    }
+    const diagOff: number = col * 4;
+    const diag: number = lu[diagOff + col]!;
+    for (let row: number = col + 1; row < 4; ++row) {
+      const rowOff: number = row * 4;
+      const factor: number = lu[rowOff + col]! / diag;
+      lu[rowOff + col] = factor;
+      for (let k: number = col + 1; k < 4; ++k)
+        lu[rowOff + k]! -= factor * lu[diagOff + k]!;
+    }
+  }
+  return true;
+}
+
+/** Solve `A * out = rhs` using factored `(lu, piv)` in place with zero allocations. */
+function solve4x4(lu: Float64Array, piv: Int32Array, rhs: Float64Array, out: Float64Array): void {
+  out[0] = rhs[piv[0]!]!;
+  out[1] = rhs[piv[1]!]!;
+  out[2] = rhs[piv[2]!]!;
+  out[3] = rhs[piv[3]!]!;
+  out[1]! -= lu[4]! * out[0]!;
+  out[2]! -= lu[8]! * out[0]! + lu[9]! * out[1]!;
+  out[3]! -= lu[12]! * out[0]! + lu[13]! * out[1]! + lu[14]! * out[2]!;
+  out[3] = out[3]! / lu[15]!;
+  out[2] = (out[2]! - lu[11]! * out[3]!) / lu[10]!;
+  out[1] = (out[1]! - lu[6]! * out[2]! - lu[7]! * out[3]!) / lu[5]!;
+  out[0] = (out[0]! - lu[1]! * out[1]! - lu[2]! * out[2]! - lu[3]! * out[3]!) / lu[0]!;
+}
+
+/** Solve `A^T * out = rhs` using factored `(lu, piv)` in place with scratch `tmp` and zero allocations. */
+function solve4x4Transposed(
+  lu: Float64Array,
+  piv: Int32Array,
+  rhs: Float64Array,
+  tmp: Float64Array,
+  out: Float64Array,
+): void {
+  const c0: number = rhs[0]! / lu[0]!;
+  const c1: number = (rhs[1]! - lu[1]! * c0) / lu[5]!;
+  const c2: number = (rhs[2]! - lu[2]! * c0 - lu[6]! * c1) / lu[10]!;
+  const c3: number = (rhs[3]! - lu[3]! * c0 - lu[7]! * c1 - lu[11]! * c2) / lu[15]!;
+  tmp[0] = c0;
+  tmp[1] = c1;
+  tmp[2] = c2;
+  tmp[3] = c3;
+  // L^T z = y
+  tmp[2]! -= lu[14]! * tmp[3]!;
+  tmp[1]! -= lu[13]! * tmp[3]! + lu[9]! * tmp[2]!;
+  tmp[0]! -= lu[12]! * tmp[3]! + lu[8]! * tmp[2]! + lu[4]! * tmp[1]!;
+  out[piv[0]!] = tmp[0]!;
+  out[piv[1]!] = tmp[1]!;
+  out[piv[2]!] = tmp[2]!;
+  out[piv[3]!] = tmp[3]!;
+}
 
 /**
  * Prepare the search over the loads that contacts put on a body.
@@ -42,30 +138,31 @@ export function prepareLoadSearch(
   const shares: Float64Array = new Float64Array(ROWS);
   /** The basis in terms of an earlier one, which orders equal shares. */
   const order: Float64Array = new Float64Array(ROWS * ROWS);
-  const signs: number[] = Array.from(demand, (part) => (part < 0 ? -1 : 1));
+  /** Flat row-major 4x4 basis matrix (row * 4 + col) and its LU factor + row pivot. */
+  const basis: Float64Array = new Float64Array(16);
+  const trialBasis: Float64Array = new Float64Array(16);
+  const lu: Float64Array = new Float64Array(16);
+  const trialLu: Float64Array = new Float64Array(16);
+  const piv: Int32Array = new Int32Array(4);
+  const trialPiv: Int32Array = new Int32Array(4);
   for (let row: number = 0; row < ROWS; ++row) {
+    const sign: number = demand[row]! < 0 ? -1 : 1;
     shares[row] = Math.abs(demand[row]!);
     order[row * ROWS + row] = 1;
+    basis[row * 4 + row] = sign;
+    lu[row * 4 + row] = sign;
+    piv[row] = row;
   }
-  /** What a unit of each basic force adds to the rows. */
-  let columns: readonly (readonly number[])[] = signs.map((sign, row) =>
-    signs.map((_, i) => (i === row ? sign : 0)),
-  );
-  // Neighbouring forces of one cone are nearly parallel, and an inverse that is
-  // updated with every exchange loses the balance and the plane of such a basis.
-  // Both are solved from the columns themselves instead.
-  /** Express a column in the basic forces. */
-  let express: (column: readonly number[]) => number[] = (column) =>
-    column.map((part, i) => part * signs[i]!);
-  /** Find the row prices that give each basic force a worth. */
-  let price: (worths: readonly number[]) => number[] = express;
 
   // The entering force: its contact, its column, its place and its trade against the basis.
   let entering: number = -1;
   let force: Float64Array = new Float64Array(3);
   let trial: Float64Array = new Float64Array(3);
-  let column: readonly number[] = [];
-  let trade: readonly number[] = [];
+  const column: Float64Array = new Float64Array(ROWS);
+  const trade: Float64Array = new Float64Array(ROWS);
+  const worths: Float64Array = new Float64Array(ROWS);
+  const prices: Float64Array = new Float64Array(ROWS);
+  const tmpSolve: Float64Array = new Float64Array(ROWS);
   const place: Float64Array = new Float64Array(2);
 
   /** Find the contact force that a plane values most. */
@@ -102,11 +199,13 @@ export function prepareLoadSearch(
     const momentX: number = arm.y * z - arm.z * y;
     const momentY: number = arm.z * x - arm.x * z;
     const momentZ: number = arm.x * y - arm.y * x;
-    column =
-      [x, y, z, (momentX * push.x + momentY * push.y + momentZ * push.z) / extent];
+    column[0] = x;
+    column[1] = y;
+    column[2] = z;
+    column[3] = (momentX * push.x + momentY * push.y + momentZ * push.z) / extent;
     place[0] = momentZ;
     place[1] = -momentX;
-    trade = express(column);
+    solve4x4(lu, piv, column, trade);
   }
 
   /** Whether one basic force runs out before another as the entering one grows. */
@@ -132,15 +231,20 @@ export function prepareLoadSearch(
    *   the basis stays as it is.
    */
   function exchange(leaving: number): boolean {
-    const next: readonly (readonly number[])[] =
-      columns.map((own, row) => (row === leaving ? column : own));
-    const pair = Math3.prepareLinearSystemPair(
-      column.map((_, i) => next.map((own) => own[i]!)),
-    );
-    if (!pair) return false;
-    columns = next;
-    express = pair.solve;
-    price = pair.solveTransposed;
+    for (let i: number = 0; i < 16; ++i) trialBasis[i] = basis[i]!;
+    trialBasis[leaving] = column[0]!;
+    trialBasis[4 + leaving] = column[1]!;
+    trialBasis[8 + leaving] = column[2]!;
+    trialBasis[12 + leaving] = column[3]!;
+    if (!factor4x4(trialBasis, trialLu, trialPiv)) return false;
+    for (let i: number = 0; i < 16; ++i) {
+      basis[i] = trialBasis[i]!;
+      lu[i] = trialLu[i]!;
+    }
+    piv[0] = trialPiv[0]!;
+    piv[1] = trialPiv[1]!;
+    piv[2] = trialPiv[2]!;
+    piv[3] = trialPiv[3]!;
     const pivot: number = trade[leaving]!;
     shares[leaving] = shares[leaving]! / pivot;
     for (let i: number = 0; i < ROWS; ++i)
@@ -158,8 +262,11 @@ export function prepareLoadSearch(
           i]!;
     }
     owners[leaving] = entering;
-    forces.set(force, 3 * leaving);
-    places.set(place, 2 * leaving);
+    forces[3 * leaving] = force[0]!;
+    forces[3 * leaving + 1] = force[1]!;
+    forces[3 * leaving + 2] = force[2]!;
+    places[2 * leaving] = place[0]!;
+    places[2 * leaving + 1] = place[1]!;
     return true;
   }
 
@@ -181,20 +288,20 @@ export function prepareLoadSearch(
       let x: number = 0;
       let z: number = 0;
       let held: number = 0;
-      const worths: number[] = [];
       for (let row: number = 0; row < ROWS; ++row) {
         const placeX: number = places[2 * row]!;
         const placeZ: number = places[2 * row + 1]!;
         const worth: number = owners[row]! < 0
           ? missing
           : toX * placeX + toZ * placeZ;
-        worths.push(worth);
-        value += worth * shares[row]!;
-        held += shares[row]!;
-        x += shares[row]! * placeX;
-        z += shares[row]! * placeZ;
+        worths[row] = worth;
+        const share: number = shares[row]!;
+        value += worth * share;
+        held += share;
+        x += share * placeX;
+        z += share * placeZ;
       }
-      const prices: readonly number[] = price(worths);
+      solve4x4Transposed(lu, piv, worths, tmpSolve, prices);
       const forceX: number = prices[0]!;
       const forceY: number = prices[1]!;
       const forceZ: number = prices[2]!;
@@ -243,9 +350,12 @@ export function prepareLoadSearch(
       if (owners[row]! >= 0) continue;
       shares[row] = 0;
       for (const sign of [1, -1]) {
-        const prices: readonly number[] = price(
-          signs.map((_, i) => (i === row ? sign : 0)),
-        );
+        worths[0] = 0;
+        worths[1] = 0;
+        worths[2] = 0;
+        worths[3] = 0;
+        worths[row] = sign;
+        solve4x4Transposed(lu, piv, worths, tmpSolve, prices);
         const turn: number = prices[3]! / extent;
         const reach: number = seek(
           { x: turn * push.x, y: turn * push.y, z: turn * push.z },
@@ -280,7 +390,11 @@ export function prepareLoadSearch(
      * since their rounding grows with them.
      */
     carry(): { readonly success: boolean; readonly outcome: ILoadOutcome } {
-      const whole: number = demand.reduce((sum, part) => sum + Math.abs(part), 0);
+      const whole: number =
+        Math.abs(demand[0]!) +
+        Math.abs(demand[1]!) +
+        Math.abs(demand[2]!) +
+        Math.abs(demand[3]!);
       const outcome: ILoadOutcome = climb(0, 0, -1, (excess, value) =>
         -value <= ROUNDING * whole ||
         excess <= Math.max(ROUNDING, -SUPPORT_RESOLUTION * value));
@@ -292,10 +406,15 @@ export function prepareLoadSearch(
     /** The present force of each contact, as shares of the vertical demand. */
     loads(): Float64Array {
       const loads: Float64Array = new Float64Array(3 * bearings.length);
-      for (const [row, owner] of owners.entries())
-        if (owner >= 0)
-          for (let i: number = 0; i < 3; ++i)
-            loads[3 * owner + i]! += shares[row]! * forces[3 * row + i]!;
+      for (let row: number = 0; row < ROWS; ++row) {
+        const owner: number = owners[row]!;
+        if (owner >= 0) {
+          const share: number = shares[row]!;
+          loads[3 * owner]! += share * forces[3 * row]!;
+          loads[3 * owner + 1]! += share * forces[3 * row + 1]!;
+          loads[3 * owner + 2]! += share * forces[3 * row + 2]!;
+        }
+      }
       return loads;
     },
   };

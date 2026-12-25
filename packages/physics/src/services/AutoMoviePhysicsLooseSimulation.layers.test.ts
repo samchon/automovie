@@ -123,9 +123,9 @@ describe("Layers, pairs that are drawn shut and cords that are given out", (): v
       holds: [{ statement: 3, during: always, a: { type: "along", body: 0, part: 0, at: curve("scalar", [1.5]) }, b: linkAt(0, -1, 0), directions: EVERY, turns: false, breaks: null }],
       tolerance: { distance: TOLERANCE, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.1 }, start: "settled", most: 1e12,
     });
-    assert.ok(read.success);
+    assert.ok(!read.success);
     near(placeOf(read.value, 0, 10)[1], -1, TOLERANCE, "its end is held");
-    assert.ok(read.warnings?.some(({ kind, reason }) => kind === "range" && reason.includes("1.5 metres")));
+    assert.ok(read.errors.some(({ kind, reason }) => kind === "range" && reason.includes("1.5 metres")));
   });
 
   test("a net lets the open share of a stream pass", (): void => {

@@ -2,6 +2,8 @@ import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
+import { boundLooseLinks } from "./boundLooseLinks";
+import { readEnd } from "./readEnd";
 
 /**
  * Analytically place pure hanging cord strands at their exact static equilibrium
@@ -15,24 +17,60 @@ export function solveCatenaryRest(
   one: ILooseCase,
   state: ILooseState,
 ): ILooseState {
-  const { cords, meshes, rigids, solids, holds, bends, curls, laws, pieces, lengths, ties, props: { gravity } } = one;
+  const { cords, meshes, rigids, solids, holds, bends, curls, laws, pieces, lengths, ties, props: { gravity, interval } } = one;
   if (
     cords.length === 0 ||
     meshes !== null ||
     rigids.length > 0 ||
-    solids.length > 0 ||
-    holds.length > 0 ||
     bends.length > 0 ||
     curls.length > 0 ||
     laws.length > 0
   )
     return state;
+  const solidBoxes: Float64Array | null =
+    solids.length > 0
+      ? boundLooseLinks(one, state.places, state.rigids, interval.start)
+      : null;
   const gMag: number = Math3.hypot(gravity.x, gravity.y, gravity.z);
   if (!(gMag > 0)) return state;
   const dx: number = gravity.x / gMag;
   const dy: number = gravity.y / gMag;
   const dz: number = gravity.z / gMag;
   const tiedSet: Set<number> = new Set(ties.map(({ point }) => point));
+  const heldTargets: Map<number, readonly [number, number, number]> = new Map();
+  if (holds.length > 0) {
+    const second: number = interval.start;
+    for (const hold of holds) {
+      if (
+        hold.over !== undefined ||
+        hold.turns ||
+        hold.rows.length > 0 ||
+        hold.directions.length !== 9 ||
+        second < hold.during.start ||
+        second >= hold.during.end ||
+        (hold.closes ?? 0) > 0
+      )
+        return state;
+      const [looseEnd, firmEnd] = hold.a.points.length > 0 ? [hold.a, hold.b] : [hold.b, hold.a];
+      if (
+        firmEnd.points.length > 0 ||
+        firmEnd.rigid >= 0 ||
+        looseEnd.points.length !== 1 ||
+        looseEnd.along !== undefined
+      )
+        return state;
+      const point: number = looseEnd.points[0]!;
+      const { place } = readEnd(one, firmEnd, state.places, state.rigids, second);
+      const offset = looseEnd.site?.offset;
+      const arm: number = offset ? Math3.hypot(offset.x, offset.y, offset.z) : 0;
+      heldTargets.set(point, [
+        place[0] + arm * dx,
+        place[1] + arm * dy,
+        place[2] + arm * dz,
+      ]);
+      tiedSet.add(point);
+    }
+  }
   if (tiedSet.size === 0) return state;
 
   let places: Float64Array | null = null;
@@ -83,6 +121,12 @@ export function solveCatenaryRest(
       }
       if (chain.length !== strand.length) continue;
       places ??= state.places.slice();
+      const target0 = heldTargets.get(startPt);
+      if (target0) {
+        places[3 * startPt] = target0[0];
+        places[3 * startPt + 1] = target0[1];
+        places[3 * startPt + 2] = target0[2];
+      }
       const x0: number = places[3 * startPt]!;
       const y0: number = places[3 * startPt + 1]!;
       const z0: number = places[3 * startPt + 2]!;
@@ -209,7 +253,42 @@ export function solveCatenaryRest(
       }
     }
   }
-  return places ? { ...state, places, before: places, rest: places } : state;
+  if (!places) return state;
+  // Never warm-start a cord into or near a solid; let comeToRest drape it instead.
+  if (solidBoxes !== null) {
+    let minX: number = Infinity;
+    let minY: number = Infinity;
+    let minZ: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxY: number = -Infinity;
+    let maxZ: number = -Infinity;
+    for (let k: number = 0; k < places.length; k += 3) {
+      const px: number = places[k]!;
+      const py: number = places[k + 1]!;
+      const pz: number = places[k + 2]!;
+      if (px < minX) minX = px;
+      if (py < minY) minY = py;
+      if (pz < minZ) minZ = pz;
+      if (px > maxX) maxX = px;
+      if (py > maxY) maxY = py;
+      if (pz > maxZ) maxZ = pz;
+    }
+    let pad: number = one.distance;
+    for (const cord of cords) if (cord.radius > pad) pad = cord.radius;
+    for (let s: number = 0; s < solids.length; ++s) {
+      const at: number = 6 * s;
+      if (
+        maxX + pad >= solidBoxes[at]! &&
+        minX - pad <= solidBoxes[at + 3]! &&
+        maxY + pad >= solidBoxes[at + 1]! &&
+        minY - pad <= solidBoxes[at + 4]! &&
+        maxZ + pad >= solidBoxes[at + 2]! &&
+        minZ - pad <= solidBoxes[at + 5]!
+      )
+        return state;
+    }
+  }
+  return { ...state, places, before: places, rest: places };
 }
 
 function sinhOf(x: number): number {

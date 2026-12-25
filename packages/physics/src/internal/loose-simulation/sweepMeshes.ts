@@ -170,6 +170,7 @@ export function sweepMeshes(
         activeOrders,
         distance,
         budget,
+        settles,
       );
     },
   );
@@ -181,12 +182,39 @@ export function sweepMeshes(
         now,
         wear.subarray(from, from + 9 * now.sizes.length),
         activeOrders[matter]!.cells,
-        (now.volume.retardation ?? 0) / length,
+        settles ? 0 : (now.volume.retardation ?? 0) / length,
       );
     },
   );
-  const holding = holdMeshes(one, sweep, own.holds, before, begin, end);
+  const holdingFirst = holdMeshes(one, sweep, own.holds, before, begin, end);
+  const holdLoads: ILooseLoad[] = [...holdingFirst.loads];
+  const holdParted: number[] = [...holdingFirst.parted];
   settle();
+  // Coupled XPBD re-projection when orthotropic sheets with holds or isolated single-warp triangles leave strain above tolerance.
+  const hasOrthotropic: boolean = meshes!.sheets.some((sheet) =>
+    sheet.fabrics.some(({ contraction }) => contraction === null),
+  );
+  if (hasOrthotropic && own.holds.length > 0 && budget.left > 0) {
+    const sheetsOnly = { sheets: meshes!.sheets, volumes: [] as const };
+    const shapeOnly = { sheets: shape.sheets, volumes: [] as const };
+    let miss: number = missMeshes(sheetsOnly, shapeOnly, activeOrders, sweep, wear, { strains, sizes: [] });
+    for (let pass: number = 1; miss > distance && pass < 8 && budget.left > 0; ++pass) {
+      for (let number: number = 0; number < meshes!.sheets.length; ++number) {
+        const sheet = meshes!.sheets[number]!;
+        const now = shape.sheets[number]!;
+        budget.left -= meshSweepCost(now.mesh.cells.length, 0, now.count, 0);
+        pullSheet(sweep, sheet, now, wear, activeOrders, distance, budget, settles, strains[number]!);
+      }
+      const more = holdMeshes(one, sweep, own.holds, before, begin, end);
+      for (let i: number = 0; i < more.loads.length; ++i) holdLoads.push(more.loads[i]!);
+      for (let i: number = 0; i < more.parted.length; ++i) holdParted.push(more.parted[i]!);
+      settle();
+      const next: number = missMeshes(sheetsOnly, shapeOnly, activeOrders, sweep, wear, { strains, sizes: [] });
+      if (next >= miss * (1 - 1 / 128)) break;
+      miss = next;
+    }
+  }
+  const holding = { loads: holdLoads, parted: holdParted };
   let cachedSpacing: number = -1;
   function spacingOf(): number {
     if (cachedSpacing < 0) cachedSpacing = meanEdge(meshes!.edges, before.places);
@@ -196,10 +224,14 @@ export function sweepMeshes(
   function leash(): void {
     const stepLimit: number = LEAP * spacingOf();
     for (let point: number = strung; point < masses.length; ++point) {
-      const share: number = stepLimit / wayOf(before.places, places, point, [0, 0, 0]);
-      if (lightness[point] === 0 || !(share < 1)) continue;
-      for (let k: number = 3 * point; k < 3 * point + 3; ++k)
-        places[k] = before.places[k]! + share * (places[k]! - before.places[k]!);
+      if (lightness[point] === 0) continue;
+      const dist: number = wayOf(before.places, places, point, 0, 0, 0);
+      if (!(dist > stepLimit)) continue;
+      const share: number = stepLimit / dist;
+      const at: number = 3 * point;
+      places[at] = before.places[at]! + share * (places[at]! - before.places[at]!);
+      places[at + 1] = before.places[at + 1]! + share * (places[at + 1]! - before.places[at + 1]!);
+      places[at + 2] = before.places[at + 2]! + share * (places[at + 2]! - before.places[at + 2]!);
     }
   }
   if (settles) leash();
@@ -286,7 +318,7 @@ export function sweepMeshes(
   // On the way to a rest all speeds are taken again and again, so they do not tell how far a point goes. There what the
   // conditions have moved it counts too, and what one layer may push the next by.
   const near: number = settles
-    ? swift + measureMost(predicted, places, [0, 0, 0]) + 2 * own.maxRadius
+    ? swift + measureMost(predicted, places, 0, 0, 0) + 2 * own.maxRadius
     : swift;
   const stood: Float64Array = settles ? places.slice() : predicted;
   const { pairs, readings } = readWalls(
@@ -321,17 +353,30 @@ export function sweepMeshes(
   if (settles) leash();
 
   /** The farthest way of a point between two lists of places, beyond a way that all go. */
-  function measureMost(from: Float64Array, to: Float64Array, common: readonly number[]): number {
+  function measureMost(from: Float64Array, to: Float64Array, cx: number, cy: number, cz: number): number {
     let most: number = 0;
-    for (const point of meshes!.points) most = Math.max(most, wayOf(from, to, point, common));
+    const pts = meshes!.points;
+    for (let i: number = 0; i < pts.length; ++i) {
+      const d: number = wayOf(from, to, pts[i]!, cx, cy, cz);
+      if (d > most) most = d;
+    }
     return most;
   }
   /** What all go together brings no two of them nearer. */
   function measureApart(from: Float64Array, to: Float64Array): number {
     const { points } = meshes!;
-    const mean: readonly number[] = [0, 1, 2].map((axis) =>
-      points.reduce((sum, point) => sum + to[3 * point + axis]! - from[3 * point + axis]!, 0) / points.length);
-    return measureMost(from, to, mean);
+    const count: number = points.length;
+    let mx: number = 0;
+    let my: number = 0;
+    let mz: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const at: number = 3 * points[i]!;
+      mx += to[at]! - from[at]!;
+      my += to[at + 1]! - from[at + 1]!;
+      mz += to[at + 2]! - from[at + 2]!;
+    }
+    const inv: number = 1 / count;
+    return measureMost(from, to, mx * inv, my * inv, mz * inv);
   }
   const way: number = measureApart(before.places, places);
   // A pair counts in this step when its gap is no more than its thickness and the way of both sides. So a list tells
@@ -354,7 +399,7 @@ export function sweepMeshes(
   settle();
   // A point that went beyond what is near may have gone through a solid unseen.
   const farthest: number = near > 0 && own.pairCount > 0
-    ? measureMost(stood, places, [0, 0, 0]) / near
+    ? measureMost(stood, places, 0, 0, 0) / near
     : 0;
 
   for (let point: number = strung; point < masses.length; ++point)
@@ -554,10 +599,12 @@ export function sweepMeshes(
 const LEAP: number = 1 / 4;
 
 /** How far a point goes between two lists of places, beyond a way that all go. */
-function wayOf(from: Float64Array, to: Float64Array, point: number, common: readonly number[]): number {
-  return Math.sqrt((to[3 * point] - from[3 * point] - common[0]) ** 2 +
-    (to[3 * point + 1] - from[3 * point + 1] - common[1]) ** 2 +
-    (to[3 * point + 2] - from[3 * point + 2] - common[2]) ** 2);
+function wayOf(from: Float64Array, to: Float64Array, point: number, cx: number, cy: number, cz: number): number {
+  const at: number = 3 * point;
+  const dx: number = to[at]! - from[at]! - cx;
+  const dy: number = to[at + 1]! - from[at + 1]! - cy;
+  const dz: number = to[at + 2]! - from[at + 2]! - cz;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
 /** Mean length of edges, each given by its two points. */

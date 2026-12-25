@@ -17,6 +17,8 @@ import { dropJoints } from "./dropJoints";
 import { findStrike } from "./findStrike";
 import { flyIndependentRigids } from "./flyIndependentRigids";
 import { joinGrowth } from "./joinGrowth";
+import { listNearLaps } from "./listNearLaps";
+import { findLapCrossing } from "./measureLaps";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
 import { readMomenta } from "./readMomenta";
@@ -226,12 +228,58 @@ export function stepFrame(
         stop,
         false,
         budget,
+        undefined,
+        false,
+        !settles,
       );
       strikes = !settles &&
         (long?.hits.some((hit) => hit.strikes) ?? false);
-      const read: ILooseStep | null = strikes
+      let read: ILooseStep | null = strikes
         ? findStrike(one, span, state, begin, stop, budget) ?? long
         : long;
+      // Split a substep where thin or fast cords would cross between two instants so writeLaps catches the touch.
+      if (
+        !strikes &&
+        read &&
+        read.way > 1 &&
+        span.weave.crosses.size > 0 &&
+        budget.left >= 0
+      ) {
+        const dtStep: number = stop - begin;
+        const crossing = findLapCrossing(
+          one,
+          span.weave,
+          listNearLaps(one, span.weave, state, dtStep),
+          state.places,
+          read.state.places,
+        );
+        if (crossing !== null) {
+          // Aim slightly past first contact (by 1/4 of crossing clearance) so both cords touch at the split instant.
+          let maxRel: number = 0;
+          for (let k: number = 0; k < state.places.length; k += 3) {
+            const dx: number = read.state.places[k]! - state.places[k]!;
+            const dy: number = read.state.places[k + 1]! - state.places[k + 1]!;
+            const dz: number = read.state.places[k + 2]! - state.places[k + 2]!;
+            const d: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (d > maxRel) maxRel = d;
+          }
+          const extra: number = maxRel > 0 ? Math.min(0.125, (0.25 * crossing.near) / maxRel) : 0;
+          const hitShare: number = Math.min(1 - 1 / 16, Math.max(1 / 16, crossing.share + extra));
+          const splitEnd: number = begin + hitShare * dtStep;
+          if (splitEnd > begin && splitEnd < stop) {
+            const splitStep: ILooseStep | null = stepLoose(
+              one,
+              span,
+              state,
+              begin,
+              splitEnd,
+              false,
+              budget,
+            );
+            if (splitStep && splitStep.way <= 1) read = splitStep;
+          }
+        }
+      }
       if (budget.left < 0) return null;
       step = read ?? standStep(one, state, begin, stop);
       if (!read)

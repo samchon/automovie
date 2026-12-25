@@ -35,15 +35,20 @@ export function writeRigids(
   reach: number,
   kicks: Float64Array,
   second: number,
+  rate: number = reach,
 ): void {
   const { right, elimination: { starts } } = system;
-  const pull: readonly number[] = [gravity.x, gravity.y, gravity.z];
-  for (const [number, rigid] of rigids.entries()) {
+  const pull: readonly [number, number, number] = [gravity.x, gravity.y, gravity.z];
+  const block: Float64Array = new Float64Array(36);
+  const force: Float64Array = new Float64Array(6);
+  const inertScale: number = 1 / (reach * rate);
+  for (let number: number = 0; number < rigids.length; ++number) {
+    const rigid = rigids[number]!;
     const { mass, shape } = rigid;
     const acting = outside[number];
     rigid.watch?.(states, from.places);
-    const node: number = system.rigids[number];
-    const to: number = starts[node];
+    const node: number = system.rigids[number]!;
+    const to: number = starts[node]!;
     const at: number = STATE * number;
     const state: Float64Array = states.subarray(at, at + STATE);
     const { values, inertia, arm }: IRigidMomentum = readMomentum(
@@ -51,49 +56,44 @@ export function writeRigids(
       state,
       second,
     );
-    const change: readonly number[] = [...values].map((value, k) =>
-      (value - near * from.momenta[MOMENTA * number + k] - far * from.momentaBefore[MOMENTA * number + k]) / reach);
+    const momAt: number = MOMENTA * number;
     for (let axis: number = 0; axis < 3; ++axis) {
-      const drive: number = near * from.rigids[at +
-        7 +
-        axis] +
-        far * from.rigidsBefore[at +
-        7 +
-        axis];
-      right[to +
-        axis] +=
-        mass * (pull[axis] -
-        (state[7 +
-        axis] -
-        drive) / reach);
-      right[to + 3 + axis] -= change[axis];
+      const drive: number = near * from.rigids[at + 7 + axis]! + far * from.rigidsBefore[at + 7 + axis]!;
+      right[to + axis]! += mass * (pull[axis]! - (state[7 + axis]! - drive) / rate);
+      right[to + 3 + axis]! -=
+        (values[axis]! - near * from.momenta[momAt + axis]! - far * from.momentaBefore[momAt + axis]!) / rate;
     }
     if (acting) {
-      const force: Float64Array = new Float64Array(6);
+      force.fill(0);
       acting.read(second, writeRoot(shape, second, state, 1), force);
       const [x, y, z] = arm;
-      const [u, v, w, a, b, c] = force.map(
-        (value, k) => value + kicks[6 * number + k] / reach,
-      );
-      for (
-        const [k, value] of
-        [u, v, w, a + y * w - z * v, b + z * u - x * w, c + x * v - y * u].entries()
-      )
-        right[to +
-        k] +=
-        value;
+      const u: number = force[0]! + kicks[6 * number]! / rate;
+      const v: number = force[1]! + kicks[6 * number + 1]! / rate;
+      const w: number = force[2]! + kicks[6 * number + 2]! / rate;
+      const a: number = force[3]! + kicks[6 * number + 3]! / rate;
+      const b: number = force[4]! + kicks[6 * number + 4]! / rate;
+      const c: number = force[5]! + kicks[6 * number + 5]! / rate;
+      right[to]! += u;
+      right[to + 1]! += v;
+      right[to + 2]! += w;
+      right[to + 3]! += a + y * w - z * v;
+      right[to + 4]! += b + z * u - x * w;
+      right[to + 5]! += c + x * v - y * u;
     }
 
-    const block: Float64Array = new Float64Array(36);
-    for (const k of [0, 7, 14]) block[k] = mass;
+    block[0] = mass;
+    block[7] = mass;
+    block[14] = mass;
     const [xx, yy, zz, yz, zx, xy] = inertia;
-    for (const [k, value] of [xx, xy, zx, xy, yy, yz, zx, yz, zz].entries())
-      block[6 * (3 +
-      Math.floor(k / 3)) +
-      3 +
-      (k %
-      3)] =
-      value;
-    addBlock(system, node, node, block, 1 / (reach * reach));
+    block[21] = xx;
+    block[22] = xy;
+    block[23] = zx;
+    block[27] = xy;
+    block[28] = yy;
+    block[29] = yz;
+    block[33] = zx;
+    block[34] = yz;
+    block[35] = zz;
+    addBlock(system, node, node, block, inertScale);
   }
 }

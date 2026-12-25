@@ -36,14 +36,17 @@ export function traceSupportRegion(
   const lean: number = tolerance / extent;
   const places: IRegionReach[] = [];
   let open: IOpenWay[] = [];
-  const searched: { readonly x: number; readonly z: number; readonly found: IRegionReach }[] = [];
+  const searched: Map<string, IRegionReach> = new Map();
+  /** Converged finite sides already certified within tolerance so later iterations skip them in O(1). */
+  const certified: Set<string> = new Set();
 
   /** Search each direction once. */
   function reach(x: number, z: number): IRegionReach {
-    const before = searched.find((one) => one.x === x && one.z === z);
-    if (before) return before.found;
+    const key: string = `${x},${z}`;
+    const before: IRegionReach | undefined = searched.get(key);
+    if (before !== undefined) return before;
     const found: IRegionReach = search(x, z);
-    searched.push({ x, z, found });
+    searched.set(key, found);
     return found;
   }
 
@@ -83,13 +86,18 @@ export function traceSupportRegion(
     settled = true;
     sides = boundRegion(places, open, near, lean);
     for (const { x, z, offset, way } of sides) {
+      const sideKey: string = way === undefined ? `${x},${z},${offset}` : "";
+      if (sideKey !== "" && certified.has(sideKey)) continue;
       const found: IRegionReach = reach(x, z);
       if (
         (found.open ||
         x * found.x + z * found.z - offset > tolerance) &&
         take(found, way)
-      )
+      ) {
         settled = false;
+      } else if (sideKey !== "" && !found.open) {
+        certified.add(sideKey);
+      }
     }
   }
   // Where the two rims all but meet, a side may still have no end, and then it bounds nothing.

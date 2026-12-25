@@ -37,11 +37,13 @@ export function pullSheet(
   orders: readonly ILooseMeshOrder[],
   distance: number,
   budget: { left: number },
+  settles: boolean = false,
+  prior?: ILooseStrain,
 ): ILooseStrain {
   const { first, areas, slopes, mesh: { cells: corners } } = shape;
-  const { cells, threads } = orders[own.matter];
+  const { cells, threads } = orders[own.matter]!;
   const stays: Float64Array = wear.subarray(own.wear, own.wear + 3 * areas.length);
-  const out: ILooseStrain = {
+  const out: ILooseStrain = prior ?? {
     cells: new Float64Array(3 * areas.length),
     threads: shape.threads.map(
       ({ lengths }) => new Float64Array(lengths.length),
@@ -64,8 +66,8 @@ export function pullSheet(
   ): void {
     for (let corner: number = 0; corner < 3; ++corner)
       points[corner] = first + corners[3 * cell + corner];
-    /** Share by which its stress runs ahead of its strain. */
-    const lag: number = own.fabrics[cell].retardation / sweep.length;
+    /** Share by which its stress runs ahead of its strain. Zero while finding static rest. */
+    const lag: number = settles ? 0 : own.fabrics[cell]!.retardation / sweep.length;
     const { values } = strainFacet(
       sweep.places,
       slopes,
@@ -149,13 +151,13 @@ export function pullSheet(
       ) => own.fabrics[cell].contraction !== null))
       )
         continue;
-      out.threads[number].set(
-        pullThread(
-          sweep,
-          thread,
-          first,
-          readThreadMatter(own, shape, thread, stays),
-        ),
+      pullThread(
+        sweep,
+        thread,
+        first,
+        readThreadMatter(own, shape, thread, stays),
+        out.threads[number]!,
+        settles,
       );
     }
   }

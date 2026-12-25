@@ -47,7 +47,13 @@ export function requestGarment(
   function pointOf(point: number): AutoMoviePhysicsLooseSimulation.IEnd {
     return { type: "points", body: CLOTH, part: 0, points: Uint32Array.of(point), weights: Float64Array.of(1) };
   }
-  const closes: number = seconds === undefined ? DRAWN : Math.min(DRAWN, seconds / 2);
+  const levelCloses: boolean = levels.some(
+    ({ particle, height }) => Math.abs(sheet.rest[3 * particle + 1]! - height) > near,
+  );
+  const hasClosing: boolean = stitches.length > 0 || levelCloses;
+  const closes: number = hasClosing
+    ? seconds === undefined ? DRAWN : Math.min(DRAWN, seconds / 2)
+    : 0;
   const slides = { type: "meets", friction: 0, restitution: 0 } as const;
   // Each triangle contributes at most three distinct edges. A sweep may compare
   // every point with every face and each unordered pair of edges.
@@ -71,7 +77,7 @@ export function requestGarment(
       ...levels.map(({ particle, height }, index): AutoMoviePhysicsLooseSimulation.IHold => ({
         statement: stitches.length + index, during: always, a: pointOf(particle),
         b: { type: "link", body: WORLD, link: 0, at: { position: { x: 0, y: height, z: 0 }, rotation: STILL } },
-        directions: UP, turns: false, closes, breaks: null,
+        directions: UP, turns: false, ...(closes > 0 ? { closes } : {}), breaks: null,
       })),
     ],
     contacts: [{ body: WORLD, link: null, loose: null }, part].map((other, index) => ({
@@ -83,7 +89,7 @@ export function requestGarment(
     tolerance: { distance: near, angle: TURN, time: SECONDS.end },
     interval: SECONDS,
     start: "settled",
-    ...(seconds !== undefined && { settling: stitches.length + levels.length > 0 ? seconds - closes : seconds }),
+    ...(seconds !== undefined && { settling: hasClosing ? seconds - closes : seconds }),
     most: Math.min(
       MAX_GARMENT_BUDGET,
       Math.max(

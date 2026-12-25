@@ -323,7 +323,7 @@ export function writeTouches(
       eased =
         up.map((value, axis) => deepen * (value - (spring.slips ? friction * spring.along[axis] : 0)));
       stays =
-        !middle && staysSliding(rule, slides, spring.slips, slip, goes, up);
+        !middle && staysSliding(rule, slides, spring.slips, slip, goes, up, 2 * weight * RISES * tolerance);
       const [p, q, r]: readonly number[] = points.length > 1
         ? spring.force.map((value) => -give * value)
         : [0, 1, 2].map(

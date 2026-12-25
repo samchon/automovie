@@ -37,6 +37,9 @@ export function comeToRest(
   const histX: Float64Array[] = [];
   const histG: Float64Array[] = [];
   let prevResidual: number = Infinity;
+  let quietFrames: number = 0;
+  const isPureMesh: boolean =
+    one.meshes !== null && one.cords.length === 0 && one.rigids.length === 0;
   const totalFrames: number = Math.ceil(60 * longest);
   for (let frame: number = 0; frame < totalFrames; ++frame) {
     const frameStart: number = start + frame / 60;
@@ -64,8 +67,22 @@ export function comeToRest(
     const markDelta: number = measureApart(one, state, mark);
     if (markDelta > way) {
       [mark, since] = [state, stop];
-    } else if (stop - since >= lasts && stop >= start + shuts) {
-      return { state, moves: null, since, frames };
+      quietFrames = 0;
+    } else {
+      ++quietFrames;
+      if (stop >= start + shuts) {
+        if (stop - since >= lasts)
+          return { state, moves: null, since, frames };
+        // Early-rest certification for pure-mesh settling once stitches/holds have closed and
+        // peak speed over the remaining confirmation window stays strictly within the rest margin.
+        if (
+          isPureMesh &&
+          quietFrames >= 2 &&
+          stepDelta <= 0.125 * way &&
+          maxLinearSpeed(state) * (lasts - (stop - since)) <= 0.25 * (way - markDelta)
+        )
+          return { state, moves: null, since, frames };
+      }
     }
     // Apply safeguarded Anderson acceleration only when another stepFrame follows to project constraints
     // and outside the final `lasts` confirmation window.

@@ -23,14 +23,18 @@ export function pullThread(
   { points, lengths, closed }: ILooseThread,
   first: number,
   { gives: own, retardations, wear }: ILooseThreadMatter,
+  accum?: Float64Array,
+  settles: boolean = false,
 ): Float64Array {
   const { length, places, before, lightness, forces } = sweep;
   const count: number = lengths.length;
   const square: number = length * length;
   /** Share by which the stress of each edge runs ahead of its strain. */
-  const lags: Float64Array = retardations.map((seconds) => seconds / length);
+  const lags: Float64Array = settles
+    ? new Float64Array(count)
+    : retardations.map((seconds) => seconds / length);
   // Each condition is divided by what its force counts for in it, so that the ones of two edges stay alike.
-  const gives: Float64Array = own.map((give, edge) => give / (1 + lags[edge]));
+  const gives: Float64Array = own.map((give, edge) => give / (1 + lags[edge]!));
   const ways: Float64Array = new Float64Array(3 * count);
   const [whole, beside, right, rim, pivots]: readonly Float64Array[] = Array.from(
     { length: 5 },
@@ -60,8 +64,9 @@ export function pullThread(
       axis] +
       before[a +
       axis]);
+    const prior: number = accum ? own[edge]! * accum[edge]! : 0;
     right[edge] =
-      (size / lengths[edge] - 1 - wear[edge] + lags[edge] * drift) / (1 + lags[edge]);
+      (size / lengths[edge]! - 1 - wear[edge]! + lags[edge]! * drift - prior) / (1 + lags[edge]!);
     whole[edge] =
       gives[edge] + (size > 0 ? (square * (lightness[a / 3] + lightness[b / 3])) / (lengths[edge] * lengths[edge]) : 0);
   }
@@ -116,15 +121,19 @@ export function pullThread(
       (edge + 1 < main ? beside[edge] * pulls[edge + 1] : 0) -
       (closed ? rim[edge] * pulls[last] : 0)) / pivots[edge];
 
-  for (let edge: number = 0; edge < count; ++edge)
+  for (let edge: number = 0; edge < count; ++edge) {
+    const delta: number = pulls[edge]!;
+    if (accum) accum[edge]! += delta;
     for (let side: number = 0; side < 2; ++side) {
       const point: number = pointOf(edge + side);
-      const pull: number = side === 0 ? pulls[edge] : -pulls[edge];
+      const pull: number = side === 0 ? delta : -delta;
+      const scale: number = square * lightness[point]!;
       for (let axis: number = 0; axis < 3; ++axis) {
-        const force: number = pull * ways[3 * edge + axis];
-        forces[3 * point + axis] += force;
-        places[3 * point + axis] += length * length * lightness[point] * force;
+        const force: number = pull * ways[3 * edge + axis]!;
+        forces[3 * point + axis]! += force;
+        places[3 * point + axis]! += scale * force;
       }
     }
-  return pulls;
+  }
+  return accum ?? pulls;
 }

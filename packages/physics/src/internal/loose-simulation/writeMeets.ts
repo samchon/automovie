@@ -16,6 +16,7 @@ import { RISES } from "./RISES";
 import { addGrips } from "./addGrips";
 import { countsSliding } from "./countsSliding";
 import { easePress } from "./easePress";
+import { isEased } from "./isEased";
 import { isPoint } from "./isPoint";
 import { isSoft } from "./isSoft";
 import { listAnswering } from "./listAnswering";
@@ -286,14 +287,21 @@ export function writeMeets(
       continue;
     }
 
+    const sunkSpots: readonly ILooseSpot[] = rule.layers.length === 0
+      ? kept.filter(({ sunk }) => sunk > 0)
+      : [];
     const borne: IBorne[] = [];
     for (const contact of contacts) {
       if (contact.depth <= 0) continue;
       const [x, y, z]: readonly number[] = contact.place;
-      const foot: readonly [number, number, number] = rule.layers.length > 0
-        ? turnInto(after, 0, x - after[0], y - after[1], z - after[2])
-        : [0, 0, 0];
-      const old: ILooseSpot | undefined = rule.layers.length === 0
+      const foot: readonly [number, number, number] = turnInto(
+        after,
+        0,
+        x - after[0],
+        y - after[1],
+        z - after[2],
+      );
+      let old: ILooseSpot | undefined = rule.layers.length === 0
         ? kept.find(({ id }) => id === contact.id)
         : kept.length === 0
           ? undefined
@@ -303,6 +311,16 @@ export function writeMeets(
               foot,
               sunk: 0,
             };
+      // If a face-clipping feature ID flipped on a separating post-impact contact, preserve its sunk depth.
+      if (!old && sunkSpots.length > 0) {
+        const near: ILooseSpot = nearestOf(sunkSpots, foot);
+        const dx: number = foot[0] - near.foot[0];
+        const dy: number = foot[1] - near.foot[1];
+        const dz: number = foot[2] - near.foot[2];
+        const reach: number = 4 * distance;
+        if (dx * dx + dy * dy + dz * dz <= reach * reach)
+          old = { ...near, id: contact.id, slip: [0, 0, 0], foot };
+      }
       if (old && contact.depth <= old.sunk) {
         lying.push({
           ...old,
@@ -347,6 +365,7 @@ export function writeMeets(
       frames,
       give / (lever * lever),
       own.find(({ kind }) => kind === "rolls"),
+      reach,
     );
     if (roll) rolls.push(roll);
   }
@@ -438,8 +457,18 @@ export function writeMeets(
       (sum, axis) => sum + normal[axis] * goes[axis],
       0,
     );
+    // Critically damp overdamped inelastic contacts during compression so static placement settles cleanly,
+    // while retaining the full damping ratio during unloading to suppress rebound.
     const late: number = blow
-      ? readRunOut(rule, pressed.first, depth, blow.mass, blow.stiffness)
+      ? readRunOut(
+          rate > 0 && rule.ratio > 1 && !isEased(rule.sides, pressed.first, depth)
+            ? { sides: null, ratio: 1 }
+            : rule,
+          pressed.first,
+          depth,
+          blow.mass,
+          blow.stiffness,
+        )
       : 0;
     const { press, climb } = easePress(
       pressed.force,
@@ -473,6 +502,7 @@ export function writeMeets(
       slip,
       goes,
       normal,
+      2 * weight * RISES * distance,
     );
     const force: [number, number, number] = [0, 0, 0];
     const stiffness: number[] = EVEN.map(() => 0);

@@ -32,6 +32,7 @@ export function writeWeights(
   second: number,
   wetted: readonly ILooseWetting[],
   kicks: Float64Array | null,
+  rate: number = length,
 ): void {
   const { props: { gravity }, cords, owners, masses, strung, pieces, lengths, laws } = one;
   const { points, forces } = system;
@@ -42,40 +43,40 @@ export function writeWeights(
     (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, places, states, second), number] as const] : []));
   const pushes: Float64Array | null = pushPoints(one, "force", places, states, second);
   for (let k: number = 0; k < 3 * strung; ++k)
-    forces[k] += (pushes?.[k] ?? 0) + (kicks?.[k] ?? 0) / length;
+    forces[k]! += (pushes?.[k] ?? 0) + (kicks?.[k] ?? 0) / rate;
   const falls: Float64Array = new Float64Array(3 * masses.length);
+  const eye: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const invStep: number = 1 / (length * rate);
   // The small steps drive sheets and volumes by themselves.
-  for (const [point, mass] of masses.subarray(0, strung).entries()) {
-    const fall: [number, number, number] = [gravity.x, gravity.y, gravity.z];
-    for (const [frame, number] of pulls) {
-      const { law, matters: reached } = laws[number];
-      if (law.type !== "field" || !reached.includes(owners[point])) continue;
-      const more: [number, number, number] = readAcceleration(
-        law,
-        second,
-        frame,
-        places.subarray(3 * point, 3 * point + 3),
-      );
-      for (let axis: number = 0; axis < 3; ++axis) fall[axis] += more[axis];
+  for (let point: number = 0; point < strung; ++point) {
+    const mass: number = masses[point]!;
+    let fx: number = gravity.x;
+    let fy: number = gravity.y;
+    let fz: number = gravity.z;
+    if (pulls.length > 0) {
+      for (const [frame, number] of pulls) {
+        const { law, matters: reached } = laws[number]!;
+        if (law.type !== "field" || !reached.includes(owners[point]!)) continue;
+        const more: [number, number, number] = readAcceleration(
+          law,
+          second,
+          frame,
+          places.subarray(3 * point, 3 * point + 3),
+        );
+        fx += more[0];
+        fy += more[1];
+        fz += more[2];
+      }
     }
-    falls.set(fall, 3 * point);
-    addForce(forces, point, fall, mass);
-    const inert: number = mass / (length * length);
-    addBlock(
-      system,
-      points[point],
-      points[point],
-      [1, 0, 0, 0, 1, 0, 0, 0, 1],
-      inert,
-    );
-    addForce(
-      forces,
-      point,
-      [0, 1, 2].map(
-        (axis) => places[3 * point + axis] - old[3 * point + axis] - length * drive[3 * point + axis],
-      ),
-      -inert,
-    );
+    const at: number = 3 * point;
+    falls[at] = fx;
+    falls[at + 1] = fy;
+    falls[at + 2] = fz;
+    const inert: number = mass * invStep;
+    forces[at]! += mass * fx - inert * (places[at]! - old[at]! - length * drive[at]!);
+    forces[at + 1]! += mass * fy - inert * (places[at + 1]! - old[at + 1]! - length * drive[at + 1]!);
+    forces[at + 2]! += mass * fz - inert * (places[at + 2]! - old[at + 2]! - length * drive[at + 2]!);
+    addBlock(system, points[point]!, points[point]!, eye, inert);
   }
   for (const { law: number, piece, share, stream } of wetted) {
     const { law } = laws[number];
