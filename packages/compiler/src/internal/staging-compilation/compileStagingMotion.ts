@@ -27,6 +27,7 @@ import type { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompil
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { continueStaging } from "./continueStaging";
 import { playStagingMotion } from "./playStagingMotion";
+import { pruneStagingForDemand } from "./pruneStagingForDemand";
 import { resolveDemand } from "./resolveDemand";
 import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
 import { tellWorn } from "./tellWorn";
@@ -51,9 +52,28 @@ export function compileStagingMotion(props: {
 }): IAutoMovieStagingResult<IPlayedStaging, IPlayedStaging | null> {
   const { passes, demand, isWornBy = (): boolean => false } = props;
   const resolvedDemand = resolveDemand(demand);
-  const stagingInput: IAutoMovieStaging = resolvedDemand.applyToStaging(
+  const relaxedStaging: IAutoMovieStaging = resolvedDemand.applyToStaging(
     props.staging,
   );
+  const pruned = pruneStagingForDemand(relaxedStaging, demand);
+  const stagingInput: IAutoMovieStaging = pruned.staging;
+  const remapFinding = (
+    finding: AutoMovieKinematicsStepPlaying.IFinding,
+  ): AutoMovieKinematicsStepPlaying.IFinding => {
+    const { bodyIndices, statementIndices } = pruned;
+    if (bodyIndices === null || statementIndices === null) return finding;
+    const [head, index, ...rest] = finding.segments;
+    if (head === "bodies" && typeof index === "number") {
+      const original: number | undefined = bodyIndices[index];
+      if (original !== undefined && original !== index)
+        return { ...finding, segments: [head, original, ...rest] };
+    } else if (head === "statements" && typeof index === "number") {
+      const original: number | undefined = statementIndices[index];
+      if (original !== undefined && original !== index)
+        return { ...finding, segments: [head, original, ...rest] };
+    }
+    return finding;
+  };
   const drawn: boolean = stagingNeedsDrawn(stagingInput);
   const declared: ReturnType<typeof AutoMovieKinematicsStagingOpening.read> =
     AutoMovieKinematicsStagingOpening.read({
@@ -62,7 +82,10 @@ export function compileStagingMotion(props: {
       rig: (reference) => props.rig(reference, { drawn }),
     });
   if (declared.value === null)
-    return answer(AutoMovieKinematicsFindingPlacing.read(declared), null);
+    return answer(
+      AutoMovieKinematicsFindingPlacing.read(declared).map(remapFinding),
+      null,
+    );
   const { reads: all, rigs } = declared.value;
   const continues: IAutoMovieStagedState | null = AutoMovieKinematicsStagingOpening.adopt(
     props.continues,
@@ -96,7 +119,7 @@ export function compileStagingMotion(props: {
         ...AutoMovieKinematicsFindingPlacing.read(declared),
         ...played.value.findings,
         ...worn,
-      ],
+      ].map(remapFinding),
       played.value,
     );
   }
@@ -109,7 +132,7 @@ export function compileStagingMotion(props: {
         ? AutoMovieKinematicsFindingPlacing.read(played)
         : declare(last, AutoMovieKinematicsFindingPlacing.read(played))),
       ...declare(last, standing.findings),
-    ],
+    ].map(remapFinding),
     standing,
   );
 

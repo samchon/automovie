@@ -79,6 +79,8 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       assert.ok(!motionRuns.includes("stagingCompilation.report"));
       assert.ok(!motionRuns.includes("stagingCompilation.check"));
       assert.ok(!motionRuns.includes("stagingCompilation.clearances"));
+      assert.ok(!motionRuns.includes("stagingCompilation.pose"));
+      assert.ok(!motionRuns.includes("stagingCompilation.approach"));
 
       // Prepared load reader reuses the played motion without re-solving or reporting.
       const prepared = compiler.staging.prepareLoads({ staging: "barrier" });
@@ -337,6 +339,22 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       assert.ok(Math.abs(narrowedAt1.bodies[0].values[0]! - 45) <= 0.2);
       assert.ok(Math.abs(fullAt1.bodies[1].values[0]! - 45) <= 0.2);
       assert.equal(narrowedAt1.bodies[1].values[0], 0);
+
+      // With `report: false` and `outputs`, completely uncoupled unread bodies are pruned before staging opening.
+      const prunedMotion = compiler.staging.motion({
+        staging: "two-barriers",
+        demand: { outputs: [{ body: "second" }], report: false },
+      });
+      assert.ok(prunedMotion.success);
+      assert.deepEqual(
+        prunedMotion.value.bodies.map((body) => body.id),
+        ["second"],
+      );
+      const prunedPlayer = AutoMovieKinematicsMotionPlaying.prepare({ motion: prunedMotion.value });
+      assert.ok(prunedPlayer.success);
+      const prunedAt1 = prunedPlayer.value.read({ second: 1 });
+      assert.ok(prunedAt1.bodies[0]?.type === "present");
+      assert.ok(Math.abs(prunedAt1.bodies[0].values[0]! - 45) <= 0.2);
     } finally {
       compiler.close();
     }
