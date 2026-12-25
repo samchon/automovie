@@ -88,11 +88,30 @@ export function readHumanBustPointWidth(
       const share: number = span > 0 ? (deg - prev.deg) / span : 0;
       return prev.r + share * (curr.r - prev.r);
     };
-    const aFront: number = radiusAt(0);
     const bFront: number = sternumZ - z0 > 0 && section.chords && section.chords.length > 0
       ? sternumZ - z0
       : radiusAt(90);
-    if (!(aFront > 0) || !(bFront > 0)) return null;
+    const aAtZero: number = radiusAt(0);
+    if (!(aAtZero > 0) || !(bFront > 0)) return null;
+    // Any positive lateral swelling near 0 degrees (such as latissimus dorsi at
+    // -17 deg) inflates `radiusAt(0)` and tilts the anterior ellipse upward
+    // toward 90 deg, shifting the radial-excess peak medially. The true ribcage
+    // semi-axis `a` is the lower envelope of implied ellipse semi-axes
+    //   a(deg) = cos(deg) / sqrt(1 / r(deg)^2 - sin(deg)^2 / bFront^2)
+    // across the lateral valley [0..40 deg] between the flank and the breast mound.
+    let aFront: number = aAtZero;
+    for (let deg: number = 2; deg <= 40; deg += 2) {
+      const rad: number = deg * Math.PI / 180;
+      const r: number = radiusAt(deg);
+      const invR2: number = 1 / (r * r);
+      const s: number = AutoMovieGeometryMath.sin(rad);
+      const c: number = AutoMovieGeometryMath.cos(rad);
+      const rem: number = invR2 - (s * s) / (bFront * bFront);
+      if (rem > 1e-12) {
+        const aImplied: number = c / Math.sqrt(rem);
+        if (aImplied < aFront) aFront = aImplied;
+      }
+    }
     const excess: number[] = [];
     for (let deg: number = 0; deg <= 90; ++deg) {
       const rad: number = deg * Math.PI / 180;
@@ -106,12 +125,40 @@ export function readHumanBustPointWidth(
     for (let deg: number = 16; deg <= 78; ++deg)
       if (excess[deg]! > excess[bestDeg]!) bestDeg = deg;
     if (excess[bestDeg]! < 2) return null;
-    const leftVal: number = excess[bestDeg - 1]!;
-    const midVal: number = excess[bestDeg]!;
-    const rightVal: number = excess[bestDeg + 1]!;
-    const denom: number = leftVal - 2 * midVal + rightVal;
-    const shift: number = denom < -1e-9 ? Math.max(-0.5, Math.min(0.5, 0.5 * (leftVal - rightVal) / denom)) : 0;
-    const peakDeg: number = bestDeg + shift;
+    // Refine the symmetric breast-mound center using the half-maximum (FWHM)
+    // flank crossings when both flanks cross cleanly inside [0, 90] deg, since
+    // the steep lateral/medial flanks resist small residual baseline tilt at
+    // the flat mound crest; fall back to parabolic peak interpolation otherwise.
+    let peakDeg: number = bestDeg;
+    if (bestDeg > 15 && bestDeg < 78) {
+      const leftVal: number = excess[bestDeg - 1]!;
+      const midVal: number = excess[bestDeg]!;
+      const rightVal: number = excess[bestDeg + 1]!;
+      const denom: number = leftVal - 2 * midVal + rightVal;
+      const shift: number = denom < -1e-9 ? Math.max(-0.5, Math.min(0.5, 0.5 * (leftVal - rightVal) / denom)) : 0;
+      peakDeg = bestDeg + shift;
+    }
+    const halfLevel: number = 0.5 * excess[bestDeg]!;
+    let leftCross: number | null = null;
+    for (let deg: number = bestDeg; deg > 0; --deg) {
+      if (excess[deg - 1]! <= halfLevel && excess[deg]! > halfLevel) {
+        const span: number = excess[deg]! - excess[deg - 1]!;
+        leftCross = (deg - 1) + (span > 1e-9 ? (halfLevel - excess[deg - 1]!) / span : 0);
+        break;
+      }
+    }
+    let rightCross: number | null = null;
+    for (let deg: number = bestDeg; deg < 90; ++deg) {
+      if (excess[deg + 1]! <= halfLevel && excess[deg]! > halfLevel) {
+        const span: number = excess[deg]! - excess[deg + 1]!;
+        rightCross = deg + (span > 1e-9 ? (excess[deg]! - halfLevel) / span : 0);
+        break;
+      }
+    }
+    if (leftCross !== null && rightCross !== null) {
+      const fwhmMid: number = 0.5 * (leftCross + rightCross);
+      if (Math.abs(fwhmMid - peakDeg) <= 8) peakDeg = fwhmMid;
+    }
     return side * radiusAt(peakDeg) * AutoMovieGeometryMath.cos(peakDeg * Math.PI / 180);
   };
 

@@ -12,6 +12,7 @@ import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
 import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
 import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinContours";
 import { readHumanBustPointWidth } from "./readHumanBustPointWidth";
+import { readHumanNeckBaseGirth } from "./readHumanNeckBaseGirth";
 import { readHumanShoulderWidth } from "./readHumanShoulderWidth";
 
 type Measure = Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">;
@@ -61,9 +62,14 @@ export function readHumanSkinMeasures(input: {
   const round = (from: string, to: string, share: number): ISection =>
     tape(mix(at(from), at(to), share), V.subtract(at(to), at(from)));
 
-  const [hips, neck, knee, ankle]: IAutoMovieVector3[] = ["hips", "neck", "leftLowerLeg", "leftFoot"].map(at);
+  const [hips, neck, atlas, knee, ankle]: IAutoMovieVector3[] =
+    ["hips", "neck", "atlas", "leftLowerLeg", "leftFoot"].map(at);
   const trunk = (height: number): ISection =>
     tape(mix(hips!, neck!, (height - hips!.y) / (neck!.y - hips!.y)), UP);
+  const neckAxisAt = (height: number): IAutoMovieVector3 =>
+    height >= neck!.y
+      ? mix(neck!, atlas!, (height - neck!.y) / (atlas!.y - neck!.y))
+      : mix(hips!, neck!, (height - hips!.y) / (neck!.y - hips!.y));
   const leg = (height: number): ISection => height > knee!.y
     ? tape(mix(knee!, at("leftUpperLeg"), (height - knee!.y) / (at("leftUpperLeg").y - knee!.y)), UP)
     : tape(mix(ankle!, knee!, (height - ankle!.y) / (knee!.y - ankle!.y)), UP);
@@ -173,7 +179,12 @@ export function readHumanSkinMeasures(input: {
     hipBreadth: span(hipAt(best(stated.glutealFurrowHeight, spine.y, (y) => span(hipAt(y), "x"))), "x"),
     buttockDepth: span(hipAt(seat), "z"),
     neckCircumference: round("neck", "atlas", best(0, 1, (share) => -round("neck", "atlas", share).girth)).girth,
-    neckBaseCircumference: tape(mix(neckBack, neckFront, 0.5), V.cross(V.subtract(neckFront, neckBack), LEFT)).girth,
+    neckBaseCircumference: readHumanNeckBaseGirth({
+      cut,
+      neckBack,
+      neckFront,
+      sideNeckCenter: neckAxisAt(low + stated.sideNeckPointHeight),
+    }),
     backNeckToWaist: back(waist, stated.cervicaleHeight),
     acrossBackShoulderWidth: shoulders(),
     sideNeckToBustPoint: NO_MARK,
@@ -183,8 +194,8 @@ export function readHumanSkinMeasures(input: {
     axillaryArmCircumference: tape(armpit, V.subtract(at("leftLowerArm"), at("leftUpperArm"))).girth,
     elbowCircumference: tape(at("leftLowerArm"), elbowBisector).girth,
     forearmCircumference: round("leftLowerArm", "leftHand", forearm).girth,
-    forearmBreadth: calipers(calliper)[1],
-    forearmDepth: calipers(calliper)[0],
+    forearmBreadth: hullSpan(calliper, "x"),
+    forearmDepth: hullSpan(calliper, "y"),
     wristCircumference: wrist.girth,
     wristSkinBreadth: calipers(wrist)[1],
     wristDepth: calipers(wrist)[0],
@@ -262,6 +273,16 @@ function reach(section: ISection, axis: "x" | "z", side: 1 | -1): number {
 /** Extent of a section along an axis. */
 function span(section: ISection, axis: "x" | "z"): number {
   return reach(section, axis, 1) + reach(section, axis, -1);
+}
+
+/** Caliper extent of a section's taut hull along one anatomical section axis. */
+function hullSpan({ hull }: ISection, axis: "x" | "y"): number {
+  let [low, high]: [number, number] = [Infinity, -Infinity];
+  for (const point of hull) {
+    if (point[axis] < low) low = point[axis];
+    if (point[axis] > high) high = point[axis];
+  }
+  return high - low;
 }
 
 /** The least and the greatest width of a section between two parallel jaws. */

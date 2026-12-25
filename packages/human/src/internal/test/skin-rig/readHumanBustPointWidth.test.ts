@@ -1,8 +1,15 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { HUMAN_TRUNK_FORM } from "../../profile-loft/limb/HUMAN_TRUNK_FORM";
+import { layHumanTrunkWay } from "../../profile-loft/limb/layHumanTrunkWay";
+import { placeHumanNeckMiddle } from "../../profile-loft/limb/placeHumanNeckMiddle";
+import { prepareHumanLimbTube } from "../../profile-loft/limb/prepareHumanLimbTube";
+import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import { readHumanBustPointWidth } from "./readHumanBustPointWidth";
 
 const NO_MARK: string = "no-mark";
@@ -151,5 +158,73 @@ describe("readHumanBustPointWidth", (): void => {
       rightMound: { deg: 55, height: 12 },
     });
     assert.equal(readHumanBustPointWidth(section, "male", NO_MARK), NO_MARK);
+  });
+
+  test("stays unbiased when latissimus and spinal-furrow swellings distort 0 and -90 degrees", (): void => {
+    const a: number = 135;
+    const b: number = 95;
+    const apexDeg: number = 48;
+    const breastHeight: number = 22;
+    const breastHalf: number = 34.5;
+    const points: IAutoMovieVector3[] = [];
+    const latissimus = (deg: number): number => {
+      const u: number = (deg - (-17)) / 18.5;
+      return 10 * AutoMovieGeometryMath.exp(-(u * u));
+    };
+    const spinalFurrow = (deg: number): number => {
+      const u: number = (deg - (-90)) / 18.7;
+      return -10 * AutoMovieGeometryMath.exp(-(u * u));
+    };
+    const breastMound = (deg: number): number => {
+      const x: number = (deg - apexDeg) / breastHalf;
+      return Math.abs(x) >= 1 ? 0 : breastHeight * AutoMovieGeometryMath.pow(1 - x * x, 1.45);
+    };
+    const sample = (side: 1 | -1, deg: number): IAutoMovieVector3 => {
+      const rad: number = (deg * Math.PI) / 180;
+      const base: number = 1 / AutoMovieGeometryMath.hypot(
+        AutoMovieGeometryMath.cos(rad) / a,
+        AutoMovieGeometryMath.sin(rad) / b,
+      );
+      const r: number = base + latissimus(deg) + spinalFurrow(deg) + (deg >= 0 ? breastMound(deg) : 0);
+      return {
+        x: side * r * AutoMovieGeometryMath.cos(rad),
+        y: 0,
+        z: r * AutoMovieGeometryMath.sin(rad),
+      };
+    };
+    for (let deg: number = -88; deg <= 88; deg += 2) points.push(sample(1, deg));
+    for (let deg: number = 88; deg >= -88; deg -= 2) points.push(sample(-1, deg));
+    const chords: [number, number][] = points.map((_p, i): [number, number] => [i, (i + 1) % points.length]);
+    const expected: number = 2 * sample(1, apexDeg).x;
+    const read: number | string = readHumanBustPointWidth({ points, chords }, "female", NO_MARK);
+    assert.equal(typeof read, "number");
+    assert.ok(
+      Math.abs((read as number) - expected) <= 2,
+      `expected ${expected.toFixed(2)}, got ${(read as number).toFixed(2)}`,
+    );
+  });
+
+  test("recovers bustPointWidth on the real trunk tube of averageWoman", (): void => {
+    const person = HUMAN_TEST_PEOPLE.averageWoman.params;
+    const stated: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
+    const joints = humanCanonicalJointsOf(person);
+    const hips: AutoMovieVector3Tuple = joints.hips!;
+    const neck: AutoMovieVector3Tuple = joints.neck!;
+    const atlas: AutoMovieVector3Tuple = joints.atlas!;
+    const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips, neck), placeHumanNeckMiddle(neck, atlas)];
+    const tube = prepareHumanLimbTube(HUMAN_TRUNK_FORM, way, [0, 0, 1], stated);
+    const place: number = HUMAN_TRUNK_FORM.breast!.place;
+    const points: IAutoMovieVector3[] = [];
+    for (let deg: number = 0; deg < 360; deg += 2) {
+      const [x, y, z] = tube.at(place, deg);
+      points.push({ x, y, z });
+    }
+    const chords: [number, number][] = points.map((_p, i): [number, number] => [i, (i + 1) % points.length]);
+    const read: number | string = readHumanBustPointWidth({ points, chords }, "female", NO_MARK);
+    assert.equal(typeof read, "number");
+    assert.ok(
+      Math.abs((read as number) - stated.bustPointWidth) <= 2,
+      `averageWoman real tube: asked=${stated.bustPointWidth.toFixed(2)}, read=${(read as number).toFixed(2)}, delta=${((read as number) - stated.bustPointWidth).toFixed(2)}`,
+    );
   });
 });
