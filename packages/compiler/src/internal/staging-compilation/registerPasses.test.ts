@@ -25,6 +25,7 @@ function hingedStaging(angle: number): IAutoMovieStaging {
   const rig: IAutoMovieRig = {
     type: "rig",
     id: "arm",
+    materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
     links: [
       { id: "base", mass: null, solids: [] },
       {

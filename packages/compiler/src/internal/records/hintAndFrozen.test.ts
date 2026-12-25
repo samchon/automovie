@@ -1,7 +1,6 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type { IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { box } from "../test/box";
 import { read } from "../test/read";
@@ -391,7 +390,6 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
     const shared = createSharedStore();
     const db2 = createDatabase({ shared });
     const dbShared = createDatabase({ shared });
-    const encodeSpy = vi.spyOn(Plain, "encodePlainContent");
     try {
       // 1. Deep-frozen sibling survives by `===` when mutable ancestor is copied; kept.version encodes once.
       const frozenSibling = Object.freeze({ tag: "keep-me", list: Object.freeze([1, 2]) });
@@ -485,9 +483,31 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       assert.ok(fromLocal.success && fromOtherSession.success);
       assert.deepEqual([...fromLocal.value], [1, 2, 3]);
       assert.deepEqual([...fromOtherSession.value], [1, 2, 3]);
-      assert.ok(encodeSpy.mock.calls.length > 0);
+
+      // 6. `kept.version` caches after first access and does 0 further digest computations.
+      const makeVal = db.register<number, { readonly k: number }, never>({
+        name: "kept.verOnce",
+        execute: (_context, { input }) => ({ success: true, value: { k: input } }),
+      });
+      const kvOut = read(db, (context) => makeVal(context, { input: 11 }));
+      assert.ok(kvOut.success);
+      const keptEntry = db.store.kept.get(
+        [...db.store.records.values()].find((r) => r.query.name === "kept.verOnce")!.answer!.value as object,
+      )!;
+      const digestGetter = Object.getOwnPropertyDescriptor(keptEntry, "digest")!.get!;
+      let digestCalls: number = 0;
+      Object.defineProperty(keptEntry, "digest", {
+        configurable: true,
+        get() {
+          ++digestCalls;
+          return digestGetter.call(this);
+        },
+      });
+      const v1 = keptEntry.version;
+      const v2 = keptEntry.version;
+      assert.equal(v1, v2);
+      assert.equal(digestCalls, 1);
     } finally {
-      encodeSpy.mockRestore();
       db.close();
       dbShared.close();
       db2.close();

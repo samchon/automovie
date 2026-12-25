@@ -396,8 +396,9 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   // Item 8: Foreign detached empty DataView is refused without corrupting old forest;
   // foreign Map is normalized; Set is explicitly refused instead of collapsing to `{}`.
   const foreignDetachedDv = vm.runInNewContext(
-    "(() => { const b = new ArrayBuffer(0); const dv = new DataView(b); structuredClone(b, { transfer: [b] }); return dv; })()",
+    "new DataView(new ArrayBuffer(0))",
   ) as DataView;
+  structuredClone(foreignDetachedDv.buffer, { transfer: [foreignDetachedDv.buffer] });
   const badDv = stage(
     sliceStaged.value,
     [{ ...sequence, dv: foreignDetachedDv } as IAutoMovieSequence],

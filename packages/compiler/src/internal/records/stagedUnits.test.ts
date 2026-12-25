@@ -289,11 +289,12 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
       assert.deepEqual(verified, []);
       assert.deepEqual(executed, []);
 
-      // Editing the model verifies `leaf` once and recomputes the diamond cleanly.
+      // Editing the model verifies `leaf` once and recomputes the diamond in Salsa order
+      // (`top` stops verifying on first changed edge `left`, begins executing, then calls `right`).
       assert.ok(db.submit("", { update: [box(4)] }).success);
       assert.equal(read(db, (context) => top(context, "")), 13);
       assert.equal(verified.filter((name) => name === "leaf").length, 1);
-      assert.deepEqual(executed, ["leaf", "left", "right", "top"]);
+      assert.deepEqual(executed, ["leaf", "left", "top", "right"]);
     } finally {
       db.close();
     }
