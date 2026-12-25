@@ -49,3 +49,27 @@ test("hair that lands on a shoulder goes over it without a corner", (): void => 
     }
   }
 });
+
+test("600 mm hair clears the shoulders and hangs close to the torso without jutting out", (): void => {
+  const step: number = 0.01;
+  const count: number = 61;
+  const margin: number = 0.003;
+  for (const x of [-0.04, 0.04]) {
+    const path: Float64Array = new Float64Array(3 * count);
+    for (let k: number = 0; k < 2; ++k) path.set([x, -0.09 - k * step, 0.08], 3 * k);
+    const side: number = dropHumanHair(path, 2, step, Float64Array.of(0, -1, 0), shell, body, margin, 0, 0);
+    assert.equal(side, Math.sign(x));
+    let furthest: number = 0;
+    for (let k: number = 1; k < count; ++k) {
+      const px: number = path[3 * k]!;
+      const py: number = path[3 * k + 1]!;
+      const inside: number = Math.min(TOP - py, EDGE - Math.abs(px));
+      assert.ok(inside < 0, `${x} enters the shoulder by ${inside} at ${k}`);
+      if (py < TOP - 0.05) furthest = Math.max(furthest, side * px - (EDGE + margin));
+    }
+    // Below the shoulder ridge, gravity pulls the curtain straight down close to the body wall
+    // rather than kicking it outward into a pointed plate.
+    assert.ok(path[3 * count - 2]! < TOP - 0.4, `${x} hangs down to ${path[3 * count - 2]}`);
+    assert.ok(furthest < 0.03, `${x} juts ${(1000 * furthest).toFixed(1)} mm off the torso wall`);
+  }
+});

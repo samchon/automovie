@@ -87,15 +87,17 @@ export function dropHumanHair(
     let met: boolean = false;
     for (let pass: number = 0; pass < 3; ++pass) {
       shell.clear(path, at, margin);
+      const yBefore: number = path[at + 1]!;
       if (side !== 0 && body.clear(path, at, margin, side)) {
         met = true;
         rests = true;
-        // On the shoulder the hair slides to its side, ever less. At one pace long
-        // hair would open like a fan and bare the middle.
-        path[at]! +=
-          0.5 * step * side * (CREEP +
-          (1 -
-          CREEP) * Math.max(0, 1 - rested / SLIDE));
+        // Glide horizontally only while resting on top of the shoulder, never
+        // kicking hair away from the vertical chest or back wall once past the ridge.
+        if (path[at + 1]! > yBefore)
+          path[at]! +=
+            0.22 * step * side * (CREEP +
+            (1 -
+            CREEP) * Math.max(0, 1 - rested / SLIDE));
       }
       for (let axis: number = 0; axis < 3; ++axis)
         way[axis] = path[at +

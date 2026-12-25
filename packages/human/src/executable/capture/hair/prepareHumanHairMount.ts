@@ -11,12 +11,14 @@ import type { IHumanHairBlend } from "../../../internal/hair-material/IHumanHair
 import { blendHumanHair } from "../../../internal/hair-material/blendHumanHair";
 import { drawHumanHairStroke } from "../../../internal/scalp-hair/drawHumanHairStroke";
 import {
+  prepareHumanHairSurface,
   prepareHumanHeadHair,
   readHumanHairDetail,
   widenHumanHair,
   type IHumanHairAtlas,
   type IHumanHairCover,
   type IHumanHairDetail,
+  type IHumanHairPreparedSurface,
   type IHumanHairlineSkin,
   type IHumanScalpHair,
 } from "../../../internal/scalp-hair";
@@ -52,6 +54,7 @@ export function prepareHumanHairMount(
   const materials: IHumanHairMaterials = prepareHumanHairMaterials();
   let shown: IHumanHairCut | null = null;
   let staged: IHumanHairCut | null = null;
+  let surface: IHumanHairPreparedSurface | null = null;
   let mesh: THREE.Mesh | undefined;
   let strands: IAutoMovieRenderStrandsObject | undefined;
   let worn: { readonly mesh: THREE.Mesh; readonly surface: IHumanHairSurface }[] = [];
@@ -142,7 +145,8 @@ export function prepareHumanHairMount(
       let cut: IHumanHairCut | undefined =
         shown?.key === key ? shown : staged?.key === key ? staged : undefined;
       if (cut === undefined) {
-        const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair, seed)!;
+        if (surface === null) surface = prepareHumanHairSurface(skin);
+        const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair, seed, surface)!;
         const cover: IHumanHairCover = crop.create(blend);
         const geometry: THREE.BufferGeometry = upload(cover.ribbons);
         geometry.setAttribute(
@@ -234,6 +238,7 @@ export function prepareHumanHairMount(
       }
       shown = null;
       staged = null;
+      surface = null;
       try { materials.dispose(); } catch (error) { failures.push(error); }
       if (failures.length !== 0)
         throw new AggregateError(failures, "Scalp resource disposal failed.");

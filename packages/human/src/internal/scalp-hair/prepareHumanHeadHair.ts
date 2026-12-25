@@ -11,23 +11,21 @@ import { styleHumanHair } from "../hair-catalogue/styleHumanHair";
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
 import { dressHumanHair } from "../hair-style/dressHumanHair";
 import { levelHumanHairHem } from "../hair-style/levelHumanHairHem";
-import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
-import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
 import { HUMAN_HAIR_DENSITY } from "./HUMAN_HAIR_DENSITY";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
+import type { IHumanHairPreparedSurface } from "./IHumanHairPreparedSurface";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
 import type { IHumanHairShade } from "./IHumanHairShade";
-import type { IHumanHairShell } from "./IHumanHairShell";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
 import { coverHumanHair } from "./coverHumanHair";
 import { followHumanHairline } from "./followHumanHairline";
 import { plantHumanHairRoots } from "./plantHumanHairRoots";
-import { prepareHumanHairShell } from "./prepareHumanHairShell";
+import { prepareHumanHairSurface } from "./prepareHumanHairSurface";
 import { prepareHumanHairline } from "./prepareHumanHairline";
 import { resolveHumanHairHelix } from "./resolveHumanHairHelix";
 import { settleHumanScalpHair } from "./settleHumanScalpHair";
@@ -53,13 +51,14 @@ export function prepareHumanHeadHair(
   skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones" | "revision">,
   authored: IAutoMovieHumanScalpHair,
   seed: number = deriveHumanSeed(skin.revision),
+  prepared?: IHumanHairPreparedSurface,
 ): IHumanScalpHair | null {
   const { hair }: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(authored);
   if (hair.length === 0) return null;
   const findings: IHumanAppearanceFinding[] = [];
   const helix: IHumanHairHelix | null = resolveHumanHairHelix(hair.curl);
-  const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
-  const centre: AutoMovieVector3Tuple = cranium.centre;
+  const surface: IHumanHairPreparedSurface = prepared ?? prepareHumanHairSurface(skin);
+  const centre: AutoMovieVector3Tuple = surface.centre;
   const length: number = hair.length / 1000;
   const design: IAutoMovieHumanHairDesign = styleHumanHair(hair);
   // Authored on a square centimetre.
@@ -71,21 +70,21 @@ export function prepareHumanHeadHair(
   const roots: IHumanHairRoots = plantHumanHairRoots(
     skin, (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre), share * HUMAN_HAIR_DENSITY, seed,
   );
-  const shell: IHumanHairShell = prepareHumanHairShell(cranium);
   const strands: IHumanHairStrands = dressHumanHair(
-    design, skin, cranium, shell, roots, VERTICES, length, helix, share,
+    design, skin, surface, surface.shell, roots, VERTICES, length, helix, share,
     hair.fibreUm === undefined ? HUMAN_HAIR_RADIUS : hair.fibreUm / 2e6,
+    surface.body,
   );
   const hem: IAutoMovieHumanHairHem | null = design.hem;
   if (hem !== null) {
     const { positions }: IHumanHairRoots = roots;
     if (positions.some((value: number, i: number): boolean => i % 3 === 1 && value - centre[1] <
-      levelHumanHairHem(hem, cranium.height, length, positions[i - 1]! - centre[0], positions[i + 1]! - centre[2])))
+      levelHumanHairHem(hem, surface.height, length, positions[i - 1]! - centre[0], positions[i + 1]! - centre[2])))
       findings.push({
         path: "hair.length",
         reason: `${hair.length} mm puts the level cut above part of the hairline. The hair rooted under it is clipped short.`,
       });
-    if (strands.positions.some((value: number, i: number): boolean => i % 3 === 1 && value < cranium.neck))
+    if (strands.positions.some((value: number, i: number): boolean => i % 3 === 1 && value < surface.neck))
       findings.push({
         path: "hair.length",
         reason: `${hair.length} mm puts the level cut under the shoulders. The hair lies on them.`,
@@ -100,7 +99,7 @@ export function prepareHumanHeadHair(
     strands,
     shade,
     create: (blend: IHumanHairBlend | null = null): IHumanHairCover =>
-      coverHumanHair(strands, shade, cranium, blend),
+      coverHumanHair(strands, shade, surface, blend),
   };
 }
 

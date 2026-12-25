@@ -281,3 +281,101 @@ test("the hair under a level cut is clipped to a few millimetres", (): void => {
   }
   assert.ok(under > 100);
 });
+
+test("the same generator grows a mane on a non-human neck shell", (): void => {
+  // An elongated quadruped neck (0.36 m long along +X/+Y, 0.07 m half-width in Z)
+  // rather than a spherical human cranium.
+  const rx: number = 0.22;
+  const ry: number = 0.14;
+  const rz: number = 0.07;
+  const neckRadius = (x: number, y: number, z: number): number => {
+    const n: number = Math.hypot(x, y, z) || 1;
+    const ux: number = x / n;
+    const uy: number = y / n;
+    const uz: number = z / n;
+    return 1 / Math.hypot(ux / rx, uy / ry, uz / rz);
+  };
+  const neckShell: IHumanHairShell = {
+    base: -0.25,
+    radius: neckRadius,
+    clear: (points: Float64Array, at: number, margin: number): void => {
+      const x: number = points[at]!;
+      const y: number = points[at + 1]!;
+      const z: number = points[at + 2]!;
+      const far: number = Math.hypot(x, y, z);
+      const min: number = neckRadius(x, y, z) + margin;
+      if (far < min && far > 1e-9)
+        for (let axis: number = 0; axis < 3; ++axis) points[at + axis]! *= min / far;
+    },
+  };
+  const neckCentre: AutoMovieVector3Tuple = [0, 1.2, 0];
+  // Dorsal crest follicles running along the top ridge of the neck.
+  const maneCount: number = 180;
+  const positions: Float64Array = new Float64Array(3 * maneCount);
+  const normals: Float64Array = new Float64Array(3 * maneCount);
+  for (let i: number = 0; i < maneCount; ++i) {
+    const t: number = (i + 0.5) / maneCount;
+    const bearing: number = Math.PI * (0.15 + 0.7 * t);
+    const ux: number = Math.cos(bearing) * 0.65;
+    const uy: number = 0.75;
+    const uz: number = ((i % 5) - 2) * 0.04;
+    const norm: number = Math.hypot(ux, uy, uz);
+    const dir: AutoMovieVector3Tuple = [ux / norm, uy / norm, uz / norm];
+    const r: number = neckRadius(dir[0], dir[1], dir[2]);
+    normals.set(dir, 3 * i);
+    positions.set([neckCentre[0] + r * dir[0], neckCentre[1] + r * dir[1], neckCentre[2] + r * dir[2]], 3 * i);
+  }
+  const maneRoots: IHumanPickedHairRoots = {
+    count: maneCount,
+    positions,
+    normals,
+    edges: new Float64Array(maneCount).fill(0.02),
+    keys: Uint32Array.from({ length: maneCount }, (_: unknown, i: number): number => Math.imul(i + 1, 0x9e3779b1)),
+    stands: new Float64Array(maneCount).fill(1),
+  };
+  const maneDesign: IAutoMovieHumanHairDesign = {
+    parts: [],
+    ties: [],
+    hem: null,
+    loose: 0.05,
+    locks: [
+      {
+        name: "crest",
+        side: "one",
+        row: false,
+        root: { bearing: 0, elevation: 65 },
+        path: [{ bearing: 70, elevation: 30, off: 8 }, { bearing: 90, elevation: -10, off: 8 }],
+        length: 1,
+        rise: 40,
+        hold: 0.1,
+        turn: 0,
+        width: 18,
+        gather: 0.4,
+        stagger: 0.1,
+        weight: 1,
+        tie: null,
+        rope: null,
+      },
+    ],
+  };
+  const maneLength: number = 0.22;
+  const pts: number = countHumanHairDesignPoints(maneDesign, maneLength, null);
+  const strands: IHumanHairStrands = growHumanHairDesign(
+    maneDesign, { centre: neckCentre, height: ry }, neckShell, body, maneRoots, pts, maneLength, null,
+  );
+  assert.equal(strands.count, maneCount);
+  let fallingToSide: number = 0;
+  for (let hair: number = 0; hair < maneCount; ++hair) {
+    const start: number = 3 * pts * hair;
+    for (let k: number = 1; k < pts; ++k) {
+      const at: number = start + 3 * k;
+      const dx: number = strands.positions[at]! - neckCentre[0];
+      const dy: number = strands.positions[at + 1]! - neckCentre[1];
+      const dz: number = strands.positions[at + 2]! - neckCentre[2];
+      assert.ok(Math.hypot(dx, dy, dz) >= neckRadius(dx, dy, dz) - 1e-6, `mane ${hair} point ${k} enters neck`);
+    }
+    const tipZ: number = strands.positions[start + 3 * (pts - 1) + 2]! - neckCentre[2];
+    if (tipZ > 0.05) ++fallingToSide;
+  }
+  assert.ok(fallingToSide > maneCount * 0.8, `expected mane to fall to one side, got ${fallingToSide}/${maneCount}`);
+});

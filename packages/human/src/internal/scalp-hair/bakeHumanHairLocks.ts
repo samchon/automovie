@@ -97,7 +97,7 @@ export function bakeHumanHairLocks(
         const sine: number = 2 * over * down * norm;
         const point: number = points * member + j;
         const dye: readonly number[] = dyeHumanHair(key, blend, j / (points - 1));
-        const breadth: number = strength * w / (2 * wing) * thin(point);
+        const breadth: number = strength * w / (2 * wing);
         const spread: number = Math.min(0.32, 0.0008 / wing) * w / 2;
         for (let row: number = first; row < last; ++row) {
           const v: number = (row + 0.5) / h;
@@ -205,20 +205,6 @@ export function bakeHumanHairLocks(
     }
     return out;
   }
-
-  /**
-   * Over the forehead the single hairs carry the fringe, so a strip is thinner there.
-   * Over the temple few layers lie, so it is denser.
-   */
-  function thin(point: number): number {
-    const ahead: number = positions[3 * point]! - centre[0] + 0.01;
-    const up: number = positions[3 * point + 1]! - centre[1];
-    const aside: number = Math.abs(positions[3 * point + 2]! - centre[2]);
-    const fringe: number = part((0.079 - aside) / 0.035) * part((ahead - 0.056) / 0.03) * part((up + 0.15) / 0.08);
-    const temple: number = part((aside - 0.07) / 0.018) * part((0.075 - Math.abs(ahead)) / 0.045) *
-      part((0.086 - Math.abs(up + 0.022)) / 0.05);
-    return (1 - 0.75 * fringe) * (1 + 1.15 * temple);
-  }
 }
 
 /**
@@ -270,10 +256,6 @@ function arrange(count: number): { readonly pad: number; readonly tiles: IHumanH
       x: i % columns * width + pad, y: Math.floor(i / columns) * height + pad, width: width - 2 * pad, height: height - 2 * pad,
     })),
   };
-}
-
-function part(value: number): number {
-  return Math.min(1, Math.max(0, value));
 }
 
 /** One number from zero to one for each whole number. */

@@ -203,7 +203,7 @@ export function strokeHumanHair(
       const share: number = (arc[j]! - start) / length;
       const fade: number =
         (start === 0
-          ? 0.56 + 0.44 * U.smoothstepBetween(0, 0.08, along)
+          ? 0.2 + 0.8 * U.smoothstepBetween(0, 0.12, along)
           : U.smoothstepBetween(0, 0.21, share)) *
         (last === end ? 1 - U.smoothstepBetween(0.73, 1, along) : 1 - U.smoothstepBetween(0.74, 1, share));
       const half: number = radius * (0.055 + 0.945 * fade);

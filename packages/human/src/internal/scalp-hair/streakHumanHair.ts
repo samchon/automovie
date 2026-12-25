@@ -103,9 +103,12 @@ export function streakHumanHair(
   tones.forEach((value: number, i: number): void => {
     const grey: number = Math.round(Math.max(0, Math.min(255, 227 + 27 * value)));
     const hash: number = Math.sin((i % SIZE) * 37.51 + 7.14) * 29339;
-    const cover: number = Math.max(121, Math.min(255, 121 + Math.floor(123 * (hash - Math.floor(hash))) + Math.floor((grey - 200) * 0.2)));
+    const solid: number = shown![i]!;
+    const broken: number = Math.max(121, Math.min(255, 121 + Math.floor(123 * (hash - Math.floor(hash))) + Math.floor((grey - 200) * 0.2)));
+    // Keep random strand breakup at the fading hem, and close solid core interior cleanly without barcode slits.
+    const cover: number = broken + (255 - broken) * Math.max(0, Math.min(1, (solid - 0.45) / 0.25));
     shade.fill(grey, 4 * i, 4 * i + 3);
-    shade[4 * i + 3] = Math.round(cover * shown![i]!);
+    shade[4 * i + 3] = Math.round(cover * solid);
     // Half the doubled angle, then a quarter turn to across the hair.
     const angle: number = Math.atan2(sines![i]!, cosines![i]!) / 2;
     flow[4 * i] = Math.round(127.5 + 127.5 * Math.cos(angle));

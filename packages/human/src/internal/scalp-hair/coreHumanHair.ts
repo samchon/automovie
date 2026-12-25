@@ -189,8 +189,9 @@ export function coreHumanHair(
       kept.push(twin);
     });
   }
-  const shown: number[] = places.map((_: unknown, i: number): number => 
-    hem(places, i, tips[i]!, reach) * U.smoothstepBetween(0, Math.min(ENTRY, reach / 4), reach * runs[i]!));
+  const grid: Map<string, number[]> = indexHem(places);
+  const shown: number[] = places.map((_: unknown, i: number): number =>
+    hem(places, grid, i, tips[i]!, reach) * U.smoothstepBetween(0, Math.min(ENTRY, reach / 4), reach * runs[i]!));
   const double = (values: readonly number[]): number[] => [...values, ...sources.map((i: number): number => values[i]!)];
   const charted: number[] = [...uvs, ...sources.flatMap((i: number): number[] => [uvs[2 * i]! + 1, uvs[2 * i + 1]!])];
   const join = (values: ArrayLike<number>): number[] => [
@@ -247,7 +248,8 @@ export function coreHumanHair(
             norm += weight;
           }
       if (norm === 0) continue;
-      const step: number = Math.min(0, Math.max(-2 * cell, sum / norm)) - GAP * U.smoothstepBetween(0, 0.12, runs[i]!);
+      const step: number = Math.min(0, Math.max(-2 * cell, sum / norm)) -
+        GAP * U.smoothstepBetween(0, 0.12, runs[i]!);
       for (let axis: number = 0; axis < 3; ++axis) positions[3 * i + axis]! += step * face[axis]!;
     }
   }
@@ -325,6 +327,22 @@ function smooth(positions: Float64Array, indices: readonly number[]): Float64Arr
   return normals;
 }
 
+/** Bin every corner into horizontal 55 mm cells so `hem` scans only its 3x3 neighbourhood. */
+function indexHem(places: readonly AutoMovieVector3Tuple[]): Map<string, number[]> {
+  const grid: Map<string, number[]> = new Map();
+  for (let i: number = 0; i < places.length; ++i) {
+    const [x, , z]: AutoMovieVector3Tuple = places[i]!;
+    const key: string = `${Math.floor(x / HEM_SPAN)},${Math.floor(z / HEM_SPAN)}`;
+    let bucket: number[] | undefined = grid.get(key);
+    if (bucket === undefined) {
+      bucket = [];
+      grid.set(key, bucket);
+    }
+    bucket.push(i);
+  }
+  return grid;
+}
+
 /**
  * How much of the core shows at a corner, less toward the hem. One shorter lock near it
  * leaves no hole, for the hem is the lowest within 55 millimetres.
@@ -336,19 +354,37 @@ function smooth(positions: Float64Array, indices: readonly number[]): Float64Arr
  * @param tip Mean way from here to the tips of the hairs that make the core, metres.
  * @param reach Mean length of those hairs, metres.
  */
-function hem(places: readonly AutoMovieVector3Tuple[], i: number, tip: number, reach: number): number {
+function hem(
+  places: readonly AutoMovieVector3Tuple[],
+  grid: ReadonlyMap<string, readonly number[]>,
+  i: number,
+  tip: number,
+  reach: number,
+): number {
   const [x, y, z]: AutoMovieVector3Tuple = places[i]!;
   const length: number = Math.min(1, reach / LONG);
   let level: number = y;
-  for (const [ox, oy, oz] of places) {
-    if (oy >= level) continue;
-    const gap: number = (ox - x) ** 2 + (oz - z) ** 2;
-    if (gap < 0.055 ** 2) level = Math.min(level, oy + 0.4 * Math.sqrt(gap));
-  }
+  const cx: number = Math.floor(x / HEM_SPAN);
+  const cz: number = Math.floor(z / HEM_SPAN);
+  const spanSq: number = HEM_SPAN * HEM_SPAN;
+  for (let dz: number = -1; dz <= 1; ++dz)
+    for (let dx: number = -1; dx <= 1; ++dx) {
+      const bucket: readonly number[] | undefined = grid.get(`${cx + dx},${cz + dz}`);
+      if (bucket === undefined) continue;
+      for (let b: number = 0; b < bucket.length; ++b) {
+        const [ox, oy, oz]: AutoMovieVector3Tuple = places[bucket[b]!]!;
+        if (oy >= level) continue;
+        const gap: number = (ox - x) ** 2 + (oz - z) ** 2;
+        if (gap < spanSq) level = Math.min(level, oy + 0.4 * Math.sqrt(gap));
+      }
+    }
   const back: number = 1 - U.smoothstepBetween(-0.07, 0, x);
   const fade: number = length * (0.14 - 0.035 * back);
   return 1 - (0.98 - 0.02 * back) * (1 - U.smoothstepBetween(fade, 2 * fade, tip)) * (1 - U.smoothstepBetween(0, fade, y - level));
 }
+
+/** Horizontal search radius for the local hem level, metres. */
+const HEM_SPAN: number = 0.055;
 
 /** Leave out the vertices that no triangle uses, those whose twins took all of theirs. */
 function compact(
@@ -389,10 +425,10 @@ const DEEP: number = 0.015;
 const GAP: number = 0.0024;
 
 /**
- * Derived: way of a hair over which the source lets its strips enter where they are opaque, a
- * share of 0.018 of its long hair, metres. It is a place on the scalp and grows with no hair.
+ * Derived: way of a hair over which the core lets its strips enter where they are opaque,
+ * 0.018 of a 20 cm guide length (3.6 mm). It is a place on the scalp and grows with no hair.
  */
-const ENTRY: number = 0.0054;
+const ENTRY: number = 0.0036;
 
 /** Derived: length of the source's long hair, over which the width of its hem stands, metres. */
 const LONG: number = 0.3;
