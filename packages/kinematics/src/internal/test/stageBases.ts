@@ -16,38 +16,6 @@ import type {
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { acceptStaged } from "./acceptStaged";
 
-/** One base whose moments are plain seconds. */
-export interface IPlainBase {
-  readonly body?: number;
-  readonly from: number;
-  readonly to: number;
-  readonly keys: readonly (readonly [second: number, values: readonly (IAutoMovieStagingValue & { readonly value: number; readonly rate?: number })[]])[];
-  readonly root?: readonly (readonly [second: number, place: IAutoMovieRigidTransform])[];
-
-  /** Frame of the places of the root, the world when absent. `null` states none, so the way of the body counts. */
-  readonly in?: IAutoMovieResolvedFrame | null;
-  readonly pace?: IAutoMovieStagingPace;
-  readonly ramp?: number;
-  readonly correction?: IAutoMovieStagingBase["correction"];
-}
-
-/** One wish on the value of a coordinate, for one second or from one to another. */
-export interface IPlainWish extends Pick<IAutoMovieStagingValue, "of" | "axis"> {
-  readonly body?: number;
-  readonly from: number;
-  readonly to?: number;
-  readonly least?: number;
-  readonly most?: number;
-
-  /** Other coordinates of the body that may move for it, as those above a frame do. */
-  readonly may?: readonly Pick<IAutoMovieStagingValue, "of" | "axis">[];
-
-  /** Whether the root of the body may move for it. */
-  readonly root?: boolean;
-}
-
-const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-
 /**
  * State bodies and bases on them as they are after the reading of a staging, with seconds
  * in place of moments. A body starts where a base states its root in the world from the
@@ -58,9 +26,9 @@ const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotati
 export function stageBases(
   rigs: readonly IAutoMovieRig[],
   starts: readonly (readonly (IAutoMovieStagingValue & { readonly value: number; readonly rate?: number })[])[],
-  bases: readonly IPlainBase[],
+  bases: readonly stageBases.IPlainBase[],
   end: number,
-  wishes: readonly IPlainWish[] = [],
+  wishes: readonly stageBases.IPlainWish[] = [],
 ): {
   readonly staging: IAutoMovieResolvedStaging;
   readonly schedule: IAutoMovieResolvedSchedule;
@@ -162,3 +130,37 @@ export function stageBases(
   };
   return { staging, schedule: { seconds: Float64Array.from(seconds), phases: [], missed: [] }, reads };
 }
+
+export namespace stageBases {
+  /** One base whose moments are plain seconds. */
+  export interface IPlainBase {
+    readonly body?: number;
+    readonly from: number;
+    readonly to: number;
+    readonly keys: readonly (readonly [second: number, values: readonly (IAutoMovieStagingValue & { readonly value: number; readonly rate?: number })[]])[];
+    readonly root?: readonly (readonly [second: number, place: IAutoMovieRigidTransform])[];
+
+    /** Frame of the places of the root, the world when absent. `null` states none, so the way of the body counts. */
+    readonly in?: IAutoMovieResolvedFrame | null;
+    readonly pace?: IAutoMovieStagingPace;
+    readonly ramp?: number;
+    readonly correction?: IAutoMovieStagingBase["correction"];
+  }
+
+  /** One wish on the value of a coordinate, for one second or from one to another. */
+  export interface IPlainWish extends Pick<IAutoMovieStagingValue, "of" | "axis"> {
+    readonly body?: number;
+    readonly from: number;
+    readonly to?: number;
+    readonly least?: number;
+    readonly most?: number;
+
+    /** Other coordinates of the body that may move for it, as those above a frame do. */
+    readonly may?: readonly Pick<IAutoMovieStagingValue, "of" | "axis">[];
+
+    /** Whether the root of the body may move for it. */
+    readonly root?: boolean;
+  }
+}
+
+const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };

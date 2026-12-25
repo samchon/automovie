@@ -13,10 +13,12 @@ interface IPreparedSlice {
   readonly time: IAutoMovieMotionInterval;
   readonly start: number;
   readonly end: number;
-  readonly travel: AutoMovieKinematicsLinkTravel.ITravel;
+  readonly bodies: Int32Array;
+  readonly overlapping: AutoMovieKinematicsClearanceMeasuring.IMovement["pieces"];
+  travel: AutoMovieKinematicsLinkTravel.ITravel | null;
 }
 
-/** Make the table of gaps of a movement once, for every second that is asked of it. */
+/** Make the table of gaps of a movement once, preparing each slice's link travel lazily on first demand. */
 export function prepareReader(
   movement: AutoMovieKinematicsClearanceMeasuring.IMovement,
 ): AutoMovieKinematicsClearanceMeasuring.IReader {
@@ -25,9 +27,8 @@ export function prepareReader(
     openContext(movement),
     prepared.rules,
   );
-  // Precompute an immutable LinkTravel table partitioned by piece boundaries inside each
-  // table interval so multi-piece intervals are never dropped and `(second, side)` semantics
-  // stay exact at every knot or jump without passing any mutable cache parameter.
+  // Partition table intervals by piece boundaries up front, then prepare each slice's
+  // LinkTravel lazily on first `at()` query hitting that slice.
   const instantTimes: Set<number> = new Set();
   for (const piece of pieces)
     if (piece.interval.start === piece.interval.end)
@@ -51,16 +52,7 @@ export function prepareReader(
       const overlapping = pieces.filter(
         ({ interval: { start, end } }) => start <= t && t <= end,
       );
-      slices.push({
-        time,
-        start: t,
-        end: t,
-        travel: AutoMovieKinematicsLinkTravel.prepare({
-          movement: { type: "pieces", staging, pieces: overlapping },
-          bodies,
-          interval: { start: t, end: t },
-        }).value,
-      });
+      slices.push({ time, start: t, end: t, bodies, overlapping, travel: null });
       continue;
     }
     for (let i: number = 1; i < sorted.length; ++i) {
@@ -71,18 +63,25 @@ export function prepareReader(
           (start <= a && b <= end) ||
           (start < b && end > a),
       );
-      slices.push({
-        time,
-        start: a,
-        end: b,
-        travel: AutoMovieKinematicsLinkTravel.prepare({
-          movement: { type: "pieces", staging, pieces: overlapping },
-          bodies,
-          interval: { start: a, end: b },
-        }).value,
-      });
+      slices.push({ time, start: a, end: b, bodies, overlapping, travel: null });
     }
   }
+
+  const ensureTravel = (
+    slice: IPreparedSlice,
+  ): {
+    readonly time: IAutoMovieMotionInterval;
+    readonly travel: AutoMovieKinematicsLinkTravel.ITravel;
+  } => {
+    if (slice.travel === null) {
+      slice.travel = AutoMovieKinematicsLinkTravel.prepare({
+        movement: { type: "pieces", staging, pieces: slice.overlapping },
+        bodies: slice.bodies,
+        interval: { start: slice.start, end: slice.end },
+      }).value;
+    }
+    return { time: slice.time, travel: slice.travel };
+  };
 
   const findSlice = (
     second: number,
@@ -124,7 +123,12 @@ export function prepareReader(
         props.second,
         props.side,
       );
-      return pairsNear(movement, table, props, slice);
+      return pairsNear(
+        movement,
+        table,
+        props,
+        slice === undefined ? undefined : ensureTravel(slice),
+      );
     },
     during: (interval) => listStages(table, prepared.first, interval),
     seconds: (interval) => seenSeconds(interval, []),

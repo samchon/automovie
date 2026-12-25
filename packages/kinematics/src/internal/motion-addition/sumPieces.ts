@@ -178,13 +178,15 @@ function sumPlain(
   const buf3: Float64Array = new Float64Array(nCurves);
   for (let piece: number = 0; piece < nPieces; ++piece) {
     const start: number = times[piece]!;
-    const middle: number = (start + times[piece + 1]!) / 2;
+    const end: number = times[piece + 1]!;
     let active: number = 0;
     for (let index: number = 0; index < nCurves; ++index) {
       const { times: own, coefficients } = curves[index]!;
-      if (middle < own[0]! || middle > own[own.length - 1]!) continue;
+      // Compare exact interval endpoints so 1-ULP wide pieces where `(start + end) / 2` rounds
+      // to `end` still pick the piece covering `[start, end)`.
+      if (own[own.length - 1]! <= start || own[0]! >= end) continue;
       let cursor: number = at[index]!;
-      while (cursor < own.length - 2 && own[cursor + 1]! <= middle) ++cursor;
+      while (cursor < own.length - 2 && own[cursor + 1]! <= start) ++cursor;
       at[index] = cursor;
       AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
         cubic,

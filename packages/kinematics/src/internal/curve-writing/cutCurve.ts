@@ -61,14 +61,16 @@ export function cutCurve(
       4 * component,
       from - times[first]!,
     );
+  const innerCount: number = Math.max(0, final - first);
+  const outTimes: Float64Array = new Float64Array(innerCount + 2);
+  outTimes[0] = from;
+  if (innerCount > 0)
+    outTimes.set(times.subarray(first + 1, final + 1), 1);
+  outTimes[innerCount + 1] = to;
   return {
     kind: curve.kind,
     width,
-    times: Float64Array.of(
-      from,
-      ...times.subarray(first + 1, final + 1),
-      to,
-    ),
+    times: outTimes,
     coefficients,
   };
 }

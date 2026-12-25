@@ -36,7 +36,10 @@ import { drawFollowers } from "../internal/test/drawFollowers";
 import { drawWheel } from "../internal/test/drawWheel";
 import { raiseBoom } from "../internal/test/raiseBoom";
 import { readStaged } from "../internal/test/readStaged";
-import { type IPlainBase, type IPlainWish, stageBases } from "../internal/test/stageBases";
+import { stageBases } from "../internal/test/stageBases";
+
+type IPlainBase = stageBases.IPlainBase;
+type IPlainWish = stageBases.IPlainWish;
 import { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";

@@ -176,81 +176,10 @@ export function playSteps(
   if (first.type === "again") return first;
   if (first.loaded === null) return first.close();
   const { loads } = first.played.movement.outside;
-  // Build full transitive body-coupling closure across steps, loose requests, and all statements
-  // (bodies, sets, frames/holders/targets) so uncoupled steps are strictly independent.
-  const coupledBodies: Set<number> = new Set(first.loaded.bodies);
-  for (const load of loads)
-    for (const force of load.forces) coupledBodies.add(force.body);
-  const stepBodies = (step: number): readonly number[] => [
-    ...timed.steps[step]!.stretches.map(({ body }) => body),
-    ...timed.steps[step]!.runs.flatMap(({ request }) =>
-      Array.from(bodiesOfRequest(timed.requests[request]!)),
-    ),
-  ];
-  const statementSets: Set<number>[] = timed.staging.statements.map((one) => {
-    const set: Set<number> = new Set(one.bodies);
-    for (const s of one.sets)
-      for (const part of s.parts) set.add(part.body);
-    for (const frame of one.frames)
-      for (const b of bodiesOfFrame(frame)) set.add(b);
-    for (const coord of one.coordinates) set.add(coord.body);
-    return set;
-  });
-  let stGrew: boolean = true;
-  while (stGrew) {
-    stGrew = false;
-    for (let i: number = 0; i < timed.staging.statements.length; ++i) {
-      const target: Set<number> = statementSets[i]!;
-      for (const ref of timed.staging.statements[i]!.statements) {
-        const refSet: Set<number> | undefined = statementSets[ref];
-        if (refSet === undefined) continue;
-        for (const body of refSet) {
-          if (!target.has(body)) {
-            target.add(body);
-            stGrew = true;
-          }
-        }
-      }
-    }
-  }
-  const statementGroups: readonly (readonly number[])[] = statementSets.map(
-    (set) => [...set],
-  );
-  const startGroups: readonly (readonly number[])[] = timed.staging.bodies.flatMap(
-    (one, body) => (one.start === null ? [] : [[body, ...bodiesOfFrame(one.start.in)]]),
-  );
-  const couplingGroups: readonly (readonly number[])[] = [
-    ...statementGroups,
-    ...startGroups,
-  ];
-  const coupledSteps: Set<number> = new Set();
-  let grew: boolean = true;
-  while (grew) {
-    grew = false;
-    for (const group of couplingGroups) {
-      if (group.length > 1 && group.some((b) => coupledBodies.has(b))) {
-        for (const b of group) {
-          if (!coupledBodies.has(b)) {
-            coupledBodies.add(b);
-            grew = true;
-          }
-        }
-      }
-    }
-    for (let step: number = 0; step < timed.steps.length; ++step) {
-      if (coupledSteps.has(step)) continue;
-      const own: readonly number[] = stepBodies(step);
-      if (own.some((body) => coupledBodies.has(body))) {
-        coupledSteps.add(step);
-        for (const body of own) {
-          if (!coupledBodies.has(body)) {
-            coupledBodies.add(body);
-            grew = true;
-          }
-        }
-      }
-    }
-  }
+  const fallbackMovement: IMovement = {
+    ...begin.movement,
+    outside: { ...begin.movement.outside, loads },
+  };
   const hasInfluence: boolean = timed.staging.statements.some(
     ({ statement }) => statement.type === "influence",
   );
@@ -261,23 +190,103 @@ export function playSteps(
     ({ statement }) =>
       statement.type === "addition" && statement.follows !== undefined,
   );
-  const canReuseUncoupled: boolean =
+  // Gate cheap eligibility invariants BEFORE building any transitive coupling closure.
+  const mayReuseUncoupled: boolean =
     asked === null &&
     !isResumed &&
+    timed.staging.staging.clearance === null &&
+    (first.played.movement.gaps?.length ?? 0) === 0 &&
+    begin.movement.runs.length === 0 &&
     !hasInfluence &&
     !hasCarriedSet &&
     !hasFollowingAddition &&
-    coupledSteps.size < timed.steps.length &&
-    timed.staging.staging.clearance === undefined &&
-    (first.played.movement.gaps?.length ?? 0) === 0 &&
-    begin.movement.runs.length === 0 &&
-    first.steps.every(
-      (rec, step) => coupledSteps.has(step) || !rec.mutatedTimed,
+    timed.steps.length > 1;
+  let coupledBodies: Set<number> | null = null;
+  let coupledSteps: Set<number> | null = null;
+  let statementGroups: readonly (readonly number[])[] | null = null;
+  if (mayReuseUncoupled) {
+    // Build full transitive body-coupling closure across steps, loose requests, and all statements
+    // (bodies, sets, frames/holders/targets) so uncoupled steps are strictly independent.
+    coupledBodies = new Set(first.loaded.bodies);
+    for (const load of loads)
+      for (const force of load.forces) coupledBodies.add(force.body);
+    const stepBodies = (step: number): readonly number[] => [
+      ...timed.steps[step]!.stretches.map(({ body }) => body),
+      ...timed.steps[step]!.runs.flatMap(({ request }) =>
+        Array.from(bodiesOfRequest(timed.requests[request]!)),
+      ),
+    ];
+    const statementSets: Set<number>[] = timed.staging.statements.map((one) => {
+      const set: Set<number> = new Set(one.bodies);
+      for (const s of one.sets)
+        for (const part of s.parts) set.add(part.body);
+      for (const frame of one.frames)
+        for (const b of bodiesOfFrame(frame)) set.add(b);
+      for (const coord of one.coordinates) set.add(coord.body);
+      return set;
+    });
+    let stGrew: boolean = true;
+    while (stGrew) {
+      stGrew = false;
+      for (let i: number = 0; i < timed.staging.statements.length; ++i) {
+        const target: Set<number> = statementSets[i]!;
+        for (const ref of timed.staging.statements[i]!.statements) {
+          const refSet: Set<number> | undefined = statementSets[ref];
+          if (refSet === undefined) continue;
+          for (const body of refSet) {
+            if (!target.has(body)) {
+              target.add(body);
+              stGrew = true;
+            }
+          }
+        }
+      }
+    }
+    statementGroups = statementSets.map((set) => [...set]);
+    const startGroups: readonly (readonly number[])[] = timed.staging.bodies.flatMap(
+      (one, body) => (one.start === null ? [] : [[body, ...bodiesOfFrame(one.start.in)]]),
     );
-  const fallbackMovement: IMovement = {
-    ...begin.movement,
-    outside: { ...begin.movement.outside, loads },
-  };
+    const couplingGroups: readonly (readonly number[])[] = [
+      ...statementGroups,
+      ...startGroups,
+    ];
+    coupledSteps = new Set();
+    let grew: boolean = true;
+    while (grew) {
+      grew = false;
+      for (const group of couplingGroups) {
+        if (group.length > 1 && group.some((b) => coupledBodies!.has(b))) {
+          for (const b of group) {
+            if (!coupledBodies!.has(b)) {
+              coupledBodies!.add(b);
+              grew = true;
+            }
+          }
+        }
+      }
+      for (let step: number = 0; step < timed.steps.length; ++step) {
+        if (coupledSteps.has(step)) continue;
+        const own: readonly number[] = stepBodies(step);
+        if (own.some((body) => coupledBodies!.has(body))) {
+          coupledSteps.add(step);
+          for (const body of own) {
+            if (!coupledBodies!.has(body)) {
+              coupledBodies!.add(body);
+              grew = true;
+            }
+          }
+        }
+      }
+    }
+  }
+  const canReuseUncoupled: boolean =
+    coupledBodies !== null &&
+    coupledSteps !== null &&
+    statementGroups !== null &&
+    coupledSteps.size < timed.steps.length &&
+    first.steps.every(
+      (rec, step) => coupledSteps!.has(step) || !rec.mutatedTimed,
+    );
   const secondSeedTold: Parameters<IPasses["tell"]>[] = [];
   const secondTimed: ITimed = {
     ...timed,
@@ -286,39 +295,38 @@ export function playSteps(
   const seed = canReuseUncoupled
     ? playMovement(secondTimed, {
         ...begin.movement,
-        stated: begin.movement.stated.map((piece) =>
-          coupledBodies.has(piece.body)
-            ? piece
-            : first.played.movement.stated.find((one) => one.body === piece.body) ?? piece,
-        ),
+        stated: [
+          ...begin.movement.stated.filter((piece) => coupledBodies!.has(piece.body)),
+          ...first.played.movement.stated.filter((piece) => !coupledBodies!.has(piece.body)),
+        ],
         led: [
-          ...begin.movement.led.filter(({ body }) => coupledBodies.has(body)),
-          ...first.played.movement.led.filter(({ body }) => !coupledBodies.has(body)),
+          ...begin.movement.led.filter(({ body }) => coupledBodies!.has(body)),
+          ...first.played.movement.led.filter(({ body }) => !coupledBodies!.has(body)),
         ],
         taken: [
-          ...begin.movement.taken.filter(({ body }) => coupledBodies.has(body)),
-          ...first.played.movement.taken.filter(({ body }) => !coupledBodies.has(body)),
+          ...begin.movement.taken.filter(({ body }) => coupledBodies!.has(body)),
+          ...first.played.movement.taken.filter(({ body }) => !coupledBodies!.has(body)),
         ],
         corrections: [
-          ...begin.movement.corrections.filter(({ body }) => coupledBodies.has(body)),
-          ...first.played.movement.corrections.filter(({ body }) => !coupledBodies.has(body)),
+          ...begin.movement.corrections.filter(({ body }) => coupledBodies!.has(body)),
+          ...first.played.movement.corrections.filter(({ body }) => !coupledBodies!.has(body)),
         ],
         raised: [
-          ...begin.movement.raised.filter(({ body }) => coupledBodies.has(body)),
-          ...first.played.movement.raised.filter(({ body }) => !coupledBodies.has(body)),
+          ...begin.movement.raised.filter(({ body }) => coupledBodies!.has(body)),
+          ...first.played.movement.raised.filter(({ body }) => !coupledBodies!.has(body)),
         ],
         moved: first.played.movement.moved.filter((one) =>
           one.targets.every(({ statement }) =>
-            statementGroups[statement]!.every((body) => !coupledBodies.has(body)),
+            statementGroups![statement]!.every((body) => !coupledBodies!.has(body)),
           ),
         ),
         masses: first.played.movement.masses.filter(({ bodies }) =>
-          bodies.every((body) => !coupledBodies.has(body)),
+          bodies.every((body) => !coupledBodies!.has(body)),
         ),
         runs: first.played.movement.runs.filter(({ run }) =>
-          run.pieces.every(({ body }) => !coupledBodies.has(body)) &&
-          run.loose.every(({ body }) => !coupledBodies.has(body)) &&
-          run.end.every(({ part }) => !coupledBodies.has(part.body)),
+          run.pieces.every(({ body }) => !coupledBodies!.has(body)) &&
+          run.loose.every(({ body }) => !coupledBodies!.has(body)) &&
+          run.end.every(({ part }) => !coupledBodies!.has(part.body)),
         ),
         outside: { ...begin.movement.outside, loads },
       })
@@ -326,7 +334,7 @@ export function playSteps(
   const second: IPassed | IRetimed = seed !== null && seed.success
     ? playAll(
         { ...begin, movement: seed.value },
-        coupledSteps,
+        coupledSteps!,
         first.steps,
         secondSeedTold,
       )
@@ -381,19 +389,6 @@ export function playSteps(
     let end: number = endOf();
     /** What pushed the bodies when each step settled them. */
     const known: (IMovement["outside"] | undefined)[] = [];
-    if (onlySteps !== null && carried !== null) {
-      for (let step: number = 0; step < timed.steps.length; ++step) {
-        if (onlySteps.has(step)) continue;
-        const rec: IStepRecord = carried[step]!;
-        told.push(...rec.told);
-        knots.push(...rec.knots);
-        held.push(...rec.held);
-        rounds.push(...rec.rounds);
-        assumed.push(...rec.assumed);
-        known[step] = rec.known;
-        stepRecords[step] = rec;
-      }
-    }
     /** Run what waits for a step. */
     const finish = (step: number): void => {
       known[step] = movement.outside;
@@ -415,6 +410,19 @@ export function playSteps(
         before,
       );
     for (let step: number = 0; step < timed.steps.length; ++step) {
+      if (onlySteps !== null && !onlySteps.has(step)) {
+        if (carried !== null) {
+          const rec: IStepRecord = carried[step]!;
+          told.push(...rec.told);
+          knots.push(...rec.knots);
+          held.push(...rec.held);
+          rounds.push(...rec.rounds);
+          assumed.push(...rec.assumed);
+          known[step] = rec.known;
+          stepRecords[step] = rec;
+        }
+        continue;
+      }
       if (done.has(step) || !neededSteps(timed, end).has(step)) continue;
       const beforeTimed: ITimed = timed;
       const beforeBegun: ITimed = begun;

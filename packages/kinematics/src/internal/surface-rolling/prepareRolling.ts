@@ -61,54 +61,59 @@ export function prepareRolling(
     );
     return typeof seen === "string" ? seen : touchRound(pair, seen).passes;
   };
-  /** 3-point Gauss-Legendre quadrature over one smooth span. */
-  const wayOver = (start: number, end: number): Slip | string => {
-    const span: number = end - start;
+  /** 3-point Gauss-Legendre quadrature over a single panel `[a, b]`. */
+  const panelOver = (a: number, b: number): Slip | string => {
+    const span: number = b - a;
     if (span <= 0) return [0, 0];
-    const panels: number = Math.max(1, Math.ceil(span / PANEL_SECONDS));
-    const h: number = span / panels;
-    const half: number = h / 2;
+    const mid: number = a + span / 2;
+    const half: number = span / 2;
     let x: number = 0;
     let z: number = 0;
-    for (let panel: number = 0; panel < panels; ++panel) {
-      const mid: number = start + (panel + 0.5) * h;
-      for (let g: number = 0; g < GL3.length; ++g) {
-        const [node, weight] = GL3[g]!;
-        const speed: Slip | string = passes(mid + half * node, "right");
-        if (typeof speed === "string") return speed;
-        const factor: number = half * weight;
-        x += factor * speed[0];
-        z += factor * speed[1];
-      }
+    for (let g: number = 0; g < GL3.length; ++g) {
+      const [node, weight] = GL3[g]!;
+      const speed: Slip | string = passes(mid + half * node, "right");
+      if (typeof speed === "string") return speed;
+      const factor: number = half * weight;
+      x += factor * speed[0];
+      z += factor * speed[1];
     }
     return [x, z];
   };
-  /** Precomputed cumulative slip at every cut (populated eagerly up to interval end). */
-  const known: Slip[] = [[0, 0]];
-  const reach = (from: Slip, start: number, end: number): Slip | string => {
-    if (end <= start) return from;
-    const way: Slip | string = wayOver(start, end);
-    return typeof way === "string"
-      ? way
-      : [from[0] + way[0], from[1] + way[1]];
-  };
+  /** Precomputed cumulative slip at every GL3 panel boundary across all cuts. */
+  const panelTimes: number[] = [cuts[0]!];
+  const panelSlips: Slip[] = [[0, 0]];
   for (let cut: number = 0; cut + 1 < cuts.length; ++cut) {
-    const next: Slip | string = reach(known[cut]!, cuts[cut]!, cuts[cut + 1]!);
-    if (typeof next === "string") return next;
-    known.push(next);
+    const start: number = cuts[cut]!;
+    const end: number = cuts[cut + 1]!;
+    const span: number = end - start;
+    if (!(span > 0)) continue;
+    const panels: number = Math.max(1, Math.ceil(span / PANEL_SECONDS));
+    const h: number = span / panels;
+    for (let panel: number = 0; panel < panels; ++panel) {
+      const a: number = panel === 0 ? start : start + panel * h;
+      const b: number = panel === panels - 1 ? end : start + (panel + 1) * h;
+      const step: Slip | string = panelOver(a, b);
+      if (typeof step === "string") return step;
+      const prev: Slip = panelSlips[panelSlips.length - 1]!;
+      panelTimes.push(b);
+      panelSlips.push([prev[0] + step[0], prev[1] + step[1]]);
+    }
   }
   const slipAt = (second: number): Slip | string => {
-    // Binary search `cuts` for the largest index with `cuts[cut] <= second`.
+    // Binary search `panelTimes` for the largest index with `panelTimes[low] <= second`.
     let low: number = 0;
-    let high: number = cuts.length - 1;
+    let high: number = panelTimes.length - 1;
     while (low < high) {
       const mid: number = (low + high + 1) >> 1;
-      if (cuts[mid]! <= second) low = mid;
+      if (panelTimes[mid]! <= second) low = mid;
       else high = mid - 1;
     }
-    return second === cuts[low]!
-      ? known[low]!
-      : reach(known[low]!, cuts[low]!, second);
+    const base: Slip = panelSlips[low]!;
+    if (second === panelTimes[low]!) return base;
+    const partial: Slip | string = panelOver(panelTimes[low]!, second);
+    return typeof partial === "string"
+      ? partial
+      : [base[0] + partial[0], base[1] + partial[1]];
   };
 
   return (

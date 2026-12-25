@@ -26,10 +26,12 @@ export function joinTiming(
   );
   rests.filter(({ at }): boolean => at <= 0).forEach(wait);
   stretches.forEach((pieces: ITimingPieces, index: number): void => {
-    const begin: number = times[times.length - 1];
-    for (const second of pieces.times.slice(1)) times.push(begin + second);
-    coefficients.push(...pieces.coefficients);
-    if (index < inner.length) wait(inner[index]);
+    const begin: number = times[times.length - 1]!;
+    for (let i: number = 1; i < pieces.times.length; ++i)
+      times.push(begin + pieces.times[i]!);
+    for (let i: number = 0; i < pieces.coefficients.length; ++i)
+      coefficients.push(pieces.coefficients[i]!);
+    if (index < inner.length) wait(inner[index]!);
   });
   rests.filter(({ at }): boolean => at >= 1).forEach(wait);
   const duration: number = times[times.length - 1];

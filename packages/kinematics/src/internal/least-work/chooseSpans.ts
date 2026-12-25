@@ -39,6 +39,7 @@ export function chooseSpans(
   const found = placedUnknowns(props, roots);
   if (!found.success) return found;
   const placed: readonly IPlacedUnknown[] = found.value;
+  const graph: growOpenSet.IIndex = growOpenSet.prepare(props, roots);
 
   const drafts: ISpanDraft[] = [];
   for (let index: number = 0; index < findings.length; ++index) {
@@ -129,9 +130,9 @@ export function chooseSpans(
       size < open.unknowns.size + open.statements.size;
     ) {
       size = open.unknowns.size + open.statements.size;
-      open = growOpenSet(props, roots, decided, interval, open);
+      open = growOpenSet(props, roots, decided, interval, open, graph);
       interval = correctionTime(props, roots, placed, violated, own, open);
-      open = growOpenSet(props, roots, decided, interval, open);
+      open = growOpenSet(props, roots, decided, interval, open, graph);
     }
     return { findings: indexes, violated, interval, open };
   }

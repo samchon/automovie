@@ -76,15 +76,22 @@ export function keepHolders(
   const order: readonly number[] = [...pieces.keys()].sort(
     (a, b) => pieces[a]!.interval.start - pieces[b]!.interval.start || a - b,
   );
+  const lastIndex: Map<string, number> = new Map();
+  if (last !== undefined) {
+    for (let i: number = 0; i < last.given.length; ++i) {
+      const one: IAutoMovieResolvedPieces = last.given[i]!;
+      const key: string = `${one.body}:${one.interval.start}:${one.interval.end}`;
+      if (!lastIndex.has(key)) lastIndex.set(key, i);
+    }
+  }
   for (const index of order) {
     const entry: IAutoMovieResolvedPieces = pieces[index]!;
     const old: number =
-      last?.given.findIndex(
-        ({ body, interval: { start, end } }) =>
-          body === entry.body &&
-          start === entry.interval.start &&
-          end === entry.interval.end,
-      ) ?? -1;
+      last === undefined
+        ? -1
+        : (lastIndex.get(
+            `${entry.body}:${entry.interval.start}:${entry.interval.end}`,
+          ) ?? -1);
     const met: IAutoMovieStagingResult<IAutoMovieResolvedPieces> =
       old !== -1 &&
       last!.given[old] === entry &&

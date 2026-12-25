@@ -93,6 +93,7 @@ export function findFirst(
 
   let least: number = Infinity;
   let found: number | null = null;
+  let firstInteriorZero: number | null = null;
   walk((miss, { start, end }) => {
     least = Math.min(least, miss.first, miss.last);
     if (miss.least > 0) return "go";
@@ -103,12 +104,19 @@ export function findFirst(
     const middle: number = start + (end - start) / 2;
     const canHalve: boolean = middle > start && middle < end;
     if (end - start > shortest && canHalve) return "halve";
-    if (miss.last > 0) return "go";
+    if (miss.last > 0) {
+      if (firstInteriorZero === null) firstInteriorZero = start;
+      return "go";
+    }
     if (miss.first > 0.25 && canHalve) return "halve";
     found = start;
     return "stop";
   });
-  if (found !== null) return found;
+  if (found !== null)
+    return firstInteriorZero !== null && firstInteriorZero < found
+      ? firstInteriorZero
+      : found;
+  if (firstInteriorZero !== null) return firstInteriorZero;
 
   walk((miss, { start, end }) => {
     least = Math.min(least, miss.first, miss.last);

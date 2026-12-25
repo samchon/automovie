@@ -24,7 +24,8 @@ export function findFirstTouch(props: {
   let overlaps: number = from;
   let overlapsGap: number | null = null;
   for (let step: number = time;; step = Math.min(2 * step, most)) {
-    at = Math.max(low, at - step);
+    const next: number = Math.max(low, at - step);
+    at = next < at ? next : low;
     const gap: number | null = gapAt(at);
     if (gap === null) return null;
     if (gap > distance) return halve(at, overlaps, gap, overlapsGap);

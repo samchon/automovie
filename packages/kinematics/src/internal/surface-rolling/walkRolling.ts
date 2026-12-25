@@ -196,7 +196,8 @@ export function walkRolling({
         1,
         Math.ceil(((to - second) * spin) / TURN),
       );
-      const end: number = parts === 1 ? to : second + (to - second) / parts;
+      const rawEnd: number = parts === 1 ? to : second + (to - second) / parts;
+      const end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
       const length: number = end - second;
       const guess: Float64Array = before.move(
         headings.map(

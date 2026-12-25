@@ -12,11 +12,18 @@ export function checkFrame(
   frame: IAutoMovieResolvedFrame,
   segments: readonly (string | number)[],
   report: ReportDamage,
+  ancestors: Set<IAutoMovieResolvedFrame> = new Set(),
 ): void {
   if (frame.type === "derived") {
+    if (ancestors.has(frame)) {
+      report(segments, frame.rule.type, "An acyclic derived frame reference");
+      return;
+    }
+    ancestors.add(frame);
     frame.of.forEach((one, index) =>
-      checkFrame(motion, one, [...segments, "of", index], report),
+      checkFrame(motion, one, [...segments, "of", index], report, ancestors),
     );
+    ancestors.delete(frame);
     frame.bodies.forEach((body, index) => {
       if (!pointsAt(body, motion.bodies.length))
         report([...segments, "bodies", index], body, `The number of one of ${motion.bodies.length} bodies`);

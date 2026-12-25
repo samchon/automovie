@@ -72,11 +72,7 @@ function isValidAttitude(curve: IAutoMovieStagedCurve): boolean {
     const span: number = times[i + 1]! - times[i]!;
     lengths.push([
       pieceNormAt(coefficients, 16 * i, 0),
-      Math.min(
-        pieceNormAt(coefficients, 16 * i, span / 4),
-        pieceNormAt(coefficients, 16 * i, span / 2),
-        pieceNormAt(coefficients, 16 * i, (3 * span) / 4),
-      ),
+      certifiedPieceMinNorm(coefficients, 16 * i, 0, span, MIDDLE),
       pieceNormAt(coefficients, 16 * i, span),
     ]);
   }
@@ -94,6 +90,47 @@ function isValidAttitude(curve: IAutoMovieStagedCurve): boolean {
       return false;
   }
   return true;
+}
+
+/** Sound whole-piece lower bound on `||q(u)||` over `u in [a, b]` via exact quadratic derivative bounds. */
+function certifiedPieceMinNorm(
+  coefficients: Float64Array,
+  base: number,
+  a: number,
+  b: number,
+  threshold: number,
+  depth: number = 0,
+): number {
+  const mid: number = a + (b - a) / 2;
+  let sq: number = 0;
+  let lipSq: number = 0;
+  for (let c: number = 0; c < 16; c += 4) {
+    const c0: number = coefficients[base + c]!;
+    const c1: number = coefficients[base + c + 1]!;
+    const c2: number = coefficients[base + c + 2]!;
+    const c3: number = coefficients[base + c + 3]!;
+    const val: number = c0 + mid * (c1 + mid * (c2 + mid * c3));
+    sq += val * val;
+    const da: number = Math.abs(c1 + a * (2 * c2 + 3 * c3 * a));
+    const db: number = Math.abs(c1 + b * (2 * c2 + 3 * c3 * b));
+    let maxD: number = da > db ? da : db;
+    if (c3 !== 0) {
+      const vertex: number = -c2 / (3 * c3);
+      if (vertex > a && vertex < b) {
+        const dv: number = Math.abs(c1 + vertex * (2 * c2 + 3 * c3 * vertex));
+        if (dv > maxD) maxD = dv;
+      }
+    }
+    lipSq += maxD * maxD;
+  }
+  const midNorm: number = Math.sqrt(sq);
+  if (midNorm < threshold) return midNorm;
+  const lb: number = midNorm - 0.5 * (b - a) * Math.sqrt(lipSq);
+  if (lb >= threshold) return lb;
+  if (depth >= 12 || !(mid > a && mid < b)) return Math.max(0, lb);
+  const left: number = certifiedPieceMinNorm(coefficients, base, a, mid, threshold, depth + 1);
+  if (left < threshold) return left;
+  return certifiedPieceMinNorm(coefficients, base, mid, b, threshold, depth + 1);
 }
 
 function leavesSphereAt(
@@ -251,12 +288,11 @@ function emitPiece(
       end.dq[c]!,
     );
   }
-  const midNorm: number = Math.min(
-    pieceNormAt(buf, 0, span / 4),
-    pieceNormAt(buf, 0, span / 2),
-    pieceNormAt(buf, 0, (3 * span) / 4),
-  );
-  if (midNorm >= SUBDIVIDE_MID || (depth >= MAX_SPLITS && midNorm >= MIDDLE)) {
+  const midNorm: number = certifiedPieceMinNorm(buf, 0, 0, span, SUBDIVIDE_MID);
+  if (
+    midNorm >= SUBDIVIDE_MID ||
+    (depth >= MAX_SPLITS && certifiedPieceMinNorm(buf, 0, 0, span, MIDDLE) >= MIDDLE)
+  ) {
     outTimes.push(b);
     for (let k: number = 0; k < 16; ++k) outCoeffs.push(buf[k]!);
     return end.q;

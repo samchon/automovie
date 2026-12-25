@@ -131,15 +131,17 @@ export function fitCurve(props: {
       depth > 0 && worst >= STALL * parentMiss ? stallStreak + 1 : 0;
     const stalled: boolean =
       depth >= STALL_DEPTH && nextStreak >= STALL_STREAK;
-    if (isMet || length <= shortest || depth === HALVINGS || unmet === UNMET || stalled) {
+    const middle: number = start + (end - start) / 2;
+    const canHalve: boolean = middle > start && middle < end;
+    if (isMet || !canHalve || length <= shortest || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         props.tell(
           stagingFinding({
             kind: "undecided",
             segments: [],
-            value: (start + end) / 2,
+            value: middle,
             expected: "A movement without a jump",
-            reason: `${name} could not be followed by a curve near ${(start + end) / 2} s. The nearest curve is played.`,
+            reason: `${name} could not be followed by a curve near ${middle} s. The nearest curve is played.`,
             fix: "Begin or end a statement at the second at which it changes its course.",
           }),
         );
@@ -158,7 +160,6 @@ export function fitCurve(props: {
       lastEnd = to.values;
       return { success: true, value: null };
     }
-    const middle: number = (start + end) / 2;
     // Each quarter point supplies the midpoint of its half.
     const first: IAutoMovieStagingResult<null> = lay(
       start,

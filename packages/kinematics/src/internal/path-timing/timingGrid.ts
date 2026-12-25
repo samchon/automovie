@@ -61,8 +61,8 @@ export function timingGrid(
 /** Cells into which the whole way is divided at least. */
 const CELLS = 100;
 
-/** Shortest distance of two knots of the grid. */
-const NEAREST_KNOTS = 1e-7;
+/** Shortest distance of two knots of the grid before collapsing as identical. */
+const NEAREST_KNOTS = 1e-12;
 
 /**
  * Greatest difference of the slopes along a length in one cell, a share of the greatest.

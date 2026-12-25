@@ -41,7 +41,23 @@ export function openRings(
     });
     open = open.map((body, number) => (number !== last ? body : {
       ...body,
-      placements: body.placements.map((one) => (overlaps(one.interval, part) ? { type: "free", interval: one.interval, place: one.place, attitude: one.attitude } : one)),
+      placements: body.placements.flatMap((one) => {
+        if (!overlaps(one.interval, part)) return [one];
+        const from: number = Math.max(one.interval.start, part.start);
+        const to: number = Math.min(one.interval.end, part.end);
+        const pieces: IAutoMovieStagedBody["placements"][number][] = [];
+        if (one.interval.start < from)
+          pieces.push({ ...one, interval: { start: one.interval.start, end: from } });
+        pieces.push({
+          type: "free",
+          interval: { start: from, end: to },
+          place: one.place,
+          attitude: one.attitude,
+        });
+        if (to < one.interval.end)
+          pieces.push({ ...one, interval: { start: to, end: one.interval.end } });
+        return pieces;
+      }),
     }));
   }
 }

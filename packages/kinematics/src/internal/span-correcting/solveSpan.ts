@@ -63,6 +63,7 @@ export function solveSpan(
     span,
     work.between,
     below.corrections,
+    below.gaps ?? [],
   );
   const isSame: boolean =
     work.under !== null &&
@@ -303,6 +304,7 @@ function relevantCorrections(
   span: IAutoMovieResolvedSpan,
   between: readonly number[],
   corrections: readonly IAutoMovieResolvedPieces[],
+  gaps: readonly NonNullable<IMovement["gaps"]>[number][],
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging, reads, holders, schedule } = timed;
   const bodies: Set<number> = new Set();
@@ -335,11 +337,27 @@ function relevantCorrections(
   }
   for (const number of span.statements) addStatement(number);
 
-  // Expand transitively through holders and meeting laws so carried bodies and obstacle pairs stay coupled.
+  const hasSolids = (body: number): boolean =>
+    staging.bodies[body]?.rig.rig.links.some((link) => link.solids.length > 0) ??
+    false;
+
+  // Expand transitively through global clearance margins, kept gaps, holders, and meeting laws
+  // so carried bodies, global-margin obstacles, and kept-gap partners stay coupled.
+  const hasGlobalMargin: boolean = staging.staging.clearance !== null;
   let grew: boolean = true;
   while (grew) {
     grew = false;
     const before: number = bodies.size;
+    if (hasGlobalMargin && [...bodies].some(hasSolids)) {
+      for (let b: number = 0; b < staging.bodies.length; ++b)
+        if (hasSolids(b)) bodies.add(b);
+    }
+    for (const gap of gaps) {
+      if (bodies.has(gap.a.body) || bodies.has(gap.b.body)) {
+        if (gap.a.body >= 0) bodies.add(gap.a.body);
+        if (gap.b.body >= 0) bodies.add(gap.b.body);
+      }
+    }
     for (const held of holders) {
       if (!bodies.has(held.body)) continue;
       for (const relation of held.relations) addStatement(relation);

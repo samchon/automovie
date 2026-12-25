@@ -25,7 +25,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const { props, freedoms, bodies, ranks } = problem;
   const { rounds: limit, guess, solids, near } = props;
   let begun: IPoseState = readState(problem, beginPose(problem));
-  if (freedoms.length === 0)
+  if (freedoms.length === 0 || limit <= 0)
     return { state: begun, rounds: 0, settled: true, eased: true };
 
   // Try analytical softmin reach-ceiling + 2-link warm-start when starting cold on a far target.

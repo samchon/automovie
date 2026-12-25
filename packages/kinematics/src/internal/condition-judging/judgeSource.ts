@@ -39,8 +39,11 @@ export function judgeSource(
       value,
     };
   };
-  // Each span that was asked, by its begin, so that no later look measures it again.
-  const known: Map<number, ILeafPart> = new Map();
+  // Each span that was asked, by its begin, recording its predecessor value when `follows` is true.
+  const known: Map<
+    number,
+    { readonly part: ILeafPart; readonly beforeValue: ILeafPart["value"] }
+  > = new Map();
   return {
     measure,
     unit: source.unit,
@@ -51,12 +54,23 @@ export function judgeSource(
       const parts: readonly ILeafPart[] = spanMeasure(source, interval, side, question, resolution, time).map(
         write,
       );
-      for (const part of parts) known.set(part.interval.start, part);
+      for (let i: number = 0; i < parts.length; ++i) {
+        const part: ILeafPart = parts[i]!;
+        known.set(part.interval.start, {
+          part,
+          beforeValue: i > 0 ? parts[i - 1]!.value : null,
+        });
+      }
       return settleBorders(parts, time);
     },
     enclose: (start, end, before) => {
-      const part: ILeafPart | undefined = known.get(start);
-      if (part?.interval.end === end) return part;
+      const entry = known.get(start);
+      if (
+        entry !== undefined &&
+        entry.part.interval.end === end &&
+        (!follows || entry.beforeValue === (before?.value ?? null))
+      )
+        return entry.part;
       const value = start < end
         ? source.enclose(start, end, before?.value ?? null)
         : source.read(start, side);

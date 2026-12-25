@@ -131,11 +131,23 @@ export function timeFlights(
       arrives.isTaken ? "right" : "left",
     ];
     const group: readonly number[] = [body, ...carried];
-    const own: readonly number[] = reach(start, sides[0], group) !== null && reach(end, sides[1], group) !== null
-      ? group
-      : [body];
-    const begun: IReached | null = reach(start, sides[0], own);
-    const ended: IReached | null = reach(end, sides[1], own);
+    const begunGroup: IReached | null = reach(start, sides[0], group);
+    const endedGroup: IReached | null =
+      begunGroup === null ? null : reach(end, sides[1], group);
+    const useGroup: boolean = begunGroup !== null && endedGroup !== null;
+    const own: readonly number[] = useGroup ? group : [body];
+    const begun: IReached | null = useGroup
+      ? begunGroup
+      : carried.length === 0
+        ? begunGroup
+        : reach(start, sides[0], own);
+    const ended: IReached | null = useGroup
+      ? endedGroup
+      : begun === null
+        ? null
+        : carried.length === 0
+          ? endedGroup
+          : reach(end, sides[1], own);
     // Nothing tells yet where it is, which another part tells when it stays so.
     if (begun === null || ended === null) return [];
 

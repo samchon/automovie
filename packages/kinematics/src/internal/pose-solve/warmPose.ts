@@ -121,10 +121,16 @@ export function warmPose(
       if (frame === null || targetWorld === null) continue;
       const bodyPlace: number = bodyByStaging.get(frame.body)!;
       const own: IPoseProblem.IBody = bodies[bodyPlace]!;
-      const endIndex: number = own.rig.ends.findIndex(
-        ({ site }) =>
-          frame!.site === site || own.rig.sites[site]!.link === frame!.link,
-      );
+      const exactSiteIndex: number =
+        frame.site >= 0
+          ? own.rig.ends.findIndex(({ site }) => frame!.site === site)
+          : -1;
+      const endIndex: number =
+        exactSiteIndex >= 0
+          ? exactSiteIndex
+          : own.rig.ends.findIndex(
+              ({ site }) => own.rig.sites[site]!.link === frame!.link,
+            );
       if (endIndex < 0) continue;
       const list: IChainTarget[] = targetsByBody.get(bodyPlace) ?? [];
       if (!list.some((one) => one.end === endIndex)) {

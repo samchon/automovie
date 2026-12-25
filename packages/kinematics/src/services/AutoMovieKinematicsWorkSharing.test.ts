@@ -17,7 +17,10 @@ import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { raiseBoom } from "../internal/test/raiseBoom";
-import { type IPlainBase, type IPlainWish, stageBases } from "../internal/test/stageBases";
+import { stageBases } from "../internal/test/stageBases";
+
+type IPlainBase = stageBases.IPlainBase;
+type IPlainWish = stageBases.IPlainWish;
 import { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";

@@ -60,12 +60,25 @@ export function pairRows(
     for (const ask of ground.asks.get(number)!)
       if (ask.type === "solids" && ask.asked !== null)
         bounded.set(number, { asked: ask.asked, tolerance: ask.tolerance });
+  // Bucket explicit bounded pairs and remaining kept pairs in a single O(P) scan.
+  const byBounded: Map<number, number[]> = new Map();
+  const kept: number[] = [];
+  for (let pair: number = 0; pair < pairs.length; ++pair) {
+    const statement: number | null = pairs[pair]!.statement;
+    if (statement !== null && bounded.has(statement)) {
+      let list: number[] | undefined = byBounded.get(statement);
+      if (list === undefined) {
+        list = [];
+        byBounded.set(statement, list);
+      }
+      list.push(pair);
+    } else {
+      kept.push(pair);
+    }
+  }
   for (const [number, { asked, tolerance }] of bounded) {
-    const own: readonly number[] = pairs.flatMap(
-      ({ statement }, pair: number): readonly number[] => (statement === number
-        ? [pair]
-        : []),
-    );
+    const own: readonly number[] = byBounded.get(number) ?? [];
+    if (own.length === 0) continue;
     boundSolids(readSolids(scene, solids, own, null, findings), gapOf, asked, slack, tolerance).forEach(
       add,
     );
@@ -76,17 +89,14 @@ export function pairRows(
     most: number,
     { reach },
   ): number => Math.max(most, reach), 0);
-  const kept: readonly number[] = pairs.flatMap(
-    ({ statement }, pair: number): readonly number[] => (statement !== null && bounded.has(statement)
-      ? []
-      : [pair]),
-  );
-  const close = readSolids(scene, solids, kept, near, findings).filter(
-    ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
-  );
-  boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(
-    add,
-  );
+  if (kept.length > 0) {
+    const close = readSolids(scene, solids, kept, near, findings).filter(
+      ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
+    );
+    boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(
+      add,
+    );
+  }
   return found;
 }
 

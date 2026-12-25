@@ -66,37 +66,61 @@ export function readSolids(
     });
   });
 
-  const read: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[] = takeStaged(
+  // Deduplicate identical directed `(type, a, b, gap)` clearance reads and scatter results in original order.
+  const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = [];
+  const keyToUnique: Map<string, number> = new Map();
+  const placedToUnique: Int32Array = new Int32Array(placed.length);
+  for (let i: number = 0; i < placed.length; ++i) {
+    const p = pairs[placed[i]!]!.pair;
+    const key: string = `${p.type}:${p.a}:${p.b}:${p.gap}`;
+    let u: number | undefined = keyToUnique.get(key);
+    if (u === undefined) {
+      u = uniquePairs.length;
+      keyToUnique.set(key, u);
+      uniquePairs.push(p);
+    }
+    placedToUnique[i] = u;
+  }
+  const readUnique: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[] = takeStaged(
     AutoMoviePhysicsClearanceReading.read({
       bodies,
       places,
-      pairs: placed.map((number: number) => pairs[number]!.pair),
+      pairs: uniquePairs,
       ...(near === null ? {} : { near }),
     }),
     findings,
   );
   const count: number = scene.width + 1;
-  return read.flatMap((reading, index: number): readonly ISolidGap[] => {
-    if (reading === null) return [];
-    const { distance, exact, pointA, pointB, normal } = reading;
-    const pair: number = placed[index]!;
-    const change: Float64Array = new Float64Array(count);
-    const add = (
-      { at, columns }: IMovedFrame,
-      point: IAutoMovieVector3,
-      sign: 1 | -1,
-    ): void => {
-      const [x, y, z] = [point.x - at.position.x, point.y - at.position.y, point.z - at.position.z];
-      const pull: readonly number[] = [
-        normal.x, normal.y, normal.z, y * normal.z - z * normal.y, z * normal.x - x * normal.z, x * normal.y - y * normal.x,
-      ];
-      for (let column: number = 0; column < count; ++column)
-        for (const [row, factor] of pull.entries())
-          change[column] = change[column]! + sign * factor * columns[count * row + column]!;
-    };
-    const [a, b] = [moved.get(pairs[pair]!.pair.a)!, moved.get(pairs[pair]!.pair.b)!];
-    add(b, pointB, 1);
-    add(a, pointA, -1);
-    return [{ pair, distance, exact, change, drifts: a.drifts && b.drifts }];
-  });
+  const uniqueGaps: (Omit<ISolidGap, "pair"> | null)[] = readUnique.map(
+    (reading, u: number): Omit<ISolidGap, "pair"> | null => {
+      if (reading === null) return null;
+      const { distance, exact, pointA, pointB, normal } = reading;
+      const { a: linkA, b: linkB } = uniquePairs[u]!;
+      const change: Float64Array = new Float64Array(count);
+      const add = (
+        { at, columns }: IMovedFrame,
+        point: IAutoMovieVector3,
+        sign: 1 | -1,
+      ): void => {
+        const [x, y, z] = [point.x - at.position.x, point.y - at.position.y, point.z - at.position.z];
+        const pull: readonly number[] = [
+          normal.x, normal.y, normal.z, y * normal.z - z * normal.y, z * normal.x - x * normal.z, x * normal.y - y * normal.x,
+        ];
+        for (let column: number = 0; column < count; ++column)
+          for (const [row, factor] of pull.entries())
+            change[column] = change[column]! + sign * factor * columns[count * row + column]!;
+      };
+      const [a, b] = [moved.get(linkA)!, moved.get(linkB)!];
+      add(b, pointB, 1);
+      add(a, pointA, -1);
+      return { distance, exact, change, drifts: a.drifts && b.drifts };
+    },
+  );
+  const out: ISolidGap[] = [];
+  for (let index: number = 0; index < placed.length; ++index) {
+    const gap = uniqueGaps[placedToUnique[index]!] ?? null;
+    if (gap === null) continue;
+    out.push({ pair: placed[index]!, ...gap });
+  }
+  return out;
 }
