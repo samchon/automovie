@@ -66,4 +66,29 @@ describe("solveRecoveryFivePointEssential", (): void => {
     const ray: AutoMovieVector3Tuple = [0, 0, 1];
     assert.deepEqual(solveRecoveryFivePointEssential([ray, ray, ray, ray, ray], [ray, ray, ray, ray, ray], 64), []);
   });
+
+  test("recovers poses across symmetric and axis-aligned configurations where one affine chart degenerates", (): void => {
+    // Pure sideways translation along X with identity rotation and symmetric rays tests
+    // the projective chart fallback when one nullspace coordinate vanishes.
+    const sideways: IAutoMovieRecoveryMapPose = {
+      rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      translation: [1, 0, 0],
+    };
+    const expected: number[] = essential(sideways);
+    const points: AutoMovieVector3Tuple[] = [
+      [-1, -1, 4],
+      [1, -1, 5],
+      [1, 1, 6],
+      [-1, 1, 7],
+      [0, 0.5, 4.5],
+    ];
+    const first: AutoMovieVector3Tuple[] = points.map(aim);
+    const second: AutoMovieVector3Tuple[] = points.map((p): AutoMovieVector3Tuple => aim(see(sideways, p)));
+    const found: number[][] = solveRecoveryFivePointEssential(first, second, 64);
+    assert.ok(
+      found.some((matrix: number[]): boolean =>
+        Math.abs(1 - Math.abs(matrix.reduce((sum: number, value: number, i: number): number => sum + value * expected[i]!, 0))) <= 1e-12,
+      ),
+    );
+  });
 });

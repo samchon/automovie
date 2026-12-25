@@ -47,11 +47,41 @@ export function solveRecoveryFivePointEssential(
     5,
     9,
   );
+  const found: number[][] = [];
+  if (!solveChart(basis, found)) {
+    for (let shift: number = 1; shift < 4; ++shift) {
+      solveChart(
+        [
+          basis[shift % 4]!,
+          basis[(shift + 1) % 4]!,
+          basis[(shift + 2) % 4]!,
+          basis[(shift + 3) % 4]!,
+        ],
+        found,
+      );
+    }
+  }
+  return found;
+}
+
+/**
+ * Solve Nistér's ten-equation elimination in one affine chart
+ * `E = x B0 + y B1 + z B2 + B3` of the four-dimensional nullspace.
+ *
+ * Returns `false` when a near-zero leading coefficient, degenerate pivot, large
+ * coordinate or rejected polish indicates that a solution may lie near the
+ * chart's hyperplane at infinity (`c3 = 0`), signalling the caller to cover the
+ * remaining three cyclic charts of `RP^3`.
+ */
+function solveChart(
+  basis: readonly (readonly number[])[],
+  found: number[][],
+): boolean {
   const equations: number[][] = createEssentialEquations(basis);
   const reduced: number[][] | null = reduceRows(
     equations.map((row: number[]): number[] => row.slice()),
   );
-  if (reduced === null) return [];
+  if (reduced === null) return false;
   // The rows of x²z and x², of y²z and y², and of xyz and xy differ by a factor
   // z in their leading terms, which subtraction removes.
   const pairs: number[][][] = [4, 6, 8].map((at: number): number[][] => {
@@ -69,8 +99,12 @@ export function solveRecoveryFivePointEssential(
     [multiplyPowers(p![1]!, minorPowers(q![0]!, r![2]!, q![2]!, r![0]!)), -1],
     [multiplyPowers(p![2]!, minorPowers(q![0]!, r![1]!, q![1]!, r![0]!)), 1],
   ]);
-  const found: number[][] = [];
+  const largest: number = Math.max(...determinant.map(Math.abs));
+  if (!(largest > 0 && largest < Infinity)) return false;
+  let clean: boolean =
+    Math.abs(determinant[determinant.length - 1]!) > 1e-6 * largest;
   for (const z of findRealRoots(determinant)) {
+    if (Math.abs(z) > 10) clean = false;
     // The null vector of the three rows at z holds x, y and 1.
     const lines: AutoMovieVector3Tuple[] = pairs.map((
       row: number[][],
@@ -89,13 +123,20 @@ export function solveRecoveryFivePointEssential(
         ? value
         : best),
     );
-    if (crossed[2] === 0) continue;
+    if (crossed[2] === 0) {
+      clean = false;
+      continue;
+    }
     const point: AutoMovieVector3Tuple | null = polish(equations, [
       crossed[0] / crossed[2],
       crossed[1] / crossed[2],
       z,
     ]);
-    if (point === null) continue;
+    if (point === null) {
+      clean = false;
+      continue;
+    }
+    if (Math.abs(point[0]) > 10 || Math.abs(point[1]) > 10) clean = false;
     const matrix: number[] = basis[0]!.map(
       (value: number, i: number): number => point[0] * value + point[1] * basis[1]![i]! + point[2] * basis[2]![i]! + basis[3]![i]!,
     );
@@ -111,7 +152,7 @@ export function solveRecoveryFivePointEssential(
     );
     if (!known) found.push(unit);
   }
-  return found;
+  return clean;
 }
 
 /** The ten cubic equations over the monomials of `MONOMIALS`. */
@@ -217,6 +258,7 @@ function polish(
       cross(normal[0]!, normal[1]!),
     ];
     const determinant: number = dot(normal[0]!, columns[0]!);
+    if (determinant === 0) break;
     const next: AutoMovieVector3Tuple = point.map(
       (value: number, k: number): number => value - (columns[0]![k]! * right[0]! + columns[1]![k]! * right[1]! + columns[2]![k]! * right[2]!) / determinant,
     ) as AutoMovieVector3Tuple;
