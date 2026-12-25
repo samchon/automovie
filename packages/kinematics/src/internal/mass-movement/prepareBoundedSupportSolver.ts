@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import type { IActiveProjectionState } from "./IActiveProjectionState";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedProjection } from "./IBoundedProjection";
 import type { IBoundedReach } from "./IBoundedReach";
@@ -14,7 +15,9 @@ import type { ILevelPoint } from "./ILevelPoint";
 import type { IMassCscPlan } from "./IMassCscPlan";
 import type { IMassSolution } from "./IMassSolution";
 import { buildBoundedSystem } from "./buildBoundedSystem";
+import { extractActiveProjection } from "./extractActiveProjection";
 import { prepareMassCsc } from "./prepareMassCsc";
+import { solveActiveProjection } from "./solveActiveProjection";
 
 /**
  * Prepare a closure-owned bounded-support solver with reusable CSC scatter plans and
@@ -22,7 +25,9 @@ import { prepareMassCsc } from "./prepareMassCsc";
  *
  * - Direct call `(question, line) => boolean`: 1-LP single-point feasibility check.
  * - `.project(question, line)`: 1-QP squared-distance projection onto the bounded support region
- *   over free place variables `(x, z)` for limited contacts with `exact = false`.
+ *   over free place variables `(x, z)` for limited contacts with `exact = false`, using a
+ *   closure-local chronological active-basis warm start verified by all five KKT certificates
+ *   before falling back deterministically to Clarabel.
  * - `.search(question, about, length, farthest, witnesses)`: directional LP search reusing the
  *   prepared directional symbolic pattern across consecutive loads with matching contact topology.
  */
@@ -92,6 +97,23 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     );
     if (system === null) return { type: "fallback" };
     const ready: IReadyMassSlot = syncSlot(projectionSlot, system, 1);
+    if (projectionSlot.active !== null) {
+      const hit = solveActiveProjection(
+        question,
+        line,
+        about,
+        length,
+        targetX,
+        targetZ,
+        system,
+        ready.csc.matrix,
+        projectionSlot.active,
+      );
+      if (hit !== null) {
+        projectionSlot.active = hit.nextState;
+        return hit.result;
+      }
+    }
     ready.linear.fill(0);
     ready.linear[0] = -targetX;
     ready.linear[1] = -targetZ;
@@ -103,6 +125,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       upper: system.upper,
     });
     if (!result.success) {
+      projectionSlot.active = null;
       const empty: boolean = result.errors.some(
         ({ quadraticStatus }) => quadraticStatus === "infeasible",
       );
@@ -111,22 +134,48 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const raw: readonly number[] = result.value.x;
     const px: number = raw[0]! * length;
     const pz: number = raw[1]! * length;
-    if (!(Math.abs(px) < Infinity) || !(Math.abs(pz) < Infinity))
+    if (!(Math.abs(px) < Infinity) || !(Math.abs(pz) < Infinity)) {
+      projectionSlot.active = null;
       return { type: "fallback" };
-    if (!verifyPrimalFeasible(ready.csc.matrix, raw, system.lower, system.upper))
+    }
+    if (!verifyPrimalFeasible(ready.csc.matrix, raw, system.lower, system.upper)) {
+      projectionSlot.active = null;
       return { type: "fallback" };
+    }
     const dx: number = px - (line.x - about.x);
     const dz: number = pz - (line.z - about.z);
     const dist: number = AutoMovieGeometryMath.hypot(dx, dz);
-    if (!(dist < Infinity)) return { type: "fallback" };
+    if (!(dist < Infinity)) {
+      projectionSlot.active = null;
+      return { type: "fallback" };
+    }
     const scale: number = Math.max(
       length,
       AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
     );
     const zeroBound: number = Math.max(near, 1e-8 * scale);
-    if (dist <= zeroBound) return { type: "certified", reserve: 0 };
+    if (dist <= zeroBound) {
+      projectionSlot.active = extractActiveProjection(
+        ready.csc.matrix,
+        raw,
+        system.lower,
+        system.upper,
+        true,
+      );
+      return { type: "certified", reserve: 0 };
+    }
     const clearOutside: number = Math.max(near, 1e-5 * scale);
-    if (dist > clearOutside) return { type: "certified", reserve: -dist };
+    if (dist > clearOutside) {
+      projectionSlot.active = extractActiveProjection(
+        ready.csc.matrix,
+        raw,
+        system.lower,
+        system.upper,
+        false,
+      );
+      return { type: "certified", reserve: -dist };
+    }
+    projectionSlot.active = null;
     return { type: "fallback" };
   }
 
@@ -214,6 +263,7 @@ interface IPreparedMassSlot {
   hessian: Quadratic.IMatrix | null;
   prepared: Quadratic.IPrepared | null;
   linear: number[];
+  active: IActiveProjectionState | null;
 }
 
 interface IReadyMassSlot {
@@ -229,6 +279,7 @@ function createSlot(): IPreparedMassSlot {
     hessian: null,
     prepared: null,
     linear: [],
+    active: null,
   };
 }
 
@@ -294,6 +345,7 @@ function syncSlot(
   slot.hessian = hessian;
   slot.prepared = prepared;
   slot.linear = linear;
+  slot.active = null;
   return { csc, hessian, prepared, linear };
 }
 

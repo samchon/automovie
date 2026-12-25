@@ -201,7 +201,7 @@ describe("measureBoundedSupport optimization and certification guards", (): void
         assert.ok(ok.value >= 0);
       }
       assert.equal(prepareCalls, 1, "moving sliding contact must reuse Quadratic.prepare pattern");
-      assert.equal(solveCalls, 8, "each feasible point must require only 1 feasibility LP solve");
+      assert.equal(solveCalls, 1, "first point solves via Clarabel and subsequent same-pattern interior points certify via 5-check active-set warm start");
 
       // 3. Clearly outside full support: falls back to exact negative reserve matching an independent fresh exact reader.
       const readerOut = prepareBearingReader([standContact, slideAt(0.5)], gravity, 5e-4, testFeasible);
