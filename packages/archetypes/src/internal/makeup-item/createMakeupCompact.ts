@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { CLAMSHELL_BUILD } from "../compact-mirror/CLAMSHELL_BUILD";
 import { declareClamshell } from "../compact-mirror/declareClamshell";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
@@ -88,6 +90,20 @@ export function createMakeupCompact(
           rig: { channels: coat.channels },
         }),
     joints: shell.joints,
+    fits: [
+      ...shell.fits,
+      ...(coat === null
+        ? []
+        : [
+            {
+              parts: ["pan", "powderCoat"],
+              depth: scaled(
+                build?.pan ?? CLAMSHELL_BUILD.pan,
+                quantity<Dimension>("thickness"),
+              ),
+            },
+          ]),
+    ],
     sites: touching(shell.sites),
     physics: {
       mass: quantity<Dimension>("mass"),

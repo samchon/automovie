@@ -62,6 +62,7 @@ export function declareSyringe(
     stands: true,
     // The drawn plunger stays in the barrel.
     relations: [{ type: "inside", things: ["seal"], of: "barrel" }],
+    fits: [{ parts: ["rod", "rodRib"], depth: scaled(rod.web, barrelDiameter) }],
     parts: [
       roundPart("barrel", radius, barrelLength, colors.barrel, bore),
       roundPart("flange", axisY, plate, colors.barrel, bore),

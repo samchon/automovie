@@ -150,6 +150,10 @@ export function declareBagWheels(
         rides: null,
       }),
     ),
+    fits: WHEELS.map((wheel) => ({
+      parts: [`${wheel.id}-axle`, `${wheel.id}-arm-left`, `${wheel.id}-arm-right`],
+      depth: scaled(fork.pin, radius),
+    })),
     sites: [],
     pairs: [["leftWheel", "rightWheel"]],
   };

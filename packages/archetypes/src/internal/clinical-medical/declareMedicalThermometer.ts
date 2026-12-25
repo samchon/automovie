@@ -131,6 +131,7 @@ export function declareMedicalThermometer(
       placeAt("screen", { x: windowX, y: floor }, { y: "min" }),
       placeAt("key", { x: keyX, y: sum(floor, travel) }),
     ],
+    fits: [{ parts: ["nose", "probe"], depth: scaled(0.5, probeDiameter) }],
     joints: [
       {
         id: "button",

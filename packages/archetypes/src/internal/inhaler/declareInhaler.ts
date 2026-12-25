@@ -78,6 +78,7 @@ export function declareInhaler(
         { x: 90 },
       ),
     ],
+    fits: [{ parts: ["sleeve", "mouthpiece"], depth: wall }],
     joints: [
       {
         id: "canister",

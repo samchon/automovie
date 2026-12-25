@@ -253,6 +253,13 @@ export function createFoldingKnifeArchetype(
       placeAt<Dimension>("spacer", { y: below }, { y: "min", z: "min" }),
       placeAt<Dimension>("blade", { z: pivot }, undefined, { x: -90 }),
     ],
+    fits: [
+      {
+        parts: ["pin", "scaleLeft", "scaleRight", "blade"],
+        depth: quantity("pinRadius"),
+      },
+      { parts: ["stud", "blade"], depth: studRadius },
+    ],
     joints: [
       {
         id: "blade",

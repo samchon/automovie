@@ -48,6 +48,7 @@ export function createClamshellCompact(
     parts: shell.parts,
     connections: shell.connections,
     joints: shell.joints,
+    fits: shell.fits,
     sites: touching(shell.sites),
     physics: {
       mass: quantity<Dimension>("mass"),
