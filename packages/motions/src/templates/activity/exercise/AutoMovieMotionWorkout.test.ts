@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
+import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -41,7 +42,17 @@ describe("A set of repetitions", (): void => {
             positions: [{ name: "low", share: 0.5, root: root(0.44), named: [], bends: [] }, { name: "high", share: 1, root: root(0.52), named: [], bends: [] }],
           }],
         },
-        stance: { ...UNSTATED, bearings: ["foot0", "foot1"].map((foot) => ({ type: "stays" as const, end: onPart("body", foot), on: onPart("ground", "top") })) },
+        stance: {
+          ...UNSTATED,
+          bearings: ["foot0", "foot1"].map((foot) => ({
+            type: "on" as const,
+            end: onPart("body", foot),
+            on: onPart("ground", "top"),
+            hold: { ...keptFrom(STAGE_START), ...OPEN },
+            since: STAGE_START,
+            until: { type: "instant", id: "squats/end" },
+          })),
+        },
       })],
     });
     for (const [name, second] of [["starts", 0], ["worked", 3], ["end", 3]] as const) assertNear(played.second(`squats/${name}`), second, name);
