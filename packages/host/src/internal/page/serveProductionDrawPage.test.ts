@@ -16,7 +16,7 @@ describe("serveProductionDrawPage", () => {
     optimizeDeps: { entries: string[] };
     plugins: {
       name: string;
-      configureServer: (server: IMiddlewareHost) => void;
+      configureServer?: (server: IMiddlewareHost) => void;
     }[];
     server: {
       host: string;
@@ -43,7 +43,7 @@ describe("serveProductionDrawPage", () => {
         calls.push("create");
         configs.push(config);
         for (const plugin of config.plugins)
-          plugin.configureServer({
+          plugin.configureServer?.({
             middlewares: { use: (route: string): number => routes.push(route) },
           });
         return {
@@ -284,7 +284,7 @@ describe("serveProductionDrawPage", () => {
         const skinPlugin = config.plugins.find(
           (plugin): boolean => plugin.name === "automovie-archive",
         );
-        assert.ok(skinPlugin !== undefined);
+        assert.ok(skinPlugin?.configureServer !== undefined);
         let handler:
           | ((req: http.IncomingMessage, res: http.ServerResponse) => void)
           | undefined;

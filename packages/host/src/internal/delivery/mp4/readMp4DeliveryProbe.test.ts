@@ -72,7 +72,7 @@ describe("readMp4DeliveryProbe", () => {
       );
     }
     assert.throws((): unknown => probe(undefined), /no moov box/u);
-    assert.deepEqual(probe(movie()), { tracks: [], video: null, audio: null });
+    assert.deepEqual(probe(movie()), { tracks: [], video: null, audio: [] });
     // The facts are the first video track's; each track is 2002 / 24000 s long.
     const mixed: IAutoMovieHostDeliveryProbe = probe(
       movie(video("hev1"), video("avc1"), video("avc1")),

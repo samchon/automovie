@@ -46,15 +46,15 @@ test("keeps a sound sequence when an unrelated invalid declaration sits beside i
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const sequence: IAutoMovieSequence = takeSequence();
-    const broken = { type: "shot", id: "broken" } as unknown as IAutoMovieSequence;
+    const duplicate: IAutoMovieSequence = { ...takeSequence(["C"]), id: "other" };
     const result = resolveMotionTakeCut(
       compiler,
-      { declarations: [broken, sequence], sequence: sequence.id },
+      { declarations: [duplicate, duplicate, sequence], sequence: sequence.id },
       { outputSeconds: 1 },
     );
     assert(result.success);
     assert.equal(result.value.anchor.shot, "A");
-    assert.ok((result.warnings?.length ?? 0) > 0);
+    assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["duplicate"]);
   } finally {
     compiler.close();
   }

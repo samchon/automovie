@@ -75,12 +75,12 @@ describe("The archive of a staging", () => {
   });
 
   test("writes the sound staging and records findings when an unrelated declaration is invalid", async () => {
-    const broken = { type: "shot", id: "broken" } as unknown as IAutoMovieStaging;
+    const duplicate: IAutoMovieStaging = { ...fly(1), id: "other" };
     await write(
-      { input: { declarations: [broken, fly(1)], staging: "flight" } },
+      { input: { declarations: [duplicate, duplicate, fly(1)], staging: "flight" } },
       async (result, output) => {
         assert.ok(!result.success && typeof result.value === "string");
-        assert.ok(result.errors.length > 0);
+        assert.deepEqual(result.errors.map(({ kind }) => kind), ["duplicate"]);
         const manifest = JSON.parse(result.value) as {
           identity: string;
           bytes: number;
