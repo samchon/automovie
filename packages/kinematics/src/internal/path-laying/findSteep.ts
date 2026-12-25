@@ -39,7 +39,7 @@ export function findSteep(
         speed.forEach((other, j) => (excess[i + j]! += factor * one * other)),
       );
     }
-    const cuts: readonly number[] = [0, ...rootsBetween(excess, 0, 1), 1];
+    const cuts: readonly number[] = [0, ...rootsBetween(excess, 0, 1, NEAR), 1];
     for (let cut: number = 1; cut < cuts.length; ++cut) {
       const middle: number = (cuts[cut - 1]! + cuts[cut]!) / 2;
       if (excess.reduceRight((sum, one) => sum * middle + one, 0) >= 0)
@@ -57,3 +57,6 @@ export function findSteep(
   }
   return stretches;
 }
+
+/** Share of a piece up to which the border of a steep stretch is found. */
+const NEAR = 1e-9;

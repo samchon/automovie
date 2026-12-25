@@ -46,9 +46,12 @@ export function holdProgress(
       append(to, own);
       continue;
     }
+    // The progress may miss an end by the rounding, and so may the second at which it is there.
+    const speed = cubicRange(coefficients, 4 * piece, 0, to - from, 1);
+    const near: number = rounding / Math.max(1, -speed.least, speed.greatest);
     const cuts: readonly number[] = [
       0,
-      ...[first, last].flatMap((end) => rootsBetween([own[0]! - end, own[1]!, own[2]!, own[3]!], 0, to - from)).sort((
+      ...[first, last].flatMap((end) => rootsBetween([own[0]! - end, own[1]!, own[2]!, own[3]!], 0, to - from, near)).sort((
         a,
         b,
       ) => a - b),

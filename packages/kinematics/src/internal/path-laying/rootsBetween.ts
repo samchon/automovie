@@ -5,11 +5,13 @@
  * interval holds one root at most, and halving finds it.
  *
  * @param coefficients From the constant on.
+ * @param near How wide the interval may be whose middle is given as the root.
  */
 export function rootsBetween(
   coefficients: readonly number[],
   from: number,
   to: number,
+  near: number,
 ): readonly number[] {
   if (coefficients.length < 2) return [];
   const read = (at: number): number => coefficients.reduceRight(
@@ -21,7 +23,7 @@ export function rootsBetween(
   );
   const borders: readonly number[] = [
     from,
-    ...rootsBetween(slope, from, to),
+    ...rootsBetween(slope, from, to, near),
     to,
   ];
   const roots: number[] = [];
@@ -32,8 +34,10 @@ export function rootsBetween(
     ];
     const [begin, end]: readonly [number, number] = [read(low), read(high)];
     if (begin * end >= 0) continue;
-    for (let halving: number = 0; halving < HALVINGS; ++halving) {
+    while (high - low > near) {
       const middle: number = (low + high) / 2;
+      // Two neighbouring numbers have none between them.
+      if (middle <= low || middle >= high) break;
       if (read(middle) * begin > 0) low = middle;
       else high = middle;
     }
@@ -41,6 +45,3 @@ export function rootsBetween(
   }
   return roots;
 }
-
-/** Halvings after which an interval of a double has no middle any more. */
-const HALVINGS = 60;
