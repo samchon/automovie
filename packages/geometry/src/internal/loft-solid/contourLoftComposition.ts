@@ -30,10 +30,10 @@ const LIGHT: number = 0.02;
 /**
  * Sizes of a cell over the finest detail of its parts: the largest on a flat skin, the
  * largest where the skin turns, and the largest where two sheets lie close. They are
- * two octaves up, none, and two octaves down. Sizes are the finest one times powers of
- * two, so the little that each number has more lets a cell of just that size stay.
+ * two octaves up, none, and two octaves down. A cell of just that size stays: sizes are
+ * the finest detail times powers of two, which a double holds without rounding.
  */
-const COARSE = { flat: 4.01, turning: 1.01, parting: 0.26 } as const;
+const COARSE = { flat: 4, turning: 1, parting: 1 / 4 } as const;
 
 /**
  * Share of a cell by which a distance at its corner may leave the plane through its
