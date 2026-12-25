@@ -76,10 +76,10 @@ describe("AutoMovieArchetypeLeverMachine", (): void => {
 
   test("reports arms in the seat, a stack through its beam and more plates than it has", (): void => {
     for (const [change, reason] of [
-      [{ lever: { ...extension.lever, spacing: 0.3 } }, /beside the seat/],
+      [{ pivot: { ...extension.pivot, ahead: -0.1 }, lever: { ...extension.lever, spacing: 0.3 } }, /arm-left enters .* seat/],
       [{ stack: { ...extension.stack, rise: 1.5 } }, /under its beam/],
       [{ stack: { ...extension.stack, selected: extension.stack.mass + 1 } }, /selected|pin stands/],
-      [{ end: { type: "handles", length: 0.5, diameter: 0.03 } }, /between the arms/],
+      [{ end: { type: "handles", length: 0.5, diameter: 0.03 } }, /handle-left enters/],
       [{ stack: { ...extension.stack, rodSpacing: extension.stack.width } }, /rods run through the plates/],
     ] as const)
       assertArchetypeFault(AutoMovieArchetypeLeverMachine.create({ ...extension, ...change }), reason);

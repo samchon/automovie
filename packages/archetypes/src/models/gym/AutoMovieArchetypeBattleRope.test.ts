@@ -47,6 +47,6 @@ describe("AutoMovieArchetypeBattleRope", (): void => {
 
   test("reports a half that cannot reach its handle and an anchor in the floor", (): void => {
     assertArchetypeFault(AutoMovieArchetypeBattleRope.create({ ...rope, slack: 0.001, spread: 3 }), /reaches its handle/);
-    assertArchetypeFault(AutoMovieArchetypeBattleRope.create({ ...rope, height: 0.01 }), /anchor/);
+    assertArchetypeFault(AutoMovieArchetypeBattleRope.create({ ...rope, height: 0.01 }), /bight reaches/);
   });
 });

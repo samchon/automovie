@@ -147,8 +147,8 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
     for (const [change, reason] of [
       [{ selected: column.stackMass + 5 }, undefined],
       [{ stackHeight: 1.6 }, /under the top beam at the full draw/],
-      [{ hang: 0.4 }, /clear of the floor/],
-      [{ reach: 0.05 }, /turns clear of its carriage/],
+      [{ hang: 0.4 }, /handle reaches/],
+      [{ reach: 0.05 }, /pulley enters/],
       [{ rodSpacing: column.stackWidth }, /rods run through the plates/],
     ] as const) {
       const faulty = compiler.model.compile(AutoMovieArchetypeCableMachine.create({ ...column, ...change }));

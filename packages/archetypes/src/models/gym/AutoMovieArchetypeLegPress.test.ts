@@ -52,10 +52,10 @@ describe("AutoMovieArchetypeLegPress", (): void => {
 
   test("reports a sled that leaves its rails, a stack longer than its peg and handles in the seat", (): void => {
     for (const [change, reason] of [
-      [{ travel: 2 }, /stays on its rails/],
+      [{ travel: 2 }, /runner-left .* rail-left/],
       [{ discs: { ...discs, stack: 1 } }, /fits on its peg/],
-      [{ holds: { ...machine.holds, spacing: 0.2 } }, /beside the seat/],
-      [{ gauge: 1.2 }, /on both rails/],
+      [{ holds: { ...machine.holds, spacing: 0.2 } }, /hold-post-left enters/],
+      [{ gauge: 1.2 }, /the y-min end of runner-left reaches/],
     ] as const)
       assertArchetypeFault(AutoMovieArchetypeLegPress.create({ ...machine, ...change }), reason);
   });

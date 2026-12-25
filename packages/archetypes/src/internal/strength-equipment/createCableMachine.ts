@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelRelation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
@@ -73,24 +74,13 @@ export function createCableMachine(
     padPost: knees?.post,
   };
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
-    { terms: { stackDepth: 1, tube: 2, depth: -1 }, maximum: 0, reason: "The stack stands between the two posts." },
+    // A relation reads only some places of the way, between which a thin stack could pass the beam.
     { terms: { stackHeight: 1, lift: 1, tube: 2, height: -1 }, maximum: 0, reason: "The stack stays under the top beam at the full draw." },
-    { terms: { high: 1, carriageHeight: 0.5, tube: 1, height: -1 }, maximum: 0, reason: "The carriage stays under the top beam." },
-    { terms: { carriageHeight: 0.5, tube: 1, low: -1 }, maximum: 0, reason: "The carriage stays over the base." },
-    { terms: { tube: 0.5, carriageDepth: 1, pulley: 0.5, reach: -1 }, maximum: 0, reason: "The pulley turns clear of its carriage." },
     { terms: { rodSpacing: 1, rod: 1, stackWidth: -1 }, maximum: 0, reason: "The guide rods run through the plates." },
-    { terms: { rod: 1, rodSpacing: -1 }, maximum: 0, reason: "The two guide rods stand apart." },
-    { terms: { hang: 1, handleDiameter: 0.5, low: -1 }, maximum: 0, reason: "The handle hangs clear of the floor." },
     { terms: { stackMass: names.length, mass: -1 }, maximum: 0, reason: "The machine weighs more than its stacks." },
-    ...(spacing === undefined
-      ? []
-      : [{ terms: { width: 1, spacing: -1 }, maximum: 0, reason: "The two columns stand apart." }]),
     ...(params.hands === undefined
       ? []
       : [{ terms: { hands: 1, hand: 1, handleLength: -1 }, maximum: 0, reason: "Both hands fit on the handle." }]),
-    ...(seat === undefined
-      ? []
-      : [{ terms: { seatThickness: 1, tube: 1, seatHeight: -1 }, maximum: 0, reason: "The seat stands over its rail." }]),
   ];
 
   return {
@@ -236,6 +226,19 @@ export function createCableMachine(
     ],
     joints: forms.flatMap(({ joints }) => joints),
     lines: forms.flatMap(({ lines }) => lines),
+    relations: [
+      ...names.flatMap((name): Node<IAutoMovieModelRelation<Affordance>>[] => [
+        { type: "apart", things: [`stack-lifted${name}`], from: [`post-front${name}`, `post-rear${name}`] },
+        { type: "on", things: [`carriage${name}`], of: `post-front${name}` },
+        { type: "apart", things: [`pulley${name}`], from: [`carriage${name}`] },
+        { type: "apart", things: [`rod-left${name}`], from: [`rod-right${name}`] },
+        // A drawn handle goes wherever the hand takes it.
+        { type: "above", things: [`handle${name}`], poses: [[]] },
+      ]),
+      ...(spacing === undefined
+        ? []
+        : [{ type: "apart", things: ["foot-front-left"], from: ["foot-front-right"] } satisfies Node<IAutoMovieModelRelation<Affordance>>]),
+    ],
     sites: touching(forms.flatMap(({ sites }) => sites)),
     physics: {
       mass: q("mass"),
@@ -253,3 +256,4 @@ export function createCableMachine(
 type Affordance = AutoMovieArchetypeCableMachine.Affordance;
 
 type Dimension = AutoMovieArchetypeCableMachine.Dimension;
+type Node<Value> = ICableMachineForm.Node<Value>;

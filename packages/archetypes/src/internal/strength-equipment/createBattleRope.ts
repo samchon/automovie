@@ -99,9 +99,6 @@ export function createBattleRope(
         gather: difference(reach, hand),
       },
       constraints: [
-        { terms: { diameter: 0.5, height: -1 }, maximum: 0, reason: "The rope lies on the floor at its anchor or over it." },
-        { terms: { handleDiameter: 0.5, height: -1 }, maximum: 0, reason: "The anchor is no lower than the handles." },
-        { terms: { handleDiameter: 1, spread: -1 }, maximum: 0, reason: "The two handles lie clear of each other." },
         { terms: { hand: 1, reach: -1 }, maximum: 0, reason: "The handles lie before the anchor." },
         { terms: { taut: 1, hand: 1, half: -1 }, maximum: 0, reason: "Each half reaches its handle from the anchor." },
       ],
@@ -145,6 +142,11 @@ export function createBattleRope(
         rides: turns.twist,
       },
     ]),
+    relations: [
+      { type: "above", things: ["bight"] },
+      // Hands cross the two halves while they swing them.
+      { type: "apart", things: ["handle-left"], from: ["handle-right"], poses: [[]] },
+    ],
     // Without its matter a half is one straight cord, which is only shown as slack.
     lines: sides.map(({ name, side }): Node<IAutoMovieModelLine> => ({
       id: `rope-${name}`, color: colors.rope, radius,

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -118,17 +119,10 @@ export function createLeverMachine(
         ))),
   ];
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
-    {
-      terms: { seatWidth: 1, tube: 1, armSpacing: -1, ...(lap === undefined ? {} : { lapPost: 2 }) },
-      maximum: 0, reason: "The arms swing beside the seat.",
-    },
     { terms: { rodSpacing: 1, rod: 1, stackWidth: -1 }, maximum: 0, reason: "The guide rods run through the plates." },
-    { terms: { rod: 1, rodSpacing: -1 }, maximum: 0, reason: "The two guide rods stand apart." },
+    // A relation reads only some places of the way, between which a thin stack could pass the beam.
     { terms: { stackHeight: 1, rise: 1, tube: 2, top: -1 }, maximum: 0, reason: "The stack stays under its beam at the full swing." },
     { terms: { stackMass: 1, mass: -1 }, maximum: 0, reason: "The machine weighs more than its stack." },
-    ...(end.type === "handles"
-      ? [{ terms: { handleLength: 2, armSpacing: -1 }, maximum: 0, reason: "Both handles fit between the arms." }]
-      : []),
   ];
 
   return {
@@ -291,6 +285,21 @@ export function createLeverMachine(
         parent: { part: null, offset: { y: whole ? tube : sum(tube, q("resting")), z: rear } },
         child: { part: "stack-lifted", align: { y: "min" } },
       },
+    ],
+    relations: [
+      {
+        type: "apart",
+        things: ["arm-left", "arm-right"],
+        from: [
+          "seat",
+          ...(back === undefined ? [] : ["back-pad"]),
+          ...(lap === undefined ? [] : ["lap-roller", "lap-post-left", "lap-post-right"]),
+        ],
+      },
+      { type: "apart", things: ["rod-left"], from: ["rod-right"] },
+      ...(end.type === "handles"
+        ? [{ type: "apart", things: ["handle-left"], from: ["handle-right"] } satisfies Node<IAutoMovieModelRelation<Affordance>>]
+        : []),
     ],
     joints: [
       {

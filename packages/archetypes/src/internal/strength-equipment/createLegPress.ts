@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -165,7 +166,7 @@ export function createLegPress(
           carriage: "The sled runs on a carriage.",
           pegLength: "A disc goes on a peg.",
           peg: "A peg is round.",
-          pegRise: "The discs clear the rails.",
+          pegRise: "The pegs lie over the rails.",
           holdSpacing: "The hands hold beside the seat.",
           holdHeight: "The hands hold over the floor.",
           holdLength: "A hand closes on the handle.",
@@ -190,18 +191,12 @@ export function createLegPress(
       },
       laws: { backRise: projected("backLength", "lean") },
       constraints: [
-        { terms: { start: 1, carriage: 1, travel: 1, rail: -1 }, maximum: 0, reason: "The sled stays on its rails at the top." },
         { terms: { plateThickness: 1, peg: 1, carriage: -1 }, maximum: 0, reason: "The carriage reaches past the pegs." },
-        { terms: { gauge: 1, tube: 1, plateWidth: -1 }, maximum: 0, reason: "The plate stands on both rails." },
         { terms: { pegRise: 1, peg: 0.5, plateHeight: -1 }, maximum: 0, reason: "The pegs are fixed to the plate." },
-        { terms: { seatThickness: 1, tube: 2, seatHeight: -1 }, maximum: 0, reason: "The seat stands over its beams." },
-        { terms: { seatWidth: 1, tube: 1, holdSpacing: -1 }, maximum: 0, reason: "The handles stand beside the seat." },
-        { terms: { tube: 1, low: -1 }, maximum: 0, reason: "The rails start over the beams on the floor." },
         { terms: { sledMass: 1, mass: -1 }, maximum: 0, reason: "The machine weighs more than its sled." },
         ...(loaded
           ? [
               { terms: { stack: 1, pegLength: -1 }, maximum: 0, reason: "Each stack fits on its peg." },
-              { terms: { disc: 0.5, pegRise: -1 }, maximum: 0, reason: "The discs clear the rails." },
             ]
           : []),
       ],
@@ -232,6 +227,18 @@ export function createLegPress(
             parent: { part: "pegs", offset: { y: scaled(side, halfPlate) } },
             child: { part: `discs-${name}`, align: { y: edge } },
           }))
+        : []),
+    ],
+    relations: [
+      ...sides.flatMap(({ name }): Node<IAutoMovieModelRelation<Affordance>>[] => [
+        { type: "on", things: [`runner-${name}`], of: `rail-${name}` },
+        { type: "on", things: [{ part: `runner-${name}`, end: "y-min" }], of: "foot-plate" },
+        { type: "apart", things: [`rail-${name}`], from: ["cross-front"] },
+        { type: "apart", things: [`hold-${name}`, `hold-post-${name}`], from: ["seat"] },
+      ]),
+      { type: "apart", things: ["hold-bar"], from: ["spine-front", "spine"] },
+      ...(loaded
+        ? [{ type: "above", things: ["discs-left", "discs-right"] } satisfies Node<IAutoMovieModelRelation<Affordance>>]
         : []),
     ],
     joints: [

@@ -67,10 +67,10 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
 
   test("reports handles that meet, a strap shorter than its yoke and loops on the floor", (): void => {
     for (const [change, reason] of [
-      [{ spread: 0.1 }, /clear of each other/],
+      [{ spread: 0.1 }, /handle-left enters/],
       [{ length: 0.15 }, /longer than its yoke/],
-      [{ height: 1.5 }, /clear of the floor/],
-      [{ cradle: 0.02 }, /A foot goes between/],
+      [{ height: 1.5 }, /cradle-left reaches/],
+      [{ cradle: 0.02 }, /cradle-left enters/],
     ] as const)
       assertArchetypeFault(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer, ...change }), reason);
   });

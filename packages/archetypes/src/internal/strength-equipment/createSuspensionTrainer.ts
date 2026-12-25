@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelLine,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -102,13 +103,7 @@ export function createSuspensionTrainer(
         gather: difference(quantity<Dimension>("drop"), handleDiameter),
       },
       constraints: [
-        { terms: { handleLength: 1, spread: -1 }, maximum: 0, reason: "The two handles hang clear of each other." },
         { terms: { yoke: 1, handleDiameter: 1, length: -1 }, maximum: 0, reason: "The strap is longer than its yoke." },
-        { terms: { handleDiameter: 0.5, webbing: 0.5, cradle: -1 }, maximum: 0, reason: "A foot goes between the handle and its loop." },
-        {
-          terms: { anchor: 1, length: 1, cradle: 1, webbing: 0.5, height: -1 },
-          maximum: 0, reason: "The foot loops hang clear of the floor.",
-        },
       ],
     }, { thickness: THICKNESS }),
     parts: [
@@ -157,6 +152,14 @@ export function createSuspensionTrainer(
         rides: turns.twist,
       },
     ]),
+    // Straps that are swung may cross and sink below what they hang over.
+    relations: [
+      { type: "apart", things: ["handle-left"], from: ["handle-right"], poses: [[]] },
+      ...sides.map(({ name }): Node<IAutoMovieModelRelation<Affordance>> => ({
+        type: "apart", things: [`cradle-${name}`], from: [`handle-${name}`],
+      })),
+      { type: "above", things: sides.map(({ name }) => `cradle-${name}`), poses: [[]] },
+    ],
     // Every strap starts at its handle, so it turns with the handle. The long one
     // lies broad across the body, the others broad fore and aft over the handle's ends.
     lines: sides.flatMap(({ name }): Node<IAutoMovieModelLine>[] => {

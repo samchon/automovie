@@ -63,8 +63,8 @@ export namespace AutoMovieArchetypeBench {
 
   /**
    * Every dimension of either bench, described at the parameters of each. The last
-   * two rows follow from the others: the axles' depth under the pads' top, how
-   * far an inner corner lies from its axle, and how far the head end falls.
+   * row follows from the others: the axles' depth under the pads' top and how
+   * far an inner corner of each pad lies from its axle.
    */
   export type Dimension =
     | "length" | "width" | "height" | "mass" | "leg" | "pad" | "inset" | "seat"
@@ -72,8 +72,7 @@ export namespace AutoMovieArchetypeBench {
     | "frontFoot" | "rearFoot" | "front" | "rear" | "prop" | "propFoot"
     | "incline" | "decline" | "tilt" | "padMass"
     | "rollerLength" | "rollerDiameter" | "rollerHeight" | "rollerReach"
-    | "drop" | "backNose" | "seatNose"
-    | "behindAxle" | "dip" | "fall";
+    | "drop" | "backNose" | "seatNose";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

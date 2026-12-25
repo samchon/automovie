@@ -72,9 +72,6 @@ export function createLandmine(
           source: "Angle down to where the bar's far end lies on the floor.",
         },
       },
-      constraints: [
-        { terms: { stem: 0.5, arm: -1 }, maximum: 0, reason: "The tube turns clear of the post." },
-      ],
     },
     parts: [
       {
@@ -107,6 +104,7 @@ export function createLandmine(
         child: { part: "tube", align: { y: "min" } },
       },
     ],
+    relations: [{ type: "apart", things: ["tube"], from: ["post"] }],
     joints: [
       {
         id: "swing", kind: "hinge",
