@@ -112,7 +112,7 @@ export function prepareHumanSkinAppearance(
       return last;
     }
     const {
-      melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation,
+      melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation, iris, eyes: authoredEyes,
     }: IAutoMovieHumanPigmentation = pigmentation;
     const input: HumanSkinPigments = {
       melanin,
@@ -121,14 +121,18 @@ export function prepareHumanSkinAppearance(
       ...(epidermisMm === undefined ? {} : { epidermisMm }),
       ...(oxygenation === undefined ? {} : { oxygenation }),
     };
+    const eyeInput: Pick<IAutoMovieHumanPigmentation, "eyes" | "iris"> = {
+      iris,
+      ...(authoredEyes === undefined ? {} : { eyes: authoredEyes }),
+    };
     if (evaluate === undefined || share !== eumelaninShare) {
       evaluate = prepareHumanSkinTone(eumelaninShare, table);
       share = eumelaninShare;
     }
     const pattern: number = appearance?.seed ?? deriveHumanSeed(revision);
     const looks: Record<"left" | "right", IHumanEyeLook> = {
-      left: resolveHumanEye(pigmentation, "left", pattern),
-      right: resolveHumanEye(pigmentation, "right", pattern),
+      left: resolveHumanEye(eyeInput, "left", pattern),
+      right: resolveHumanEye(eyeInput, "right", pattern),
     };
     const redness: number = appearance?.flush ?? USUAL;
     const darkness: number = appearance?.eyeShade ?? USUAL;

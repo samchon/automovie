@@ -40,12 +40,15 @@ export function prepareHumanSkinTone(
   ): IHumanSkinTone => {
     const tissue: IHumanSkinTissue = resolveHumanSkinTissue(pigmentation);
     function colour({ pigment, reflectance }: Omit<IRegion, "name">): IHumanSkinReflectance {
-      const own: Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin"> =
+      const own: Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin"> & {
+        readonly epidermis?: number;
+      } =
         typeof pigment === "function"
           ? pigment(pigmentation)
           : {
               melanin: pigmentation.melanin * pigment.melanin,
               haemoglobin: pigmentation.haemoglobin * pigment.haemoglobin,
+              ...(pigment.epidermis === undefined ? {} : { epidermis: pigment.epidermis }),
             };
       const held: Parameters<typeof changeHumanSkinPigment>[0] = {
         melanin: own.melanin,
@@ -54,7 +57,7 @@ export function prepareHumanSkinTone(
       };
       const settled: typeof held =
         change === undefined ? held : changeHumanSkinPigment(held, change);
-      const thickness: number = typeof pigment === "function" ? 1 : pigment.epidermis ?? 1;
+      const thickness: number = own.epidermis ?? 1;
       const { rgb, clipped }: IHumanSkinReflectance = humanSkinReflectance(
         settled.melanin,
         settled.eumelaninShare,
@@ -81,5 +84,7 @@ interface IRegion {
     | IHumanSkinRegionPigment
     | ((
         person: Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin">,
-      ) => Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin">);
+      ) => Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin"> & {
+        readonly epidermis?: number;
+      });
 }

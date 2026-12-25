@@ -1,4 +1,7 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { HUMAN_PIGMENT_RANGES } from "./HUMAN_PIGMENT_RANGES";
+import { HUMAN_SKIN_TISSUE } from "./HUMAN_SKIN_TISSUE";
 import type { IHumanPigmentFit } from "./IHumanPigmentFit";
 import { humanSkinReflectance } from "./humanSkinReflectance";
 import { measureHumanSkinLab } from "./measureHumanSkinLab";
@@ -13,12 +16,18 @@ import { measureHumanSkinLab } from "./measureHumanSkinLab";
  * @param lab Measured CIELAB colour.
  * @param eumelaninShare Eumelanin share of the melanin.
  * @param surface Light that the instrument took from the surface, as a reflectance.
+ * @param epidermisMm Epidermis thickness of the measured region, millimetres.
  */
 export function fitHumanPigment(
   lab: readonly [number, number, number],
   eumelaninShare: number,
   surface: number,
+  epidermisMm: number = HUMAN_SKIN_TISSUE.epidermisMm,
 ): IHumanPigmentFit {
+  const tissue: typeof HUMAN_SKIN_TISSUE = epidermisMm === HUMAN_SKIN_TISSUE.epidermisMm
+    ? HUMAN_SKIN_TISSUE
+    : { epidermisMm, oxygenation: HUMAN_SKIN_TISSUE.oxygenation };
+  const logRatio: number = AutoMovieGeometryMath.log(MOST / LEAST);
   let best: IHumanPigmentFit = {
     melanin: 0,
     haemoglobin: LEAST,
@@ -37,16 +46,16 @@ export function fitHumanPigment(
         const v: number = clip(around[1] + (reach * j) / 3);
         const melanin: number = MOST_MELANIN * u * u;
         const haemoglobin: number = LEAST *
-          Math.exp(v * Math.log(MOST / LEAST));
+          AutoMovieGeometryMath.exp(v * logRatio);
         const { rgb }: ReturnType<typeof humanSkinReflectance> =
-          humanSkinReflectance(melanin, eumelaninShare, haemoglobin);
+          humanSkinReflectance(melanin, eumelaninShare, haemoglobin, tissue);
         const [l, a, b]: [number, number, number] =
           measureHumanSkinLab([
             rgb[0] + surface,
             rgb[1] + surface,
             rgb[2] + surface,
           ]);
-        const residual: number = Math.hypot(l - lab[0], a - lab[1], b - lab[2]);
+        const residual: number = AutoMovieGeometryMath.hypot(l - lab[0], a - lab[1], b - lab[2]);
         if (residual < best.residual) {
           best = { melanin, haemoglobin, residual };
           centre = [u, v];
