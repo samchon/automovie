@@ -27,9 +27,14 @@ type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple];
 
 /** Millimetres to the third power would leave the spline's system badly scaled. */
 const METRES: number = 0.001;
-/** Upper place of the cervical-to-cranial transition (just above menton) and where the cross-section begins blending into the cranial spline. */
+/**
+ * Places bounding the cervical-to-cranial transition: below `HOLD` the neck
+ * stays concentric with the trunk's `[neck, neckMiddle]` axis across the
+ * `seatHead` mating band; over `[HOLD, JOIN]` it transitions C²-smoothly into
+ * the carried Frankfort cranial frame.
+ */
+const HOLD: number = 0.65;
 const JOIN: number = 1.25;
-const SHAPE_FROM: number = 0.72;
 /** Maximum derivative of the quintic C² step 6t⁵ − 15t⁴ + 10t³ is 15/8 at t = 1/2. */
 const QUINTIC_SLOPE: number = 1.875;
 /** Minimum share of cranial sweep progress preserved across the transition so consecutive sections never invert (Bishop tube curvature bound). */
@@ -90,52 +95,62 @@ export function layHumanHead(
   pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);
   const cranialCarry: IHumanHead["carry"] = prepareCarry(pairs);
 
-  // Monotone C² cervical-to-cranial transition on [0, JOIN].
+  // Monotone C² cervical-to-cranial transition on [HOLD, JOIN]: track the
+  // trunk's actual `[neck, neckMiddle]` axis across the `seatHead` mating band
+  // so no radial/centerline collar step forms where `seatHead` releases, then
+  // transition smoothly into the carried Frankfort cranium under the tubular
+  // sweep injectivity bound.
+  const spanTransition: number = JOIN - HOLD;
   const cranOrigin = (place: number): AutoMovieVector3Tuple => cranialCarry(cranialTube.frame(place).origin);
-  const c0: AutoMovieVector3Tuple = cranOrigin(0);
-  const rawShiftY: number = neck[1] - c0[1];
-  const rawShiftZ: number = neck[2] - c0[2];
-  const midA: AutoMovieVector3Tuple = cranOrigin(0.5 * JOIN - 0.01);
-  const midB: AutoMovieVector3Tuple = cranOrigin(0.5 * JOIN + 0.01);
-  const midAlong: AutoMovieVector3Tuple = cranialTube.frame(0.5 * JOIN).along;
+  const cervOrigin = (place: number): AutoMovieVector3Tuple => [
+    0,
+    neck[1] + place * (neckMiddle[1] - neck[1]),
+    neck[2] + place * (neckMiddle[2] - neck[2]),
+  ];
+  const midPlace: number = 0.5 * (HOLD + JOIN);
+  const midA: AutoMovieVector3Tuple = cranOrigin(midPlace - 0.01);
+  const midB: AutoMovieVector3Tuple = cranOrigin(midPlace + 0.01);
+  const midAlong: AutoMovieVector3Tuple = cranialTube.frame(midPlace).along;
   const baseProgress: number = ((midB[1] - midA[1]) * midAlong[1] + (midB[2] - midA[2]) * midAlong[2]) * 50;
-  const shiftProj: number = rawShiftY * midAlong[1] + rawShiftZ * midAlong[2];
-  const maxAllowedProj: number = (1 - SWEEP_KEEP) * baseProgress / (QUINTIC_SLOPE / JOIN);
+  const coHold: AutoMovieVector3Tuple = cranOrigin(HOLD);
+  const cvHold: AutoMovieVector3Tuple = cervOrigin(HOLD);
+  const deltaY: number = cvHold[1] - coHold[1];
+  const deltaZ: number = cvHold[2] - coHold[2];
+  const shiftProj: number = deltaY * midAlong[1] + deltaZ * midAlong[2];
+  const maxAllowedProj: number = (1 - SWEEP_KEEP) * baseProgress / (QUINTIC_SLOPE / spanTransition);
   const shiftScale: number = shiftProj > maxAllowedProj && shiftProj > 1e-6 ? maxAllowedProj / shiftProj : 1;
-  const shiftY: number = rawShiftY * shiftScale;
-  const shiftZ: number = rawShiftZ * shiftScale;
 
   const neckR: number = measures.neckCircumference / (2 * Math.PI);
   const cervPitch: number = AutoMovieGeometryMath.atan2(neckMiddle[2] - neck[2], Math.max(1e-3, neckMiddle[1] - neck[1]));
   const cranPitch0: number = AutoMovieGeometryMath.atan2(cranialTube.frame(0).along[2], cranialTube.frame(0).along[1]);
   const basePitch: number = Math.max(Math.min(cervPitch, cranPitch0 + 0.25), Math.min(0, cranPitch0));
   const cPitchJoin: number = AutoMovieGeometryMath.atan2(cranialTube.frame(JOIN).along[2], cranialTube.frame(JOIN).along[1]);
-  const remProgress: number = baseProgress - (QUINTIC_SLOPE / JOIN) * Math.max(0, shiftY * midAlong[1] + shiftZ * midAlong[2]);
-  const maxDeltaPitch: number = Math.max(0, (1 - SWEEP_KEEP) * remProgress / Math.max(1, neckR * (QUINTIC_SLOPE / JOIN)));
+  const remProgress: number = baseProgress - (QUINTIC_SLOPE / spanTransition) * Math.max(0, shiftProj * shiftScale);
+  const maxDeltaPitch: number = Math.max(0, (1 - SWEEP_KEEP) * remProgress / Math.max(1, neckR * (QUINTIC_SLOPE / spanTransition)));
   const safeBasePitch: number = Math.max(cPitchJoin - maxDeltaPitch, Math.min(cPitchJoin + maxDeltaPitch, basePitch));
 
   const at: IHumanLimbTube["at"] = (place, turn) => {
     const cran: AutoMovieVector3Tuple = cranialCarry(cranialTube.at(place, turn));
     if (place >= JOIN) return cran;
-    const wCenter: number = place <= 0 ? 0 : U.smootherstep(place / JOIN);
-    const wShape: number = place <= SHAPE_FROM ? 0 : U.smootherstep((place - SHAPE_FROM) / (JOIN - SHAPE_FROM));
-    const keep: number = 1 - wCenter;
+    const w: number = place <= HOLD ? 0 : U.smootherstep((place - HOLD) / spanTransition);
+    const keep: number = (1 - w) * shiftScale;
     const cFrame = cranialTube.frame(place);
     const raw: AutoMovieVector3Tuple = cranialTube.at(place, turn);
     const [dx, dy, dz]: [number, number, number] = [raw[0] - cFrame.origin[0], raw[1] - cFrame.origin[1], raw[2] - cFrame.origin[2]];
     const localSide: number = dx * cFrame.side[0] + dy * cFrame.side[1] + dz * cFrame.side[2];
     const localFront: number = dx * cFrame.front[0] + dy * cFrame.front[1] + dz * cFrame.front[2];
     const cPitch: number = AutoMovieGeometryMath.atan2(cFrame.along[2], cFrame.along[1]);
-    const pitch: number = safeBasePitch + wCenter * (cPitch - safeBasePitch);
+    const pitch: number = safeBasePitch + w * (cPitch - safeBasePitch);
     const [cosP, sinP]: [number, number] = [AutoMovieGeometryMath.cos(pitch), AutoMovieGeometryMath.sin(pitch)];
     const co: AutoMovieVector3Tuple = cranOrigin(place);
-    const [oy, oz]: [number, number] = [co[1] + keep * shiftY, co[2] + keep * shiftZ];
+    const cv: AutoMovieVector3Tuple = cervOrigin(place);
+    const [oy, oz]: [number, number] = [co[1] + keep * (cv[1] - co[1]), co[2] + keep * (cv[2] - co[2])];
     const cervPt: AutoMovieVector3Tuple = [localSide, oy - localFront * sinP, oz + localFront * cosP];
     const cranOnO: AutoMovieVector3Tuple = [cran[0], oy + (cran[1] - co[1]), oz + (cran[2] - co[2])];
     return [
-      cervPt[0] + wShape * (cranOnO[0] - cervPt[0]),
-      cervPt[1] + wShape * (cranOnO[1] - cervPt[1]),
-      cervPt[2] + wShape * (cranOnO[2] - cervPt[2]),
+      cervPt[0] + w * (cranOnO[0] - cervPt[0]),
+      cervPt[1] + w * (cranOnO[1] - cervPt[1]),
+      cervPt[2] + w * (cranOnO[2] - cervPt[2]),
     ];
   };
 
