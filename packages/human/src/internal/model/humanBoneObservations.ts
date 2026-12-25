@@ -60,7 +60,7 @@ export function humanBoneObservations(
     let center: Point | undefined;
     for (const [slot, group] of groups.entries()) {
       // Of coincident controls the one with a channel names the station.
-      const joint = group.find((name) => !(name in HUMAN_RIDING_JOINTS)) ?? group[0]!;
+      const joint = (group.find((name) => !(name in HUMAN_RIDING_JOINTS)) ?? group[0])!;
       const index = indices.get(joint);
       if (index === undefined) {
         refuse([], `a directed station for ${joint}`, "Incomplete anatomical path.");

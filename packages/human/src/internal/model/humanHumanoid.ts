@@ -72,6 +72,6 @@ function slot(
   ancestor: string | null,
 ): string {
   if (bone in HUMAN_RIDING_JOINTS)
-    return HUMAN_RIDING_JOINTS[bone as keyof typeof HUMAN_RIDING_JOINTS] ?? ancestor!;
+    return (HUMAN_RIDING_JOINTS[bone as keyof typeof HUMAN_RIDING_JOINTS] ?? ancestor)!;
   return bone;
 }

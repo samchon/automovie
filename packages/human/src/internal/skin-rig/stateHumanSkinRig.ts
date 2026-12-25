@@ -66,7 +66,7 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
     ARMS.flatMap(({ bone: arm, side }) => {
       const follow: IHumanJointFollow | undefined = follows.find(({ of }) => of === arm);
       return follow && bones.some(({ bone }) => bone === follow.bone)
-        ? [{ arm, bone: follow.bone, law: girdleLaw(toFigure(follow), side, limits[follow.bone] ?? DEFAULT_HUMANOID_ROM[follow.bone]!) }]
+        ? [{ arm, bone: follow.bone, law: girdleLaw(toFigure(follow), side, (limits[follow.bone] ?? DEFAULT_HUMANOID_ROM[follow.bone])!) }]
         : [];
     });
   const arms: ReadonlyMap<string, ReturnType<typeof stateSkinArm>> = new Map(

@@ -177,8 +177,8 @@ export function strokeHumanHair(
       const nx: number = face[0] + roll * 0.46 * U.smoothstepBetween(0.15, 0.42, along) *
         (1 - U.smoothstepBetween(0, 0.55, Math.abs(face[0])));
       const [, ny, nz]: AutoMovieVector3Tuple = face;
-      let across: AutoMovieVector3Tuple = square([ty * nz - tz * ny, tz * nx - tx * nz, tx * ny - ty * nx]) ??
-        square(Math.abs(ty) < 0.8 ? [0, 1, 0] : [1, 0, 0])!;
+      let across: AutoMovieVector3Tuple = (square([ty * nz - tz * ny, tz * nx - tx * nz, tx * ny - ty * nx]) ??
+        square(Math.abs(ty) < 0.8 ? [0, 1, 0] : [1, 0, 0]))!;
       if (before !== null) {
         const prior: AutoMovieVector3Tuple = square(before) ?? across;
         const sign: number = across[0] * prior[0] + across[1] * prior[1] + across[2] * prior[2] < 0 ? -1 : 1;
