@@ -192,6 +192,7 @@ export function createCarArchetype(
     draw,
     materials: lamps.materials,
     parts: groups.flatMap((group) => group.parts),
+    fits: groups.flatMap((group) => group.fits ?? []),
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
     sites: touching(groups.flatMap((group) => group.sites ?? [])),

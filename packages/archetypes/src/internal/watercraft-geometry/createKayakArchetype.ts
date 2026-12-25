@@ -202,6 +202,20 @@ export function createKayakArchetype(
         },
       ]),
     ],
+    fits: [
+      { parts: ["seat-pan", "seat-back"], depth: back.sunk },
+      {
+        parts: ["coaming", "deck-left", "deck-right"],
+        depth: scaled(0.5, own("coaming")),
+      },
+      ...sides.flatMap(([side]) => [
+        { parts: ["side", `${side}Foot-rail`], depth: brace.rail / 2 },
+        {
+          parts: [`${side}Foot-arm`, `${side}Foot-plate`, `${side}Foot-rail`],
+          depth: Math.max(0.5 * brace.thick, brace.rail / 2),
+        },
+      ]),
+    ],
     connections: boxes.connections,
     joints: sides.map(
       (

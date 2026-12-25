@@ -110,6 +110,12 @@ export function createKayakPaddleArchetype(
         color: colors.ferrule,
       },
     ],
+    fits: [
+      {
+        parts: ["ferrule", "left-shaft", "right-shaft"],
+        depth: scaled(0.5, diameter),
+      },
+    ],
     joints: [
       {
         // The right half's turn about the shaft, which feathers its blade.

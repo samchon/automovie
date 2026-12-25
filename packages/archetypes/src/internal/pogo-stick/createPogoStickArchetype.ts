@@ -147,6 +147,16 @@ export function createPogoStickArchetype(
         surface: "rubber",
       },
     ],
+    fits: [
+      {
+        parts: ["stem", "handle"],
+        depth: {
+          operator: "max",
+          left: radius,
+          right: scaled(0.5, handleDiameter),
+        },
+      },
+    ],
     connections: [
       placeAt<Dimension>("barrel", { y: bottom }),
       placeAt<Dimension>("foot", { y: ground }),

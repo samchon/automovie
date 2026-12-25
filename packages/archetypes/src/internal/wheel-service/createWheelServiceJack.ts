@@ -209,6 +209,24 @@ export function createWheelServiceJack(
         surface: "rubber",
       },
     ],
+    fits: [
+      {
+        parts: ["pinion-shaft", "crank-arm"],
+        depth: {
+          operator: "max",
+          left: quantity("shaftRadius"),
+          right: quantity("crankArmRadius"),
+        },
+      },
+      {
+        parts: ["crank-arm", "crank-grip"],
+        depth: {
+          operator: "max",
+          left: quantity("crankArmRadius"),
+          right: crankGripRadius,
+        },
+      },
+    ],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
       ...guides.map(([, connection]) => connection),

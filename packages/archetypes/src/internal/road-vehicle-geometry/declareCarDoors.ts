@@ -36,6 +36,7 @@ export function declareCarDoors(l: ICarLayout, cockpit: boolean): ICarGroup {
   ];
   return {
     parts: groups.flatMap((group) => group.parts),
+    fits: groups.flatMap((group) => group.fits ?? []),
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
     sites: groups.flatMap((group) => group.sites ?? []),
@@ -198,6 +199,7 @@ function hinged(
           : []),
       ]),
     ],
+    fits: fittings.flatMap((fitting) => fitting.fits ?? []),
     connections: [
       ...connections,
       ...fittings.flatMap((fitting) => fitting.connections),

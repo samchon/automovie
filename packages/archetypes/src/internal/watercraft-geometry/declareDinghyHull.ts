@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -29,6 +30,7 @@ export function declareDinghyHull({
   boardHead,
 }: AutoMovieArchetypeDinghy.IBuild, colors: Readonly<Record<AutoMovieArchetypeDinghy.Colored, string>>): {
   parts: Part[];
+  fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
 } {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
@@ -251,6 +253,16 @@ export function declareDinghyHull({
         color: colors.deck,
       },
       ...boxes.parts,
+    ],
+    fits: [
+      {
+        parts: ["transom", "shell-left", "shell-right", "keel-aft"],
+        depth: scaled(0.5, own("plank")),
+      },
+      {
+        parts: ["stem", "shell-left", "shell-right", "keel-fore"],
+        depth: scaled(0.5, own("plank")),
+      },
     ],
     connections: [
       ...boxes.connections,

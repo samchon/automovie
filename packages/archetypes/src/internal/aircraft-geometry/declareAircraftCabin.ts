@@ -436,8 +436,8 @@ export function declareAircraftCabin(props: {
   const face = sum<Dimension>(front, panel.ahead);
   box(
     "panel",
-    [breadth, panel.height, fittings.panel.thickness],
-    { y: cowl, z: face },
+    [breadth, panel.height - fittings.panel.shield, fittings.panel.thickness],
+    { y: difference<Dimension>(cowl, fittings.panel.shield), z: face },
     { y: "max", z: "min" },
     dark,
   );
@@ -508,6 +508,39 @@ export function declareAircraftCabin(props: {
   );
   return {
     parts,
+    fits: [
+      {
+        parts: ["windshield", "cowling", "glare-shield", "cabin-roof"],
+        depth: 0.5 * fittings.glass.windshield,
+      },
+      {
+        parts: ["panel", "left-column", "right-column"],
+        depth: 0.5 * Math.min(fittings.panel.thickness, fittings.yoke.column),
+      },
+      ...SIDES.map(({ side }) => ({
+        parts: [
+          `${side}-column`,
+          `${side}-yoke`,
+          `${side}-yoke-left-grip`,
+          `${side}-yoke-right-grip`,
+        ],
+        depth:
+          0.5 *
+          Math.max(
+            fittings.yoke.column,
+            fittings.yoke.bar,
+            fittings.yoke.grip.diameter,
+          ),
+      })),
+      {
+        parts: ["throttle", "throttle-knob"],
+        depth: 0.5 * Math.max(knob.diameter, knob.stem),
+      },
+      {
+        parts: ["flap-lever", "flap-lever-knob"],
+        depth: 0.5 * Math.max(knob.diameter, knob.stem),
+      },
+    ],
     connections,
     joints,
     couplings: [

@@ -75,6 +75,12 @@ export function declareCartChest(axle: string): ICartBody {
   return {
     form: {
       ...boxes,
+      fits: [
+        {
+          parts: [axle, "frame"],
+          depth: scaled(0.5, quantity<Dimension>("axleDiameter")),
+        },
+      ],
       joints: [
         {
           id: "chest",

@@ -13,7 +13,7 @@ import type { ICarLayout } from "./ICarLayout";
 export function declareCarPedalStems(
   l: ICarLayout,
   pads: readonly string[],
-): Required<Pick<ICarGroup, "parts" | "connections">> {
+): Required<Pick<ICarGroup, "parts" | "fits" | "connections">> {
   const { pedal } = l.build;
   const travel = l.d.pedalTravel;
   // The guide's mouth below the pad's middle at rest.
@@ -63,6 +63,10 @@ export function declareCarPedalStems(
         ]),
       ),
     ],
+    fits: pads.flatMap((pad) => [
+      { parts: [pad, `${pad}-stem`], depth: 0.5 * pedal.thickness },
+      { parts: [`${pad}-guide`, `${pad}-stay`], depth: pedal.guide },
+    ]),
     connections: pads.map((pad) => ({
       parent: { part: pad, offset: { y: scaled(-1, mouth) } },
       child: { part: `${pad}-guide`, align: { y: "max" as const } },

@@ -125,6 +125,22 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         })),
       ),
     ],
+    fits: [
+      ...(
+        ["driver", "passenger"] as const
+      ).map((id) => ({
+        parts: [`belt-stalk-${id}`, `cushion-${id}`],
+        depth: held.stalk,
+      })),
+      ...(l.body.rows === 2
+        ? [
+            {
+              parts: ["belt-stalk-rear-left", "belt-stalk-rear-right", "cushion-rear"],
+              depth: Math.max(held.rear.sunk, held.stalk),
+            },
+          ]
+        : []),
+    ],
     connections: [
       ...boxes.connections,
       ...rows.map(({ name, buckle }) => ({

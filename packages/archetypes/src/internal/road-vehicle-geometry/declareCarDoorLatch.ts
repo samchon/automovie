@@ -82,6 +82,7 @@ export function declareCarDoorLatch(door: {
         ...l.looks.dark,
       },
     ],
+    fits: [{ parts: [lever, stem], depth: 0.5 * latch.thickness }],
     connections: [
       { parent: at(stand, latch.ahead), child: { part: lever } },
       {

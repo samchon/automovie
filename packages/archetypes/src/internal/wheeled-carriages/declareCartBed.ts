@@ -79,6 +79,12 @@ export function declareCartBed(middle: ICartTerms | null): ICartBody {
           ...wood,
         },
       ]),
+      fits: [
+        {
+          parts: [middle === null ? "axle" : "rear-axle", "bolster-hind"],
+          depth: scaled(0.5, quantity<Dimension>("axleDiameter")),
+        },
+      ],
       sites: [
         {
           id: "bed",

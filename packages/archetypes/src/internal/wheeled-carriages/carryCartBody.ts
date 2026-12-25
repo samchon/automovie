@@ -18,6 +18,7 @@ export function carryCartBody(
   switch (body) {
     case "bench":
       return declareCartBench({
+        axle,
         half: CART_BETWEEN_HUBS,
         cushion: addCartTerms([1, CART_BETWEEN_HUBS], [-1, { cushionInset: 1 }]),
         front: { seatAhead: 1, footRoom: 1 },

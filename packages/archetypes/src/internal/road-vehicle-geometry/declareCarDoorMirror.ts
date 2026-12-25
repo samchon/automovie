@@ -73,6 +73,16 @@ export function declareCarDoorMirror(door: {
         ...l.looks.dark,
       },
     ],
+    fits: [
+      {
+        parts: [`door-${name}`, arm],
+        depth: (1 / 8) * l.build.door.panel + mirror.arm,
+      },
+      {
+        parts: [housing, arm],
+        depth: mirror.housing[1] / 6 + mirror.arm,
+      },
+    ],
     connections: [
       {
         parent: at(mirror.outside, height),

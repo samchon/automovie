@@ -145,6 +145,9 @@ export function declareAircraftSurfaces(props: {
         },
       },
     ],
+    fits: [
+      { parts: ["fin", "tailplane"], depth: scaled(0.5, tailThickness) },
+    ],
     connections: [
       ...wing.connections,
       ...tailplane.connections,

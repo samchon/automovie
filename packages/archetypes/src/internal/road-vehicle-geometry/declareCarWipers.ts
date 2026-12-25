@@ -81,6 +81,10 @@ export function declareCarWipers(l: ICarLayout): ICarGroup {
         ];
       }),
     ),
+    fits: WIPERS.map(([id]) => ({
+      parts: [`${id}-spindle`, `${id}-arm`],
+      depth: Math.max(spindle, arm),
+    })),
     joints: WIPERS.map(([id, seat]) => ({
       id,
       kind: "hinge" as const,

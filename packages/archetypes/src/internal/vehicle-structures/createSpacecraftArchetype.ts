@@ -413,6 +413,20 @@ export function createSpacecraftArchetype(
           }) satisfies Bind<IAutoMovieModelElement>,
       ),
     ],
+    fits: [
+      {
+        parts: ["nose-port", "nose-starboard", "nose-sill", "windscreen", "nose-brow"],
+        depth: 0.5 * skin,
+      },
+      {
+        parts: ["hatch-grip", "hatch-grip-bottom", "hatch-grip-top"],
+        depth: grip,
+      },
+      ...handrails.map(({ rail }) => ({
+        parts: [rail, `${rail}-aft-bracket`, `${rail}-forward-bracket`],
+        depth: grip,
+      })),
+    ],
     connections: [
       ...placed.connections,
       ...nose.map(({ id: panel }) => ({

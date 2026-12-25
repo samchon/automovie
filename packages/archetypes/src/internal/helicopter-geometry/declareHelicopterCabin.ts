@@ -528,6 +528,12 @@ export function declareHelicopterCabin(props: {
   );
   return {
     parts,
+    fits: [
+      {
+        parts: ["cyclic", "cyclic-bar", "left-cyclic-grip", "right-cyclic-grip"],
+        depth: cyclic.radius,
+      },
+    ],
     connections,
     joints,
     couplings: [
