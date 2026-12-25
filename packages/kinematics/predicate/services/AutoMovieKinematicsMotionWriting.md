@@ -8,9 +8,9 @@ The result is decided by the finished movement, the schedule of the declaration 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Held placements and surface frames are computed through frame rules that do not all cite a method. Repair: add @reference at each frame rule.
+Held placements and surface frames are computed through frame rules that all cite their published methods via `@reference` (`frame-reading/{placeCarried,placeAligned,listLines}.ts` in `2c5dbc15ba`, and `packages/geometry/src/internal/frame-rule/{placeBetween,placeAimed,placeProjected,placeMass}.ts`, `surface-line/prepareSurfaceLine.ts` in `a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

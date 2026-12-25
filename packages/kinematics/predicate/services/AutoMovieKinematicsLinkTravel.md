@@ -8,9 +8,9 @@ The result is decided by the curves and holders of a motion and the link tree of
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The covered way of a joint and the bounds over it (wayOver and its root finding) cite no published method. Repair: add @reference at that code.
+The covered-way total variation and cubic root bounds cite de Boor (2001), Ch. IV via `@reference` in `packages/kinematics/src/internal/staged-motion/wayOver.ts` (`2c5dbc15ba`) and `packages/geometry/src/internal/cubic-piece/cubicTravel.ts` (`a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

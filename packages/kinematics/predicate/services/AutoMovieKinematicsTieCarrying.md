@@ -8,9 +8,9 @@ The result is decided by the ties of a rig, the values of its coordinates and th
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The tooth and slack memory of the ties computes a result without a cited method. Repair: add @reference.
+Carries tooth-and-slack tie state across coordinate changes via `carryBodyTies` (`frame-reading/carryBodyTies.ts`, `@reference` added in `2c5dbc15ba`) and `carryTies` (`packages/geometry/src/internal/tie-carry/carryTies.ts`, `@reference` added in `a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

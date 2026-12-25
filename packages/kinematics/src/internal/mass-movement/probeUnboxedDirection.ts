@@ -237,6 +237,7 @@ function verifyRecessionRay(
     const hi: number = recUpper[row]!;
     const mVal: number = rowMax[row]!;
     if (mVal === 0) continue;
+    // IEEE 754 binary64 subnormal safety floor (`1e-290`) preventing underflow in `rowNorm`.
     if (mVal < 1e-290) return false;
     const rowNorm: number = mVal * Math.sqrt(rowNormSq[row]!);
     const tol: number = RAY_TOL * rowNorm * rScale;
@@ -287,9 +288,11 @@ function verifyFiniteWitness(
       hi < Infinity ? Math.abs(hi) : 0,
     );
     if (mVal === 0) {
+      // Dimensionless binary64 zero-row feasibility floor (~50 * EPSILON) on scaled bounds.
       if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return false;
       continue;
     }
+    // IEEE 754 binary64 subnormal safety floor (`1e-290`) preventing underflow in `rowNorm`.
     if (mVal < 1e-290) return false;
     const rowNorm: number = mVal * Math.sqrt(rowNormSq[row]!);
     const tol: number = RAY_TOL * Math.max(rowNorm, boundScale);

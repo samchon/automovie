@@ -104,9 +104,9 @@ The result is decided by the named pairs, the second and side, and the movement 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The nearness rule is stated (two links are near while the room between their balls is no wider than both balls, `pairsNear.ts`), but the balls come from `LinkTravel.prepare`, whose covered-way bounds cite no published method. Repair: add @reference there.
+The nearness rule is stated (two links are near while the room between their balls is no wider than both balls, `pairsNear.ts`), and `LinkTravel.prepare`'s covered-way bounds cite de Boor (2001) via `@reference` in `staged-motion/wayOver.ts` (`2c5dbc15ba`) and `packages/geometry/src/internal/cubic-piece/cubicTravel.ts` (`a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

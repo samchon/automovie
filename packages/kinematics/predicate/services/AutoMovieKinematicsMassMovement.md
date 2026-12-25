@@ -8,9 +8,9 @@ The result is decided by the phases, contacts, masses and wishes that the declar
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 21 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/solveMassLean.ts:47`, `packages/kinematics/src/internal/mass-movement/solveMassLean.ts:342`, `packages/geometry/src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:155`, `packages/geometry/src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:157`, `packages/geometry/src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:159`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Plans common-mass support, lean, and flight trajectories using closed-form exponential/cubic laws and certified wrench support regions. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`mass-movement/{solveMassLean,fitContactWay}.ts` in `904118e9b1`, `mass-movement/{buildBoundedSystem,findBoundedFeasiblePlace,prepareBoundedSupportSolver,probeUnboxedDirection,solveActiveProjection}.ts` and `mass-leading/reachHeights.ts` in Wave 5, and `packages/geometry/src/internal/quadratic-program/{quadraticProgram/solveQuadraticInterior,equilibrateQuadraticCoefficients,prepareKktFactor}.ts` in `a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

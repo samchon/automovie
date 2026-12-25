@@ -160,6 +160,7 @@ export function rootUnderMass(
       leftRaw.value.position,
       rightRaw.value.position,
     );
+    // Skip machine-zero continuity seams (<= 1e-12 m numerical noise) where no visible discontinuity exists.
     if (AutoMovieGeometryVector3.length(jump) <= 1e-12) continue;
     const span: number = next.interval.end - at;
     if (!(span > 0)) continue;

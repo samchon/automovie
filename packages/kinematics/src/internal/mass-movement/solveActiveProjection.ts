@@ -310,13 +310,14 @@ function tryExterior(
   const det: number = u00 * u11 - u01 * u01;
   const rx: number = targetX - x[0]!;
   const rz: number = targetZ - x[1]!;
+  // Dimensionless Gram determinant floor (1e-12 on unit-norm projected basis `u0, u1`) separating rank-2 faces from rank-1/0 edges/vertices.
   if (det > 1e-12) {
     const a0: number = (u11 * rx - u01 * rz) / det;
     const a1: number = (-u01 * rx + u00 * rz) / det;
     for (let col: number = 0; col < n; ++col)
       x[col] = x[col]! + a0 * u0[col]! + a1 * u1[col]!;
   } else {
-    // Rank 1 (support edge) or rank 0 (support vertex).
+    // Rank 1 (support edge) or rank 0 (support vertex); dimensionless 1e-12 squared-norm floor guards division.
     const w: Float64Array = u00 >= u11 ? u0 : u1;
     const denom: number = w[0]! * w[0]! + w[1]! * w[1]!;
     if (denom > 1e-12) {
@@ -430,12 +431,15 @@ function verifyFiveChecks(
       hi < Infinity ? Math.abs(hi) : 0,
     );
     if (mVal === 0) {
+      // Dimensionless binary64 zero-row feasibility floor (~50 * EPSILON) on scaled bounds.
       if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return null;
       continue;
     }
+    // IEEE 754 binary64 subnormal safety floor (`1e-290`) preventing underflow in `rowNorm`.
     if (mVal < 1e-290) return null;
     const rowNorm: number = mVal * Math.sqrt(rowNormSq[r]!);
     const geomScale: number = Math.max(rowNorm, boundScale);
+    // Dimensionless binary64 active-set primal feasibility ceiling (1e-9 of scaled row/bound norm).
     const tol: number = 1e-9 * geomScale;
     if (!(v >= lo - tol && v <= hi + tol)) return null;
     const viol: number = v < lo ? lo - v : v > hi ? v - hi : 0;
@@ -471,6 +475,7 @@ function verifyFiveChecks(
     Math.abs(targetZ),
     maxAbsY,
   );
+  // Dimensionless binary64 dual sign feasibility tolerance (1e-9 of scaled dual norm).
   const dualSignTol: number = 1e-9 * dualScale;
   const yDual: Float64Array = new Float64Array(k);
   for (let i: number = 0; i < k; ++i) {
@@ -506,6 +511,7 @@ function verifyFiveChecks(
     if (j === 0) w0 = cj + aty;
     else if (j === 1) w1 = cj + aty;
     const resid: number = Math.abs(hjx + cj + aty);
+    // Dimensionless binary64 KKT stationarity tolerance (1e-8 on position cols, 1e-9 on force cols).
     const colTol: number = (j < 2 ? 1e-8 : 1e-9) * statScale;
     if (!(resid <= colTol)) return null;
   }
@@ -523,6 +529,7 @@ function verifyFiveChecks(
     const bound: number = basisBounds[i]!;
     const gap: number = ax[r]! - bound;
     const rowScale: number = Math.max(1, Math.abs(bound));
+    // Dimensionless active-row gap (1e-7) and complementarity product (1e-8) ceilings relative to row/objective scale.
     if (!(Math.abs(gap) <= 1e-7 * rowScale)) return null;
     if (!(Math.abs(yDual[i]! * gap) <= 1e-8 * objScale)) return null;
   }
@@ -535,6 +542,7 @@ function verifyFiveChecks(
   let linearDual: number = 0;
   for (let i: number = 0; i < k; ++i) linearDual += yDual[i]! * basisBounds[i]!;
   const dualObj: number = -0.5 * (w0 * w0 + w1 * w1) - linearDual;
+  // Dimensionless 1e-7 relative primal-dual objective gap ceiling certifying strong duality.
   if (
     !(Math.abs(primalObj) < Infinity) ||
     !(Math.abs(dualObj) < Infinity) ||
@@ -563,6 +571,8 @@ function verifyFiveChecks(
     if (!(dHigh + wrench.posErr <= question.near)) return null;
     return { type: "certified", reserve: 0 };
   }
+  // Certify negative reserve only when outside max(near, 1e-5 * scale) (dimensionless separation
+  // margin) and induced positional error is <= 1e-4 of `dHigh` (0.01% relative).
   const clearOutside: number = Math.max(question.near, 1e-5 * scale);
   if (
     dLow > clearOutside &&
@@ -639,6 +649,7 @@ function measureOriginalWrench(
     V.scale(along, twist),
   );
   const lever: number = Math.max(length, AutoMovieGeometryMath.hypot(px, pz));
+  // Dimensionless 1e-6 relative 6D force and moment equilibrium ceiling against `size` and `lever`.
   if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, lever)))
     return null;
   const posErr: number =
@@ -713,6 +724,7 @@ function selectIndependentRows(
     let remSq: number = 0;
     for (let j: number = 0; j < width; ++j) remSq += work[j]! * work[j]!;
     const remNorm: number = Math.sqrt(remSq);
+    // Dimensionless Modified Gram-Schmidt unit-row independence floor (1e-9 on unit-normalized rows).
     if (remNorm > 1e-9) {
       const unit: Float64Array = new Float64Array(width);
       const inv: number = 1 / remNorm;

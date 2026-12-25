@@ -8,9 +8,9 @@ The result is decided by the bases and keys of the staging (declaration), the ri
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 46 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:618`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:656`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:845`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:846`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:933`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Lays declared root-frame base motions in deterministic dependency order from declared keys and tolerances. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`packages/geometry/src/internal/quadratic-program/{prepareKktFactor,equilibrateQuadraticCoefficients,quadraticProgram/solveQuadraticInterior}.ts`, `dense-linear-algebra/prepareIncrementalLdl.ts`, and `rotation-vector/leftJacobian.ts` in `a89d772a9c`, plus kinematics `pose-solve/`, `ranked-program/`, `mass-movement/`, and `root-carrying/rootUnderMass.ts` in `904118e9b1` and Wave 5).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

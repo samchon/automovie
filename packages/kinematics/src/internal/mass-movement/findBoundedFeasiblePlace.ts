@@ -391,6 +391,8 @@ function certifyFarkasEmpty(
   if (!(dualLower > PHASE_ONE_EMPTY)) return false;
   for (let j: number = 0; j < n; ++j) {
     const res: number = Math.abs(stationarity[j]!) / sumWeight;
+    // Dimensionless Farkas stationarity tolerance: bounded by both 1e-8 per unit column scale
+    // (binary64 LP dual accuracy) and 1e-4 of the positive dual lower bound so rounding never flips sign.
     const tol: number = Math.min(
       1e-8 * Math.max(1, colScale[j]!),
       1e-4 * dualLower,
@@ -441,11 +443,14 @@ function verifyPrimal(
       hi < Infinity ? Math.abs(hi) : 0,
     );
     if (mVal === 0) {
+      // Dimensionless binary64 zero-row feasibility floor (~50 * EPSILON) on scaled bounds.
       if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return false;
       continue;
     }
+    // IEEE 754 binary64 subnormal safety floor (`1e-290` > 2^-1022) preventing underflow in `rowNorm`.
     if (mVal < 1e-290) return false;
     const rowNorm: number = mVal * Math.sqrt(rowNormSq[r]!);
+    // Dimensionless Clarabel primal feasibility verification margin (1e-7 of scaled row/bound norm).
     const tol: number = 1e-7 * Math.max(rowNorm, boundScale);
     if (!(v >= lo - tol && v <= hi + tol)) return false;
   }

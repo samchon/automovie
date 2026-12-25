@@ -8,9 +8,9 @@ The result is decided by the statements and their ranks (declaration), the rigs,
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 29 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/pose-solve/warmPose.ts:200`, `packages/kinematics/src/internal/pose-solve/warmPose.ts:205`, `packages/kinematics/src/internal/pose-solve/followBase.ts:69`, `packages/kinematics/src/internal/pose-solve/warmPose.ts:298`, `packages/kinematics/src/internal/pose-solve/warmPose.ts:304`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Solves prioritized pose statements by Gauss-Newton steps over ranked linear programs with warm-start initialization. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`pose-solve/{warmPose,followBase,stepRanks,softminReach,compareMisses}.ts` and `ranked-program/{loadStructuredRanks,solveStructuredRanks}.ts` in `904118e9b1` and Wave 5, plus `packages/geometry/src/internal/dense-linear-algebra/prepareIncrementalLdl.ts` and `quadratic-program/*` in `a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

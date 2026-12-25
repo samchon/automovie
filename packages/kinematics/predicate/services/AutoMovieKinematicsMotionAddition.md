@@ -8,9 +8,9 @@ The result is decided by the laws, their targets and seeds (declaration), the ri
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 46 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:618`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:656`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:845`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:846`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:933`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Applies declared motion-addition laws from declared coordinate and staging tolerances. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`packages/geometry/src/internal/quadratic-program/{prepareKktFactor,equilibrateQuadraticCoefficients,quadraticProgram/solveQuadraticInterior}.ts` and `dense-linear-algebra/prepareIncrementalLdl.ts` in `a89d772a9c`, plus kinematics `pose-solve/` and `ranked-program/` files in `904118e9b1` and Wave 5).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
@@ -36,9 +36,9 @@ The result is decided by the laws, their targets and seeds (declaration), the ri
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 46 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:618`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:656`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:845`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:846`, `packages/geometry/src/internal/quadratic-program/prepareKktFactor.ts:933`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Applies declared motion-addition laws from declared coordinate and staging tolerances. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`packages/geometry/src/internal/quadratic-program/{prepareKktFactor,equilibrateQuadraticCoefficients,quadraticProgram/solveQuadraticInterior}.ts` and `dense-linear-algebra/prepareIncrementalLdl.ts` in `a89d772a9c`, plus kinematics `pose-solve/` and `ranked-program/` files in `904118e9b1` and Wave 5).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
@@ -64,9 +64,9 @@ The result is decided by the laws, their targets and seeds (declaration), the ri
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 29 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/pose-solve/warmPose.ts:200`, `packages/kinematics/src/internal/pose-solve/warmPose.ts:205`, `packages/kinematics/src/internal/pose-solve/followBase.ts:69`, `packages/kinematics/src/internal/pose-solve/warmPose.ts:298`, `packages/kinematics/src/internal/pose-solve/warmPose.ts:304`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Solves raised-part key poses through `AutoMovieKinematicsPoseSolve.solve` on declared raising keys. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`pose-solve/{warmPose,followBase,stepRanks,softminReach,compareMisses}.ts` and `ranked-program/{loadStructuredRanks,solveStructuredRanks}.ts` in `904118e9b1` and Wave 5, plus `packages/geometry/src/internal/dense-linear-algebra/prepareIncrementalLdl.ts` in `a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

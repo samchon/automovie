@@ -188,6 +188,8 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       length,
       AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
     );
+    // Probe exact interior active-set feasibility whenever cold LP stops within declared `near`
+    // or within 1e-7 * scale (dimensionless Clarabel interior-point stopping margin).
     if (dist <= Math.max(near, 1e-7 * scale)) {
       const exactInterior = extractActiveProjection(
         ready.csc.matrix,
@@ -214,6 +216,8 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
         }
       }
     }
+    // Certify negative reserve directly only when outside max(near, 1e-5 * scale) (dimensionless
+    // Clarabel separation margin) and induced positional error is <= 1e-4 of `dist` (0.01% relative).
     const clearOutside: number = Math.max(near, 1e-5 * scale);
     if (dist > clearOutside && posErr <= 1e-4 * dist && dist - posErr > near) {
       projectionSlot.active = extractActiveProjection(
@@ -441,12 +445,15 @@ function verifyPrimalFeasible(
       hi < Infinity ? Math.abs(hi) : 0,
     );
     if (mVal === 0) {
+      // Dimensionless binary64 zero-row feasibility floor (~50 * EPSILON) on scaled bounds.
       if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return null;
       continue;
     }
+    // IEEE 754 binary64 subnormal safety floor (`1e-290`) preventing underflow in `rowNorm`.
     if (mVal < 1e-290) return null;
     const rowNorm: number = mVal * Math.sqrt(rowNormSq[row]!);
     const geomScale: number = Math.max(rowNorm, boundScale);
+    // Dimensionless Clarabel primal feasibility verification margin (1e-7 of scaled row/bound norm).
     const tol: number = 1e-7 * geomScale;
     if (!(v >= lo - tol && v <= hi + tol)) return null;
     const viol: number =
@@ -518,6 +525,7 @@ function measureColdPosErr(
     V.scale(along, twist),
   );
   const lever: number = Math.max(length, AutoMovieGeometryMath.hypot(px, pz));
+  // Dimensionless 1e-6 relative 6D force and moment equilibrium ceiling against `size` and `lever`.
   if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, lever)))
     return null;
   const posErr: number =

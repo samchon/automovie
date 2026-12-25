@@ -34,9 +34,9 @@ The result is decided by the resolved frames (declaration) and the placed links 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The frame rules (beside, between, turned, aimed, laid onto a surface) compute geometric results, and not every one of them cites a method at its code. Repair: add @reference at each frame rule.
+Every frame rule cites its published method via `@reference`: rigid SE(3) transport (`frame-reading/placeCarried.ts`, `placeAligned.ts` in `2c5dbc15ba`), weighted translation/rotation averaging, aiming, projection, center-of-mass, nearest rotation, and ray-surface BVH (`packages/geometry/src/internal/frame-rule/{placeBetween,placeAimed,placeProjected,placeMass}.ts`, `rotation/nearestRotation.ts`, `surface-line/prepareSurfaceLine.ts` in `a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

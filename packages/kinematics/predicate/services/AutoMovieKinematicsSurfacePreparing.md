@@ -8,9 +8,9 @@ The result is decided by the solids and sites that a rig states. The call path h
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The ground lines and ray trees prepare geometric searches whose construction cites no method at every step. Repair: add @reference.
+Selects the named solids and prepares surface line queries via `listLines` (`surface-touch/listLines.ts`, `@reference` added in `2c5dbc15ba`) and `prepareSurfaceLine` (`packages/geometry/src/internal/surface-line/prepareSurfaceLine.ts`, `@reference` added in `a89d772a9c`, with all BVH/implicit/surface solver limits documented in `a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
@@ -64,9 +64,9 @@ The result is decided by the solids of one rig. A scan of the identifiers in the
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The kinematics implementation (`holdLines`, `listLines`) prepares ground lines and ray trees whose construction cites no method at every step. Repair: add @reference.
+Prepares cached surface line queries through `holdLines` and `listLines` (`surface-touch/listLines.ts`, `@reference` added in `2c5dbc15ba`) delegating to `prepareSurfaceLine` (`packages/geometry/src/internal/surface-line/prepareSurfaceLine.ts`, `@reference` added in `a89d772a9c`, with all BVH/implicit/surface solver limits documented in `a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

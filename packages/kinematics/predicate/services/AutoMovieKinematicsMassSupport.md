@@ -8,9 +8,9 @@ The result is decided by the masses of a motion, its contacts with their frictio
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 19 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/geometry/src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:155`, `packages/geometry/src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:157`, `packages/geometry/src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:159`, `packages/geometry/src/internal/quadratic-program/quadraticProgram/solveQuadraticInterior.ts:266`, `packages/geometry/src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts:60`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Computes static/dynamic wrench support regions via 0-LP coplanar equivalence (`measureFlatSupport.ts`), 5-check-certified active-set projection (`solveActiveProjection.ts`), Farkas dual feasibility (`findBoundedFeasiblePlace.ts`), and interior-point QP (`solveQuadraticInterior.ts`). Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`packages/geometry/src/internal/quadratic-program/{quadraticProgram/solveQuadraticInterior,equilibrateQuadraticCoefficients,prepareKktFactor}.ts` in `a89d772a9c`, and `mass-movement/{buildBoundedSystem,findBoundedFeasiblePlace,prepareBoundedSupportSolver,probeUnboxedDirection,solveActiveProjection}.ts` in Wave 5).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

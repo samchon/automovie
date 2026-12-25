@@ -185,6 +185,7 @@ export function buildBoundedSystem(
         hi = hi === Infinity ? Infinity : hi * STAGE_UP;
         curMax *= STAGE_UP;
       }
+      // Final dimensionless scaling pass for rows with max coefficient in [STAGE_MIN, 1e-2).
       if (curMax >= STAGE_MIN && curMax < 1e-2) {
         const inv: number = 1 / curMax;
         const loOk: boolean =

@@ -36,9 +36,9 @@ The result is decided by the finished movement, its loose runs and the starts an
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It places the start frames through the injected placeFrames pass, whose frame rules do not all cite a method. Repair: add @reference at each frame rule.
+Places start frames through `placeFrames`, whose frame rules all cite their published methods via `@reference` (`frame-reading/{placeCarried,placeAligned,listLines}.ts` in `2c5dbc15ba`, and `packages/geometry/src/internal/frame-rule/{placeBetween,placeAimed,placeProjected,placeMass}.ts`, `surface-line/prepareSurfaceLine.ts` in `a89d772a9c`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

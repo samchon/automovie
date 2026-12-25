@@ -143,6 +143,7 @@ export function reachHeights(
               AutoMovieGeometryQuaternion.rotateVector(rotation, axis),
               up,
             ),
+            // Dimensionless direction-cosine floor (1e-6) testing whether an open unit axis has nonzero projection along unit `up`.
           ) > 1e-6,
       ),
     };
