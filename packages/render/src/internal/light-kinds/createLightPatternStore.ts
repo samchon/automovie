@@ -13,6 +13,7 @@ import type { ILightPatternSpec } from "./ILightPatternSpec";
 import type { ILightPatternStore } from "./ILightPatternStore";
 import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
 import { LIGHT_PATTERN_OWNER_KEY } from "./LIGHT_PATTERN_OWNER_KEY";
+import { LIGHT_PATTERN_RETIRED_KEY } from "./LIGHT_PATTERN_RETIRED_KEY";
 import { LIGHT_PATTERN_SLOTS } from "./LIGHT_PATTERN_SLOTS";
 import { fillLightPattern } from "./fillLightPattern";
 import { readLightPatternOwner } from "./readLightPatternOwner";
@@ -64,18 +65,35 @@ export function createLightPatternStore(): ILightPatternStore {
   ).fill(null);
   const boundByLight: Map<THREE.Light, IBound> = new Map();
   let staging: Uint16Array | null = null;
+  let stagingBusy: boolean = false;
+  let promoting: boolean = false;
+
+  function ensureStorage(): void {
+    if (texture.image.width !== LIGHT_PATTERN_EDGE) {
+      if (!promoting) {
+        promoting = true;
+        try {
+          // The storage of a texture on the GPU cannot change its size.
+          texture.dispose();
+        } finally {
+          promoting = false;
+        }
+      }
+      if (texture.image.width !== LIGHT_PATTERN_EDGE) {
+        texture.image = {
+          data: new Uint16Array(LAYER_SIZE * LIGHT_PATTERN_SLOTS),
+          width: LIGHT_PATTERN_EDGE,
+          height: LIGHT_PATTERN_EDGE,
+          depth: LIGHT_PATTERN_SLOTS,
+        };
+      }
+    }
+    delete (
+      texture as THREE.DataArrayTexture & { [LIGHT_PATTERN_RETIRED_KEY]?: boolean }
+    )[LIGHT_PATTERN_RETIRED_KEY];
+  }
 
   function layer(slot: number): Uint16Array {
-    if (texture.image.width !== LIGHT_PATTERN_EDGE) {
-      // The storage of a texture on the GPU cannot change its size.
-      texture.dispose();
-      texture.image = {
-        data: new Uint16Array(LAYER_SIZE * LIGHT_PATTERN_SLOTS),
-        width: LIGHT_PATTERN_EDGE,
-        height: LIGHT_PATTERN_EDGE,
-        depth: LIGHT_PATTERN_SLOTS,
-      };
-    }
     texture.needsUpdate = true;
     return (texture.image.data as Uint16Array).subarray(
       slot * LAYER_SIZE,
@@ -165,26 +183,50 @@ export function createLightPatternStore(): ILightPatternStore {
       });
       return;
     }
-    // Stage texels and snapshot off-layer before acquiring a slot, transferring
-    // ownership, or mutating the live GPU layer so a failed fill leaves zero
-    // partial texels, zero leaked slots, and prior state intact.
-    const buffer: Uint16Array =
-      staging ?? (staging = new Uint16Array(LAYER_SIZE));
-    fillLightPattern(buffer, pattern, reach);
-    const nextSnapshot: IFilledSnapshot = captureSnapshot(pattern, reach);
-    if (bound === undefined) {
-      releaseForeignOrClone(light);
-      const slot: number = holders.indexOf(null);
-      bound = hold(light, slot);
+    // Stage texels and snapshot off-layer with exclusive scratch per active
+    // bind, and promote texture storage before acquiring a slot so a throwing
+    // or reentrant texture.dispose listener cannot corrupt staged texels or
+    // leave a slot occupied on failure.
+    const borrowedStaging: boolean = !stagingBusy;
+    const buffer: Uint16Array = borrowedStaging
+      ? (staging ?? (staging = new Uint16Array(LAYER_SIZE)))
+      : new Uint16Array(LAYER_SIZE);
+    if (borrowedStaging) stagingBusy = true;
+    try {
+      fillLightPattern(buffer, pattern, reach);
+      const nextSnapshot: IFilledSnapshot = captureSnapshot(pattern, reach);
+      ensureStorage();
+      bound = boundByLight.get(light);
+      if (bound === undefined) {
+        const slot: number = holders.indexOf(null);
+        if (slot < 0) {
+          releaseForeignOrClone(light);
+          setDrawFault(light, {
+            code: FAULT,
+            message: `The light "${light.name}" is drawn without its distribution and picture, because ${holders.length} other lights have one: give fewer lights a pattern at a time.`,
+          });
+          return;
+        }
+        releaseForeignOrClone(light);
+        bound = hold(light, slot);
+      }
+      const target: Uint16Array = layer(bound.slot);
+      target.set(buffer);
+      bound.filled = nextSnapshot;
+    } finally {
+      if (borrowedStaging) stagingBusy = false;
     }
-    const target: Uint16Array = layer(bound.slot);
-    target.set(buffer);
-    bound.filled = nextSnapshot;
   }
 
   function dispose(): void {
     for (const bound of [...boundByLight.values()]) bound.release();
     staging = null;
+    Object.defineProperty(texture, LIGHT_PATTERN_RETIRED_KEY, {
+      value: true,
+      configurable: true,
+      writable: true,
+      enumerable: false,
+    });
     // Detach from ShaderLib live handles if this store was last installed.
     const uniforms: Record<string, THREE.IUniform> =
       THREE.ShaderLib.physical.uniforms;

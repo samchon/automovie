@@ -2,13 +2,15 @@ import * as THREE from "three";
 
 import { EMPTY_LIGHT_PATTERN_UNIFORMS } from "./EMPTY_LIGHT_PATTERN_UNIFORMS";
 import type { ILightPatternStore } from "./ILightPatternStore";
+import { LIGHT_PATTERN_RETIRED_KEY } from "./LIGHT_PATTERN_RETIRED_KEY";
 import { LIGHT_PATTERN_SLOTS } from "./LIGHT_PATTERN_SLOTS";
 import { installLightPatterns } from "./installLightPatterns";
 
 /**
  * Activate an owned `ILightPatternStore` in Three.js's shared `ShaderLib`
  * uniform handles for the duration of `run()`, restoring the prior bindings
- * in `finally`. No-op when `store` is `undefined`.
+ * in `finally` (or `EMPTY_LIGHT_PATTERN_UNIFORMS` if the saved store was
+ * disposed while this scope was active). No-op when `store` is `undefined`.
  */
 export function withLightPatternStore<Result>(
   store: ILightPatternStore | undefined,
@@ -34,8 +36,18 @@ export function withLightPatternStore<Result>(
   try {
     return run();
   } finally {
-    maps[0] = priorTexture;
-    for (let i: number = 0; i < LIGHT_PATTERN_SLOTS; ++i)
-      places[i] = priorPlaces[i]!;
+    const priorRetired: boolean =
+      (priorTexture as THREE.DataArrayTexture & {
+        [LIGHT_PATTERN_RETIRED_KEY]?: boolean;
+      })[LIGHT_PATTERN_RETIRED_KEY] === true;
+    if (priorRetired) {
+      maps[0] = EMPTY_LIGHT_PATTERN_UNIFORMS.texture;
+      for (let i: number = 0; i < LIGHT_PATTERN_SLOTS; ++i)
+        places[i] = EMPTY_LIGHT_PATTERN_UNIFORMS.places[i]!;
+    } else {
+      maps[0] = priorTexture;
+      for (let i: number = 0; i < LIGHT_PATTERN_SLOTS; ++i)
+        places[i] = priorPlaces[i]!;
+    }
   }
 }

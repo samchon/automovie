@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
-import type { IAutoMovieLight, IAutoMovieLightPattern } from "@automovie/interface";
+import type {
+  IAutoMovieLight,
+  IAutoMovieLightPattern,
+  IAutoMovieSceneDisplay,
+} from "@automovie/interface";
 
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { buildLight } from "../environment-lighting/buildLight";
+import { buildScene } from "../scene-assembly/buildScene";
 import { createSceneSubtreeRetirement } from "../scene-assembly/createSceneSubtreeRetirement";
+import { sceneFixture } from "../test/engine/sceneFixture";
 import { EMPTY_LIGHT_PATTERN_UNIFORMS } from "./EMPTY_LIGHT_PATTERN_UNIFORMS";
 import type { ILightPatternStore } from "./ILightPatternStore";
 import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
@@ -398,6 +405,186 @@ describe("bindLightPattern", (): void => {
     assert.equal(sceneLight.decay, 2);
     assert.equal(spotLight.decay, 2);
     assert.equal(store.texture.image.width, 1);
+  });
+
+  test("isolates reentrant bind and throwing texture.dispose listener on first bind", (): void => {
+    // 1. Throwing texture.dispose listener on first bind leaves 0 slots occupied.
+    const throwingStore: ILightPatternStore = createLightPatternStore();
+    try {
+      const light: THREE.PointLight = new THREE.PointLight();
+      const origMatrix: THREE.Matrix4 = light.matrixWorld;
+      const failOnce = (): void => {
+        throwingStore.texture.removeEventListener("dispose", failOnce);
+        throw new Error("dispose listener failure");
+      };
+      throwingStore.texture.addEventListener("dispose", failOnce);
+      assert.throws(
+        (): void => bindLightPattern(throwingStore, light, pattern, Math.PI),
+        /dispose listener failure/u,
+      );
+      assert.equal(throwingStore.activeCount, 0);
+      assert.equal(throwingStore.texture.image.width, 1);
+      assert.equal(light.decay, 2);
+      assert.ok(light.matrixWorld === origMatrix, "throwing dispose must not alias matrixWorld");
+    } finally {
+      throwingStore.dispose();
+    }
+
+    // 2. Reentrant bind during texture.dispose uses exclusive staging and preserves both layers.
+    const store: ILightPatternStore = createLightPatternStore();
+    try {
+      const lightA: THREE.PointLight = new THREE.PointLight();
+      const lightB: THREE.PointLight = new THREE.PointLight();
+      const patternA: IAutoMovieLightPattern = {
+        distribution: { polar: [180], shares: [[0.25]] },
+      };
+      const patternB: IAutoMovieLightPattern = {
+        distribution: { polar: [180], shares: [[0.75]] },
+      };
+      const reenter = (): void => {
+        store.texture.removeEventListener("dispose", reenter);
+        bindLightPattern(store, lightB, patternB, Math.PI);
+      };
+      store.texture.addEventListener("dispose", reenter);
+      bindLightPattern(store, lightA, patternA, Math.PI);
+      assert.equal(store.activeCount, 2);
+      const slotA: number = Math.floor(lightA.decay / 4) - 1;
+      const slotB: number = Math.floor(lightB.decay / 4) - 1;
+      assert.ok(slotA >= 0 && slotB >= 0 && slotA !== slotB);
+      const layerSize: number = LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE * 4;
+      const data: Uint16Array = store.texture.image.data as Uint16Array;
+      const halfA: number = THREE.DataUtils.toHalfFloat(0.25);
+      const halfB: number = THREE.DataUtils.toHalfFloat(0.75);
+      assert.equal(data[slotA * layerSize], halfA);
+      assert.equal(data[slotB * layerSize], halfB);
+    } finally {
+      store.dispose();
+    }
+  });
+
+  test("preserves signed zero across light/scene clones and admits identical overflow recipient on buildScene.clone()", (): void => {
+    const negZeroDeclared: IAutoMovieLight = {
+      type: "point",
+      id: "neg-zero-lamp",
+      color: { r: 1, g: 1, b: 1, a: null, hex: null },
+      intensity: 4,
+      range: 8,
+      transform: {
+        translation: { x: 0, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      distribution: { polar: [180], shares: [[-0]] },
+    };
+    const negZeroLight: THREE.PointLight = buildLight(negZeroDeclared) as THREE.PointLight;
+    const clonedNegZero: THREE.PointLight = negZeroLight.clone();
+    const negZeroScene: THREE.Scene = new THREE.Scene();
+    negZeroScene.add(clonedNegZero);
+    withSceneLightPatterns(negZeroScene, (scoped): void => {
+      assert.ok(scoped !== undefined);
+      const data: Uint16Array = scoped.texture.image.data as Uint16Array;
+      assert.equal(data[0], 0x8000);
+    });
+
+    // Overflow parity: 1 model-mounted patterned light + 8 scene patterned lights (9 total).
+    const makeLight = (id: string, x: number): IAutoMovieLight => ({
+      type: "point",
+      id,
+      color: { r: 1, g: 1, b: 1, a: null, hex: null },
+      intensity: 4,
+      range: 8,
+      transform: {
+        translation: { x, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      distribution: { polar: [0, 180], shares: [[1, 0]] },
+    });
+    const base: IAutoMovieSceneDisplay = sceneFixture();
+    const design: IAutoMovieSceneDisplay = {
+      ...base,
+      nodes: base.nodes.slice(0, 1),
+      lights: Array.from(
+        { length: 8 },
+        (_: unknown, i: number): IAutoMovieLight => makeLight(`scene-lamp-${i}`, i),
+      ),
+    };
+    const built = buildScene(design, (): IAutoMovieRenderModelObject => {
+      const group: THREE.Group = new THREE.Group();
+      const mounted: THREE.Light = buildLight(makeLight("model-lamp", -1));
+      group.add(mounted);
+      return { object: group, bones: new Map(), parts: new Map() };
+    });
+    try {
+      const findOverflowX = (root: THREE.Object3D): number[] => {
+        const xs: number[] = [];
+        root.traverse((obj: THREE.Object3D): void => {
+          if (readDrawFaults(obj).some(({ code }): boolean => code === "light-pattern"))
+            xs.push(obj.position.x);
+        });
+        return xs;
+      };
+      const originalOverflow: number[] = findOverflowX(built.scene);
+      assert.deepEqual(originalOverflow, [7]);
+      const clonedScene: THREE.Scene = built.scene.clone();
+      let clonedOverflow: number[] = [];
+      withSceneLightPatterns(clonedScene, (): void => {
+        clonedOverflow = findOverflowX(clonedScene);
+      });
+      assert.deepEqual(clonedOverflow, originalOverflow);
+    } finally {
+      built.lightPatterns?.dispose();
+    }
+  });
+
+  test("falls back to EMPTY_LIGHT_PATTERN_UNIFORMS if a previously installed store is disposed inside a nested scope", (): void => {
+    const storeA: ILightPatternStore = createLightPatternStore();
+    const storeB: ILightPatternStore = createLightPatternStore();
+    try {
+      const declared: IAutoMovieLight = {
+        type: "point",
+        id: "nested-lamp",
+        color: { r: 1, g: 1, b: 1, a: null, hex: null },
+        intensity: 4,
+        range: 8,
+        transform: {
+          translation: { x: 0, y: 1, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        distribution: { polar: [0, 180], shares: [[1, 0]] },
+      };
+      const lightA: THREE.PointLight = buildLight({ ...declared, id: "nested-a" }, storeA) as THREE.PointLight;
+      const lightB: THREE.PointLight = buildLight({ ...declared, id: "nested-b" }, storeB) as THREE.PointLight;
+      assert.equal(storeA.activeCount, 1);
+      assert.equal(storeB.activeCount, 1);
+      installLightPatterns(storeA);
+      const sceneB: THREE.Scene = new THREE.Scene();
+      attachSceneLightPatterns(sceneB, storeB);
+      sceneB.add(lightB);
+      withSceneLightPatterns(sceneB, (): void => {
+        assert.ok(
+          THREE.ShaderLib.physical.uniforms.automovieLightMaps!.value[0] === storeB.texture,
+          "expected storeB active inside nested scope",
+        );
+        storeA.dispose();
+      });
+      assert.equal(lightA.decay, 2);
+      assert.ok(
+        THREE.ShaderLib.physical.uniforms.automovieLightMaps!.value[0] ===
+          EMPTY_LIGHT_PATTERN_UNIFORMS.texture,
+        "finally must not reinstall retired storeA texture",
+      );
+      for (let i: number = 0; i < EMPTY_LIGHT_PATTERN_UNIFORMS.places.length; ++i)
+        assert.ok(
+          THREE.ShaderLib.physical.uniforms.automovieLightPlaces!.value[i] ===
+            EMPTY_LIGHT_PATTERN_UNIFORMS.places[i],
+          `finally must reset slot ${i} matrix to fallback after prior store retired`,
+        );
+    } finally {
+      storeA.dispose();
+      storeB.dispose();
+    }
   });
 
   test("reaches every lit program once, with one texture for all materials", (): void => {

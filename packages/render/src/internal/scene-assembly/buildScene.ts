@@ -96,11 +96,12 @@ export function buildScene(
   };
   const lights: Map<string, THREE.Light> = new Map<string, THREE.Light>();
   for (const light of scene.lights) {
-    const object: THREE.Light = buildLight(light, lightPatternStore);
+    const object: THREE.Light = buildLight(light);
     root.add(object);
     lights.set(light.id, object);
   }
-  // Bind any model-mounted patterned lights into the same scene slot table.
+  // Bind all patterned lights (model-mounted and scene) in one deterministic
+  // traversal order so original and cloned scenes admit the exact same slots.
   syncSceneLightPatterns(root, lightPatternStore);
   nameUndrawnShadows(root, scene.environment?.shadows ?? null);
 
