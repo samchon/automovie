@@ -188,7 +188,7 @@ export function prepareHumanSkinOpening(input: {
       mixed,
       parts,
       faces,
-      maxRounds = MAX_ROUNDS,
+      maxRounds,
       turnedTriangles,
     ): Map<number, AutoMovieVector3Tuple> => {
       const turnedList: ArrayLike<number> =
@@ -243,7 +243,7 @@ export function prepareHumanSkinOpening(input: {
       const opened: Uint8Array = new Uint8Array(triangles.length);
       let best: Float64Array = shift.slice();
       let lack: number = Infinity;
-      const limit: number = Math.max(0, Math.floor(maxRounds));
+      const limit: number = Math.max(0, Math.floor(maxRounds ?? MAX_ROUNDS));
       for (let round: number = 0; round <= limit; ++round) {
         let [over, closed, lacking]: [boolean, boolean, number] = [false, false, 0];
         springs.weight.set(weights);

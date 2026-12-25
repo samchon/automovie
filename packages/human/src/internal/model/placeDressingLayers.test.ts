@@ -632,59 +632,69 @@ test("reuses a detached complete diagnostic report and draw separately from good
   );
   assert.ok(fit.success);
 
-  const skinA: number[] = Array.from(tetra.positions);
-  const draw1 = [new Float32Array(9), new Float32Array(9)];
-  const first = fit.value.update(skinA, draw1, false);
-  assert.equal(first.success, false);
-  assert.ok((first.findings?.length ?? 0) > 0);
-  assert.equal(first.contacts, undefined);
-  // Two layers -> 2 clearance executions on the first complete diagnostic pose.
+  const skinNeutral: number[] = Array.from(tetra.positions);
+  const skinPull: number[] = [...skinNeutral];
+  skinPull[11] = -0.001;
+
+  // Alternating neutral / pull / neutral / neutral computes 4 layer clearances (not 8).
+  const drawNeutral1 = [new Float32Array(9), new Float32Array(9)];
+  const neutral1 = fit.value.update(skinNeutral, drawNeutral1, false);
+  assert.equal(neutral1.success, false);
+  assert.ok((neutral1.findings?.length ?? 0) > 0);
+  assert.equal(neutral1.contacts, undefined);
   assert.equal(clearanceCalls, 2);
 
   // Mutate returned draw buffers and report to verify full detachment.
-  const expectedDraw0: Float32Array = draw1[0]!.slice();
-  const expectedFindings: readonly string[] = [...first.findings!];
-  draw1[0]!.fill(99);
-  (first.findings as string[]).push("caller-mutation");
+  const expectedNeutralDraw0: Float32Array = drawNeutral1[0]!.slice();
+  const expectedNeutralFindings: readonly string[] = [...neutral1.findings!];
+  drawNeutral1[0]!.fill(99);
+  (neutral1.findings as string[]).push("caller-mutation");
 
-  // Second identical diagnostic update reuses the detached diagnostic snapshot (0 new clearance calls).
-  const draw2 = [new Float32Array(9), new Float32Array(9)];
-  const second = fit.value.update([...skinA], draw2, false);
-  assert.equal(clearanceCalls, 2);
-  assert.deepEqual(draw2[0], expectedDraw0);
-  assert.deepEqual(second.findings, expectedFindings);
-  assert.equal(second.contacts, undefined);
+  const drawPull = [new Float32Array(9), new Float32Array(9)];
+  const pulled = fit.value.update(skinPull, drawPull, false);
+  assert.equal(pulled.success, false);
+  assert.ok((pulled.findings?.length ?? 0) > 0);
+  assert.equal(clearanceCalls, 4);
 
-  // Partial refusal (wrong buffer length / shared buffer) is never reused and never clobbers stored diagnostic.
-  const partial = fit.value.update(skinA, [new Float32Array(3), new Float32Array(9)], false);
+  const drawNeutral2 = [new Float32Array(9), new Float32Array(9)];
+  const neutral2 = fit.value.update([...skinNeutral], drawNeutral2, false);
+  assert.equal(clearanceCalls, 4);
+  assert.deepEqual(drawNeutral2[0], expectedNeutralDraw0);
+  assert.deepEqual(neutral2.findings, expectedNeutralFindings);
+  assert.equal(neutral2.contacts, undefined);
+
+  const drawNeutral3 = [new Float32Array(9), new Float32Array(9)];
+  const neutral3 = fit.value.update([...skinNeutral], drawNeutral3, false);
+  assert.equal(clearanceCalls, 4);
+  assert.deepEqual(drawNeutral3[0], expectedNeutralDraw0);
+  assert.deepEqual(neutral3.findings, expectedNeutralFindings);
+
+  // Partial refusal (wrong buffer length / shared buffer) is never reused and never clobbers either slot.
+  const partial = fit.value.update(skinNeutral, [new Float32Array(3), new Float32Array(9)], false);
   assert.equal(partial.success, false);
-  assert.equal(clearanceCalls, 2);
-  const afterPartial = fit.value.update(skinA, [new Float32Array(9), new Float32Array(9)], false);
-  assert.equal(clearanceCalls, 2);
-  assert.deepEqual(afterPartial.findings, expectedFindings);
+  assert.equal(clearanceCalls, 4);
+  const afterPartialPull = fit.value.update(skinPull, [new Float32Array(9), new Float32Array(9)], false);
+  assert.equal(clearanceCalls, 4);
+  assert.deepEqual(afterPartialPull.findings, pulled.findings);
 
-  // Touching mode escalation (false -> true) recomputes to produce contacts; repeating touching=true reuses it.
-  const withContacts = fit.value.update(skinA, [new Float32Array(9), new Float32Array(9)], true);
-  assert.equal(clearanceCalls, 4);
+  // Exact touching mode comparison: touching=true misses touching=false slot and keeps both modes cached.
+  const withContacts = fit.value.update(skinNeutral, [new Float32Array(9), new Float32Array(9)], true);
+  assert.equal(clearanceCalls, 6);
   assert.ok(Array.isArray(withContacts.contacts) && withContacts.contacts.length > 0);
-  const repeatContacts = fit.value.update(skinA, [new Float32Array(9), new Float32Array(9)], true);
-  assert.equal(clearanceCalls, 4);
+  const repeatContacts = fit.value.update(skinNeutral, [new Float32Array(9), new Float32Array(9)], true);
+  assert.equal(clearanceCalls, 6);
   assert.deepEqual(repeatContacts.contacts, withContacts.contacts);
-  // Requesting touching=false again strips contacts without re-running clearance.
-  const stripped = fit.value.update(skinA, [new Float32Array(9), new Float32Array(9)], false);
-  assert.equal(clearanceCalls, 4);
-  assert.equal(stripped.contacts, undefined);
 
   // Signed zero (-0 vs +0) is distinct and reruns clearance.
-  const negZeroSkin: number[] = [...skinA];
+  const negZeroSkin: number[] = [...skinNeutral];
   negZeroSkin[0] = -0;
   fit.value.update(negZeroSkin, [new Float32Array(9), new Float32Array(9)], false);
-  assert.equal(clearanceCalls, 6);
+  assert.equal(clearanceCalls, 8);
 
-  // One vertex edit reruns clearance once per layer.
-  const editedSkin: number[] = [...skinA];
-  editedSkin[11] = -0.001;
+  // A new vertex edit misses both slots and reruns clearance once per layer.
+  const editedSkin: number[] = [...skinNeutral];
+  editedSkin[11] = -0.002;
   const edited = fit.value.update(editedSkin, [new Float32Array(9), new Float32Array(9)], false);
   assert.equal(edited.success, false);
-  assert.equal(clearanceCalls, 8);
+  assert.equal(clearanceCalls, 10);
 });
