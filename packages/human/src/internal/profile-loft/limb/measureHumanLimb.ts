@@ -34,7 +34,7 @@ export function measureHumanLimb(
       }) : height * radius];
     })),
     sections: Object.fromEntries(stations.flatMap(({ section }, i) => {
-      if (section === undefined || section === "chest") return [];
+      if (section === undefined || section === "chest" || section === "hip") return [];
       const size: readonly [number | undefined, number | undefined] = [body[`${section}Breadth` as const], body[`${section}Depth` as const]];
       return size.some((span) => span !== undefined) ? [[i, size] as const] : [];
     })),

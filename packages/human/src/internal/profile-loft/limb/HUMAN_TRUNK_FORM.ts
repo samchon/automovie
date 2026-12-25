@@ -15,8 +15,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
   stations: [
     { place: -0.506, girth: { hipCircumference: 0.573 }, ratio: 0.37, square: 0.189, side: 0, front: -0.335 },
     { place: -0.351, girth: { hipCircumference: 0.855 }, ratio: 0.602, square: -0.026, side: 0, front: -0.222 },
-    { place: -0.132, girth: { hipCircumference: 1.004 }, ratio: 0.737, square: 0.021, side: 0, front: -0.153 },
-    { place: 0.189, girth: { hipCircumference: 0.98 }, ratio: 0.808, square: -0.003, side: 0, front: -0.128 },
+    { place: -0.132, girth: { hipCircumference: 1.004 }, ratio: 0.737, square: 0.021, side: 0, front: -0.153, section: "hip" },
+    { place: 0.189, girth: { hipCircumference: 0.98 }, ratio: 0.808, square: -0.003, side: 0, front: -0.128, section: "hip" },
     { place: 0.773, girth: { hipCircumference: 0.526, waistCircumference: 0.51 }, ratio: 0.683, square: -0.019, side: 0, front: 0.039, own: "highHipCircumference" },
     { place: 1.346, girth: { waistCircumference: 1 }, ratio: 0.823, square: 0.02, side: 0, front: 0.083, section: "waist" },
     { place: 1.804, girth: { underbustCircumference: 1 }, ratio: 0.768, square: 0.026, side: 0, front: 0.096 },

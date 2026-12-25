@@ -1,16 +1,11 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { missHumanHip } from "./missHumanHip";
 
-/** A left tube of an elliptic section, 60 mm to the side and 100 mm to the front, whose middle lies 90 mm from the midline. */
-const PART: AutoMovieVector3Tuple[][] = [0, 10, 20].map((y) =>
-  Array.from({ length: 180 }, (_, i) => [90 + 60 * Math.cos(Math.PI * i / 90), y, 100 * Math.sin(Math.PI * i / 90)]));
-
 function told(hipBreadth: number, buttockDepth: number): [string, number, number][] {
   const misses: [string, number, number][] = [];
-  missHumanHip({ hipBreadth, buttockDepth }, 13, [PART], (measure, asked, drawn) => misses.push([measure, asked, Math.round(drawn)]));
+  missHumanHip({ hipBreadth, buttockDepth }, [800, 300, 200], (measure, asked, drawn) => misses.push([measure, asked, drawn]));
   return misses;
 }
 

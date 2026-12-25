@@ -39,9 +39,17 @@ export namespace IHumanLimbForm {
     /**
      * The person's own breadth and depth, where they are stated, set the section
      * here. `ratio` and `square` then only start the search. Those of the chest are
-     * taken over the breasts and set its ratio alone.
+     * taken over the breasts. Those of the hip are taken round the trunk and both
+     * thighs, which `fitHumanHip` sizes together.
      */
-    readonly section?: "waist" | "chest" | "forearm";
+    readonly section?: "waist" | "chest" | "forearm" | "hip";
+    /**
+     * From the bone back to the skin without its swellings. The sections of a sharp
+     * bend lie close together on its inner side, so what shapes the skin before the
+     * bone within a hand's breadth would be a step behind it. Without it the skin
+     * behind goes by the ratio and the front.
+     */
+    readonly behind?: number;
   }
 
   /** Share of the section's area that is fat, for each hundredth of the body that is. */

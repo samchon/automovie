@@ -12,8 +12,8 @@ import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanTrunkWay } from "./layHumanTrunkWay";
 import { placeHumanNeckMiddle } from "./placeHumanNeckMiddle";
+import { readHumanHip } from "./readHumanHip";
 import { sketchHumanBody } from "./sketchHumanBody";
-import { tapeHumanHip } from "./tapeHumanHip";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 
@@ -46,7 +46,7 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
         ...layHumanTrunkWay(JOINTS.hips!, JOINTS.neck!), placeHumanNeckMiddle(JOINTS.neck!, JOINTS.atlas!),
       ], [0, 0, 1])(
         HUMAN_TRUNK_FORM.swellings.buttock!.place).origin[1];
-      const read: number = tapeHumanHip(level, [trunk.rows, leg.rows]);
+      const read: number = readHumanHip(level, [trunk.rows, leg.rows])[0];
       assert.ok(Math.abs(read - body.hipCircumference) < 0.5, `${read} is not ${body.hipCircumference}`);
     });
 

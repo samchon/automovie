@@ -13,9 +13,9 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  */
 export const HUMAN_LEG_FORM: IHumanLimbForm = {
   stations: [
-    { place: -0.117, girth: { hipCircumference: 0.712 }, ratio: 0.978, square: 0.033, side: 0.205, front: -0.069 },
-    { place: 0.006, girth: { hipCircumference: 0.683 }, ratio: 0.991, square: 0.074, side: 0.031, front: -0.163 },
-    { place: 0.107, girth: { hipCircumference: 0.675 }, ratio: 1.153, square: 0.006, side: -0.129, front: -0.125 },
+    { place: -0.117, girth: { hipCircumference: 0.712 }, ratio: 0.978, square: 0.033, side: 0.205, front: -0.069, section: "hip" },
+    { place: 0.006, girth: { hipCircumference: 0.683 }, ratio: 0.991, square: 0.074, side: 0.031, front: -0.163, section: "hip" },
+    { place: 0.107, girth: { hipCircumference: 0.675 }, ratio: 1.153, square: 0.006, side: -0.129, front: -0.125, section: "hip" },
     { place: 0.252, girth: { thighCircumference: 1 }, ratio: 1.235, square: 0.003, side: -0.192, front: -0.034 },
     { place: 0.905, girth: { lowerThighCircumference: 1 }, ratio: 1.117, square: 0.004, side: 0.013, front: 0.101 },
     { place: 1.029, girth: { kneeCircumference: 1 }, ratio: 1.16, square: -0.004, side: -0.105, front: -0.128 },
@@ -23,8 +23,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     { place: 1.876, girth: { ankleCircumference: 1 }, ratio: 1.419, square: 0.045, side: -0.058, front: -0.135 },
     { place: 1.962, girth: { ankleCircumference: 1.049 }, ratio: 1.762, square: 0.085, side: 0.034, front: 0.152 },
     { place: 2.039, girth: { ankleCircumference: 1.154 }, ratio: 1.693, square: 0.042, side: 0.032, front: 0.088 },
-    { place: 2.103, girth: { ankleCircumference: 1.05 }, ratio: 1.75, square: 0.014, side: 0.032, front: -0.25 },
-    { place: 2.16, girth: { ankleCircumference: 1 }, ratio: 1.75, square: 0.014, side: 0.032, front: -0.25 },
+    { place: 2.103, girth: { ankleCircumference: 1.12 }, ratio: 1.75, square: 0.014, side: 0.032, front: -0.25 },
+    { place: 2.16, girth: { ankleCircumference: 1.08 }, ratio: 1.75, square: 0.014, side: 0.032, front: -0.25 },
   ],
   swellings: {
     gluteus: { place: 0.142, direction: 315.6, tissue: "muscle", height: 0.417, above: 0.231, below: 0.087, width: 52.1 },
