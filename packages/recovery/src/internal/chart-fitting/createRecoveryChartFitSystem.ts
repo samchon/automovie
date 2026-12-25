@@ -51,30 +51,46 @@ export function createRecoveryChartFitSystem(
   );
 
   // Pre-index upper-triangular CSR storage (`row <= col`) from patch cliques
-  // so observation accumulation performs zero Map lookups or allocations.
+  // so observation accumulation performs zero Map lookups or allocations, and
+  // track first-encounter column order per row for exact Map traversal parity.
   const upperAdj: Set<number>[] = Array.from(
     { length: unknowns },
     (): Set<number> => new Set(),
   );
+  const fullDegree: Int32Array = new Int32Array(unknowns);
   for (let c: number = 0; c < cliques.length; c++) {
     const clique: number[] = cliques[c]!;
     const len: number = clique.length;
     for (let i: number = 0; i < len; i++) {
       const row: number = clique[i]!;
       const neighbors: Set<number> = upperAdj[row]!;
-      for (let j: number = i; j < len; j++) neighbors.add(clique[j]!);
+      for (let j: number = i; j < len; j++) {
+        const col: number = clique[j]!;
+        if (!neighbors.has(col)) {
+          neighbors.add(col);
+          fullDegree[row] = fullDegree[row]! + 1;
+          if (col !== row) fullDegree[col] = fullDegree[col]! + 1;
+        }
+      }
     }
   }
   const csrPtr: Int32Array = new Int32Array(unknowns + 1);
+  const orderPtr: Int32Array = new Int32Array(unknowns + 1);
   let totalUpper: number = 0;
+  let totalFull: number = 0;
   for (let i: number = 0; i < unknowns; i++) {
     csrPtr[i] = totalUpper;
     totalUpper += upperAdj[i]!.size;
+    orderPtr[i] = totalFull;
+    totalFull += fullDegree[i]!;
   }
   csrPtr[unknowns] = totalUpper;
+  orderPtr[unknowns] = totalFull;
   const csrCols: Int32Array = new Int32Array(totalUpper);
   const csrVals: Float64Array = new Float64Array(totalUpper);
   const csrTouched: Uint8Array = new Uint8Array(totalUpper);
+  const rowOrder: Int32Array = new Int32Array(totalFull);
+  const rowOrderLen: Int32Array = new Int32Array(unknowns);
   for (let i: number = 0; i < unknowns; i++) {
     const sorted: number[] = [...upperAdj[i]!].sort(
       (a: number, b: number): number => a - b,
@@ -82,6 +98,19 @@ export function createRecoveryChartFitSystem(
     const start: number = csrPtr[i]!;
     for (let k: number = 0; k < sorted.length; k++)
       csrCols[start + k] = sorted[k]!;
+  }
+
+  function findUpperSlot(lo: number, hi: number): number {
+    let left: number = csrPtr[lo]!;
+    let right: number = csrPtr[lo + 1]! - 1;
+    while (left <= right) {
+      const mid: number = (left + right) >>> 1;
+      const col: number = csrCols[mid]!;
+      if (col === hi) return mid;
+      if (col < hi) left = mid + 1;
+      else right = mid - 1;
+    }
+    return left;
   }
 
   // Defer column scaling inside the sparse QR reader so normal-equation
@@ -171,18 +200,9 @@ export function createRecoveryChartFitSystem(
           "Adjust the observation weights to a common representable scale.",
         );
       }
-      // Insertion-sort active slots ascending so upper-triangular CSR updates
-      // advance a single linear cursor per row with bit-identical symmetry.
-      for (let i: number = 1; i < termCount; i++) {
-        const key: number = termIds[i]!;
-        let pos: number = i - 1;
-        while (pos >= 0 && termIds[pos]! > key) {
-          termIds[pos + 1] = termIds[pos]!;
-          pos--;
-        }
-        termIds[pos + 1] = key;
-      }
       leastSquaresConstant += 0.5 * weight * (t0 * t0 + t1 * t1 + t2 * t2);
+      // Preserve encounter order of `termIds` so both `(weight * a) * b`
+      // rounding and first-touch row Map iteration order match identically.
       for (let i: number = 0; i < termCount; i++) {
         const id: number = termIds[i]!;
         const value: number = termVals[id]!;
@@ -192,14 +212,23 @@ export function createRecoveryChartFitSystem(
         rhs[rOff] = rhs[rOff]! + wv * t0;
         rhs[rOff + 1] = rhs[rOff + 1]! + wv * t1;
         rhs[rOff + 2] = rhs[rOff + 2]! + wv * t2;
-        let cursor: number = csrPtr[id]!;
-        const rowEnd: number = csrPtr[id + 1]!;
         for (let j: number = i; j < termCount; j++) {
           const other: number = termIds[j]!;
-          while (cursor < rowEnd && csrCols[cursor]! < other) cursor++;
-          csrVals[cursor] = csrVals[cursor]! + wv * termVals[other]!;
-          csrTouched[cursor] = 1;
-          cursor++;
+          const lo: number = id <= other ? id : other;
+          const hi: number = id <= other ? other : id;
+          const pos: number = findUpperSlot(lo, hi);
+          csrVals[pos] = csrVals[pos]! + wv * termVals[other]!;
+          if (csrTouched[pos] === 0) {
+            csrTouched[pos] = 1;
+            const idLen: number = rowOrderLen[id]!;
+            rowOrder[orderPtr[id]! + idLen] = other;
+            rowOrderLen[id] = idLen + 1;
+            if (other !== id) {
+              const otherLen: number = rowOrderLen[other]!;
+              rowOrder[orderPtr[other]! + otherLen] = id;
+              rowOrderLen[other] = otherLen + 1;
+            }
+          }
         }
       }
       reader.add(termIds, qrVals, termCount);
@@ -207,22 +236,23 @@ export function createRecoveryChartFitSystem(
     }
   }
 
-  // Materialize the symmetric Map rows and diagonal once from CSR storage.
+  // Materialize the symmetric Map rows in exact first-encounter order and read
+  // the diagonal once from CSR storage.
   const hessian: Map<number, number>[] = Array.from(
     { length: unknowns },
     (): Map<number, number> => new Map(),
   );
   for (let i: number = 0; i < unknowns; i++) {
-    const start: number = csrPtr[i]!;
-    const end: number = csrPtr[i + 1]!;
+    const start: number = orderPtr[i]!;
+    const end: number = start + rowOrderLen[i]!;
     const hRow: Map<number, number> = hessian[i]!;
     for (let k: number = start; k < end; k++) {
-      if (csrTouched[k] === 0) continue;
-      const col: number = csrCols[k]!;
-      const val: number = csrVals[k]!;
+      const col: number = rowOrder[k]!;
+      const lo: number = i <= col ? i : col;
+      const hi: number = i <= col ? col : i;
+      const val: number = csrVals[findUpperSlot(lo, hi)]!;
       hRow.set(col, val);
       if (col === i) diagonal[i] = val;
-      else hessian[col]!.set(i, val);
     }
   }
   const diagnostics: string[] = [

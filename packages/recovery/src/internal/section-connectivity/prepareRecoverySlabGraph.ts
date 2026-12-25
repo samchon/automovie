@@ -44,33 +44,39 @@ export function prepareRecoverySlabGraph(
     }
   }
 
+  interface ISlabScratch {
+    readonly parent: Int32Array;
+    readonly faceStamp: Int32Array;
+    readonly faceSlot: Int32Array;
+    readonly vertexStamp: Int32Array;
+    readonly vertexOwner: Int32Array;
+    readonly invalidStamp: Int32Array;
+    readonly activeSlots: Int32Array;
+    readonly invalidList: Int32Array;
+    readonly edgeOwner: Map<number, number>;
+    stamp: number;
+  }
+
+  function allocateScratch(): ISlabScratch {
+    return {
+      parent: new Int32Array(count),
+      faceStamp: new Int32Array(count),
+      faceSlot: new Int32Array(count),
+      vertexStamp: new Int32Array(size),
+      vertexOwner: new Int32Array(size),
+      invalidStamp: new Int32Array(count),
+      activeSlots: new Int32Array(count),
+      invalidList: new Int32Array(count),
+      edgeOwner: new Map(),
+      stamp: 0,
+    };
+  }
+
   // Reusable flat typed scratch buffers scoped strictly to this prepared graph
-  // instance; each query advances `stamp` so no stale state survives errors.
-  const parent: Int32Array = new Int32Array(count);
-  const faceStamp: Int32Array = new Int32Array(count);
-  const faceSlot: Int32Array = new Int32Array(count);
-  const vertexStamp: Int32Array = new Int32Array(size);
-  const vertexOwner: Int32Array = new Int32Array(size);
-  const activeSlots: Int32Array = new Int32Array(count);
-  const invalidList: Int32Array = new Int32Array(count);
-  const edgeOwner: Map<number, number> = new Map();
-  let stamp: number = 0;
-
-  function findRoot(x: number): number {
-    let cur: number = x;
-    while (parent[cur] !== cur) {
-      const next: number = parent[cur]!;
-      parent[cur] = parent[next]!;
-      cur = next;
-    }
-    return cur;
-  }
-
-  function joinRoots(a: number, b: number): void {
-    const ra: number = findRoot(a);
-    const rb: number = findRoot(b);
-    if (ra !== rb) parent[rb] = ra;
-  }
+  // instance; re-entrant calls allocate fresh local scratch so outer state is
+  // never overwritten mid-iteration.
+  const sharedScratch: ISlabScratch = allocateScratch();
+  let busy: boolean = false;
 
   function query(
     input: Omit<
@@ -78,16 +84,45 @@ export function prepareRecoverySlabGraph(
       "triangles" | "canon" | "heights"
     >,
   ): IAutoMovieResult<IAutoMovieRecoverySlabConnectivityGroup[], IAutoMovieRecoveryError.IAdmission, null> {
+    const owned: boolean = !busy;
+    const scratch: ISlabScratch = owned ? sharedScratch : allocateScratch();
+    if (owned) busy = true;
+    try {
+      return runQuery(input, scratch);
+    } finally {
+      if (owned) busy = false;
+    }
+  }
+
+  function runQuery(
+    input: Omit<
+      IAutoMovieRecoverySlabGraph.IObserveInput,
+      "triangles" | "canon" | "heights"
+    >,
+    scratch: ISlabScratch,
+  ): IAutoMovieResult<IAutoMovieRecoverySlabConnectivityGroup[], IAutoMovieRecoveryError.IAdmission, null> {
     if (input.beforeMm >= input.afterMm)
       return refuseRecoveryAdmission("$input.afterMm", { beforeMm: input.beforeMm, afterMm: input.afterMm },
         "An upper slab plane strictly above its lower plane.", "Increasing slab bounds are required",
         "Order the physical slab bounds in millimetres.");
-    if (++stamp === 0x7fffffff) {
+    const {
+      parent,
+      faceStamp,
+      faceSlot,
+      vertexStamp,
+      vertexOwner,
+      invalidStamp,
+      activeSlots,
+      invalidList,
+      edgeOwner,
+    }: ISlabScratch = scratch;
+    if (++scratch.stamp === 0x7fffffff) {
       faceStamp.fill(0);
       vertexStamp.fill(0);
-      stamp = 1;
+      invalidStamp.fill(0);
+      scratch.stamp = 1;
     }
-    const currentStamp: number = stamp;
+    const currentStamp: number = scratch.stamp;
     const beforeMm: number = input.beforeMm;
     const afterMm: number = input.afterMm;
     const candidates: readonly number[] | undefined = input.candidates;
@@ -99,6 +134,29 @@ export function prepareRecoverySlabGraph(
     const triangles = source.triangles;
     const heights = source.heights;
     const canon = source.canon;
+
+    function findRoot(x: number): number {
+      let cur: number = x;
+      while (parent[cur] !== cur) {
+        const next: number = parent[cur]!;
+        parent[cur] = parent[next]!;
+        cur = next;
+      }
+      return cur;
+    }
+
+    function joinRoots(a: number, b: number): void {
+      const ra: number = findRoot(a);
+      const rb: number = findRoot(b);
+      if (ra !== rb) parent[rb] = ra;
+    }
+
+    function markInvalid(slot: number): void {
+      if (invalidStamp[slot] !== currentStamp) {
+        invalidStamp[slot] = currentStamp;
+        invalidList[invalidCount++] = slot;
+      }
+    }
 
     for (let ti: number = 0; ti < capacity; ti++) {
       parent[ti] = ti;
@@ -125,7 +183,7 @@ export function prepareRecoverySlabGraph(
       const c0: number = canon[t0]!;
       const c1: number = canon[t1]!;
       const c2: number = canon[t2]!;
-      if (c0 === c1 || c1 === c2 || c2 === c0) invalidList[invalidCount++] = ti;
+      if (c0 === c1 || c1 === c2 || c2 === c0) markInvalid(ti);
 
       // Join interior vertices.
       if (h0 > beforeMm && h0 < afterMm) {
@@ -158,7 +216,7 @@ export function prepareRecoverySlabGraph(
           const nextCount: number = Math.min(3, (packed % 4) + 1);
           joinRoots(ti, ownerTri);
           edgeOwner.set(key, ownerTri * 4 + nextCount);
-          if (nextCount > 2) invalidList[invalidCount++] = ti;
+          if (nextCount > 2) markInvalid(ti);
         }
       }
       if (!(Math.max(h1, h2) <= beforeMm || Math.min(h1, h2) >= afterMm)) {
@@ -170,7 +228,7 @@ export function prepareRecoverySlabGraph(
           const nextCount: number = Math.min(3, (packed % 4) + 1);
           joinRoots(ti, ownerTri);
           edgeOwner.set(key, ownerTri * 4 + nextCount);
-          if (nextCount > 2) invalidList[invalidCount++] = ti;
+          if (nextCount > 2) markInvalid(ti);
         }
       }
       if (!(Math.max(h2, h0) <= beforeMm || Math.min(h2, h0) >= afterMm)) {
@@ -182,7 +240,7 @@ export function prepareRecoverySlabGraph(
           const nextCount: number = Math.min(3, (packed % 4) + 1);
           joinRoots(ti, ownerTri);
           edgeOwner.set(key, ownerTri * 4 + nextCount);
-          if (nextCount > 2) invalidList[invalidCount++] = ti;
+          if (nextCount > 2) markInvalid(ti);
         }
       }
     }

@@ -76,9 +76,9 @@ const sources: IPhotoModelSource[] = [
 ];
 
 const notice: string = [
-  "body-v1.json.gz is AutoMovie's synthetic MPFB2 slider regression.",
-  `${FACE_FIT_FILE} was trained locally on synthetic MPFB2 face landmarks with the full preview split.`,
-  "CC0 body and targets https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/LICENSE.md",
+  "body-v1.json.gz is AutoMovie's synthetic HM08 slider regression.",
+  `${FACE_FIT_FILE} was trained locally on synthetic HM08 face landmarks with the full preview split.`,
+  "CC0 HM08 base body and morph targets.",
   "",
   ...(set.notice === undefined ? [] : [set.notice, ""]),
   ...segmenters.flatMap(({ notice }: IPhotoSegmenterSpec): string[] => (notice === undefined ? [] : [notice, ""])),

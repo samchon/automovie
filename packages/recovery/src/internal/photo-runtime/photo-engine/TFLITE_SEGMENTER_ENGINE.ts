@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { dispose, tensor, tidy, type Tensor } from "@tensorflow/tfjs-core";
 
 import type { IPhotoDetectorFailure } from "../../../photo/runtime/structures/IPhotoDetectorFailure";
@@ -166,7 +167,7 @@ function complete(values: number[]): number[] {
 function softmax(values: number[]): number[] {
   const greatest: number = Math.max(...values);
   const powers: number[] = values.map((value: number): number =>
-    Math.exp(value - greatest),
+    AutoMovieGeometryMath.exp(value - greatest),
   );
   const sum: number = powers.reduce((a: number, b: number): number => a + b, 0);
   return powers.map((power: number): number => power / sum);
