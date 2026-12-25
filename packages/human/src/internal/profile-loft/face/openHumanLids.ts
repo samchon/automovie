@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from 
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
+import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 
 /** Height of the middle between the corners against the middle of the eye, as a share of the fissure's length. */
@@ -29,8 +30,6 @@ const CORNER: number = 0.0568;
 const LASHES = { upper: 0.1141, lower: 0.0721 } as const;
 const SHORTER: number = 0.0442;
 const LOWERED: number = 0.0284;
-/** The back edge stays this far off the eyeball, in millimetres. It is the room between two skins and no measure of the person. */
-const FILM: number = 0.3;
 /** The lids leave the eyeball at this share of its radius and run on straight. */
 const TANGENT: number = 0.842;
 /** The inner corner lies this share of the fissure's length ahead of the shell, on the caruncle. */
