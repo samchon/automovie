@@ -1,6 +1,5 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieMesh,
   IAutoMovieMeshPlanting,
   IAutoMoviePlantingBranch,
   IAutoMoviePlantingGrownOrgan,
@@ -16,7 +15,6 @@ import type { IPreparedPlantingMesh } from "./IPreparedPlantingMesh";
 import { PLANTING_WOOD } from "./PLANTING_WOOD";
 import { keepPlantingOrgan } from "./keepPlantingOrgan";
 import { limbPlanting } from "./limbPlanting";
-import { plantingOrganMesh } from "./plantingOrganMesh";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -38,14 +36,6 @@ export function preparePlantingMesh(
       path: "$input.detail.ringSpacing",
       value: detail.ringSpacing,
     });
-  for (const [index, organ] of plant.organs.entries()) {
-    const mesh: IAutoMovieMesh = plantingOrganMesh(organ);
-    if (mesh.indices === null || mesh.normals === null || mesh.uvs === null)
-      return refuseGeometry("mesh", "an organ of a plant needs indices, normals and texture coordinates", {
-        path: `$input.plant.organs[${index}].mesh`,
-        value: null,
-      });
-  }
   const limbs: IPlantingLimb[] = limbPlanting(plant, detail);
   const kept: IKeptPlantingOrgan[] = plant.organs.map(
     (organ: IAutoMoviePlantingGrownOrgan): IKeptPlantingOrgan =>

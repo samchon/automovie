@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import * as SharedWorldSurfaceHeight from "../../operations/AutoMovieGeometryWorldSurfaceHeightOperations";
+import { PLANTING_RECORD_BYTES } from "../planting-budget/PLANTING_RECORD_BYTES";
 import { SALT_PLACE_GROW } from "../planting-salts/SALT_PLACE_GROW";
 import { SALT_PLACE_SCALE } from "../planting-salts/SALT_PLACE_SCALE";
 import { SALT_PLACE_X } from "../planting-salts/SALT_PLACE_X";
@@ -16,6 +17,7 @@ import { SALT_PLACE_Z } from "../planting-salts/SALT_PLACE_Z";
 import { POISSON_CANDIDATES } from "../poisson-disk/POISSON_CANDIDATES";
 import { growPoissonDisk } from "../poisson-disk/growPoissonDisk";
 import { preparePoissonGrid } from "../poisson-disk/preparePoissonGrid";
+import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
 const boundWorldPoints = SharedWorldSurfaceHeight.boundWorldPoints;
 import { between } from "./between";
 import { plantingYaw } from "./plantingYaw";
@@ -28,12 +30,17 @@ const seededValue = AutoMovieGeometryMath.seededValue;
  *
  * Members are thrown anywhere in the region while places are easily found, which
  * spreads a loose bed evenly. The rest grow from the members that stand, until
- * all have a place or none is found beside any of them.
+ * all have a place or none is found beside any of them. Members past those that a
+ * program holds find none either.
  */
 export function arrangePlantingCluster(
   cluster: IAutoMoviePlantingCluster,
 ): IAutoMoviePlantingArrangement {
-  const { seed, anchor, extent, count, minSpacing, scale } = cluster;
+  const { seed, anchor, extent, minSpacing, scale } = cluster;
+  const count: number = Math.min(
+    cluster.count,
+    Math.floor(PROGRAM_HEAP_BYTES / PLANTING_RECORD_BYTES),
+  );
   const min: IAutoMovieVector2 = {
     x: anchor.x - extent.x,
     y: anchor.z - extent.z,
@@ -103,7 +110,7 @@ export function arrangePlantingCluster(
     cluster: cluster.id,
     domain: cluster.domain,
     placements,
-    rejected: count - placements.length,
+    rejected: cluster.count - placements.length,
     bounds: boundWorldPoints(
       placements.map(
         (placement: IAutoMoviePlantingPlacement): IAutoMovieVector3 =>

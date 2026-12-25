@@ -62,11 +62,7 @@ export function validatePlantingDomain(
     validatePlantingNumeric(out, `${path}.scaleJitter`, "organ scale jitter", organ.scaleJitter, 0, false, 1);
     validatePlantingNumeric(out, `${path}.rollJitter`, "organ roll jitter", organ.rollJitter, 0, false, 1);
     const { mesh }: IAutoMoviePlantingOrgan = organ;
-    if (mesh !== undefined) {
-      if (mesh.indices === null || mesh.normals === null || mesh.uvs === null)
-        out.push("type", `${path}.mesh`, "an organ of a plant needs indices, normals and texture coordinates", null);
-      validateMesh(mesh, `${path}.mesh`, new Set(), out);
-    }
+    if (mesh !== undefined) validateMesh(mesh, `${path}.mesh`, new Set(), out);
     const attachment: IAutoMoviePlantingAttachment | undefined = organ.attachment;
     if (attachment !== undefined) {
       const at: string = `${path}.attachment`;

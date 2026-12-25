@@ -315,6 +315,27 @@ describe("meshPlanting", () => {
     assert.equal(leafPlan.drawn.length, large.organs[0]!.places.length);
   });
 
+  test("draws an organ whose mesh states points alone, and one with a normal of no direction", () => {
+    const positions: number[] = [0, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0];
+    const [place] = plant.organs[0]!.places;
+    const drawn = (mesh: IAutoMovieMesh): IAutoMovieMesh =>
+      draw(
+        {
+          ...plant,
+          branches: [],
+          organs: [{ id: "leaf", mesh, places: [{ ...place!, rotation: { x: 0, y: 0, z: 0, w: 1 } }] }],
+        },
+        LEVELS[0]!,
+      ).leaves;
+    const bare: IAutoMovieMesh = drawn({ positions, normals: null, uvs: null, indices: null, skin: null });
+    assert.deepEqual(bare.indices, [0, 1, 2]);
+    assert.deepEqual(bare.uvs, [0.5, 0, 1, 1, 0, 1]);
+    for (let at: number = 0; at < 9; ++at)
+      assert.ok(Math.abs(bare.normals![at]! - (at % 3 === 2 ? 1 : 0)) < 1e-15);
+    const flat: IAutoMovieMesh = drawn({ positions, normals: [0, 0, 0, 0, 0, 1, 0, 0, 1], uvs: null, indices: null, skin: null });
+    assert.ok([...flat.normals!].every(Number.isFinite));
+  });
+
   test("refuses a tolerance and a ring spacing that are not positive", () => {
     for (const detail of [{ ...LEVELS[0]!, tolerance: 0 }, { ...LEVELS[0]!, ringSpacing: 0 }])
       assert.equal(meshPlanting({ plant, detail }).success, false);

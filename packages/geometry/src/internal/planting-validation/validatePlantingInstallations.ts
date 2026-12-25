@@ -23,7 +23,8 @@ import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingC
 import { plantMisfits } from "../plant-footing/plantMisfits";
 import { slopeAngle } from "../plant-footing/slopeAngle";
 import { growPlant } from "../planting-growth/growPlant";
-import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
+import { arrangesPlanting } from "./arrangesPlanting";
+import { growsPlanting } from "./growsPlanting";
 import { prepareCorners } from "./prepareCorners";
 import { prepareFreeSurfaceAt } from "./prepareFreeSurfaceAt";
 import { repath } from "./repath";
@@ -59,7 +60,7 @@ export function validatePlantingInstallations(
       );
 
     const validation = validatePlantingDomain({ domain });
-    recipes.set(domain.id, validation.success ? domain : null);
+    recipes.set(domain.id, growsPlanting(validation) ? domain : null);
     repath(out, `${root}.domains[${index}]`, validation);
   });
 
@@ -75,7 +76,7 @@ export function validatePlantingInstallations(
         );
 
       const validation = validatePlantingCluster({ cluster });
-      groups.set(cluster.id, validation.success ? cluster : null);
+      groups.set(cluster.id, arrangesPlanting(validation) ? cluster : null);
       repath(out, path, validation);
       if (!recipes.has(cluster.domain))
         out.push(
@@ -98,7 +99,7 @@ export function validatePlantingInstallations(
   );
   const fluids = new Map(props.fluidDomains?.map((fluid) => [fluid.id, fluid]));
   const containment = new Map<string, (point: IAutoMovieVector3) => boolean>();
-  const levels = new Map<string, (point: IFreeSurfaceAtPoint) => number | null>();
+  const levels = new Map<string, (point: IAutoMovieVector3) => number | null>();
 
   installations.forEach(
     (installation: IAutoMoviePlantingInstallation, index: number): void => {

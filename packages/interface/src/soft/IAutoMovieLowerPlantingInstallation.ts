@@ -6,15 +6,15 @@ import type { IAutoMoviePlantingInstallation } from "./IAutoMoviePlantingInstall
 export namespace IAutoMovieLowerPlantingInstallation {
   /**
    * Borrowed records for deriving one plant shared by a cluster's placements.
-   * The lowerer validates the recipe and cluster, then checks cluster.domain
-   * and installation.cluster against their supplied records. Failure returns
-   * not-run with null plant and arrangement; grow/arrange failures may throw.
+   * Records that name another cluster or recipe derive nothing. A recipe or a
+   * cluster that cannot be used gives null for its own part alone, and the
+   * analysis tells why. A plant past its caps and members that find no place are
+   * told beside what is derived.
    * Installation architecture, support and irrigation are not validated here.
    *
    * Inputs are unchanged and unretained. Returned plant geometry is
    * recipe-local in metres; arrangement transforms place its instances in world
-   * space. Arrangement may report rejected member slots while analysis still
-   * says derived. No production/viewer currently calls this lowerer.
+   * space.
    */
   export interface IProps {
     /**

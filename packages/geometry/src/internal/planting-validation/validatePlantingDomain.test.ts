@@ -120,7 +120,7 @@ test("refuses each field of an organ outside its interval", () => {
   );
 });
 
-test("admits a complete leaf mesh and refuses one that cannot be drawn", () => {
+test("admits a leaf mesh without normals and tells one whose buffers disagree", () => {
   const leaf = {
     positions: [0, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0],
     normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
@@ -130,9 +130,7 @@ test("admits a complete leaf mesh and refuses one that cannot be drawn", () => {
   };
   const borne = (over: object): Partial<IAutoMoviePlantingDomain> => ({ organs: [{ ...LEAF, mesh: { ...leaf, ...over } }] });
   assert.deepEqual(refusals(recipe(borne({}))), []);
-  assert.deepEqual(refusals(recipe(borne({ normals: null }))), [
-    ["$input.organs[0].mesh", "an organ of a plant needs indices, normals and texture coordinates"],
-  ]);
+  assert.deepEqual(refusals(recipe(borne({ normals: null, uvs: null, indices: null }))), []);
   assert.deepEqual(refusals(recipe(borne({ uvs: [0, 0] }))).map(([path]) => path), ["$input.organs[0].mesh.uvs"]);
 });
 

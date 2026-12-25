@@ -511,13 +511,18 @@ describe("the lobby fern bed in its room", () => {
   });
 });
 
-test("inspects no arrangement for an invalid cluster", () => {
-  assert.deepEqual(
+test("inspects the members that find a place, and none of a cluster that cannot be arranged", () => {
+  const told = (partial: Partial<IAutoMoviePlantingCluster>): [string, string][] =>
     refusals(
       validatePlantingInstallations(
-        props({ environment: environment(0.5), clusters: [{ ...bed("bed"), count: 2, minSpacing: 0.5 }] }),
+        props({ environment: environment(0.5), clusters: [{ ...bed("bed"), ...partial }] }),
       ),
-    ),
-    [["$input.clusters[0].count", "the region holds at most 1 members 0.5 m apart, but 2 are declared"]],
-  );
+    );
+  assert.deepEqual(told({ count: 2, minSpacing: 0.5 }), [
+    ["$input.clusters[0].count", "the region holds at most 1 members 0.5 m apart, but 2 are declared"],
+    ["$input.installations[0].cluster", 'member "bed#0" reaches outside space "room"'],
+  ]);
+  assert.deepEqual(told({ count: 0 }), [
+    ["$input.clusters[0].count", "member count must be an integer within [1, Infinity]"],
+  ]);
 });

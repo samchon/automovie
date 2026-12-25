@@ -14,7 +14,7 @@ import { validatePlantingNumeric } from "./validatePlantingNumeric";
 
 /**
  * Admit a typed cluster's region, positive scale intervals and safe seed, and
- * refuse more members than find a place at the spacing.
+ * tell more members than find a place at the spacing.
  */
 export function validatePlantingCluster(
   props: IAutoMovieValidatePlantingCluster.IProps,

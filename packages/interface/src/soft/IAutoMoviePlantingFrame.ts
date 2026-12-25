@@ -10,9 +10,9 @@ export interface IAutoMoviePlantingFrame {
   /** What the derivation actually did, including anything it declined. */
   analysis: IAutoMovieSoftAnalysis;
 
-  /** The prototype structure every member instances, or `null` when not run. */
+  /** The prototype structure every member instances, or `null` when the recipe cannot be grown. */
   plant: IAutoMoviePlantingState | null;
 
-  /** The deterministic member arrangement, or `null` when not run. */
+  /** The deterministic member arrangement, or `null` when the cluster cannot be arranged. */
   arrangement: IAutoMoviePlantingArrangement | null;
 }

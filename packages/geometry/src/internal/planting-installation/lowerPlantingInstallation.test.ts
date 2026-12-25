@@ -85,22 +85,33 @@ test("grows and arranges a matching, valid triple", () => {
   );
 });
 
-test("runs nothing for an invalid recipe, checked before the cluster", () => {
+const seedless: IAutoMoviePlantingDomain = { ...stem, growth: { ...stem.growth, seed: 0.5 } };
+
+test("runs nothing for an invalid recipe and an invalid cluster", () => {
   assert.deepEqual(
-    lowerPlantingInstallation({
-      installation: pot,
-      cluster: { ...bed, count: 0 },
-      domain: { ...stem, growth: { ...stem.growth, seed: 0.5 } },
-    }),
-    notRun('planting recipe "stem" did not validate, so nothing was grown'),
+    lowerPlantingInstallation({ installation: pot, cluster: { ...bed, count: 0 }, domain: seedless }),
+    notRun('planting recipe "stem" did not validate, so nothing was grown; planting cluster "bed" did not validate, so nothing was arranged'),
   );
 });
 
-test("runs nothing for an invalid cluster", () => {
-  assert.deepEqual(
-    lowerPlantingInstallation({ installation: pot, cluster: { ...bed, count: 0 }, domain: stem }),
-    notRun('planting cluster "bed" did not validate, so nothing was arranged'),
-  );
+test("keeps the plant of an invalid cluster and the arrangement of an invalid recipe", () => {
+  const whole: IAutoMoviePlantingFrame = lowerPlantingInstallation({ installation: pot, cluster: bed, domain: stem });
+  assert.deepEqual(lowerPlantingInstallation({ installation: pot, cluster: { ...bed, count: 0 }, domain: stem }), {
+    ...whole,
+    analysis: { ...whole.analysis, reason: 'planting cluster "bed" did not validate, so nothing was arranged' },
+    arrangement: null,
+  });
+  assert.deepEqual(lowerPlantingInstallation({ installation: pot, cluster: bed, domain: seedless }), {
+    ...whole,
+    analysis: { ...whole.analysis, reason: 'planting recipe "stem" did not validate, so nothing was grown' },
+    plant: null,
+  });
+});
+
+test("arranges the members that find a place and tells the rest", () => {
+  const frame: IAutoMoviePlantingFrame = lowerPlantingInstallation({ installation: pot, cluster: { ...bed, minSpacing: 0.5 }, domain: stem });
+  assert.deepEqual([frame.analysis.status, frame.analysis.reason], ["derived", '1 of 2 members of planting cluster "bed" found no place']);
+  assert.deepEqual([frame.arrangement?.placements.length, frame.arrangement?.rejected], [1, 1]);
 });
 
 test("derives one branching structure that every lobby member instances", () => {
