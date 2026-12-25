@@ -69,9 +69,8 @@ export namespace IAutoMovieModelShapeSkin {
    * A tube along bars that meet end to end. Each bar's skin follows it alone and
    * passes to the next bar across their joint.
    *
-   * The joints and the bars form the skeleton of Blender's skin modifier
-   * (`MOD_skin.cc`): the sections and weights stated at two neighbouring places
-   * change linearly between them (`subdivide_base`).
+   * The sections and weights stated at two neighbouring places change linearly
+   * between them.
    */
   export interface IChain extends ITube {
     /** Discriminator. */
@@ -122,7 +121,7 @@ export namespace IAutoMovieModelShapeSkin {
     steps: number;
   }
 
-  /** Explicit section and reach. Blender MOD_skin.cc:617–630 reads supplied radii. */
+  /** Explicit section and reach. */
   export type IJoint = IBlend &
     (Required<Pick<IAutoMovieModelOvalSection, "across" | "along">> |
       Required<Pick<IAutoMovieModelOvalSection, "perimeter" | "ratio">>);

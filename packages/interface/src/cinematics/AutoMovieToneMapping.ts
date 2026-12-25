@@ -13,7 +13,7 @@
  *   with three.js's 1 / 0.6 brightening. It desaturates and turns the hue of
  *   saturated highlights.
  * - `agx`: the AgX log-encoded sigmoid in Rec. 2020 primaries with its inset and
- *   outset matrices, as Filament and Blender define it. It rolls highlights off
+ *   outset matrices, as Filament defines it. It rolls highlights off
  *   toward white more gently than ACES.
  * - `neutral`: Khronos PBR Neutral. It keeps base colour under normal light and
  *   compresses only the peak toward white, so the hue of every input is kept.

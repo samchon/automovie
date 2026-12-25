@@ -3,7 +3,7 @@ import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMat
 import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModelMaterial";
 
 /**
- * Bounded supporting face. OSM2World AttachmentConnector.java:86–105.
+ * Bounded supporting face.
  */
 export interface IAutoMovieEnvironmentSupport {
   /** Stable surface id in the containing space. */

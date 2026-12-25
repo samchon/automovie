@@ -4,7 +4,7 @@ import type { IAutoMovieMotionSpatialPath } from "../../motion";
 import type { IAutoMovieShotEasing } from "./IAutoMovieShotEasing";
 
 /**
- * Dolly path. Blender a9adc6870907 constraint.cc:1525–1651.
+ * Dolly path.
  *
  * With no rotation, camera −Z follows the tangent and +Y the path up axis.
  */

@@ -12,9 +12,6 @@ import type { IAutoMovieModelShape } from "./IAutoMovieModelShape";
  *
  * The rig gets a channel `<id>#<row>` for each row with a shape. It follows the coordinate
  * and moves the morph target of the same name, as a blend shape is driven by a key.
- *
- * Follows the relative shape keys of Blender 4.2, `source/blender/blenkernel/intern/key.cc`,
- * driven by one value.
  */
 export interface IAutoMovieModelForming {
   /** Id among the formings. Nothing else of the model has it. */

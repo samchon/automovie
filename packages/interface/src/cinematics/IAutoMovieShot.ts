@@ -27,7 +27,7 @@ import type {
 /**
  * A camera setup over one scene.
  *
- * OpenTimelineIO 363d71e8a986 clip.cpp:161–189 and Blender a9adc6870907 DNA_camera_types.h:177–269.
+ * OpenTimelineIO 363d71e8a986 clip.cpp:161–189.
  *
  * It is all that is stated about a shot. The film compiles the camera, the
  * tracks and the sounds of the shot from it.

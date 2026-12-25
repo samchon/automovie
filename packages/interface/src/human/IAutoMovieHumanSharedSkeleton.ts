@@ -42,7 +42,7 @@ export namespace IAutoMovieHumanSharedSkeleton {
     readonly rest: IAutoMovieTransform;
   }
 
-  /** Ordered anatomical path. Blender blenkernel/intern/curve_poly.cc:29–122. */
+  /** Ordered anatomical path. */
   export interface ILine {
     /** Path identity including digit number where applicable. */
     readonly id: string;

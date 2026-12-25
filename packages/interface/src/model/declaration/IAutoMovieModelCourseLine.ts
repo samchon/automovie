@@ -11,8 +11,7 @@ import type { AutoMovieModelSpace } from "./AutoMovieModelSpace";
  *   its end where the steps divide it; with `space: "start"`, one at the start
  *   of each step and none on its end: flat bars every brace below a ceiling.
  *
- * Follows `GridLocations` of build123d's `build_common.py`, with the spacing
- * modes of a path array in FreeCAD's `patharray.py`.
+ * Follows `GridLocations` of build123d's `build_common.py`.
  */
 export interface IAutoMovieModelCourseLine {
   /** Discriminator. */
