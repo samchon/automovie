@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
 
+import { cosBinary64 } from "../../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../../binary64/binary64Operations/sinBinary64";
 import { weldDistance } from "../../mesh-topology/weldDistance";
 import { buildPhysicalHullFaces } from "./buildPhysicalHullFaces";
 import { buildPhysicalHullMesh } from "./buildPhysicalHullMesh";
@@ -243,5 +245,51 @@ describe("buildPhysicalHullFaces", () => {
     ]);
     assert.equal(ambiguous.hull.faces.length, 5);
     assert.ok(ambiguous.reads < 600, `ambiguous reads=${ambiguous.reads}`);
+  });
+
+  test("all-extreme prism with shuffled coplanar duplicates preserves chi = 2, exact supporting planes, and CCW winding", () => {
+    const sides: number = 12;
+    const base: IAutoMovieVector3[] = [];
+    for (let k: number = 0; k < sides; ++k) {
+      const angle: number = (2 * Math.PI * k) / sides;
+      const x: number = cosBinary64(angle);
+      const y: number = sinBinary64(angle);
+      base.push({ x, y, z: 0 }, { x, y, z: 2 });
+    }
+    // Add coplanar cap/side duplicates and deterministic shuffle.
+    const augmented: IAutoMovieVector3[] = [
+      ...base,
+      { x: 0, y: 0, z: 0 },
+      { x: 0.25, y: -0.25, z: 2 },
+      { x: base[0]!.x, y: base[0]!.y, z: 1 },
+      ...base.slice(0, 6),
+    ];
+    const shuffled: IAutoMovieVector3[] = augmented
+      .map((p, idx) => ({ p, key: (idx * 17 + 5) % augmented.length }))
+      .sort((a, b) => a.key - b.key)
+      .map(({ p }) => p);
+
+    const hull = buildPhysicalHullFaces(shuffled);
+    const vCount: number = hull.vertices.length;
+    const eCount: number = hull.edges!.length;
+    const fCount: number = hull.faces.length;
+    assert.equal(vCount, 2 * sides);
+    assert.equal(fCount, sides + 2);
+    assert.equal(eCount, 3 * sides);
+    assert.equal(vCount - eCount + fCount, 2);
+    for (const face of hull.faces) {
+      assert.ok(counterClockwise(face));
+      for (const p of shuffled) {
+        const signed: number =
+          face.normal.x * p.x + face.normal.y * p.y + face.normal.z * p.z - face.offset;
+        assert.ok(signed <= hull.tolerance);
+      }
+      for (const corner of face.loop) {
+        const onPlane: number = Math.abs(
+          face.normal.x * corner.x + face.normal.y * corner.y + face.normal.z * corner.z - face.offset,
+        );
+        assert.ok(onPlane <= hull.tolerance);
+      }
+    }
   });
 });

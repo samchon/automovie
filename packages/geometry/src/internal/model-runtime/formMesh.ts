@@ -18,9 +18,18 @@ import { cross, dot, subtract } from "../vectors/vector3";
  *
  * @param like The form that decides the points and the side that faces outward.
  */
-export function formMesh(form: IModelForm, like: IModelForm): IAutoMovieMesh {
-  if (form.sections && like.sections)
-    return joined(form.sections, outward(like.sections));
+export function formMesh(
+  form: IModelForm,
+  like: IModelForm,
+  collapsed?: readonly [boolean, boolean],
+): IAutoMovieMesh {
+  if (form.sections && like.sections) {
+    const skip: readonly [boolean, boolean] = collapsed ?? [
+      isCollapsed(form.sections[0]) && isCollapsed(like.sections[0]),
+      isCollapsed(form.sections[1]) && isCollapsed(like.sections[1]),
+    ];
+    return joined(form.sections, outward(like.sections), skip);
+  }
   const { geometry, cell } = form;
   if (geometry.type === "primitive" && like.geometry.type === "primitive")
     return tessellateToMesh(geometry.shape, like.geometry.shape);
@@ -31,21 +40,37 @@ export function formMesh(form: IModelForm, like: IModelForm): IAutoMovieMesh {
 
 type Sections = NonNullable<IModelForm["sections"]>;
 
-function joined([a, b]: Sections, out: boolean): IAutoMovieMesh {
+function joined(
+  [a, b]: Sections,
+  out: boolean,
+  [skipA, skipB]: readonly [boolean, boolean],
+): IAutoMovieMesh {
   const target: IAutoMovieMeshTarget = emptyMeshTarget();
   const face = (p: IAutoMovieVector3, q: IAutoMovieVector3, r: IAutoMovieVector3): void =>
     pushFlatTriangle(target, [[p, 0, 0], ...(out
       ? [[q, 0, 0], [r, 0, 0]] as const
       : [[r, 0, 0], [q, 0, 0]] as const)]);
+  const omitA: boolean = skipA && !skipB;
+  const omitB: boolean = skipB && !skipA;
   const count: number = a.points.length;
   for (let i: number = 0; i < count; ++i) {
     const j: number = (i + 1) % count;
-    face(a.points[i]!, a.points[j]!, b.points[j]!);
-    face(a.points[i]!, b.points[j]!, b.points[i]!);
-    face(a.centre, a.points[j]!, a.points[i]!);
-    face(b.centre, b.points[i]!, b.points[j]!);
+    if (!omitA) face(a.points[i]!, a.points[j]!, b.points[j]!);
+    if (!omitB) face(a.points[i]!, b.points[j]!, b.points[i]!);
+    if (!omitA) face(a.centre, a.points[j]!, a.points[i]!);
+    if (!omitB) face(b.centre, b.points[i]!, b.points[j]!);
   }
   return { ...target, uvs: null, skin: null };
+}
+
+function isCollapsed(section: Sections[number]): boolean {
+  const { centre, points } = section;
+  if (points.length === 0) return false;
+  for (let i: number = 0; i < points.length; ++i) {
+    const p: IAutoMovieVector3 = points[i]!;
+    if (p.x !== centre.x || p.y !== centre.y || p.z !== centre.z) return false;
+  }
+  return true;
 }
 
 /** Whether a section that runs in the order of its corners has the other section behind it. */

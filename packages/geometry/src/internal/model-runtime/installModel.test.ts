@@ -407,4 +407,68 @@ describe("installModel products, findings, isolation, and caching", () => {
       compiled.errors.some((e) => e.segments[0] === "parts" && e.segments[1] === 1),
     );
   });
+
+  test("keeps separate model.form executions and ordered findings for drawn vs physical mesh and nested pattern", () => {
+    const harness = createCachedModelHarness();
+    const { view, executions } = harness;
+    const openMesh = {
+      type: "mesh" as const,
+      mesh: {
+        positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+        normals: null,
+        uvs: null,
+        indices: [0, 1, 2],
+        skin: null,
+      },
+    };
+    const nestedPattern = {
+      type: "pattern" as const,
+      element: openMesh,
+      rule: {
+        type: "lattice" as const,
+        step: { x: 0.5, y: 0, z: 0 },
+        row: { x: 0, y: 0.5, z: 0 },
+        fill: {
+          outline: [
+            { x: 0, y: 0 },
+            { x: 1, y: 0 },
+            { x: 1, y: 1 },
+            { x: 0, y: 1 },
+          ],
+        },
+      },
+    };
+    harness.set({
+      type: "model",
+      id: "meshAndPattern",
+      name: "MeshAndPattern",
+      draw: { family: "meshAndPattern", units: {} },
+      physics: { mass: 1, material: "steel" },
+      parts: [
+        { id: "drawnMesh", drawn: true, shape: openMesh },
+        { id: "physicalMesh", shape: openMesh },
+        { id: "drawnPattern", drawn: true, shape: nestedPattern },
+        { id: "physicalPattern", shape: nestedPattern },
+      ],
+    });
+    const compiled = view.compile("meshAndPattern");
+    assert.equal(compiled.success, false);
+    // 2 distinct model.form executions for mesh (drawn vs physical) + 2 for pattern (drawn vs physical).
+    assert.equal(executions.get("model.form"), 4);
+    const formErrors = compiled.errors.filter((e) => e.producer === "model.form");
+    assert.equal(formErrors.length, 2);
+    assert.deepEqual(
+      formErrors.map((e) => {
+        const relative = e as unknown as IAutoMovieCompilerRegistry.IRelative<string>;
+        return [
+          relative.segments,
+          (relative.via ?? []).map((hop) => hop.segments),
+        ];
+      }),
+      [
+        [["mesh"], [["parts", 1, "shape"]]],
+        [["mesh"], [["parts", 3, "shape"], ["element"]]],
+      ],
+    );
+  });
 });

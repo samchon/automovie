@@ -37,16 +37,80 @@ export function thinShells(forms: readonly IModelForm[], part: string): Matter[]
       if (!bucket) byCount.set(count, (bucket = []));
       bucket.push(face);
     }
-    for (const face of faces) {
-      const candidates: readonly IFace[] = byCount.get(face.placed.length)!;
-      let shared: boolean = false;
-      for (const other of candidates) {
-        if (meets(face, other)) {
-          shared = true;
-          break;
+    const sharedFaces: Set<IFace> = new Set();
+    for (const candidates of byCount.values()) {
+      if (candidates.length <= 16) {
+        for (const face of candidates) {
+          for (const other of candidates) {
+            if (meets(face, other)) {
+              sharedFaces.add(face);
+              break;
+            }
+          }
         }
+        continue;
       }
-      if (!shared) byForm[face.form]!.push(face.loop);
+      // Sweep-and-prune along the widest axis of the bucket so spatially disjoint
+      // faces are skipped in O(M log M) without weakening exact `meets(a, b)`.
+      let loX: number = Infinity;
+      let hiX: number = -Infinity;
+      let loY: number = Infinity;
+      let hiY: number = -Infinity;
+      let loZ: number = Infinity;
+      let hiZ: number = -Infinity;
+      for (const f of candidates) {
+        if (f.minX < loX) loX = f.minX;
+        if (f.minX > hiX) hiX = f.minX;
+        if (f.minY < loY) loY = f.minY;
+        if (f.minY > hiY) hiY = f.minY;
+        if (f.minZ < loZ) loZ = f.minZ;
+        if (f.minZ > hiZ) hiZ = f.minZ;
+      }
+      const spanX: number = hiX - loX;
+      const spanY: number = hiY - loY;
+      const spanZ: number = hiZ - loZ;
+      const axis: "x" | "y" | "z" =
+        spanX >= spanY && spanX >= spanZ ? "x" : spanY >= spanZ ? "y" : "z";
+      const minKey: "minX" | "minY" | "minZ" =
+        axis === "x" ? "minX" : axis === "y" ? "minY" : "minZ";
+      const maxKey: "maxX" | "maxY" | "maxZ" =
+        axis === "x" ? "maxX" : axis === "y" ? "maxY" : "maxZ";
+      const sorted: IFace[] = [...candidates].sort((a, b) => a[minKey] - b[minKey]);
+      const prefixMaxEnd: number[] = new Array<number>(sorted.length);
+      let runningMax: number = -Infinity;
+      for (let i: number = 0; i < sorted.length; ++i) {
+        const end: number = sorted[i]![maxKey];
+        if (end > runningMax) runningMax = end;
+        prefixMaxEnd[i] = runningMax;
+      }
+      for (let i: number = 0; i < sorted.length; ++i) {
+        const face: IFace = sorted[i]!;
+        const pad: number = 2 * face.tol;
+        const limitForward: number = face[minKey] + pad;
+        let isShared: boolean = false;
+        for (let j: number = i + 1; j < sorted.length; ++j) {
+          const other: IFace = sorted[j]!;
+          if (other[minKey] > limitForward) break;
+          if (meets(face, other)) {
+            isShared = true;
+            break;
+          }
+        }
+        if (!isShared) {
+          const limitBackward: number = face[maxKey] - pad;
+          for (let j: number = i - 1; j >= 0; --j) {
+            if (prefixMaxEnd[j]! < limitBackward) break;
+            if (meets(face, sorted[j]!)) {
+              isShared = true;
+              break;
+            }
+          }
+        }
+        if (isShared) sharedFaces.add(face);
+      }
+    }
+    for (const face of faces) {
+      if (!sharedFaces.has(face)) byForm[face.form]!.push(face.loop);
     }
   }
   const shells = byForm.map((loops) => surfaceMoments(loops));

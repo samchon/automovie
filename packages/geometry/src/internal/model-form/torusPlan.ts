@@ -31,7 +31,11 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
   if (count <= 0 || !Number.isSafeInteger(count) || turns < 1 || !Number.isSafeInteger(turns) ||
     count * turns > 0xffffffff || degrees / count >= 180) throw new RangeError("Invalid ring resolution or turns");
   // Two n-gon caps and n quadrilaterals emit 4n - 4 flat triangles with three XYZ corners each.
-  if (sides !== undefined && count * turns * (4 * sides - 4) * 9 > 0xffffffff)
+  const barSides: number = sides ?? Math.max(8, roundSegments(tube, 360));
+  if (
+    count * turns > MAX_COIL_BARS ||
+    count * turns * (4 * barSides - 4) * 9 > 0xffffffff
+  )
     throw new RangeError("The coil exceeds mesh coordinate capacity");
   const half = angle / (2 * count);
   const chord = 2 *
@@ -43,3 +47,6 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
     throw new RangeError("Unrepresentable rope length");
   return { count, turns, chord, length };
 }
+
+/** Upper bound on materialized coil bar/sector cells before allocation. */
+const MAX_COIL_BARS: number = 1_000_000;

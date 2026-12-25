@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieModelShape } from "@automovie/interface";
+import type {
+  IAutoMovieModelShape,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
+import { primitiveForm } from "../model-form/primitiveForm";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
@@ -293,5 +298,195 @@ describe("model-runtime ordered indexes and canonical assembly keys", (): void =
     assert.equal(morphedA.issues.errors.length, 0);
     assert.equal(morphedB.issues.errors.length, 0);
     assert.notEqual(morphedA.record.key, morphedB.record.key);
+  });
+
+  test("formDigests hashes actual cell.geometry, avoids double-hashing hull.faces, never reads derived flat/edges, and ignores point aliasing", (): void => {
+    // 1. Physical indexed outward tetrahedron with UVs where meshForm keeps drawing distinct from cell.geometry.
+    const tetMesh: IAutoMovieModelShape = {
+      type: "mesh",
+      mesh: {
+        positions: [
+          0, 0, 0,
+          1, 0, 0,
+          0, 1, 0,
+          0, 0, 1,
+        ],
+        normals: null,
+        uvs: [0, 0, 1, 0, 0, 1, 0.5, 0.5],
+        indices: [
+          0, 2, 1,
+          0, 1, 3,
+          1, 2, 3,
+          2, 0, 3,
+        ],
+        skin: null,
+      },
+    };
+    const tetInput: IModelInput = {
+      ...BASE,
+      physics: { mass: 2, material: "steel" },
+      parts: [{ id: "tet", shape: tetMesh }],
+    };
+    const inlineTet = runAssembly(tetInput, { withDigests: false });
+    const cachedTet = runAssembly(tetInput, { withDigests: true });
+    assert.equal(inlineTet.issues.errors.length, 0);
+    assert.equal(cachedTet.issues.errors.length, 0);
+    assert.equal(cachedTet.record.key, inlineTet.record.key);
+
+    // Changing only cell.geometry changes cell digest.
+    const tetForm: IModelForm = modelForms({ shape: tetMesh, physical: true }).value![0]!;
+    assert.ok(tetForm.cell);
+    assert.notEqual(tetForm.geometry, tetForm.cell.geometry);
+    const d1 = formDigests(tetForm, digestTestContent);
+    const alteredCellForm: IModelForm = {
+      ...tetForm,
+      cell: {
+        ...tetForm.cell,
+        geometry: {
+          type: "mesh",
+          mesh: {
+            ...tetForm.cell.geometry.mesh,
+            positions: Array.from(tetForm.cell.geometry.mesh.positions, (v) => v + 0.01),
+          },
+        },
+      },
+    };
+    const d2 = formDigests(alteredCellForm, digestTestContent);
+    assert.notEqual(d2.cell, d1.cell);
+
+    // 2. Derived `flat` and `edges` getters on hull record zero reads during formDigests.
+    let derivedReads: number = 0;
+    const baseHull: IAutoMoviePhysicalHullFaces.IHull = tetForm.cell.hull;
+    const guardedHull: IAutoMoviePhysicalHullFaces.IHull = {
+      faces: baseHull.faces,
+      vertices: baseHull.vertices,
+      centre: baseHull.centre,
+      radius: baseHull.radius,
+      depth: baseHull.depth,
+      buried: baseHull.buried,
+      tolerance: baseHull.tolerance,
+    };
+    Object.defineProperty(guardedHull, "flat", {
+      enumerable: true,
+      get() {
+        ++derivedReads;
+        return baseHull.flat;
+      },
+    });
+    Object.defineProperty(guardedHull, "edges", {
+      enumerable: true,
+      get() {
+        ++derivedReads;
+        return baseHull.edges;
+      },
+    });
+    formDigests(
+      {
+        ...tetForm,
+        cell: { ...tetForm.cell, hull: guardedHull },
+        solid: tetForm.solid?.kind === "hull"
+          ? { ...tetForm.solid, hull: guardedHull }
+          : tetForm.solid,
+      },
+      digestTestContent,
+    );
+    assert.equal(derivedReads, 0);
+
+    // 3. Cylinder/cone (no cell, hull solid) hashes hull.faces exactly once.
+    const cylForm: IModelForm = primitiveForm({
+      type: "cylinder",
+      radius: 0.2,
+      height: 0.5,
+    });
+    assert.equal(cylForm.cell, undefined);
+    let hullHashes: number = 0;
+    formDigests(cylForm, (value: unknown): string => {
+      if (
+        value !== null &&
+        typeof value === "object" &&
+        "faces" in value &&
+        "vertices" in value
+      )
+        ++hullHashes;
+      return digestTestContent(value);
+    });
+    assert.equal(hullHashes, 1);
+
+    // 4. Aliased vs deep-copied equal points on cell and solid produce identical digests.
+    const copiedPoints: IAutoMovieVector3[] = tetForm.cell.hull.vertices.map((p) => ({
+      x: p.x,
+      y: p.y,
+      z: p.z,
+    }));
+    const deepCopiedForm: IModelForm = {
+      ...tetForm,
+      cell: { ...tetForm.cell, points: copiedPoints },
+      solid: tetForm.solid?.kind === "hull"
+        ? { ...tetForm.solid, points: copiedPoints }
+        : tetForm.solid,
+    };
+    const dAliased = formDigests(tetForm, digestTestContent);
+    const dCopied = formDigests(deepCopiedForm, digestTestContent);
+    assert.deepEqual(dCopied, dAliased);
+  });
+
+  test("thinShells spatial sweep scales linearly on 64/128 disjoint prisms plus one shared face", (): void => {
+    const unitCube: IAutoMovieModelShape = {
+      type: "extrusion",
+      outer: [
+        { x: -0.5, y: -0.5 },
+        { x: 0.5, y: -0.5 },
+        { x: 0.5, y: 0.5 },
+        { x: -0.5, y: 0.5 },
+      ],
+      depth: 1,
+    };
+    const base: IModelForm = modelForms({ shape: unitCube, physical: true }).value![0]!;
+    const runDisjoint = (count: number): number => {
+      let coordReads: number = 0;
+      const forms: IModelForm[] = [];
+      for (let i: number = 0; i < count; ++i) {
+        // First two prisms share a face at x = 0.5; the remaining prisms are spaced apart along X.
+        const tx: number = i === 0 ? 0 : i === 1 ? 1 : 3 * i;
+        const hull = base.solid!.kind === "hull" ? base.solid!.hull! : undefined;
+        assert.ok(hull);
+        const watchedFaces = hull.faces.map((face) => ({
+          ...face,
+          loop: face.loop.map((v) => ({
+            get x(): number {
+              ++coordReads;
+              return v.x;
+            },
+            get y(): number {
+              ++coordReads;
+              return v.y;
+            },
+            get z(): number {
+              ++coordReads;
+              return v.z;
+            },
+          })),
+        }));
+        forms.push({
+          ...base,
+          frame: { ...base.frame, translation: { x: tx, y: 0, z: 0 } },
+          solid: {
+            ...(base.solid as Extract<NonNullable<IModelForm["solid"]>, { kind: "hull" }>),
+            hull: { ...hull, faces: watchedFaces },
+          },
+        });
+      }
+      const shells = thinShells(forms, "disjoint");
+      assert.equal(shells.length, count);
+      // Total enclosed volume = count; shared face reduces forms[0] and forms[1] area from 6 to 5.
+      const totalArea: number = 2 * 5 + (count - 2) * 6;
+      assert.ok(Math.abs(shells[0]!.volume - (count * 5) / totalArea) < 1e-12);
+      assert.ok(Math.abs(shells[1]!.volume - (count * 5) / totalArea) < 1e-12);
+      assert.ok(Math.abs(shells[2]!.volume - (count * 6) / totalArea) < 1e-12);
+      return coordReads;
+    };
+    const reads64: number = runDisjoint(64);
+    const reads128: number = runDisjoint(128);
+    assert.ok(reads128 <= 2.2 * reads64, `expected linear scaling: ${reads64} -> ${reads128}`);
   });
 });

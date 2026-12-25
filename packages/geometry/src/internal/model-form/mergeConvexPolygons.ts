@@ -8,9 +8,9 @@ import { weldDistance } from "../mesh-topology/weldDistance";
  * Merge counter-clockwise triangulation triangles into maximal simple convex
  * polygons by Hertel-Mehlhorn diagonal removal.
  *
- * Each interior diagonal is removed when both junction corners remain convex
- * and the two polygons share no other vertex, preserving exact region coverage
- * without creating holes or self-touching loops. Corners incident to another
+ * Uses an in-place half-edge ring with small-to-large union-find polygon
+ * ownership and vertex sets so each diagonal merge splices in O(1) without
+ * scanning or copying growing polygon loops. Corners incident to another
  * interior edge require strict convexity beyond `weldDistance` so subsequent
  * collinear-vertex stripping in `prismCell` never introduces a T-junction
  * against an adjacent prism face.
@@ -36,8 +36,21 @@ export function mergeConvexPolygons(
     return out;
   }
 
-  const polys: (number[] | null)[] = new Array<number[] | null>(triCount);
-  const owner: Map<number, number> = new Map<number, number>();
+  const totalEdges: number = 3 * triCount;
+  const eFrom: Int32Array = new Int32Array(totalEdges);
+  const eTo: Int32Array = new Int32Array(totalEdges);
+  const eNext: Int32Array = new Int32Array(totalEdges);
+  const ePrev: Int32Array = new Int32Array(totalEdges);
+  const eTwin: Int32Array = new Int32Array(totalEdges);
+  eTwin.fill(-1);
+  const ePoly: Int32Array = new Int32Array(totalEdges);
+  const eAlive: Uint8Array = new Uint8Array(totalEdges);
+  eAlive.fill(1);
+
+  const parent: Int32Array = new Int32Array(triCount);
+  const polyHead: Int32Array = new Int32Array(triCount);
+  const polyVerts: (Set<number> | null)[] = new Array<Set<number> | null>(triCount);
+  const edgeByKey: Map<number, number> = new Map<number, number>();
   const diagonals: number[] = [];
 
   for (let t: number = 0; t < triCount; ++t) {
@@ -45,7 +58,28 @@ export function mergeConvexPolygons(
     const a: number = triangles[o]!;
     const b: number = triangles[o + 1]!;
     const c: number = triangles[o + 2]!;
-    polys[t] = [a, b, c];
+    parent[t] = t;
+    polyHead[t] = o;
+    polyVerts[t] = new Set<number>([a, b, c]);
+
+    eFrom[o] = a;
+    eTo[o] = b;
+    eNext[o] = o + 1;
+    ePrev[o] = o + 2;
+    ePoly[o] = t;
+
+    eFrom[o + 1] = b;
+    eTo[o + 1] = c;
+    eNext[o + 1] = o + 2;
+    ePrev[o + 1] = o;
+    ePoly[o + 1] = t;
+
+    eFrom[o + 2] = c;
+    eTo[o + 2] = a;
+    eNext[o + 2] = o;
+    ePrev[o + 2] = o + 1;
+    ePoly[o + 2] = t;
+
     if (
       a === b ||
       b === c ||
@@ -60,9 +94,9 @@ export function mergeConvexPolygons(
       ) <= 0
     )
       continue;
-    registerEdge(a, b, t);
-    registerEdge(b, c, t);
-    registerEdge(c, a, t);
+    registerEdge(o, a, b);
+    registerEdge(o + 1, b, c);
+    registerEdge(o + 2, c, a);
   }
 
   let reach: number = 0;
@@ -72,8 +106,6 @@ export function mergeConvexPolygons(
   }
   const interiorClearance: number = 4 * weldDistance(reach);
 
-  const vMark: Int32Array = new Int32Array(pointCount);
-  let stamp: number = 0;
   let queue: number[] = diagonals;
 
   // Two passes catch quad-to-quad merges that become convex after inner
@@ -81,32 +113,33 @@ export function mergeConvexPolygons(
   for (let pass: number = 0; pass < 2 && queue.length > 0; ++pass) {
     const retry: number[] = [];
     let mergedAny: boolean = false;
-    for (let d: number = 0; d < queue.length; d += 2) {
-      const u: number = queue[d]!;
-      const v: number = queue[d + 1]!;
-      const keyUV: number = u * pointCount + v;
-      const keyVU: number = v * pointCount + u;
-      const polyA: number | undefined = owner.get(keyUV);
-      const polyB: number | undefined = owner.get(keyVU);
-      if (polyA === undefined || polyB === undefined || polyA === polyB)
-        continue;
-      const loopA: number[] = polys[polyA]!;
-      const loopB: number[] = polys[polyB]!;
-      const lenA: number = loopA.length;
-      const lenB: number = loopB.length;
-      const ia: number = findDirectedEdge(loopA, lenA, u, v);
-      const ib: number = findDirectedEdge(loopB, lenB, v, u);
-      if (ia < 0 || ib < 0) continue;
+    for (let d: number = 0; d < queue.length; ++d) {
+      const eA: number = queue[d]!;
+      if (eAlive[eA] === 0) continue;
+      const eB: number = eTwin[eA]!;
+      if (eB < 0 || eAlive[eB] === 0) continue;
+      const polyA: number = findPoly(ePoly[eA]!);
+      const polyB: number = findPoly(ePoly[eB]!);
+      if (polyA === polyB) continue;
 
-      const aPrev: number = loopA[ia === 0 ? lenA - 1 : ia - 1]!;
-      const aNext: number = loopA[(ia + 2) % lenA]!;
-      const bPrev: number = loopB[ib === 0 ? lenB - 1 : ib - 1]!;
-      const bNext: number = loopB[(ib + 2) % lenB]!;
+      const u: number = eFrom[eA]!;
+      const v: number = eTo[eA]!;
+      const prevA: number = ePrev[eA]!;
+      const nextA: number = eNext[eA]!;
+      const prevB: number = ePrev[eB]!;
+      const nextB: number = eNext[eB]!;
+
+      const aPrev: number = eFrom[prevA]!;
+      const aNext: number = eTo[nextA]!;
+      const bPrev: number = eFrom[prevB]!;
+      const bNext: number = eTo[nextB]!;
 
       const uInterior: boolean =
-        owner.has(u * pointCount + aPrev) || owner.has(bNext * pointCount + u);
+        (eTwin[prevA]! >= 0 && eAlive[eTwin[prevA]!] === 1) ||
+        (eTwin[nextB]! >= 0 && eAlive[eTwin[nextB]!] === 1);
       const vInterior: boolean =
-        owner.has(v * pointCount + bPrev) || owner.has(aNext * pointCount + v);
+        (eTwin[prevB]! >= 0 && eAlive[eTwin[prevB]!] === 1) ||
+        (eTwin[nextA]! >= 0 && eAlive[eTwin[nextA]!] === 1);
       if (
         !admitsCorner(
           points[aPrev]!,
@@ -123,41 +156,41 @@ export function mergeConvexPolygons(
           interiorClearance,
         )
       ) {
-        retry.push(u, v);
+        retry.push(eA);
         continue;
       }
 
-      // Reject merges where the two polygons touch at another vertex (hole/pinch).
-      ++stamp;
-      for (let i: number = 0; i < lenA; ++i) vMark[loopA[i]!] = stamp;
+      // Reject merges where the two polygons touch at another vertex (hole/pinch)
+      // using small-to-large vertex-set inspection in O(min(|A|, |B|)).
+      const vertsA: Set<number> = polyVerts[polyA]!;
+      const vertsB: Set<number> = polyVerts[polyB]!;
+      const keepA: boolean = vertsB.size <= vertsA.size;
+      const smallVerts: Set<number> = keepA ? vertsB : vertsA;
+      const largeVerts: Set<number> = keepA ? vertsA : vertsB;
       let pinched: boolean = false;
-      for (let i: number = 0; i < lenB; ++i) {
-        const w: number = loopB[i]!;
-        if (w !== u && w !== v && vMark[w] === stamp) {
+      for (const w of smallVerts) {
+        if (w !== u && w !== v && largeVerts.has(w)) {
           pinched = true;
           break;
         }
       }
       if (pinched) continue;
 
-      const merged: number[] = new Array<number>(lenA + lenB - 2);
-      let outIdx: number = 0;
-      for (let k: number = 1; k < lenB; ++k)
-        merged[outIdx++] = loopB[(ib + k) % lenB]!;
-      for (let k: number = 1; k < lenA; ++k)
-        merged[outIdx++] = loopA[(ia + k) % lenA]!;
+      // O(1) in-place splice of the two cyclic half-edge rings.
+      eNext[prevA] = nextB;
+      ePrev[nextB] = prevA;
+      eNext[prevB] = nextA;
+      ePrev[nextA] = prevB;
+      eAlive[eA] = 0;
+      eAlive[eB] = 0;
 
-      owner.delete(keyUV);
-      owner.delete(keyVU);
-      if (lenB <= lenA) {
-        polys[polyA] = merged;
-        polys[polyB] = null;
-        relabelEdges(loopB, lenB, v, u, polyA);
-      } else {
-        polys[polyB] = merged;
-        polys[polyA] = null;
-        relabelEdges(loopA, lenA, u, v, polyB);
-      }
+      const keptPoly: number = keepA ? polyA : polyB;
+      const droppedPoly: number = keepA ? polyB : polyA;
+      for (const w of smallVerts) largeVerts.add(w);
+      parent[droppedPoly] = keptPoly;
+      polyHead[keptPoly] = prevA;
+      polyHead[droppedPoly] = -1;
+      polyVerts[droppedPoly] = null;
       mergedAny = true;
     }
     if (!mergedAny) break;
@@ -166,49 +199,42 @@ export function mergeConvexPolygons(
 
   const result: IAutoMovieVector2[][] = [];
   for (let p: number = 0; p < triCount; ++p) {
-    const loop: number[] | null = polys[p]!;
-    if (loop === null) continue;
-    const coords: IAutoMovieVector2[] = new Array<IAutoMovieVector2>(
-      loop.length,
-    );
-    for (let i: number = 0; i < loop.length; ++i) coords[i] = points[loop[i]!]!;
+    const start: number = polyHead[p]!;
+    if (start < 0) continue;
+    const coords: IAutoMovieVector2[] = [];
+    let e: number = start;
+    do {
+      coords.push(points[eFrom[e]!]!);
+      e = eNext[e]!;
+    } while (e !== start);
     result.push(coords);
   }
   return result;
 
-  function registerEdge(u: number, v: number, poly: number): void {
-    const forward: number = u * pointCount + v;
-    if (owner.has(forward)) return;
-    owner.set(forward, poly);
-    const reverse: number = v * pointCount + u;
-    if (owner.has(reverse)) diagonals.push(u, v);
+  function findPoly(p: number): number {
+    let root: number = p;
+    while (parent[root]! !== root) root = parent[root]!;
+    let curr: number = p;
+    while (curr !== root) {
+      const next: number = parent[curr]!;
+      parent[curr] = root;
+      curr = next;
+    }
+    return root;
   }
 
-  function relabelEdges(
-    loop: readonly number[],
-    len: number,
-    skipFrom: number,
-    skipTo: number,
-    target: number,
-  ): void {
-    for (let i: number = 0; i < len; ++i) {
-      const from: number = loop[i]!;
-      const to: number = loop[i + 1 < len ? i + 1 : 0]!;
-      if (from === skipFrom && to === skipTo) continue;
-      owner.set(from * pointCount + to, target);
+  function registerEdge(edge: number, u: number, v: number): void {
+    const forward: number = u * pointCount + v;
+    if (edgeByKey.has(forward)) return;
+    edgeByKey.set(forward, edge);
+    const reverse: number = v * pointCount + u;
+    const twin: number | undefined = edgeByKey.get(reverse);
+    if (twin !== undefined) {
+      eTwin[edge] = twin;
+      eTwin[twin] = edge;
+      diagonals.push(edge);
     }
   }
-}
-
-function findDirectedEdge(
-  loop: readonly number[],
-  len: number,
-  from: number,
-  to: number,
-): number {
-  for (let i: number = 0; i < len; ++i)
-    if (loop[i] === from && loop[i + 1 < len ? i + 1 : 0] === to) return i;
-  return -1;
 }
 
 /**

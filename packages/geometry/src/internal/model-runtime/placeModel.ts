@@ -685,6 +685,7 @@ export function placeModel(
     if (own.type === "extrusion" && !own.course && own.depth !== undefined) {
       const extruded: readonly IModelForm[] | null = formedExtrusion(
         own,
+        forms,
         resolved,
         (row, run) =>
           issues.attempt("model.assembly", [...path(forming), "rows", row, "shape"], run),

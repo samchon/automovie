@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
@@ -16,16 +17,21 @@ export function formDigests(
   digest: (value: unknown) => string,
 ): IModelForm.IDigests {
   const geometry: string = digest(form.geometry);
-  const hull: string | undefined = form.cell
-    ? digestHull(form.cell.hull, digest)
-    : form.solid?.kind === "hull" && form.solid.hull !== undefined
-      ? digestHull(form.solid.hull, digest)
-      : undefined;
+  const hullSource: IAutoMoviePhysicalHullFaces.IHull | undefined =
+    form.cell?.hull ??
+    (form.solid?.kind === "hull" ? form.solid.hull : undefined);
+  const hull: string | undefined =
+    hullSource !== undefined ? digestHull(hullSource, digest) : undefined;
+  const cellGeometry: string | undefined = form.cell
+    ? form.cell.geometry === form.geometry
+      ? geometry
+      : digest(form.cell.geometry)
+    : undefined;
   const cell: string | undefined = form.cell
-    ? digestCell(form.cell, geometry, hull!, digest)
+    ? digestCell(form.cell, cellGeometry!, hull!, digest)
     : undefined;
   const solid: string | undefined = form.solid
-    ? digestSolid(form.solid, form.cell?.hull, hull, digest)
+    ? digestSolid(form.solid, hullSource, hull, digest)
     : undefined;
   return {
     geometry,
@@ -65,30 +71,49 @@ function digestCell(
     inertiaRotation: cell.inertiaRotation,
     hull,
     geometry,
-    ...(cell.points === cell.hull.vertices ? {} : { points: cell.points }),
+    ...(samePointList(cell.points, cell.hull.vertices)
+      ? {}
+      : { points: cell.points }),
   });
 }
 
 function digestSolid(
   solid: IAutoMoviePhysicalShape,
-  cellHull: IAutoMoviePhysicalHullFaces.IHull | undefined,
+  hullSource: IAutoMoviePhysicalHullFaces.IHull | undefined,
   hullDigest: string | undefined,
   digest: (value: unknown) => string,
 ): string {
   if (solid.kind === "hull") {
     if (solid.hull !== undefined) {
       const ownHull: string =
-        solid.hull === cellHull && hullDigest !== undefined
+        solid.hull === hullSource && hullDigest !== undefined
           ? hullDigest
           : digestHull(solid.hull, digest);
       return digest({
         kind: "hull",
         hull: ownHull,
-        ...(solid.points === solid.hull.vertices ? {} : { points: solid.points }),
+        ...(samePointList(solid.points, solid.hull.vertices)
+          ? {}
+          : { points: solid.points }),
       });
     }
     return digest({ kind: "hull", points: solid.points });
   }
   const { id: _id, material: _material, transform: _transform, ...rest } = solid;
   return digest(rest);
+}
+
+function samePointList(
+  a: readonly IAutoMovieVector3[],
+  b: readonly IAutoMovieVector3[],
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    const p: IAutoMovieVector3 = a[i]!;
+    const q: IAutoMovieVector3 = b[i]!;
+    if (!Object.is(p.x, q.x) || !Object.is(p.y, q.y) || !Object.is(p.z, q.z))
+      return false;
+  }
+  return true;
 }

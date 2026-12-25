@@ -40,6 +40,14 @@ export function radialForms(
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
   const around: number = shape.arc ? shape.arc.to - shape.arc.from : 360;
   const start: number = shape.arc?.from ?? 0;
+  if (
+    shape.arc &&
+    (!Number.isFinite(shape.arc.from) ||
+      !Number.isFinite(shape.arc.to) ||
+      !(around > 0) ||
+      around > 360)
+  )
+    throw new RangeError("An arc must span more than 0 and at most 360 degrees");
   let segments: number = shape.type === "torus"
     ? plan!.count
     : shape.type === "tube"
@@ -92,6 +100,15 @@ export function radialForms(
       if (outOfOrder)
         tell("stations", "Tube station heights must increase; stations are ordered by height");
       const stations = roundTube(ordered);
+      let estimatedCells: number = 0;
+      for (let i: number = 1; i < stations.length; ++i) {
+        const a = stations[i - 1]!;
+        const b = stations[i]!;
+        if (a.y >= b.y) continue;
+        estimatedCells += full && !a.inner && !b.inner ? 1 : directions.length - (full ? 0 : 1);
+        if (estimatedCells > MAX_RADIAL_CELLS)
+          throw new RangeError("Tube resolution exceeds cell capacity");
+      }
       for (let i: number = 1; i < stations.length; ++i) {
         const a = stations[i - 1]!;
         const b = stations[i]!;
@@ -375,3 +392,6 @@ export function radialForms(
     return { x: d.x * radius, y, z: d.y * radius };
   }
 }
+
+/** Upper bound on materialized radial cells before allocation. */
+const MAX_RADIAL_CELLS: number = 1_000_000;

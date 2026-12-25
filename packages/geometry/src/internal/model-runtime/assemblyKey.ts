@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelProducts,
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IModelPiece } from "./IModelPiece";
@@ -100,7 +101,9 @@ export function assemblyKey(
         inertiaRotation: cell.inertiaRotation,
         hull,
         geometry,
-        ...(cell.points === cell.hull.vertices ? {} : { points: cell.points }),
+        ...(samePointList(cell.points, cell.hull.vertices)
+          ? {}
+          : { points: cell.points }),
       }),
     );
   }
@@ -184,16 +187,21 @@ function digestSolid(
 ): string {
   if (solid.kind === "hull") {
     if (solid.hull !== undefined) {
+      const cachedHullSource: IAutoMoviePhysicalHullFaces.IHull | undefined =
+        piece?.form.cell?.hull ??
+        (piece?.form.solid?.kind === "hull" ? piece.form.solid.hull : undefined);
       const ownHull: string =
         piece !== undefined &&
-        solid.hull === piece.form.cell?.hull &&
+        solid.hull === cachedHullSource &&
         piece.form.digests?.hull !== undefined
           ? piece.form.digests.hull
           : digestHull(solid.hull, digest);
       return digest({
         kind: "hull",
         hull: ownHull,
-        ...(solid.points === solid.hull.vertices ? {} : { points: solid.points }),
+        ...(samePointList(solid.points, solid.hull.vertices)
+          ? {}
+          : { points: solid.points }),
       });
     }
     return digest({ kind: "hull", points: solid.points });
@@ -231,4 +239,19 @@ function sameSolidShape(
       );
     }
   }
+}
+
+function samePointList(
+  a: readonly IAutoMovieVector3[],
+  b: readonly IAutoMovieVector3[],
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    const p: IAutoMovieVector3 = a[i]!;
+    const q: IAutoMovieVector3 = b[i]!;
+    if (!Object.is(p.x, q.x) || !Object.is(p.y, q.y) || !Object.is(p.z, q.z))
+      return false;
+  }
+  return true;
 }

@@ -61,50 +61,89 @@ export function prismCell(
   }
   if (clean.length < 3) return null;
 
-  // Strip collinear vertices so coplanar sides merge into single faces; fall
-  // back to general 3D convex hull if an unexpected reflex corner appears.
-  let changed: boolean = true;
-  while (changed && clean.length >= 3) {
-    changed = false;
-    for (let i: number = 0; i < clean.length; ) {
-      const len: number = clean.length;
-      if (len < 3) return null;
-      const prev: IAutoMovieVector2 = clean[i === 0 ? len - 1 : i - 1]!;
-      const curr: IAutoMovieVector2 = clean[i]!;
-      const next: IAutoMovieVector2 = clean[i + 1 < len ? i + 1 : 0]!;
-      const dx: number = next.x - prev.x;
-      const dy: number = next.y - prev.y;
-      const span: number = hypotBinary64(dx, dy);
-      if (span <= tolerance) {
-        clean.splice(i, 1);
-        changed = true;
-        continue;
+  // Strip collinear vertices in O(N) using a circular doubly-linked index ring
+  // with a re-check worklist (avoiding O(N^2) Array.splice shifts); fall back
+  // to general 3D convex hull if an unexpected reflex corner appears.
+  const m: number = clean.length;
+  const prevIdx: Int32Array = new Int32Array(m);
+  const nextIdx: Int32Array = new Int32Array(m);
+  const alive: Uint8Array = new Uint8Array(m);
+  const inQueue: Uint8Array = new Uint8Array(m);
+  const queue: number[] = new Array<number>(m);
+  for (let i: number = 0; i < m; ++i) {
+    prevIdx[i] = i === 0 ? m - 1 : i - 1;
+    nextIdx[i] = i + 1 < m ? i + 1 : 0;
+    alive[i] = 1;
+    inQueue[i] = 1;
+    queue[i] = i;
+  }
+  let remaining: number = m;
+  let head: number = 0;
+  while (head < queue.length && remaining >= 3) {
+    const i: number = queue[head++]!;
+    inQueue[i] = 0;
+    if (alive[i] === 0) continue;
+    const pIdx: number = prevIdx[i]!;
+    const nIdx: number = nextIdx[i]!;
+    const prev: IAutoMovieVector2 = clean[pIdx]!;
+    const curr: IAutoMovieVector2 = clean[i]!;
+    const next: IAutoMovieVector2 = clean[nIdx]!;
+    const dx: number = next.x - prev.x;
+    const dy: number = next.y - prev.y;
+    const span: number = hypotBinary64(dx, dy);
+    if (span <= tolerance) {
+      alive[i] = 0;
+      --remaining;
+      nextIdx[pIdx] = nIdx;
+      prevIdx[nIdx] = pIdx;
+      if (inQueue[pIdx] === 0) {
+        inQueue[pIdx] = 1;
+        queue.push(pIdx);
       }
-      const ux: number = dx / span;
-      const uy: number = dy / span;
-      // Signed distance from `curr` to line `prev -> next` in metres; dividing
-      // by `span` first avoids binary64 overflow on large coordinates.
-      const dist: number = (curr.x - prev.x) * uy - (curr.y - prev.y) * ux;
-      if (dist < -tolerance) {
-        const fallback: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
-          loop.length * 2,
-        );
-        for (let j: number = 0; j < loop.length; ++j) {
-          const p: IAutoMovieVector2 = loop[j]!;
-          fallback[j] = { x: p.x, y: p.y, z: -halfZ };
-          fallback[loop.length + j] = { x: p.x, y: p.y, z: halfZ };
-        }
-        return convexCell(fallback);
+      if (inQueue[nIdx] === 0) {
+        inQueue[nIdx] = 1;
+        queue.push(nIdx);
       }
-      if (dist <= tolerance) {
-        clean.splice(i, 1);
-        changed = true;
-        continue;
+      continue;
+    }
+    const ux: number = dx / span;
+    const uy: number = dy / span;
+    // Signed distance from `curr` to line `prev -> next` in metres; dividing
+    // by `span` first avoids binary64 overflow on large coordinates.
+    const dist: number = (curr.x - prev.x) * uy - (curr.y - prev.y) * ux;
+    if (dist < -tolerance) {
+      const fallback: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
+        loop.length * 2,
+      );
+      for (let j: number = 0; j < loop.length; ++j) {
+        const p: IAutoMovieVector2 = loop[j]!;
+        fallback[j] = { x: p.x, y: p.y, z: -halfZ };
+        fallback[loop.length + j] = { x: p.x, y: p.y, z: halfZ };
       }
-      ++i;
+      return convexCell(fallback);
+    }
+    if (dist <= tolerance) {
+      alive[i] = 0;
+      --remaining;
+      nextIdx[pIdx] = nIdx;
+      prevIdx[nIdx] = pIdx;
+      if (inQueue[pIdx] === 0) {
+        inQueue[pIdx] = 1;
+        queue.push(pIdx);
+      }
+      if (inQueue[nIdx] === 0) {
+        inQueue[nIdx] = 1;
+        queue.push(nIdx);
+      }
     }
   }
-  const k: number = clean.length;
+  if (remaining < 3) return null;
+  const kept: IAutoMovieVector2[] = new Array<IAutoMovieVector2>(remaining);
+  let outIdx: number = 0;
+  for (let i: number = 0; i < m; ++i) {
+    if (alive[i] === 1) kept[outIdx++] = clean[i]!;
+  }
+  const k: number = kept.length;
   if (k < 3) return null;
 
   // Build shared 3D vertex objects and mean centre.
@@ -115,7 +154,7 @@ export function prismCell(
   let cy: number = 0;
   const share: number = 1 / k;
   for (let i: number = 0; i < k; ++i) {
-    const p: IAutoMovieVector2 = clean[i]!;
+    const p: IAutoMovieVector2 = kept[i]!;
     const b: IAutoMovieVector3 = { x: p.x, y: p.y, z: -halfZ };
     const f: IAutoMovieVector3 = { x: p.x, y: p.y, z: halfZ };
     back[i] = b;
@@ -138,8 +177,8 @@ export function prismCell(
   let hullRadius: number = 0;
   for (let i: number = 0; i < k; ++i) {
     const next: number = i + 1 < k ? i + 1 : 0;
-    const p0: IAutoMovieVector2 = clean[i]!;
-    const p1: IAutoMovieVector2 = clean[next]!;
+    const p0: IAutoMovieVector2 = kept[i]!;
+    const p1: IAutoMovieVector2 = kept[next]!;
     const ex: number = p1.x - p0.x;
     const ey: number = p1.y - p0.y;
     const len: number = hypotBinary64(ex, ey);
@@ -163,7 +202,7 @@ export function prismCell(
   // about `(cx, cy)` so fourth-order sums never overflow on large valid prisms.
   let scaleXY: number = 0;
   for (let i: number = 0; i < k; ++i) {
-    const p: IAutoMovieVector2 = clean[i]!;
+    const p: IAutoMovieVector2 = kept[i]!;
     scaleXY = Math.max(scaleXY, Math.abs(p.x - cx), Math.abs(p.y - cy));
   }
   if (!(scaleXY > 0) || !Number.isFinite(scaleXY)) return null;
@@ -177,10 +216,10 @@ export function prismCell(
   let ixy: number = 0;
   for (let i: number = 0; i < k; ++i) {
     const next: number = i + 1 < k ? i + 1 : 0;
-    const x0: number = (clean[i]!.x - cx) * invScaleXY;
-    const y0: number = (clean[i]!.y - cy) * invScaleXY;
-    const x1: number = (clean[next]!.x - cx) * invScaleXY;
-    const y1: number = (clean[next]!.y - cy) * invScaleXY;
+    const x0: number = (kept[i]!.x - cx) * invScaleXY;
+    const y0: number = (kept[i]!.y - cy) * invScaleXY;
+    const x1: number = (kept[next]!.x - cx) * invScaleXY;
+    const y1: number = (kept[next]!.y - cy) * invScaleXY;
     const c: number = x0 * y1 - x1 * y0;
     area2 += c;
     mx += c * (x0 + x1);

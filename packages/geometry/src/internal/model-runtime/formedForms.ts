@@ -24,14 +24,38 @@ export function formedForms(
   shapes: readonly { readonly name: string; readonly forms: readonly IModelForm[] }[],
   tell: (name: string, reason: string) => void,
 ): readonly IModelForm[] {
-  const meshes: readonly IAutoMovieMesh[] = forms.map((form) => formMesh(form, form));
+  const collapsedEnds: readonly (readonly [boolean, boolean] | undefined)[] = forms.map(
+    (form: IModelForm, i: number): readonly [boolean, boolean] | undefined => {
+      if (!form.sections) return undefined;
+      let skipA: boolean = isCollapsedSection(form.sections[0]);
+      let skipB: boolean = isCollapsedSection(form.sections[1]);
+      if (!skipA && !skipB) return [false, false];
+      const expectedCount: number = form.sections[0].points.length;
+      for (const { forms: others } of shapes) {
+        if (others.length !== forms.length) continue;
+        const other: IModelForm | undefined = others[i];
+        if (
+          !other?.sections ||
+          other.sections[0].points.length !== expectedCount
+        )
+          continue;
+        if (skipA && !isCollapsedSection(other.sections[0])) skipA = false;
+        if (skipB && !isCollapsedSection(other.sections[1])) skipB = false;
+        if (!skipA && !skipB) break;
+      }
+      return [skipA, skipB];
+    },
+  );
+  const meshes: readonly IAutoMovieMesh[] = forms.map((form, i) =>
+    formMesh(form, form, collapsedEnds[i]),
+  );
   const targets: IAutoMovieMeshMorphTarget[][] = forms.map(() => []);
   for (const { name, forms: others } of shapes) {
     const made: IAutoMovieMeshMorphTarget[] = [];
     for (const [i, form] of forms.entries()) {
       const other: IModelForm | undefined = others[i];
       const target: IAutoMovieMeshMorphTarget | null = other && others.length === forms.length
-        ? way(name, meshes[i]!, form.frame, other, form)
+        ? way(name, meshes[i]!, form.frame, other, form, collapsedEnds[i])
         : null;
       if (target === null) {
         tell(name, "This shape has other points than the part's own, so it is left out.");
@@ -57,11 +81,12 @@ function way(
   frame: IAutoMovieTransform,
   other: IModelForm,
   own: IModelForm,
+  collapsed: readonly [boolean, boolean] | undefined,
 ): IAutoMovieMeshMorphTarget | null {
   if (other.geometry.type !== own.geometry.type) return null;
   // The points of a shape are read at rest, whatever they follow.
   const moved: IAutoMovieMesh = transformMesh(
-    { ...formMesh(other, own), skin: null },
+    { ...formMesh(other, own, collapsed), skin: null },
     compose(invertFrame(frame), other.frame),
   );
   const [a, b] = [mesh.indices, moved.indices];
@@ -80,4 +105,16 @@ function way(
 
 function difference(to: ArrayLike<number>, from: ArrayLike<number>): number[] {
   return Array.from(to, (value: number, i: number): number => value - from[i]!);
+}
+
+function isCollapsedSection(
+  section: NonNullable<IModelForm["sections"]>[number],
+): boolean {
+  const { centre, points } = section;
+  if (points.length === 0) return false;
+  for (let i: number = 0; i < points.length; ++i) {
+    const p = points[i]!;
+    if (p.x !== centre.x || p.y !== centre.y || p.z !== centre.z) return false;
+  }
+  return true;
 }

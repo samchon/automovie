@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { arcSegments } from "./arcSegments";
 import { modelForms } from "./modelForms";
 import { roundSegments } from "./roundSegments";
+import { roundTube } from "./roundTube";
 import { torusPlan } from "./torusPlan";
 
 test("a circle takes the fewest quarter splits whose sides stay a millimetre off it and turn twenty degrees", (): void => {
@@ -111,4 +113,65 @@ test("normalizes huge finite arc phase offsets without looping and rejects nonfi
       RangeError,
     );
   }
+});
+
+test("enforces exact turn inequality and preflights huge spans, rounded tube rows, and coil bars before allocation", (): void => {
+  // Exact binary64 turn inequality: 0.30000000000000004 > 3 * represented(0.1) strictly.
+  assert.equal(roundSegments(0.01, 0.30000000000000004, { turn: 0.1 }), 4);
+  assert.equal(roundSegments(0.01, 0.3, { turn: 0.1 }), 3);
+
+  // Spans > 360 with phase alignment fail immediately without allocating quarter offsets.
+  assert.throws(() => roundSegments(1e-6, 1e10, { from: 0 }), RangeError);
+  assert.throws(
+    () => arcSegments({ center: { x: 0, y: 0 }, radii: { x: 1e-6, y: 1e-6 }, from: 0, to: 1e10 }, { x: 1e-6, y: 1e-6 }),
+    RangeError,
+  );
+  const badTubeArc = modelForms({
+    physical: true,
+    shape: {
+      type: "tube",
+      arc: { from: 0, to: 1e10 },
+      stations: [
+        { y: 0, outer: 1e-6 },
+        { y: 1, outer: 1e-6 },
+      ],
+    },
+  });
+  assert.equal(badTubeArc.success, false);
+  assert.equal(badTubeArc.value, null);
+
+  // Rounded tube rejects unrepresentable round.segments = 2^53 before row emission.
+  assert.throws(
+    () =>
+      roundTube([
+        { y: 0, outer: 1, round: { radius: 0.1, segments: 2 ** 53 } },
+        { y: 2, outer: 1 },
+      ]),
+    RangeError,
+  );
+
+  // Torus without sides preflights aggregate bar/coordinate capacity before materialization.
+  assert.throws(
+    () =>
+      torusPlan({
+        type: "torus",
+        radius: 1,
+        tube: 0.02,
+        segments: 100000,
+        winds: { turns: 10000, length: 1e9 },
+      }),
+    RangeError,
+  );
+  const hugeCoil = modelForms({
+    physical: true,
+    shape: {
+      type: "torus",
+      radius: 1,
+      tube: 0.02,
+      segments: 100000,
+      winds: { turns: 10000, length: 1e9 },
+    },
+  });
+  assert.equal(hugeCoil.success, false);
+  assert.equal(hugeCoil.value, null);
 });

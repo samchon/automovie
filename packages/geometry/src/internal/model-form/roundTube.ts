@@ -36,9 +36,14 @@ export function roundTube(
   const corners = stations.map(({ round }, i) => {
     if (!round) return null;
     if (
-      round.radius <= 0 || (round.segments !== undefined && (!Number.isInteger(round.segments) || round.segments < 1))
+      !Number.isFinite(round.radius) ||
+      round.radius <= 0 ||
+      (round.segments !== undefined &&
+        (!Number.isSafeInteger(round.segments) || round.segments < 1))
     )
       throw new RangeError("A rounded edge needs a positive radius and at least one row");
+    if (round.segments !== undefined && round.segments > MAX_TUBE_ROWS)
+      throw new RangeError("Tube station resolution exceeds capacity");
     const at: IAutoMovieVector2 = outer(i);
     const back: IAutoMovieVector2 = toward(at, i === 0 ? end(0) : outer(i - 1));
     const on: IAutoMovieVector2 = toward(at, i === last ? end(last) : outer(i + 1));
@@ -60,6 +65,22 @@ export function roundTube(
     )
       throw new RangeError("A rounded edge exceeds a face beside it");
   }
+  const counts: number[] = corners.map((corner): number => {
+    if (!corner) return 1;
+    const turn: number = atan2Binary64(corner.sine, -corner.cosine);
+    const count: number =
+      corner.round.segments ??
+      roundSegments(corner.round.radius, turn * (180 / Math.PI));
+    if (!Number.isSafeInteger(count) || count < 1 || count > MAX_TUBE_ROWS)
+      throw new RangeError("Tube station resolution exceeds capacity");
+    return count;
+  });
+  let totalRows: number = 0;
+  for (let i: number = 0; i < corners.length; ++i) {
+    totalRows += corners[i] ? counts[i]! + 1 : 1;
+    if (totalRows > MAX_TUBE_ROWS)
+      throw new RangeError("Tube station resolution exceeds capacity");
+  }
   const result: Station[] = [];
   for (const [i, corner] of corners.entries()) {
     if (!corner) {
@@ -79,8 +100,7 @@ export function roundTube(
       y: (on.y - cosine * back.y) / sine,
     };
     push(start.x, start.y, i);
-    const count: number = round.segments ??
-      roundSegments(round.radius, turn * (180 / Math.PI));
+    const count: number = counts[i]!;
     for (let k: number = 1; k < count; ++k) {
       const angle: number = turn * k / count;
       const along: number = -round.radius * sinBinary64(angle);
@@ -124,3 +144,6 @@ function toward(
     throw new RangeError("A rounded edge needs a face on both sides");
   return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
 }
+
+/** Upper bound on emitted rounded-tube station rows before allocation. */
+const MAX_TUBE_ROWS: number = 65536;

@@ -1,4 +1,5 @@
 import { asinBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 
 /**
@@ -38,6 +39,8 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
     (from !== undefined && !Number.isFinite(from))
   )
     throw new RangeError("Round arc requires finite positive dimensions");
+  if (from !== undefined && degrees > 360)
+    throw new RangeError("Round arc with phase alignment exceeds one full turn");
   const base: number = touch === "face" ? radius + within : radius;
   const chord: number = base > within
     ? 4 * asinBinary64(Math.sqrt(within / (2 * base))) * (180 / Math.PI)
@@ -48,11 +51,11 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
   const limit: number = Math.min(chord, turn);
   let groups: number = Math.max(1, Math.ceil(degrees / (multiple * limit)));
   // Step back by one group only if the smaller count strictly satisfies both
-  // the turn limit and the exact sagitta inequality (handles binary64 division
-  // rounding without letting `turn + 1 ULP` slip under the turn limit).
+  // the exact turn inequality `degrees <= prev * turn` and the sagitta bound.
   if (groups > 1) {
     const prev: number = (groups - 1) * multiple;
-    const fitsTurn: boolean = degrees <= prev * turn;
+    const fitsTurn: boolean =
+      (binary64SumProductsSign([[degrees], [-prev, turn]]) ?? 1) <= 0;
     let fitsChord: boolean = true;
     if (base > within) {
       const quarterRad: number = (degrees * Math.PI) / (720 * prev);

@@ -292,4 +292,45 @@ describe("prismCell and mergeConvexPolygons", () => {
     assert.equal(forms.length, 1);
     assert.ok(Math.abs(forms[0]!.volume - expectedVol) / expectedVol < 1e-12);
   });
+
+  test("prismCell strips long subdivided collinear sides in O(N) while preserving exact volume and chi = 2", () => {
+    const runSubdivided = (stepsPerEdge: number): number => {
+      let reads: number = 0;
+      const raw: IAutoMovieVector2[] = [];
+      for (let i: number = 0; i < stepsPerEdge; ++i)
+        raw.push({ x: (2 * i) / stepsPerEdge, y: 0 });
+      for (let i: number = 0; i < stepsPerEdge; ++i)
+        raw.push({ x: 2, y: i / stepsPerEdge });
+      for (let i: number = 0; i < stepsPerEdge; ++i)
+        raw.push({ x: 2 - (2 * i) / stepsPerEdge, y: 1 });
+      for (let i: number = 0; i < stepsPerEdge; ++i)
+        raw.push({ x: 0, y: 1 - i / stepsPerEdge });
+      const watched: IAutoMovieVector2[] = raw.map((p) => ({
+        get x(): number {
+          ++reads;
+          return p.x;
+        },
+        get y(): number {
+          ++reads;
+          return p.y;
+        },
+      }));
+      const cell = prismCell(watched, 3);
+      assert.ok(cell !== null);
+      assert.equal(cell.cell!.hull.vertices.length, 8);
+      assert.equal(cell.cell!.hull.faces.length, 6);
+      assert.equal(cell.cell!.hull.edges!.length, 12);
+      assert.equal(
+        cell.cell!.hull.vertices.length -
+          cell.cell!.hull.edges!.length +
+          cell.cell!.hull.faces.length,
+        2,
+      );
+      assert.ok(Math.abs(cell.volume - 6) < 1e-12);
+      return reads;
+    };
+    const reads64: number = runSubdivided(64);
+    const reads128: number = runSubdivided(128);
+    assert.ok(reads128 <= 2.2 * reads64, `expected linear reads: ${reads64} -> ${reads128}`);
+  });
 });

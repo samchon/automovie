@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import type { IModelForm } from "./IModelForm";
 import { exposedFaces } from "./exposedFaces";
 import { mergeConvexPolygons } from "./mergeConvexPolygons";
@@ -216,5 +219,37 @@ describe("mergeConvexPolygons T-junction preservation", () => {
       .map(({ x, y }) => `${x},${y}`)
       .sort();
     assert.deepEqual(corners, ["0,0", "0,1", "2,0", "2,1"]);
+  });
+
+  test("merges a large convex fan into one polygon in O(N) without quadratic scans or loop copies", () => {
+    const runFan = (sides: number): number => {
+      let reads: number = 0;
+      const raw: IAutoMovieVector2[] = Array.from({ length: sides }, (_, k) => {
+        const angle: number = (2 * Math.PI * k) / sides;
+        return { x: cosBinary64(angle), y: sinBinary64(angle) };
+      });
+      const watched: IAutoMovieVector2[] = raw.map((p) => ({
+        get x(): number {
+          ++reads;
+          return p.x;
+        },
+        get y(): number {
+          ++reads;
+          return p.y;
+        },
+      }));
+      const triangles: number[] = [];
+      for (let i: number = 1; i + 1 < sides; ++i) triangles.push(0, i, i + 1);
+      const merged: IAutoMovieVector2[][] = mergeConvexPolygons(watched, triangles);
+      assert.equal(merged.length, 1);
+      assert.equal(merged[0]!.length, sides);
+      const area: number = measurePlanarArea(merged[0]!);
+      const expectedArea: number = 0.5 * sides * sinBinary64((2 * Math.PI) / sides);
+      assert.ok(Math.abs(area - expectedArea) < 1e-12);
+      return reads;
+    };
+    const reads64: number = runFan(64);
+    const reads128: number = runFan(128);
+    assert.ok(reads128 <= 2.3 * reads64, `expected linear fan reads: ${reads64} -> ${reads128}`);
   });
 });
