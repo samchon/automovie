@@ -202,9 +202,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       assert.ok(placed.indexOf(parent) < placed.indexOf(child), child);
     assert.ok(twists!.length > 0);
     const joints: ReadonlySet<string> = new Set(prepared.bodyMesh.skin!.joints);
+    const tonguePart = prepared.mouthMeshes.find((part) => part.name === "mouth.tongue")!;
+    const tongueHelpers: ReadonlySet<string> = new Set(tonguePart.mesh.skin!.joints);
     // The parts of the tongue carry the tongue alone.
     for (const link of links)
-      assert.equal(joints.has(link), !link.startsWith("tongue"), link);
+      assert.equal(joints.has(link), !tongueHelpers.has(link), link);
     assert.equal(prepared.eyeMeshes.length, 2);
     assert.equal(prepared.eyeMeshes[0]!.bone, "rightEye");
     assert.equal(prepared.eyeMeshes[1]!.bone, "leftEye");
@@ -223,7 +225,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // tongue, which its helpers under the jaw share; the lower teeth and gum
     // slide by each jaw channel's target beyond the joint's turn, the tongue by
     // its base.
-    const tongueHelpers = new Set<string>(links.filter((link) => link.startsWith("tongue")));
     assert.equal(tongueHelpers.size, 9);
     assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {

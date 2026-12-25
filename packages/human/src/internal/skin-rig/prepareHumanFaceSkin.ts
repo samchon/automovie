@@ -22,6 +22,7 @@ import { raiseHumanNeckCords } from "../face-motion/raiseHumanNeckCords";
 import { readHumanFaceRegion } from "../face-motion/readHumanFaceRegion";
 import { shareHumanJawSkin } from "../face-motion/shareHumanJawSkin";
 import { shareHumanLidSkin } from "../face-motion/shareHumanLidSkin";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { HUMAN_EYE_POCKET_OWNERS } from "./HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanBone } from "./IHumanBone";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
@@ -423,7 +424,7 @@ export function prepareHumanFaceSkin(
           !lids?.sides.some(
             (side: IHumanLidRig.ISide): boolean =>
               listHumanLidShares().some(([name]): boolean =>
-                t.name === `${name}${side.eye === "leftEye" ? "Left" : "Right"}`),
+                t.name === `${name}${HUMAN_JOINT_TABLE.get(side.eye)?.side === "left" ? "Left" : "Right"}`),
           ),
       ),
       jaw,
@@ -555,7 +556,7 @@ export function prepareHumanFaceSkin(
     notes.push({
       node: eye,
       contract: "the edges of the lids stay outside the globe",
-      detail: `${surface.pierced.size} vertices along the edges of the lids of the ${eye === "leftEye" ? "left" : "right"} eye enter the globe while the eye turns or closes. The lids are drawn there all the same.`,
+      detail: `${surface.pierced.size} vertices along the edges of the lids of the ${HUMAN_JOINT_TABLE.get(eye)?.side ?? "left"} eye enter the globe while the eye turns or closes. The lids are drawn there all the same.`,
     });
   }
   return {
