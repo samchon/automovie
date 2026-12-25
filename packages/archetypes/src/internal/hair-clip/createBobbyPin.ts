@@ -44,6 +44,7 @@ export function createBobbyPin(
       seed,
       fixed: sizes,
       choices: { kind: { value: "bobbyPin", options: HAIR_CLIP_LIMITS } },
+      // Estimates, which stand until the author states the sizes.
       laws: {
         crimp: scaled(0.3, width),
       },

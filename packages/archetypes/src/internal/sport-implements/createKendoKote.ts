@@ -53,6 +53,7 @@ export function createKendoKote(
         thumbSpread: angleLimit(0, 90, "The thumb points between the fingers' way and square to it."),
         thumbGap: angleLimit(1, 179, "The thumb's opening takes less than half the mitten."),
       },
+      // Estimates, which stand until the author states the sizes.
       laws: {
         cuffLength: scaled(0.5, height),
         cuffDiameter: scaled(1.1, depth),

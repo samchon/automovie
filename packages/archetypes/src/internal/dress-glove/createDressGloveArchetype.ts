@@ -62,7 +62,7 @@ export function createDressGloveArchetype(
   const thickness = quantity("thickness");
   const surface = SURFACES[kind];
   const lateral: 1 | -1 = side === "left" ? -1 : 1;
-  // Four fingers side by side fill the palm's width.
+  // Four fingers side by side fill the palm's width, so half of one is an eighth of it.
   const finger = scaled(0.125, palmWidth);
   const palmHalf = scaled(0.5, palmWidth);
   // The hand's thickness, and the wrist's, go in front to back.

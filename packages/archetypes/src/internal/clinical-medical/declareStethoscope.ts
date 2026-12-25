@@ -97,7 +97,7 @@ export function declareStethoscope(
         stemEnd,
         {
           y: scaled(middle, chestThickness),
-          z: difference(stemLength, scaled(0.25, chestDiameter)),
+          z: difference(stemLength, scaled(build.chest.stem, chestDiameter)),
         },
         colors.metal,
         false,
@@ -225,7 +225,7 @@ export function declareStethoscope(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: tubeDiameter,
-        length: scaled(0.8, stemLength),
+        length: scaled(build.drape, stemLength),
       },
     ]),
     rig: { symmetries: sidesAlike([["leftEarpiece", "rightEarpiece"]]) },

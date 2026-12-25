@@ -99,13 +99,13 @@ export function declareKeypad(
         ),
       ),
     ],
-    // Neighbouring keys stand a tenth of a key apart, and all clear the reader.
+    // Neighbouring keys keep their room, and all clear the reader.
     relations: [
       {
         type: "apart",
         things: caps,
         from: [...caps, "cardReader"],
-        distance: scaled(0.1, keySize),
+        distance: scaled(build.keyRoom, keySize),
       },
     ],
     joints: KEYS.map(({ id }) => ({

@@ -5,6 +5,7 @@ export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
   stethoscope: {
     chest: {
       neck: 0.56,
+      stem: 0.25,
       bell: 0.76,
       cup: 0.66,
       diaphragm: 0.94,
@@ -15,6 +16,7 @@ export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
     spring: 0.4,
     yoke: { width: 2.2, length: 1.5, bevel: 0.2, arms: 0.6 },
     bow: { out: 0.62, back: 0.55 },
+    drape: 0.8,
   },
   syringe: {
     wall: 0.075,
@@ -24,6 +26,7 @@ export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
     rod: { width: 0.75, web: 0.09 },
     rest: 0.9,
     line: 0.008,
+    clear: 0.01,
     marks: [-0.2, -0.05, 0.1, 0.25, 0.4],
   },
   needleCap: { width: 0.45, bore: 0.34, end: 0.05 },

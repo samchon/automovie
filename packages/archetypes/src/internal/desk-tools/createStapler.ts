@@ -238,6 +238,7 @@ export function createStapler(
         id: "push",
         at: {
           part: null,
+          // The middle of the cap's front half.
           offset: { y: sum(open, arm), z: scaled(0.25, length) },
         },
         width,

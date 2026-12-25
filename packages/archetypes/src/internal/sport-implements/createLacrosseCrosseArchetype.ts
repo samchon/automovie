@@ -29,8 +29,11 @@ export function createLacrosseCrosseArchetype(
         limits: authoredLimits<Dimension>(LACROSSE_CROSSE_UNITS, {
           mass: "The crosse has a weight.",
           depth: "The hands close round the shaft.",
+          meshFoot: "The mesh closes in a ring.",
         }),
         laws: {
+          // An estimate; no pocket's bottom was measured.
+          meshFoot: scaled(4, quantity<Dimension>("string")),
           rimReach: sum(
             scaled(0.5, quantity<Dimension>("width")),
             quantity<Dimension>("rim"),

@@ -97,6 +97,7 @@ export function createIroningBoard(
       units: IRONING_SET_UNITS,
       seed,
       fixed,
+      // Estimates, which stand until the author states the sizes.
       laws: {
         noseWidth: scaled(0.4, width),
         restWidth: scaled(0.6, width),

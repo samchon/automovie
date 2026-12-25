@@ -39,6 +39,8 @@ export namespace AutoMovieArchetypeLariat {
    * - `holdLength`: the rope one hand takes.
    * - `close`: how far the hondo runs in until the loop is as small as it; it follows
    *   from both.
+   * - `givenDiameter`: of the rope that the stiff loop has given, a tenth less than the
+   *   rope's until it is stated, so that the spoke hides it while there is none.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -51,6 +53,7 @@ export namespace AutoMovieArchetypeLariat {
     | "slack"
     | "holdLength"
     | "close"
+    | "givenDiameter"
     | "mass";
   /**
    * The parts that have a color of their own:

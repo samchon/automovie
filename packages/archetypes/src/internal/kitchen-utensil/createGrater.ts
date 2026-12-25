@@ -85,6 +85,7 @@ export function createGrater(
       kind: "grater",
       seed,
       fixed,
+      // Estimates, which stand until the author states the sizes.
       open: {
         toothRise: [
           scaled(0.2, quantity<Dimension>("holeHeight")),

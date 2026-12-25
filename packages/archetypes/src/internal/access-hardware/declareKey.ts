@@ -72,7 +72,7 @@ export function declareKey(
         at: {
           part: "bow",
           axes: "model",
-          offset: { x: scaled(0.2, bowSize) },
+          offset: { x: scaled(build.gripPlace, bowSize) },
           facing: up,
         },
         aperture: keyThickness,

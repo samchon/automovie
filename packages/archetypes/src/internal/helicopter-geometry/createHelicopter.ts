@@ -197,7 +197,7 @@ export function createHelicopter(
         ...(
           [
             ["front", shoulder],
-            ["rear", sum<Dimension>(back, scaled(4, skidRadius))],
+            ["rear", sum<Dimension>(back, scaled(build.crossTube, skidRadius))],
           ] as const
         ).map(
           ([cross, z]): Bind<IBarRow> => ({

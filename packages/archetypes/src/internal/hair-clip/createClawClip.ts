@@ -162,6 +162,7 @@ export function createClawClip(
       seed,
       fixed: params,
       choices: { kind: { value: "clawClip", options: HAIR_CLIP_LIMITS } },
+      // Estimates, which stand until the author states the sizes.
       laws: {
         ring: scaled(0.6, height),
         wingWidth: scaled(0.6, depth),

@@ -9,6 +9,7 @@ import { TABLETOP_SOCIAL_PROPS_UNITS } from "../../../internal/tabletop-social-p
 import { createSingleCards } from "../../../internal/tabletop-social-props/createSingleCards";
 import { createTabletopSocialPropsArchetype } from "../../../internal/tabletop-social-props/createTabletopSocialPropsArchetype";
 import { CLOCK_SIGN } from "../../../internal/tabletop-social-props/CLOCK_SIGN";
+import { MATCH_HEAD } from "../../../internal/tabletop-social-props/MATCH_HEAD";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 
 /**
@@ -237,6 +238,24 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
+  /** The form of a match's head. */
+  export interface IMatched {
+    /** Its profile from the stick to its tip; {@link HEAD} when absent. */
+    head?: readonly IHeadStation[];
+  }
+
+  /** One ring of a match's head. */
+  export interface IHeadStation {
+    /** How far from the stick it lies, of the head's length. */
+    along: number;
+
+    /** Its width, of the head's diameter. */
+    out: number;
+  }
+
+  /** The authored form of a match's head whose author states none. */
+  export const HEAD: readonly IHeadStation[] = MATCH_HEAD;
+
   /** Source location, optional scene ID and deck measurements. */
   export interface ICardDeckParams
     extends Measures<CardDeckDimension>,
@@ -302,7 +321,8 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Source location, optional scene ID and matchbox measurements. */
   export interface IMatchboxParams
     extends Measures<MatchboxDimension>,
-      IColored {
+      IColored,
+      IMatched {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -319,7 +339,8 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Source location, optional scene ID and match measurements. */
   export interface IMatchStickParams
     extends Record<MatchStickDimension, number>,
-      IColored {
+      IColored,
+      IMatched {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -36,7 +36,7 @@ export function declareHelicopterBlades(props: {
 }): IHelicopterPieces {
   const { chord, thickness, trailing, thickest } = props;
   const numbers: number[] = Array.from({ length: props.count }, (_, k) => k);
-  const back = scaled<Dimension>(-0.75, chord);
+  const back = scaled<Dimension>(PITCH_AXIS - 1, chord);
   return {
     parts: numbers.map((k) => ({
       id: `${props.part}-${k}`,
@@ -46,7 +46,7 @@ export function declareHelicopterBlades(props: {
         // A round nose from the thickest place on, then flat to the thin tail.
         outer: [
           {
-            center: { x: scaled<Dimension>(0.25 - thickest, chord), y: 0 },
+            center: { x: scaled<Dimension>(PITCH_AXIS - thickest, chord), y: 0 },
             radii: { x: scaled<Dimension>(thickest, chord), y: scaled<Dimension>(0.5, thickness) },
             from: -90,
             to: 90,
@@ -78,5 +78,16 @@ export function declareHelicopterBlades(props: {
   };
 }
 type Dimension = AutoMovieArchetypeHelicopter.Dimension;
+
+/**
+ * Where a blade turns, behind its leading edge, a share of its chord: at the place where
+ * the air turns it least.
+ *
+ * @reference NASA Glenn Research Center, "Aerodynamic Center":
+ *   https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/ac.html, a force
+ *   at a quarter of the chord leaves the moment nearly constant with the angle of attack
+ *   on most low speed airfoils.
+ */
+const PITCH_AXIS: number = 0.25;
 
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;

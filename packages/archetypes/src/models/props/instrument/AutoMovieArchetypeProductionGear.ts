@@ -273,6 +273,9 @@ export namespace AutoMovieArchetypeProductionGear {
 
     /** How far its root runs in under the camera's plate, of its length. */
     root: number;
+
+    /** How far in from the camera's side at `+X` it runs, in column diameters. */
+    inset: number;
   }
 
   /** A lens, of its own diameter and length. */

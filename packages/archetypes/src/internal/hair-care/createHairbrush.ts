@@ -84,6 +84,7 @@ export function createHairbrush(
         paddle === null
           ? undefined
           : {
+              // An estimate, which stands until the author states the spacing.
               bristleSpacing: scaled(0.08, quantity<Dimension>("headLength")),
             },
       limits:

@@ -105,6 +105,7 @@ export function createBowtie(
                     wingNeck: "The wings leave the knot with a height.",
                   }),
               },
+              // Estimates, which stand until the author states the sizes.
               laws: {
                 knotHeight: scaled(0.5, wingHeight),
                 wingNeck: scaled(0.25, wingHeight),

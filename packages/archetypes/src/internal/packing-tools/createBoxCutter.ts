@@ -98,6 +98,7 @@ export function createBoxCutter(
                   slitWidth: "The stem passes a slit.",
                 }),
               },
+              // Estimates, which stand until the author states the sizes.
               laws: {
                 cornerCut: scaled(0.24, bodyThickness),
                 channelHeight: scaled(3, bladeThickness),

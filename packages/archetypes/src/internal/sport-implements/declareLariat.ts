@@ -175,7 +175,7 @@ export function declareLariat(
           // the spoke hides it while there is none.
           id: "given",
           color: colors.rope,
-          radius: scaled(0.45, diameter),
+          radius: scaled(0.5, quantity<Dimension>("givenDiameter")),
           from: { part: "hondo", align: { z: "max" }, axes: "model" },
           to: { part: "spoke" },
         },

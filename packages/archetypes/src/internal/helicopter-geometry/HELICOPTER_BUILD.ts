@@ -20,6 +20,7 @@ export const HELICOPTER_BUILD: AutoMovieArchetypeHelicopter.IBuild = {
   skin: 0.03,
   glass: 0.005,
   waist: 0.45,
+  crossTube: 4,
   door: {
     ahead: 0.05,
     front: 0.8,

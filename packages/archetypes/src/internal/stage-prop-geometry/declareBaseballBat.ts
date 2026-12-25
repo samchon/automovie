@@ -121,6 +121,7 @@ export function declareBaseballBat(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
+      // Each hand in the middle of its half of the grip.
       held("primaryGrip", scaled(0.75, span), half),
       held("supportGrip", scaled(0.25, span), half),
     ]),

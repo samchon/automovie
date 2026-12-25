@@ -222,10 +222,10 @@ export function createBicycleArchetype(
           across(null, scaled(-1, sum(beside, stay))), across(null, sum(beside, stay))),
         bar("seat-tube", tube, bracket, seat),
         bar("seat-post", stay, seat, { part: "saddle", align: { y: "min" } }, metal),
-        bar("head-tube", scaled(tubes.head, tube), up(sum(crown, scaled(2, stay))), down(scaled(1.25, tube))),
+        bar("head-tube", scaled(tubes.head, tube), up(sum(crown, scaled(2 * tubes.foot, stay))), down(scaled(tubes.neck, tube))),
         // High enough on the head tube to pass over the front tyre.
         bar("down-tube", tube, bracket, {
-          part: "head-tube", align: { y: "min" }, offset: { y: scaled(3, tube) },
+          part: "head-tube", align: { y: "min" }, offset: { y: scaled(tubes.down, tube) },
         }),
         bar("top-tube", tube, seat, { part: "head-tube", align: { y: { share: tubes.top } } }),
         ...SIDES.flatMap(({ side, sign }): Bar[] => [

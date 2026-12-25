@@ -65,6 +65,7 @@ export function createRollingPin(
         handleDiameter: "Each handle is a positive diameter.",
         mass: "The pin has a positive mass.",
       },
+      // Estimates, which stand until the author states the sizes.
       open: {
         rodDiameter: [
           scaled(0.35, handleDiameter),

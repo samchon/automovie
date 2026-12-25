@@ -15,5 +15,6 @@ export const LARIAT_UNITS: Readonly<
   slack: "m",
   holdLength: "m",
   close: "m",
+  givenDiameter: "m",
   mass: "kg",
 };

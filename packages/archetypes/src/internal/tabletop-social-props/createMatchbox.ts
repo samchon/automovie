@@ -24,7 +24,7 @@ export function createMatchbox(
   params: AutoMovieArchetypeTabletopSocialProps.IMatchboxParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, matches, ...fixed } = params;
+  const { kind: _kind, location, id, matches, head, ...fixed } = params;
   const { play, strikeLength, strikeThickness } =
     TABLETOP_SOCIAL_PROPS_REFERENCE.matchbox;
   const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...params.colors };
@@ -113,6 +113,7 @@ export function createMatchbox(
       },
       sum(trayFloor, scaled(0.5, headDiameter)),
       params.colors,
+      head,
     ),
   );
 

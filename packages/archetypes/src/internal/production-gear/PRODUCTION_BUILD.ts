@@ -32,7 +32,7 @@ export const PRODUCTION_BUILD: AutoMovieArchetypeProductionGear.IBuild = {
     plate: 2,
     thickness: 0.3,
   },
-  handle: { rod: 0.3, sleeve: 0.56, sleeveFrom: 0.64, fall: 2, root: 0.05 },
+  handle: { rod: 0.3, sleeve: 0.56, sleeveFrom: 0.64, fall: 2, root: 0.05, inset: 0.25 },
   lens: {
     barrel: 0.84,
     glass: 0.76,

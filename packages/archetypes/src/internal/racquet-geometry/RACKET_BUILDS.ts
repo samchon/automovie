@@ -59,6 +59,7 @@ export const RACKET_BUILDS: Readonly<
     laws: {
       // A blade runs into its handle, so the two make the whole bat.
       length: sum(quantity<Dimension>("headLength"), quantity<Dimension>("handleLength")),
+      // An estimate, which stands until the author states the rubber.
       rubberThickness: scaled(1 / 3, quantity<Dimension>("thickness")),
     },
     flats: 24,

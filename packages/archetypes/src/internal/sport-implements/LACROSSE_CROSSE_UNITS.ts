@@ -15,6 +15,7 @@ export const LACROSSE_CROSSE_UNITS: Readonly<
   pocketDepth: "m",
   ballDiameter: "m",
   mass: "kg",
+  meshFoot: "m",
   rimReach: "m",
   stringRun: "m",
   ballSeat: "m",

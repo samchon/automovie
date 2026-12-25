@@ -73,6 +73,9 @@ export namespace AutoMovieArchetypeStageWorm {
     /** The length of a branch's point, in branch diameters. */
     point: number;
 
+    /** The radius of the blunt end of that point, in branch diameters. */
+    tip: number;
+
     /** How thick a branch is over its point, a share of its greatest thickness. */
     taper: number;
   }

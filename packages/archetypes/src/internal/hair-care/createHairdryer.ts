@@ -53,6 +53,7 @@ export function createHairdryer(
       units: HAIR_CARE_UNITS,
       seed,
       fixed,
+      // Estimates, which stand until the author states the sizes.
       laws: {
         handleSetback: scaled(0.3, bodyLength),
         motorMass: scaled(0.35, quantity<Dimension>("mass")),

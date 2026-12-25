@@ -50,6 +50,7 @@ export function createKendoTare(
         }),
         beltTurn: angleLimit(0, 90, "A side of the belt turns at most back along the hip."),
       },
+      // Estimates, which stand until the author states the sizes.
       laws: {
         beltHeight: scaled(0.2, height),
         flapWidth: scaled(0.3, width),

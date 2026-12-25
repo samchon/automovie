@@ -48,6 +48,7 @@ export function createKendoDo(
         }),
         chestArc: angleLimit(1, 180, "The chest covers a part of the plate's half round."),
       },
+      // Estimates, which stand until the author states the sizes.
       laws: {
         plateHeight: scaled(0.62, height),
         wrap: scaled(0.45, width),

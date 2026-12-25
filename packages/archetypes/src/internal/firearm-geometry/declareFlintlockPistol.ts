@@ -11,6 +11,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
+import { BORE_CONE } from "./BORE_CONE";
 import { declareBoredTube } from "./declareBoredTube";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareHandgunHold } from "./declareHandgunHold";
@@ -57,7 +58,7 @@ export function declareFlintlockPistol(
     scaled(e.release, { dimension: "triggerTravel" }),
   );
   // Where the bore has its full width.
-  const bottom: Quantity = sum(breech, sum(e.plug, scaled(0.25, calibre)));
+  const bottom: Quantity = sum(breech, sum(e.plug, scaled(BORE_CONE, calibre)));
   return {
     type: "model",
     location,

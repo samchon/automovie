@@ -196,6 +196,9 @@ export namespace AutoMovieArchetypeHelicopter {
     /** Share of the cabin's height below the panes. */
     waist: number;
 
+    /** How far the rear cross tube stands ahead of the skids' rear ends, in skid radii. */
+    crossTube: number;
+
     /**
      * The doors: the front one's hinge behind the windshield's foot, both widths,
      * the post between them, the shell left below and above, the free room round

@@ -138,6 +138,7 @@ export function createGamepadArchetype(
         reason: "A pressed button stays proud of the body.",
       },
     ], undefined, {
+      // Estimates, which stand until the author states the sizes.
       stickBack: scaled(0.2, bodyDepth),
       controlAhead: scaled(0.15, bodyDepth),
       triggerHeight: scaled(0.36, bodyHeight),

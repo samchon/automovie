@@ -4,11 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { BORE_CONE } from "./BORE_CONE";
 import { sum } from "../authored-measures/sum";
 
 /**
  * A gun's tube along local `+Y` from its closed breech at zero to its muzzle, its
- * bore ending in a cone a quarter of its width deep. Round the charge, up to the
+ * bore ending in a shallow cone, {@link BORE_CONE}. Round the charge, up to the
  * bore's full width, it is straight. From there it runs evenly to the muzzle.
  *
  * Thirty faces put the middle of one straight above the bore, where a vent leaves
@@ -40,7 +41,7 @@ export function declareBoredTube<D extends string>(
       stations: [
         { y: 0, outer },
         { y: bottom, outer },
-        { y: sum(bottom, scaled(0.25, bore)), outer, inner },
+        { y: sum(bottom, scaled(BORE_CONE, bore)), outer, inner },
         { y: length, outer: muzzle, inner },
       ],
     },

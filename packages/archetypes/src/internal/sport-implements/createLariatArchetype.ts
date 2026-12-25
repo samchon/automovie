@@ -32,11 +32,14 @@ export function createLariatArchetype(
           spoke: "The hand holds the rope past the hondo.",
           hondoLength: "The rope ends in an eye.",
           coilRadius: "The tail is wound in a coil.",
+          givenDiameter: "The rope that the loop gives has a thickness.",
           mass: "Weigh the complete rope.",
         }),
         // Drawn shut, the loop is as small as its eye.
         laws: {
           close: scaled(0.5, difference(quantity<Dimension>("loop"), quantity<Dimension>("hondoLength"))),
+          // Authored: thin enough for the spoke to hide it.
+          givenDiameter: scaled(0.9, quantity<Dimension>("diameter")),
         },
         constraints: [
           {

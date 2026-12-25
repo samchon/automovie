@@ -58,6 +58,8 @@ export function declareLacrosseCrosse(
       },
     }),
   );
+  const foot = quantity<Dimension>("meshFoot");
+  // Two strings lie over each other where the mesh crosses, which is its wall.
   const bag: Node<IAutoMovieModelElement> = {
     id: "pocket-mesh",
     color: colors.mesh,
@@ -66,7 +68,7 @@ export function declareLacrosseCrosse(
       closed: true,
       outer: [
         { y: 0, radius: { x: across, z: up }, segments: laces },
-        { y: pocket, radius: scaled(4, string), segments: laces },
+        { y: pocket, radius: foot, segments: laces },
       ],
       inner: [
         {
@@ -77,7 +79,7 @@ export function declareLacrosseCrosse(
           },
           segments: laces,
         },
-        { y: pocket, radius: scaled(2, string), segments: laces },
+        { y: pocket, radius: difference(foot, scaled(2, string)), segments: laces },
       ],
     },
     ...sheetOf(

@@ -64,6 +64,7 @@ export function createSpatula(
         bladeThickness: "The blade has a positive thickness.",
         mass: "The spatula has a positive mass.",
       },
+      // Estimates, which stand until the author states the sizes.
       open: {
         neckDiameter: [
           scaled(0.7, handleThickness),

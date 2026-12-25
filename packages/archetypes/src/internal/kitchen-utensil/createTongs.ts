@@ -87,6 +87,7 @@ export function createTongs(
         openWidth: "The open tips stand apart.",
         mass: "The tongs have a positive mass.",
       },
+      // Estimates, which stand until the author states the sizes.
       open: {
         tipLength: [scaled(0.06, length), "Each tip has a positive length."],
         tipThickness: [scaled(3, thickness), "Each tip has a thickness."],

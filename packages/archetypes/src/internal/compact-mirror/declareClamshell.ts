@@ -50,6 +50,7 @@ export function declareClamshell<Id extends string>(
   const thickness = quantity<Dimension>("thickness");
   const radius = scaled(0.5, diameter);
   const half = scaled(0.5, thickness);
+  // The middle of the lower half's height.
   const quarter = scaled(0.25, thickness);
   const chamfer = scaled(build.chamfer, thickness);
   const inner = difference<Dimension>(radius, scaled(2, chamfer));

@@ -139,8 +139,11 @@ export namespace AutoMovieArchetypeHandgun {
     /** A revolver's cartridge: its radius a share of the chamber's diameter, its length one of the cylinder's. */
     cartridge: { radius: number; length: number };
 
-    /** The front sight's width and its length along the barrel. */
-    post: { width: number; length: number };
+    /**
+     * The front sight's width and its length along the barrel, and how high over the
+     * bore's axis its foot is sunk into the round barrel, a share of the barrel's radius.
+     */
+    post: { width: number; length: number; foot: number };
 
     /** The height of a revolver's frame. */
     frame: number;

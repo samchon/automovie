@@ -54,7 +54,7 @@ export function declareKeycard(
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: cardThickness,
-        length: scaled(0.8, cardHeight),
+        length: scaled(build.cardPinch, cardHeight),
       },
       {
         id: "tapFace",
@@ -62,7 +62,7 @@ export function declareKeycard(
           part: "card",
           align: { z: "min" },
           axes: "model",
-          offset: { x: scaled(0.2, cardWidth) },
+          offset: { x: scaled(build.cardTap, cardWidth) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: scaled(0.5, cardWidth),

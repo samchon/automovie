@@ -69,7 +69,7 @@ export function declareSyringe(
         roundPart<Dimension>(
           `mark${index}`,
           // Its face lies just off the barrel's, so that the two are not one plane.
-          scaled(1.01, radius),
+          scaled(1 + build.clear, radius),
           scaled(build.line, barrelLength),
           colors.marks,
           radius,
@@ -112,7 +112,7 @@ export function declareSyringe(
         colors.plunger,
       ),
       // Its rim keeps just clear of the bore, so that the two are not one plane.
-      roundPart("seal", scaled(0.99, bore), plate, colors.seal),
+      roundPart("seal", scaled(1 - build.clear, bore), plate, colors.seal),
       roundPart(
         "thumbRest",
         scaled(build.rest / 2, flangeDiameter),

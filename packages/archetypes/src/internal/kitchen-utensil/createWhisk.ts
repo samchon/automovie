@@ -63,6 +63,7 @@ export function createWhisk(
         wireDiameter: "The wire is a positive diameter.",
         mass: "The whisk has a positive mass.",
       },
+      // Estimates, which stand until the author states the sizes.
       open: {
         rootWidth: [
           scaled(0.6, handleDiameter),

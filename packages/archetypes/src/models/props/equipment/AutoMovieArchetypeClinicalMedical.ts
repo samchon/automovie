@@ -227,12 +227,18 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Where the arms turn back to the ears. */
     bow: IBow;
+
+    /** How much of the tube may lie across a nape, of the length to the chestpiece. */
+    drape: number;
   }
 
   /** A chestpiece, its widths of its diameter. */
   export interface IChestpiece {
     /** The neck between diaphragm and bell. */
     neck: number;
+
+    /** Where the metal stem ends inside that neck, from its axis. */
+    stem: number;
 
     /** The bell. */
     bell: number;
@@ -302,6 +308,12 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Width of a graduation, of the barrel's length. */
     line: number;
+
+    /**
+     * How far a graduation stands out of the barrel and the seal keeps off its bore,
+     * so that no two faces lie in one place, of the radius of either.
+     */
+    clear: number;
 
     /** Diameter of the thumb rest, of the flange's. */
     rest: number;

@@ -16,7 +16,7 @@ export function createMatchStick(
   AutoMovieArchetypeTabletopSocialProps.Affordance,
   AutoMovieArchetypeTabletopSocialProps.Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, head, ...fixed } = params;
   const stickLength = { dimension: "stickLength" } as const;
   const stickWidth = { dimension: "stickWidth" } as const;
   const headLength = { dimension: "headLength" } as const;
@@ -27,6 +27,7 @@ export function createMatchStick(
     {},
     scaled(0.5, headDiameter),
     params.colors,
+    head,
   );
   const free = difference(stickLength, headLength);
   return {

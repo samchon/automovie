@@ -9,5 +9,6 @@ export const STAGE_WORM_BUILD: Readonly<AutoMovieArchetypeStageWorm.IBuild> = {
   turns: 1.5,
   wound: 0.85,
   point: 2,
+  tip: 0.05,
   taper: 0.25,
 };

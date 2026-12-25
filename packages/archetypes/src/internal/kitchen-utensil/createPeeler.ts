@@ -71,6 +71,7 @@ export function createPeeler(
           ? {}
           : { swivel: "A blade that swivels turns." }),
       },
+      // Estimates, which stand until the author states the sizes.
       open: {
         armDiameter: [
           scaled(0.36, handleDiameter),

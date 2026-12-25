@@ -87,6 +87,7 @@ export function createHairTieArchetype(
         units: HAIR_TIE_UNITS,
         seed,
         fixed: params,
+        // Estimates, which stand until the author states the sizes.
         laws: {
           widest: scaled(2.5, quantity("diameter")),
         },

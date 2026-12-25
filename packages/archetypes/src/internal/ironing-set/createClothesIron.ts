@@ -108,6 +108,7 @@ export function createClothesIron(
         ...fixed,
         dialTurn: fixed.dialTurn ?? DIAL_TURN,
       },
+      // Estimates, which stand until the author states the sizes.
       laws: {
         heelWidth: scaled(0.72, width),
         buttonAhead: scaled(0.05, length),

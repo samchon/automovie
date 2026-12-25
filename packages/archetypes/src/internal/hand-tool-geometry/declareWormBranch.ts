@@ -63,7 +63,7 @@ export function declareWormBranch(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.05, thick) },
+            { y: 0, outer: scaled(build.tip, thick) },
             { y: tip, outer: radius(0) },
           ],
         },

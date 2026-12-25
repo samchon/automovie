@@ -89,6 +89,7 @@ export function createMakeupBrush(
                   bristleTip: "The bristles end in a round tip.",
                 }),
               },
+              // Estimates, which stand until the author states the sizes.
               laws: {
                 buttDiameter: scaled(0.7, handleDiameter),
                 bristleBelly: scaled(0.6, bristleLength),

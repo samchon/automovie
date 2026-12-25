@@ -77,7 +77,7 @@ export function declareTripodCameraRig(
   });
   /** A point of the handle, by its share of the way from the plate to its end. */
   const alongHandle = (share: number) => ({
-    x: difference(scaled(0.5, cameraWidth), scaled(0.25, column)),
+    x: difference(scaled(0.5, cameraWidth), scaled(handle.inset, column)),
     y: above(head.plate - head.thickness / 2 - handle.fall * share),
     z: scaled(-1, sum(frontZ, scaled(share, handleLength))),
   });

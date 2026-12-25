@@ -492,6 +492,7 @@ export function createStageJacketArchetype(
               at: {
                 part: `${side}-front`,
                 align: { x: inner, y: "max", z: "max" },
+                // The middle of the panel's upper half.
                 offset: { y: scaled(-0.25, panel) },
                 facing: { out, along },
               },
@@ -503,6 +504,7 @@ export function createStageJacketArchetype(
               at: {
                 part: `${side}-front`,
                 align: { x: inner, z: "max" },
+                // The middle of its lower half.
                 offset: { y: scaled(-0.25, panel) },
                 facing: { out, along },
               },

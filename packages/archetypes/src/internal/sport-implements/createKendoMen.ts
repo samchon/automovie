@@ -53,6 +53,7 @@ export function createKendoMen(
         }),
         shoulderSpread: angleLimit(0, 90, "A shoulder flap hangs between straight down and level."),
       },
+      // Estimates, which stand until the author states the sizes.
       laws: {
         crownHeight: scaled(0.4, height),
         grilleHeight: scaled(0.4, height),

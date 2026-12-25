@@ -293,6 +293,18 @@ export namespace AutoMovieArchetypeBicycle {
 
     /** How far apart the chain stays leave the bracket, of the tyre's clear way. */
     stays: number;
+
+    /** How far over the fork's crown the head tube begins, in diameters of a stay. */
+    foot: number;
+
+    /** How far below the stem the head tube ends, in radii of the frame's tube. */
+    neck: number;
+
+    /**
+     * How far up the head tube the down tube meets it, over the front tyre, in radii of
+     * the frame's tube.
+     */
+    down: number;
   }
 
   /** The chain and its two wheels. */

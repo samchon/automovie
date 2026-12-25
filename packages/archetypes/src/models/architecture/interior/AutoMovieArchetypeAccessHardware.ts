@@ -101,6 +101,9 @@ export namespace AutoMovieArchetypeAccessHardware {
     /** Distance of that hole from the bow's middle, away from the blade. */
     bowHolePlace: number;
 
+    /** Where fingers hold the bow, from its middle toward the blade, a share of the bow. */
+    gripPlace: number;
+
     /**
      * The blade's corners counterclockwise from the shoulder's lower one:
      * `along` a share of its length, `across` of its width from its middle.
@@ -112,6 +115,9 @@ export namespace AutoMovieArchetypeAccessHardware {
 
     /** Bevel of a keypad's keys, a share of the key. */
     keyBevel: number;
+
+    /** The least room between two keys and to the reader, a share of the key. */
+    keyRoom: number;
 
     /** Width of a keypad's card reader, a share of the plate's. */
     readerWidth: number;
@@ -137,6 +143,12 @@ export namespace AutoMovieArchetypeAccessHardware {
 
     /** The radius of a keycard's corners, of its short side. */
     cardCorner: number;
+
+    /** How much of a keycard's edge a hand may pinch, a share of its height. */
+    cardPinch: number;
+
+    /** The middle of the half that is tapped, from the card's, a share of its width. */
+    cardTap: number;
   }
 
   /** The authored proportions of hardware whose author states none. */

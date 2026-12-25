@@ -54,6 +54,7 @@ export function createChessClock(
   const travel = { dimension: "buttonTravel" } as const;
   const mass = { dimension: "mass" } as const;
   const halfHeight = scaled(0.5, height);
+  // Each player's display and button in the middle of a half of the clock.
   const players = [
     {
       side: "Left",

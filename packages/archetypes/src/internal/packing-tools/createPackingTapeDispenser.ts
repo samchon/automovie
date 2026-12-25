@@ -205,6 +205,7 @@ export function createPackingTapeDispenser(
                   pinDiameter: "The roller turns on a pin.",
                 }),
               },
+              // Estimates, which stand until the author states the sizes.
               laws: {
                 axleDiameter: scaled(0.16, coreDiameter),
                 pinDiameter: scaled(0.25, rollerDiameter),

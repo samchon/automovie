@@ -162,7 +162,7 @@ export function declareRevolver(
           type: "box",
           width: e.post.width,
           // Its foot is sunk into the barrel, whose top is round.
-          height: e.bore - 0.9 * e.barrel,
+          height: e.bore - e.post.foot * e.barrel,
           depth: e.post.length,
         },
       },

@@ -78,6 +78,7 @@ export function createMascaraTube(
                   neckLength: "The neck stands out of the shoulder.",
                 }),
               },
+              // Estimates, which stand until the author states the sizes.
               laws: {
                 neckLength: scaled(0.4, quantity<Dimension>("capLength")),
               },

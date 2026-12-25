@@ -15,6 +15,6 @@ export const BICYCLE_BUILD: Readonly<AutoMovieArchetypeBicycle.IBuild> = {
   stemRise: -6,
   seatTube: 0.72,
   saddle: { thick: 0.03, wide: 0.3, nose: 0.3 },
-  tubes: { bracket: 1.25, head: 1.15, steerer: 0.7, top: 0.75, stays: 0.8 },
+  tubes: { bracket: 1.25, head: 1.15, steerer: 0.7, top: 0.75, stays: 0.8, foot: 1, neck: 1.25, down: 3 },
   chain: { pitch: 0.0127, plate: 0.003, link: 0.004, width: 0.007, waist: 0.7, arms: 5, ring: 0.8, reach: 0.85 },
 };

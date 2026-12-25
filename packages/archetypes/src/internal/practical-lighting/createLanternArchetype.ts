@@ -89,6 +89,7 @@ export function createLanternArchetype(
           to: {
             part: null,
             offset: {
+              // The middle of the collar's wall, which is half a tube thick.
               x: scaled(sign, sum(crown, scaled(0.25, tube))),
               y: ring,
             },

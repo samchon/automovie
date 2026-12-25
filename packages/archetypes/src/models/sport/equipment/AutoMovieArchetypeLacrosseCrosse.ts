@@ -44,6 +44,8 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * - `rim`, `string`: the radius of the rim and of the strings.
    * - `pocketDepth`: how far the pocket hangs behind the rim.
    * - `ballDiameter`: the ball it carries.
+   * - `meshFoot`: the radius of the ring that a measured `mesh` closes in at the
+   *   pocket's bottom, four strings until it is stated.
    * - `rimReach`, `stringRun`, `ballSeat`: how the strings run from the rim to the
    *   pocket and hold the ball over their meeting point, which follow from the
    *   others.
@@ -58,6 +60,7 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     | "string"
     | "pocketDepth"
     | "ballDiameter"
+    | "meshFoot"
     | "mass"
     | "rimReach"
     | "stringRun"

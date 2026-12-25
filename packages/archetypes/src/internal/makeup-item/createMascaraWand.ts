@@ -97,6 +97,7 @@ export function createMascaraWand(
                   skirtDepth: "The skirt takes the tube's neck.",
                 }),
               },
+              // Estimates, which stand until the author states the sizes.
               laws: {
                 skirtDepth: scaled(0.45, capLength),
               },

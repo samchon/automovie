@@ -102,6 +102,7 @@ export function createKeyRingArchetype(
           : []),
       ],
       undefined,
+      // Estimates, which stand until the author states the sizes.
       {
         bowLength: scaled(1, keyWidth),
         holeDiameter: scaled(0.34, keyWidth),
