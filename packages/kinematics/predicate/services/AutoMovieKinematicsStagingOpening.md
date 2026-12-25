@@ -8,9 +8,9 @@ The result is decided by the declaration with its rigs and the state that it goe
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Through its injected admitRig and readStaging passes it runs the admission and reading computations, which do not all cite a method and hold an assumed tolerance. Repair: as for RigAdmission.admit and StagingReading.read.
+Delegates through `admitRig` (`RigAdmission.admit`, citing Drake, O. K. Smith, Norton 2020 in `a89d772a9c`, and Todhunter 1886 / Grassia 1998 in `1f2c8bae39`) and `readStaging` (`StagingReading.read`, whose dimensionless `PART = 0.01` derived-unit fallback in `assumeError.ts` is documented and paired with a `missing` warning in `2c5dbc15ba`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

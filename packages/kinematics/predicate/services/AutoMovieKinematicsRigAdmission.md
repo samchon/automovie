@@ -34,9 +34,9 @@ The result is decided by one declared rig and the ids that the staging names. Th
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The inertia and eigenvalue checks cite Drake and O. K. Smith, but the rod law (packages/geometry followRod), the ball borders and the comfort valleys compute results without a cited method. Repair: add @reference at those.
+Validates rig topology, inertia, eigenvalues, couplings, ball borders, and comfort-slope convexity: inertia and spanning-forest ordering cite Drake (`layRigOut.ts`, `orderRigLinks.ts`, `ROUNDING.ts`), eigenvalues cite O. K. Smith, the rod law cites Norton (2020) (`packages/geometry/src/internal/rig-room/followRod.ts`, `a89d772a9c`), ball borders cite Todhunter (1886) and Grassia (1998) (`packages/geometry/src/internal/rig-room/{borderAround,holdSwing}.ts`, `1f2c8bae39`), and comfort-valley validation (`checkFreedom.ts`) is a direct nondecreasing-slope convexity check with zero crossing.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
