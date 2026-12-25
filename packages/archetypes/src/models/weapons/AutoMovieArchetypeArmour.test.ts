@@ -35,10 +35,12 @@ describe("AutoMovieArchetypeArmour.bone", (): void => {
 });
 
 describe("a trunk piece's wall", (): void => {
-  const yields = (wall: "plate" | "mail") => {
+  const MAIL = { fabric: { bending: 0.01, shear: 70 }, source: "An estimate" };
+  const yields = (wall: "plate" | "mail", mail?: typeof MAIL) => {
     const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeArmour.create({
       form: { shell: "trunk", wall }, height: 0.9, width: wall === "mail" ? 1.4 : 0.45, depth: 0.28, mass: 8,
       ...(wall === "mail" ? {} : { thickness: 0.002 }),
+      ...(mail === undefined ? {} : { build: { mail } }),
     })));
     return {
       skirt: publishedParts({ compiler, publication }, "skirt"),
@@ -46,17 +48,18 @@ describe("a trunk piece's wall", (): void => {
     };
   };
 
-  test("hangs as one limp sheet round the body below the arms when it is of mail", (): void => {
-    const { skirt, given } = yields("mail");
+  test("hangs as one limp sheet round the body below the arms by its author's mail", (): void => {
+    const { skirt, given } = yields("mail", MAIL);
     assert.equal(skirt.length, 4);
     const sheet = {
-      type: "sheet", ...AutoMovieArchetypeArmour.BUILD.mail, along: "y", held: ["frontYoke", "backYoke"],
+      type: "sheet", ...MAIL, along: "y", held: ["frontYoke", "backYoke"],
     };
     assert.deepEqual(given, Object.fromEntries(skirt.map((id) => [id, sheet])));
   });
 
-  test("stays stiff all over when it is of plate", (): void => {
+  test("keeps its form where no mail is stated", (): void => {
     assert.deepEqual(yields("plate").given, {});
+    assert.deepEqual(yields("mail").given, {});
   });
 });
 

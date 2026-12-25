@@ -63,8 +63,8 @@ export namespace AutoMovieArchetypeArmour {
 
     /**
      * What the wall is of. `plate` has a stated thickness and opens at one side.
-     * `mail` has the thickness of its mass as one sheet, hangs limp below the arm
-     * openings, does not open, and is measured across its sleeves.
+     * `mail` has the thickness of its mass as one sheet, does not open, and is
+     * measured across its sleeves.
      */
     wall: "plate" | "mail";
   }
@@ -134,8 +134,13 @@ export namespace AutoMovieArchetypeArmour {
     /** The openings of a cuirass or a mail shirt. */
     torso: ITorso;
 
-    /** How mail gives; a shirt weighs what its record or its author states. */
-    mail: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+    /**
+     * The cloth of mail that is to be simulated below the arm openings, for a picture
+     * in which its folds are seen. Absent, the shirt keeps its form and moves with the
+     * trunk. No mail was measured. An estimate from the play of linked rings is a
+     * `bending` of 0.01 and a `shear` of 70.
+     */
+    mail?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** The lengths and bends of a gauntlet. */
     hand: IHand;
@@ -405,8 +410,8 @@ export namespace AutoMovieArchetypeArmour {
    * opening tells the kinds apart and is calibrated to no artifact.
    *
    * - A mail shirt covers the torso only and has no sleeves. It rests on the
-   *   shoulders and hangs limp below the arm openings, by the estimated cloth of
-   *   `build.mail`. Its wall is the solid steel sheet of its recorded mass, not a
+   *   shoulders and keeps its form below the arm openings, unless `build.mail` states
+   *   its cloth. Its wall is the solid steel sheet of its recorded mass, not a
    *   measure of wire, weave or historical alloy.
    * - The back, mitten fingers and thumb of a gauntlet are coarse envelopes, not
    *   a measured hand. The fingers part from the back at ANSUR II's palm share

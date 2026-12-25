@@ -12,15 +12,15 @@ import { placeEquineMouth } from "./placeEquineMouth";
  * Two reins from the corners of the mouth back to where the hands hold them
  * above the withers.
  *
- * With its author's `cord` each rein is a limp cord, fast to the bit. Without
- * it, the held run stays where it is and the rein is drawn taut from it to the
- * mouth as the head moves.
+ * The held run stays where it is, and the rein is drawn from it to the mouth as the
+ * head moves, taut or in the curve of its `length`. With its author's `cord` each rein
+ * is a limp cord, fast to the bit.
  *
  * @param bitted True where a driving bridle lays its own bit, with its sites.
  */
 export function declareEquineReins(
   d: IEquineTackWearer,
-  { cord, grip, width: diameter }: AutoMovieArchetypeEquine.IReins,
+  { cord, grip, length, width: diameter }: AutoMovieArchetypeEquine.IReins,
   bitted: boolean,
 ): IEquineTackForm {
   const { ring, apart, rise, short } = d.fit.reins;
@@ -46,6 +46,7 @@ export function declareEquineReins(
       },
     };
   });
+  const hanging: Readonly<Record<string, number>> = length === undefined ? {} : { length };
   const forms: IEquineTackForm[] = sides.map(({ side, bit, out, hand }) =>
     cord === undefined
       ? {
@@ -63,6 +64,7 @@ export function declareEquineReins(
               id: `rein-${side}`,
               from: { part: null, contact: `${side}Rein`, overhang: grip / 2 },
               to: bit,
+              ...(length === undefined ? {} : { length }),
               radius: diameter / 2,
               color,
               share: 0,
@@ -83,7 +85,7 @@ export function declareEquineReins(
         }),
   );
   return {
-    ...measureEquineTack("reins", { width: diameter, grip }),
+    ...measureEquineTack("reins", { width: diameter, grip, ...hanging }),
     parts: forms.flatMap(({ parts }) => parts ?? []),
     sites: [
       ...forms.flatMap(({ sites }) => sites ?? []),

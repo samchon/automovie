@@ -9,7 +9,8 @@ export namespace AutoMovieArchetypeCostumeMail {
    * Worn mail costume.
    *
    * A costume shirt round the torso with openings for the neck and the arms, without
-   * sleeves. It rests on the shoulders and hangs limp below the arm openings.
+   * sleeves. It rests on the shoulders and moves with the trunk. Only a `build.mail`
+   * makes it hang limp below the arm openings.
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.

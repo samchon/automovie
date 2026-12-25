@@ -254,8 +254,15 @@ export namespace AutoMovieArchetypeEquine {
     /** A rein's width, metres. */
     width: number;
     /**
-     * One measured rein. With it each rein is a limp cord that is fast to the bit
-     * and falls until a hand takes it. Absent, it is drawn taut to the held run.
+     * Length of each rein from the end of its held run to the bit, metres. A rein
+     * longer than its way hangs in a curve between hand and bit, without a
+     * simulation. Absent, it is drawn taut. A rein with a `cord` does not read it.
+     */
+    length?: number;
+    /**
+     * One measured rein, for a picture in which it falls or swings free. With it each
+     * rein is simulated as a limp cord that is fast to the bit and falls until a hand
+     * takes it. Absent, it is drawn between the held run and the bit.
      */
     cord?: AutoMovieArchetypeQuadrupedLead.ICord;
   }
@@ -265,9 +272,15 @@ export namespace AutoMovieArchetypeEquine {
     /** Length of the run that the handler holds, metres. */
     grip: number;
     /**
-     * The measured rope. With it the lead is a limp cord that is fast to the
-     * halter's ring and falls until a hand takes it. Absent, it is drawn taut to
-     * the held run.
+     * Length of the rope from the end of its held run to the halter, metres. A rope
+     * longer than its way hangs in a curve, without a simulation. Absent, it is drawn
+     * taut. A lead with a `cord` does not read it.
+     */
+    length?: number;
+    /**
+     * The measured rope, for a picture in which it falls or swings free. With it the
+     * lead is simulated as a limp cord that is fast to the halter's ring and falls
+     * until a hand takes it. Absent, it is drawn between the held run and the halter.
      */
     cord?: AutoMovieArchetypeQuadrupedLead.ICord;
   }

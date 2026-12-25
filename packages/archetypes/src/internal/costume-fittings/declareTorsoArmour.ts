@@ -9,8 +9,8 @@ import type { IArmourShell } from "./IArmourShell";
  * shut.
  *
  * A mail shirt has no opening. What rests on the shoulders, down to the arm openings,
- * keeps its form there. All below is one limp sheet that goes round the trunk and hangs
- * from the front and the back of it.
+ * keeps its form there. All below is one part that goes round the trunk at the front and
+ * the back of it. It keeps its form too, and is a limp sheet only by its author's `mail`.
  */
 export function declareTorsoArmour(
   mail: boolean,
