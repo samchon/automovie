@@ -172,9 +172,29 @@ test("handholds and physical supports must fit the measured apparatus", () => {
     AutoMovieArchetypeBalancePole.create({ ...GYM_INPUTS.balancePole, length: 0.71 }),
     AutoMovieArchetypeBalancePole.create({ ...GYM_INPUTS.balancePole, grip: 0.1 }),
     AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, overhang: 0.01 }),
+    AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, overhang: 0.01, sag: 0.12 }),
+    AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, diameter: 0.14 }),
+    AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, diameter: 0.14, sag: 0.12 }),
     AutoMovieArchetypeStilt.create({ ...GYM_INPUTS.stilt, platform: 0.65 }),
     AutoMovieArchetypeStilt.create({ ...GYM_INPUTS.stilt, width: 0.04 }),
   ]) requireDrawnFaults(compiler.model.compile(declaration), declaration.name);
+
+  // Modest span-relative sag (6.25% of 8 m span) passes when above floor, fails when it reaches below floor.
+  requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, height: 0.4, sag: 0.3 }),
+    ),
+  );
+  const grounded = requireDrawnFaults(
+    compiler.model.compile(
+      AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, height: 0.4, sag: 0.5 }),
+    ),
+    "tightrope sagged into floor",
+  );
+  assert.ok(
+    grounded.some(({ reason }) => reason.includes("below") && reason.includes("wireSag at 0.5")),
+    grounded.map(({ reason }) => reason).join("; "),
+  );
 });
 
 test("the mat sizes preserve the manufacturer's paired measurements", () => {

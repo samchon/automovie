@@ -33,7 +33,7 @@ export const DOUBLE_SCULL_REFERENCE: Readonly<
   heelAstern: 0.36,
   heelDrop: 0.18,
   span: 1.59,
-  workHeight: 0.155,
+  workHeight: 0.165,
   workStep: 0.015,
   lockAstern: 0.035,
   handleStep: 0.046,

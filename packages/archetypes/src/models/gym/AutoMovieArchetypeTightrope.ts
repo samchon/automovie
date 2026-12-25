@@ -38,9 +38,9 @@ export namespace AutoMovieArchetypeTightrope {
 
   /**
    * The affordance ids: `bar`, the wire's middle on its axis, `+Y` up, stood on
-   * from above.
+   * from above, and `wireSag`, the sag channel when `sag` is stated.
    */
-  export type Affordance = "bar";
+  export type Affordance = "bar" | "wireSag";
 
   /**
    * The free dimensions, metres unless stated:

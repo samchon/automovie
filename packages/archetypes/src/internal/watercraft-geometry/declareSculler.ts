@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -155,6 +156,41 @@ export function declareSculler(
       ],
     ),
   ]);
+  const sweep: Expr = own("oarSweep");
+  const crossed: Expr = scaled(0.25, sweep);
+  const clear: Expr = scaled(0.5, sweep);
+  const raise: Expr = own("oarRaise");
+  const lower: Expr = scaled(-1, own("oarLower"));
+  // Synchronized sculling stroke poses: handles cross level near mid-sweep
+  // and dip through full oarRaise / -oarLower once swept apart toward catch and finish.
+  const synchronized = (
+    turn?: Expr,
+    lift?: Expr,
+  ): readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelRelation.IStand<Affordance>,
+    Dimension
+  >[] => [
+    ...(turn === undefined
+      ? []
+      : [
+          { joint: `${station}LeftSweep` as const, at: [turn] },
+          { joint: `${station}RightSweep` as const, at: [turn] },
+        ]),
+    ...(lift === undefined
+      ? []
+      : [
+          { joint: `${station}LeftDip` as const, at: [lift] },
+          { joint: `${station}RightDip` as const, at: [lift] },
+        ]),
+  ];
+  const strokePoses = [
+    [],
+    synchronized(crossed, undefined),
+    synchronized(scaled(-1, crossed), undefined),
+    ...[clear, scaled(-1, clear), sweep, scaled(-1, sweep)].flatMap((turn) =>
+      [undefined, raise, lower].map((lift) => synchronized(turn, lift)),
+    ),
+  ];
   return {
     parts: [
       ...boxes.parts,
@@ -322,13 +358,12 @@ export function declareSculler(
         type: "apart",
         things: sculls.map(({ name }) => `${name}-shaft`),
         from: ["shell"],
-        poses: [[]],
       },
       {
         type: "apart",
         things: [`${station}Left-grip`, `${station}Left-shaft`],
         from: [`${station}Right-grip`, `${station}Right-shaft`],
-        poses: [[]],
+        poses: strokePoses,
       },
     ],
     sites: [

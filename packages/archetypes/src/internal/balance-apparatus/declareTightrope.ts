@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelRelation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
@@ -42,6 +43,13 @@ export function declareTightrope(
     : saggingBar<AutoMovieArchetypeTightrope.Dimension>({
         part: "wire", span: scaled(2, axis), sag: { dimension: "sag" }, wire: true,
       });
+  const wirePoses: readonly (readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelRelation.IStand<AutoMovieArchetypeTightrope.Affordance>,
+    AutoMovieArchetypeTightrope.Dimension
+  >[])[] = [
+    [],
+    [{ joint: "wireSag", at: [{ dimension: "sag" }] }],
+  ];
   return {
     type: "model", location: params.location, id: params.id ?? "tightrope",
     name: "tightrope",
@@ -93,9 +101,9 @@ export function declareTightrope(
       {
         type: "above",
         things: ["wire"],
-        ...(give === null ? {} : { poses: [[]] }),
+        ...(give === null ? {} : { poses: wirePoses }),
       },
-      // Each end lies wholly in its post, under the post's head.
+      // Each end lies wholly in its post, under the post's head and within its radius.
       ...(give === null
         ? posts.map(({ id, end }) => ({ type: "inside", things: [{ part: "wire", end }], of: id } as const))
         : [
@@ -104,7 +112,21 @@ export function declareTightrope(
               things: ["wire"],
               normal: { x: 0, y: -1, z: 0 },
               offset: scaled(-1, sum(height, overhang)),
-              poses: [[]],
+              poses: wirePoses,
+            },
+            {
+              type: "clear" as const,
+              things: ["wire"],
+              normal: { x: 0, y: 0, z: -1 },
+              offset: scaled(-1, postRadius),
+              poses: wirePoses,
+            },
+            {
+              type: "clear" as const,
+              things: ["wire"],
+              normal: { x: 0, y: 0, z: 1 },
+              offset: scaled(-1, postRadius),
+              poses: wirePoses,
             },
           ]),
     ],

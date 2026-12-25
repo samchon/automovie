@@ -305,6 +305,10 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       { handleStep: 0.03 },
       "Left-",
     ],
+    "double-scull-shaft-into-gunwale-when-raised": [
+      { oarRaise: 22 },
+      "bowRightDip",
+    ],
     "double-scull-seats-sliding-into-the-next-feet": [
       { strokeAstern: 0.3 },
       "The stroke's seat stops short of the bow's footplates.",

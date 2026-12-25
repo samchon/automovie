@@ -14,6 +14,6 @@ No expression in the 15 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/gymCases.ts`, `src/executable/cases/gymMechanisms.test.ts` and `src/executable/cases/givingProps.test.ts` (including `sag` channel `wireSag`). Type-checked via shared type watch (0 errors); awaits CI execution.
+`src/executable/cases/gymCases.ts` (`gym-tightrope*` in `listArchetypeCases.test.ts`), `src/executable/cases/gymMechanisms.test.ts` (including full-sag floor clearance `wireSag`, wire-vs-post radius, and sagging overhang negative tests), `src/executable/cases/givingProps.test.ts` (`wireSag` channel), and `src/executable/cases/archetypeFamilies.test.ts` (`AutoMovieArchetypeTightrope`) all passed locally under `--maxWorkers=1` after the final source edits.
 
 - satisfied: true

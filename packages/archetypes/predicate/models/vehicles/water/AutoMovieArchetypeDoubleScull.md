@@ -8,12 +8,12 @@ The family declares its model and variants through the SDK from `build` and `col
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/watercraft-geometry/drawDoubleScull.ts` and `declareSculler.ts`, the hand-written scull-gunwale and crossing-handle constraint rows are removed and replaced by `apart` relations between each shaft and `shell` and between each station's left and right grips/shafts over the oarlocks' joints.
+In `src/internal/watercraft-geometry/drawDoubleScull.ts` and `declareSculler.ts`, the hand-written scull-gunwale and crossing-handle constraint rows are removed and replaced by `apart` relations between each shaft and `shell` over full unconstrained `Sweep`/`Dip` travel and between each station's left and right grips/shafts over rest and synchronized sculling stroke `Sweep`/`Dip` poses (level crossing near mid-sweep and full `oarRaise`/`-oarLower` once swept clear toward catch and finish).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/paddleCases.ts` and `src/executable/cases/roadVehicleModels.test.ts` and `src/executable/cases/waterCraftModels.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/models/vehicles/water/AutoMovieArchetypeDoubleScull.test.ts` (including non-rest shaft-vs-shell and handle-crossing negative tests), `src/executable/cases/paddleCases.ts` (`double-scull-*` including `double-scull-shaft-into-gunwale-when-raised`), `src/executable/cases/waterCraftModels.test.ts`, `src/executable/cases/roadVehicleModels.test.ts` (`a double scull`), and `src/executable/cases/archetypeFamilies.test.ts` (`AutoMovieArchetypeDoubleScull`) all passed locally under `--maxWorkers=1` after the final source edits.
 
 - satisfied: true
