@@ -1,6 +1,6 @@
 # Write an action
 
-Write an action only when no installed action and no combination of them expresses the beat.
+Write an action only when no installed action and no combination of them expresses the beat. Declare it first as a path, a cycle, a constraint or a base motion with the target laid on it, and leave to a solve only what these cannot show.
 
 ## What the source may hold
 

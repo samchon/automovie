@@ -1,5 +1,7 @@
 # Stage a passage
 
+A simple animation is enough. First declare a path, a cycle, a constraint or a base motion with the target laid on it. Ask for a calculation, such as a [simulation](#physical-response), only where none of these can show the picture.
+
 ## Stage the beat
 
 <!-- @reference Production director, first programming assignment. Story planning, performance study. -->

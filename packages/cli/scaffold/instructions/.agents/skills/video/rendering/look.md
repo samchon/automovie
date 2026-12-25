@@ -12,7 +12,7 @@ Give an adopted model its contact surfaces and moving nodes under [import](../..
 
 <!-- @reference `AutoMovieArchetypeShirt`, `AutoMovieArchetypeSkirt`, `AutoMovieArchetypeTrousers` and `AutoMovieArchetypeUnderwear` in `@automovie/archetypes`, with its garments skill, and `AutoMovieRenderSurface` in `@automovie/render` fit and draw clothing. -->
 
-Dress a person under the garment instructions of the model guide, or [write a garment](../../3d-modeling/archetypes.md#write-a-model) when none fits the costume. Prepare a supported motion or [simulated response](../../motion/passage.md#physical-response) for loose cloth or hair the action depends on, and report any required effect the representation cannot provide.
+Dress a person under the garment instructions of the model guide, or [write a garment](../../3d-modeling/archetypes.md#write-a-model) when none fits the costume. Give loose cloth or hair that the action depends on the simplest [response](../../motion/passage.md#physical-response) that shows it, and report any required effect the representation cannot provide.
 
 ## Set dressing
 
