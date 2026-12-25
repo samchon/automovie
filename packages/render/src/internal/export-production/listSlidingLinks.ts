@@ -59,7 +59,14 @@ function jointsByLink(joints: readonly IAutoMovieRigJoint[]): ReadonlyMap<string
   return new Map(joints.map((joint) => [joint.child, joint]));
 }
 
-/** Metres, and sine of half an angle, within which two frames are one. */
+/**
+ * Metres, and sine of half an angle, within which two frames are one.
+ *
+ * Both rigs write the frames of one model, and one frame reached by two ways differs by
+ * rounding, about 1e-15 for each metre. This stands a million times above that rounding for a
+ * body of one metre and still far below what a drawing shows. A frame wrongly taken for another
+ * one costs only a stored track.
+ */
 const SAME: number = 1e-9;
 
 function samePlace(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
