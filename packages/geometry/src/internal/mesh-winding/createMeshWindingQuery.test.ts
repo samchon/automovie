@@ -124,8 +124,27 @@ describe("createMeshWindingQuery", () => {
 
     const closedQuery = createMeshWindingQuery(mesh(verts, tris));
     const inside = closedQuery([0.1, -0.2, 0.15]);
-    assert.ok(Math.abs(inside.winding - 1) < 2e-3, `${inside.winding}`);
+    near(inside.winding, 1);
     assert.deepEqual([inside.surface, inside.inside], [false, true]);
+    // Inside AABB but outside the sphere still gives exact 0 on closed meshes.
+    const cornerOutside = closedQuery([0.9, 0.9, 0.9]);
+    near(cornerOutside.winding, 0);
+    assert.deepEqual([cornerOutside.surface, cornerOutside.inside], [false, false]);
+    // Overlapping closed high-triangle shells give exact integer winding 2, 1, 0.
+    const shiftedVerts: number[] = [
+      ...verts,
+      ...verts.map((v: number, idx: number): number => (idx % 3 === 0 ? v + 0.5 : v)),
+    ];
+    const vertCount: number = verts.length / 3;
+    const shiftedTris: number[] = [
+      ...tris,
+      ...tris.map((t: number): number => t + vertCount),
+    ];
+    const overlapQuery = createMeshWindingQuery(mesh(shiftedVerts, shiftedTris));
+    near(overlapQuery([0.25, 0, 0]).winding, 2);
+    near(overlapQuery([-0.75, 0, 0]).winding, 1);
+    near(overlapQuery([1.25, 0, 0]).winding, 1);
+    near(overlapQuery([0.25, 0.95, 0.95]).winding, 0);
     // Outside closed AABB short-circuits directly to exact 0.
     assert.deepStrictEqual(closedQuery([5, 5, 5]), { winding: 0, surface: false, inside: false });
     // Point on a vertex/face is detected as surface via BVH surface check.

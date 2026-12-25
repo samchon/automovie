@@ -20,6 +20,9 @@ const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndice
 
 const EXACT_TRIANGLE_LIMIT: number = 32;
 const INV_FOUR_PI: number = 1 / (4 * Math.PI);
+/** Exact binary64 powers of two (2^512 and 2^-512) preventing YZ product overflow/underflow. */
+const UV_UP_SCALE: number = 1.3407807929942597e154;
+const UV_DOWN_SCALE: number = 7.458340731200207e-155;
 
 function hashEdgePair(u: number, v: number): number {
   return Math.imul(u, 0x9e3779b1) ^ Math.imul(v, 0x85ebca6b);
@@ -532,6 +535,76 @@ export function createMeshWindingQuery(
     return false;
   }
 
+  /**
+   * Exact integer winding number on closed meshes via BVH-pruned watertight +X
+   * ray crossing (Woop, Benthin & Wald 2013; Edelsbrunner & Mucke 1990
+   * (+eps, +eps^2) tie-breaking). Requires `isClosed && !surface`.
+   */
+  function closedWinding(px: number, py: number, pz: number): number {
+    const uvMax: number = Math.max(
+      Math.abs(boxMaxY - py),
+      Math.abs(boxMinY - py),
+      Math.abs(boxMaxZ - pz),
+      Math.abs(boxMinZ - pz),
+    );
+    const uvScale: number =
+      uvMax > 1e130 ? UV_DOWN_SCALE : uvMax > 0 && uvMax < 1e-130 ? UV_UP_SCALE : 1;
+    let sum: number = 0;
+    let sp: number = 0;
+    stack[sp++] = 0;
+    while (sp > 0) {
+      const node: number = stack[--sp]!;
+      const bo: number = 6 * node;
+      if (
+        nodeBounds[bo + 3]! < px ||
+        nodeBounds[bo + 1]! > py ||
+        nodeBounds[bo + 4]! < py ||
+        nodeBounds[bo + 2]! > pz ||
+        nodeBounds[bo + 5]! < pz
+      ) {
+        continue;
+      }
+      const c: number = bvh.count[node]!;
+      if (c > 0) {
+        const s: number = bvh.start[node]!;
+        for (let k: number = s; k < s + c; ++k) {
+          const at: number = bvh.order[k]! * STRIDE;
+          const ad: number = triangles[at]! - px;
+          const bd: number = triangles[at + 3]! - px;
+          const cd: number = triangles[at + 6]! - px;
+          if (ad <= 0 && bd <= 0 && cd <= 0) continue;
+          const au: number = (triangles[at + 1]! - py) * uvScale;
+          const av: number = (triangles[at + 2]! - pz) * uvScale;
+          const bu: number = (triangles[at + 4]! - py) * uvScale;
+          const bv: number = (triangles[at + 5]! - pz) * uvScale;
+          const cu: number = (triangles[at + 7]! - py) * uvScale;
+          const cv: number = (triangles[at + 8]! - pz) * uvScale;
+          const ea: number = bu * cv - bv * cu;
+          const eb: number = cu * av - cv * au;
+          const ec: number = au * bv - av * bu;
+          const side: number = Math.sign(ea || bv - cv || cu - bu);
+          if (
+            side === 0 ||
+            side !== Math.sign(eb || cv - av || au - cu) ||
+            side !== Math.sign(ec || av - bv || bu - au)
+          ) {
+            continue;
+          }
+          const area: number = ea + eb + ec;
+          if (area === 0) continue;
+          const depth: number =
+            (ea / area) * ad + (eb / area) * bd + (ec / area) * cd;
+          if (depth > 0) sum += side;
+        }
+      } else {
+        ensureStack(sp + 2);
+        stack[sp++] = bvh.right[node]!;
+        stack[sp++] = bvh.left[node]!;
+      }
+    }
+    return sum;
+  }
+
   return (point: readonly number[]): IAutoMovieMeshWinding => {
     if (point.length !== 3)
       throw new Error("Mesh winding queries require XYZ coordinates.");
@@ -549,6 +622,14 @@ export function createMeshWindingQuery(
       return { winding: 0, surface: false, inside: false };
     }
     const surface: boolean = mayTouch ? onSurface(px, py, pz) : false;
+    if (isClosed && !surface) {
+      const winding: number = closedWinding(px, py, pz);
+      return {
+        winding,
+        surface: false,
+        inside: Math.abs(winding) >= 0.5,
+      };
+    }
 
     if (++queryStamp > 0xffffffff) {
       stamps.fill(0);
