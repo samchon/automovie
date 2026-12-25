@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieResolvedContact, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -195,6 +195,38 @@ describe("What contacts can bear", (): void => {
     const scale: number = 7;
     const large = acceptStaged(measure(contacts.map((contact) => ({ ...contact, corners: contact.corners.map((corner) => V.scale(corner, scale)) })), { centre: V.scale(centre, scale), mass: 10 * scale * scale * scale }));
     assert.ok(Math.abs(large.reserve - scale * first.reserve) < 1e-12);
+  });
+
+  test("a scene that is turned by 45 degrees about the vertical has its forces turned with it", (): void => {
+    const half: number = Math.PI / 8;
+    const turn = (vector: IAutoMovieVector3): IAutoMovieVector3 => Q.rotateVector({ x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) }, vector);
+    const tolerance: number = 1e-5;
+    // Four pads at unlike heights, each on a slope of its own.
+    const pads: readonly IAutoMovieResolvedContact[] = ([[-1, 0, -0.8], [1, 0.1, -0.9], [0.9, -0.1, 1], [-1.1, 0.05, 0.8]] as const).map(([x, y, z], relation) => {
+      const normal: IAutoMovieVector3 = V.normalize({ x: 0.2 * x, y: 1, z: -0.1 * z });
+      const along: IAutoMovieVector3 = V.normalize(V.cross(normal, { x: 1, y: 0, z: 0 }));
+      const across: IAutoMovieVector3 = V.cross(normal, along);
+      return pad(relation, 0, { normal, friction: 1.2, corners: [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]].map(([a = 0, b = 0]) => V.addScaled(V.addScaled({ x, y, z }, along, a), across, b)) });
+    });
+    const asked = { centre: { x: 0.1, y: 0.8, z: -0.05 }, acceleration: { x: 1, y: 0, z: 0.5 }, turning: { x: 2, y: 1, z: -3 }, force: { x: -6, y: 0, z: 9 }, moment: { x: 1, y: -2, z: 0.5 } };
+    const first = acceptStaged(measure(pads, { ...asked, tolerance }));
+    const second = acceptStaged(measure(
+      pads.map((one) => ({ ...one, normal: turn(one.normal!), corners: one.corners.map(turn) })),
+      { centre: turn(asked.centre), acceleration: turn(asked.acceleration), turning: turn(asked.turning), force: turn(asked.force), moment: turn(asked.moment), tolerance },
+    ));
+    assert.ok(Math.abs(first.reserve - second.reserve) <= 2 * tolerance);
+    assert.ok(first.loads && second.loads);
+    first.loads.forEach(({ force }, index) => assert.ok(V.distance(turn(force), second.loads![index]!.force) < 1e-6 * 100));
+  });
+
+  test("friction bears a push across the ground alike in every direction", (): void => {
+    // The pad bears 80 N of side force. The sum of both axes would already refuse 75 N along the diagonal.
+    const corners: readonly IAutoMovieVector3[] = [{ x: -1, y: 0, z: -1 }, { x: 1, y: 0, z: -1 }, { x: 1, y: 0, z: 1 }, { x: -1, y: 0, z: 1 }];
+    for (let eighth: number = 0; eighth < 8; ++eighth)
+      for (const [push, borne] of [[7.5, true], [8.5, false]] as const) {
+        const acceleration: IAutoMovieVector3 = { x: push * Math.cos(eighth * Math.PI / 4), y: 0, z: push * Math.sin(eighth * Math.PI / 4) };
+        assert.equal(acceptStaged(measure([pad(0, 0, { corners })], { centre: { x: 0, y: 0.2, z: 0 }, acceleration })).loads !== null, borne);
+      }
   });
 
   test("one plane is read the same with a pull too small to matter, which asks the general region", (): void => {

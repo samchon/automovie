@@ -274,6 +274,26 @@ describe("The pose of one moment", (): void => {
       }
   });
 
+  test("a chain of 200 hinges reaches its place, and one beyond its length is told with what lacks", (): void => {
+    const lengths: readonly number[] = new Array<number>(200).fill(0.006);
+    const base: readonly number[] = new Array<number>(200).fill(0.5);
+    const rig: IAutoMovieRig = plane(lengths);
+    const goal: readonly [number, number] = beside(endOf(base, lengths), [-0.6, 0.8], 0.05);
+    const solved = ask(reachTo(goal, base, rig), { rounds: 200 });
+    assert.equal(valuesOf(solved).length, 200);
+    assert.ok(meets(solved));
+    assert.ok(apart(endOf(valuesOf(solved), lengths), goal) <= 1e-3);
+    const lack: number = 0.1;
+    const beyond: readonly [number, number] = [(1.2 + lack) * Math.cos(40 / DEGREE), (1.2 + lack) * Math.sin(40 / DEGREE)];
+    const missed = ask(reachTo(beyond, base, rig), { rounds: 200 });
+    assert.ok(missed.answers.length > 0);
+    for (const { outcome } of missed.answers) {
+      assert.ok(outcome.type === "impossible");
+      close(outcome.remains.value, lack, 1e-9);
+    }
+    assert.ok(apart(endOf(valuesOf(missed), lengths), beyond) >= lack - 1e-9);
+  });
+
   test("the stronger of two wishes is met, and the weaker one misses only what is left", (): void => {
     // The last link is 0.3 long and the two places lie 0.5 apart.
     const [inner, outer]: readonly (readonly [number, number])[] = [[0.6, 0.5], [0.3, 0.9]];
