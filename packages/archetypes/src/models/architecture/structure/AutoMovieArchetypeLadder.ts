@@ -136,7 +136,7 @@ export namespace AutoMovieArchetypeLadder {
 
   /** Reference measurements for each kind, in metres and kilograms. */
   export const REFERENCE = {
-    fixed: { width: 0.41, rungDiameter: 0.03, mass: 1.5 },
-    leaning: { width: 0.35, rungDiameter: 0.03, mass: 1 },
+    fixed: { rungs: 8, width: 0.41, rungDiameter: 0.03, mass: 1.5 },
+    leaning: { rungs: 8, width: 0.35, rungDiameter: 0.03, mass: 1 },
   } as const;
 }

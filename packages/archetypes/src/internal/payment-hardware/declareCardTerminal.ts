@@ -134,7 +134,7 @@ export function declareCardTerminal(
       bevelledBlock(
         "swipeRail",
         { x: scaled(1 - deck - swipeGap, width), y: scaled(rail, height), z: depth },
-        bevel,
+        { operator: "min", left: bevel, right: scaled(0.2 * (1 - deck - swipeGap), width) },
         colors.housing,
       ),
       bevelledBlock(

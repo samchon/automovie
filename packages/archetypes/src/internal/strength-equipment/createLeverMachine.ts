@@ -193,7 +193,7 @@ export function createLeverMachine(
         ...authoredLimits<Dimension>(LEVER_MACHINE_UNITS, {
           axle: "The lever turns on a round axle.",
           rodSpacing: "The two guide rods stand apart.",
-          lapPost: "The roller's post is a round bar.",
+          ...(lap === undefined ? {} : { lapPost: "The roller's post is a round bar." }),
         }),
         pivotAhead: {
           required: true, minimum: null, maximum: null, unit: "m",
@@ -278,13 +278,11 @@ export function createLeverMachine(
       ...form.fits,
       {
         // The beams are welded into each other's axes, and the axles go through the arms.
-        // The cables run over the top beam to the stack and to one axle.
         parts: [
           "seat-post", ...(back === undefined ? [] : ["spine", "back-post"]), "cross-seat", "cross-rear", "top",
           ...sides.flatMap(({ name }) => [
             `skid-${name}`, `pillar-${name}`, `axle-${name}`, `arm-${name}`, `upright-${name}`,
           ]),
-          "cable-stack", "cable-lever",
         ],
         depth: half,
       },

@@ -29,8 +29,11 @@ export interface ICartGear {
   /** The pole's end height above the ground at rest, metres. */
   tip: ICartGear.Measure;
 
-  /** The front axle's lock to either side: an angle, or where a wheel stops. */
+  /** The front axle's lock to the left: an angle, or where a wheel stops. */
   lock: ICartGear.Measure | Bind<IAutoMovieModelJointTravel.IEnd>;
+
+  /** The front axle's lock to the right, where an asymmetric stop is mirrored. */
+  reverseLock?: ICartGear.Measure | Bind<IAutoMovieModelJointTravel.IEnd>;
 
   /** The tyres' material, where a source gives it. */
   surface?: AutoMovieModelMaterial;

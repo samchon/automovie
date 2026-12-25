@@ -166,6 +166,7 @@ export function declareSki(
         },
         travel: quantity<Dimension>("heelLift"),
         carries: ["heel-piece"],
+        rides: null,
       },
     ],
     // Its spring holds the boot down until it is stepped open or thrown off.

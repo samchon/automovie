@@ -6,7 +6,6 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SURFBOARD_COLORS } from "../../../internal/wearable-geometry/SURFBOARD_COLORS";
-import { SURFBOARD_FIN_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_FIN_REFERENCE";
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
 import { SURFBOARD_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_REFERENCE";
 import { SURFBOARD_UNITS } from "../../../internal/wearable-geometry/SURFBOARD_UNITS";
@@ -161,7 +160,6 @@ export namespace AutoMovieArchetypeSurfboard {
   /** What a size is that neither its author nor a share of the board gives. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
     ...SURFBOARD_REFERENCE,
-    ...SURFBOARD_FIN_REFERENCE,
     mass: 3,
     frontFoot: 0.36,
     rearFoot: 0.36,

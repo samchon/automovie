@@ -84,9 +84,9 @@ export namespace AutoMovieArchetypeBar {
    */
   export const REFERENCE = {
     ...BAR_REFERENCE,
-    high: { ...BAR_REFERENCE, mass: 60 },
-    grab: { ...BAR_REFERENCE, mass: 2.5 },
-    rail: { ...BAR_REFERENCE, length: 2, mass: 15 },
+    high: { post: BAR_REFERENCE.post, mass: 60 },
+    grab: { gap: BAR_REFERENCE.gap, mass: 2.5 },
+    rail: { post: BAR_REFERENCE.post, length: 2, mass: 15 },
   } as const;
 
   /**

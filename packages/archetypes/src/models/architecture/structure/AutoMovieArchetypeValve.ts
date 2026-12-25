@@ -153,19 +153,35 @@ export namespace AutoMovieArchetypeValve {
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 
-  /** Reference installation measurements in metres and kilograms. */
+  /** Reference installation measurements for each valve model, in metres and kilograms. */
   export const REFERENCE = {
-    pipeLength: 0.65,
-    pipeWall: 0.008,
-    bodyDiameter: 0.2,
-    bodyLength: 0.23,
-    bonnetDiameter: 0.13,
-    bonnetHeight: 0.25,
-    gateThickness: 0.03,
-    stemLead: 0.008,
-    stemDiameter: 0.024,
-    rimDiameter: 0.02,
-    spokeDiameter: 0.014,
-    mass: 65,
+    "4in": {
+      pipeLength: 0.65,
+      pipeWall: 0.008,
+      bodyDiameter: 0.2,
+      bodyLength: 0.23,
+      bonnetDiameter: 0.13,
+      bonnetHeight: 0.25,
+      gateThickness: 0.03,
+      stemLead: 0.008,
+      stemDiameter: 0.024,
+      rimDiameter: 0.02,
+      spokeDiameter: 0.014,
+      mass: 65,
+    },
+    "6in": {
+      pipeLength: 0.65,
+      pipeWall: 0.008,
+      bodyDiameter: 0.26,
+      bodyLength: 0.28,
+      bonnetDiameter: 0.18,
+      bonnetHeight: 0.3,
+      gateThickness: 0.03,
+      stemLead: 0.008,
+      stemDiameter: 0.024,
+      rimDiameter: 0.02,
+      spokeDiameter: 0.014,
+      mass: 105,
+    },
   } as const;
 }

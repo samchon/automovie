@@ -165,7 +165,7 @@ export function createCableMachine(
           pulleyArm: "The pulley's arm is a round bar.",
           carriageHeight: "The carriage has a height.",
           carriageDepth: "The carriage has a depth.",
-          padPost: "The roller's post is a round bar.",
+          ...(knees === undefined ? {} : { padPost: "The roller's post is a round bar." }),
         }),
         selected: {
           ...authoredLimit<Dimension>("kg", "The pin stands in one of the stack's plates."),

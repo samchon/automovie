@@ -63,6 +63,28 @@ export function rollCartOnTwoAxles(
             facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
         },
+        // Turned to the right, the rear of the right wheel comes in toward the body.
+        reverseLock: {
+          point: {
+            part: "front-wheel-right",
+            axes: "model",
+            offset: {
+              x: scaled(0.5, quantity<Dimension>("wheelWidth")),
+              z: scaled(-1, front),
+            },
+          },
+          plane: {
+            ...placeCart(
+              scaled(
+                -1,
+                sum(quantity<Dimension>("noseAcross"), quantity<Dimension>("turnGap")),
+              ),
+              0,
+              0,
+            ),
+            facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          },
+        },
         ...(surface === undefined ? {} : { surface }),
       }),
       body.form,

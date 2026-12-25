@@ -207,7 +207,7 @@ export namespace AutoMovieArchetypePolearm {
   /** What the head's shape measures when the author is silent. */
   export const REFERENCE = {
     ...POLEARM_REFERENCE,
-    staff: { ...POLEARM_REFERENCE, length: 2.25, diameter: 0.032, mass: 1.4 },
+    staff: { length: 2.25, diameter: 0.032, mass: 1.4 },
     spear: { ...POLEARM_REFERENCE, length: 2.5, diameter: 0.02 },
     lance: {
       ...POLEARM_REFERENCE,

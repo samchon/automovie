@@ -141,6 +141,15 @@ export namespace AutoMovieArchetypeTrafficCone {
     model: kindsOf<Model>(STREET_FIXTURE_MODELS.trafficCone),
   } as const;
 
-  /** Reference base plate thickness in metres. */
-  export const REFERENCE = { baseHeight: 0.025 } as const;
+  /** Reference measurements for each cone class, in metres and kilograms. */
+  export const REFERENCE = {
+    "cone 18 in": {
+      baseHeight: 0.025,
+      base: 0.27,
+      foot: 0.19,
+      tip: 0.05,
+      mass: 1.4,
+    },
+    "cone 28 in": { baseHeight: 0.025 },
+  } as const;
 }

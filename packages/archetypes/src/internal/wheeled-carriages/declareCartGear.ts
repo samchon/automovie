@@ -109,7 +109,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
           },
           carries: ["front-axle", "hound-left", "hound-right", "pole-pin"],
           travel: gear.lock,
-          reverse: gear.lock,
+          reverse: gear.reverseLock ?? gear.lock,
           rides: null,
         },
         {

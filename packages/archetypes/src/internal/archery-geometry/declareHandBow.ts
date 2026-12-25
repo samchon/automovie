@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { IBowLimbPlace } from "./IBowLimbPlace";
 import { bowLimbCurve } from "./bowLimbCurve";
@@ -49,9 +50,13 @@ export function declareHandBow(
   const hinge = build.riser === null
     ? 0
     : { operator: "*", left: 0.5, right: { dimension: "riserLength" } } as const;
+  const drawLength = sum<AutoMovieArchetypeBow.Dimension>(
+    build.drawLength,
+    scaled(0, length),
+  );
   const draw = {
     operator: "-",
-    left: build.drawLength,
+    left: drawLength,
     right: string,
   } as const;
   const tip = { operator: "*", left: 0.5, right: length } as const;
@@ -64,7 +69,7 @@ export function declareHandBow(
   const curve = bowLimbCurve<AutoMovieArchetypeBow.Dimension>(
     tip,
     string,
-    build.drawLength,
+    drawLength,
     build.riser === null ? undefined : hinge,
   );
   const place = (

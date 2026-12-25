@@ -104,7 +104,11 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       y,
       halfWidth,
       halfDepth,
-      scaled(input.sectionChamfer, halfDepth),
+      scaled(input.sectionChamfer, {
+        operator: "min",
+        left: halfWidth,
+        right: halfDepth,
+      }),
       {
         x: 0,
         other: z,
